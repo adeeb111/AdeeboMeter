@@ -75,16 +75,16 @@ footer{margin-top:40px;color:var(--sub);font-size:14px}
 <main>
 <div id="menu">
 <header class="ui-head"><span class="ui-chip" style="--k:var(--c-games)" data-ic="game" data-sz="28"></span><div><h1>الألعاب</h1><p>بالإنجليزية · جولات سريعة، نحو دقيقة لكل منها.</p></div></header>
-<button class="ui-hero" data-g="subnet"><b>السباق من تحت الشبكة</b><small>اختر شبكة الفرعية الصحيحة قبل أن تنتهي الساعة</small><small data-best="subnet"></small><span class="art" data-ic="net" data-sz="64"></span><span class="ui-play" data-ic="play" data-sz="18">العب</span></button>
-<h2 class="ui-h2">المزيد من الألعاب</h2>
+<button class="ui-hero" data-g="subnet"><b>سباق الشبكات الفرعية</b><small>اختر الشبكة الفرعية الصحيحة قبل انتهاء الوقت.</small><small data-best="subnet"></small><span class="art" data-ic="net" data-sz="64"></span><span class="ui-play" data-ic="play" data-sz="18">تشغيل</span></button>
+<h2 class="ui-h2">مباريات أخرى</h2>
 <div class="ui-rows">
-<button class="ui-row" data-g="ports"><span class="ui-chip sm" style="--k:var(--c-games)" data-ic="plug"></span><span class="t"><b>المباراة البحرية</b><small>طابق المنافذ مع الخدمات.</small><small data-best="ports"></small></span><span data-ic="chev"></span></button>
-<button class="ui-row" data-g="quiz"><span class="ui-chip sm" style="--k:var(--c-games)" data-ic="quiz"></span><span class="t"><b>السؤال السريع</b><small>10 أسئلة من الدروس.</small><small data-best="quiz"></small></span><span data-ic="chev"></span></button>
-<button class="ui-row" data-g="order"><span class="ui-chip sm" style="--k:var(--c-games)" data-ic="order"></span><span class="t"><b>ضعها في النظام</b><small>DNS، DHCP ، TLS - خطوة بخطوة.</small><small data-best="order"></small></span><span data-ic="chev"></span></button>
+<button class="ui-row" data-g="ports"><span class="ui-chip sm" style="--k:var(--c-games)" data-ic="plug"></span><span class="t"><b>مطابقة المنافذ</b><small>طابق المنافذ مع الخدمات.</small><small data-best="ports"></small></span><span data-ic="chev"></span></button>
+<button class="ui-row" data-g="quiz"><span class="ui-chip sm" style="--k:var(--c-games)" data-ic="quiz"></span><span class="t"><b>اختبار سريع</b><small>10 أسئلة من الدروس.</small><small data-best="quiz"></small></span><span data-ic="chev"></span></button>
+<button class="ui-row" data-g="order"><span class="ui-chip sm" style="--k:var(--c-games)" data-ic="order"></span><span class="t"><b>رتّبها</b><small>DNS وDHCP وTLS - خطوة بخطوة.</small><small data-best="order"></small></span><span data-ic="chev"></span></button>
 </div>
 </div>
 <div id="game">
-<div class="bar"><span id="score"></span><span id="left"></span><button id="quit">توقف</button></div>
+<div class="bar"><span id="score"></span><span id="left"></span><button id="quit">✕ إيقاف</button></div>
 <div class="time"><div id="tb"></div></div>
 <div id="stage"></div>
 </div>
@@ -113,7 +113,7 @@ function focusStage(sel){var e=$("stage").querySelector(sel);if(e&&e.focus)try{e
 function lessonId(t){return t.id.replace(/\s+/g,"-")}
 
 // --- shared: a round with a clock
-function start(g){G={sid:++sids,g:g,score:0,n:0,left:g==="quiz"?10:g==="order"?5:0,secs:g==="quiz"?15:60};$("menu").style.display="none";$("tb").parentNode.style.display=g==="order"?"none":"";$("game").style.display="block";window.scrollTo(0,0);
+function start(g){G={sid:++sids,g:g,score:0,n:0,left:g==="quiz"?10:g==="order"?5:0,secs:g==="quiz"?15:60};$("menu").style.display="none";$("tb").parentNode.style.display=g==="order"?"none":"";$("game").style.display="block";window.scrollTo(0,0);if(!(history.state&&history.state.amGame))try{history.pushState({amGame:1},"")}catch(x){}
   if(g==="subnet"||g==="ports"){G.until=now()+60000;tick()} next()}
 /* FRESH-094: the clock and bar are drawn straight away, not 250 ms later */
 function tick(){clearInterval(timer);var f=function(){if(!G)return true;var ms=G.until-now();$("tb").style.width=Math.max(0,ms/(G.g==="quiz"?150:600))+"%";
@@ -145,7 +145,10 @@ function finish(){clearInterval(timer);if(!G||G.over)return;G.over=true;var b=be
   $("again").onclick=function(){start(G.g)};if(window.AMV)AMV.face($("endface"),G.score>b&&G.score>0?"party":G.score>0?"happy":"calm");
   $("share").onclick=function(){var names={quiz:"the quick-fire network quiz",order:"Put it in order",subnet:"Subnet sprint",ports:"Port match"},t="I scored "+G.score+" in "+names[G.g]+" on AdeeboMeter - beat that: https://adeebometer.com/games.html";
     if(navigator.share)navigator.share({text:t}).catch(function(){});else if(navigator.clipboard)navigator.clipboard.writeText(t).then(function(){$("share").textContent="Copied"})}}
-$("quit").onclick=function(){clearInterval(timer);G=null;$("game").style.display="none";$("menu").style.display="block";showBest()};
+function toMenu(){clearInterval(timer);G=null;$("game").style.display="none";$("menu").style.display="block";showBest()}
+/* the phone's Back leaves the game, not the page: a game is one step in the history */
+$("quit").onclick=function(){if(history.state&&history.state.amGame)history.back();else toMenu()};
+window.addEventListener("popstate",function(e){var s=e.state;if(s&&s.amGame){if(!G)history.back()}else if(G)toMenu()});
 [].forEach.call(document.querySelectorAll("[data-g]"),function(b){b.onclick=function(){var g=b.getAttribute("data-g");if(g==="quiz"||g==="order"){pick=g;lessons(function(){if(pick===g&&$("menu").style.display!=="none")start(g)})}else{pick="";start(g)}}});
 
 // --- quick-fire: the lessons' own quick-check questions
@@ -155,7 +158,7 @@ function quiz(){if(!G.deck)G.deck=shuf(L.filter(function(t){return t.check&&t.ch
   opts(p[0],esc(t.title.split(" - ")[0]),p[1],p.slice(2))}
 
 // --- put it in order: the lessons' message ladders
-function order(){if(!G.deck)G.deck=shuf(L.filter(function(t){var s=(t.ladder||"").split(" | ");return s.length>=3&&s.length<=6}));
+function order(){if(!G.deck)G.deck=shuf(L.filter(function(t){var s=(t.ladder||"").split(" | ");return t.order==="yes"&&s.length>=3&&s.length<=6}));
   if(!G.deck.length)return noDeck();
   var t=G.deck[G.n%G.deck.length],steps=t.ladder.split(" | "),want=0,miss=0;G.until=now()+60000;$("tb").style.width="100%";
   $("stage").innerHTML="<p class='q'>"+esc(t.title.split(" - ")[0])+"</p><p class='sub'>Tap the messages in the order they happen.</p><ol class='picked' id='pk'></ol><div class='opts' id='os'></div><p class='say' aria-live='polite'></p>";

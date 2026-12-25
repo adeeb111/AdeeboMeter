@@ -68,16 +68,17 @@ namespace AdeeboMeter
             var s = snap; Func<double, string> r = v => double.IsNaN(v) ? "-" : Math.Round(v).ToString(CultureInfo.InvariantCulture); double c10 = M.Cpu.Avg(10);
             int sig; lock (M.L) sig = M.WifiSignal;
             // what moves every second (the four numbers, the path) redraws only its own spots; anything else redraws the page
-            string lsp; lock (M.L) lsp = M.LinkSpeed; string fast = r(M.GwPing.Avg(6)) + "|" + r(M.NetPing.Avg(6)) + "|" + r(M.NamesMs(6)) + "|" + Draw.Pair(M.Down.Last, M.Up.Last) + "|" + sig + "|" + lsp + "|" + r(s.Cpu / 10) + "|" + (CpuWindow(s.Cpu, c10) == "" ? "" : "~" + r(c10 / 10));   /* QA-006: the 10 s average shows when the two disagree */
+            string lsp; lock (M.L) lsp = M.LinkSpeed; string fast = r(M.GwPing.Avg(6)) + "|" + r(M.NetPing.Avg(6)) + "|" + r(M.NamesMs(6)) + "|" + sig + "|" + lsp + "|" + r(s.Cpu / 10) + "|" + (CpuWindow(s.Cpu, c10) == "" ? "" : "~" + r(c10 / 10));   /* QA-006: the 10 s average shows when the two disagree */
             string k = s.Headline + "|" + s.Level + "|" + weather + "|" + (DateTime.Now.Minute / 10) + "|" + M.Events.Recent(1).Select(e => e.T.Ticks).FirstOrDefault() + "|" + Cfg.Details + "|" + speedRun.Status + "|" + speedFinding + "|" + Cfg.SpeedServer + "|" + (SpeedTest.Last != null ? SpeedTest.Last.T.Ticks : 0);
             if (k != ovKey) { ovKey = k; ovFast = fast; overviewCanvas.Invalidate(); }
             else if (fast != ovFast) { ovFast = fast; if (!RedrawSpots(overviewCanvas, "ov.now")) overviewCanvas.Invalidate(); }
+            HomeTilesTick();
         }
 
         Panel BuildOverviewPage()
         {
-            overviewPage = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Card, Visible = false };
-            overviewCanvas = new DB { Name = "overviewCanvas", Dock = DockStyle.Fill, BackColor = Theme.Card, AutoScroll = true };
+            overviewPage = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Page, Visible = false };
+            overviewCanvas = new DB { Name = "overviewCanvas", Dock = DockStyle.Fill, BackColor = Theme.Page, AutoScroll = true };
             overviewCanvas.Paint += delegate(object s, PaintEventArgs e) { Prep(e.Graphics); PaintOverview(e.Graphics); }; Wire(overviewCanvas);
             overviewCanvas.MouseMove += delegate(object s, MouseEventArgs e) { SymMouse(e.Location); }; overviewCanvas.MouseLeave += delegate { SymMouse(new Point(-9999, -9999)); };
             overviewPage.Controls.Add(overviewCanvas);
@@ -152,7 +153,7 @@ namespace AdeeboMeter
             for (int i = 0; i < Quick.Length; i++)
             {
                 var q = Quick[i]; var r = new RectangleF(x + (i % cols) * (cw + gap), y + (i / cols) * (chh + gap), cw, chh);
-                Theme.Fill(g, r, 12 * S, i == 0 ? Theme.BlueSoft : Theme.Card); Theme.Stroke(g, r, 12 * S, i == 0 ? Theme.Blue : Theme.Line, i == 0 ? 1.5f : 1);
+                Theme.Fill(g, r, 14 * S, Theme.Card); if (Theme.HighContrast) Theme.Stroke(g, r, 14 * S, Theme.Line, 1);
                 Glyphs.Tile(g, q[1], new RectangleF(r.X + 12 * S, r.Y + (chh - 40 * S) / 2, 40 * S, 40 * S), Theme.Blue, 10 * S);
                 bool rtl = L.IsRtl; float tx = r.X + 62 * S, tw = r.Width - 72 * S;
                 using (var ink = new SolidBrush(Theme.Ink)) using (var mut = new SolidBrush(Theme.Muted)) using (var nf = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap | (rtl ? StringFormatFlags.DirectionRightToLeft : 0) })
@@ -191,7 +192,7 @@ namespace AdeeboMeter
         float PaintHomePc(Graphics g, float x, float y, float w, SectionSay.Say s)
         {
             var r = new RectangleF(x, y - 8 * S, w, 34 * S);
-            Theme.Fill(g, r, 10 * S, Theme.Soft);   /* polish: a quiet line - the dot carries the colour */
+            Theme.Fill(g, r, 10 * S, Theme.Card);   /* polish: a quiet line - the dot carries the colour */
             Draw.LvDot(g, s.Lv, r.X + 14 * S, r.Y + 11 * S, 11 * S, 11 * S);
             using (var tb = new SolidBrush(Theme.Ink))
             using (var nw = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap | (L.IsRtl ? StringFormatFlags.DirectionRightToLeft : 0) })
@@ -251,7 +252,7 @@ namespace AdeeboMeter
             }
             if (homeDisk == "") return y;
             var r = new RectangleF(x, y - 8 * S, w, 34 * S);
-            Theme.Fill(g, r, 10 * S, Theme.Soft);
+            Theme.Fill(g, r, 10 * S, Theme.Card);
             Draw.LvDot(g, 1, r.X + 14 * S, r.Y + 11 * S, 11 * S, 11 * S);
             float bw = Math.Min(160 * S, w * 0.22f);
             using (var tb = new SolidBrush(Theme.Ink)) using (var nw = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
@@ -320,13 +321,13 @@ namespace AdeeboMeter
         }
         internal static bool NothingAnswers(Situation.Result sit) { return sit != null && sit.Top != null && Situation.IsDead(sit.Top.K); }
         // Home's live part: the four tiles and the connection line (drawn by the page, and alone by its live spot)
-        void PaintOvNow(Graphics g, float ix, float ty, float iw, int cols, float tw, float th, float ny)
+        void PaintOvNow(Graphics g, float ix, float ty, float iw, float th, float ny)
         {
-            double gw = M.GwPing.Avg(6), net = M.NetPing.Avg(6), down = M.Down.Last, up = M.Up.Last, dns = M.NamesMs(6);
+            double gw = M.GwPing.Avg(6), net = M.NetPing.Avg(6), dns = M.NamesMs(6);
             string kind, ssid, speed, gate; bool vpn; int sig;
             lock (M.L) { kind = M.AdapterKind; ssid = M.Ssid; speed = M.LinkSpeed; vpn = M.VpnUp; sig = M.WifiSignal; gate = M.Gateway != "" ? M.Gateway : M.Gateway6; }
             Func<double, string> ms = v => double.IsNaN(v) ? L.T("no answer") : v.ToString("0", CultureInfo.CurrentCulture) + " ms";
-            using (var muted = new SolidBrush(Theme.Muted)) using (var sub = new SolidBrush(Theme.Sub))
+            using (var muted = new SolidBrush(OvSoftInk))
             {
                 // 23 Nov polish: one row of readings, This PC first - the same order as the chain (PC, router, internet, names) -
                 // no boxes inside the card, no badges; where each number comes from is in the line under them
@@ -352,10 +353,9 @@ namespace AdeeboMeter
                     new[] { "This PC", pcMain, pcSub, lvPc.ToString(CultureInfo.InvariantCulture), "path.PC" },
                     // hunters10 M-1 (R2-076): nothing measured yet (or the check is off) is grey "not yet" - red "no answer" only after pings came back empty
                     new[] { "Your router", gwOff || M.GwPing.Values(6).Length == 0 ? none(gwOff) : gwQuiet ? L.T("not measured") : ms(gw), gwQuiet ? L.T("doesn't answer ping") : plain(lvGw, "your router answers quickly", "your router is a little slow", "your router is slow or not answering"), lvGw.ToString(CultureInfo.InvariantCulture), "path.LAN" },
-                    new[] { "The internet", netOff || M.NetPing.Values(6).Length == 0 ? none(netOff) : ms(net), plain(lvNet, "the internet answers quickly", "a little slow to answer", "very slow or not answering"), lvNet.ToString(CultureInfo.InvariantCulture), "path.Internet" },
                     new[] { "Name lookups", dnsBad ? L.T("no answer") : double.IsNaN(dns) ? none(netOff) : ms(dns), plain(lvDns, "website addresses are found quickly", "new sites are slow to start", "sites may not open"), lvDns.ToString(CultureInfo.InvariantCulture), "path.DNS" },
-                    new[] { "Your traffic", Draw.Pair(down, up), L.T("what this PC uses right now"), "3", "ov.TRAFFIC" } };
-                var rects = PaintReadings(g, overviewCanvas, tiles, ix, ty, iw, cols, th);
+                    new[] { "The internet", netOff || M.NetPing.Values(6).Length == 0 ? none(netOff) : ms(net), plain(lvNet, "the internet answers quickly", "a little slow to answer", "very slow or not answering"), lvNet.ToString(CultureInfo.InvariantCulture), "path.Internet" } };
+                var rects = PaintStops(g, tiles, ix, ty, iw, th);
                 if (rects.Length > 0) { var pr = rects[0]; ActNamed(overviewCanvas, pr, delegate { if (pcHidden) UnhideProblem(); else { tab = "procs"; ShowTab(); } }, L.T("This PC")); }
                 string netLine = (kind == "Wi-Fi" ? L.T("On Wi-Fi") + (ssid != "" ? " \"" + ssid + "\"" : " " + L.T("(name hidden - location is off)")) + (sig >= 0 ? " · " + L.T("signal") + " " + sig + "%" : "") : L.T("On") + " " + kind) + (speed != "" ? " · " + L.T("link") + " " + speed : "") + (vpn ? " · " + L.T("VPN on") : "");
                 if (gate == "" && !vpn) netLine = L.T("Not connected.").TrimEnd('.', '。');   /* 3 Dec (Wi-Fi off): it said "On Wi-Fi (name hidden...)" with no Wi-Fi at all */
@@ -463,35 +463,30 @@ namespace AdeeboMeter
                 Func<double, string> ms = v => double.IsNaN(v) ? L.T("no answer") : v.ToString("0", CultureInfo.CurrentCulture) + " ms";
                 var pcSay = HomePcSay();   /* 19 Dec PC review: read once - the headline and the PC line under it agree */
                 {
-                    // 24 Nov (the approved mockup): the gauge on the left, the answer in big type beside it
-                    float gaugeW = w > 760 * S ? 150 * S : 0, ix = x + 20 * S + gaugeW, iw = w - 40 * S - gaugeW;
-                    // 23 Nov polish: the same card in every state - only the headline and the buttons change. A problem hidden
-                    // with Hide says what it hid and carries a Show again button; the reading still shows it in colour.
+                    // 25 Dec (the new look, the approved mockup): the logo's blue plate - the gauge, the answer in big type, and the way out
+                    // of this PC under it, each stop with what it answered. The same tile in every state; the words and buttons change
+                    float gaugeW = w > 820 * S ? 214 * S : 0, ix = x + 24 * S + gaugeW, iw = w - 48 * S - gaugeW;
                     bool hid = ProblemHidden(s); bool problem = (s.Level == 1 || s.Level == 2) && !hid;
                     double hv; string hk = hid ? ProblemKind(s, out hv) : null, kn = hid ? KindName(hk) : "";
                     string head = !hid ? HomeHead(s.Headline, s.Level, pcSay.Lv, homeDisk != "") : string.Format(L.T("{0} hidden. No other problem seen."), kn.Substring(0, 1).ToUpper(CultureInfo.CurrentCulture) + kn.Substring(1));
-                    float aw = problem || hid ? PaintVerdictActs(g, x + w - 20 * S, y + 14 * S, true) : 0;
-                    float hw0 = Math.Max(120 * S, iw - aw - (aw > 0 ? 16 * S : 0));
-                    float hh = Draw.Measure(head, Draw.fBig, (int)hw0).Height;
+                    float aw = PaintVerdictActs(g, x + w - 22 * S, y + 20 * S, true);
+                    float hw0 = Math.Max(120 * S, iw - aw - 16 * S);
+                    var hfn = Draw.Measure(head, Draw.fHero, 0).Width <= hw0 ? Draw.fHero : Draw.fBig; float hh = Draw.Measure(head, hfn, (int)hw0).Height;
                     string wx = WeatherLine();   /* the internet weather, one sentence - worked out off the paint, at most every 30 s */
                     { int ilv; string calm = L.T("Calm") + ": "; if (LiveIssue(out ilv) != "" && wx.StartsWith(calm, StringComparison.Ordinal) && wx.Length > calm.Length) wx = wx.Substring(calm.Length, 1).ToUpper(CultureInfo.CurrentCulture) + wx.Substring(calm.Length + 1); }   /* 2 Dec UX fix: the weather reads only ping and drops - under a named problem it keeps its numbers but never says "Calm" */
-                    float wh = wx != "" ? Draw.Measure(wx, Draw.fBody, (int)hw0).Height + 4 * S : 0;
-                    int cols = iw > 700 * S ? 5 : 3; float tw = iw / cols, th = 80 * S;
-                    float tilesH = (cols >= 5 ? 1 : 2) * (th + 8 * S) - 8 * S;
-                    var vr = new RectangleF(x, y, w, 15 * S + hh + 6 * S + wh + 10 * S + tilesH + 12 * S + 22 * S + 12 * S);
-                    Kit.Box(g, vr, 14 * S);
-                    if (gaugeW > 0) Theme.Gauge(g, new RectangleF(x + 28 * S, y + 22 * S, gaugeW - 40 * S, 64 * S), s.Shown);   /* 17 Dec: grey while checking; a hidden problem still points where it is */
-                    if (problem || hid) PaintVerdictActs(g, x + w - 20 * S, y + 14 * S, false);
-                    using (var hb = new SolidBrush(Theme.Ink)) using (var hf = Reads(head)) g.DrawString(head, Draw.fBig, hb, new RectangleF(ix, y + 15 * S, hw0, hh + 6), hf);   /* ink: the gauge and the reading carry the colour */
-                    if (wx != "") { using (var wf = Reads(wx)) g.DrawString(wx, Draw.fBody, sub, new RectangleF(ix, y + 21 * S + hh, hw0, wh), wf); Hint(overviewCanvas, new RectangleF(ix, y + 21 * S + hh, hw0, wh), "ov.WEATHER"); }
-                    using (var dl = new Pen(Theme.Line2)) g.DrawLine(dl, ix, y + 15 * S + hh + 6 * S + wh + 4 * S, ix + iw, y + 15 * S + hh + 6 * S + wh + 4 * S);
-                    float ty = y + 15 * S + hh + 6 * S + wh + 10 * S;
-                    float ny = ty + tilesH + 12 * S;
-                    PaintOvNow(g, ix, ty, iw, cols, tw, th, ny);
-                    // the four live numbers and the Wi-Fi line: redrawn alone (OverviewTick), straight from their own painter - the rest of
-                    // Home is not walked again for them (motion review, 23 Nov: a narrow redraw still ran the whole page's drawing, ~100-300 ms on a slow PC)
-                    Color nowBg = Theme.Card; float nX = ix, nY = ty, nW = iw, nTw = tw, nTh = th, nNy = ny; int nCols = cols;
-                    LiveSpot(overviewCanvas, "ov.now", new RectangleF(ix, ty, iw, ny + 22 * S - ty), nowBg, gg => PaintOvNow(gg, nX, nY, nW, nCols, nTw, nTh, nNy));
+                    float wh = wx != "" ? Draw.Measure(wx, Draw.fBody, (int)hw0).Height + 4 * S : 0, th = 126 * S;
+                    var vr = new RectangleF(x, y, w, 18 * S + hh + 4 * S + wh + 18 * S + th + 6 * S + 22 * S + 12 * S);
+                    Color plate = OvPlate, on = OvInk; Theme.Fill(g, vr, 20 * S, plate); if (Theme.HighContrast) Theme.Stroke(g, vr, 20 * S, Theme.Line, 1);
+                    if (gaugeW > 0) Theme.Gauge(g, new RectangleF(x + 26 * S, y + (vr.Height - 118 * S) / 2, gaugeW - 32 * S, 118 * S), s.Shown, on);   /* 17 Dec: grey while checking; a hidden problem still points where it is */
+                    PaintVerdictActs(g, x + w - 22 * S, y + 20 * S, false);
+                    using (var hb = new SolidBrush(on)) using (var hf = Reads(head)) g.DrawString(head, hfn, hb, new RectangleF(ix, y + 18 * S, hw0, hh + 6), hf);
+                    if (wx != "") { using (var wb = new SolidBrush(OvSoftInk)) using (var wf = Reads(wx)) g.DrawString(wx, Draw.fBody, wb, new RectangleF(ix, y + 22 * S + hh, hw0, wh), wf); Hint(overviewCanvas, new RectangleF(ix, y + 22 * S + hh, hw0, wh), "ov.WEATHER"); }
+                    float ty = y + 18 * S + hh + 4 * S + wh + 18 * S, ny = ty + th + 6 * S;
+                    PaintOvNow(g, ix, ty, iw, th, ny);
+                    // the stops and the Wi-Fi line: redrawn alone (OverviewTick), straight from their own painter
+                    float nX = ix, nY = ty, nW = iw, nTh = th, nNy = ny;
+                    LiveSpot(overviewCanvas, "ov.now", new RectangleF(ix, ty, iw, ny + 22 * S - ty), plate, gg => PaintOvNow(gg, nX, nY, nW, nTh, nNy));
+                    y += vr.Height + 14 * S; y = PaintHomeTiles(g, x, y, w) - 18 * S; vr.Height = 0;
                     y += vr.Height + 18 * S; OvLap("verdict");
                 }
                 // 2 Dec ("put the tools to work"): the PC's line under the network's verdict - from the PC tools' kept answers, never a

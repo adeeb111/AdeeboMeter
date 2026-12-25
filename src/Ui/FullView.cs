@@ -127,7 +127,7 @@ namespace AdeeboMeter
             dumpcap = Path.Combine(pf, "Wireshark", "dumpcap.exe"); wireshark = Path.Combine(pf, "Wireshark", "Wireshark.exe");
             npcap = File.Exists(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "Npcap", "wpcap.dll")) && File.Exists(dumpcap);
 
-            header = new DB { Name = "header", Dock = DockStyle.Top, Height = Sc(60), BackColor = Theme.Card };
+            header = new DB { Name = "header", Dock = DockStyle.Top, Height = Sc(60), BackColor = Theme.Page };
             header.Paint += delegate(object s, PaintEventArgs e) { Prep(e.Graphics); PaintHeader(e.Graphics, header.ClientRectangle); }; Wire(header);
             settingsBtn = new PillButton("Settings", PillButton.K.Chip);
             settingsBtn.Click += delegate { tab = tab == "settings" ? lastPage : "settings"; ShowTab(); };
@@ -156,7 +156,7 @@ namespace AdeeboMeter
             MakeLangButton();   /* the language button beside VIEW, and Restart when a switch needs one (21 Nov) */
             EventHandler place = delegate { PlaceTop(); };
             header.Resize += place; viewBtn.Resize += place; backBtn.Resize += place;
-            pathPanel = new DB { Name = "pathPanel", Dock = DockStyle.Top, Height = Sc(128), BackColor = Theme.Card };
+            pathPanel = new DB { Name = "pathPanel", Dock = DockStyle.Top, Height = Sc(128), BackColor = Theme.Page };
             pathPanel.Paint += delegate(object s, PaintEventArgs e)
             {
                 Prep(e.Graphics);
@@ -166,7 +166,7 @@ namespace AdeeboMeter
             pathPanel.Controls.Add(onlineChip);   /* online lookups: at the end of the path line, not crowding the top */
             EventHandler placeChip = delegate { onlineChip.Location = new Point(pathPanel.Width - onlineChip.Width - Sc(20), (pathPanel.Height - onlineChip.Height) / 2); pathPanel.Invalidate(); };   /* QA-002: the chip sets where the verdict ends - drawn again whole, or half of the old line stayed */
             pathPanel.Resize += placeChip; onlineChip.Resize += placeChip; onlineChip.VisibleChanged += placeChip;
-            footer = new DB { Name = "footer", Dock = DockStyle.Bottom, Height = Sc(30), BackColor = Theme.Card };
+            footer = new DB { Name = "footer", Dock = DockStyle.Bottom, Height = Sc(30), BackColor = Theme.Page };
             footer.Paint += delegate(object s, PaintEventArgs e) { Prep(e.Graphics); PaintFooter(e.Graphics, footer.ClientRectangle); };
 
             var body = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1, Padding = new Padding(Sc(14)), BackColor = Theme.Bg, Tag = "bg" };
@@ -176,19 +176,19 @@ namespace AdeeboMeter
             // the logo's needle sweeps each time the window opens (Motion board, 16 Nov)
             VisibleChanged += delegate { if (Visible && IsHandleCreated) BeginInvoke((Action)delegate { LogoAnim(0); }); };
 
-            var left = leftPane = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Card, Margin = new Padding(0, 0, Sc(14), 0) };
-            tabs = new FlowLayoutPanel { Dock = DockStyle.Top, Height = Sc(48), BackColor = Theme.Card, Padding = new Padding(Sc(10), Sc(4), 0, 0), WrapContents = false };
+            var left = leftPane = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Page, Margin = new Padding(0, 0, Sc(14), 0) };
+            tabs = new FlowLayoutPanel { Dock = DockStyle.Top, Height = Sc(48), BackColor = Theme.Page, Padding = new Padding(Sc(10), Sc(4), 0, 0), WrapContents = false };
             // six sections, each with its own pages underneath (room to grow without the tab row falling off the edge)
             // the bar (five sections + More, the user's order) is built by BuildNavBar (FullView.Nav) once the pages exist
-            subTabs = new FlowLayoutPanel { Dock = DockStyle.Top, Height = Sc(48), BackColor = Theme.Card, Padding = new Padding(Sc(14), Sc(5), 0, 0), WrapContents = true, Visible = false };
-            var tabLine = new Panel { Dock = DockStyle.Top, Height = 1, BackColor = Theme.Track, Tag = "line" };
+            subTabs = new FlowLayoutPanel { Dock = DockStyle.Top, Height = Sc(48), BackColor = Theme.Page, Padding = new Padding(Sc(14), Sc(5), 0, 0), WrapContents = true, Visible = false };
+            tabLine = new Panel { Dock = DockStyle.Top, Height = 1, BackColor = Theme.Track, Tag = "line" };
             // Small screens / high scaling: switch to short tab names instead of letting tabs fall off the edge.
             subTabs.Resize += delegate { FitTabs(); SizeSubTabs(); };   /* 2 Dec: as tall as the rows it uses (SizeSubTabs) */
             ApplyMode();
 
             // Connections page
-            connPage = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Card };
-            chips = new FlowLayoutPanel { Dock = DockStyle.Top, Height = Sc(52), BackColor = Theme.Card, Padding = new Padding(Sc(12), Sc(8), 0, 0), WrapContents = false };
+            connPage = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Page };
+            chips = new FlowLayoutPanel { Dock = DockStyle.Top, Height = Sc(52), BackColor = Theme.Page, Padding = new Padding(Sc(12), Sc(8), 0, 0), WrapContents = false };
             search = new RoundBox(Sc(300), Draw.fBody, L.T("Filter by app, host, IP or port"));
             search.Box.TextChanged += delegate { list.Query = search.Box.Text; list.Rebuild(); };
             chips.Controls.Add(search);
@@ -218,7 +218,7 @@ namespace AdeeboMeter
             list = new ConnList { Dock = DockStyle.Fill, CanSniff = npcap };
             list.SniffRequested += Sniff; list.JourneyRequested += OpenJourney; list.AppRequested += c => OpenPassportByName(c.Proc); list.Changed += UpdateConnStatus; list.HoverKey += k => { if (k != null) tipArea = list.RectangleToScreen(Rectangle.Round(list.BadgeAt)); SetTipKey(k != null && !tipClosed.Contains(k) ? k : null); };   /* review 24 Nov (ML-2): the state's ? explains TIME_WAIT and friends again - only the ?, never a plain hover; a card closed with x stays closed here too (L-3) */   /* rows explain themselves on What's running; no card from a plain hover (24 Nov) */
             // the footer line is painted here (a Label still cut it to "26 sho…" on Windows, v8 walk): full width, "…" only at the end
-            connStatus = new DB { Name = "connStatus", Dock = DockStyle.Bottom, Height = Sc(32), BackColor = Theme.Card };
+            connStatus = new DB { Name = "connStatus", Dock = DockStyle.Bottom, Height = Sc(32), BackColor = Theme.Page };
             connStatus.Paint += delegate(object s, PaintEventArgs e)
             {
                 var r = new Rectangle(Sc(14), 0, Math.Max(1, connStatus.ClientSize.Width - Sc(28)), connStatus.ClientSize.Height);
@@ -227,15 +227,15 @@ namespace AdeeboMeter
             };
             connStatus.Click += delegate { if (Program.LastCapture != "") KeepCapture(); };
             // 24 Nov (Connections mockup): who this PC talks to, by app - one bar on top of the list
-            connSum = new DB { Name = "connSum", Dock = DockStyle.Top, Height = Sc(96), BackColor = Theme.Card };
+            connSum = new DB { Name = "connSum", Dock = DockStyle.Top, Height = Sc(96), BackColor = Theme.Page };
             connSum.Paint += delegate(object s, PaintEventArgs e) { Prep(e.Graphics); PaintConnSum(e.Graphics); };
             list.Changed += delegate { connSum.Invalidate(); };
             connPage.Controls.Add(list); connPage.Controls.Add(connStatus); connPage.Controls.Add(connSum); connPage.Controls.Add(chips); connPage.Controls.Add(HeadStrip("shield", "Connections"));   /* filters on top, then the bar that sums what they show (review L-3) */
             StyleChips();
 
             // Destination page
-            destPage = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Card, Visible = false };
-            var destBar = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, MinimumSize = new Size(0, Sc(64)), BackColor = Theme.Card, Padding = new Padding(Sc(14), Sc(14), Sc(8), Sc(6)), WrapContents = true };   /* the chips wrap onto a second line instead of running off the side */
+            destPage = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Page, Visible = false };
+            var destBar = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, MinimumSize = new Size(0, Sc(64)), BackColor = Theme.Page, Padding = new Padding(Sc(14), Sc(14), Sc(8), Sc(6)), WrapContents = true };   /* the chips wrap onto a second line instead of running off the side */
             destBox = new RoundBox(Sc(340), Draw.fInput, "host, IP or URL - e.g. cloudflare.com:443");
             destBox.Box.KeyDown += delegate(object s, KeyEventArgs e) { if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; StartDest(); } };
             checkBtn = new PillButton("Check", PillButton.K.Primary); checkBtn.Click += delegate { StartDest(); };
@@ -249,16 +249,16 @@ namespace AdeeboMeter
                 b.Click += delegate(object s, EventArgs e) { string id = (string)((Control)s).Tag; tab = "toolbox"; ShowTab(); SelectTool(id); };
                 destBar.Controls.Add(b);
             }
-            pinBar = new FlowLayoutPanel { Dock = DockStyle.Top, Height = Sc(42), BackColor = Theme.Card, Padding = new Padding(Sc(14), Sc(4), 0, 0), WrapContents = false };
-            destCanvas = new DB { Name = "destCanvas", Dock = DockStyle.Fill, BackColor = Theme.Card, AutoScroll = true };
+            pinBar = new FlowLayoutPanel { Dock = DockStyle.Top, Height = Sc(42), BackColor = Theme.Page, Padding = new Padding(Sc(14), Sc(4), 0, 0), WrapContents = false };
+            destCanvas = new DB { Name = "destCanvas", Dock = DockStyle.Fill, BackColor = Theme.Page, AutoScroll = true };
             destCanvas.Paint += delegate(object s, PaintEventArgs e) { Prep(e.Graphics); PaintDest(e.Graphics); };
             Wire(destCanvas);
             destPage.Controls.Add(destCanvas); destPage.Controls.Add(pinBar); destPage.Controls.Add(destBar);
             BuildPinBar();
 
             // Health page
-            healthPage = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Card, Visible = false };
-            var hb = new FlowLayoutPanel { Dock = DockStyle.Top, Height = Sc(64), BackColor = Theme.Card, Padding = new Padding(Sc(14), Sc(14), 0, 0), WrapContents = false };
+            healthPage = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Page, Visible = false };
+            var hb = new FlowLayoutPanel { Dock = DockStyle.Top, Height = Sc(64), BackColor = Theme.Page, Padding = new Padding(Sc(14), Sc(14), 0, 0), WrapContents = false };
             healthBtn = new PillButton(L.T("Run health check"), PillButton.K.Primary); healthBtn.Click += delegate { StartHealth(); };
             hb.Controls.Add(healthBtn);
             foreach (var t in new[] { new[] { "precall", L.T("Pre-call check") }, new[] { "dns", "DNS speed test" }, new[] { "vpn", "VPN map" }, new[] { "see", L.T("What can AdeeboMeter see here?") } })
@@ -268,18 +268,18 @@ namespace AdeeboMeter
                 hb.Controls.Add(tb);
             }
             // the PC checks (they used to sit in the Toolbox): one click each, the result shows here - mid-size tiles with icons (22 Nov)
-            deeperCanvas = new DB { Name = "deeperCanvas", Dock = DockStyle.Top, Height = Sc(180), BackColor = Theme.Card };
+            deeperCanvas = new DB { Name = "deeperCanvas", Dock = DockStyle.Top, Height = Sc(180), BackColor = Theme.Page };
             deeperCanvas.Paint += delegate(object s, PaintEventArgs e) { Prep(e.Graphics); PaintDeeper(e.Graphics); }; Wire(deeperCanvas);
             deeperCanvas.MouseMove += delegate(object s, MouseEventArgs e) { DeeperHover(e.Location); }; deeperCanvas.MouseLeave += delegate { DeeperHover(new Point(-1, -1)); };
             deeperCanvas.Resize += delegate { int h = DeeperHeight(); if (deeperCanvas.Height != h) deeperCanvas.Height = h; deeperCanvas.Invalidate(); };
             var hb2 = deeperCanvas;
-            healthCanvas = new DB { Name = "healthCanvas", Dock = DockStyle.Fill, BackColor = Theme.Card, AutoScroll = true };
+            healthCanvas = new DB { Name = "healthCanvas", Dock = DockStyle.Fill, BackColor = Theme.Page, AutoScroll = true };
             healthCanvas.Paint += delegate(object s, PaintEventArgs e) { Prep(e.Graphics); PaintHealth(e.Graphics); }; Wire(healthCanvas);
             healthPage.Controls.Add(healthCanvas); healthPage.Controls.Add(hb2); healthPage.Controls.Add(hb); healthPage.Controls.Add(HeadStrip("cpu", "Health"));
 
             // Live capture page
-            livePage = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Card, Visible = false };
-            var lb = new FlowLayoutPanel { Dock = DockStyle.Top, Height = Sc(64), BackColor = Theme.Card, Padding = new Padding(Sc(14), Sc(14), 0, 0), WrapContents = false };
+            livePage = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Page, Visible = false };
+            var lb = new FlowLayoutPanel { Dock = DockStyle.Top, Height = Sc(64), BackColor = Theme.Page, Padding = new Padding(Sc(14), Sc(14), 0, 0), WrapContents = false };
             liveBtn = new PillButton(L.T("Start live capture"), PillButton.K.Primary); liveBtn.Click += delegate { ToggleLive(); };
             lb.Controls.Add(liveBtn);
             Func<string> liveText = () => Policy.NoCapture ? L.T("Live capture is turned off by your IT team (AdeeboMeter.policy).") : LiveCapture.Available ? "Wireshark's tshark decodes your PC's own traffic. Off until you press Start; stops when you leave this tab, close the view, or after " + Cfg.LiveMin + " min (Settings)." : L.T("Needs Wireshark (tshark) and Npcap - not found on this PC.");
@@ -287,62 +287,62 @@ namespace AdeeboMeter
             liveLbl.VisibleChanged += delegate { if (liveLbl.Visible) liveLbl.Text = liveText(); };   /* the minutes follow Settings */
             lb.Controls.Add(liveLbl);
             liveBtn.Enabled = LiveCapture.Available && !Policy.NoCapture;
-            liveCanvas = new DB { Name = "liveCanvas", Dock = DockStyle.Fill, BackColor = Theme.Card, AutoScroll = true };
+            liveCanvas = new DB { Name = "liveCanvas", Dock = DockStyle.Fill, BackColor = Theme.Page, AutoScroll = true };
             liveCanvas.Paint += delegate(object s, PaintEventArgs e) { Prep(e.Graphics); PaintLive(e.Graphics); }; Wire(liveCanvas);
             livePage.Controls.Add(liveCanvas); livePage.Controls.Add(lb);
 
             // What's happened page (id "changes": was What changed until 13 Dec - links into it keep working)
-            changesPage = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Card, Visible = false };
-            changesCanvas = new DB { Name = "changesCanvas", Dock = DockStyle.Fill, BackColor = Theme.Card, AutoScroll = true };
+            changesPage = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Page, Visible = false };
+            changesCanvas = new DB { Name = "changesCanvas", Dock = DockStyle.Fill, BackColor = Theme.Page, AutoScroll = true };
             changesCanvas.Paint += delegate(object s, PaintEventArgs e) { Prep(e.Graphics); PaintChanges(e.Graphics); }; Wire(changesCanvas);
             changesPage.Controls.Add(changesCanvas);
 
             // Your connection page
-            linkPage = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Card, Visible = false };
-            linkCanvas = new DB { Name = "linkCanvas", Dock = DockStyle.Fill, BackColor = Theme.Card, AutoScroll = true };
+            linkPage = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Page, Visible = false };
+            linkCanvas = new DB { Name = "linkCanvas", Dock = DockStyle.Fill, BackColor = Theme.Page, AutoScroll = true };
             linkCanvas.Paint += delegate(object s, PaintEventArgs e) { Prep(e.Graphics); PaintLink(e.Graphics); }; Wire(linkCanvas);
             linkPage.Controls.Add(linkCanvas);
             BuildWalkBar();
 
             // What's running page
-            procPage = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Card, Visible = false };
-            var pbar = new FlowLayoutPanel { Dock = DockStyle.Top, Height = Sc(64), BackColor = Theme.Card, Padding = new Padding(Sc(14), Sc(14), 0, 0), WrapContents = false };
+            procPage = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Page, Visible = false };
+            var pbar = new FlowLayoutPanel { Dock = DockStyle.Top, Height = Sc(64), BackColor = Theme.Page, Padding = new Padding(Sc(14), Sc(14), 0, 0), WrapContents = false };
             procSearch = new RoundBox(Sc(300), Draw.fBody, L.T("Find a process or app"));
             procSearch.Box.TextChanged += delegate { procList.AutoScrollPosition = Point.Empty; procList.Invalidate(); };
             pbar.Controls.Add(procSearch);
             pbar.Controls.Add(new Label { Text = Voice.P("Click anything for the plain-English story. I only explain - I never close anything.", "Click a process for its explanation. AdeeboMeter never closes processes."), AutoSize = true, ForeColor = Theme.Muted, Font = Draw.fSmall, Margin = new Padding(Sc(4), Sc(10), 0, 0) });
-            var split = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1, BackColor = Theme.Card };
+            var split = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1, BackColor = Theme.Page };
             split.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 52)); split.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 48));
-            procList = new DB { Name = "procList", Dock = DockStyle.Fill, BackColor = Theme.Card, AutoScroll = true, Margin = new Padding(0) };
+            procList = new DB { Name = "procList", Dock = DockStyle.Fill, BackColor = Theme.Page, AutoScroll = true, Margin = new Padding(0) };
             procList.Paint += delegate(object s, PaintEventArgs e) { Prep(e.Graphics); PaintProcList(e.Graphics); }; Wire(procList);
             // 5 Dec (Adeeb: a quick scroll back stacked ghost headers): the column header was pinned inside the scrolling canvas, and
             // Windows copies the canvas's pixels on every scroll step before any repaint lands. Now it's its own strip above the list -
             // nothing pinned scrolls, nothing smears, and a scroll no longer repaints the whole list
-            procHead = new DB { Name = "procHead", Dock = DockStyle.Top, Height = Sc(30), BackColor = Theme.Card, Margin = new Padding(0) };
+            procHead = new DB { Name = "procHead", Dock = DockStyle.Top, Height = Sc(30), BackColor = Theme.Page, Margin = new Padding(0) };
             procHead.Paint += delegate(object s, PaintEventArgs e) { Prep(e.Graphics); PaintProcHead(e.Graphics); }; Wire(procHead);
             procList.ClientSizeChanged += delegate { procHead.Invalidate(); };   /* review 5 Dec: the scroll bar coming or going changes only the inner width - the header's columns follow it */   /* the scroll bar coming or going moves the columns */
-            var listBox = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Card, Margin = new Padding(0) };
+            var listBox = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Page, Margin = new Padding(0) };
             listBox.Controls.Add(procList); listBox.Controls.Add(procHead);
-            procInfo = new DB { Name = "procInfo", Dock = DockStyle.Fill, BackColor = Theme.Card, AutoScroll = true, Margin = new Padding(0) };
+            procInfo = new DB { Name = "procInfo", Dock = DockStyle.Fill, BackColor = Theme.Page, AutoScroll = true, Margin = new Padding(0) };
             procInfo.Paint += delegate(object s, PaintEventArgs e) { Prep(e.Graphics); PaintProcInfo(e.Graphics); }; Wire(procInfo);
             split.Controls.Add(listBox, 0, 0); split.Controls.Add(procInfo, 1, 0);
             procPage.Controls.Add(split); procPage.Controls.Add(pbar);
 
             // Settings page
-            settingsPage = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Card, Visible = false };
-            settingsCanvas = new DB { Name = "settingsCanvas", Dock = DockStyle.Fill, BackColor = Theme.Card, AutoScroll = true };
+            settingsPage = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Page, Visible = false };
+            settingsCanvas = new DB { Name = "settingsCanvas", Dock = DockStyle.Fill, BackColor = Theme.Page, AutoScroll = true };
             settingsCanvas.Paint += delegate(object s, PaintEventArgs e) { Prep(e.Graphics); PaintSettings(e.Graphics); }; Wire(settingsCanvas);
             settingsPage.Controls.Add(settingsCanvas);
             // search across every setting (Settings > the box at the top)
-            var setTop = new Panel { Dock = DockStyle.Top, Height = Sc(56), BackColor = Theme.Card, Padding = new Padding(Sc(252), Sc(12), Sc(24), Sc(8)) };
+            var setTop = new Panel { Dock = DockStyle.Top, Height = Sc(56), BackColor = Theme.Page, Padding = new Padding(Sc(252), Sc(12), Sc(24), Sc(8)) };
             settingsSearch = new RoundBox(Sc(420), Draw.fBody, "Search settings - e.g. ping, history, widget") { Dock = DockStyle.Left };
             settingsSearch.Box.AccessibleName = "Search settings";
             settingsSearch.Box.TextChanged += delegate { settingsCanvas.AutoScrollPosition = Point.Empty; settingsCanvas.Invalidate(); };
             setTop.Controls.Add(settingsSearch); settingsPage.Controls.Add(setTop);
 
             // About page
-            aboutPage = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Card, Visible = false };
-            aboutCanvas = new DB { Name = "aboutCanvas", Dock = DockStyle.Fill, BackColor = Theme.Card, AutoScroll = true };
+            aboutPage = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Page, Visible = false };
+            aboutCanvas = new DB { Name = "aboutCanvas", Dock = DockStyle.Fill, BackColor = Theme.Page, AutoScroll = true };
             aboutCanvas.Paint += delegate(object s, PaintEventArgs e) { Prep(e.Graphics); PaintAbout(e.Graphics); }; Wire(aboutCanvas);
             aboutPage.Controls.Add(aboutCanvas);
 
@@ -352,7 +352,7 @@ namespace AdeeboMeter
             side = new DB { Name = "side", Dock = DockStyle.Fill, BackColor = Theme.Bg, Margin = new Padding(0), Tag = "bg" };
             side.Paint += delegate(object s, PaintEventArgs e) { Prep(e.Graphics); PaintSide(e.Graphics, side.ClientRectangle); }; Wire(side);
             body.Controls.Add(left, 0, 0); body.Controls.Add(side, 1, 0);
-            Controls.Add(body); Controls.Add(footer); Controls.Add(new Panel { Dock = DockStyle.Top, Height = 1, BackColor = Theme.Line, Tag = "line" }); Controls.Add(pathPanel); Controls.Add(header); Controls.Add(BuildSideNav());   /* the sidebar docks last: full height, left of everything */
+            Controls.Add(body); Controls.Add(footer); headLine = new Panel { Dock = DockStyle.Top, Height = 1, BackColor = Theme.Line, Tag = "line" }; Controls.Add(headLine); Controls.Add(pathPanel); Controls.Add(header); Controls.Add(BuildSideNav());   /* the sidebar docks last: full height, left of everything */
             // docking adds the fill first, which would make Tab visit the page before its tabs: put reading order back
             header.TabIndex = 0; pathPanel.TabIndex = 1; body.TabIndex = 2; footer.TabIndex = 3; left.TabIndex = 0; side.TabIndex = 1;
             int ti = 0; foreach (var c in left.Controls.Cast<Control>().Where(c => c.Dock == DockStyle.Top).OrderBy(c => c.Top)) c.TabIndex = ti++;
@@ -462,6 +462,7 @@ namespace AdeeboMeter
         void SyncOnlineChip()
         {
             bool on = Online.On; string t = on ? "Online · " + Math.Max(1, (int)Math.Ceiling(Online.Left.TotalMinutes)) + " min left" : "";
+            if (on != (onlineChip.Tag is bool && (bool)onlineChip.Tag)) { onlineChip.Tag = on; pathPanel.Height = PathHeight; }   /* 25 Dec: with the side bar the strip shows only while online lookups are on */
             onlineChip.Visible = on;
             if (on && onlineChip.Text != t) onlineChip.Text = t;
         }
@@ -473,7 +474,7 @@ namespace AdeeboMeter
         internal string TestTopOverlap()
         {
             PlaceTop();
-            var l = new List<KeyValuePair<string, Rectangle>> { new KeyValuePair<string, Rectangle>("logo", new Rectangle(0, 0, LogoEnd() - Sc(16), header.Height)) };
+            var l = new List<KeyValuePair<string, Rectangle>> { new KeyValuePair<string, Rectangle>("logo", new Rectangle(0, 0, HeadEnd() - Sc(16), header.Height)) };
             Action<string, Control> add = (n, c) => { if (c != null && c.Visible) l.Add(new KeyValuePair<string, Rectangle>(n, c.Bounds)); };
             add("view", viewBtn); add("restart", restartShown ? restartBtn : null); add("search", headSearch); add("ask", askBtn); add("language", langBtn); add("theme", themeSw); add("menu", dotsBtn); add("back", backBtn);
             for (int i = 0; i < l.Count; i++)
@@ -529,7 +530,7 @@ namespace AdeeboMeter
         void ShowTab0()
         {
             HidePopups();
-            if (linePages.Count > 0 && pathPanel != null) pathPanel.Invalidate();   /* the strip's line depends on whether the new page speaks (25 Nov) */
+            if (linePages.Count > 0 && pathPanel != null) SayHost.Invalidate();   /* the strip's line depends on whether the new page speaks (25 Nov) */
             if (tab == "toolbox" && animTimer != null && !animTimer.Enabled) animTimer.Start();   /* review 1.1.6 U1 #13: the picture animation stopped itself off the Toolbox */
             UiActivity.Doing = "switching to " + tab; idxListKey = null; if (tab != "replay") replayFrom = ""; if (tab != "about") bugPage = tab;   /* leaving History ends an "Opened from" visit (review 21 Nov) */
             if (tab == "points" || tab == "learn") System.Threading.ThreadPool.QueueUserWorkItem(delegate { try { LabLink.Pickup(); } catch (Exception e) { Program.Log("lab pickup: " + e.Message); } });   /* Network Lab faults watched since (a folder check when nothing changed) */
@@ -782,7 +783,7 @@ namespace AdeeboMeter
         void LogoTick()
         {
             if (header == null || snap == null) return;
-            if (snap.Level != logoLv) { logoLv = snap.Level; header.Invalidate(new Rectangle(0, 0, Sc(60), header.Height)); }
+            if (snap.Level != logoLv) { logoLv = snap.Level; LogoRedraw(); }
             // 23 Nov (motion review): no 5-minute "breath" - a loop on a window that stays open is decoration; the needle still moves to the new level
         }
         // a health row's history as one short key: its length and a hash over every sample its line plots (QA-100: the first, last,
@@ -858,8 +859,8 @@ namespace AdeeboMeter
                 // redraw hunt 13 Dec: a new number in the verdict (CPU %, ms) redraws the verdict's strip only, a new verdict the path
                 // strip; the header (logo and name) follows the level alone (LogoTick) - it was redrawn whole every second of a problem
                 string hn = (snap.Headline ?? "") + "|" + quipNow;
-                if (hk != headKey) { headKey = hk; headNumKey = hn; pathPanel.Invalidate(); if (sideNav != null && sideNav.Visible && meterRect.Width > 0) sideNav.Invalidate(Rectangle.Round(meterRect)); }
-                else if (hn != headNumKey) { headNumKey = hn; if (verdictRect.Width > 0) pathPanel.Invalidate(Rectangle.Round(RectangleF.Inflate(verdictRect, 2, 2))); else pathPanel.Invalidate(); }
+                if (hk != headKey) { headKey = hk; headNumKey = hn; SayHost.Invalidate(); if (sideNav != null && sideNav.Visible && meterRect.Width > 0) sideNav.Invalidate(Rectangle.Round(meterRect)); }
+                else if (hn != headNumKey) { headNumKey = hn; if (verdictRect.Width > 0) SayHost.Invalidate(Rectangle.Round(RectangleF.Inflate(verdictRect, 2, 2))); else SayHost.Invalidate(); }
                 // 19 Dec (H6-3): the side bar's meter shows CPU and memory - redrawn (its rectangle only) when their whole numbers move
                 string mk = (double.IsNaN(snap.Cpu) ? "-" : ((int)snap.Cpu).ToString(CultureInfo.InvariantCulture)) + "|" + (double.IsNaN(snap.Mem) ? "-" : ((int)snap.Mem).ToString(CultureInfo.InvariantCulture));
                 if (mk != meterKey) { meterKey = mk; if (sideNav != null && sideNav.Visible && meterRect.Width > 0) sideNav.Invalidate(Rectangle.Round(meterRect)); }
@@ -869,7 +870,7 @@ namespace AdeeboMeter
                 // 2 Dec (Home idle CPU): only what the strip prints - its levels, the link's name and "hidden by Windows". The live
                 // numbers in PathMain / PathSub (CPU %, router ms) changed every second and redrew the whole strip on every page
                 string pk = PathKey(snap, ToolMemory.Version, CareLvCached());
-                if (pk != pathKey) { pathKey = pk; pathPanel.Invalidate(); }
+                if (pk != pathKey) { pathKey = pk; pathPanel.Invalidate(); if (sideNav != null && sideNav.Visible) sideNav.Invalidate(); }   /* the side bar carries the dots now */
                 // the side panel: each card redraws alone when only its numbers moved; a new shape (rows, collapsed) redraws the panel
                 string skH = string.Join("|", snap.Health.Select(h => h[1] + h[2])) + "|" + string.Join("|", snap.HealthHist.Select(HistKey)),
                        skP = Draw.Fmt(snap.Cpu, "0", "%") + snap.MemText + snap.DiskText + Draw.Fmt(snap.Down, "0.0", ""),
@@ -965,9 +966,9 @@ namespace AdeeboMeter
                 else if (tag == "tip") { c.BackColor = Theme.BlueSoft; c.ForeColor = Theme.Dark ? Theme.Ink : Theme.BlueDark; }
                 else if (tag == "line") c.BackColor = Theme.Line;
                 else if (c is TextBox) { c.BackColor = Theme.Card; c.ForeColor = Theme.Ink; }
-                else if (c is Label) { c.BackColor = Theme.Card; c.ForeColor = Theme.Muted; }
-                else if (c is CheckBox || c is RadioButton) { c.BackColor = Theme.Card; c.ForeColor = Theme.Ink; }   /* the Toolbox's safety tick must stay readable after a theme switch */
-                else if (!(c is ScrollBar)) c.BackColor = Theme.Card;
+                else if (c is Label) { c.BackColor = c.Parent is RoundBox ? Theme.Card : Theme.Page; c.ForeColor = Theme.Muted; }
+                else if (c is CheckBox || c is RadioButton) { c.BackColor = Theme.Page; c.ForeColor = Theme.Ink; }   /* the Toolbox's safety tick must stay readable after a theme switch */
+                else if (!(c is ScrollBar)) c.BackColor = c is RoundBox || c is ConnList ? Theme.Card : Theme.Page;
                 Recolor(c); c.Invalidate();
             }
         }

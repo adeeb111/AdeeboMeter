@@ -21,9 +21,10 @@ def text(fragment):
 
 def build(lang, page, version):
     s = (ROOT / page).read_text(encoding="utf-8")
+    how = (ROOT / page.replace("index.html", "how-it-works.html")).read_text(encoding="utf-8")   # the cards moved there (22 Dec)
     desc = text(re.search(r'<meta name="description" content="([^"]*)"', s).group(1))
     h1 = text(re.search(r"<h1[^>]*>(.*?)</h1>", s, re.S).group(1))
-    grid = re.search(r'<div class="grid g4">(.*?)</div>\s*</div>', s, re.S)
+    grid = re.search(r'<div class="grid g4">(.*?)</div>\s*</div>', how, re.S)
     cards = []
     if grid:
         for m in re.finditer(r'<div class="card[^"]*"( style="display:none")?><h3[^>]*>(.*?)</h3><p>(.*?)</p></div>', grid.group(1), re.S):
@@ -41,9 +42,17 @@ def main():
     version = re.search(r'public const string Version = "([^"]+)"', (ROOT / "src" / "Program.cs").read_text(encoding="utf-8")).group(1)
     bad = []
     tools = len(re.findall(r'\bT\("[a-z0-9]+", "', (ROOT / "src" / "Ui" / "FullView.Toolbox.cs").read_text(encoding="utf-8")))
-    en = (ROOT / LANGS["en"]).read_text(encoding="utf-8")
+    en = "".join((ROOT / f).read_text(encoding="utf-8") for f in (LANGS["en"], LANGS["en"].replace("index.html", "how-it-works.html")))
     for m in re.finditer(r"\b(\d{3}) (?:engineer )?tools\b", en):
         if int(m.group(1)) != tools: bad.append("docs/index.html says %s tools, the Toolbox has %d" % (m.group(1), tools))
+    # 19 Dec: the translated home pages too - a count beside each language's word for tools, in its own digits
+    tool_word = {"fr": r"outils?", "es": r"herramientas?", "ar": "\u0623\u062f\u0627\u0629|\u0623\u062f\u0648\u0627\u062a", "bn": "\u099f\u09c1\u09b2", "zh": "\u4e2a?\u5de5\u5177"}
+    digits = str.maketrans("\u09e6\u09e7\u09e8\u09e9\u09ea\u09eb\u09ec\u09ed\u09ee\u09ef\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669", "01234567890123456789")
+    for lang, word in tool_word.items():
+        page = "".join((ROOT / f).read_text(encoding="utf-8") for f in (LANGS[lang], LANGS[lang].replace("index.html", "how-it-works.html"))).translate(digits)
+        page = re.sub(r'data-i18n="[^"]*"', "", page)
+        for m in re.finditer(r"\b(\d{3})\s*(?:\u099f\u09bf\s*)?(?:" + word + ")", page):
+            if int(m.group(1)) != tools: bad.append("%s says %s tools, the Toolbox has %d" % (LANGS[lang], m.group(1), tools))
     for lang, page in LANGS.items():
         want = build(lang, page, version)
         f = OUT / (lang + ".txt")

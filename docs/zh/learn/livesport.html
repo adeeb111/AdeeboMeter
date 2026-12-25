@@ -82,16 +82,16 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 <p class="tag">直播需要分段、缓存和缓冲，通常落后球场 20 到 60 秒。</p>
 <div class="card one"><p>比赛画面依次经过摄像机、编码器、分段封装器、CDN 和播放器缓冲。每步都增加几秒，传统 HLS 通常比广播落后 20-45 s。</p></div>
 <h2>通信如何进行</h2>
-<div class="ladder"><div class="lanes" aria-hidden="true"><span>球场摄像机</span><span>编码器</span></div><ol aria-label="体育场摄像机和编码器之间的消息（按顺序）">
-<li class="msg"><p><span class="sr">体育场摄像机到编码器： </span>实时画面</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r"><p>编码器→打包器：2 块中的视频</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r"><p>打包器 → CDN：块 4512</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r"><p>你的应用 → CDN：请提供最新的块</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r"><p>CDN → 你的应用程序：块 4512 - 它在踢球后播放大约 30 s</p><div class="arrow" aria-hidden="true"></div></li>
+<div class="ladder"><div class="lanes" aria-hidden="true"><span>球场摄像机</span><span>编码器</span></div><ol aria-label="球场摄像机与编码器之间的消息，按顺序排列">
+<li class="msg"><p><span class="sr">球场摄像机 → 编码器： </span>实时画面</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r"><p>编码器 → 打包器：每段 2 秒的视频</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r"><p>打包器 → CDN：片段 4512</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r"><p>你的应用 → CDN：请给我最新的片段</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r"><p>CDN → 你的应用：片段 4512，比开球实况晚约 30 秒播放</p><div class="arrow" aria-hidden="true"></div></li>
 </ol></div>
 <h2>出问题时</h2>
 <div class="card warn"><p>为降低延迟而缩小缓冲，会提高卡顿风险。手机进球通知比视频更快，是因为通知不用等待视频缓冲。</p></div>
-<h2>更深入</h2>
+<h2>深入了解</h2>
 <p>低延迟 HLS 和 DASH 将片段拆成更小部分，一生成就传输，可降到 3-8 秒。但缓冲更小，Wi-Fi 稍有波动就更容易卡住。大赛时数百万人同时请求相同片段，是 CDN 最繁忙的时刻。运营商会预置容量，部分在内部使用多播辅助分发。卫星和 IPTV 多播通常比网络应用更接近实时。大赛之夜卡顿常是共享链路拥堵，而非你的线路。</p>
 <h2>快速自测</h2>
 <div class="quiz" data-id="livesport"><p>在线足球直播为什么经常比电视晚 30 秒？</p>
@@ -100,8 +100,8 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 <button>你的 Wi-Fi 信号弱</button>
 <button>裁判增加了延迟</button>
 <p class="say" aria-live="polite"></p></div>
-<p class="ui-ctas"><a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">获取 AdeeboMeter 换成 Windows</a><a class="cta ghost" href="/zh/games.html">开始游戏</a></p>
-<h2>更多提供者</h2>
+<p class="ui-ctas"><a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">获取 Windows 版 AdeeboMeter</a><a class="cta ghost" href="/zh/games.html">开始游戏</a></p>
+<h2>“运营商”更多内容</h2>
 <div class="ui-rows"><a class="ui-row" href="/zh/learn/bgp.html" data-id="bgp"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="router"></span><span class="t"><b>BGP</b><small>运营商</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/igp.html" data-id="igp"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="router"></span><span class="t"><b>OSPF 与 IS-IS</b><small>运营商</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/mpls.html" data-id="mpls"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="router"></span><span class="t"><b>MPLS</b><small>运营商</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/l3vpn.html" data-id="l3vpn"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="router"></span><span class="t"><b>L3VPN (VRF)</b><small>运营商</small></span><span data-ic="chev"></span></a></div>
 <div class="pn"><a href="/zh/learn/cdn.html">← Netflix、HBO 与 YouTube</a><a href="/zh/learn/mobile.html">用简单的话说明移动网络 →</a></div>
 <footer>免费 · 无需账号 · 与 Windows 应用相同的课程</footer>

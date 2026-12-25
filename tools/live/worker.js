@@ -76,6 +76,25 @@ function iodaEvents(kind) {
   });
 }
 
+// 1.1.9 My Security › World: Cloudflare Radar's shares of web attacks per country for the last 7 days and the 7 before -
+// where they are aimed and where they come from ("comes from" is where the machine sits, never who is behind it). Read at
+// most every 3 hours with the Radar token kept as this worker's secret (RADAR_TOKEN, made by the owner in Cloudflare); one
+// shared copy for everyone, and nothing about the asker is sent anywhere. Without the secret the answer says "not set up".
+async function radarTop(env, which) {
+  const url = "https://api.cloudflare.com/client/v4/radar/attacks/layer7/top/locations/" + which + "?limit=100&dateRange=7d&dateRange=7dcontrol&format=json";
+  const r = await fetch(url, { headers: { "Authorization": "Bearer " + env.RADAR_TOKEN, "User-Agent": "AdeeboMeter-Live (+https://adeebometer.com)" }, signal: AbortSignal.timeout(9000), cf: { cacheTtl: -1 } });
+  if (!r.ok) throw new Error("radar answered " + r.status);
+  const res = (await r.json()).result || {};
+  const rows = a => (Array.isArray(a) ? a : []).map(x => { const c = Object.keys(x).find(k => /CountryAlpha2$/.test(k)), n = Object.keys(x).find(k => /CountryName$/.test(k)); return { cc: c ? String(x[c]).slice(0, 2) : "", name: n ? String(x[n]).slice(0, 60) : "", pct: num(x.value) }; }).filter(x => x.cc.length === 2 && x.pct != null);
+  const prev = new Map(rows(res.top_1).map(x => [x.cc, x.pct]));
+  return rows(res.top_0).map(x => ({ cc: x.cc, name: x.name, pct: x.pct, prev: prev.has(x.cc) ? prev.get(x.cc) : null }));
+}
+const threats = env => cached("radar", 3 * 3600, 2 * 86400, async () => {
+  if (!env || !env.RADAR_TOKEN) throw new Error("not set up");
+  const [target, origin] = await Promise.all([radarTop(env, "target"), radarTop(env, "origin")]);
+  return { target, origin };
+});
+
 // bug-hunt L-243: a real 0 stays 0 - only a missing or unreadable value is null
 const num = v => { if (v == null || v === "") return null; const n = +v; return Number.isFinite(n) ? n : null; };
 const pick = (o, ids, pre, post) => {
@@ -228,33 +247,58 @@ const places = q => cached("g" + q, 86400, 86400, async () => {
 // the same network: the first 3 bytes of an IPv4 address, or the first 48 bits of IPv6
 function net(a) { const v4m = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/i.exec(a); if (v4m) a = v4m[1];   /* L-27: an IPv4-mapped address compares as the IPv4 it is */
   if (!a.includes(":")) return a.split(".").slice(0, 3).join("."); const [h, t = ""] = a.split("::"), L = h ? h.split(":") : [], R2 = t ? t.split(":") : [], all = L.concat(Array(Math.max(0, 8 - L.length - R2.length)).fill("0"), R2); return all.slice(0, 3).map(x => parseInt(x || "0", 16)).join(":"); }
-const PRIV = /^(localhost|.*\.local|.*\.internal|.*\.localhost|10\.\d+\.\d+\.\d+|127\.\d+\.\d+\.\d+|169\.254\.\d+\.\d+|192\.168\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.\d+\.\d+|0\.\d+\.\d+\.\d+|\[.*\])$/i;   // bug-hunt ML-21: CGNAT 100.64/10 too
+// 20 Dec: addresses are read as numbers, not matched as text - every spelling of an IPv6 address, multicast and reserved blocks too
+function v4n(s) { const m = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(s); if (!m) return null; const p = m.slice(1).map(Number); return p.some(x => x > 255) ? null : ((p[0] << 24) >>> 0) + (p[1] << 16) + (p[2] << 8) + p[3]; }
+function priv4(s) {
+  const n = v4n(s); if (n === null) return false; const i = (a, bits) => (n >>> (32 - bits)) === (a >>> (32 - bits));
+  return i(0, 8) || i(0x0a000000, 8) || i(0x64400000, 10) || i(0x7f000000, 8) || i(0xa9fe0000, 16) || i(0xac100000, 12) || i(0xc0000000, 24) || i(0xc0a80000, 16) || i(0xc6120000, 15) || n >= 0xe0000000;   /* this net, private, CGNAT, loopback, link-local, IETF, benchmark, multicast and reserved */
+}
+function exp6(s) {   /* eight numbers, or null; an IPv4 tail is read as the last two */
+  s = String(s).toLowerCase().replace(/^\[|\]$/g, "").split("%")[0];
+  const v4 = /(\d+\.\d+\.\d+\.\d+)$/.exec(s); if (v4) { const n = v4n(v4[1]); if (n === null) return null; s = s.slice(0, -v4[1].length) + (n >>> 16).toString(16) + ":" + (n & 0xffff).toString(16); }
+  const parts = s.split("::"); if (parts.length > 2) return null;
+  const L = parts[0] ? parts[0].split(":") : [], R = parts.length > 1 && parts[1] ? parts[1].split(":") : [];
+  const all = (parts.length > 1 ? L.concat(Array(Math.max(0, 8 - L.length - R.length)).fill("0"), R) : L).map(h => /^[0-9a-f]{1,4}$/.test(h) ? parseInt(h, 16) : NaN);
+  return all.length === 8 && !all.some(isNaN) ? all : null;
+}
+function priv6(s) {
+  const a = exp6(s); if (!a) return true;   /* not readable: refused */
+  const z = (from, to) => a.slice(from, to).every(x => x === 0);
+  if (z(0, 6) || (z(0, 5) && a[5] === 0xffff)) return a[6] === 0 && a[7] === 0 ? true : priv4([a[6] >> 8, a[6] & 255, a[7] >> 8, a[7] & 255].join(".")) || z(0, 6);   /* ::, ::1, old v4-compatible, mapped */
+  return (a[0] & 0xfe00) === 0xfc00 || (a[0] & 0xffc0) === 0xfe80 || (a[0] & 0xffc0) === 0xfec0 || (a[0] & 0xff00) === 0xff00 || (a[0] === 0x64 && a[1] === 0xff9b) || (a[0] === 0x2001 && a[1] === 0xdb8) || (a[0] === 0x100 && z(1, 4));   /* unique-local, link, site, multicast, NAT64, documentation, discard */
+}
+function privHost(h) {
+  h = String(h || "").toLowerCase().replace(/\.+$/, "");   /* "localhost." is localhost */
+  if (h === "" || h === "localhost" || /\.(local|internal|localhost|home\.arpa)$/.test(h)) return true;
+  if (h.startsWith("[") || h.includes(":")) return priv6(h);
+  return priv4(h);
+}
 // bug-hunt ML-21: a public name can point at a private address - ask DNS (over HTTPS) first and refuse those
-const PRIV6 = /^(::1?$|::ffff:|::[0-9a-f]{1,4}:[0-9a-f]{1,4}$|f[cd][0-9a-f]{2}:|fe[89a-f][0-9a-f]:|64:ff9b::|64:ff9b:1:)/i;   /* loopback, mapped and old v4-compatible, unique-local, link- and site-local, NAT64 (well-known and local) */
 async function privateName(host) {
-  if (/^\d+\.\d+\.\d+\.\d+$/.test(host)) return false;
+  host = String(host).replace(/\.+$/, ""); if (v4n(host) !== null || host.includes(":") || host.startsWith("[")) return false;   /* an address was judged already */
   try {
     // senior review 2 Dec: IPv6 answers too - a name whose AAAA is private or local is refused like an A one
     for (const t of ["A", "AAAA"]) {
       const r = await fetch("https://cloudflare-dns.com/dns-query?type=" + t + "&name=" + encodeURIComponent(host), { headers: { Accept: "application/dns-json" }, signal: AbortSignal.timeout(4000) });
-      const j = r.ok ? await r.json() : null;
-      if (j && (j.Answer || []).some(x => (x.type === 1 && PRIV.test(String(x.data))) || (x.type === 28 && PRIV6.test(String(x.data))))) return true;
+      if (!r.ok) return true;   /* 20 Dec: unsure is refused - DNS not answering never lets a name through */
+      const j = await r.json();
+      if ((j.Answer || []).some(x => (x.type === 1 && priv4(String(x.data))) || (x.type === 28 && priv6(String(x.data))))) return true;
     }
     return false;
-  } catch (e) { return false; }   // DNS failing here means the fetch fails too
+  } catch (e) { return true; }
 }
 async function siteHops(start) {
   const hops = []; let cur = start;
   for (let i = 0; i < 6; i++) {
     const port = cur.port || (cur.protocol === "http:" ? "80" : "443");
-    if (!/^https?:$/.test(cur.protocol) || PRIV.test(cur.hostname) || !["80", "443", "8080", "8443"].includes(port) || await privateName(cur.hostname)) { hops.push({ u: cur.href.slice(0, 200), err: "not checked (only public web addresses)" }); break; }
+    if (!/^https?:$/.test(cur.protocol) || privHost(cur.hostname) || !["80", "443", "8080", "8443"].includes(port) || await privateName(cur.hostname)) { hops.push({ u: cur.href.slice(0, 200), err: "not checked (only public web addresses)" }); break; }
     const t0 = Date.now(); let r;
     try { r = await fetch(cur.href, { redirect: "manual", headers: { "User-Agent": "AdeeboMeter-Check (+https://adeebometer.com)" }, signal: AbortSignal.timeout(8000) }); }
     catch (e) { const m = String(e && e.message || e); hops.push({ u: cur.href.slice(0, 200), err: /timeout|abort/i.test(m) ? "no answer in 8 s" : /certificate|ssl|tls/i.test(m) ? "secure connection failed (certificate)" : /dns|resolve|not found/i.test(m) ? "the name doesn't exist" : "couldn't connect" }); break; }
     const ms = Date.now() - t0; try { if (r.body) await r.body.cancel(); } catch (e) {}
     const H = n => (r.headers.get(n) || "").slice(0, 120), loc = H("location");
     hops.push({ u: cur.href.slice(0, 200), s: r.status, ms, srv: H("server"), ct: H("content-type").split(";")[0], hsts: H("strict-transport-security") ? 1 : 0, loc: loc.slice(0, 200) });
-    if (r.status >= 300 && r.status < 400 && loc) { try { cur = new URL(loc, cur); } catch (e) { break; } } else break;
+    if (r.status >= 300 && r.status < 400 && loc) { try { cur = new URL(loc, cur); cur.username = ""; cur.password = ""; } catch (e) { break; } } else break;   /* a redirect's user:pass@ is dropped too */
   }
   return { hops };
 }
@@ -317,7 +361,7 @@ async function route(req, env) {
         if (siteBusy(req.headers.get("CF-Connecting-IP") || "?", "k", 20)) return reply(req, { busy: true, error: "a lot of requests from you just now - try again in a minute" }, 0);
         const svc = u.searchParams.get("svc") || "", key = req.headers.get("X-Key") || "";
         if (!["ap", "av", "fd", "cd", "gn"].includes(svc) || !(svc === "ap" ? /^[A-Za-z0-9]{8,40}:[A-Za-z0-9]{8,80}$/ : /^[A-Za-z0-9_-]{8,80}$/).test(key)) return reply(req, { error: "bad request" }, 0);
-        try { return reply(req, await keyed(svc, key, u), -1); } catch (e) { return reply(req, { error: scrub(String(e && e.message || e)).slice(0, 160) }, -1); }
+        try { return reply(req, await keyed(svc, key, u), -1); } catch (e) { const st = String(e && e.message || "").match(/\b[45]\d\d\b/); return reply(req, { error: st ? "the service answered " + st[0] : "the service did not answer" }, -1); }   /* code scanning: no error text of ours or theirs goes out */
       }
       // 1.1.8 Outages: the last 24 hours of internet outages that IODA (Georgia Tech, public, no key) detected - whole
       // countries and single networks - with the big services' status pages. One shared copy, read at most every 10 minutes;
@@ -327,6 +371,11 @@ async function route(req, env) {
         const st = await Promise.all(STATUS.map(([n, host]) => cached("st:" + host, 120, 900, async () => { const j = await get("https://" + host + "/api/v2/status.json", 120); return { i: String((j.status || {}).indicator || ""), d: String((j.status || {}).description || "").slice(0, 120) }; })
           .then(e => ({ n, i: e.v.error ? "" : e.v.i, d: e.v.error ? "" : e.v.d }))));
         return reply(req, { at: Date.now(), countries: out(c), nets: out(a), services: st.filter(s => s.i && s.i !== "none") }, 300);
+      }
+      // 1.1.9 My Security › World: the attack shares above - asked only when someone presses Refresh in the app
+      case "/threats": {
+        const e = await threats(env), v = e.v || {};
+        return reply(req, { at: e.at || Date.now(), stale: e.stale ? 1 : 0, radar: v.error ? { error: v.why === "not set up" ? "not set up" : "source unavailable" } : v }, 900);
       }
       case "/ping": return reply(req, { colo: (req.cf && req.cf.colo) || "", now: Date.now() }, 0);   // now: lets the phone check its clock (AM-CG-376)
       // the phone app's "this phone" card: who carries this connection and whether it came over IPv6 - for this answer only,
@@ -352,7 +401,7 @@ async function route(req, env) {
         const ip = req.headers.get("CF-Connecting-IP") || "", cf = req.cf || {}, o = { org: String(cf.asOrganization || "").slice(0, 80), v6: ip.includes(":") ? 1 : 0, colo: cf.colo || "", country: cf.country || "" };
         // VPN leak check: the phone sends the address its video-call test (STUN) saw; only "same / same network" comes back
         const c = (u.searchParams.get("cmp") || "").trim().toLowerCase().slice(0, 45);
-        if (c && /^[0-9a-f:.]+$/.test(c)) { const a = ip.toLowerCase(); o.fam = c.includes(":") === a.includes(":") ? 1 : 0; o.same = o.fam && c === a ? 1 : 0; o.near = o.fam && !o.same && net(c) === net(a) ? 1 : 0; }
+        if (c && /^[0-9a-f:.]+$/.test(c)) { const a = ip.toLowerCase(); o.fam = c.includes(":") === a.includes(":") ? 1 : 0; const k6 = x => { const e = x.includes(":") ? exp6(x) : null; return e ? e.join(":") : x; }; o.same = o.fam && k6(c) === k6(a) ? 1 : 0;   /* 20 Dec: two spellings of one IPv6 address are the same */ o.near = o.fam && !o.same && net(c) === net(a) ? 1 : 0; }
         return reply(req, o, -1);
       }   // for the page's honest "browser -> Cloudflare" timing
       // "Is my port open?" - one TCP connection from Cloudflare to the address this request came from, and nowhere else,
@@ -382,7 +431,7 @@ async function route(req, env) {
         // bug-hunt M-14: 10 checks a minute from one address (best effort: per Cloudflare location, in memory), and the
         // cache keyed without the query string, so ?x=1, ?x=2... can't be used to send many requests at a site
         if (siteBusy(req.headers.get("CF-Connecting-IP") || "?")) return reply(req, { busy: true, error: "a lot of checks from you just now - try again in a minute" }, 0);
-        start.search = ""; start.hash = "";
+        start.search = ""; start.hash = ""; start.username = ""; start.password = "";   /* 19 Dec (T3-8): a pasted user:pass@ is dropped - never echoed, cached or sent */
         const e = await cached("site:" + start.href, 30, 30, () => siteHops(start));
         return reply(req, Object.assign({ colo: (req.cf && req.cf.colo) || "" }, e.v.error ? { hops: [{ u: start.href.slice(0, 200), err: "couldn't check" }] } : e.v), 0);
       }

@@ -39,7 +39,7 @@ namespace AdeeboMeter
         {
             if (!Typing.On || GamePing.Me.Playing != null || header == null) return;
             logoKind = kind; logoAt = DateTime.UtcNow;
-            if (logoTimer == null) { logoTimer = new System.Windows.Forms.Timer { Interval = 16 }; logoTimer.Tick += delegate { if (header != null && !header.IsDisposed) header.Invalidate(new Rectangle(0, 0, Sc(60), header.Height)); if ((DateTime.UtcNow - logoAt).TotalMilliseconds > LogoMs + 50) logoTimer.Stop(); }; Disposed += delegate { logoTimer.Dispose(); }; }
+            if (logoTimer == null) { logoTimer = new System.Windows.Forms.Timer { Interval = 16 }; logoTimer.Tick += delegate { if (header != null && !header.IsDisposed) LogoRedraw(); if ((DateTime.UtcNow - logoAt).TotalMilliseconds > LogoMs + 50) logoTimer.Stop(); }; Disposed += delegate { logoTimer.Dispose(); }; }
             logoTimer.Start();
         }
         float LogoNeedle(out float[] glow)
@@ -54,13 +54,39 @@ namespace AdeeboMeter
             return rest;
         }
         // the top line: logo and name, then the controls (PlaceTop); the buddy's face is painted in its slot by the gear
+        // 25 Dec (the new look): with the side bar, the logo sits at its top and the top line starts with the page's name and the
+        // verdict - three lines (header, status strip, tabs) were a third of the window before anything useful
+        Panel headLine, tabLine;
+        static bool SideLook { get { return Cfg.Layout == "sidebar"; } }
+        DB SayHost { get { return SideLook ? header : pathPanel; } }
+        void LogoRedraw() { if (SideLook && sideNav != null) sideNav.Invalidate(new Rectangle(0, 0, Sc(60), Sc(58))); else header.Invalidate(new Rectangle(0, 0, Sc(60), header.Height)); }
+        string HeadTitle()
+        {
+            string id = NavOf(tab);
+            if (tab == "settings") return L.T("Settings"); if (tab == "about") return L.T("About"); if (tab == "points") return L.T("Points"); if (tab == "phone") return L.T("Your phone");
+            return id == "" ? "AdeeboMeter" : L.T(NavName(id));
+        }
+        // where the top line's own words end and its buttons may start
+        int HeadEnd() { return SideLook ? Sc(20) + (int)Math.Ceiling(Draw.Measure(HeadTitle(), Draw.fHero, 0).Width) + Sc(16) : LogoEnd(); }
         void PaintHeader(Graphics g, Rectangle r)
         {
-            float x = Sc(18), cy = r.Height / 2f; Begin(header);
+            Begin(header);
+            if (!SideLook) { PaintBrand(g, Sc(18), r.Height / 2f); return; }
+            string t = HeadTitle(); float th = Draw.fHero.GetHeight(g);
+            using (var b = new SolidBrush(Theme.Ink)) using (var nf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap | (L.RunsRtl(t) ? StringFormatFlags.DirectionRightToLeft : 0), Trimming = StringTrimming.EllipsisCharacter, Alignment = L.RunsRtl(t) ? StringAlignment.Far : StringAlignment.Near })
+                g.DrawString(t, Draw.fHero, b, new RectangleF(Sc(18), (r.Height - th) / 2, HeadEnd() - Sc(26), th + 2), nf);
+            float x = HeadEnd() + 2 * S, right = headSearch.Visible ? headSearch.Left - Sc(14) : viewBtn.Left - Sc(14);
+            if (Online.On || right - x < 120 * S) { verdictRect = RectangleF.Empty; return; }   /* the strip under it says it then */
+            Draw.LvDot(g, snap.Shown, x, r.Height / 2f - 5 * S, 10 * S, 10 * S);
+            PaintVerdict(g, header, x + 18 * S, r.Height / 2f, right);
+        }
+        // the logo and the name: the side bar's top, or the top line in the Classic layout
+        void PaintBrand(Graphics g, float x, float cy)
+        {
             float[] glow; float needle = LogoNeedle(out glow);
             Theme.Logo(g, new RectangleF(x, cy - 15 * S, 30 * S, 30 * S), true, needle, glow); x += 40 * S;
             // the name in two colours (16 Nov): Adeebo in ink, Meter in the logo's blue
-            using (var b = new SolidBrush(Theme.Ink)) using (var mb = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue))
+            using (var b = new SolidBrush(SideLook && !Theme.HighContrast ? Color.White : Theme.Ink)) using (var mb = new SolidBrush(SideLook && !Theme.HighContrast ? Aqua : Theme.Dark ? Theme.BlueDark : Theme.Blue))
             {
                 var ts = g.MeasureString("AdeeboMeter", Draw.fBig); var tf = StringFormat.GenericTypographic;
                 float aw = g.MeasureString("Adeebo", Draw.fBig, PointF.Empty, tf).Width;
@@ -72,7 +98,7 @@ namespace AdeeboMeter
         // the verdict, beside the path it explains: "Not connected to any network · ...   Investigate ›" - returns where it ends
         float PaintVerdict(Graphics g, Control on, float x, float cy, float right)
         {
-            var vr = new RectangleF(x, cy - 22 * S, Math.Max(0, right - x), 44 * S); if (on == pathPanel) verdictRect = vr;   /* the verdict's own strip: a new number redraws only this */
+            var vr = new RectangleF(x, cy - 22 * S, Math.Max(0, right - x), 44 * S); if (on == SayHost) verdictRect = vr;   /* the verdict's own strip: a new number redraws only this */
             // 25 Nov (Adeeb): one line, not two - the buddy's line when the buddy speaks (it carries the same fact in its voice),
             // the plain verdict when it doesn't (Serious, face only, quiet with no problem)
             // a problem keeps the plain verdict (as the widget's hover card does), and so does a page showing its own line
@@ -448,7 +474,7 @@ namespace AdeeboMeter
                 {
                     if (histBmp != null) histBmp.Dispose();
                     histBmp = new Bitmap(Math.Max(1, (int)w), Math.Max(1, (int)ch)); histKey = key;
-                    using (var bg = Graphics.FromImage(histBmp)) { Prep(bg); bg.Clear(Theme.Card); PaintDayChart(bg, histData, 0, 0, w); }
+                    using (var bg = Graphics.FromImage(histBmp)) { Prep(bg); bg.Clear(Theme.Page); PaintDayChart(bg, histData, 0, 0, w); }
                 }
                 g.DrawImageUnscaled(histBmp, (int)x, (int)y);
                 Hint(changesCanvas, new RectangleF(x, y, w, ch), "hist.CHART");

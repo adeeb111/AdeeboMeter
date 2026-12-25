@@ -4,11 +4,11 @@
 <!--theme--><script>try{if(window.top===window.self){var t=localStorage.getItem("am-theme");if(!t||t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t||"dark")}}catch(e){}</script><!--/theme-->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>جلسات APN، DNN، حاملين و PDU | تعلّم | AdeeboMeter</title>
-<meta name="description" content="اسم الشبكة التي تطلبها والقنبلة التي تحصل عليها">
+<title>APN وDNN وحوامل البيانات وجلسات PDU | تعلّم | AdeeboMeter</title>
+<meta name="description" content="اسم الشبكة التي تطلبها، وقناة البيانات التي تحصل عليها.">
 <link rel="canonical" href="https://adeebometer.com/ar/learn/bearer.html">
-<meta property="og:title" content="جلسات APN، DNN، حاملين و PDU | تعلّم | AdeeboMeter">
-<meta property="og:description" content="اسم الشبكة التي تطلبها والقنبلة التي تحصل عليها">
+<meta property="og:title" content="APN وDNN وحوامل البيانات وجلسات PDU | تعلّم | AdeeboMeter">
+<meta property="og:description" content="اسم الشبكة التي تطلبها، وقناة البيانات التي تحصل عليها.">
 <meta property="og:type" content="article">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <!--pwa--><link rel="manifest" href="/ar/manifest.webmanifest"><meta name="theme-color" content="#1155E0"><link rel="apple-touch-icon" href="/img/app/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="AdeeboMeter"><style>.inapp nav.top{display:none}a.brandl{display:inline-flex;align-items:center;gap:8px}a.brandl img{display:block}</style><script>if("serviceWorker"in navigator)addEventListener("load",function(){navigator.serviceWorker.register("/sw.js").catch(function(){})})</script><!--/pwa-->
@@ -63,7 +63,7 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 </style>
 <script>try{var t=localStorage.getItem("am-theme");if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 <link rel="stylesheet" href="/ui.css">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"LearningResource","name":"جلسات APN، DNN، حاملين و PDU","description":"اسم الشبكة التي تطلبها والقنبلة التي تحصل عليها","url":"https://adeebometer.com/ar/learn/bearer.html","learningResourceType":"Lesson","educationalLevel":"Beginner","inLanguage":"ar","isAccessibleForFree":true,"about":"الهاتف المحمول، LTE و 5G","isPartOf":{"@type":"WebSite","name":"AdeeboMeter","url":"https://adeebometer.com/ar/"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"LearningResource","name":"APN وDNN وحوامل البيانات وجلسات PDU","description":"اسم الشبكة التي تطلبها، وقناة البيانات التي تحصل عليها.","url":"https://adeebometer.com/ar/learn/bearer.html","learningResourceType":"Lesson","educationalLevel":"Beginner","inLanguage":"ar","isAccessibleForFree":true,"about":"الهاتف المحمول، LTE و 5G","isPartOf":{"@type":"WebSite","name":"AdeeboMeter","url":"https://adeebometer.com/ar/"}}</script>
 <script src="/locale-load.js"></script><script src="/locale.js"></script><script src="/locale-surfaces.js"></script><meta property="og:locale" content="ar_AR">
 <link rel="alternate" hreflang="en" href="https://adeebometer.com/learn/bearer.html">
 <link rel="alternate" hreflang="bn" href="https://adeebometer.com/bn/learn/bearer.html">
@@ -78,32 +78,32 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 <body data-sec="learn">
 <!--sitebar--><nav class="sitebar" id="sitebar" aria-label="Site"><a class="sb-brand" href="/ar/"><img src="/img/logo.svg" width="24" height="24" alt=""><span>Adeebo<b>Meter</b></span></a></nav><script src="/site.js"></script><!--/sitebar-->
 <main><a class="chip" href="/ar/learn/#mobile">الهاتف المحمول، LTE و 5G</a>
-<h1>جلسات APN، DNN، حاملين و PDU</h1>
-<p class="tag">اسم الشبكة التي تطلبها والقنبلة التي تحصل عليها</p>
+<h1>APN وDNN وحوامل البيانات وجلسات PDU</h1>
+<p class="tag">اسم الشبكة التي تطلبها، وقناة البيانات التي تحصل عليها.</p>
 <div class="card one"><p>يحدّد APN في 4G أو DNN في 5G الشبكة المطلوبة: "internet" أو شبكة شركة خاصة أو IMS للمكالمات الصوتية. وينشأ عن ذلك حامل بيانات في 4G أو جلسة PDU في 5G، له عنوان IP وإعدادات QoS خاصة به.</p></div>
 <h2>كيف تجري المحادثة</h2>
 <div class="ladder"><div class="lanes" aria-hidden="true"><span>الراوتر</span><span>الشبكة الأساسية</span></div><ol aria-label="تبادل الرسائل بين الراوتر والشبكة الأساسية، بالترتيب">
-<li class="msg"><p><span class="sr">الجهاز التوجيهي إلى الجوهر: </span>ربطني بـ "APN.acme.corp"</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r"><p>قاعدة بيانات الأفراد: هل هذه السمكة سم مسموح بها على acme.corp؟</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r"><p>قاعدة بيانات المشترك → الجوهر: نعم، IP ثابتة 10.40.0.17</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r"><p><span class="sr">النواة إلى جهاز التوجيه: </span>جلسة إضافة IP 10.40.0.17، QoS 9</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg"><p>روتر → شبكة الشركة: البيانات من خلال APN الخاص</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg"><p><span class="sr">الراوتر إلى الشبكة الأساسية: </span>صِلني بـ APN "acme.corp"</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r"><p>الشبكة الأساسية → قاعدة بيانات المشتركين: هل يُسمح لشريحة SIM هذه على acme.corp؟</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r"><p>قاعدة بيانات المشتركين → الشبكة الأساسية: نعم، IP ثابت 10.40.0.17</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r"><p><span class="sr">الشبكة الأساسية إلى الراوتر: </span>الجلسة قائمة، IP 10.40.0.17، QoS 9</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg"><p>الراوتر → شبكة الشركة: البيانات عبر APN الخاص</p><div class="arrow" aria-hidden="true"></div></li>
 </ol></div>
 <h2>عندما تحدث مشكلة</h2>
-<div class="card warn"><p>خطأ في APN على جهاز توجيه: مسجل، لا بيانات. يمكن رفض نوع IP الخطأ (IPv4 مقابل IPv6 ضد كليهما).</p></div>
+<div class="card warn"><p>خطأ كتابي في APN على راوتر: مسجّل، لكن دون بيانات. وقد يُرفض أيضًا نوع IP الخاطئ (IPv4 أو IPv6 أو كلاهما).</p></div>
 <h2>اذهب أعمق</h2>
 <p>يمكن للجهاز امتلاك عدة اتصالات من هذا النوع في الوقت نفسه: بيانات الإنترنت، وIMS لمكالمات VoLTE مع حامل يضمن معدل بت للصوت، وAPN خاص لراوترات شركة. لكل اتصال عنوانه، وقد يمرّ ببوابة مختلفة. تُضبط QoS لكل تدفّق؛ فيحدّد رقم QCI في 4G أو 5QI في 5G الأولوية وحدود التأخير والفقد. تحصل المكالمات على معاملة أفضل من تصفّح الويب. الاسم الخاطئ لشبكة APN خاصة، أو غياب الاشتراك في الشبكة الأساسية، سبب شائع لحالة «مسجّل، لكن بلا بيانات»؛ إذ ترفض الشبكة الجلسة برمز لا يظهر إلا في سجل المودم.</p>
 <h2>تحقق سريع</h2>
 <div class="quiz" data-id="bearer"><p>ما المقصود بـ APN في 4G أو DNN في 5G؟</p>
 <button data-ok>اسم شبكة البيانات التي يطلب الجهاز الاتصال بها</button>
-<button>رقم الهاتف المتسلسل</button>
+<button>الرقم التسلسلي للهاتف</button>
 <button>اسم البرج</button>
 <button>كلمة مرور Wi-Fi</button>
 <p class="say" aria-live="polite"></p></div>
-<p class="ui-ctas"><a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">احصل على AdeeboMeter ل Windows</a><a class="cta ghost" href="/ar/games.html">لعب الألعاب</a></p>
-<h2>المزيد في موبايل</h2>
-<div class="ui-rows"><a class="ui-row" href="/ar/learn/mobile.html" data-id="mobile"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="signal"></span><span class="t"><b>الشبكة المحمولة بكل وضوح</b><small>المحمول</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/ar/learn/ran.html" data-id="ran"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="signal"></span><span class="t"><b>eNodeB و gNodeB</b><small>المحمول</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/ar/learn/epc.html" data-id="epc"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="signal"></span><span class="t"><b>النواة 4G: MME، SGW، PGW، HSS</b><small>المحمول</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/ar/learn/5gc.html" data-id="5gc"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="signal"></span><span class="t"><b>النواة 5G: AMF، SMF، UPF والأصدقاء</b><small>المحمول</small></span><span data-ic="chev"></span></a></div>
-<div class="pn"><a href="/ar/learn/attach.html">← كيفية إضافة الهاتف: إصدار LTE وتسجيل 5G</a><a href="/ar/learn/nsa.html">5G NSA مقابل SA، ولماذا جهاز التوجيه الخاص بك يقول 5g ولكن يتصرف مثل 4 G →</a></div>
+<p class="ui-ctas"><a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">احصل على AdeeboMeter لـ Windows</a><a class="cta ghost" href="/ar/games.html">لعب الألعاب</a></p>
+<h2>المزيد عن شبكات الجوال</h2>
+<div class="ui-rows"><a class="ui-row" href="/ar/learn/mobile.html" data-id="mobile"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="signal"></span><span class="t"><b>شبكة الجوال بكلمات بسيطة</b><small>شبكة الجوال</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/ar/learn/ran.html" data-id="ran"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="signal"></span><span class="t"><b>eNodeB وgNodeB</b><small>شبكة الجوال</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/ar/learn/epc.html" data-id="epc"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="signal"></span><span class="t"><b>الشبكة الأساسية 4G: ‏MME وSGW وPGW وHSS</b><small>شبكة الجوال</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/ar/learn/5gc.html" data-id="5gc"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="signal"></span><span class="t"><b>الشبكة الأساسية 5G: ‏AMF وSMF وUPF وغيرها</b><small>شبكة الجوال</small></span><span data-ic="chev"></span></a></div>
+<div class="pn"><a href="/ar/learn/attach.html">← كيف ينضم الهاتف: الالتحاق في LTE والتسجيل في 5G</a><a href="/ar/learn/nsa.html">5G NSA مقابل SA، ولماذا يقول الراوتر 5G لكنه يتصرف مثل 4G →</a></div>
 <footer>مجاناً · لا حساب · نفس الدروس مثل تطبيق Windows</footer>
 </main>
 <script src="/voice.js"></script>

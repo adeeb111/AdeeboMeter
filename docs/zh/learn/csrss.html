@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>csrss.exe：会话核心 | 学习 | AdeeboMeter</title>
-<meta name="description" content="名字虽老，仍不可或缺。绘制控制台窗口，协助程序启动与关闭。不能结束它，否则 Windows 会停止，两个实例很正常。">
+<meta name="description" content="名字虽老，仍不可或缺。协助启动和关闭会话中的每个程序。不能结束它，否则 Windows 会停止，两个实例很正常。">
 <link rel="canonical" href="https://adeebometer.com/zh/learn/csrss.html">
 <meta property="og:title" content="csrss.exe：会话核心 | 学习 | AdeeboMeter">
 <meta property="og:description" content="名字虽老，仍然不可或缺。">
@@ -63,7 +63,7 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 </style>
 <script>try{var t=localStorage.getItem("am-theme");if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 <link rel="stylesheet" href="/ui.css">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"LearningResource","name":"csrss.exe：会话核心","description":"名字虽老，仍不可或缺。绘制控制台窗口，协助程序启动与关闭。不能结束它，否则 Windows 会停止，两个实例很正常。","url":"https://adeebometer.com/zh/learn/csrss.html","learningResourceType":"Lesson","educationalLevel":"Beginner","inLanguage":"zh-Hans","isAccessibleForFree":true,"about":"你的 Windows 电脑","isPartOf":{"@type":"WebSite","name":"AdeeboMeter","url":"https://adeebometer.com/zh/"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"LearningResource","name":"csrss.exe：会话核心","description":"名字虽老，仍不可或缺。协助启动和关闭会话中的每个程序。不能结束它，否则 Windows 会停止，两个实例很正常。","url":"https://adeebometer.com/zh/learn/csrss.html","learningResourceType":"Lesson","educationalLevel":"Beginner","inLanguage":"zh-Hans","isAccessibleForFree":true,"about":"你的 Windows 电脑","isPartOf":{"@type":"WebSite","name":"AdeeboMeter","url":"https://adeebometer.com/zh/"}}</script>
 <script src="/locale-load.js"></script><script src="/locale.js"></script><script src="/locale-surfaces.js"></script><meta property="og:locale" content="zh_CN">
 <link rel="alternate" hreflang="en" href="https://adeebometer.com/learn/csrss.html">
 <link rel="alternate" hreflang="bn" href="https://adeebometer.com/bn/learn/csrss.html">
@@ -80,12 +80,12 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 <main><a class="chip" href="/zh/learn/#windows">你的 Windows 电脑</a>
 <h1>csrss.exe：会话核心</h1>
 <p class="tag">名字虽老，仍然不可或缺。</p>
-<div class="card one"><p>绘制控制台窗口，并协助各程序启动和关闭。</p></div>
+<div class="card one"><p>协助启动和关闭会话中的每个程序。</p></div>
 <h2>通信如何进行</h2>
-<div class="ladder"><div class="lanes" aria-hidden="true"><span>smss</span><span>csrss</span></div><ol aria-label="smss 和 csrss 之间的消息（按顺序）">
-<li class="msg"><p><span class="sr">短信到 csrss： </span>为会话启动</p><div class="arrow" aria-hidden="true"></div></li>
+<div class="ladder"><div class="lanes" aria-hidden="true"><span>smss</span><span>csrss</span></div><ol aria-label="smss 与 csrss 之间的消息，按顺序排列">
+<li class="msg"><p><span class="sr">smss → csrss： </span>为会话启动</p><div class="arrow" aria-hidden="true"></div></li>
 <li class="msg r"><p>任何程序 → csrss：我正在开始</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r"><p>csrss → Windows：注意到</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r"><p>csrss → Windows：已登记</p><div class="arrow" aria-hidden="true"></div></li>
 </ol></div>
 <h2>出问题时</h2>
 <div class="card warn"><p>不能结束它，否则 Windows 会停止。存在两个实例很正常。</p></div>
@@ -96,8 +96,8 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 <button>没影响，它是可选组件</button>
 <button>任务栏重新启动</button>
 <p class="say" aria-live="polite"></p></div>
-<p class="ui-ctas"><a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">获取 AdeeboMeter 换成 Windows</a><a class="cta ghost" href="/zh/games.html">开始游戏</a></p>
-<h2>更多Windows</h2>
+<p class="ui-ctas"><a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">获取 Windows 版 AdeeboMeter</a><a class="cta ghost" href="/zh/games.html">开始游戏</a></p>
+<h2>“Windows”更多内容</h2>
 <div class="ui-rows"><a class="ui-row" href="/zh/learn/boot-chain.html" data-id="boot-chain"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="monitor"></span><span class="t"><b>Windows 如何从开机走到桌面</b><small>Windows</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/svchost.html" data-id="svchost"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="monitor"></span><span class="t"><b>svchost.exe</b><small>Windows</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/lsass.html" data-id="lsass"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="monitor"></span><span class="t"><b>lsass.exe</b><small>Windows</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/wininit.html" data-id="wininit"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="monitor"></span><span class="t"><b>wininit.exe</b><small>Windows</small></span><span data-ic="chev"></span></a></div>
 <div class="pn"><a href="/zh/learn/lsass.html">← lsass.exe</a><a href="/zh/learn/wininit.html">wininit.exe →</a></div>
 <footer>免费 · 无需账号 · 与 Windows 应用相同的课程</footer>

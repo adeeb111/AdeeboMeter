@@ -6,11 +6,11 @@
   "alternateName": "আদীবওমিটার",
   "url": "https://adeebometer.com/",
   "description": "Free, local-first network monitor and troubleshooter for Windows 10 and 11. Compare PC, Wi-Fi, router, DNS and internet evidence, then share a visual report.",
-  "softwareVersion": "1.1.8",
+  "softwareVersion": "1.1.9",
   "operatingSystem": "Windows 10, Windows 11",
   "applicationCategory": "UtilitiesApplication",
   "softwareRequirements": "64-bit Windows 10 or 11 with .NET Framework 4.8. Core operation needs no administrator rights. Optional capture features require additional software or permissions.",
-  "downloadUrl": "https://github.com/adeeb111/AdeeboMeter/releases/download/v1.1.8/AdeeboMeter-1.1.8-win64.zip",
+  "downloadUrl": "https://github.com/adeeb111/AdeeboMeter/releases/download/v1.1.9/AdeeboMeter-1.1.9-win64.zip",
   "installUrl": "https://apps.microsoft.com/detail/9PFGXJPL9CLJ",
   "license": "https://www.gnu.org/licenses/gpl-3.0.html",
   "offers": {
@@ -19,11 +19,18 @@
     "priceCurrency": "USD"
   },
   "featureList": [
+    "Review Windows startup entries in My Apps and check an app’s publisher, memory use and crash history in Passport.",
+    "Review this week’s camera, microphone and location activity in My Security.",
+    "Compare data use by app today and over the last 7 or 30 days in My Internet.",
+    "See sampled Windows TCP connections by app and remote address in My Internet, with IPv4/IPv6 shares, port-based web categories and optional address-registration country mapping.",
+    "Read TCP, TLS and HTTP results for a destination, with network verdicts labeled Confirmed or Likely and their supporting evidence.",
+    "Review PC Care across Storage, Speed, Battery and sleep, Devices, Windows, Stability and Start-up.",
     "Compare network and PC activity when a slowdown happens.",
     "Investigate packet loss, DNS, routes and latency with tools such as MTR and dig.",
     "Build and save a network diagram in the browser with AdeeboLab Playground; import/export and device-local storage, no account.",
     "Practise supported terminal commands against a virtual filesystem in AdeeboShell Playground; network outputs are simulated.",
-    "Encrypt and open code-protected .adeebo files locally in the browser; recipient-key files have different requirements."
+    "Encrypt and open code-protected .adeebo files locally in the browser; recipient-key files have different requirements.",
+    "Let an AI assistant on the same PC ask AdeeboMeter over MCP (AdeeboMeter.exe --mcp); off until you turn it on in Settings, with access levels and your approval before it acts."
   ],
-  "releaseNotes": "https://github.com/adeeb111/AdeeboMeter/releases/tag/v1.1.8"
+  "releaseNotes": "https://github.com/adeeb111/AdeeboMeter/releases/tag/v1.1.9"
 }

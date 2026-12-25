@@ -5,10 +5,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>买价、卖价和点差 | 学习 | AdeeboMeter</title>
-<meta name="description" content="同时有两个价格：买家支付的价格和卖家收取的价格。出价是人们现在愿意支付的最佳价格；卖价是某人出售的最低价格。它们之间的差距就是点差——你每次交易时除了佣金之外还要支付的费用。">
+<meta name="description" content="同时存在两个价格：买方愿付的价格和卖方愿收的价格。买价是目前有人愿意支付的最高价；卖价是有人愿意出售的最低价。两者之差就是点差，是除佣金之外每次交易都要付出的成本。">
 <link rel="canonical" href="https://adeebometer.com/zh/learn/inv-spread.html">
 <meta property="og:title" content="买价、卖价和点差 | 学习 | AdeeboMeter">
-<meta property="og:description" content="同时有两个价格：买家支付的价格和卖家收取的价格。">
+<meta property="og:description" content="同时存在两个价格：买方愿付的价格和卖方愿收的价格。买价是目前有人愿意支付的最高价；卖价是有人愿意出售的最低价。两者之差就是点差，是除佣金之外每次交易都要付出的成本。">
 <meta property="og:type" content="article">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <!--pwa--><link rel="manifest" href="/zh/manifest.webmanifest"><meta name="theme-color" content="#1155E0"><link rel="apple-touch-icon" href="/img/app/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="AdeeboMeter"><style>.inapp nav.top{display:none}a.brandl{display:inline-flex;align-items:center;gap:8px}a.brandl img{display:block}</style><script>if("serviceWorker"in navigator)addEventListener("load",function(){navigator.serviceWorker.register("/sw.js").catch(function(){})})</script><!--/pwa-->
@@ -63,7 +63,7 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 </style>
 <script>try{var t=localStorage.getItem("am-theme");if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 <link rel="stylesheet" href="/ui.css">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"LearningResource","name":"买价、卖价和点差","description":"同时有两个价格：买家支付的价格和卖家收取的价格。出价是人们现在愿意支付的最佳价格；卖价是某人出售的最低价格。它们之间的差距就是点差——你每次交易时除了佣金之外还要支付的费用。","url":"https://adeebometer.com/zh/learn/inv-spread.html","learningResourceType":"Lesson","educationalLevel":"Beginner","inLanguage":"zh-Hans","isAccessibleForFree":true,"about":"交易与投资","isPartOf":{"@type":"WebSite","name":"AdeeboMeter","url":"https://adeebometer.com/zh/"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"LearningResource","name":"买价、卖价和点差","description":"同时存在两个价格：买方愿付的价格和卖方愿收的价格。买价是目前有人愿意支付的最高价；卖价是有人愿意出售的最低价。两者之差就是点差，是除佣金之外每次交易都要付出的成本。","url":"https://adeebometer.com/zh/learn/inv-spread.html","learningResourceType":"Lesson","educationalLevel":"Beginner","inLanguage":"zh-Hans","isAccessibleForFree":true,"about":"交易与投资","isPartOf":{"@type":"WebSite","name":"AdeeboMeter","url":"https://adeebometer.com/zh/"}}</script>
 <script src="/locale-load.js"></script><script src="/locale.js"></script><script src="/locale-surfaces.js"></script><meta property="og:locale" content="zh_CN">
 <link rel="alternate" hreflang="en" href="https://adeebometer.com/learn/inv-spread.html">
 <link rel="alternate" hreflang="bn" href="https://adeebometer.com/bn/learn/inv-spread.html">
@@ -79,28 +79,28 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 <!--sitebar--><nav class="sitebar" id="sitebar" aria-label="Site"><a class="sb-brand" href="/zh/"><img src="/img/logo.svg" width="24" height="24" alt=""><span>Adeebo<b>Meter</b></span></a></nav><script src="/site.js"></script><!--/sitebar-->
 <main><a class="chip" href="/zh/learn/#investing">交易与投资</a>
 <h1>买价、卖价和点差</h1>
-<p class="tag">同时有两个价格：买家支付的价格和卖家收取的价格。</p>
-<div class="card one"><p>出价是人们现在愿意支付的最佳价格；卖价是某人出售的最低价格。它们之间的差距就是点差——你每次交易时除了佣金之外还要支付的费用。</p></div>
+<p class="tag">同时存在两个价格：买方愿付的价格和卖方愿收的价格。</p>
+<div class="card one"><p>买价是目前有人愿意支付的最高价；卖价是有人愿意出售的最低价。两者之差就是点差，是除佣金之外每次交易都要付出的成本。</p></div>
 <h2>通信如何进行</h2>
-<div class="ladder"><div class="lanes" aria-hidden="true"><span>买家</span><span>交易所</span></div><ol aria-label="买家和交易所之间的消息（按顺序）">
-<li class="msg"><p><span class="sr">买家交流： </span>最佳出价$20.00</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r"><p>卖家→换货：最好问$20.10</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r"><p>你 → 交换：在市场上购买</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r"><p>交易所→你：填写在$20.10</p><div class="arrow" aria-hidden="true"></div></li>
+<div class="ladder"><div class="lanes" aria-hidden="true"><span>买方</span><span>交易所</span></div><ol aria-label="买方与交易所之间的消息，按顺序排列">
+<li class="msg"><p><span class="sr">买方 → 交易所： </span>最高买价 $20.00</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r"><p>卖方 → 交易所：最低卖价 $20.10</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r"><p>你 → 交易所：按市价买入</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r"><p>交易所 → 你：以 $20.10 成交</p><div class="arrow" aria-hidden="true"></div></li>
 </ol></div>
 <h2>出问题时</h2>
-<div class="card warn"><p>小型、很少交易的公司和非正常营业时间的点差很大；在那里进行“廉价”交易的成本可能比费用还要高。</p></div>
+<div class="card warn"><p>小型、交易稀少的公司和非常规时段点差较大；在那里“便宜”的交易，成本可能高过手续费。</p></div>
 <h2>快速自测</h2>
-<div class="quiz" data-id="inv-spread"><p>买入价为 $20.00，卖出价为 $20.10。如果你立即买卖，你...</p>
-<button data-ok>每股损失约10美分</button>
-<button>赚10美分一股</button>
-<button>完全收支平衡</button>
-<button>完全不用支付任何费用</button>
+<div class="quiz" data-id="inv-spread"><p>买价为 $20.00，卖价为 $20.10。如果你买入后立即卖出，你会……</p>
+<button data-ok>每股亏约 10 美分</button>
+<button>每股赚 10 美分</button>
+<button>刚好不赚不亏</button>
+<button>完全没有成本</button>
 <p class="say" aria-live="polite"></p></div>
-<p class="ui-ctas"><a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">获取 AdeeboMeter 换成 Windows</a><a class="cta ghost" href="/zh/games.html">开始游戏</a></p>
-<h2>更多交易内容</h2>
+<p class="ui-ctas"><a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">获取 Windows 版 AdeeboMeter</a><a class="cta ghost" href="/zh/games.html">开始游戏</a></p>
+<h2>“交易”更多内容</h2>
 <div class="ui-rows"><a class="ui-row" href="/zh/learn/inv-stock.html" data-id="inv-stock"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="chart"></span><span class="t"><b>股票、指数与 ETF</b><small>交易</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/inv-move.html" data-id="inv-move"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="chart"></span><span class="t"><b>价格为什么变化</b><small>交易</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/inv-data.html" data-id="inv-data"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="chart"></span><span class="t"><b>收盘价、延迟行情与实时行情</b><small>交易</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/inv-fx.html" data-id="inv-fx"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="chart"></span><span class="t"><b>汇率与你的资金</b><small>交易</small></span><span data-ic="chev"></span></a></div>
-<div class="pn"><a href="/zh/learn/inv-order.html">← 市价单和限价单</a><a href="/zh/learn/inv-hours.html">市场时间和间隙 →</a></div>
+<div class="pn"><a href="/zh/learn/inv-order.html">← 市价单和限价单</a><a href="/zh/learn/inv-hours.html">交易时间与跳空 →</a></div>
 <footer>免费 · 无需账号 · 与 Windows 应用相同的课程</footer>
 </main>
 <script src="/voice.js"></script>

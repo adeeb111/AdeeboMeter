@@ -82,12 +82,12 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 <p class="tag">一个启动下一个，某些核心进程退出时 Windows 也会停止。</p>
 <div class="card one"><p>从通电到桌面：固件、Windows 加载程序、内核，再依次启动核心进程。</p></div>
 <h2>通信如何进行</h2>
-<div class="ladder"><div class="lanes" aria-hidden="true"><span>固件</span><span>启动管理器</span></div><ol aria-label="固件和启动管理器之间的消息（按顺序）">
-<li class="msg"><p><span class="sr">固件到启动管理器： </span>加载 Windows</p><div class="arrow" aria-hidden="true"></div></li>
+<div class="ladder"><div class="lanes" aria-hidden="true"><span>固件</span><span>启动管理器</span></div><ol aria-label="固件与启动管理器之间的消息，按顺序排列">
+<li class="msg"><p><span class="sr">固件 → 启动管理器： </span>加载 Windows</p><div class="arrow" aria-hidden="true"></div></li>
 <li class="msg r"><p>内核→smss：启动会话</p><div class="arrow" aria-hidden="true"></div></li>
 <li class="msg r"><p>smss → wininit：启动服务</p><div class="arrow" aria-hidden="true"></div></li>
 <li class="msg r"><p>smss → winlogon：显示登录</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r"><p>winlogon → 资源管理器：你的桌面</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r"><p>winlogon → explorer：你的桌面</p><div class="arrow" aria-hidden="true"></div></li>
 </ol></div>
 <h2>出问题时</h2>
 <div class="card warn"><p>核心进程异常终止时，Windows 会蓝屏停止。</p></div>
@@ -98,8 +98,8 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 <button>它们是病毒</button>
 <button>它们控制互联网</button>
 <p class="say" aria-live="polite"></p></div>
-<p class="ui-ctas"><a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">获取 AdeeboMeter 换成 Windows</a><a class="cta ghost" href="/zh/games.html">开始游戏</a></p>
-<h2>更多Windows</h2>
+<p class="ui-ctas"><a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">获取 Windows 版 AdeeboMeter</a><a class="cta ghost" href="/zh/games.html">开始游戏</a></p>
+<h2>“Windows”更多内容</h2>
 <div class="ui-rows"><a class="ui-row" href="/zh/learn/svchost.html" data-id="svchost"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="monitor"></span><span class="t"><b>svchost.exe</b><small>Windows</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/lsass.html" data-id="lsass"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="monitor"></span><span class="t"><b>lsass.exe</b><small>Windows</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/csrss.html" data-id="csrss"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="monitor"></span><span class="t"><b>csrss.exe</b><small>Windows</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/wininit.html" data-id="wininit"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="monitor"></span><span class="t"><b>wininit.exe</b><small>Windows</small></span><span data-ic="chev"></span></a></div>
 <div class="pn"><a href="/zh/learn/nsa.html">← 5G NSA 与 SA：路由器为何显示 5G，表现却像 4G</a><a href="/zh/learn/svchost.html">svchost.exe →</a></div>
 <footer>免费 · 无需账号 · 与 Windows 应用相同的课程</footer>

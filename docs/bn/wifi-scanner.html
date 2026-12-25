@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="bn" data-language-route="/wifi-scanner.html" data-language-variants="en bn fr es ar zh">
+<head>
+<!--theme--><script>try{if(window.top===window.self){var t=localStorage.getItem("am-theme");if(!t||t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t||"dark")}}catch(e){}</script><!--/theme-->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wi-Fi স্ক্যানার: রাউটারের সেরা জায়গা খুঁজুন</title>
+<meta name="description" content="বাড়ির নকশা আঁকুন, ফোনে প্রতিটি ঘর পরীক্ষা করুন, আর দেখুন রাউটার কোথায় রাখবেন। বিনামূল্যে, ব্রাউজারেই, অ্যাকাউন্ট ছাড়া।">
+<link rel="canonical" href="https://adeebometer.com/bn/wifi-scanner.html">
+<meta property="og:title" content="Wi-Fi স্ক্যানার: রাউটারের সেরা জায়গা খুঁজুন">
+<meta property="og:description" content="বাড়ির নকশা আঁকুন, ফোনে প্রতিটি ঘর পরীক্ষা করুন, আর দেখুন রাউটার কোথায় রাখবেন। বিনামূল্যে, ব্রাউজারেই, অ্যাকাউন্ট ছাড়া।">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://adeebometer.com/bn/wifi-scanner.html">
+<meta property="og:image" content="https://adeebometer.com/img/social/wifi-scanner.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/feature.css">
+<link rel="stylesheet" href="/wifi-scan.css">
+<script>try{var t=localStorage.getItem("am-theme");if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+<script src="/locale-load.js"></script>
+<script src="/locale.js"></script>
+<script src="/locale-surfaces.js"></script>
+<link rel="stylesheet" href="/sitebar.css">
+<link rel="alternate" hreflang="en" href="https://adeebometer.com/wifi-scanner.html">
+<link rel="alternate" hreflang="bn" href="https://adeebometer.com/bn/wifi-scanner.html">
+<link rel="alternate" hreflang="fr" href="https://adeebometer.com/fr/wifi-scanner.html">
+<link rel="alternate" hreflang="fr-CA" href="https://adeebometer.com/fr/wifi-scanner.html">
+<link rel="alternate" hreflang="es" href="https://adeebometer.com/es/wifi-scanner.html">
+<link rel="alternate" hreflang="ar" href="https://adeebometer.com/ar/wifi-scanner.html">
+<link rel="alternate" hreflang="zh-Hans" href="https://adeebometer.com/zh/wifi-scanner.html">
+<link rel="alternate" hreflang="x-default" href="https://adeebometer.com/wifi-scanner.html">
+</head>
+<body class="f-wifi">
+<!--sitebar--><nav class="sitebar" id="sitebar" aria-label="Site"><a class="sb-brand" href="/bn/"><img src="/img/logo.svg" width="24" height="24" alt=""><span>Adeebo<b>Meter</b></span></a></nav><script src="/site.js"></script><!--/sitebar-->
+<main>
+<header class="ws-head"><h1>রাউটার কোথায় রাখবেন?</h1><p>বাড়ির নকশা আঁকুন, ফোন হাতে ঘুরে দেখুন, আর জানুন কোথায় রাখলে সব ঘরে ভালো Wi-Fi পাবেন।</p></header>
+<section id="wscan" aria-label="Wi-Fi স্ক্যানার">
+  <div class="ws-bar"><div class="ws-seg"><button type="button" id="ws-ex" aria-pressed="true">নমুনা বাড়ি</button><button type="button" id="ws-my" aria-pressed="false">আমার বাড়ি</button></div>
+    <ol class="ws-steps" id="ws-steps"><li aria-current="step">সমস্যা</li><li>খোঁজ</li><li>সমাধান</li></ol></div>
+  <div class="ws-main">
+    <div class="ws-map"><canvas id="ws-c" tabindex="0" role="application" aria-label="Wi-Fi স্ক্যানার"></canvas>
+      <div class="ws-key"><span><i class="ws-dot l0"></i>ভালো</span><span><i class="ws-dot l1"></i>চলনসই</span><span><i class="ws-dot l2"></i>দুর্বল</span></div></div>
+    <div class="ws-side"><div id="ws-gauge" data-lv="3"><svg viewBox="0 0 200 175" aria-hidden="true"><g id="ws-dots"></g></svg><div class="ws-read"><small id="ws-top"></small><strong><span id="ws-num">0</span><i>%</i></strong><small id="ws-worst"></small><small id="ws-weak"></small></div></div>
+      <ul class="ws-log"><li id="ws-l1"></li><li id="ws-l2" hidden></li><li id="ws-l3" hidden></li></ul></div>
+  </div>
+  <p id="ws-say" role="status"></p>
+  <div class="ws-acts"><button type="button" class="go" id="ws-go">সেরা জায়গা খুঁজুন</button><button type="button" id="ws-here" hidden>আমার রাউটার এখানে</button><button type="button" id="ws-back" hidden>এখনকার জায়গায় ফিরুন</button><button type="button" id="ws-edit" hidden>ঘর বদলান</button></div>
+  <div class="ws-ed" id="ws-ed" hidden>
+    <div class="r" id="ws-plans"><span>শুরু করুন</span><button type="button" data-plan="studio">স্টুডিও</button><button type="button" data-plan="small">এক শোবার ঘর</button><button type="button" data-plan="flat">দুই শোবার ঘর</button></div>
+    <div class="r"><label><span>ঘরের নাম</span><input id="ws-name" maxlength="24" autocomplete="off"></label>
+      <span class="ws-step">প্রস্থ<button type="button" id="ws-w-" aria-label="সরু করুন">−</button><output id="ws-w"></output><button type="button" id="ws-w+" aria-label="চওড়া করুন">+</button></span>
+      <span class="ws-step">দৈর্ঘ্য<button type="button" id="ws-d-" aria-label="ছোট করুন">−</button><output id="ws-d"></output><button type="button" id="ws-d+" aria-label="লম্বা করুন">+</button></span></div>
+    <div class="r"><button type="button" class="go" id="ws-done">হয়ে গেছে</button><button type="button" id="ws-add">ঘর যোগ করুন</button><button type="button" id="ws-del">এই ঘর মুছুন</button></div>
+    <div class="r" id="ws-cam" hidden><button type="button" id="ws-ar">ক্যামেরা দিয়ে মাপুন</button><span class="ws-step">ক্যামেরা শুধু দূরত্ব মাপে। ছবি কখনও এই পেজে আসে না।</span></div>
+  </div>
+  <ul id="ws-rooms"></ul>
+  <p class="ws-fine">দূরত্ব ও দেয়াল থেকে করা অনুমান। প্রতি পরীক্ষায় Cloudflare থেকে সর্বোচ্চ ১২ MB নামে। আপনার ঘরের নকশা এই ব্রাউজারেই থাকে।</p>
+</section>
+<div class="grid">
+  <div class="card"><h2>এক মিনিটে আঁকুন</h2><p>একটি নকশা নিয়ে ঘরগুলো টেনে মিলিয়ে নিন। একদম সঠিক মাপ লাগবে না।</p></div>
+  <div class="card"><h2>একবার ঘুরে দেখুন</h2><p>রাউটারের পাশে, তারপর প্রতিটি ঘরে পরীক্ষা করুন। কত গতি কমে, তাতেই বোঝা যায় দেয়াল কতটা আটকায়।</p></div>
+  <div class="card"><h2>সরিয়ে মিলিয়ে দেখুন</h2><p>রাউটার নতুন জায়গায় রেখে আবার ঘুরুন। প্রতিটি ঘরে আগে ও পরের ফল দেখাবে।</p></div>
+  <div class="card"><h2>যা এটি দেখতে পায় না</h2><p>ব্রাউজার সিগন্যালের দাগ পড়তে পারে না। ধীর প্যাকেজ দুর্বল ঘর আড়াল করতে পারে; ধাতু, আয়না ও প্রতিবেশীর Wi-Fi হিসাবে ধরা হয় না।</p></div>
+</div>
+<div class="others"><p>আরও দেখুন: <a href="/bn/streaming.html">স্ট্রিমিংয়ের জন্য AdeeboMeter</a> · <a href="/bn/trading.html">ট্রেডিংয়ের জন্য AdeeboMeter</a> · <a href="/bn/privacy.html">গোপনীয়তা</a></p>
+<p>Windows-এর জন্য AdeeboMeter · অ্যাকাউন্ট, ক্লাউড বা টেলিমেট্রি নেই · অ্যাডমিন অনুমতি লাগে না</p></div>
+</main>
+<script src="/wifi-scan.js"></script>
+</body>
+</html>

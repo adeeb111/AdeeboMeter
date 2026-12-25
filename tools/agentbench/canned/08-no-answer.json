@@ -1,0 +1,28 @@
+{
+ "run": {
+  "run_id": "08-no-answer",
+  "scenario": "cpu-now",
+  "group": "both"
+ },
+ "transcript": {
+  "run_id": "08-no-answer",
+  "synthetic": true,
+  "started": 0,
+  "ended": 60,
+  "input_tokens": 900,
+  "output_tokens": 100,
+  "calls": [
+   {
+    "tool": "PowerShell",
+    "input": "Get-Process",
+    "ok": true
+   }
+  ],
+  "final": "It is the CPU."
+ },
+ "expect": {
+  "answered": false,
+  "correct": false,
+  "false_diagnosis": false
+ }
+}

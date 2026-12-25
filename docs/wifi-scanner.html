@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en" data-language-route="/wifi-scanner.html" data-language-variants="en bn fr es ar zh">
+<head>
+<!--theme--><script>try{if(window.top===window.self){var t=localStorage.getItem("am-theme");if(!t||t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t||"dark")}}catch(e){}</script><!--/theme-->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wi-Fi scanner: find the best spot for your router</title>
+<meta name="description" content="Draw your home, test each room with your phone and see where the router should go. Free, in the browser, no account.">
+<link rel="canonical" href="https://adeebometer.com/wifi-scanner.html">
+<meta property="og:title" content="Wi-Fi scanner: find the best spot for your router">
+<meta property="og:description" content="Draw your home, test each room with your phone and see where the router should go. Free, in the browser, no account.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://adeebometer.com/wifi-scanner.html">
+<meta property="og:image" content="https://adeebometer.com/img/social/wifi-scanner.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/feature.css">
+<link rel="stylesheet" href="/wifi-scan.css">
+<script>try{var t=localStorage.getItem("am-theme");if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+<script src="/locale-load.js"></script>
+<script src="/locale.js"></script>
+<script src="/locale-surfaces.js"></script>
+<link rel="stylesheet" href="/sitebar.css">
+<link rel="alternate" hreflang="en" href="https://adeebometer.com/wifi-scanner.html">
+<link rel="alternate" hreflang="bn" href="https://adeebometer.com/bn/wifi-scanner.html">
+<link rel="alternate" hreflang="fr" href="https://adeebometer.com/fr/wifi-scanner.html">
+<link rel="alternate" hreflang="fr-CA" href="https://adeebometer.com/fr/wifi-scanner.html">
+<link rel="alternate" hreflang="es" href="https://adeebometer.com/es/wifi-scanner.html">
+<link rel="alternate" hreflang="ar" href="https://adeebometer.com/ar/wifi-scanner.html">
+<link rel="alternate" hreflang="zh-Hans" href="https://adeebometer.com/zh/wifi-scanner.html">
+<link rel="alternate" hreflang="x-default" href="https://adeebometer.com/wifi-scanner.html">
+</head>
+<body class="f-wifi">
+<!--sitebar--><nav class="sitebar" id="sitebar" aria-label="Site"><a class="sb-brand" href="/"><img src="/img/logo.svg" width="24" height="24" alt=""><span>Adeebo<b>Meter</b></span></a></nav><script src="/site.js"></script><!--/sitebar-->
+<main>
+<header class="ws-head"><h1>Where should your router go?</h1><p>Draw your home, walk it with your phone, and see the spot where every room does best.</p></header>
+<section id="wscan" aria-label="Wi-Fi scanner">
+  <div class="ws-bar"><div class="ws-seg"><button type="button" id="ws-ex" aria-pressed="true">Example home</button><button type="button" id="ws-my" aria-pressed="false">My home</button></div>
+    <ol class="ws-steps" id="ws-steps"><li aria-current="step">Problem</li><li>Search</li><li>Fix</li></ol></div>
+  <div class="ws-main">
+    <div class="ws-map"><canvas id="ws-c" tabindex="0" role="application" aria-label="Wi-Fi scanner"></canvas>
+      <div class="ws-key"><span><i class="ws-dot l0"></i>Strong</span><span><i class="ws-dot l1"></i>OK</span><span><i class="ws-dot l2"></i>Weak</span></div></div>
+    <div class="ws-side"><div id="ws-gauge" data-lv="3"><svg viewBox="0 0 200 175" aria-hidden="true"><g id="ws-dots"></g></svg><div class="ws-read"><small id="ws-top"></small><strong><span id="ws-num">0</span><i>%</i></strong><small id="ws-worst"></small><small id="ws-weak"></small></div></div>
+      <ul class="ws-log"><li id="ws-l1"></li><li id="ws-l2" hidden></li><li id="ws-l3" hidden></li></ul></div>
+  </div>
+  <p id="ws-say" role="status"></p>
+  <div class="ws-acts"><button type="button" class="go" id="ws-go">Find the best spot</button><button type="button" id="ws-here" hidden>My router is here</button><button type="button" id="ws-back" hidden>Back to where it is now</button><button type="button" id="ws-edit" hidden>Change the rooms</button></div>
+  <div class="ws-ed" id="ws-ed" hidden>
+    <div class="r" id="ws-plans"><span>Start from</span><button type="button" data-plan="studio">Studio</button><button type="button" data-plan="small">One bedroom</button><button type="button" data-plan="flat">Two bedrooms</button></div>
+    <div class="r"><label><span>Room name</span><input id="ws-name" maxlength="24" autocomplete="off"></label>
+      <span class="ws-step">Width<button type="button" id="ws-w-" aria-label="Narrower">−</button><output id="ws-w"></output><button type="button" id="ws-w+" aria-label="Wider">+</button></span>
+      <span class="ws-step">Length<button type="button" id="ws-d-" aria-label="Shorter">−</button><output id="ws-d"></output><button type="button" id="ws-d+" aria-label="Longer">+</button></span></div>
+    <div class="r"><button type="button" class="go" id="ws-done">Done</button><button type="button" id="ws-add">Add a room</button><button type="button" id="ws-del">Remove this room</button></div>
+    <div class="r" id="ws-cam" hidden><button type="button" id="ws-ar">Measure with the camera</button><span class="ws-step">The camera only measures distances. This page never gets the picture.</span></div>
+  </div>
+  <ul id="ws-rooms"></ul>
+  <p class="ws-fine">An estimate from distance and walls. Each test downloads up to 12 MB from Cloudflare. Your rooms stay in this browser.</p>
+</section>
+<div class="grid">
+  <div class="card"><h2>Draw it in a minute</h2><p>Start from a layout, then drag the rooms until they match. Exact sizes don&#x27;t matter.</p></div>
+  <div class="card"><h2>Walk it once</h2><p>Test beside the router, then in each room. The speed a room loses shows how much your walls block.</p></div>
+  <div class="card"><h2>Move it and prove it</h2><p>Put the router in the new spot and walk again. Every room shows before and after.</p></div>
+  <div class="card"><h2>What it can&#x27;t see</h2><p>A browser can&#x27;t read signal bars. A slow internet plan can hide a weak room, and metal, mirrors and neighbours&#x27; Wi-Fi aren&#x27;t counted.</p></div>
+</div>
+<div class="others"><p>Also: <a href="streaming.html">AdeeboMeter for streaming</a> · <a href="trading.html">AdeeboMeter for trading</a> · <a href="privacy.html">Privacy</a></p>
+<p>AdeeboMeter for Windows · no account, no cloud, no telemetry · runs without admin rights</p></div>
+</main>
+<script src="/wifi-scan.js"></script>
+</body>
+</html>

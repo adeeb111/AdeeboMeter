@@ -7,7 +7,9 @@
   if (!card || !go || !box) return;
   var API = "https://adeebometer-live.orkoadeeb.workers.dev", lab = (card.getAttribute("data-l") || "countries|networks|services").split("|");
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
-  function world() {
+  var kept = null;   /* the outline is fetched once: a second press or a refresh uses the same one (it was loaded again each time) */
+  function world() { return kept || (kept = load().catch(function (e) { kept = null; throw e; })); }
+  function load() {
     return new Promise(function (ok, bad) {
       if (window.WORLD) return ok(window.WORLD);
       var s = document.createElement("script"); s.src = "/world-data.js";

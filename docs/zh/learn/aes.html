@@ -82,14 +82,14 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 <p class="tag">承载所有数据的快速加密锁。</p>
 <div class="card one"><p>AES 使用共享密钥，同一把密钥负责加密和解密，速度足以加密你发送的全部内容。</p></div>
 <h2>通信如何进行</h2>
-<div class="ladder"><div class="lanes" aria-hidden="true"><span>你的电脑</span><span>服务器</span></div><ol aria-label="你的 PC 和服务器之间的消息（按顺序）">
-<li class="msg"><p><span class="sr">你的电脑到服务器： </span>AES 加密数据（密钥 K）</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r"><p><span class="sr">服务器到服务器： </span>用同一密钥 K 解密</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r"><p><span class="sr">服务器到你的电脑： </span>AES 加密应答（密钥 K）</p><div class="arrow" aria-hidden="true"></div></li>
+<div class="ladder"><div class="lanes" aria-hidden="true"><span>你的电脑</span><span>服务器</span></div><ol aria-label="你的电脑与服务器之间的消息，按顺序排列">
+<li class="msg"><p><span class="sr">你的电脑 → 服务器： </span>AES 加密数据（密钥 K）</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r"><p><span class="sr">服务器 → 服务器： </span>用同一密钥 K 解密</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r"><p><span class="sr">服务器 → 你的电脑： </span>AES 加密应答（密钥 K）</p><div class="arrow" aria-hidden="true"></div></li>
 </ol></div>
 <h2>出问题时</h2>
 <div class="card warn"><p>难点不在锁，而是如何不让旁人看到，却让双方获得相同密钥。这由密钥协商解决。</p></div>
-<h2>更深入</h2>
+<h2>深入了解</h2>
 <p>AES-GCM 还能验证完整性，发现传输中的任何改动。128 比特密钥的组合已多到无法穷举，256 比特则为长期安全留出余量。</p>
 <h2>快速自测</h2>
 <div class="quiz" data-id="aes"><p>AES 使用什么解密数据？</p>
@@ -98,8 +98,8 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 <button>任意长密码</button>
 <button>网站地址</button>
 <p class="say" aria-live="polite"></p></div>
-<p class="ui-ctas"><a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">获取 AdeeboMeter 换成 Windows</a><a class="cta ghost" href="/zh/games.html">开始游戏</a></p>
-<h2>更多加密内容</h2>
+<p class="ui-ctas"><a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">获取 Windows 版 AdeeboMeter</a><a class="cta ghost" href="/zh/games.html">开始游戏</a></p>
+<h2>“加密”更多内容</h2>
 <div class="ui-rows"><a class="ui-row" href="/zh/learn/hash.html" data-id="hash"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="lock"></span><span class="t"><b>哈希</b><small>加密</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/diffie-hellman.html" data-id="diffie-hellman"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="lock"></span><span class="t"><b>Diffie-Hellman</b><small>加密</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/public-key.html" data-id="public-key"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="lock"></span><span class="t"><b>公钥与私钥</b><small>加密</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/signature.html" data-id="signature"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="lock"></span><span class="t"><b>数字签名</b><small>加密</small></span><span data-ic="chev"></span></a></div>
 <div class="pn"><a href="/zh/learn/hash.html">← 哈希</a><a href="/zh/learn/diffie-hellman.html">Diffie-Hellman →</a></div>
 <footer>免费 · 无需账号 · 与 Windows 应用相同的课程</footer>

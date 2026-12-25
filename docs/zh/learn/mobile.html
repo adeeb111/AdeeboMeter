@@ -82,16 +82,16 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 <p class="tag">手机、基站，以及决定你是谁、数据发往哪里的核心网。</p>
 <div class="card one"><p>手机 UE 通过无线电连接基站，4G 叫 eNodeB，5G 叫 gNodeB。基站经光纤连接核心网，核心网验证 SIM、分配 IP，并将数据送往互联网。</p></div>
 <h2>通信如何进行</h2>
-<div class="ladder"><div class="lanes" aria-hidden="true"><span>手机</span><span>基站</span></div><ol aria-label="电话和塔之间的消息（按顺序）">
-<li class="msg"><p><span class="sr">电话至塔台： </span>无线连接</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r"><p>塔→核心（控制）：这是谁，他们可以连接吗？</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r"><p>核心→电话：欢迎，这是你的IP地址</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg"><p>电话 → 塔楼 &gt; 核心（用户平面）：你的数据</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r"><p>核心 → 互联网：你的数据，来自手机地址</p><div class="arrow" aria-hidden="true"></div></li>
+<div class="ladder"><div class="lanes" aria-hidden="true"><span>手机</span><span>基站</span></div><ol aria-label="手机与基站之间的消息，按顺序排列">
+<li class="msg"><p><span class="sr">手机 → 基站： </span>无线连接</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r"><p>基站 → 核心网（控制面）：这是谁，允许接入吗？</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r"><p>核心网 → 手机：欢迎，这是你的 IP 地址</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg"><p>手机 → 基站 &gt; 核心网（用户面）：你的数据</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r"><p>核心网 → 互联网：你的数据，使用手机的地址</p><div class="arrow" aria-hidden="true"></div></li>
 </ol></div>
 <h2>出问题时</h2>
 <div class="card warn"><p>信号满格却无法上网，通常是 APN/DNN 数据会话失败，不是无线信号问题。满格但网速慢，则常是基站繁忙、多人共享。</p></div>
-<h2>更深入</h2>
+<h2>深入了解</h2>
 <p>无线接入网 RAN 负责无线调度、基站间切换和信号质量。核心网负责 SIM 密钥认证、位置管理、IP 与数据路径会话、策略和计费。控制信令与用户数据分开传输，信令交给控制功能，数据包经过用户面网关。“已注册但无法上网”常意味着控制面成功，数据会话失败。对电脑来说，蜂窝路由器或手机热点与普通路由器相似；AdeeboMeter 能看到到它的连接、DNS 和可达性，看不到无线接入网或核心网内部。</p>
 <h2>快速自测</h2>
 <div class="quiz" data-id="mobile"><p>移动网络的三大部分是什么？</p>
@@ -100,8 +100,8 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 <button>SIM 卡、屏幕和电池</button>
 <button>DNS、DHCP 和 NAT</button>
 <p class="say" aria-live="polite"></p></div>
-<p class="ui-ctas"><a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">获取 AdeeboMeter 换成 Windows</a><a class="cta ghost" href="/zh/games.html">开始游戏</a></p>
-<h2>更多移动版</h2>
+<p class="ui-ctas"><a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">获取 Windows 版 AdeeboMeter</a><a class="cta ghost" href="/zh/games.html">开始游戏</a></p>
+<h2>“移动网络”更多内容</h2>
 <div class="ui-rows"><a class="ui-row" href="/zh/learn/ran.html" data-id="ran"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="signal"></span><span class="t"><b>eNodeB 与 gNodeB</b><small>移动网络</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/epc.html" data-id="epc"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="signal"></span><span class="t"><b>4G 核心网：MME、SGW、PGW、HSS</b><small>移动网络</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/5gc.html" data-id="5gc"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="signal"></span><span class="t"><b>5G 核心网：AMF、SMF、UPF 等功能</b><small>移动网络</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/attach.html" data-id="attach"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="signal"></span><span class="t"><b>手机如何入网：LTE 附着与 5G 注册</b><small>移动网络</small></span><span data-ic="chev"></span></a></div>
 <div class="pn"><a href="/zh/learn/livesport.html">← 在线足球直播</a><a href="/zh/learn/ran.html">eNodeB 与 gNodeB →</a></div>
 <footer>免费 · 无需账号 · 与 Windows 应用相同的课程</footer>

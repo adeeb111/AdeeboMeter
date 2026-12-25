@@ -82,10 +82,10 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 <p class="tag">登录界面、Ctrl+Alt+Del、锁定和注销。</p>
 <div class="card one"><p>处理登录、锁定（Win+L）和 Ctrl+Alt+Del。</p></div>
 <h2>通信如何进行</h2>
-<div class="ladder"><div class="lanes" aria-hidden="true"><span>你</span><span>winlogon</span></div><ol aria-label="你和 winlogon 之间的消息（按顺序）">
-<li class="msg"><p><span class="sr">你到winlogon： </span>Ctrl+Alt+Del</p><div class="arrow" aria-hidden="true"></div></li>
+<div class="ladder"><div class="lanes" aria-hidden="true"><span>你</span><span>winlogon</span></div><ol aria-label="你与 winlogon 之间的消息，按顺序排列">
+<li class="msg"><p><span class="sr">你 → winlogon： </span>Ctrl+Alt+Del</p><div class="arrow" aria-hidden="true"></div></li>
 <li class="msg r"><p>winlogon → lsass：检查 PIN</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r"><p>winlogon → 资源管理器：启动你的桌面</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r"><p>winlogon → explorer：启动你的桌面</p><div class="arrow" aria-hidden="true"></div></li>
 </ol></div>
 <h2>出问题时</h2>
 <div class="card warn"><p>登录卡住通常与启动程序或用户配置问题有关。</p></div>
@@ -96,8 +96,8 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 <button>下载更新</button>
 <button>你的 Wi-Fi</button>
 <p class="say" aria-live="polite"></p></div>
-<p class="ui-ctas"><a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">获取 AdeeboMeter 换成 Windows</a><a class="cta ghost" href="/zh/games.html">开始游戏</a></p>
-<h2>更多Windows</h2>
+<p class="ui-ctas"><a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">获取 Windows 版 AdeeboMeter</a><a class="cta ghost" href="/zh/games.html">开始游戏</a></p>
+<h2>“Windows”更多内容</h2>
 <div class="ui-rows"><a class="ui-row" href="/zh/learn/boot-chain.html" data-id="boot-chain"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="monitor"></span><span class="t"><b>Windows 如何从开机走到桌面</b><small>Windows</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/svchost.html" data-id="svchost"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="monitor"></span><span class="t"><b>svchost.exe</b><small>Windows</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/lsass.html" data-id="lsass"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="monitor"></span><span class="t"><b>lsass.exe</b><small>Windows</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/csrss.html" data-id="csrss"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="monitor"></span><span class="t"><b>csrss.exe</b><small>Windows</small></span><span data-ic="chev"></span></a></div>
 <div class="pn"><a href="/zh/learn/wininit.html">← wininit.exe</a><a href="/zh/learn/services.html">services.exe →</a></div>
 <footer>免费 · 无需账号 · 与 Windows 应用相同的课程</footer>

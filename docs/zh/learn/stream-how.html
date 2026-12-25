@@ -82,11 +82,11 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 <p class="tag">小片段下载，比当前播放略微提前。</p>
 <div class="card one"><p>播放器将视频按几秒一段下载，提前备好后续内容，这些预存内容就是缓冲。</p></div>
 <h2>通信如何进行</h2>
-<div class="ladder"><div class="lanes" aria-hidden="true"><span>播放器</span><span>服务器</span></div><ol aria-label="玩家和服务器之间的消息，按顺序">
-<li class="msg"><p><span class="sr">玩家到服务器： </span>请给我片段 1（4 s 视频）</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r"><p><span class="sr">服务器到玩家： </span>片段 1</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg"><p><span class="sr">玩家到服务器： </span>请给我片段 2</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r"><p><span class="sr">服务器到玩家： </span>片段 2（缓冲中已备好 8 s）</p><div class="arrow" aria-hidden="true"></div></li>
+<div class="ladder"><div class="lanes" aria-hidden="true"><span>播放器</span><span>服务器</span></div><ol aria-label="播放器与服务器之间的消息，按顺序排列">
+<li class="msg"><p><span class="sr">播放器 → 服务器： </span>请给我片段 1（4 s 视频）</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r"><p><span class="sr">服务器 → 播放器： </span>片段 1</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg"><p><span class="sr">播放器 → 服务器： </span>请给我片段 2</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r"><p><span class="sr">服务器 → 播放器： </span>片段 2（缓冲中已备好 8 s）</p><div class="arrow" aria-hidden="true"></div></li>
 </ol></div>
 <h2>出问题时</h2>
 <div class="card warn"><p>片段下载速度跟不上播放时，缓冲耗尽，就会出现转圈等待。</p></div>
@@ -97,8 +97,8 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 <button>服务器上的影片副本</button>
 <button>传输画面的网线</button>
 <p class="say" aria-live="polite"></p></div>
-<p class="ui-ctas"><a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">获取 AdeeboMeter 换成 Windows</a><a class="cta ghost" href="/zh/games.html">开始游戏</a></p>
-<h2>更多流媒体内容</h2>
+<p class="ui-ctas"><a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">获取 Windows 版 AdeeboMeter</a><a class="cta ghost" href="/zh/games.html">开始游戏</a></p>
+<h2>“流媒体”更多内容</h2>
 <div class="ui-rows"><a class="ui-row" href="/zh/learn/stream-adaptive.html" data-id="stream-adaptive"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="stream"></span><span class="t"><b>自适应画质</b><small>流媒体</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/stream-cdn.html" data-id="stream-cdn"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="stream"></span><span class="t"><b>视频从哪里来</b><small>流媒体</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/stream-4k.html" data-id="stream-4k"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="stream"></span><span class="t"><b>4K 真正需要什么</b><small>流媒体</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/stream-iptv.html" data-id="stream-iptv"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="stream"></span><span class="t"><b>IPTV 与直播频道</b><small>流媒体</small></span><span data-ic="chev"></span></a></div>
 <div class="pn"><a href="/zh/learn/clock.html">← 系统时间为何影响 HTTPS</a><a href="/zh/learn/stream-adaptive.html">自适应画质 →</a></div>
 <footer>免费 · 无需账号 · 与 Windows 应用相同的课程</footer>

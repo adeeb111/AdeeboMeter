@@ -9286,3 +9286,4 @@ Windows didn't say the signal or channel, so the air can't be judged - only the 
 {0} of the last {1} internet checks failed or took a second longer than usual	{0} des {1} derniers tests d'Internet ont échoué ou pris une seconde de plus que d'habitude
 {0} of the last {1} internet checks failed or took a second longer than usual. Packets may be getting lost.	{0} des {1} derniers tests d'Internet ont échoué ou pris une seconde de plus que d'habitude. Des paquets se perdent peut-être.
 Some internet checks also failed or took a second longer than usual.	Certains tests d'Internet ont aussi échoué ou pris une seconde de plus que d'habitude.
+Mine	À moi

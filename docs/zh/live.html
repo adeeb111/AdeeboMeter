@@ -4,7 +4,7 @@
 <!--theme--><script>try{if(window.top===window.self){var t=localStorage.getItem("am-theme");if(!t||t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t||"dark")}}catch(e){}</script><!--/theme-->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>直播：市场、比分、天气和你的联系 | AdeeboMeter</title>
+<title>实时信息：市场、比分、天气和你的连接 | AdeeboMeter</title>
 <meta name="description" content="今日概览：加拿大银行汇率、油气商品指数、市场时段、NHL 比分、体育新闻、天气、浏览器连接实测，以及电脑版 AdeeboMeter 的额外能力。">
 <link rel="canonical" href="https://adeebometer.com/zh/live.html">
 <meta property="og:title" content="实时信息 | AdeeboMeter">
@@ -103,18 +103,18 @@ footer{margin-top:36px;color:var(--sub);font-size:14px}
 <div class="tabs ui-seg" role="tablist">
 <button role="tab" data-t="all" aria-selected="true">全部</button>
 <button role="tab" data-t="mkt" aria-selected="false">市场</button>
-<button role="tab" data-t="sport" aria-selected="false">分数</button>
+<button role="tab" data-t="sport" aria-selected="false">比分</button>
 <button role="tab" data-t="wx" aria-selected="false">天气</button>
-<button role="tab" data-t="net" aria-selected="false">网</button>
+<button role="tab" data-t="net" aria-selected="false">网络</button>
 </div>
 <div class="cards">
 
 <section class="card" data-k="net">
 <h2 data-ic="wifi">你的连接</h2>
-<p class="src">现在测量，从本页面到最近的Cloudflare服务器</p>
+<p class="src">现在实测：从本页面到最近的 Cloudflare 服务器</p>
 <div class="big" id="lat">…</div><p class="mut" id="latx" style="margin:2px 0 0"></p>
 <div class="row"><button class="btn" id="lagain">再次测试</button></div>
-<p class="app">这是一个 <b>网络请求</b> 来自浏览器，并非游戏 ping；浏览器无法直接 ping 游戏服务器或券商。 <b>该应用程序执行以下操作：</b> 游戏使用的服务器的真实 ping、券商的响应时间以及延迟的原因（Wi-Fi、运营商或服务器）。 <a href="/zh/gaming.html">游戏</a> · <a href="/zh/trading.html">交易</a></p>
+<p class="app">这是一个 <b>网页请求</b> 来自浏览器，并非游戏 ping；浏览器无法直接 ping 游戏服务器或券商。 <b>应用能做到：</b> 游戏使用的服务器的真实 ping、券商的响应时间以及延迟的原因（Wi-Fi、运营商或服务器）。 <a href="/zh/gaming.html">游戏</a> · <a href="/zh/trading.html">交易</a></p>
 </section>
 
 <section class="card wide" data-k="net" id="c-out" data-err="暂时不可用 - 请一分钟后再试。" data-none="目前没有全国范围的中断。" data-l="个国家|个网络|个服务">
@@ -126,14 +126,14 @@ footer{margin-top:36px;color:var(--sub);font-size:14px}
 </section>
 
 <section class="card wide" data-k="mkt">
-<div class="pickrow"><label class="dd"><small>价格在</small><select id="base" aria-label="价格在"></select></label><label class="dd"><small>显示</small><select id="mshow" aria-label="哪些货币"><option value="mine">我的清单</option><option value="all">每种货币</option></select></label></div>
+<div class="pickrow"><label class="dd"><small>计价货币</small><select id="base" aria-label="计价货币"></select></label><label class="dd"><small>显示</small><select id="mshow" aria-label="哪些货币"><option value="mine">我的清单</option><option value="all">每种货币</option></select></label></div>
 <div class="sum" id="msum"><span class="mut">加载中…</span></div>
 </section>
 
 <section class="card" data-k="mkt">
-<h2 data-ic="chart">股票搬运工</h2>
-<div class="pickrow"><label class="dd"><small>交易所</small><select id="exch" aria-label="交易所"><option value="us">美国·纽约证券交易所和纳斯达克</option><option disabled>多伦多 (TSX) - 尚未</option><option disabled>伦敦 (LSE) - 尚未</option><option disabled>印度 (NSE) - 尚未</option><option disabled>达卡 (DSE) - 尚未</option></select></label></div>
-<div class="seg3" id="mvseg"><button class="on" data-mv="up">最好的</button><button data-mv="dn">最差</button><button data-mv="act">交易最多</button></div>
+<h2 data-ic="chart">股票异动</h2>
+<div class="pickrow"><label class="dd"><small>交易所</small><select id="exch" aria-label="交易所"><option value="us">美国·纽约证券交易所和纳斯达克</option><option disabled>多伦多 (TSX) - 暂未支持</option><option disabled>伦敦 (LSE) - 暂未支持</option><option disabled>印度 (NSE) - 暂未支持</option><option disabled>达卡 (DSE) - 暂未支持</option></select></label></div>
+<div class="seg3" id="mvseg"><button class="on" data-mv="up">最好的</button><button data-mv="dn">最差</button><button data-mv="act">成交最活跃</button></div>
 <p class="src" id="mvsrc">日终</p>
 <div id="mvevery"></div>
 <div id="mv" class="mut">加载中…</div>
@@ -154,47 +154,47 @@ footer{margin-top:36px;color:var(--sub);font-size:14px}
 </section>
 
 <section class="card" data-k="mkt">
-<h2 data-ic="chart">其他商品</h2>
+<h2 data-ic="chart">其他大宗商品</h2>
 <p class="src" id="ixsrc">加拿大央行商品价格指数，每周</p>
 <div id="ix" class="mut">加载中…</div>
 </section>
 
 <section class="card" data-k="mkt">
 <h2 data-ic="clock">市场营业时间</h2>
-<p class="src">仅正常营业时间 - 不显示节假日和提早关门时间</p>
+<p class="src">仅常规交易时段，不显示节假日和提前收市</p>
 <div id="hours"></div>
 </section>
 
 <section class="card wide" data-k="sport">
-<div class="pickrow"><label class="dd"><small>联盟</small><select id="lg" aria-label="联盟"></select></label><label class="dd"><small>我的球队</small><select id="team" aria-label="我的球队"><option value="">无</option></select></label></div>
+<div class="pickrow"><label class="dd"><small>联赛</small><select id="lg" aria-label="联赛"></select></label><label class="dd"><small>我的球队</small><select id="team" aria-label="我的球队"><option value="">无</option></select></label></div>
 <div class="sum" id="ssum"><span class="mut">加载中…</span></div>
 </section>
 
-<section class="card" data-k="sport" id="c-live" hidden><h2 data-ic="live" id="liveh">现在住</h2><p class="src" id="lives"></p><div id="live"></div></section>
+<section class="card" data-k="sport" id="c-live" hidden><h2 data-ic="live" id="liveh">正在进行</h2><p class="src" id="lives"></p><div id="live"></div></section>
 <section class="card" data-k="sport" id="c-today"><h2 data-ic="trophy" id="todayh">今天</h2><p class="src" id="todays"></p><div id="today" class="mut">加载中…</div></section>
-<section class="card" data-k="sport" id="c-yest"><h2 data-ic="trophy">昨夜</h2><p class="src">最终成绩</p><div id="yest" class="mut">加载中…</div></section>
+<section class="card" data-k="sport" id="c-yest"><h2 data-ic="trophy">昨晚</h2><p class="src">最终比分</p><div id="yest" class="mut">加载中…</div></section>
 <section class="card" data-k="sport" id="c-table"><h2 data-ic="order">积分榜</h2><p class="src" id="tables"></p><div id="table" class="mut">加载中…</div></section>
 <section class="card" data-k="sport"><h2 data-ic="file">新闻</h2><p class="src" id="newss"></p><ul class="news" id="news"><li class="mut">加载中…</li></ul></section>
 
 <section class="card wide" data-k="mkt sport" id="keys">
-<h2 data-ic="lock">你自己的钥匙 <span class="mut" style="font-weight:400">（可选）</span></h2>
-<p class="src" style="white-space:normal">这些服务的免费密钥可解锁更多内容。只保留在这部手机上；每个请求都会通过我们的中继到达其自己的服务 - 从未存储或记录。</p>
+<h2 data-ic="lock">你自己的密钥 <span class="mut" style="font-weight:400">（可选）</span></h2>
+<p class="src" style="white-space:normal">这些服务的免费密钥可解锁更多内容。只保存在这部手机上；每个密钥仅在请求时经我们的中继发给对应服务，从不保存或记录。</p>
 <div id="keyrows"></div>
 </section>
 
 <section class="card wide" data-k="wx">
 <h2 data-ic="sun">天气 <span id="place" class="mut" style="font-weight:400"></span></h2>
-<p class="src">Open-Meteo 预测·你的位置仅用于此答案，从未存储</p>
+<p class="src">Open-Meteo 预报 · 你的位置仅用于本次查询，从不保存</p>
 <div id="wx" class="mut">加载中…</div>
 <div class="row"><input id="city" placeholder="另一个城市" aria-label="城市"><button class="btn" id="find">查找</button><button class="btn" id="here">使用我的位置</button></div>
 <div id="cities"></div>
-<p class="app"><b>为什么它在这里：</b> 暴风雨和高温会导致连接中断 - 当你的互联网掉线时值得一看。该应用程序在其桌面小部件上显示天气。</p>
+<p class="app"><b>为什么放在这里：</b> 暴风雨和高温会造成断网，网络中断时值得看一眼。应用会在桌面小组件上显示天气。</p>
 </section>
 
 </div>
-<a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">以 Windows 换取 AdeeboMeter - 免费</a>
+<a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">免费获取 Windows 版 AdeeboMeter</a>
 <div id="amv-pick-at" style="margin:18px 0 0"></div>
-<footer>数据：加拿大央行（一周利率和商品指数）， <a href="https://www.exchangerate-api.com" target="_blank" rel="noopener">汇率由 Exchange Rate API 提供</a> （其他货币）、ESPN（比分、积分榜和联赛新闻，非官方信息源，可能变化）、BBC Sport（板球、网球和 F1 新闻）、Alpaca（共享的每日美股异动）、Alpha Vantage（使用你自己的美股异动密钥）、Open-Meteo（天气，CC BY 4.0）。自有密钥还支持 football-data.org、CricketData 和 GNews。通过轻量缓存获取，信息源看不到你的地址，不保存个人信息。</footer>
+<footer>数据：加拿大银行（一周汇率和大宗商品指数）， <a href="https://www.exchangerate-api.com" target="_blank" rel="noopener">汇率由 Exchange Rate API 提供</a> （其他货币）、ESPN（比分、积分榜和联赛新闻，非官方信息源，可能变化）、BBC Sport（板球、网球和 F1 新闻）、Alpaca（共享的每日美股异动）、Alpha Vantage（使用你自己的美股异动密钥）、Open-Meteo（天气，CC BY 4.0）。自有密钥还支持 football-data.org、CricketData 和 GNews。通过轻量缓存获取，信息源看不到你的地址，不保存个人信息。</footer>
 </main>
 <script>
 (function(){
@@ -215,7 +215,7 @@ function wr(k,v){try{localStorage.setItem(k,v)}catch(e){}}
 // a failed load is tried again once after a few seconds, then says so with a button (AM 16 Nov: "Not available" right after a redeploy)
 function jr(p){return j(p).catch(function(){return new Promise(function(r){setTimeout(r,2500)}).then(function(){return j(p)})})}
 function off2(fn){return"<span class='err'>Couldn't load this.</span> <button class='btn sm' data-retry='"+fn+"'>Try again</button>"}
-document.addEventListener("click",function(e){var es=e.target.closest&&e.target.closest("[data-espn]");if(es){wr("am-espn",es.getAttribute("data-espn")==="1"?"1":"");SGEN++;if(!espnOn()){Object.keys(localStorage).forEach(function(k){if(k.indexOf("am-espnc-")===0)try{localStorage.removeItem(k)}catch(x){}});SC=null}try{drawKeys()}catch(x){}scores();return}var b=e.target.closest&&e.target.closest("[data-retry]");if(b){var f=b.getAttribute("data-retry");if(f==="m")markets();else scores()}});
+document.addEventListener("click",function(e){var es=e.target.closest&&e.target.closest("[data-espn]");if(es){wr("am-espn",es.getAttribute("data-espn")==="1"?"1":"");SGEN++;if(!espnOn()){try{Object.keys(localStorage).forEach(function(k){if(k.indexOf("am-espnc-")===0)try{localStorage.removeItem(k)}catch(x){}})}catch(x){}SC=null}try{drawKeys()}catch(x){}scores();return}var b=e.target.closest&&e.target.closest("[data-retry]");if(b){var f=b.getAttribute("data-retry");if(f==="m")markets();else scores()}});
 function spark(v,dn){v=(v||[]).filter(function(x){return x!=null&&isFinite(x)});if(v.length<3)return"";var mn=Math.min.apply(null,v),mx=Math.max.apply(null,v),r=mx-mn||1;
   return"<svg class='spark' viewBox='0 0 56 22' preserveAspectRatio='none' aria-hidden='true'><polyline fill='none' stroke='currentColor' stroke-width='2' vector-effect='non-scaling-stroke' stroke-linecap='round' stroke-linejoin='round' points='"+v.map(function(x,i){return(i*56/(v.length-1)).toFixed(1)+","+(19-(x-mn)/r*16).toFixed(1)}).join(" ")+"'/></svg>"}
 function pc(a,b){if(!a||!b)return null;return(a-b)/b*100}
@@ -232,13 +232,13 @@ function fmt(v){return v>=100?v.toLocaleString(undefined,{maximumFractionDigits:
 function fxRows(){var list=mshow==="all"?Object.keys(CUR):mine;list=list.filter(function(c){return c!==base&&usdPer(c)});
   if(!list.length)return"<span class='mut'>Nothing to show - add currencies with Edit my list.</span>";
   return list.map(function(c){var v=rate(c,base),w=week(c,base),per=1;if(v&&v<0.05){per=100;v*=100}var d=w?pc(w[w.length-1],w[0]):null;
-    return"<div class='mrow'><div class='n'><b>"+esc(CUR[c]||c)+"</b><span>"+c+(per>1?" · "+per+" units":"")+"</span></div><span class='"+(d==null?"mut":d>0.005?"up":d<-0.005?"dn":"mut")+"'>"+spark(w)+"</span><div class='v'>"+(v?fmt(v):"–")+"<div>"+chip(d)+"</div></div></div>"}).join("")}
-function fxEdit(){var h="<p class='src' style='margin:10px 0 6px'>Tap to add or remove - kept in this browser</p><div class='chips'>"+Object.keys(CUR).filter(function(c){return c!==base}).map(function(c){return"<button class='"+(mine.indexOf(c)>=0?"on":"")+"' data-cur='"+c+"'>"+c+"</button>"}).join("")+"</div>";$("fxedit").innerHTML=h}
+    return"<div class='mrow'><div class='n'><b>"+esc(CUR[c]||c)+"</b><span>"+esc(c)+(per>1?" · "+per+" units":"")+"</span></div><span class='"+(d==null?"mut":d>0.005?"up":d<-0.005?"dn":"mut")+"'>"+spark(w)+"</span><div class='v'>"+(v?fmt(v):"–")+"<div>"+chip(d)+"</div></div></div>"}).join("")}
+function fxEdit(){var h="<p class='src' style='margin:10px 0 6px'>Tap to add or remove - kept in this browser</p><div class='chips'>"+Object.keys(CUR).filter(function(c){return c!==base}).map(function(c){return"<button class='"+(mine.indexOf(c)>=0?"on":"")+"' data-cur='"+esc(c)+"'>"+esc(c)+"</button>"}).join("")+"</div>";$("fxedit").innerHTML=h}
 $("fxeditb").onclick=function(){var e=$("fxedit");e.hidden=!e.hidden;$("fxeditb").textContent=e.hidden?"Edit my list":"Done";if(!e.hidden)fxEdit()};
 $("fxedit").addEventListener("click",function(e){var b=e.target.closest("[data-cur]");if(!b)return;var c=b.getAttribute("data-cur"),k=mine.indexOf(c);if(k>=0)mine.splice(k,1);else mine.push(c);wr("am-lv-list",mine.join(","));fxEdit();drawM()});
 var IXN={ENER:"Oil, gas and coal",MTLS:"Metals and minerals",FOPR:"Forestry",AGRI:"Farm goods",BCPI:"All commodities"};
 function drawM(){
-  var s=$("base");if(!s.options.length||s.dataset.lang!==liveLocale()){s.dataset.lang=liveLocale();s.innerHTML=Object.keys(CUR).map(function(c){return"<option value='"+c+"'>"+c+" · "+esc(liveText(CUR[c]))+"</option>"}).join("");s.value=base}
+  var s=$("base");if(!s.options.length||s.dataset.lang!==liveLocale()){s.dataset.lang=liveLocale();s.innerHTML=Object.keys(CUR).map(function(c){return"<option value='"+esc(c)+"'>"+esc(c)+" · "+esc(liveText(CUR[c]))+"</option>"}).join("");s.value=base}
   $("mshow").value=mshow;
   if(!MK){return}
   var b=MK.boc||{},a=MK.all||{},ix=MK.idx||{};
@@ -255,7 +255,7 @@ function drawM(){
     $("ix").innerHTML=["MTLS","FOPR","AGRI","BCPI"].map(function(c){var v=(ix.s[c]||[]).filter(function(x){return x!=null}),l=v[v.length-1],d=pc(l,at(v,1)),y=pc(l,at(v,52)||v[0]);return"<div class='mrow'><div class='n'><b>"+esc(liveText(IXN[c]))+"</b><span>"+esc(liveText("year {value}",{value:y==null?"–":(y>0?"+":"")+y.toFixed(1)+"%"}))+"</span></div><span class='"+(y>0?"up":y<0?"dn":"mut")+"'>"+spark(v.slice(-26))+"</span><div class='v'>"+(l?l.toFixed(1):"–")+"<div>"+chip(d)+"</div></div></div>"}).join("")}else{$("ix").innerHTML=off2("m");$("oil").innerHTML=off2("m")}
   // the one-line summary: the first currency on your list against yours, energy, and whether the markets are open
   var c1=(mine.filter(function(c){return c!==base})[0])||(base==="USD"?"EUR":"USD"),v1=rate(c1,base),w1=week(c1,base),e=ix.s&&ix.s.ENER,ed=e?pc(e[e.length-1],e[e.length-2]):null,ey=e&&e.length>=50?pc(e[e.length-1],e[0]):null,o=openNow();
-  $("msum").innerHTML=v1?"<div class='tagl'>TODAY IN ONE LINE</div><div class='bigl'>1 "+c1+" = "+fmt(v1)+" "+base+(w1?" <small>"+chip(pc(w1[w1.length-1],w1[0]))+" "+esc(liveText("this week"))+"</small>":"")+"</div><p>"+(ed!=null?esc(liveText(ed>=0?"Oil and gas up {value}% on the week":"Oil and gas down {value}% on the week",{value:Math.abs(ed).toFixed(1)}))+(ey!=null?", "+esc(liveText(ey>=0?"up {value}% on the year":"down {value}% on the year",{value:Math.abs(ey).toFixed(0)})):"")+" · ":"")+o+"</p>":off2("m");
+  $("msum").innerHTML=v1?"<div class='tagl'>TODAY IN ONE LINE</div><div class='bigl'>1 "+esc(c1)+" = "+fmt(v1)+" "+esc(base)+(w1?" <small>"+chip(pc(w1[w1.length-1],w1[0]))+" "+esc(liveText("this week"))+"</small>":"")+"</div><p>"+(ed!=null?esc(liveText(ed>=0?"Oil and gas up {value}% on the week":"Oil and gas down {value}% on the week",{value:Math.abs(ed).toFixed(1)}))+(ey!=null?", "+esc(liveText(ey>=0?"up {value}% on the year":"down {value}% on the year",{value:Math.abs(ey).toFixed(0)})):"")+" · ":"")+o+"</p>":off2("m");
   hours();
 }
 function markets(){$("fx").innerHTML=$("ix").innerHTML=$("oil").innerHTML="<span class='mut'>Loading…</span>";jr("/markets").then(function(d){MK=d;drawM()}).catch(function(){MK=null;$("fx").innerHTML=$("ix").innerHTML=$("oil").innerHTML=$("msum").innerHTML=off2("m")})}
@@ -307,8 +307,8 @@ function drawS(){
     $("table").innerHTML=d.table&&d.table.error?off2("s"):grp?"<table><tr class='th'><td>#</td><td>Team</td><td>GP</td><td>"+(grp.rows[0]&&grp.rows[0].pts?"Pts":"W-L")+"</td></tr>"+grp.rows.slice(0,10).map(function(r,i){return"<tr"+(r.id===me?" class='me'":"")+"><td>"+(i+1)+"</td><td>"+esc(r.n)+"</td><td>"+esc(r.gp)+"</td><td>"+esc(r.pts||(r.w+"-"+r.l))+"</td></tr>"}).join("")+"</table>":"<span class='mut'>No table this time of year.</span>";
     // your team's line on top
     var my=me&&teams.filter(function(t){return t.id===me})[0],last=me&&fin.filter(function(g){return(g.a&&g.a.id===me)||(g.h&&g.h.id===me)})[0],nxt=me&&up.concat(nx).filter(function(g){return(g.a&&g.a.id===me)||(g.h&&g.h.id===me)})[0],pos=grp&&me?grp.rows.map(function(r){return r.id}).indexOf(me):-1;
-    if(my){var res="";if(last){var us=last.a.id===me?last.a:last.h,th=last.a.id===me?last.h:last.a,w=+us.s>+th.s;res=esc(liveText(w?"Won {score} vs {team}":+us.s===+th.s?"Drew {score} vs {team}":"Lost {score} vs {team}",{score:us.s+"-"+th.s,team:th.n}))}
-      $("ssum").innerHTML="<div class='tagl'>★ "+esc(my.n.toUpperCase())+" · "+esc(nm)+"</div><div class='bigl'>"+(res||"No result in the last day")+"</div><p>"+(nxt?esc(liveText("Next: {time} vs {team}",{time:when(nxt.d),team:(nxt.a.id===me?nxt.h:nxt.a).n})):"No game in the next week")+(pos>=0?" · "+esc(liveText("{place} in {group}",{place:liveLocale()==="en"?(pos+1)+(["st","nd","rd"][pos]||"th"):pos+1,group:grp.n})):"")+"</p>"}
+    if(my){var res="";if(last&&last.a&&last.h){var us=last.a.id===me?last.a:last.h,th=last.a.id===me?last.h:last.a,w=+us.s>+th.s;res=esc(liveText(w?"Won {score} vs {team}":+us.s===+th.s?"Drew {score} vs {team}":"Lost {score} vs {team}",{score:us.s+"-"+th.s,team:th.n}))}
+      $("ssum").innerHTML="<div class='tagl'>★ "+esc(my.n.toUpperCase())+" · "+esc(nm)+"</div><div class='bigl'>"+(res||"No result in the last day")+"</div><p>"+(nxt&&nxt.a&&nxt.h?esc(liveText("Next: {time} vs {team}",{time:when(nxt.d),team:(nxt.a.id===me?nxt.h:nxt.a).n})):"No game in the next week")+(pos>=0?" · "+esc(liveText("{place} in {group}",{place:liveLocale()==="en"?(pos+1)+((pos+1)%100>10&&(pos+1)%100<14?"th":["st","nd","rd"][pos%10]||"th"):pos+1,group:grp.n})):"")+"</p>"}
     else $("ssum").innerHTML="<div class='tagl'>"+esc(nm.toUpperCase())+"</div><div class='bigl'>"+(up.length?esc(up.length===1?liveText("1 game today"):liveText("{count} games today",{count:up.length})):nx.length?"Next games in the coming week":"No games today")+"</div><p>"+(fin.length?esc(fin.length===1?liveText("1 final score since yesterday ·"):liveText("{count} final scores since yesterday ·",{count:fin.length}))+" ":"")+"Pick your team to see it first.</p>"}
   var n=d.news||{};if(!hd&&!n.items){n={items:null}}$("newss").textContent=liveText("{source} - opens on their site",{source:hd?"BBC Sport":"ESPN"});if(d.src&&d.src!=="ESPN")$("todays").textContent=($("todays").textContent||"")+" · from the "+d.src;if(!hd&&d.today&&d.today.at)$("todays").textContent=($("todays").textContent?$("todays").textContent+" · ":"")+liveText("updated {time}",{time:new Date(d.today.at).toLocaleTimeString(liveLocale(),{hour:"numeric",minute:"2-digit"})});
   $("news").innerHTML=n.items&&n.items.length?n.items.map(function(i){return"<li><a href='"+lnk(i.l)+"' target='_blank' rel='noopener'>"+esc(i.t)+"</a></li>"}).join(""):!hd&&!espnOn()?"<li class='mut'>Headlines come from ESPN. <button class='btn sm' data-espn='1'>Turn on</button></li>":"<li>"+off2("s")+"</li>";
@@ -419,14 +419,14 @@ var h0=location.hash.slice(1),tb=/^[a-z0-9-]+$/.test(h0)?document.querySelector(
 // weather
 var WMO={0:"Clear",1:"Mostly clear",2:"Partly cloudy",3:"Cloudy",45:"Fog",48:"Freezing fog",51:"Light drizzle",53:"Drizzle",55:"Heavy drizzle",56:"Freezing drizzle",57:"Freezing drizzle",61:"Light rain",63:"Rain",65:"Heavy rain",66:"Freezing rain",67:"Freezing rain",71:"Light snow",73:"Snow",75:"Heavy snow",77:"Snow grains",80:"Showers",81:"Showers",82:"Heavy showers",85:"Snow showers",86:"Snow showers",95:"Thunderstorm",96:"Thunderstorm, hail",99:"Thunderstorm, hail"};
 var wxGen=0,findGen=0;
-var weatherData = null;
+var weatherData = null,wxQ="";
 function drawWeather(d){var c=d.cur||{},y=d.daily||{};
   $("place").textContent=d.place?"· "+d.place:"";
   var storm=[95,96,99].indexOf(c.weather_code)>=0;if(window.AMV){window.amvLook=storm?"worried":undefined;AMV.face(document.getElementById("amv-face"),window.amvLook);if(storm){var sl=AMV.line("storm.near");if(sl)document.getElementById("amv-say").textContent=sl}}var risk=storm?" <span class='pill' style='background:rgba(207,34,46,.12);color:var(--red)'>Storm - outages more likely</span>":"";
   var h="<div class='big'>"+Math.round(c.temperature_2m)+"°C</div><p style='margin:2px 0 0'>"+esc(liveText(WMO[c.weather_code]||""))+risk+" <span class='mut'>"+esc(liveText("· feels {temp}° · wind {wind} km/h",{temp:Math.round(c.apparent_temperature),wind:Math.round(c.wind_speed_10m)}))+"</span></p><div class='days'>";
-  (y.time||[]).forEach(function(t,i){h+="<div><b>"+(i?new Date(t+"T12:00").toLocaleDateString(liveLocale(),{weekday:"short"}):"Today")+"</b><br>"+Math.round(y.temperature_2m_max[i])+"° / "+Math.round(y.temperature_2m_min[i])+"°<br><span class='mut'>"+esc(liveText(WMO[y.weather_code[i]]||""))+(y.precipitation_probability_max&&y.precipitation_probability_max[i]>=30?" · "+y.precipitation_probability_max[i]+"%":"")+"</span></div>"});
+  var mx=y.temperature_2m_max||[],mn=y.temperature_2m_min||[],wc=y.weather_code||[];(y.time||[]).forEach(function(t,i){if(mx[i]==null||mn[i]==null)return;h+="<div><b>"+(i?new Date(t+"T12:00").toLocaleDateString(liveLocale(),{weekday:"short"}):"Today")+"</b><br>"+Math.round(mx[i])+"° / "+Math.round(mn[i])+"°<br><span class='mut'>"+esc(liveText(WMO[wc[i]]||""))+(y.precipitation_probability_max&&y.precipitation_probability_max[i]>=30?" · "+y.precipitation_probability_max[i]+"%":"")+"</span></div>"});
   $("wx").innerHTML=h+"</div>"}
-function wx(q){var me=++wxGen;weatherData=null;$("wx").innerHTML="Loading…";j("/weather"+(q||"")).then(function(d){if(me!==wxGen)return;if(d.error)throw 0;weatherData=d;drawWeather(d)}).catch(function(){if(me!==wxGen)return;$("place").textContent="";$("wx").innerHTML=off()+" <span class='mut'>Try a city below.</span>"})}
+function wx(q){wxQ=q||"";var me=++wxGen;weatherData=null;$("wx").innerHTML="Loading…";j("/weather"+(q||"")).then(function(d){if(me!==wxGen)return;if(d.error)throw 0;weatherData=d;drawWeather(d)}).catch(function(){if(me!==wxGen)return;$("place").textContent="";$("wx").innerHTML=off()+" <span class='mut'>Try a city below.</span>"})}
 wx("");
 document.addEventListener("adeebometerlanguagechange",function(){drawM();drawS();if(!MK)hours();if(weatherData)drawWeather(weatherData)});
 var pickGen=0;function use(q){pickGen++;$("cities").innerHTML="";wx(q)}
@@ -455,10 +455,13 @@ function lat(){var me=++latGen;$("lagain").disabled=true;$("lat").textContent="�
     t.sort(function(a,b){return a-b});var med=t[Math.floor(t.length/2)],jit=t[t.length-1]-t[0];
     $("lat").textContent=Math.round(med)+" ms";$("latx").textContent=liveText("median of {count} web requests",{count:t.length})+(bad?liveText(" ({count} failed)",{count:bad}):"")+(colo?liveText(" to Cloudflare {place}",{place:colo}):"")+liveText(" · spread {ms} ms",{ms:Math.round(jit)})+liveText(med<40?" · quick":med<100?" · fine for browsing":" · slow - Wi-Fi or a busy line?")})}
 lat();$("lagain").onclick=lat;
+// a tab left open: the greeting follows the clock, and numbers older than half an hour are fetched again
+var seenAt=Date.now();function woke(){if(document.hidden)return;if(window.amvHello)window.amvHello();if(Date.now()-seenAt>30*6e4){seenAt=Date.now();markets();movers();lat();wx(wxQ)}}
+document.addEventListener("visibilitychange",function(){if(document.hidden)seenAt=Date.now();else woke()});window.addEventListener("pageshow",function(e){if(e.persisted)woke()});
 })();
 </script>
 <script src="/voice.js"></script>
-<script>AMV.onchange(function(){var h=new Date().getHours(),k=h>=5&&h<11?"morning":h>=23||h<5?"late.night":"app.open",t=AMV.line(k)||AMV.line("app.open"),e=document.getElementById("amv-say");if(e)e.textContent=t;AMV.face(document.getElementById("amv-face"),window.amvLook)});AMV.face(document.getElementById("amv-face"));AMV.picker(document.getElementById("amv-pick-at"))</script>
+<script>window.amvHello=function(){var h=new Date().getHours(),k=h>=5&&h<11?"morning":h>=23||h<5?"late.night":"app.open",t=AMV.line(k)||AMV.line("app.open"),e=document.getElementById("amv-say");if(e)e.textContent=t;AMV.face(document.getElementById("amv-face"),window.amvLook)};AMV.onchange(window.amvHello);AMV.face(document.getElementById("amv-face"));AMV.picker(document.getElementById("amv-pick-at"))</script>
 <script src="/outmap.js" defer></script>
 <script src="/ui.js"></script>
 </body>

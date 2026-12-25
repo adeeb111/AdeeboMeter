@@ -18,8 +18,8 @@ namespace AdeeboMeter
         Panel breakPage; DB breakCanvas;
         Panel BuildBreakPage()
         {
-            breakPage = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Card, Visible = false };
-            breakCanvas = new DB { Name = "breakCanvas", Dock = DockStyle.Fill, BackColor = Theme.Card, AutoScroll = true };
+            breakPage = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Page, Visible = false };
+            breakCanvas = new DB { Name = "breakCanvas", Dock = DockStyle.Fill, BackColor = Theme.Page, AutoScroll = true };
             breakCanvas.Paint += delegate(object s, PaintEventArgs e)
             {
                 Prep(e.Graphics); e.Graphics.TranslateTransform(breakCanvas.AutoScrollPosition.X, breakCanvas.AutoScrollPosition.Y); Begin(breakCanvas);

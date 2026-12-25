@@ -82,17 +82,17 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 <p class="tag">你是谁，请证明，这是你的地址。</p>
 <div class="card one"><p>入网分两部分：注册，通过 SIM 密钥证明身份；数据会话，获取 IP 与传输路径。4G 附着时建立默认承载，5G 则单独建立 PDU 会话。</p></div>
 <h2>通信如何进行</h2>
-<div class="ladder"><div class="lanes" aria-hidden="true"><span>手机</span><span>AMF</span></div><ol aria-label="Phone 和 AMF 之间的消息（按顺序）">
-<li class="msg"><p><span class="sr">致电AMF： </span>Registration Request（注册请求）</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r"><p><span class="sr">AMF 至电话： </span>Authentication Request（认证挑战）</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg"><p><span class="sr">致电AMF： </span>Authentication Response（认证响应）</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r"><p><span class="sr">AMF 至电话： </span>Registration Accept（注册接受）</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg"><p><span class="sr">致电AMF： </span>PDU Session Establishment Request（DNN internet，转交 SMF）</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r"><p><span class="sr">AMF 至电话： </span>SMF 返回 PDU Session Establishment Accept，IP 为 100.70.3.9</p><div class="arrow" aria-hidden="true"></div></li>
+<div class="ladder"><div class="lanes" aria-hidden="true"><span>手机</span><span>AMF</span></div><ol aria-label="手机与 AMF 之间的消息，按顺序排列">
+<li class="msg"><p><span class="sr">手机 → AMF： </span>Registration Request（注册请求）</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r"><p><span class="sr">AMF → 手机： </span>Authentication Request（认证挑战）</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg"><p><span class="sr">手机 → AMF： </span>Authentication Response（认证响应）</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r"><p><span class="sr">AMF → 手机： </span>Registration Accept（注册接受）</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg"><p><span class="sr">手机 → AMF： </span>PDU Session Establishment Request（DNN internet，转交 SMF）</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r"><p><span class="sr">AMF → 手机： </span>SMF 返回 PDU Session Establishment Accept，IP 为 100.70.3.9</p><div class="arrow" aria-hidden="true"></div></li>
 </ol></div>
 <h2>出问题时</h2>
 <div class="card warn"><p>路由器显示“已注册”，只证明前半部分成功。先找会话接受和 IP 地址，再排查其他原因。</p></div>
-<h2>更深入</h2>
+<h2>深入了解</h2>
 <p>4G 流程为附着请求、认证（网络发出只有 SIM 能回答的挑战）、安全模式、MME 向网关请求会话、带 IP 的附着接受，然后默认承载就绪。5G SA 先注册请求、认证、安全模式和注册接受；手机再针对 DNN 请求 PDU 会话，DNN 是 5G 对 APN 的称呼。SMF 选择 UPF 和地址，随后接受会话。每步都可能返回拒绝原因，如不支持 DNN 或资源不足。日志停在 PDU Session Establishment Request 后，既无接受也无拒绝，强烈提示问题在会话侧，而非无线信号。</p>
 <h2>快速自测</h2>
 <div class="quiz" data-id="attach"><p>5G 注册被接受后，数据传输前还需要什么？</p>
@@ -101,8 +101,8 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 <button>开启 Wi-Fi</button>
 <button>重启手机</button>
 <p class="say" aria-live="polite"></p></div>
-<p class="ui-ctas"><a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">获取 AdeeboMeter 换成 Windows</a><a class="cta ghost" href="/zh/games.html">开始游戏</a></p>
-<h2>更多移动版</h2>
+<p class="ui-ctas"><a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">获取 Windows 版 AdeeboMeter</a><a class="cta ghost" href="/zh/games.html">开始游戏</a></p>
+<h2>“移动网络”更多内容</h2>
 <div class="ui-rows"><a class="ui-row" href="/zh/learn/mobile.html" data-id="mobile"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="signal"></span><span class="t"><b>用简单的话说明移动网络</b><small>移动网络</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/ran.html" data-id="ran"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="signal"></span><span class="t"><b>eNodeB 与 gNodeB</b><small>移动网络</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/epc.html" data-id="epc"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="signal"></span><span class="t"><b>4G 核心网：MME、SGW、PGW、HSS</b><small>移动网络</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/5gc.html" data-id="5gc"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="signal"></span><span class="t"><b>5G 核心网：AMF、SMF、UPF 等功能</b><small>移动网络</small></span><span data-ic="chev"></span></a></div>
 <div class="pn"><a href="/zh/learn/5gc.html">← 5G 核心网：AMF、SMF、UPF 等功能</a><a href="/zh/learn/bearer.html">APN、DNN、承载与 PDU 会话 →</a></div>
 <footer>免费 · 无需账号 · 与 Windows 应用相同的课程</footer>

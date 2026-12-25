@@ -82,12 +82,12 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 <p class="tag">先验证服务器身份，再加密后续通信。</p>
 <div class="card one"><p>安全锁：验证服务器真实身份，然后加密后续内容。</p></div>
 <h2>通信如何进行</h2>
-<div class="ladder"><div class="lanes" aria-hidden="true"><span>你的电脑</span><span>服务器</span></div><ol aria-label="你的 PC 和服务器之间的消息（按顺序）">
-<li class="msg"><p><span class="sr">你的电脑到服务器： </span>ClientHello：我支持 TLS 1.3</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r"><p><span class="sr">服务器到你的电脑： </span>ServerHello + 证书</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg"><p><span class="sr">你的电脑到服务器： </span>Finished：密钥协商完成</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg"><p><span class="sr">你的电脑到服务器： </span>加密请求</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r"><p><span class="sr">服务器到你的电脑： </span>加密应答</p><div class="arrow" aria-hidden="true"></div></li>
+<div class="ladder"><div class="lanes" aria-hidden="true"><span>你的电脑</span><span>服务器</span></div><ol aria-label="你的电脑与服务器之间的消息，按顺序排列">
+<li class="msg"><p><span class="sr">你的电脑 → 服务器： </span>ClientHello：我支持 TLS 1.3</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r"><p><span class="sr">服务器 → 你的电脑： </span>ServerHello + 证书</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg"><p><span class="sr">你的电脑 → 服务器： </span>Finished：密钥协商完成</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg"><p><span class="sr">你的电脑 → 服务器： </span>加密请求</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r"><p><span class="sr">服务器 → 你的电脑： </span>加密应答</p><div class="arrow" aria-hidden="true"></div></li>
 </ol></div>
 <h2>出问题时</h2>
 <div class="card warn"><p>证书错误可能表示服务器不对、系统时间不对，或途中存在拦截。</p></div>
@@ -98,7 +98,7 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 <button>网站没有广告</button>
 <button>电脑没有病毒</button>
 <p class="say" aria-live="polite"></p></div>
-<p class="ui-ctas"><a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">获取 AdeeboMeter 换成 Windows</a><a class="cta ghost" href="/zh/games.html">开始游戏</a></p>
+<p class="ui-ctas"><a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">获取 Windows 版 AdeeboMeter</a><a class="cta ghost" href="/zh/games.html">开始游戏</a></p>
 <h2>更多协议内容</h2>
 <div class="ui-rows"><a class="ui-row" href="/zh/learn/dns.html" data-id="dns"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="globe"></span><span class="t"><b>DNS</b><small>协议</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/dhcp.html" data-id="dhcp"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="globe"></span><span class="t"><b>DHCP</b><small>协议</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/arp.html" data-id="arp"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="globe"></span><span class="t"><b>ARP</b><small>协议</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/tcp.html" data-id="tcp"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="globe"></span><span class="t"><b>TCP</b><small>协议</small></span><span data-ic="chev"></span></a></div>
 <div class="pn"><a href="/zh/learn/udp.html">← UDP</a><a href="/zh/learn/quic.html">QUIC 与 HTTP/3 →</a></div>

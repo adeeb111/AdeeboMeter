@@ -28,8 +28,8 @@ namespace AdeeboMeter
 
         Panel BuildStoragePage()
         {
-            storagePage = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Card, Visible = false };
-            storageCanvas = new DB { Name = "storageCanvas", Dock = DockStyle.Fill, BackColor = Theme.Card, AutoScroll = true };
+            storagePage = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Page, Visible = false };
+            storageCanvas = new DB { Name = "storageCanvas", Dock = DockStyle.Fill, BackColor = Theme.Page, AutoScroll = true };
             storageCanvas.Paint += delegate(object s, PaintEventArgs e)
             {
                 Prep(e.Graphics); var sp = storageCanvas.AutoScrollPosition; e.Graphics.TranslateTransform(sp.X, sp.Y); Begin(storageCanvas);

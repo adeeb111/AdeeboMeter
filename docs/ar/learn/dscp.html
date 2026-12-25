@@ -4,11 +4,11 @@
 <!--theme--><script>try{if(window.top===window.self){var t=localStorage.getItem("am-theme");if(!t||t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t||"dark")}}catch(e){}</script><!--/theme-->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>القواعد القياسية والمركز المركزي - الأولوية للمكالمات | تعلّم | AdeeboMeter</title>
-<meta name="description" content="ملصق على كل علبة يقول &quot;أنا أولاً&quot;">
+<title>QoS وDSCP - أولوية للمكالمات | تعلّم | AdeeboMeter</title>
+<meta name="description" content="وسم على كل حزمة يقول «أنا أولًا».">
 <link rel="canonical" href="https://adeebometer.com/ar/learn/dscp.html">
-<meta property="og:title" content="القواعد القياسية والمركز المركزي - الأولوية للمكالمات | تعلّم | AdeeboMeter">
-<meta property="og:description" content="ملصق على كل علبة يقول &quot;أنا أولاً&quot;">
+<meta property="og:title" content="QoS وDSCP - أولوية للمكالمات | تعلّم | AdeeboMeter">
+<meta property="og:description" content="وسم على كل حزمة يقول «أنا أولًا».">
 <meta property="og:type" content="article">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <!--pwa--><link rel="manifest" href="/ar/manifest.webmanifest"><meta name="theme-color" content="#1155E0"><link rel="apple-touch-icon" href="/img/app/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="AdeeboMeter"><style>.inapp nav.top{display:none}a.brandl{display:inline-flex;align-items:center;gap:8px}a.brandl img{display:block}</style><script>if("serviceWorker"in navigator)addEventListener("load",function(){navigator.serviceWorker.register("/sw.js").catch(function(){})})</script><!--/pwa-->
@@ -63,7 +63,7 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 </style>
 <script>try{var t=localStorage.getItem("am-theme");if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 <link rel="stylesheet" href="/ui.css">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"LearningResource","name":"القواعد القياسية والمركز المركزي - الأولوية للمكالمات","description":"ملصق على كل علبة يقول \"أنا أولاً\"","url":"https://adeebometer.com/ar/learn/dscp.html","learningResourceType":"Lesson","educationalLevel":"Beginner","inLanguage":"ar","isAccessibleForFree":true,"about":"كيف يتحدث الإنترنت","isPartOf":{"@type":"WebSite","name":"AdeeboMeter","url":"https://adeebometer.com/ar/"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"LearningResource","name":"QoS وDSCP - أولوية للمكالمات","description":"وسم على كل حزمة يقول «أنا أولًا».","url":"https://adeebometer.com/ar/learn/dscp.html","learningResourceType":"Lesson","educationalLevel":"Beginner","inLanguage":"ar","isAccessibleForFree":true,"about":"كيف يتحدث الإنترنت","isPartOf":{"@type":"WebSite","name":"AdeeboMeter","url":"https://adeebometer.com/ar/"}}</script>
 <script src="/locale-load.js"></script><script src="/locale.js"></script><script src="/locale-surfaces.js"></script><meta property="og:locale" content="ar_AR">
 <link rel="alternate" hreflang="en" href="https://adeebometer.com/learn/dscp.html">
 <link rel="alternate" hreflang="bn" href="https://adeebometer.com/bn/learn/dscp.html">
@@ -78,28 +78,28 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 <body data-sec="learn">
 <!--sitebar--><nav class="sitebar" id="sitebar" aria-label="Site"><a class="sb-brand" href="/ar/"><img src="/img/logo.svg" width="24" height="24" alt=""><span>Adeebo<b>Meter</b></span></a></nav><script src="/site.js"></script><!--/sitebar-->
 <main><a class="chip" href="/ar/learn/#protocol">كيف يتحدث الإنترنت</a>
-<h1>القواعد القياسية والمركز المركزي - الأولوية للمكالمات</h1>
-<p class="tag">ملصق على كل علبة يقول "أنا أولاً"</p>
-<div class="card one"><p>علامة أولوية على الحزم - المكالمات تحصل على "إكسبريس"، التنزيل أصبح طبيعيا.</p></div>
+<h1>QoS وDSCP - أولوية للمكالمات</h1>
+<p class="tag">وسم على كل حزمة يقول «أنا أولًا».</p>
+<div class="card one"><p>وسم أولوية على الحزم - تحصل المكالمات على المسار السريع، والتنزيلات على العادي.</p></div>
 <h2>كيف تجري المحادثة</h2>
 <div class="ladder"><div class="lanes" aria-hidden="true"><span>Teams</span><span>جهازك</span></div><ol aria-label="تبادل الرسائل بين Teams وجهازك، بالترتيب">
-<li class="msg"><p><span class="sr">الفريق إلى جهاز الكمبيوتر الخاص بك: </span>علامة صوتية EF (عبرة)</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r"><p>جهاز الكمبيوتر الخاص بك → جهاز التوجيه: حزمة EF</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r"><p>الجهاز التوجيهي → الإنترنت: غالباً ما يتم إزالة العلامة هنا</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg"><p><span class="sr">Teams إلى جهازك: </span>وسم الصوت بـ EF (سريع)</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r"><p>جهازك → الراوتر: حزمة EF</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r"><p>الراوتر → الإنترنت: غالبًا ما يُزال الوسم هنا</p><div class="arrow" aria-hidden="true"></div></li>
 </ol></div>
 <h2>عندما تحدث مشكلة</h2>
-<div class="card warn"><p>معظم جهاز توجيه المنزلي والإنترنت يتجاهلون ذلك؛ فإنه يساعد بشكل رئيسي داخل شبكات الشركات.</p></div>
+<div class="card warn"><p>معظم راوترات المنازل والإنترنت تتجاهلها؛ وتفيد أساسًا داخل شبكات الشركات.</p></div>
 <h2>تحقق سريع</h2>
 <div class="quiz" data-id="dscp"><p>ما هي علامة DSCP؟</p>
-<button data-ok>علامة على حزمة تطلب من الممرات التعامل معها بأولوية</button>
+<button data-ok>علامة على الحزمة تطلب من الراوترات أن تعاملها بأولوية</button>
 <button>كلمة مرور Wi-Fi</button>
 <button>نوع من الكابل</button>
 <button>مفتاح تشفير</button>
 <p class="say" aria-live="polite"></p></div>
-<p class="ui-ctas"><a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">احصل على AdeeboMeter ل Windows</a><a class="cta ghost" href="/ar/games.html">لعب الألعاب</a></p>
+<p class="ui-ctas"><a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">احصل على AdeeboMeter لـ Windows</a><a class="cta ghost" href="/ar/games.html">لعب الألعاب</a></p>
 <h2>المزيد في البروتوكولات</h2>
 <div class="ui-rows"><a class="ui-row" href="/ar/learn/dns.html" data-id="dns"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="globe"></span><span class="t"><b>DNS</b><small>البروتوكولات</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/ar/learn/dhcp.html" data-id="dhcp"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="globe"></span><span class="t"><b>DHCP</b><small>البروتوكولات</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/ar/learn/arp.html" data-id="arp"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="globe"></span><span class="t"><b>ARP</b><small>البروتوكولات</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/ar/learn/tcp.html" data-id="tcp"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="globe"></span><span class="t"><b>TCP</b><small>البروتوكولات</small></span><span data-ic="chev"></span></a></div>
-<div class="pn"><a href="/ar/learn/802.1x.html">← 802.1X</a><a href="/ar/learn/mtu-path.html">المسار MTU →</a></div>
+<div class="pn"><a href="/ar/learn/802.1x.html">← 802.1X</a><a href="/ar/learn/mtu-path.html">MTU المسار →</a></div>
 <footer>مجاناً · لا حساب · نفس الدروس مثل تطبيق Windows</footer>
 </main>
 <script src="/voice.js"></script>

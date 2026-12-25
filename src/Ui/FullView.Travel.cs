@@ -26,13 +26,13 @@ namespace AdeeboMeter
 
         Panel BuildTravelPage()
         {
-            travelPage = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Card, Visible = false };
-            var bar = new FlowLayoutPanel { Dock = DockStyle.Top, Height = Sc(68), BackColor = Theme.Card, Padding = new Padding(Sc(20), Sc(16), 0, 0), WrapContents = false };
+            travelPage = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Page, Visible = false };
+            var bar = new FlowLayoutPanel { Dock = DockStyle.Top, Height = Sc(68), BackColor = Theme.Page, Padding = new Padding(Sc(20), Sc(16), 0, 0), WrapContents = false };
             travelBox = new RoundBox(Sc(320), Draw.fInput, "Or type a site - e.g. cloudflare.com");
             travelBox.Box.KeyDown += delegate(object s, KeyEventArgs e) { if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; StorySite(); } };
             travelGo = new PillButton("Follow", PillButton.K.Primary); travelGo.Click += delegate { StorySite(); };
             bar.Controls.Add(travelBox); bar.Controls.Add(travelGo);
-            travelCanvas = new DB { Name = "travelCanvas", Dock = DockStyle.Fill, BackColor = Theme.Card, AutoScroll = true };
+            travelCanvas = new DB { Name = "travelCanvas", Dock = DockStyle.Fill, BackColor = Theme.Page, AutoScroll = true };
             travelCanvas.Paint += delegate(object s, PaintEventArgs e) { Prep(e.Graphics); if (JLaneOnly(e)) return; PaintTravel(e.Graphics); }; Wire(travelCanvas);
             travelPage.Controls.Add(travelCanvas); travelPage.Controls.Add(bar);   /* the five mode buttons are gone - the boxes lead to each part */
             return travelPage;

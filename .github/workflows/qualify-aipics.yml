@@ -1,0 +1,39 @@
+# Pictures of the AI & Agents page and its targeted checks, for a person to look at. Only on its own branch.
+name: qualify-aipics
+on:
+  push:
+    branches: ["qualify-run-aipics"]
+permissions:
+  contents: read
+concurrency:
+  group: qualify-aipics
+  cancel-in-progress: true
+jobs:
+  pictures:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+          fetch-tags: true
+      - name: Build
+        shell: pwsh
+        run: ./release.ps1 -TestOnly:$true
+      - name: Targeted checks and pictures
+        shell: pwsh
+        env:
+          ADEEBOMETER_AIPICS: ${{ github.workspace }}\pics
+          ADEEBOMETER_SELFTEST_ONLY: "assistants: a giant|r119 keep|r119 term|r119 kept|r119 counts|AI tokens|ledger|Ledger|r119 tools|kept pages|r119 pages|GPU|gpu|r119 rank|r119 situation|languages|QA 21 Dec round 5|My Internet|my internet|data by app|r119 engine|r119 agents|diagnosis 21 Dec|ai plans|ai agents|ai engine|my apps 21 Dec|Windows support dates|soft run|r119 last|quiet|disk latency|Disk latency|trust|My storage|drive check|history 20 Dec|Ask|ask |outage|Outage|away|Away|octor|eplay|drops|idget|full drive|busiest|Busy|busy|processor|names|Perf|perf|programs|Home|PC Care|pc care|weather"
+        run: |
+          $p = Start-Process -FilePath ./AdeeboMeter.exe -ArgumentList '--selftest' -Wait -PassThru
+          Get-Content AdeeboMeter-selftest.txt
+          if ($p.ExitCode -ne 0) { throw "self-test failed (exit $($p.ExitCode))" }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9   # v7.0.2
+        if: always()
+        with:
+          name: pics
+          path: |
+            pics
+            AdeeboMeter-selftest.txt

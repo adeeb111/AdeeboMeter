@@ -51,8 +51,8 @@ namespace AdeeboMeter
 
         Panel BuildReplayPage()
         {
-            replayPage = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Card, Visible = false };
-            replayCanvas = new DB { Name = "replayCanvas", Dock = DockStyle.Fill, BackColor = Theme.Card, AutoScroll = true };
+            replayPage = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Page, Visible = false };
+            replayCanvas = new DB { Name = "replayCanvas", Dock = DockStyle.Fill, BackColor = Theme.Page, AutoScroll = true };
             replayCanvas.Paint += delegate(object s, PaintEventArgs e) { Prep(e.Graphics); PaintReplay(e.Graphics); }; Wire(replayCanvas);
             MouseEventHandler seek = delegate(object s, MouseEventArgs e)
             {
@@ -234,7 +234,7 @@ namespace AdeeboMeter
                 {
                     if (replayBmp != null) replayBmp.Dispose();
                     replayBmp = new Bitmap(Math.Max(1, (int)w), Math.Max(1, (int)chh)); replayKey = key;
-                    using (var bg = Graphics.FromImage(replayBmp)) { Prep(bg); bg.Clear(Theme.Card); PaintDayChart(bg, data, 0, 0, w); }
+                    using (var bg = Graphics.FromImage(replayBmp)) { Prep(bg); bg.Clear(Theme.Page); PaintDayChart(bg, data, 0, 0, w); }
                 }
                 g.DrawImageUnscaled(replayBmp, (int)x, (int)y);
                 float px = x + 40 * S, pw = w - 60 * S, top = y + 34 * S, bandY = top + 150 * S - 18 * S;

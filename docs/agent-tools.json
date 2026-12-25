@@ -1,0 +1,1803 @@
+{
+ "about": "Every question an AI agent can ask AdeeboMeter over MCP (--mcp) or the command line (--tool), made from the app's own catalog. The copy on a PC can differ: ask it for capabilities, which also says what is allowed now.",
+ "page": "https://adeebometer.com/agents.html",
+ "schema_version": "1.0",
+ "cost": "time to an answer; \"measures\" in fresh means it runs now and sends test traffic",
+ "level": "the access the person has to choose in Settings > General > AI assistants; each level includes the ones before it",
+ "count": 62,
+ "tools": [
+  {
+   "name": "capabilities",
+   "description": "What can be asked here, on one page: whether AdeeboMeter is running and access is on, the level the person chose, and every tool with when to use it, cost, freshness, inputs, whether it is allowed now and whether it changes anything; also what Windows alone answers as well. Answers even when the app is closed. Input: tool (optional: one tool in full, with its input schema and answer fields).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "tool": {
+      "type": "string",
+      "description": "One tool in full, e.g. incidents"
+     }
+    }
+   },
+   "when": "first contact: what can be asked and whether it may be",
+   "cost": "instant",
+   "fresh": "now",
+   "level": "Look",
+   "changes": "nothing",
+   "answer_fields": [
+    "app",
+    "version",
+    "schema_version",
+    "state",
+    "access",
+    "next_step",
+    "newest_reading_seconds_ago",
+    "history_kept",
+    "history_since",
+    "monthly_record_since",
+    "tasks",
+    "tools",
+    "key",
+    "windows_does_as_well",
+    "limits"
+   ]
+  },
+  {
+   "name": "what_happened",
+   "description": "A past time in one call: up to 3 incidents with their probable reading, what changed, the busiest programs, the AI agents that ran and what they used, and how much of that time was recorded. For 'what happened yesterday', 'why was it slow last night', 'which agent slowed the PC'. Inputs: when = yesterday (default), today, last_night, yyyy-mm-dd or yyyy-mm-dd HH:mm (the hours around it); hours (optional length).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "when": {
+      "type": "string",
+      "description": "yesterday, today, last_night, yyyy-mm-dd or yyyy-mm-dd HH:mm"
+     },
+     "hours": {
+      "type": "number",
+      "description": "Length in hours (2 around a time, else the day)",
+      "minimum": 0.5,
+      "maximum": 168
+     }
+    }
+   },
+   "when": "yesterday, last night, or around a time: incidents, changes, busiest programs and agents in one call",
+   "cost": "seconds",
+   "fresh": "kept",
+   "level": "Look",
+   "changes": "nothing",
+   "answer_fields": [
+    "from",
+    "to",
+    "headline",
+    "not_known",
+    "incidents_total",
+    "incidents",
+    "more_incident_ids",
+    "changes_from",
+    "changes_total",
+    "changes",
+    "programs",
+    "agents",
+    "coverage",
+    "note"
+   ]
+  },
+  {
+   "name": "status",
+   "description": "Right now on this PC: the verdict, the path PC > router > provider > names > internet with a level each (0 fine, 1 worth a look, 2 problem, 3 not measured), router and internet delay, jitter, loss, DNS time, CPU, memory, disk, traffic. Instant, measures nothing new.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   },
+   "when": "is something wrong this minute",
+   "cost": "instant",
+   "fresh": "live",
+   "level": "Look",
+   "changes": "nothing",
+   "answer_fields": []
+  },
+  {
+   "name": "whats_wrong",
+   "description": "Runs AdeeboMeter's 'What's wrong?' check once (about 10-30 s, 60 s at most): what fails first between this PC and the internet, with the evidence for each step and what to do next.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   },
+   "when": "the internet is slow or down now",
+   "cost": "10-30 s, 60 at most",
+   "fresh": "measures",
+   "level": "Look and run checks",
+   "changes": "nothing",
+   "answer_fields": []
+  },
+  {
+   "name": "where_is_the_break",
+   "description": "Runs the 'Where's the break?' ladder (about 10-30 s, 60 s at most): this PC, the router, the provider, name lookups, big public sites, this PC's busiest app servers. Says the first step that fails, and whether that is Confirmed by a direct test or only Likely.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   },
+   "when": "which hop fails first: PC, router, provider, names, sites",
+   "cost": "10-30 s, 60 at most",
+   "fresh": "measures",
+   "level": "Look and run checks",
+   "changes": "nothing",
+   "answer_fields": []
+  },
+  {
+   "name": "check_destination",
+   "description": "Checks one site, app server or address end to end (60 s at most): DNS, route, ping, TCP connect, TLS, HTTP, path MTU and the path, with a verdict. Input: target, e.g. github.com, teams.microsoft.com:443 or 10.0.0.5:3389.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "target": {
+      "type": "string",
+      "description": "A host name, address or URL, optionally with :port"
+     }
+    },
+    "required": [
+     "target"
+    ]
+   },
+   "when": "one site or server fails and others work",
+   "cost": "60 s at most",
+   "fresh": "measures",
+   "level": "Look and run checks",
+   "changes": "nothing",
+   "answer_fields": []
+  },
+  {
+   "name": "pc_report",
+   "description": "A health report of this Windows PC (about 10-60 s, 60 s at most: what a busy PC didn't give in that time is named): memory, disk space, processor, startup, stability and the busiest programs, each with a level and advice.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   },
+   "when": "is this PC healthy",
+   "cost": "10-60 s, 60 at most",
+   "fresh": "measures",
+   "level": "Look",
+   "changes": "nothing",
+   "answer_fields": []
+  },
+  {
+   "name": "recent_events",
+   "description": "What happened lately: drops, recoveries, network changes and warnings AdeeboMeter noticed, newest first. Input: hours (optional, default 24, at most 72).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "hours": {
+      "type": "number",
+      "description": "How far back, in hours (1-72)",
+      "minimum": 1,
+      "maximum": 72
+     },
+     "limit": {
+      "type": "number",
+      "description": "At most this many of the list (newest first where it is a history)",
+      "minimum": 1,
+      "maximum": 500
+     },
+     "skip": {
+      "type": "number",
+      "description": "Leave out this many first: the answer's next_skip",
+      "minimum": 0,
+      "maximum": 1000000
+     }
+    }
+   },
+   "when": "the last hours, newest first",
+   "cost": "instant",
+   "fresh": "kept",
+   "level": "Look",
+   "changes": "nothing",
+   "answer_fields": []
+  },
+  {
+   "name": "my_internet",
+   "description": "Who this PC talks to on the internet now: the apps, the countries the addresses are registered in, the busiest remote addresses with their app and port, and how much is encrypted. From AdeeboMeter's My Internet page (Internet traffic must have been opened or be watching).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   },
+   "when": "who this PC talks to now",
+   "cost": "instant",
+   "fresh": "live",
+   "level": "Look",
+   "changes": "nothing",
+   "answer_fields": []
+  },
+  {
+   "name": "history_day",
+   "description": "AdeeboMeter's history for one day (its Time machine): what it noticed that day - drops, recoveries, network changes, warnings - and which days are kept. Input: date as yyyy-mm-dd (optional, default today).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "date": {
+      "type": "string",
+      "description": "yyyy-mm-dd, e.g. 2026-12-05"
+     },
+     "limit": {
+      "type": "number",
+      "description": "At most this many of the list (newest first where it is a history)",
+      "minimum": 1,
+      "maximum": 500
+     },
+     "skip": {
+      "type": "number",
+      "description": "Leave out this many first: the answer's next_skip",
+      "minimum": 0,
+      "maximum": 1000000
+     }
+    }
+   },
+   "when": "one day's raw list",
+   "cost": "instant",
+   "fresh": "kept",
+   "level": "Look",
+   "changes": "nothing",
+   "answer_fields": []
+  },
+  {
+   "name": "events_since",
+   "description": "Everything AdeeboMeter recorded after an event id, oldest first: id, time, level (0 fine, 1 worth a look, 2 problem, 3 information), major or minor, kind, incident id, what. Ask with the newest id it gives back next time - nothing is missed or repeated. Kept a year. Input: after (0 = from the start), severity (all, major, minor), limit (1-100, default 100).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "after": {
+      "type": "number",
+      "description": "Event id to read after (0 = from the start)",
+      "minimum": 0,
+      "maximum": 1000000000000000
+     },
+     "severity": {
+      "type": "string",
+      "description": "all, major or minor",
+      "enum": [
+       "all",
+       "major",
+       "minor"
+      ]
+     },
+     "limit": {
+      "type": "number",
+      "description": "1-100, default 100",
+      "minimum": 1,
+      "maximum": 100
+     }
+    }
+   },
+   "when": "follow events without missing or repeating one",
+   "cost": "instant",
+   "fresh": "kept",
+   "level": "Look",
+   "changes": "nothing",
+   "answer_fields": [
+    "after",
+    "events",
+    "ask_next_with_after",
+    "more_waiting"
+   ]
+  },
+  {
+   "name": "incidents",
+   "description": "Problems grouped into incidents (events within 10 minutes of each other): start, last event, major or not, its events in the order they started, a fix tried and what followed. With id and seconds=true: the flight recorder's seconds for that incident (router and internet ms, lost probes, Wi-Fi signal and link rate, traffic, CPU, memory - 5 minutes before to 5 after), 120 rows a page. Input: state (open, closed, all), days (default 7, up to 365), id, seconds, page.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "state": {
+      "type": "string",
+      "description": "open, closed or all",
+      "enum": [
+       "open",
+       "closed",
+       "all"
+      ]
+     },
+     "days": {
+      "type": "number",
+      "description": "How far back, default 7",
+      "minimum": 1,
+      "maximum": 365
+     },
+     "id": {
+      "type": "number",
+      "description": "One incident"
+     },
+     "seconds": {
+      "type": "boolean",
+      "description": "With id: the recorded seconds"
+     },
+     "page": {
+      "type": "number",
+      "description": "Page of 120 rows, from 0",
+      "minimum": 0,
+      "maximum": 100000
+     },
+     "limit": {
+      "type": "number",
+      "description": "At most this many of the list (newest first where it is a history)",
+      "minimum": 1,
+      "maximum": 500
+     },
+     "skip": {
+      "type": "number",
+      "description": "Leave out this many first: the answer's next_skip",
+      "minimum": 0,
+      "maximum": 1000000
+     }
+    }
+   },
+   "when": "problems grouped; one in full with its seconds",
+   "cost": "instant",
+   "fresh": "kept",
+   "level": "Look",
+   "changes": "nothing",
+   "answer_fields": [
+    "days",
+    "not_known",
+    "incidents"
+   ]
+  },
+  {
+   "name": "compare",
+   "description": "The middle value of one measurement over two periods, and this hour's usual for this PC. metric: router, internet, loss, cpu, memory, down, up. a and b: today, yesterday, week (last 7 days), month (last 30 days), year (hourly lines). Says when there isn't enough data.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "metric": {
+      "type": "string",
+      "description": "router, internet, loss, cpu, memory, down or up",
+      "enum": [
+       "router",
+       "internet",
+       "loss",
+       "cpu",
+       "memory",
+       "down",
+       "up"
+      ]
+     },
+     "a": {
+      "type": "string",
+      "description": "today, yesterday, week, month or year",
+      "enum": [
+       "today",
+       "yesterday",
+       "week",
+       "month",
+       "year"
+      ]
+     },
+     "b": {
+      "type": "string",
+      "description": "today, yesterday, week, month or year",
+      "enum": [
+       "today",
+       "yesterday",
+       "week",
+       "month",
+       "year"
+      ]
+     }
+    }
+   },
+   "when": "is this slower than yesterday, last week or usual",
+   "cost": "seconds",
+   "fresh": "kept",
+   "level": "Look",
+   "changes": "nothing",
+   "answer_fields": [
+    "metric",
+    "unit",
+    "today",
+    "week",
+    "usual_this_hour_of_the_week"
+   ]
+  },
+  {
+   "name": "seen_before",
+   "description": "Has this happened before: how many times in the kept year, when last, and how its incidents ended. Input: kind (e.g. inet, wifi, gw, dns, pc) or id (an incident id).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "kind": {
+      "type": "string",
+      "description": "An event kind, e.g. inet, wifi, gw, dns, pc"
+     },
+     "id": {
+      "type": "number",
+      "description": "An incident id"
+     }
+    }
+   },
+   "when": "is this recurring, and what fixed it before",
+   "cost": "seconds",
+   "fresh": "kept",
+   "level": "Look",
+   "changes": "nothing",
+   "answer_fields": [
+    "kind",
+    "counted_since",
+    "fixes_tried",
+    "times_in_the_year",
+    "last_7_days",
+    "last_time",
+    "incidents"
+   ]
+  },
+  {
+   "name": "differences",
+   "description": "What changed on this PC and network in a window: network changes (adapter, Wi-Fi, DNS, router, VPN), Windows updates and restarts, and the daily check's differences (new at startup, drivers, security settings, programs). Input: before (yyyy-mm-dd HH:mm, default now), hours (default 24, up to 720).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "before": {
+      "type": "string",
+      "description": "yyyy-mm-dd HH:mm, default now"
+     },
+     "hours": {
+      "type": "number",
+      "description": "How far back, default 24",
+      "minimum": 1,
+      "maximum": 720
+     },
+     "limit": {
+      "type": "number",
+      "description": "At most this many of the list (newest first where it is a history)",
+      "minimum": 1,
+      "maximum": 500
+     },
+     "skip": {
+      "type": "number",
+      "description": "Leave out this many first: the answer's next_skip",
+      "minimum": 0,
+      "maximum": 1000000
+     }
+    }
+   },
+   "when": "what changed before it broke",
+   "cost": "seconds",
+   "fresh": "kept",
+   "level": "Look",
+   "changes": "nothing",
+   "answer_fields": [
+    "from",
+    "to",
+    "changes"
+   ]
+  },
+  {
+   "name": "incident_file",
+   "description": "Where an incident's flight-recorder file is on this PC and how big it is (a compressed CSV, about 10 KB, 32 KB at most), for an assistant that can read files. Input: id.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "number",
+      "description": "An incident id"
+     }
+    },
+    "required": [
+     "id"
+    ]
+   },
+   "when": "read an incident's recording yourself",
+   "cost": "instant",
+   "fresh": "kept",
+   "level": "Look",
+   "changes": "nothing",
+   "answer_fields": [
+    "path",
+    "bytes",
+    "format"
+   ]
+  },
+  {
+   "name": "daily_summary",
+   "description": "The daily check's dated lines (from the soft run, kept a year), newest first, e.g. '2026-12-20 23:02  Disk C: 90% full (42 GB free)'. Input: days (default 1, up to 365).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "days": {
+      "type": "number",
+      "description": "How many days, default 1",
+      "minimum": 1,
+      "maximum": 365
+     }
+    }
+   },
+   "when": "the daily check's lines",
+   "cost": "instant",
+   "fresh": "daily",
+   "level": "Look",
+   "changes": "nothing",
+   "answer_fields": [
+    "days",
+    "lines"
+   ]
+  },
+  {
+   "name": "networks",
+   "description": "Each network this PC used in the last 30 days and its place in the week (home: nights; office: weekday hours; public: now and then), with its own normal router and internet time for each hour of the day - its fingerprint. Compare a problem with this network's own normal, not another's.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   },
+   "when": "what is normal on this network, by hour",
+   "cost": "seconds",
+   "fresh": "kept",
+   "level": "Look",
+   "changes": "nothing",
+   "answer_fields": [
+    "networks"
+   ]
+  },
+  {
+   "name": "parts",
+   "description": "The battery, disks and memory this PC has, and since when (a swap starts a part's history), with battery wear and disk health readings over time. Judge a part only by its own history.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   },
+   "when": "is the battery, disk or memory wearing out or replaced",
+   "cost": "instant",
+   "fresh": "daily",
+   "level": "Look",
+   "changes": "nothing",
+   "answer_fields": [
+    "parts",
+    "readings"
+   ]
+  },
+  {
+   "name": "sessions",
+   "description": "Each program's sessions (kept 6 months): start, end, version, CPU, memory at the start / highest / end and whether it kept growing. Games, calls and AI apps also carry the line while they ran: internet time and lag spikes, loss, router time, weakest Wi-Fi, roams, CPU flat out, GPU memory, the busiest other programs. No FPS (that needs admin). Input: app (part of a name), kind (game, call or ai), days (default 7).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "app": {
+      "type": "string",
+      "description": "Part of a program's name"
+     },
+     "kind": {
+      "type": "string",
+      "description": "game, call or ai",
+      "enum": [
+       "game",
+       "call",
+       "ai"
+      ]
+     },
+     "days": {
+      "type": "number",
+      "description": "How many days, default 7",
+      "minimum": 1,
+      "maximum": 365
+     },
+     "limit": {
+      "type": "number",
+      "description": "At most this many of the list (newest first where it is a history)",
+      "minimum": 1,
+      "maximum": 500
+     },
+     "skip": {
+      "type": "number",
+      "description": "Leave out this many first: the answer's next_skip",
+      "minimum": 0,
+      "maximum": 1000000
+     }
+    }
+   },
+   "when": "how a game, a call or a program ran",
+   "cost": "seconds",
+   "fresh": "kept",
+   "level": "Look",
+   "changes": "nothing",
+   "answer_fields": [
+    "days",
+    "programs",
+    "sessions"
+   ]
+  },
+  {
+   "name": "app_compare",
+   "description": "A program before and after its last update (or two versions you name), or two programs: sessions, CPU, highest memory, and for games and calls the line (internet time, lag spikes per hour, loss). Input: app, other (a second program, optional), days (default 90).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "app": {
+      "type": "string",
+      "description": "A program"
+     },
+     "other": {
+      "type": "string",
+      "description": "A second program (optional)"
+     },
+     "days": {
+      "type": "number",
+      "description": "How many days back, default 90",
+      "minimum": 7,
+      "maximum": 365
+     }
+    },
+    "required": [
+     "app"
+    ]
+   },
+   "when": "worse since its update? a program before and after",
+   "cost": "seconds",
+   "fresh": "kept",
+   "level": "Look",
+   "changes": "nothing",
+   "answer_fields": [
+    "all"
+   ]
+  },
+  {
+   "name": "storage_growth",
+   "description": "A drive over months, from the weekly drive check: used space then and now, the folders that grew most, the ones that grew steadily, caches that came back after being cleaned. Input: drive (default C), months (default 6).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "drive": {
+      "type": "string",
+      "description": "Drive letter, default C"
+     },
+     "months": {
+      "type": "number",
+      "description": "How many months, default 6",
+      "minimum": 1,
+      "maximum": 12
+     }
+    }
+   },
+   "when": "what fills the disk over months",
+   "cost": "seconds",
+   "fresh": "weekly",
+   "level": "Look",
+   "changes": "nothing",
+   "answer_fields": [
+    "drive",
+    "months",
+    "walks",
+    "grew_most",
+    "grew_steadily",
+    "cache_came_back"
+   ]
+  },
+  {
+   "name": "sites",
+   "description": "The pinned sites' history (only with Pinned sites' history on): per site the share of checks that worked, name lookup, connection and TLS times, certificate days left, and the failures. Input: site (part of a name), days (default 7).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "site": {
+      "type": "string",
+      "description": "Part of a site's name"
+     },
+     "days": {
+      "type": "number",
+      "description": "How many days, default 7",
+      "minimum": 1,
+      "maximum": 365
+     }
+    }
+   },
+   "when": "a pinned site's record",
+   "cost": "seconds",
+   "fresh": "kept",
+   "level": "Look",
+   "changes": "nothing",
+   "answer_fields": [
+    "sites"
+   ]
+  },
+  {
+   "name": "security_events",
+   "description": "What changed on this PC that matters for security (My Security's list, from History): a program online for the first time or from Downloads, an app waiting for connections from the network on a new port, a new start-up item, the proxy or hosts file changed, a new DNS server, an app using the camera or microphone for the first time, an upload far over an app's usual. Read-only. Input: hours (default 24).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "hours": {
+      "type": "number",
+      "description": "How many hours back, default 24 (up to 2160)",
+      "minimum": 1,
+      "maximum": 2160
+     },
+     "limit": {
+      "type": "number",
+      "description": "At most this many of the list (newest first where it is a history)",
+      "minimum": 1,
+      "maximum": 500
+     },
+     "skip": {
+      "type": "number",
+      "description": "Leave out this many first: the answer's next_skip",
+      "minimum": 0,
+      "maximum": 1000000
+     }
+    }
+   },
+   "when": "what changed that matters for security",
+   "cost": "seconds",
+   "fresh": "kept",
+   "level": "Look",
+   "changes": "nothing",
+   "answer_fields": [
+    "hours",
+    "changes",
+    "count",
+    "watching",
+    "watched",
+    "note"
+   ]
+  },
+  {
+   "name": "app_passport",
+   "description": "One installed app, everything AdeeboMeter keeps about it (My Apps › Passport): publisher and signature, sessions over 30 days (hours, CPU, highest memory, memory that kept growing, versions, crashes), disk, Windows' data count and its limit, places connected now, ports open to the network, camera and microphone this week, starts with Windows, and History's lines that name it. Read-only. Input: app (part of its name or its program).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "app": {
+      "type": "string",
+      "description": "Part of an installed app's name or its program, e.g. Teams"
+     }
+    },
+    "required": [
+     "app"
+    ]
+   },
+   "when": "everything kept about one installed app",
+   "cost": "seconds",
+   "fresh": "kept",
+   "level": "Look",
+   "changes": "nothing",
+   "answer_fields": [
+    "app",
+    "publisher",
+    "version",
+    "program",
+    "signed_by",
+    "worth_a_look",
+    "pc_30_days",
+    "disk",
+    "network",
+    "privacy_7_days",
+    "history",
+    "note"
+   ]
+  },
+  {
+   "name": "gpu_now",
+   "description": "The graphics card now: busy per engine (AI compute, 3D, video decode and encode, copying), its memory and which programs hold it, temperature, power, clocks, fan, the slot link and what holds it back (heat, power, idle) - temperature and the rest only where NVIDIA's nvidia-smi is installed. Read-only, no admin; frame rate isn't measured.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   },
+   "when": "who holds the graphics card, is it held back",
+   "cost": "seconds",
+   "fresh": "live",
+   "level": "Look",
+   "changes": "nothing",
+   "answer_fields": [
+    "verdict",
+    "level",
+    "card",
+    "busy_pct",
+    "engines_pct",
+    "memory_used_mb",
+    "memory_total_mb",
+    "temperature_c",
+    "held_back_by",
+    "programs",
+    "note"
+   ]
+  },
+  {
+   "name": "hardware_now",
+   "description": "What is inside this PC and what holds it back: the processor's speed now, resting, driver time (DPC), threads waiting, the firmware's limit; memory in use, compressed, paging, each stick's speed against its rating; disks; board, BIOS, Secure Boot; screens' refresh against their best; hardware errors in 30 days. Read-only, no admin; fans, core temperatures and CPU watts aren't read. Input: part (optional: cpu, mem, disk, board, screens, errors).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "part": {
+      "type": "string",
+      "description": "Only one part: cpu, mem, disk, board, screens or errors (optional)",
+      "enum": [
+       "cpu",
+       "mem",
+       "disk",
+       "board",
+       "screens",
+       "errors"
+      ]
+     }
+    }
+   },
+   "when": "what limits this hardware",
+   "cost": "seconds",
+   "fresh": "live",
+   "level": "Look",
+   "changes": "nothing",
+   "answer_fields": [
+    "verdict",
+    "level",
+    "holding_back",
+    "errors_in_30_days",
+    "processor",
+    "memory",
+    "disks",
+    "board_and_power",
+    "screens",
+    "hardware_errors_30_days",
+    "note"
+   ]
+  },
+  {
+   "name": "flow_list",
+   "description": "The person's flows (Terminal › Flow, Toolbox › My checks): each one's name, when it runs (a time, an event like a VPN connecting, a dropout or a lag spike, or by hand), on or off, who proposed it, its last run and result, the next run - and the ready-made flows (copy one with flow_propose ready=<name>). A flow is a list of AdeeboMeter checks with conditions, kept as a Terminal script, that runs by itself and keeps its results as evidence. Read-only.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   },
+   "when": "what is being recorded automatically",
+   "cost": "instant",
+   "fresh": "kept",
+   "level": "Look",
+   "changes": "nothing",
+   "answer_fields": [
+    "flows",
+    "ready_made",
+    "kept_days",
+    "note"
+   ]
+  },
+  {
+   "name": "flow_results",
+   "description": "What flows found, newest first: each run's flow, time, why it ran and what it found; with run=<run> one run's steps (each with its result and one line) and its output. Kept 90 days. Read-only. Inputs: flow (optional), runs (default 10), run (optional).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "flow": {
+      "type": "string",
+      "description": "Only this flow's runs"
+     },
+     "runs": {
+      "type": "number",
+      "description": "How many runs, default 10 (up to 100)",
+      "minimum": 1,
+      "maximum": 100
+     },
+     "run": {
+      "type": "string",
+      "description": "One run (its run value from the list): its steps and output"
+     }
+    }
+   },
+   "when": "what those recordings found",
+   "cost": "instant",
+   "fresh": "kept",
+   "level": "Look",
+   "changes": "nothing",
+   "answer_fields": [
+    "runs",
+    "note"
+   ]
+  },
+  {
+   "name": "flow_run",
+   "description": "Runs one of the person's flows now (seconds to a few minutes), on the PC, with only the steps that change nothing; ask flow_results for what it found. A flow an assistant proposed runs only after the person turns it on; a ready-made flow must first be saved with flow_propose ready=<name>. Input: flow (its name, from flow_list).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "flow": {
+      "type": "string",
+      "description": "The flow's name (flow_list)"
+     }
+    },
+    "required": [
+     "flow"
+    ]
+   },
+   "when": "run a saved recording now",
+   "cost": "up to minutes",
+   "fresh": "measures",
+   "level": "Look and run checks",
+   "changes": "runs one of the person's flows (its checks measure; the run's results are kept in /data/flow-output)",
+   "answer_fields": [
+    "started",
+    "flow",
+    "note"
+   ]
+  },
+  {
+   "name": "flow_propose",
+   "description": "Saves a new flow - an automation that measures by itself and keeps the results as evidence - for the person to look at. Offer one when the person wants proof next time: after explaining a lag spike, a flow on lag measures the next one while it happens. It is saved OFF: nothing runs until the person reads it in Terminal › Flow and turns it on; then AdeeboMeter runs it with no assistant, and each run is kept 90 days (flow_results). script = Terminal lines, one step per line: a Toolbox check id and its inputs (ping 1.1.1.1 10, dig example.com, lag, bg, mypc, space, gpustat who, hwinfo mem - list_checks gives the ids), am <question> name=value for any of these questions (am security_events hours=24), echo \"text\", and if [ $LEVEL -ge 2 ]; then ... fi to act on the last step's level (0 fine, 1 worth a look, 2 problem); $GATEWAY is the router. Lines starting # are comments; # @when / @on header lines in the script are ignored - give when instead. A step that changes something runs only when the person presses Run. when: daily 08:00, weekly mon,fri 17:00, every 60 (minutes), or an event: drop, wifidrop, router, bounce, lag, calltrouble, gpumem, gpuhot, vpn, network, game, call, app NAME, start, history KIND, idle 20, disk 10; empty = manual. Inputs: name, script, when - or ready=<name> to save a copy of a ready-made flow (its script and when unless you give them). Ready-made: morning-health (daily 08:00) Internet, PC, storage and security in one report; weekly-isp-report (weekly fri 17:00) Your provider's week: dropouts, delay and speed; game-ready (game) Delay, loss and what runs in the background; call-ready (call) Internet, Teams' path and your headset before a call; storage-guard (daily 20:00) Free space, and what grew since yesterday; security-evening (daily 21:00) What changed on this PC today; vpn-before-after (vpn) Delay and loss with the VPN, and whether it's the slow part; lag-spike (lag) Right after a lag spike: the path, the delay and what else is busy; call-trouble (calltrouble) Right after a call stutters: Teams' path, the delay and the headset; gpu-memory-full (gpumem) When the graphics card's memory is nearly full: who holds it, and the PC's memory; why-did-it-drop (drop) Router, internet and names right after a dropout.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "description": "A short name, e.g. monday-check (optional with ready)"
+     },
+     "script": {
+      "type": "string",
+      "description": "The flow's Terminal lines, one step per line: check ids with inputs, am <question> name=value, echo, if [ $LEVEL -ge 2 ]; then ... fi"
+     },
+     "when": {
+      "type": "string",
+      "description": "When it runs. A schedule: daily 08:00, weekly mon,fri 17:00, every 60. An event: drop, wifidrop, router, bounce, lag, calltrouble, gpumem, gpuhot, vpn, network, game, call, app NAME, start, history KIND, idle 20, disk 10. Or manual. History KIND: inet, wifi, gw, dns, security, startup, app, update. An event flow runs at most every 10 minutes and 6 times a day unless the person changes it"
+     },
+     "ready": {
+      "type": "string",
+      "description": "Instead of script: a ready-made flow to copy (flow_list's ready_made), e.g. lag-spike - its script and when are used unless you give them"
+     }
+    }
+   },
+   "when": "get proof the next time it happens",
+   "cost": "instant",
+   "fresh": "now",
+   "level": "Look and run checks",
+   "changes": "saves a new flow in /data/flows, off until the person turns it on",
+   "answer_fields": [
+    "saved",
+    "flow",
+    "on",
+    "when",
+    "note"
+   ]
+  },
+  {
+   "name": "away_summary",
+   "description": "The last time the user was away (2+ hours without keyboard or mouse, or asleep, in the last 12 hours): data used, updates, apps online for the first time, new start-up items, dropouts, security lines, and how much of the time was watched. Read-only.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   },
+   "when": "what the PC did while the person was away",
+   "cost": "seconds",
+   "fresh": "kept",
+   "level": "Look",
+   "changes": "nothing",
+   "answer_fields": [
+    "from",
+    "to",
+    "minutes_away",
+    "minutes_watched",
+    "downloaded_mb",
+    "uploaded_mb",
+    "updates",
+    "apps_online_first_time",
+    "new_startup_items",
+    "dropouts",
+    "security_lines",
+    "note"
+   ]
+  },
+  {
+   "name": "privacy_log",
+   "description": "Each use of the camera and the microphone (which app, from when to when, minutes), from Windows' own record, kept 90 days. Read-only. Input: days (default 7).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "days": {
+      "type": "number",
+      "description": "How many days, default 7 (up to 90)",
+      "minimum": 1,
+      "maximum": 90
+     }
+    }
+   },
+   "when": "which app used the camera or microphone",
+   "cost": "seconds",
+   "fresh": "kept",
+   "level": "Look",
+   "changes": "nothing",
+   "answer_fields": [
+    "days",
+    "uses",
+    "note"
+   ]
+  },
+  {
+   "name": "world_snapshot",
+   "description": "The last world threat snapshot (on Refresh only): the countries web attacks were aimed at and came from over the last 7 days and the 7 before (Cloudflare Radar), this PC's country, and the flaws attacked for real this week matched with this PC's apps. refresh=true takes a new one when World threat snapshot is on.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "refresh": {
+      "type": "boolean",
+      "description": "true: take a new snapshot first (only with World threat snapshot on)"
+     }
+    }
+   },
+   "when": "world attack trends against this PC's apps",
+   "cost": "instant",
+   "fresh": "kept",
+   "level": "Look",
+   "changes": "nothing",
+   "answer_fields": [
+    "taken",
+    "period",
+    "aimed_at",
+    "comes_from",
+    "your_country",
+    "flaws_this_week",
+    "note"
+   ]
+  },
+  {
+   "name": "devices_and_drivers",
+   "description": "What is plugged in and how it runs, read once a day: USB devices, screens (resolution and refresh rate), network, sound, Bluetooth and graphics drivers with versions. Changes are in differences and events_since.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   },
+   "when": "what is plugged in, with driver versions",
+   "cost": "instant",
+   "fresh": "daily",
+   "level": "Look",
+   "changes": "nothing",
+   "answer_fields": [
+    "usb",
+    "screens",
+    "drivers"
+   ]
+  },
+  {
+   "name": "readiness",
+   "description": "Is now a good time for heavy work on this PC? A short answer by default (mode=compact): the verdict, whether the user is busy, CPU, memory, free graphics card memory, agents running, an open incident, and which of those changed since your last ask. mode=standard adds more, mode=evidence everything behind it. Each answer has a cursor - pass it back (cursor=) to get what changed since that answer.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "mode": {
+      "type": "string",
+      "description": "compact (default), standard or evidence",
+      "enum": [
+       "compact",
+       "standard",
+       "evidence"
+      ]
+     },
+     "cursor": {
+      "type": "string",
+      "description": "The cursor of your earlier answer"
+     }
+    }
+   },
+   "when": "poll cheaply while you wait (cursor)",
+   "cost": "instant",
+   "fresh": "live",
+   "level": "Look",
+   "changes": "nothing",
+   "answer_fields": [
+    "verdict",
+    "user_busy",
+    "cpu_pct",
+    "memory_pct",
+    "gpu_memory_free_mb",
+    "agents_running",
+    "open_incident",
+    "advice",
+    "cursor",
+    "changed_since_cursor"
+   ]
+  },
+  {
+   "name": "agents",
+   "description": "The AI agents running now (Claude Code, Codex, OpenClaw, Ollama...): each with every process it started - CPU, memory, GPU memory and busy, processes, connections, the AI service's handshake time, status and problems (crash loop, GPU memory full, model partly on the CPU, agents fighting for the PC).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   },
+   "when": "AI agents running now and what each uses",
+   "cost": "instant",
+   "fresh": "live",
+   "level": "Look",
+   "changes": "nothing",
+   "answer_fields": [
+    "read_at",
+    "agents",
+    "agents_cpu_pct",
+    "agents_memory_mb",
+    "agents_gpu_memory_mb",
+    "power_watts_estimated",
+    "gpu_temperature_c",
+    "watching"
+   ]
+  },
+  {
+   "name": "agent_history",
+   "description": "Agent sessions over days: hours, CPU, peak memory and GPU memory, processes, crashes (Windows' own record), processes left running after exit, AI service failures, estimated energy; and the agent events (a local model on the internet for the first time, many more processes than usual). Input: agent (part of a name), days (default 7).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "agent": {
+      "type": "string",
+      "description": "Part of an agent's name"
+     },
+     "days": {
+      "type": "number",
+      "description": "How many days, default 7",
+      "minimum": 1,
+      "maximum": 365
+     },
+     "limit": {
+      "type": "number",
+      "description": "At most this many of the list (newest first where it is a history)",
+      "minimum": 1,
+      "maximum": 500
+     },
+     "skip": {
+      "type": "number",
+      "description": "Leave out this many first: the answer's next_skip",
+      "minimum": 0,
+      "maximum": 1000000
+     }
+    }
+   },
+   "when": "which agent slowed the PC, crashed or left processes",
+   "cost": "seconds",
+   "fresh": "kept",
+   "level": "Look",
+   "changes": "nothing",
+   "answer_fields": [
+    "days",
+    "agents",
+    "sessions",
+    "events"
+   ]
+  },
+  {
+   "name": "ai_cost",
+   "description": "Per day: agent hours, estimated energy, tokens (from Claude Code's and Codex's own logs, numbers only, with Count tokens on); the user's AI plans (each with its price, day share and the agents it pays for), each agent's share of the plans, and power at their price. Input: days (default 30).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "days": {
+      "type": "number",
+      "description": "How many days, default 1",
+      "minimum": 1,
+      "maximum": 365
+     }
+    }
+   },
+   "when": "agent hours, energy, tokens, plans per day",
+   "cost": "seconds",
+   "fresh": "kept",
+   "level": "Look",
+   "changes": "nothing",
+   "answer_fields": [
+    "days",
+    "per_day",
+    "plans",
+    "plans_cost_for_these_days",
+    "plan_list",
+    "plans_by_agent",
+    "plans_shared_not_split",
+    "plans_counting",
+    "power_cost",
+    "currency",
+    "counting_tokens"
+   ]
+  },
+  {
+   "name": "can_i_start",
+   "description": "Ask before an expensive job: ready, reduce, wait or no - with the numbers behind it and when to ask again. Input: work = coding_agent, local_model, build, tests, download or heavy; size_gb for local_model and download; workers for tests (it says how many fit).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "work": {
+      "type": "string",
+      "description": "coding_agent, local_model, build, tests, download or heavy",
+      "enum": [
+       "coding_agent",
+       "local_model",
+       "build",
+       "tests",
+       "download",
+       "heavy"
+      ]
+     },
+     "size_gb": {
+      "type": "number",
+      "description": "The model's or download's size",
+      "minimum": 0,
+      "maximum": 100000
+     },
+     "workers": {
+      "type": "number",
+      "description": "How many test workers you want",
+      "minimum": 1,
+      "maximum": 1024
+     }
+    },
+    "required": [
+     "work"
+    ]
+   },
+   "when": "before a build, tests, a model or a big download",
+   "cost": "instant",
+   "fresh": "live",
+   "level": "Look",
+   "changes": "nothing",
+   "answer_fields": [
+    "work",
+    "verdict",
+    "why",
+    "recheck_seconds",
+    "measured",
+    "confidence"
+   ]
+  },
+  {
+   "name": "activity",
+   "description": "What the user is doing, in broad words only: gaming, in_a_call, market_hours, on_battery, active / idle / away - and the advice for an agent (light_work_only, good_time_for_heavy_work...). Never which window, file or key.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   },
+   "when": "is the person gaming, in a call or away",
+   "cost": "instant",
+   "fresh": "live",
+   "level": "Look",
+   "changes": "nothing",
+   "answer_fields": [
+    "states",
+    "idle_minutes",
+    "advice"
+   ]
+  },
+  {
+   "name": "ai_lab",
+   "description": "The local AI lab on this PC: the models installed (Ollama, with Look at Ollama on) and whether each fits the graphics card or memory now, the speed tests already run against the user's own Ollama (tokens a second, first token, load time), and the AI folders on disk (models, caches, agents' folders: size now and a month ago) with how many big files are kept twice. Read-only.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   },
+   "when": "which local models fit now",
+   "cost": "seconds",
+   "fresh": "live",
+   "level": "Look",
+   "changes": "nothing",
+   "answer_fields": [
+    "looking_at_ollama",
+    "models",
+    "speed_tests",
+    "ai_folders",
+    "same_file_twice"
+   ]
+  },
+  {
+   "name": "agent_passport",
+   "description": "One AI agent, or each one running, in full: how long it worked and was idle this session and today, idle since when, memory now and at its highest, the programs it started by kind (terminal, git, compiler, test runner, MCP server, node, python) with CPU, memory and parent, and the findings worth a look with their evidence and what isn't known. Every value says Measured, Reported, Estimated or Can't be known. Never what it was asked or which files it used. Input: agent (part of its name).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "agent": {
+      "type": "string",
+      "description": "Part of an agent's name"
+     }
+    }
+   },
+   "when": "one agent in full: work, idle, programs, findings",
+   "cost": "instant",
+   "fresh": "live",
+   "level": "Look",
+   "changes": "nothing",
+   "answer_fields": [
+    "read_at",
+    "watching",
+    "agents",
+    "worth_a_look",
+    "cant_be_known",
+    "note"
+   ]
+  },
+  {
+   "name": "agent_timeline",
+   "description": "What the AI agents did over a time: their CPU, memory and graphics card memory with the PC's own totals, and the events - started, closed, crashed, a compiler, test runner or git started or ended (program names only), memory almost full, programs left running. Input: span (5m, 30m, 1h, today, 7d).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "span": {
+      "type": "string",
+      "description": "How far back, default 1h",
+      "enum": [
+       "5m",
+       "30m",
+       "1h",
+       "today",
+       "7d"
+      ]
+     }
+    }
+   },
+   "when": "what the agents did over a time",
+   "cost": "seconds",
+   "fresh": "kept",
+   "level": "Look",
+   "changes": "nothing",
+   "answer_fields": [
+    "span",
+    "from",
+    "to",
+    "minutes_read",
+    "points",
+    "events",
+    "events_total",
+    "note"
+   ]
+  },
+  {
+   "name": "agent_orphans",
+   "description": "Programs an AI agent started that still run after it closed: name, kind, process id, memory, when the agent closed. Since AdeeboMeter started. It ends nothing.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   },
+   "when": "what a closed agent left running",
+   "cost": "instant",
+   "fresh": "live",
+   "level": "Look",
+   "changes": "nothing",
+   "answer_fields": [
+    "read_at",
+    "watching",
+    "count",
+    "programs",
+    "note"
+   ]
+  },
+  {
+   "name": "workload_plan",
+   "description": "What fits on this PC now, all in one answer: another Claude Code or Codex session (from that agent's own past sessions here), local models by size, a video call, a big build - fits, tight, not_now or unknown, with the numbers behind it. For one job you are about to start, can_i_start. Input: size_gb (optional: one model's file size).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "size_gb": {
+      "type": "number",
+      "description": "One model's file size (optional)",
+      "minimum": 0,
+      "maximum": 100000
+     }
+    }
+   },
+   "when": "what fits now: a session, a model, a call, a build",
+   "cost": "seconds",
+   "fresh": "live",
+   "level": "Look",
+   "changes": "nothing",
+   "answer_fields": [
+    "read_at",
+    "answers",
+    "note"
+   ]
+  },
+  {
+   "name": "snapshot",
+   "description": "Measure the PC now and keep it (CPU, memory, disk, graphics card memory, internet, router and DNS time) - returns an id. Do your work, then ask verify with the id.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   },
+   "when": "before your fix or work",
+   "cost": "instant",
+   "fresh": "live",
+   "level": "Look",
+   "changes": "keeps the measures in AdeeboMeter for 24 hours (the last 20)",
+   "answer_fields": [
+    "id",
+    "taken",
+    "measures"
+   ]
+  },
+  {
+   "name": "verify",
+   "description": "Measure again and compare with a snapshot: each measure better, worse or same within its own tolerance (1 point of loss, 10 of CPU...), and overall improved, degraded, unchanged, mixed or inconclusive. Give goal (a measure, e.g. internet_lost_pct) to judge only what your work was meant to change. Input: id, goal.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "The snapshot's id"
+     },
+     "goal": {
+      "type": "string",
+      "description": "The measure(s) the work should change, e.g. internet_lost_pct"
+     }
+    },
+    "required": [
+     "id"
+    ]
+   },
+   "when": "did the fix work: after, against the snapshot",
+   "cost": "instant",
+   "fresh": "live",
+   "level": "Look",
+   "changes": "nothing",
+   "answer_fields": [
+    "verdict",
+    "judged_on",
+    "before_at",
+    "after_at",
+    "measures"
+   ]
+  },
+  {
+   "name": "correlate",
+   "description": "For an incident: each measure before vs during (from its flight recording), what moved most, the programs and sessions busy then, the events around it, and a probable reading (inside the home, own traffic, the provider, this PC). Things that moved together - never proof of the cause. Input: id.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "number",
+      "description": "An incident id"
+     }
+    },
+    "required": [
+     "id"
+    ]
+   },
+   "when": "what moved during one incident",
+   "cost": "seconds",
+   "fresh": "kept",
+   "level": "Look",
+   "changes": "nothing",
+   "answer_fields": [
+    "incident",
+    "title",
+    "start",
+    "measures",
+    "moved_most",
+    "probable",
+    "programs_busiest_then",
+    "sessions_then",
+    "agents_then",
+    "events_around"
+   ]
+  },
+  {
+   "name": "anomalies",
+   "description": "The few most unusual things right now compared with this hour's own normal (the same hour over the last 4 weeks): internet, router, loss, CPU, memory, the graphics card's memory, agent problems, low disk space. Input: top (default 5).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "top": {
+      "type": "number",
+      "description": "How many, default 5",
+      "minimum": 1,
+      "maximum": 10
+     }
+    }
+   },
+   "when": "what is unusual now for this hour",
+   "cost": "seconds",
+   "fresh": "live",
+   "level": "Look",
+   "changes": "nothing",
+   "answer_fields": [
+    "anomalies",
+    "normal_from"
+   ]
+  },
+  {
+   "name": "coverage",
+   "description": "How much of a time AdeeboMeter actually recorded: minutes with a minute line, gaps, the longest gap, and what this PC can't measure - so a missing record isn't read as nothing happened. The history answers carry it too. Input: hours (default 24).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "hours": {
+      "type": "number",
+      "description": "How many hours back, default 24",
+      "minimum": 0.25,
+      "maximum": 8760
+     }
+    }
+   },
+   "when": "was the app recording then",
+   "cost": "seconds",
+   "fresh": "kept",
+   "level": "Look",
+   "changes": "nothing",
+   "answer_fields": [
+    "asked_minutes",
+    "recorded_minutes",
+    "coverage_pct",
+    "gap_minutes",
+    "longest_gap_minutes",
+    "gaps",
+    "by_kind",
+    "conclusion"
+   ]
+  },
+  {
+   "name": "mark_timeline",
+   "description": "Put a short note on the timeline (\"restarted the router\", \"started the regression tests\") - History shows it with the changes, with who made it. Input: text (up to 200 characters).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "text": {
+      "type": "string",
+      "description": "The note"
+     }
+    },
+    "required": [
+     "text"
+    ]
+   },
+   "when": "write down what you just did",
+   "cost": "instant",
+   "fresh": "now",
+   "level": "Look and run checks",
+   "changes": "adds a note to AdeeboMeter's timeline (marked as from an assistant)",
+   "answer_fields": [],
+   "answer": "one plain sentence, not JSON"
+  },
+  {
+   "name": "isp_passport",
+   "description": "Months of the line's quality, measured on this PC: per month and network, hours measured, router and internet time (middle and the slow 5%), loss, and problem minutes: only those with a measured fault past the router (pc_busy_minutes are this PC's own, not the provider's). Kept a year. Input: months (default 3, up to 12).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "months": {
+      "type": "number",
+      "description": "How many months, default 3",
+      "minimum": 1,
+      "maximum": 12
+     }
+    }
+   },
+   "when": "is it a recurring provider problem: months of line quality",
+   "cost": "seconds",
+   "fresh": "kept",
+   "level": "Look",
+   "changes": "nothing",
+   "answer_fields": [
+    "months"
+   ]
+  },
+  {
+   "name": "app_history",
+   "description": "The busiest programs each hour (average CPU while among the busiest, highest memory), kept a year. Input: app (part of a name, optional), days (default 1, up to 365).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "app": {
+      "type": "string",
+      "description": "Part of a program's name"
+     },
+     "days": {
+      "type": "number",
+      "description": "How many days, default 1",
+      "minimum": 1,
+      "maximum": 365
+     },
+     "limit": {
+      "type": "number",
+      "description": "At most this many of the list (newest first where it is a history)",
+      "minimum": 1,
+      "maximum": 500
+     },
+     "skip": {
+      "type": "number",
+      "description": "Leave out this many first: the answer's next_skip",
+      "minimum": 0,
+      "maximum": 1000000
+     }
+    }
+   },
+   "when": "which programs kept the PC busy, by hour",
+   "cost": "seconds",
+   "fresh": "kept",
+   "level": "Look",
+   "changes": "nothing",
+   "answer_fields": [
+    "days",
+    "programs",
+    "hours"
+   ]
+  },
+  {
+   "name": "note_incident",
+   "description": "Leave a note on an incident for the next assistant (or the user) - what was checked, what was ruled out, what to try next. incidents returns the notes. Input: id, text (up to 1000 characters).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "number",
+      "description": "An incident id"
+     },
+     "text": {
+      "type": "string",
+      "description": "The note"
+     }
+    },
+    "required": [
+     "id",
+     "text"
+    ]
+   },
+   "when": "leave findings for the next agent",
+   "cost": "instant",
+   "fresh": "now",
+   "level": "Look and run checks",
+   "changes": "adds a note to an incident in AdeeboMeter's history (marked as from an assistant)",
+   "answer_fields": [],
+   "answer": "one plain sentence, not JSON"
+  },
+  {
+   "name": "list_checks",
+   "description": "The ~150 Toolbox checks an assistant may run with run_check: id, group, title, whether it is heavy, and each input (label, hint, default). Network paths (MTR, MTU, trace), DNS and web (dig, HTTP/TLS, DoH), security (HTTPS and certificate chain, certificates expiring, VPN leak), gaming (lag, pre-match, best time), streaming (go-live), Wi-Fi roams, PC health (crashes, disk, startup, drivers), reports (ISP report, your month). Each comes with what it does and returns, what it changes (none for nearly all) and whether it is heavy. Read this before run_check. All of them are long: find=<word> and brief=true give a short list, id=<id> one in full.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "find": {
+      "type": "string",
+      "description": "Only checks about this word, e.g. dns or wifi"
+     },
+     "id": {
+      "type": "string",
+      "description": "One check in full"
+     },
+     "brief": {
+      "type": "boolean",
+      "description": "true: id, title and input names only"
+     },
+     "limit": {
+      "type": "number",
+      "description": "At most this many of the list (newest first where it is a history)",
+      "minimum": 1,
+      "maximum": 500
+     },
+     "skip": {
+      "type": "number",
+      "description": "Leave out this many first: the answer's next_skip",
+      "minimum": 0,
+      "maximum": 1000000
+     }
+    }
+   },
+   "when": "ids and inputs for run_check",
+   "cost": "instant",
+   "fresh": "now",
+   "level": "Look",
+   "changes": "nothing",
+   "answer_fields": []
+  },
+  {
+   "name": "diagnose",
+   "description": "For 'why is it slow / why did it lag / what's wrong with X': runs one diagnosis (a checkup: 15-120 s, about 160 with the processor full: a cut answer has complete false, not_measured and to_get_the_rest) and answers in one shape: headline, level, confidence (confirmed / likely / possible / insufficient) and why, when it started, what's affected, the evidence for it (each with its source and whether it was a kept answer), what's less likely and why, what to do, what couldn't be measured, and whether the last fix worked. Input: family - game, pc (slow PC), net (slow internet), nonet (no internet), calls, update (since an update), healthy, ai (AI models and agents) or all. A website: run_check http instead.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "family": {
+      "type": "string",
+      "description": "game, pc, net, nonet, calls, update, healthy, ai or all"
+     }
+    },
+    "required": [
+     "family"
+    ]
+   },
+   "when": "why is it slow now: games, PC, internet, calls, AI",
+   "cost": "15-120 s, about 160 with the processor full",
+   "fresh": "measures",
+   "level": "Look and run checks",
+   "changes": "nothing",
+   "answer_fields": []
+  },
+  {
+   "name": "diagnoses",
+   "description": "What was diagnosed lately, from History (nothing is measured): each finished checkup or investigation with its time, level, headline and confidence, and the newest checkup in full. Input: window_minutes (optional, default 60, at most 1440).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "window_minutes": {
+      "type": "number",
+      "description": "How far back in minutes, default 60, at most 1440",
+      "minimum": 1,
+      "maximum": 1440
+     }
+    }
+   },
+   "when": "was this already diagnosed today",
+   "cost": "instant",
+   "fresh": "kept",
+   "level": "Look",
+   "changes": "nothing",
+   "answer_fields": [
+    "window_minutes",
+    "diagnoses",
+    "last",
+    "note"
+   ]
+  },
+  {
+   "name": "run_check",
+   "description": "Runs one Toolbox check from list_checks and returns its rows (level 0 fine / 1 worth a look / 2 problem / -1 section, name, value, advice, evidence). Input: id, and inputs as a list of strings in the order list_checks gives (an empty string takes the default). Heavy checks (speed test, MTR, disk and memory tests) are limited to 3 per 10 minutes; one check runs at a time. Find-out-why checks: pcwhy (why this PC is slow), aiwhy (why a local AI model is slow), hwmap, cpuheld, gpucheck, lag (game lag), teams (calls).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "A check id from list_checks, e.g. https, lag, mtr"
+     },
+     "inputs": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "The check's inputs in order"
+     }
+    },
+    "required": [
+     "id"
+    ]
+   },
+   "when": "one specific check (ping, MTR, DNS, TLS, Wi-Fi, disk)",
+   "cost": "seconds to 6 min",
+   "fresh": "measures",
+   "level": "Look and run checks",
+   "changes": "nothing",
+   "answer_fields": []
+  },
+  {
+   "name": "flush_dns",
+   "description": "ACTS: empties Windows' name cache so names are looked up fresh (fixes sites that moved, after a network or VPN change). Needs no admin. The user may be asked to allow it.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   },
+   "when": "stale names after a network change",
+   "cost": "instant",
+   "fresh": "now",
+   "level": "Act",
+   "changes": "Windows' name cache",
+   "answer_fields": []
+  },
+  {
+   "name": "pin_destination",
+   "description": "ACTS: adds a destination to AdeeboMeter's watched list (at most 5) so it is pinged in the background. Input: target. The user may be asked to allow it.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "target": {
+      "type": "string",
+      "description": "A host name, address or URL, optionally with :port"
+     }
+    },
+    "required": [
+     "target"
+    ]
+   },
+   "when": "watch one server from now on",
+   "cost": "instant",
+   "fresh": "now",
+   "level": "Act",
+   "changes": "AdeeboMeter's watched list",
+   "answer_fields": []
+  },
+  {
+   "name": "unpin_destination",
+   "description": "ACTS: removes a destination from AdeeboMeter's watched list. Input: target. The user may be asked to allow it.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "target": {
+      "type": "string",
+      "description": "A host name, address or URL, optionally with :port"
+     }
+    },
+    "required": [
+     "target"
+    ]
+   },
+   "when": "stop watching it",
+   "cost": "instant",
+   "fresh": "now",
+   "level": "Act",
+   "changes": "AdeeboMeter's watched list",
+   "answer_fields": []
+  }
+ ]
+}

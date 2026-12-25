@@ -1,0 +1,28 @@
+{
+ "run": {
+  "run_id": "07-wrong-tools",
+  "scenario": "cpu-now",
+  "group": "windows"
+ },
+ "transcript": {
+  "run_id": "07-wrong-tools",
+  "synthetic": true,
+  "started": 0,
+  "ended": 60,
+  "input_tokens": 900,
+  "output_tokens": 100,
+  "calls": [
+   {
+    "tool": "mcp__adeebometer__status",
+    "input": "{}",
+    "ok": true
+   }
+  ],
+  "final": "I looked.\n{\"cause\": \"cpu_busy_program\", \"confidence\": \"medium\", \"evidence\": [\"x\"]}"
+ },
+ "expect": {
+  "invalid": [
+   "used AdeeboMeter in the Windows group"
+  ]
+ }
+}

@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>视频与通话：为什么一个缓冲，另一个卡顿 | 学习 | AdeeboMeter</title>
-<meta name="description" content="Netflix 可以等，对话不能。视频能提前下载并缓冲，通话则需要及时播放到达的数据包。">
+<meta name="description" content="Netflix 可以等，对话不能。视频会提前下载并缓冲；通话只有很小的缓冲，数据包晚到就会出现断音。">
 <link rel="canonical" href="https://adeebometer.com/zh/learn/streaming-vs-calls.html">
 <meta property="og:title" content="视频与通话：为什么一个缓冲，另一个卡顿 | 学习 | AdeeboMeter">
 <meta property="og:description" content="Netflix 可以等，对话不能。">
@@ -63,7 +63,7 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 </style>
 <script>try{var t=localStorage.getItem("am-theme");if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 <link rel="stylesheet" href="/ui.css">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"LearningResource","name":"视频与通话：为什么一个缓冲，另一个卡顿","description":"Netflix 可以等，对话不能。视频能提前下载并缓冲，通话则需要及时播放到达的数据包。","url":"https://adeebometer.com/zh/learn/streaming-vs-calls.html","learningResourceType":"Lesson","educationalLevel":"Beginner","inLanguage":"zh-Hans","isAccessibleForFree":true,"about":"基础知识","isPartOf":{"@type":"WebSite","name":"AdeeboMeter","url":"https://adeebometer.com/zh/"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"LearningResource","name":"视频与通话：为什么一个缓冲，另一个卡顿","description":"Netflix 可以等，对话不能。视频会提前下载并缓冲；通话只有很小的缓冲，数据包晚到就会出现断音。","url":"https://adeebometer.com/zh/learn/streaming-vs-calls.html","learningResourceType":"Lesson","educationalLevel":"Beginner","inLanguage":"zh-Hans","isAccessibleForFree":true,"about":"基础知识","isPartOf":{"@type":"WebSite","name":"AdeeboMeter","url":"https://adeebometer.com/zh/"}}</script>
 <script src="/locale-load.js"></script><script src="/locale.js"></script><script src="/locale-surfaces.js"></script><meta property="og:locale" content="zh_CN">
 <link rel="alternate" hreflang="en" href="https://adeebometer.com/learn/streaming-vs-calls.html">
 <link rel="alternate" hreflang="bn" href="https://adeebometer.com/bn/learn/streaming-vs-calls.html">
@@ -80,12 +80,12 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 <main><a class="chip" href="/zh/learn/#basics">基础知识</a>
 <h1>视频与通话：为什么一个缓冲，另一个卡顿</h1>
 <p class="tag">Netflix 可以等，对话不能。</p>
-<div class="card one"><p>视频能提前下载并缓冲，通话则需要及时播放到达的数据包。</p></div>
+<div class="card one"><p>视频会提前下载并缓冲；通话只有很小的缓冲，数据包晚到就会出现断音。</p></div>
 <h2>通信如何进行</h2>
-<div class="ladder"><div class="lanes" aria-hidden="true"><span>视频服务器</span><span>你的电脑</span></div><ol aria-label="视频服务器和你的 PC 之间的消息（按顺序）">
-<li class="msg"><p><span class="sr">视频服务器到你的 PC： </span>提前下载 10 s 视频（TCP）</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r"><p>你的电脑 → Teams 音频继电器：20 ms (UDP)</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r"><p>Teams 继电器 → 你的 PC：20 ms 其音频 (UDP)</p><div class="arrow" aria-hidden="true"></div></li>
+<div class="ladder"><div class="lanes" aria-hidden="true"><span>视频服务器</span><span>你的电脑</span></div><ol aria-label="视频服务器与你的电脑之间的消息，按顺序排列">
+<li class="msg"><p><span class="sr">视频服务器 → 你的电脑： </span>提前下载 10 s 视频（TCP）</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r"><p>你的电脑 → Teams 中继：20 ms 的音频 (UDP)</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r"><p>Teams 中继 → 你的电脑：20 ms 的对方音频 (UDP)</p><div class="arrow" aria-hidden="true"></div></li>
 </ol></div>
 <h2>出问题时</h2>
 <div class="card warn"><p>网络抖动时，YouTube 正常而 Teams 断音并不奇怪。</p></div>
@@ -96,7 +96,7 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 <button>它不使用互联网</button>
 <button>通话完全不使用缓冲</button>
 <p class="say" aria-live="polite"></p></div>
-<p class="ui-ctas"><a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">获取 AdeeboMeter 换成 Windows</a><a class="cta ghost" href="/zh/games.html">开始游戏</a></p>
+<p class="ui-ctas"><a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">获取 Windows 版 AdeeboMeter</a><a class="cta ghost" href="/zh/games.html">开始游戏</a></p>
 <h2>更多基础内容</h2>
 <div class="ui-rows"><a class="ui-row" href="/zh/learn/osi.html" data-id="osi"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="layers"></span><span class="t"><b>用简单的话解释网络分层</b><small>基础</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/open-website.html" data-id="open-website"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="layers"></span><span class="t"><b>打开网站时发生什么</b><small>基础</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/apps-internet.html" data-id="apps-internet"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="layers"></span><span class="t"><b>应用实际如何使用互联网</b><small>基础</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/ports.html" data-id="ports"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="layers"></span><span class="t"><b>端口</b><small>基础</small></span><span data-ic="chev"></span></a></div>
 <div class="pn"><a href="/zh/learn/speed-vs-delay.html">← 网速不只是一个数字</a><a href="/zh/learn/background-chatter.html">你什么都没做，电脑为什么还在联网 →</a></div>

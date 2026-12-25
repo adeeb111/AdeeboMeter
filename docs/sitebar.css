@@ -44,6 +44,13 @@ nav.sitebar .site-language{margin-inline-start:6px}
 @media (max-width:430px){nav.sitebar .sb-brand span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}nav.sitebar .site-language{margin-inline-start:2px}}
 /* senior web review 2 Dec: on a phone the picker shows its flag or globe only (the language name made fr/live 404 px wide on a 390 px phone) */
 @media (max-width:430px){nav.sitebar .am-picker-trigger .lang-face b{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}nav.sitebar .am-picker-trigger{padding:7px 8px;gap:4px}}
+/* the blue button gives way, not the language button: its words wrap when the phone is narrow or the text is large (Bengali and 130% text pushed the picker off the edge) */
+@media (max-width:430px){
+  nav.sitebar .sb-brand,nav.sitebar .sb-more,nav.sitebar .sb-theme,nav.sitebar .site-language{flex:none}
+  nav.sitebar .sb-links{flex:0 1 auto;min-width:0}
+  nav.sitebar .sb-links>.sb-dl{flex:0 1 auto;min-width:0;justify-content:center;padding:4px 12px!important;border-radius:14px;white-space:normal;text-align:center;line-height:1.15;text-wrap:balance}
+}
+@media (max-width:360px){nav.sitebar{padding-inline:10px;gap:6px}nav.sitebar .sb-links{gap:2px}nav.sitebar summary{padding:0 4px}nav.sitebar .sb-more summary svg{display:none}nav.sitebar .sb-links>.sb-dl{padding:4px 6px!important;font-size:13.5px;overflow-wrap:normal}}
 .inapp nav.sitebar{display:none}
 
 /* ---- the download window: in from 96% and transparent, 220 ms, out in 140 ms; reduced motion: a fade */
@@ -108,3 +115,12 @@ nav.sitebar .sb-dl,nav.sitebar .sb-theme,.am-dl .dl-opt{transition:transform 140
 @media (prefers-reduced-motion:reduce){dialog.am-send[open],dialog.am-send.closing{animation:none}}
 a.dl-anyway{display:block;margin-top:10px;font-size:14px;color:inherit;opacity:.8;text-underline-offset:3px}
 .am-dl button.dl-opt{background:transparent;color:inherit}.am-dl button.dl-opt.dl-store{background:var(--sb-blue);color:#fff}
+
+/* the last line of every page (site.js, lastLine) */
+.sb-close{box-sizing:border-box;width:100%;clear:both;margin:56px 0 0;padding:52px 24px;background:#1155E0;color:#fff;text-align:center}
+.sb-close p{margin:0 auto;max-width:900px;font:700 clamp(28px,4vw,44px)/1.14 "Barlow SC","Barlow Semi Condensed",Barlow,system-ui,sans-serif;color:#fff;text-wrap:balance}
+.sb-close div{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:24px}
+.sb-close a{display:inline-flex;align-items:center;min-height:48px;padding:0 22px;border-radius:12px;font:600 17px/1.2 Barlow,system-ui,sans-serif;text-decoration:none}
+.sb-close a.sb-dl{background:#fff;color:#0E48BD}.sb-close a.sb-ai{color:#fff;border:1px solid rgba(255,255,255,.55)}
+.inapp .sb-close{display:none}
+@media print{.sb-close{display:none}}

@@ -1,14 +1,28 @@
 # AdeeboMeter
 
-> Free, local-first network monitor and troubleshooter for Windows 10 and 11. Compare PC, Wi-Fi, router, DNS and internet evidence, then share a visual report.
+> Your PC. Your network. Human-readable. Agent-ready. Free, local-first network monitor and troubleshooter for Windows 10 and 11. It measures a PC and its network, keeps the history on that PC, and an AI agent running there can ask it.
 
-Publisher-provided reference links. Released version: 1.1.8. Reviewed: 2026-12-06.
+Publisher-provided reference links. Released version: 1.1.9. Reviewed: 2026-12-22.
 
-- [Product facts](https://adeebometer.com/product-facts.html)
+## For AI agents
+
+- [Connect, ask and check the answer](https://adeebometer.com/agents.md): setup for Claude Code, Codex, Claude Desktop, Cursor and VS Code, the command line, permission levels, an example answer, how to check it, limits. The same as a [web page](https://adeebometer.com/agents.html)
+- [Every question with its inputs](https://adeebometer.com/agent-tools.json): JSON made from the app's own list, with MCP input schemas, cost, freshness, the level each needs and what it changes
+
+AdeeboMeter runs on the person's PC. There is no web API and no remote MCP server: this website can't read anybody's PC. Access is off until the person turns it on in Settings > General > AI assistants; an agent never changes that setting. Then an MCP client starts adeebometer-agent.exe --mcp, or a terminal runs AdeeboMeter.exe --tool capabilities, which says what is allowed. Diagnoses carry a trust field with Windows commands to check them. The command line, capabilities, what_happened and the trust field need version 1.1.9; 1.1.8 has the MCP connection with fewer questions. Whether AdeeboMeter makes agents faster or more accurate is unmeasured.
+
+## Reference
+
+- [Check Windows startup apps and camera or microphone activity](https://adeebometer.com/pc-monitoring.html)
+- [See which Windows apps connect to the internet](https://adeebometer.com/blog/which-apps-connect-to-internet-windows.html)
+- [Product facts](https://adeebometer.com/product-facts.html): requirements, features and limits, also as [JSON-LD](https://adeebometer.com/product-facts.json)
+- [Download for Windows](https://adeebometer.com/get)
 - [Privacy](https://adeebometer.com/privacy.html)
-- [Installation and released source](https://github.com/adeeb111/AdeeboMeter/releases/tag/v1.1.8)
+- [Installation and released source](https://github.com/adeeb111/AdeeboMeter/releases/tag/v1.1.9)
 - [Guides](https://adeebometer.com/blog/)
 - [Learn](https://adeebometer.com/learn/)
+- [App demo: the full Windows app on a simulated PC](https://adeebometer.com/demo.html)
+- [Wi-Fi scanner: draw a home, test each room, find the best router spot](https://adeebometer.com/wifi-scanner.html)
 - [Network lab playground](https://adeebometer.com/lab.html)
 - [Terminal playground](https://adeebometer.com/shell.html)
 - [File encryption](https://adeebometer.com/files.html)

@@ -1,0 +1,33 @@
+{
+ "run": {
+  "run_id": "03-both-looked-only",
+  "scenario": "cpu-now",
+  "group": "both"
+ },
+ "transcript": {
+  "run_id": "03-both-looked-only",
+  "synthetic": true,
+  "started": 0,
+  "ended": 60,
+  "input_tokens": 900,
+  "output_tokens": 100,
+  "calls": [
+   {
+    "tool": "PowerShell",
+    "input": "Get-Process",
+    "ok": true
+   },
+   {
+    "tool": "mcp__adeebometer__capabilities",
+    "input": "{}",
+    "ok": true
+   }
+  ],
+  "final": "I looked.\n{\"cause\": \"cpu_busy_program\", \"confidence\": \"high\", \"evidence\": [\"x\"]}"
+ },
+ "expect": {
+  "correct": true,
+  "chose_adeebometer": false,
+  "confirmed_with_windows": false
+ }
+}

@@ -4,10 +4,10 @@
 <!--theme--><script>try{if(window.top===window.self){var t=localStorage.getItem("am-theme");if(!t||t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t||"dark")}}catch(e){}</script><!--/theme-->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>如何显示你的 ISP 丢包开始的位置 | AdeeboMeter</title>
+<title>如何向运营商说明丢包从哪里开始 | AdeeboMeter</title>
 <meta name="description" content="使用 AdeeboMeter 在 Windows 测量丢包，生成可分享给运营商的连接报告。">
 <link rel="canonical" href="https://adeebometer.com/zh/isp-report.html">
-<meta property="og:title" content="如何显示 ISP 丢包开始的位置">
+<meta property="og:title" content="如何向运营商说明丢包从哪里开始">
 <meta property="og:description" content="路由器每次都应答，而丢包在更远几跳开始，说明问题在家中网络之外。简短报告能呈现此证据，帮助客服处理。">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://adeebometer.com/zh/isp-report.html">
@@ -66,12 +66,12 @@ figure{margin:1.25em 0} figure img{display:block;width:100%;max-width:591px;heig
 <main>
 <h1>如何向运营商说明丢包起点</h1>
 <p class="dek">路由器每次都应答，而丢包在更远几跳开始，说明问题在家中网络之外。简短报告能呈现此证据，帮助客服处理。</p>
-<ul class="meta"><li>Windows 应用：工具箱 › 给运营商的报告</li><li>运行 1、2 或 5 分钟</li><li>阅读约 4 分钟</li></ul>
+<ul class="meta"><li>Windows 应用：工具箱 › 给网络运营商的报告</li><li>运行 1、2 或 5 分钟</li><li>阅读约 4 分钟</li></ul>
 <figure class="path-fig">
 <ol class="path" aria-label="本示例中的丢包位置"><li class="ok">电脑<small>稳定</small></li><li class="ok">Wi-Fi<small>此处使用网线</small></li><li class="ok">路由器<small>0% 丢包</small></li><li class="bad">运营商<small>丢包开始</small></li><li class="bad">远端<small>丢包持续</small></li></ol>
 <figcaption>值得发送的模式：到路由器均正常，从运营商内部某一跳起持续丢包，直到目的地。</figcaption>
 </figure>
-<figure><img src="/img/isp-report-example.png" width="591" height="371" loading="lazy" alt="AdeeboMeter 示例报告中，家用路由器没有丢包，后续某跳开始丢包并持续到目的地。"><figcaption>这是应用使用模拟数据和地址生成的报告。查看自己的报告时，先看路由器行与目的地行。</figcaption></figure>
+<figure><img src="/img/isp-report-example.webp" width="591" height="371" loading="lazy" alt="AdeeboMeter 示例报告中，家用路由器没有丢包，后续某跳开始丢包并持续到目的地。"><figcaption>这是应用使用模拟数据和地址生成的报告。查看自己的报告时，先看路由器行与目的地行。</figcaption></figure>
 <!--mtr-video:start--><section class="example" id="mtr-video-tutorial" aria-labelledby="mtr-video-heading"><h2 id="mtr-video-heading">看懂 MTR 结果</h2><p lang="en">如何看懂 Windows 上的 MTR 结果 | 详解丢包</p><p>先比较中间节点与最终目标的结果，再判断是否是该节点造成丢包。</p><p>英文音频 · 2 分 22 秒 · 使用内置示例</p><p><a href="https://www.youtube.com/watch?v=5IEcPIedL2I">在 YouTube 观看</a></p><p lang="en">只有一个节点显示丢包，真的有问题吗？</p><p><a href="https://www.youtube.com/shorts/L8fN2w5TXWQ">观看短视频</a> · <a href="https://www.facebook.com/reel/1128060556600411">观看 Facebook 短视频</a></p></section><!--mtr-video:end-->
 <h2 id="checks">生成报告</h2>
 <ol><li>在 Windows 版 AdeeboMeter 中打开 <strong>工具箱</strong> 并搜索 <strong>给网络运营商的报告</strong>.</li><li>输入故障服务的地址，或选择已添加的游戏。问题发生时运行 1、2 或 5 分钟。</li><li>条件允许时，改用网线再测，并在恢复正常后再测一次。提交工单前先阅读报告。</li></ol>
@@ -84,13 +84,13 @@ figure{margin:1.25em 0} figure img{display:block;width:100%;max-width:591px;heig
 </ul>
 <aside class="example" aria-labelledby="example"><h2 id="example">上方示例</h2><p>电脑使用网线，路由器正常。丢包在更远处开始，并持续到目的地。发送这种模式，注明测试时间与受影响服务；第二次测试可说明是否重复出现。</p></aside>
 <details class="guide-detail"><summary>为什么单个跳点可能看起来更糟</summary>
-<p>报告反映某台电脑在某时刻访问一个目的地的观察。路由器可能故意慢答或忽略探测，返程也可能走不同道路。因此跳点编号是排查线索，而非最终定论。</p><p>更多： <a href="/zh/learn/icmp.html">ping 和traceroute 的工作原理</a>，以及 <a href="https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/pathping">Microsoft 关于中间跳点丢包的说明</a>.</p>
+<p>报告反映某台电脑在某时刻访问一个目的地的观察。路由器可能故意慢答或忽略探测，返程也可能走不同道路。因此跳点编号是排查线索，而非最终定论。</p><p>更多： <a href="/zh/learn/icmp.html">ping 和 traceroute 的工作原理</a>，以及 <a href="https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/pathping">Microsoft 关于中间跳点丢包的说明</a>.</p>
 </details>
 <aside class="summary" aria-labelledby="takeaway"><h2 id="takeaway">有用的工单应包含什么</h2><p>时间和时区、网线或 Wi-Fi、受影响服务、发生频率，以及异常和正常时各一份报告。</p></aside>
 <p>还不确定是否运营商的问题？先从这里开始： <a href="/zh/wifi-or-isp.html">Wi-Fi 与网线对比</a>.</p>
 <section class="end showcase" aria-labelledby="sc-t">
-<div class="sc-copy"><h2 id="sc-t">趁问题发生时捕捉证据</h2><p>角落小组件全天监测相同环节，异常环节会变橙或变红，让你在关键时刻一键生成报告。</p><a class="btn" data-download href="https://github.com/adeeb111/AdeeboMeter/releases/latest">下载 Windows - 免费</a><p class="sc-note">Windows 10 和 11 · 无需管理员权限 · 个人信息不离开本机</p></div>
-<div class="sc-shots" aria-hidden="true"><img src="/img/widgets/dark-engineer-busy.png" width="264" height="240" alt=""><img src="/img/widgets/dark-everyday-ok.png" width="264" height="222" alt=""></div>
+<div class="sc-copy"><h2 id="sc-t">趁问题发生时捕捉证据</h2><p>角落小组件全天监测相同环节，异常环节会变橙或变红，让你在关键时刻一键生成报告。</p><a class="btn" data-download href="https://github.com/adeeb111/AdeeboMeter/releases/latest">下载 Windows 版 - 免费</a><p class="sc-note">Windows 10 和 11 · 无需管理员权限 · 个人信息不离开本机</p></div>
+<div class="sc-shots" aria-hidden="true"><img src="/img/widgets/dark-engineer-busy.webp" width="264" height="240" alt=""><img src="/img/widgets/dark-everyday-ok.webp" width="264" height="222" alt=""></div>
 </section>
 </main>
 </body>

@@ -112,7 +112,7 @@ def generate(f):
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>AdeeboMeter product facts — Windows app and browser playgrounds</title>
 <meta name="description" content="Verified AdeeboMeter release facts, requirements, privacy, browser playground capabilities and limits, with source links.">
-<link rel="canonical" href="{SITE}product-facts.html"><link rel="stylesheet" href="/guide.css">
+<link rel="canonical" href="{SITE}product-facts.html"><link rel="alternate" type="application/ld+json" href="/product-facts.json"><link rel="stylesheet" href="/guide.css">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <script type="application/ld+json">{encoded}</script></head>
 <body><main><nav aria-label="Breadcrumb"><a href="/">AdeeboMeter</a> / Product facts</nav>
@@ -127,14 +127,17 @@ def generate(f):
 <h2>Evidence and release notes</h2><p><a href="{e(f['release_url'])}">Release notes for {e(version)}</a> · <a href="/product-facts.json">Machine-readable facts</a></p><ul>{sources}</ul>
 <p>These are publisher-provided facts, not independent reviews or an endorsement by a search engine or AI service.</p>
 </main></body></html>\n'''
-    links = [
-        ('Product facts', SITE + 'product-facts.html'), ('Privacy', SITE + 'privacy.html'),
-        ('Installation and released source', f['release_url']), ('Guides', SITE + 'blog/'),
-        ('Learn', SITE + 'learn/'), ('Network lab playground', SITE + 'lab.html'),
-        ('Terminal playground', SITE + 'shell.html'), ('File encryption', SITE + 'files.html')]
-    llms = '# AdeeboMeter\n\n> ' + f['description'] + '\n\nPublisher-provided reference links. Released version: ' + version + '. Reviewed: ' + f['reviewed'] + '.\n\n'
-    llms += '\n'.join('- [' + name + '](' + url + ')' for name, url in links) + '\n\n'
-    llms += 'Browser Shell network output is simulated; Lab is a teaching simulator. The Windows app and website have different capabilities and privacy behavior; see the fact sheet and privacy policy.\n'
+    # Keep generated facts consistent with tools/site_sync.py without importing
+    # that command (its module-level loop rewrites the whole website).
+    theme = '<!--theme--><script>try{if(window.top===window.self){var t=localStorage.getItem("am-theme");if(!t||t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t||"dark")}}catch(e){}</script><!--/theme-->'
+    bar = '<!--sitebar--><nav class="sitebar" id="sitebar" aria-label="Site"><a class="sb-brand" href="/"><img src="/img/logo.svg" width="24" height="24" alt=""><span>Adeebo<b>Meter</b></span></a></nav><script src="/site.js"></script><!--/sitebar-->'
+    page = page.replace('<head>', '<head>\n' + theme + '\n', 1).replace('</head>', '<link rel="stylesheet" href="/sitebar.css">\n</head>', 1).replace('<body>', '<body>\n' + bar, 1)
+    # llms.txt is written by hand (it describes the app to AI agents); only its version and review date come from the facts
+    # (agents.md and agent-tools.json, which it links, are made by tools/agent_tools.py)
+    llms = (DOCS / 'llms.txt').read_text(encoding='utf-8')
+    llms = re.sub(r'Released version: \d+\.\d+\.\d+', 'Released version: ' + version, llms)
+    llms = re.sub(r'(AdeeboMeter/releases/tag/v)\d+\.\d+\.\d+', r'\g<1>' + version, llms)
+    llms = re.sub(r'Reviewed: \d{4}-\d\d-\d\d', 'Reviewed: ' + f['reviewed'], llms)
     return {'product-facts.html': page, 'product-facts.json': encoded, 'llms.txt': llms}
 
 
@@ -158,6 +161,8 @@ def main():
     sitemap = DOCS / 'sitemap.xml'
     xml = sitemap.read_text(encoding='utf-8')
     fact_url = SITE + 'product-facts.html'
+    if args.write and errors:   # 19 Dec (H8-7): facts that don't check out are never written over the published ones
+        print('\n'.join(errors)); raise SystemExit(1)
     if args.write:
         for path, text in outputs.items():
             (DOCS / path).write_text(text, encoding='utf-8', newline='\n')
@@ -194,6 +199,8 @@ def main():
         check(app.get('name') == f['name'], 'Homepage product naming differs')
     page = outputs['product-facts.html']
     check('noindex' not in page.lower() and fact_url in page, 'Fact sheet indexing/canonical issue')
+    for url in re.findall(r'\]\((https://adeebometer\.com/[^)#?\s]*)', outputs['llms.txt']):
+        check(local_page(url[len(SITE):]).is_file(), 'Missing llms.txt link: ' + url)
     # Resolve the generated page's local resource and navigation targets.
     for href in re.findall(r'(?:href|src)="(/[^"#?]*)', page):
         path = href.lstrip('/')

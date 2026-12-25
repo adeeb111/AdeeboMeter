@@ -16,7 +16,7 @@ namespace AdeeboMeter
 
         void BuildAssist()
         {
-            tbAssist = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, BackColor = Theme.Card, Padding = new Padding(Sc(10), 0, Sc(8), Sc(6)), WrapContents = true, Visible = false };
+            tbAssist = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, BackColor = Theme.Page, Padding = new Padding(Sc(10), 0, Sc(8), Sc(6)), WrapContents = true, Visible = false };
             for (int i = 0; i < tbAssistPool.Length; i++)
             {
                 var b = new PillButton("", PillButton.K.Chip) { Visible = false, Margin = new Padding(0, 0, Sc(6), 0) }; tbAssistPool[i] = b;

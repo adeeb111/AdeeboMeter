@@ -25,11 +25,11 @@ namespace AdeeboMeter
 
         Panel[] BuildMyAppsPages()
         {
-            passportPage = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Card, Visible = false };
-            passportCanvas = new DB { Name = "passportCanvas", Dock = DockStyle.Fill, BackColor = Theme.Card, AutoScroll = true };
+            passportPage = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Page, Visible = false };
+            passportCanvas = new DB { Name = "passportCanvas", Dock = DockStyle.Fill, BackColor = Theme.Page, AutoScroll = true };
             passportCanvas.Paint += delegate(object s, PaintEventArgs e) { Prep(e.Graphics); MirPaint(e.Graphics, passportCanvas, () => PaintPassport(e.Graphics)); }; Wire(passportCanvas); passportPage.Controls.Add(passportCanvas);
-            startupPage = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Card, Visible = false };
-            startupCanvas = new DB { Name = "startupCanvas", Dock = DockStyle.Fill, BackColor = Theme.Card, AutoScroll = true };
+            startupPage = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Page, Visible = false };
+            startupCanvas = new DB { Name = "startupCanvas", Dock = DockStyle.Fill, BackColor = Theme.Page, AutoScroll = true };
             startupCanvas.Paint += delegate(object s, PaintEventArgs e) { Prep(e.Graphics); MirPaint(e.Graphics, startupCanvas, () => PaintStartupPage(e.Graphics)); }; Wire(startupCanvas); startupPage.Controls.Add(startupCanvas);
             return new Panel[] { passportPage, startupPage };
         }

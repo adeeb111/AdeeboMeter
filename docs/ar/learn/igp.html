@@ -4,11 +4,11 @@
 <!--theme--><script>try{if(window.top===window.self){var t=localStorage.getItem("am-theme");if(!t||t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t||"dark")}}catch(e){}</script><!--/theme-->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>OSPF و IS-IS - الخريطة داخل شبكة واحدة | تعلّم | AdeeboMeter</title>
-<meta name="description" content="كل جهاز توجيه يعرف خريطة شبكتها بأكملها، وأقصر طريق عبرها.">
+<title>OSPF وIS-IS - الخريطة داخل شبكة واحدة | تعلّم | AdeeboMeter</title>
+<meta name="description" content="يعرف كل راوتر الخريطة الكاملة لشبكته، وأقصر طريق عبرها.">
 <link rel="canonical" href="https://adeebometer.com/ar/learn/igp.html">
-<meta property="og:title" content="OSPF و IS-IS - الخريطة داخل شبكة واحدة | تعلّم | AdeeboMeter">
-<meta property="og:description" content="كل جهاز توجيه يعرف خريطة شبكتها بأكملها، وأقصر طريق عبرها.">
+<meta property="og:title" content="OSPF وIS-IS - الخريطة داخل شبكة واحدة | تعلّم | AdeeboMeter">
+<meta property="og:description" content="يعرف كل راوتر الخريطة الكاملة لشبكته، وأقصر طريق عبرها.">
 <meta property="og:type" content="article">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <!--pwa--><link rel="manifest" href="/ar/manifest.webmanifest"><meta name="theme-color" content="#1155E0"><link rel="apple-touch-icon" href="/img/app/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="AdeeboMeter"><style>.inapp nav.top{display:none}a.brandl{display:inline-flex;align-items:center;gap:8px}a.brandl img{display:block}</style><script>if("serviceWorker"in navigator)addEventListener("load",function(){navigator.serviceWorker.register("/sw.js").catch(function(){})})</script><!--/pwa-->
@@ -63,7 +63,7 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 </style>
 <script>try{var t=localStorage.getItem("am-theme");if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 <link rel="stylesheet" href="/ui.css">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"LearningResource","name":"OSPF و IS-IS - الخريطة داخل شبكة واحدة","description":"كل جهاز توجيه يعرف خريطة شبكتها بأكملها، وأقصر طريق عبرها.","url":"https://adeebometer.com/ar/learn/igp.html","learningResourceType":"Lesson","educationalLevel":"Beginner","inLanguage":"ar","isAccessibleForFree":true,"about":"داخل مقدمك","isPartOf":{"@type":"WebSite","name":"AdeeboMeter","url":"https://adeebometer.com/ar/"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"LearningResource","name":"OSPF وIS-IS - الخريطة داخل شبكة واحدة","description":"يعرف كل راوتر الخريطة الكاملة لشبكته، وأقصر طريق عبرها.","url":"https://adeebometer.com/ar/learn/igp.html","learningResourceType":"Lesson","educationalLevel":"Beginner","inLanguage":"ar","isAccessibleForFree":true,"about":"داخل شبكة مزوّدك","isPartOf":{"@type":"WebSite","name":"AdeeboMeter","url":"https://adeebometer.com/ar/"}}</script>
 <script src="/locale-load.js"></script><script src="/locale.js"></script><script src="/locale-surfaces.js"></script><meta property="og:locale" content="ar_AR">
 <link rel="alternate" hreflang="en" href="https://adeebometer.com/learn/igp.html">
 <link rel="alternate" hreflang="bn" href="https://adeebometer.com/bn/learn/igp.html">
@@ -77,32 +77,32 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 </head>
 <body data-sec="learn">
 <!--sitebar--><nav class="sitebar" id="sitebar" aria-label="Site"><a class="sb-brand" href="/ar/"><img src="/img/logo.svg" width="24" height="24" alt=""><span>Adeebo<b>Meter</b></span></a></nav><script src="/site.js"></script><!--/sitebar-->
-<main><a class="chip" href="/ar/learn/#provider">داخل مقدمك</a>
-<h1>OSPF و IS-IS - الخريطة داخل شبكة واحدة</h1>
-<p class="tag">كل جهاز توجيه يعرف خريطة شبكتها بأكملها، وأقصر طريق عبرها.</p>
-<div class="card one"><p>داخل مزود واحد، يقوم الممرات بتشغيل بروتوكول حالة الرابط - OSPF أو IS-IS - بحيث يحمل كل منهما نفس الخريطة لجميع الممرات والروابط، مع تكلفة لكل رابط.</p></div>
+<main><a class="chip" href="/ar/learn/#provider">داخل شبكة مزوّدك</a>
+<h1>OSPF وIS-IS - الخريطة داخل شبكة واحدة</h1>
+<p class="tag">يعرف كل راوتر الخريطة الكاملة لشبكته، وأقصر طريق عبرها.</p>
+<div class="card one"><p>داخل مزوّد واحد تشغّل الراوترات بروتوكول حالة الروابط - OSPF أو IS-IS - فيحمل كل راوتر الخريطة نفسها لكل الراوترات والروابط، مع تكلفة لكل رابط.</p></div>
 <h2>كيف تجري المحادثة</h2>
 <div class="ladder"><div class="lanes" aria-hidden="true"><span>الراوتر A</span><span>الراوتر B</span></div><ol aria-label="تبادل الرسائل بين الراوتر A والراوتر B، بالترتيب">
-<li class="msg"><p><span class="sr">روتر A إلى روتر B: </span>مرحبًا — أنا A، في المنطقة 0</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r"><p><span class="sr">الجهاز التوجيهي B إلى الجهاز A: </span>مرحبا - أراك</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg"><p><span class="sr">روتر A إلى روتر B: </span>هذه قاعدة بيانات الروابط</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r all"><p><span class="sr">الجهاز التوجيهي ب للجميع: </span>وصلتي إلى " سي " قد انقطعت للتو</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r"><p>كل جهاز توجيه → نفسه: تشغيل أقصر مسار مرة أخرى، تحديث الطرق</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg"><p><span class="sr">الراوتر A إلى الراوتر B: </span>مرحبًا — أنا A، في المنطقة 0</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r"><p><span class="sr">الراوتر B إلى الراوتر A: </span>مرحبًا - أراك</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg"><p><span class="sr">الراوتر A إلى الراوتر B: </span>هذه قاعدة بيانات الروابط</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r all"><p><span class="sr">الراوتر B إلى الجميع: </span>انقطعت وصلتي بـ C للتو (LSA جديد)</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r"><p>كل راوتر → نفسه: احسب أقصر مسار مجددًا، وحدّث المسارات</p><div class="arrow" aria-hidden="true"></div></li>
 </ol></div>
 <h2>عندما تحدث مشكلة</h2>
-<div class="card warn"><p>جهازان توجيه متفقين على توقيتات، منطقة أو MTU لا يصبحون جيران أبداً، ويموت جزء من الخريطة. ربط متضرب يجعل كل جهاز توجيه يعيد الحساب مرارا وتكرارا - الشبكة "تتغير".</p></div>
+<div class="card warn"><p>راوتران يختلفان في المؤقتات أو المنطقة أو MTU لا يصبحان جارين أبدًا، فينقص جزء من الخريطة. ورابط يتكرر انقطاعه يجعل كل راوتر يعيد الحساب مرة بعد مرة - فتضطرب الشبكة.</p></div>
 <h2>اذهب أعمق</h2>
 <p>ينشر كل راوتر إعلانات صغيرة عن روابطه، مثل LSA في OSPF وLSP في IS-IS. ثم يحسب أقصر المسارات على الخريطة الكاملة بخوارزمية Dijkstra. عند قطع ليف ضوئي، ينشر الراوتران عند طرفيه التغيير، ويُعيد كل راوتر الحساب. يحدث ذلك في أقل من ثانية بكثير على الشبكات المضبوطة جيدًا، وغالبًا تكون مسارات التحويل الاحتياطية السريعة جاهزة مسبقًا. يحدّد BGP منفذ الخروج، بينما يحدّد OSPF أو IS-IS الطريق إليه. غالبًا يفضّل المزوّدون الكبار IS-IS، لأنه يعمل مباشرة على طبقة الربط دون IP، ويتعامل جيدًا مع المناطق الكبيرة جدًا. أما OSPF فيقسّم الشبكات الكبيرة إلى مناطق تتّصل بمنطقة أساسية رقمها 0.</p>
 <h2>تحقق سريع</h2>
-<div class="quiz" data-id="igp"><p>ما الذي يقوم به OSPF و IS-IS داخل شبكة المزود؟</p>
-<button data-ok>خريطة لكل جهاز توجيه وربط، لتحديد أقصر المسارات</button>
+<div class="quiz" data-id="igp"><p>ماذا يبني OSPF وIS-IS داخل شبكة المزوّد؟</p>
+<button data-ok>خريطة لكل راوتر ورابط، لحساب أقصر المسارات</button>
 <button>قائمة المواقع التي يزورها العملاء</button>
-<button>كلمات المرور Wi-Fi</button>
-<button>الطرق العامة للشبكات الأخرى</button>
+<button>كلمات مرور Wi-Fi</button>
+<button>المسارات العامة للشبكات الأخرى</button>
 <p class="say" aria-live="polite"></p></div>
-<p class="ui-ctas"><a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">احصل على AdeeboMeter ل Windows</a><a class="cta ghost" href="/ar/games.html">لعب الألعاب</a></p>
-<h2>المزيد في المزود</h2>
-<div class="ui-rows"><a class="ui-row" href="/ar/learn/bgp.html" data-id="bgp"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="router"></span><span class="t"><b>BGP</b><small>المزود</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/ar/learn/mpls.html" data-id="mpls"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="router"></span><span class="t"><b>MPLS</b><small>المزود</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/ar/learn/l3vpn.html" data-id="l3vpn"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="router"></span><span class="t"><b>L3VPN (VRF)</b><small>المزود</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/ar/learn/multicast.html" data-id="multicast"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="router"></span><span class="t"><b>التذاكر المتعددة</b><small>المزود</small></span><span data-ic="chev"></span></a></div>
+<p class="ui-ctas"><a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">احصل على AdeeboMeter لـ Windows</a><a class="cta ghost" href="/ar/games.html">لعب الألعاب</a></p>
+<h2>المزيد عن المزوّد</h2>
+<div class="ui-rows"><a class="ui-row" href="/ar/learn/bgp.html" data-id="bgp"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="router"></span><span class="t"><b>BGP</b><small>المزود</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/ar/learn/mpls.html" data-id="mpls"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="router"></span><span class="t"><b>MPLS</b><small>المزود</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/ar/learn/l3vpn.html" data-id="l3vpn"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="router"></span><span class="t"><b>L3VPN (VRF)</b><small>المزود</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/ar/learn/multicast.html" data-id="multicast"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="router"></span><span class="t"><b>Multicast</b><small>المزود</small></span><span data-ic="chev"></span></a></div>
 <div class="pn"><a href="/ar/learn/bgp.html">← BGP</a><a href="/ar/learn/mpls.html">MPLS →</a></div>
 <footer>مجاناً · لا حساب · نفس الدروس مثل تطبيق Windows</footer>
 </main>

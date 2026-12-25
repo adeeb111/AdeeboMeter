@@ -1,0 +1,202 @@
+/* Ask: MindBot's own screens (Chat, Memory with its map) inside AdeeboMeter's WebView2 window.
+   The screens are MindBot's site/chat-view.ts, site/mind-view.ts and site/mind-map.ts at the pinned commit,
+   without their Academy (tools/ask/build.mjs); this file is only the host around them, as MindBot's site/main.ts is for its chat page:
+   - the bridge to AdeeboMeter (window.chrome.webview messages, named calls only);
+   - askBot (ask/adeeboask.js): MindBot with AdeeboMeter as its host (measure, the checks, the app's words);
+   - runs the app's checks (AdeeboMeter asks first, below the page, for anything that sends or changes);
+   - the bench (AdeeboMeter.exe --askbench) driving the chat the way a person does.
+   Built into ask/app.js by tools/ask/build.mjs. Never edit ask/app.js. */
+import * as mindbot from './mindbot/index.js';
+import { askBot } from '../../ask/adeeboask.js';
+import { chatView, shown, type Turn } from 'mindbot-site/chat-view';
+import { mindShell, chatHooks, type Shell } from 'mindbot-site/mind-view';
+import { askedTwice } from 'mindbot-site/ask-twice';
+
+type Msg = Record<string, any>;
+const wv = (window as any).chrome && (window as any).chrome.webview;
+const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+
+/* ---------------------------------------------------------------- the bridge: named calls, each answered once */
+let seq = 0; const waiting = new Map<number, (m: Msg) => void>();
+function call(name: string, args: Msg, ms = 60000): Promise<Msg> {
+  if (!wv) return Promise.resolve({ ok: false, data: 'no bridge' });
+  const id = ++seq;
+  return new Promise(res => {
+    const t = setTimeout(() => { waiting.delete(id); res({ ok: false, data: 'no answer in time' }); }, ms);
+    waiting.set(id, v => { clearTimeout(t); res(v); });
+    wv.postMessage(JSON.stringify({ t: 'call', id, name, args }));
+  });
+}
+const tell = (m: Msg) => { if (wv) wv.postMessage(JSON.stringify(m)); };
+const bridge = { call: (name: string, args: Msg) => call(name, args, name === 'run' ? 400000 : 60000) };
+
+/* ---------------------------------------------------------------- the theme: AdeeboMeter's colours as "System" */
+try { const t = localStorage.getItem('mindbot.theme'); if (t) document.documentElement.dataset.theme = t; } catch { /* the app's */ }
+function appColours(c: Record<string, string> | undefined) {
+  if (!c) return;
+  const sheet = [...document.styleSheets].find(s => /adeeboask\.css/.test(s.href || ''));
+  const v = { ink: c.ink, text: c.ink, muted: c.muted, line: c.line, bg: c.bg, card: c.card, accent: c.blue, soft: c.soft };
+  const body = Object.entries(v).filter(([, x]) => /^#[0-9a-f]{6}$/i.test(x || '')).map(([k, x]) => `--${k}: ${x};`).join(' ');
+  /* CSSOM, so the page's Content-Security-Policy needs no inline styles for it */
+  /* the browser's own parts (scroll bars, the text box's caret and selection) follow a dark app theme too */
+  const n = parseInt((c.bg || '#ffffff').slice(1), 16), dark = (0.2126 * (n >> 16) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255)) < 128;
+  if (sheet && body) sheet.insertRule(`:root:not([data-theme]) { ${body} color-scheme: ${dark ? 'dark' : 'light'}; }`, sheet.cssRules.length);
+}
+
+/* ---------------------------------------------------------------- a call that sends or changes something
+   AdeeboMeter asks first, on a strip it draws below this page (Run / Not now): the page can't answer for the user. */
+const chat = $('chat');
+/* what a check returned, in a few short lines */
+function summary(text: string): string {
+  let o: any = null; try { o = JSON.parse(text); } catch { o = null; }
+  if (!o || typeof o !== 'object') return String(text).split('\n').filter(Boolean).slice(0, 12).join('\n');
+  const out: string[] = [];
+  for (const k of ['verdict', 'headline', 'title', 'done', 'note']) if (typeof o[k] === 'string' && o[k]) out.push(o[k]);
+  for (const s of o.steps || []) if (s && s.step) out.push(`${s.step}: ${s.seen || ''}`.trim());
+  for (const r of (o.rows || []).slice(0, 8)) if (r && r.name) out.push(`${r.name}: ${r.value}`);
+  return (out.length ? out : [String(text).slice(0, 400)]).join('\n');
+}
+let view: ReturnType<typeof chatView> | null = null;
+async function run(name: string, args: Msg, label: string): Promise<Msg | null> {
+  const r = await call('run', { call: name, args }, 400000);
+  if (!r.ok && r.data === 'Okay, not now.') { view?.note('', 'Okay, not now.'); return null; }
+  const d = r.data || {};
+  if (d.stopped) return { ok: false, stopped: true };   /* cancelled: the answer to "cancel" says it, nothing is added here */
+  view?.note('', !r.ok ? (typeof r.data === 'string' ? r.data : 'That didn\'t work.') : d.done ? [d.line, d.done].filter(Boolean).join('\n\n') : summary(d.text != null ? d.text : JSON.stringify(d)));
+  return r;
+}
+function stepCall(s: Msg): [string, Msg] | null {
+  if (s.step === 'persona' || s.step === 'mood') return [s.step, { id: s.id }];
+  if (s.step === 'check') return ['run_check', { id: s.id, inputs: [] }];
+  return null;
+}
+
+/* ---------------------------------------------------------------- read ahead
+   A first question reads over a hundred of MindBot's small files, one leading to the next: most of its wait (measured
+   21 Dec 2026). They are read once the page is up, a few at a time, only while nobody is typing and nothing is being
+   answered. Read and compiled, not run: what a question needs of them still starts with the question. */
+declare const READ_AHEAD: string[];
+let busy = false, typed = 0;
+async function readAhead() {
+  const rest = READ_AHEAD.slice();
+  while (rest.length) {
+    await new Promise<void>(r => { requestIdleCallback(() => r(), { timeout: 2000 }); });
+    if (busy || performance.now() - typed < 600) { await new Promise(r => setTimeout(r, 300)); continue; }
+    await Promise.all(rest.splice(0, 6).map(path => new Promise<void>(r => {
+      const l = document.createElement('link'); l.rel = 'modulepreload'; l.href = path; l.onload = l.onerror = () => { l.remove(); r(); };
+      document.head.append(l);
+    })));
+  }
+}
+
+/* ---------------------------------------------------------------- the window */
+let shell: Shell | undefined;
+let onTurn: ((t: Turn) => void) | null = null;
+const ready = (async () => {
+  const reg = await call('registry', {}, 30000);
+  const registry: Msg = reg.ok ? reg.data : { pages: [], checks: [], calls: [], personas: [], moods: [] };
+  appColours(registry.colors);
+  const who = (registry.personas || []).find((p: Msg) => p.id === registry.persona);
+  $('who').textContent = who ? who.name : '';
+  const ab = askBot({ mindbot, registry, bridge });
+  const q = $<HTMLTextAreaElement>('q');
+  const hooks = chatHooks(() => shell, q);
+  const greet = document.createElement('div'); greet.className = 'empty';
+  greet.innerHTML = '<p><b></b></p><p></p>';
+  greet.querySelector('b')!.textContent = registry.greeting || 'Hi. What\'s wrong?';
+  greet.querySelectorAll('p')[1].textContent = registry.help || '';
+  /* The chat lives through a rest (the window closes its browser after 3 min in the background and opens it again
+     with #wake); a new Ask window starts empty, as keepConversation: false says. MindBot's own 'unset' would follow
+     keepConversation and drop it at every wake. */
+  const waking = location.hash === '#wake';
+  if (!waking) try { localStorage.removeItem('adeeboask.chat'); } catch { /* nothing kept */ }
+  view = chatView({
+    chat, form: $<HTMLFormElement>('ask'), q, bot: Promise.resolve(ab.bot as any), docs: async () => [],
+    storageKey: 'adeeboask.chat', keep: 'local', empty: greet.outerHTML,
+    mode: () => shell?.mode?.() ?? 'auto',   /* MindBot's mode picker (Auto, Chat, Do), as on its own page */
+    onBusy: b => { busy = b; hooks.onBusy(b); },
+    afterTurn: t => {
+      hooks.afterTurn(t); tell({ t: 'turn' });
+      /* "yes" to an offered check: its Run / Not now card at once (run() asks first for anything that sends or changes) */
+      const gi: any = t.reply ? ab.info(t.reply) : null; if (gi && gi.go && gi.offer) void run(gi.offer.call, gi.offer.args || {}, gi.offer.label);
+      const f = onTurn; if (f) f(t);
+    },   /* 'turn': the host trims the browser's caches once Ask is quiet */
+    /* 21 Dec PC bench: MindBot's chat now draws its own Approve box for an offered check and for a plan - and with no
+       runner given it says "Completed" without running anything. Its buttons run here (run() still shows the window's
+       Run / Not now strip for anything that sends or changes), and this page's own chips for them only where MindBot
+       shows no box (Chat mode) - before, both showed, one of them doing nothing */
+    onOffer: async of => { const r = await run(of.call, (of as any).args || {}, of.label); return r === null ? { ok: false, summary: 'Okay, not now.' } : r.stopped ? { ok: false, summary: 'Stopped.' } : { ok: !!r.ok }; },
+    onApprovePlan: async plan => {
+      for (const s of (plan as any).steps || []) { const c = stepCall(s); if (!c) continue; const r = await run(c[0], c[1], s.label || s.step); if (!r || !r.ok) return { ok: false }; }
+      return { ok: true };
+    },
+    chipsFor: t => {
+      const more = hooks.chipsFor(t);
+      const info = t.reply ? ab.info(t.reply) : null;
+      /* AdeeboMeter's own chips (a question about the app, or "keep evidence next time" under a why answer): MindBot draws no
+         box for them, so they show in every mode */
+      const own: Msg[] = info && Array.isArray(info.chips) ? info.chips : [];
+      for (const c of own) more.push({ label: c.label, run: () => { void run(c.call, c.args || {}, c.label); } });
+      if ((t.mode ?? 'auto') !== 'chat') return more;   /* MindBot's Approve box has them (modeAllowsExecution) */
+      if (info && info.offer && info.by !== 'app') more.unshift({ label: info.offer.label, run: () => { void run(info.offer.call, info.offer.args || {}, info.offer.label); } });
+      const r: any = t.reply;
+      if (r && r.kind === 'plan') for (const s of r.steps || []) { const c = stepCall(s); if (c) more.push({ label: s.label || s.step, run: () => { void run(c[0], c[1], s.label || s.step); } }); }
+      return more;
+    },
+  });
+  shell = mindShell({ bot: Promise.resolve(ab.bot as any), q, bar: $('bar'), chat });
+  view.draw();
+
+  $('copy').addEventListener('click', async () => {
+    const s = $('copy').querySelector('span')!;
+    try { await navigator.clipboard.writeText(`Ask (MindBot ${registry.mindbot || ''})\n\n` + view!.text()); s.textContent = 'Copied'; } catch { s.textContent = 'Copy failed'; }
+    setTimeout(() => { s.textContent = 'Copy chat'; }, 1500);
+  });
+  /* no confirm() pop-up: the button asks once, in place - MindBot's own askedTwice, as its chat page does (B15) */
+  $<HTMLButtonElement>('forget').addEventListener('click', async () => {
+    if (!askedTwice($('forget'), 'Forget everything?')) return;
+    await ab.bot.forget(); view!.clear();
+  });
+  q.addEventListener('input', () => { typed = performance.now(); });
+  q.focus();
+  void readAhead();
+  tell({ t: 'ready', ms: Math.round(performance.now()), checks: (registry.checks || []).length });
+  /* the Toolbox checks come after the window is up: the first read of them costs the app about 0.3 s (AskWindow.Checks).
+     makeHost reads registry.checks at each question, so filling it in here is enough. */
+  if (!(registry.checks || []).length) void call('checks', {}, 30000).then(r => { if (r.ok && Array.isArray(r.data)) registry.checks = r.data; });
+  return ab;
+})();
+
+/* ---------------------------------------------------------------- the bench: one question at a time, as typed */
+async function benchAsk(m: Msg) {
+  const ab = await ready;
+  const t0 = performance.now();
+  const turn = await new Promise<Turn>(res => {
+    onTurn = t => { if (t.me === m.text) { onTurn = null; res(t); } };
+    const q = $<HTMLTextAreaElement>('q'); q.value = m.text; $<HTMLFormElement>('ask').requestSubmit();
+  });
+  const info: Msg = (turn.reply && ab.info(turn.reply)) || {};
+  const lines = turn.reply ? shown(turn.reply).text.split(/\n+/).filter(Boolean) : [];
+  const res: Msg = { t: 'answered', n: m.n, q: m.text, ms: Math.round(info.ms ?? turn.ms), kind: turn.reply ? turn.reply.kind : 'none', by: info.by || 'mindbot', lines, mindbot: info.mindbot || null, chips: (info.chips || []).map((c: Msg) => c.label) };
+  if (m.approve && info.offer) {
+    const t1 = performance.now(); const r = await run(info.offer.call, {}, info.offer.label);
+    res.check = info.offer.call; res.checkMs = Math.round(performance.now() - t1); res.checkOk = !!(r && r.ok);
+  }
+  res.totalMs = Math.round(performance.now() - t0);
+  const pm = (performance as any).memory; res.jsHeap = pm ? pm.usedJSHeapSize : -1;
+  tell(res);
+}
+
+if (wv) wv.addEventListener('message', (e: MessageEvent) => {
+  let m: Msg; try { m = JSON.parse(e.data); } catch { return; }
+  if (m.t === 'reply') { const f = waiting.get(m.id); if (f) { waiting.delete(m.id); f(m); } return; }
+  if (m.t === 'ask') void benchAsk(m);
+  /* Ctrl+K in AdeeboMeter: a problem typed in its search, asked here as if typed and sent */
+  if (m.t === 'type' && typeof m.text === 'string' && m.text.trim()) { const q = $<HTMLTextAreaElement>('q'); q.value = m.text.slice(0, 2000); $<HTMLFormElement>('ask').requestSubmit(); }
+  if (m.t === 'heap') { const pm = (performance as any).memory; let turns = -1; try { const l = JSON.parse(localStorage.getItem('adeeboask.chat') ?? '[]'); turns = Array.isArray(l) ? l.length : -1; } catch { turns = -1; } tell({ t: 'heap', jsHeap: pm ? pm.usedJSHeapSize : -1, turns }); }
+  /* the bench opens a tab as a click would; on Memory it also presses Show map once the screen is drawn */
+  if (m.t === 'tab' && shell) {
+    shell.open(m.pane === 'mind' ? 'mind' : 'chat');   /* any other name is the chat, never an empty page */
+    if (m.map && m.pane === 'mind') setTimeout(() => $('show-map')?.click(), 800);
+  }
+});

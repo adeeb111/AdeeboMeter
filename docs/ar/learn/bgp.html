@@ -5,10 +5,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>BGP - كيف تتفق شبكات الإنترنت على الطريق | تعلّم | AdeeboMeter</title>
-<meta name="description" content="آلاف الشبكات، كل واحد يخبر جيرانه ما يمكن الوصول إليه.">
+<meta name="description" content="آلاف الشبكات، تخبر كل منها جيرانها بما تستطيع الوصول إليه.">
 <link rel="canonical" href="https://adeebometer.com/ar/learn/bgp.html">
 <meta property="og:title" content="BGP - كيف تتفق شبكات الإنترنت على الطريق | تعلّم | AdeeboMeter">
-<meta property="og:description" content="آلاف الشبكات، كل واحد يخبر جيرانه ما يمكن الوصول إليه.">
+<meta property="og:description" content="آلاف الشبكات، تخبر كل منها جيرانها بما تستطيع الوصول إليه.">
 <meta property="og:type" content="article">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <!--pwa--><link rel="manifest" href="/ar/manifest.webmanifest"><meta name="theme-color" content="#1155E0"><link rel="apple-touch-icon" href="/img/app/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="AdeeboMeter"><style>.inapp nav.top{display:none}a.brandl{display:inline-flex;align-items:center;gap:8px}a.brandl img{display:block}</style><script>if("serviceWorker"in navigator)addEventListener("load",function(){navigator.serviceWorker.register("/sw.js").catch(function(){})})</script><!--/pwa-->
@@ -63,7 +63,7 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 </style>
 <script>try{var t=localStorage.getItem("am-theme");if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 <link rel="stylesheet" href="/ui.css">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"LearningResource","name":"BGP - كيف تتفق شبكات الإنترنت على الطريق","description":"آلاف الشبكات، كل واحد يخبر جيرانه ما يمكن الوصول إليه.","url":"https://adeebometer.com/ar/learn/bgp.html","learningResourceType":"Lesson","educationalLevel":"Beginner","inLanguage":"ar","isAccessibleForFree":true,"about":"داخل مقدمك","isPartOf":{"@type":"WebSite","name":"AdeeboMeter","url":"https://adeebometer.com/ar/"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"LearningResource","name":"BGP - كيف تتفق شبكات الإنترنت على الطريق","description":"آلاف الشبكات، تخبر كل منها جيرانها بما تستطيع الوصول إليه.","url":"https://adeebometer.com/ar/learn/bgp.html","learningResourceType":"Lesson","educationalLevel":"Beginner","inLanguage":"ar","isAccessibleForFree":true,"about":"داخل شبكة مزوّدك","isPartOf":{"@type":"WebSite","name":"AdeeboMeter","url":"https://adeebometer.com/ar/"}}</script>
 <script src="/locale-load.js"></script><script src="/locale.js"></script><script src="/locale-surfaces.js"></script><meta property="og:locale" content="ar_AR">
 <link rel="alternate" hreflang="en" href="https://adeebometer.com/learn/bgp.html">
 <link rel="alternate" hreflang="bn" href="https://adeebometer.com/bn/learn/bgp.html">
@@ -77,32 +77,32 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 </head>
 <body data-sec="learn">
 <!--sitebar--><nav class="sitebar" id="sitebar" aria-label="Site"><a class="sb-brand" href="/ar/"><img src="/img/logo.svg" width="24" height="24" alt=""><span>Adeebo<b>Meter</b></span></a></nav><script src="/site.js"></script><!--/sitebar-->
-<main><a class="chip" href="/ar/learn/#provider">داخل مقدمك</a>
+<main><a class="chip" href="/ar/learn/#provider">داخل شبكة مزوّدك</a>
 <h1>BGP - كيف تتفق شبكات الإنترنت على الطريق</h1>
-<p class="tag">آلاف الشبكات، كل واحد يخبر جيرانه ما يمكن الوصول إليه.</p>
+<p class="tag">آلاف الشبكات، تخبر كل منها جيرانها بما تستطيع الوصول إليه.</p>
 <div class="card one"><p>يتكوّن الإنترنت من نحو 80,000 شبكة مستقلة، لكل منها رقم AS. يتيح BGP لهذه الشبكات أن تخبر بعضها: «يمكن الوصول إلى هذه العناوين من خلالي».</p></div>
 <h2>كيف تجري المحادثة</h2>
 <div class="ladder"><div class="lanes" aria-hidden="true"><span>مزوّد الخدمة</span><span>شبكة العبور</span></div><ol aria-label="تبادل الرسائل بين مزوّد الخدمة وشبكة العبور، بالترتيب">
-<li class="msg"><p><span class="sr">مزودك لشبكة " ترانزيت ": </span>تحديث - يمكن الوصول إلى 198.51.100.0/24 من خلال AS64500</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg"><p><span class="sr">مزوّدك إلى شبكة العبور: </span>UPDATE - يمكن الوصول إلى 198.51.100.0/24 عبر AS64500</p><div class="arrow" aria-hidden="true"></div></li>
 <li class="msg r"><p>شبكة العبور → العالم: UPDATE — ‏198.51.100.0/24 عبر AS64510 AS64500</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r"><p>شبكة المحتوى → شبكة المرور: حركة المرور لـ 198.51.100.7</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r"><p><span class="sr">شبكة النقل إلى مزودك: </span>تم إرسالها، تتبع المسار الذي تعلمته</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r"><p>شبكة المحتوى → شبكة العبور: بيانات متجهة إلى 198.51.100.7</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r"><p><span class="sr">شبكة العبور إلى مزوّدك: </span>أُعيد توجيهها على المسار الذي تعلّمه</p><div class="arrow" aria-hidden="true"></div></li>
 </ol></div>
 <h2>عندما تحدث مشكلة</h2>
-<div class="card warn"><p>الإعلان الخاطئ ( " تسرب طريق " أو اختطاف) يمكن أن يبعث حركة المرور في الاتجاه الخاطئ لإنترنت بأكمله في دقائق. موقع بطيء بطيئ للجميع على مزودك هو غالباً خيار التشغيل، وليس خطك.</p></div>
+<div class="card warn"><p>إعلان خاطئ («تسرّب مسارات» أو اختطاف) قد يرسل البيانات في الاتجاه الخطأ للإنترنت كله خلال دقائق. والموقع البطيء لدى كل عملاء مزوّدك يكون غالبًا بسبب خيارات الربط بين الشبكات (peering)، لا بسبب خطك.</p></div>
 <h2>اذهب أعمق</h2>
-<p>كل مزود يعمل على BGP على توجيهات الحدود الخاصة به. يحتوي الطريق على مسار أرقام AS التي تمر بها؛ يفضل المواصلون أقصر مسار AS ما لم ينص قاعدة عمل على خلاف ذلك (جير أرخص، عميل يدفع أولاً). داخل مزود، يتم توزيع نفس الطرق مع BGP الداخلي (iBGP، غالباً عبر عاكس الطرق). التشغيل في تبادل الإنترنت (IXP) هو شبكتين تتصل مباشرة مجانا؛ النقل يدفع لشبكة أكبر للوصول إلى الجميع. لهذا السبب موقع واحد سريع وآخر، قريب جداً، بطيء: الطريقة التي يتم بها اتخاذ قرارات تجارية. "من يحمل حركة المرور الخاصة بي (BGP) " من AdeeboMeter يظهر الشبكات التي تتقاطعها حزمك.</p>
+<p>كل مزوّد يشغّل BGP على راوترات الحدود لديه. يحمل كل مسار سلسلة أرقام AS التي مرّ بها؛ وتفضّل الراوترات أقصر مسار AS ما لم تقل قاعدة تجارية غير ذلك (جار أرخص، أو عميل يدفع أولًا). داخل المزوّد تُنشر المسارات نفسها عبر BGP الداخلي (iBGP، غالبًا عبر عاكسات المسارات). الربط المتبادل في نقطة تبادل الإنترنت (IXP) يعني أن شبكتين تتصلان مباشرة مجانًا؛ والعبور (transit) يعني الدفع لشبكة أكبر للوصول إلى الجميع. لهذا يكون موقع سريعًا وآخر بالقرب نفسه بطيئًا: الطريق إليه قرار تجاري. أداة "من ينقل حركة مروري (BGP)" في AdeeboMeter تُظهر الشبكات التي تعبرها حزمك.</p>
 <h2>تحقق سريع</h2>
 <div class="quiz" data-id="bgp"><p>ما الذي يقرره BGP؟</p>
-<button data-ok>أي طريق للشبكة إلى الشبكة يذهب عبر الإنترنت</button>
-<button>أي قناة Wi-Fi يستخدم جهاز التوجيه الخاص بك</button>
-<button>أي عنوان IP يحصل على جهاز الكمبيوتر الخاص بك</button>
-<button>كم السرعة التي تعمل بها كابل واحد</button>
+<button data-ok>المسار الذي تسلكه البيانات من شبكة إلى شبكة عبر الإنترنت</button>
+<button>أي قناة Wi-Fi يستخدمها الراوتر</button>
+<button>عنوان IP الذي يحصل عليه حاسوبك</button>
+<button>سرعة كابل واحد</button>
 <p class="say" aria-live="polite"></p></div>
-<p class="ui-ctas"><a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">احصل على AdeeboMeter ل Windows</a><a class="cta ghost" href="/ar/games.html">لعب الألعاب</a></p>
-<h2>المزيد في المزود</h2>
-<div class="ui-rows"><a class="ui-row" href="/ar/learn/igp.html" data-id="igp"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="router"></span><span class="t"><b>OSPF و IS-IS</b><small>المزود</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/ar/learn/mpls.html" data-id="mpls"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="router"></span><span class="t"><b>MPLS</b><small>المزود</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/ar/learn/l3vpn.html" data-id="l3vpn"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="router"></span><span class="t"><b>L3VPN (VRF)</b><small>المزود</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/ar/learn/multicast.html" data-id="multicast"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="router"></span><span class="t"><b>التذاكر المتعددة</b><small>المزود</small></span><span data-ic="chev"></span></a></div>
-<div class="pn"><a href="/ar/learn/return-path.html">← الطريق للعودة</a><a href="/ar/learn/igp.html">OSPF و IS-IS →</a></div>
+<p class="ui-ctas"><a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">احصل على AdeeboMeter لـ Windows</a><a class="cta ghost" href="/ar/games.html">لعب الألعاب</a></p>
+<h2>المزيد عن المزوّد</h2>
+<div class="ui-rows"><a class="ui-row" href="/ar/learn/igp.html" data-id="igp"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="router"></span><span class="t"><b>OSPF وIS-IS</b><small>المزود</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/ar/learn/mpls.html" data-id="mpls"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="router"></span><span class="t"><b>MPLS</b><small>المزود</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/ar/learn/l3vpn.html" data-id="l3vpn"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="router"></span><span class="t"><b>L3VPN (VRF)</b><small>المزود</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/ar/learn/multicast.html" data-id="multicast"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="router"></span><span class="t"><b>Multicast</b><small>المزود</small></span><span data-ic="chev"></span></a></div>
+<div class="pn"><a href="/ar/learn/return-path.html">← طريق العودة</a><a href="/ar/learn/igp.html">OSPF وIS-IS →</a></div>
 <footer>مجاناً · لا حساب · نفس الدروس مثل تطبيق Windows</footer>
 </main>
 <script src="/voice.js"></script>

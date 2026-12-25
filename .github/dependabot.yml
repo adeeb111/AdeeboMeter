@@ -1,0 +1,13 @@
+# Keeps the pinned GitHub Actions current: a weekly pull request when an action has a newer release, with the new commit
+# pinned the same way. Nothing merges by itself.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    target-branch: dev-1.1.9
+    open-pull-requests-limit: 5
+    groups:
+      actions:
+        patterns: ["*"]

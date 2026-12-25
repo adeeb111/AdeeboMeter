@@ -23,8 +23,8 @@ namespace AdeeboMeter
 
         Panel BuildMyNetPage()
         {
-            mynetPage = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Card, Visible = false };
-            mynetCanvas = new DB { Name = "mynetCanvas", Dock = DockStyle.Fill, BackColor = Theme.Card, AutoScroll = true };
+            mynetPage = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Page, Visible = false };
+            mynetCanvas = new DB { Name = "mynetCanvas", Dock = DockStyle.Fill, BackColor = Theme.Page, AutoScroll = true };
             mynetCanvas.Paint += delegate(object s, PaintEventArgs e) { Prep(e.Graphics); PaintMyNet(e.Graphics); }; Wire(mynetCanvas);
             mynetPage.Controls.Add(mynetCanvas);
             return mynetPage;

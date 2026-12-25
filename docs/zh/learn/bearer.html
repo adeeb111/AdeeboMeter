@@ -82,16 +82,16 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 <p class="tag">你请求接入的网络名称，以及获得的数据通道。</p>
 <div class="card one"><p>APN（4G）或 DNN（5G）指定目标网络，例如 internet、企业专网或语音通话 IMS。承载（4G）或 PDU 会话（5G）则是建立的数据通道，拥有自己的 IP 地址和 QoS。</p></div>
 <h2>通信如何进行</h2>
-<div class="ladder"><div class="lanes" aria-hidden="true"><span>路由器</span><span>核心网</span></div><ol aria-label="路由器和核心之间的消息（按顺序）">
-<li class="msg"><p><span class="sr">路由器到核心： </span>请连接到 APN "acme.corp"</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r"><p>核心 → 用户数据库：acme.corp 上允许使用此 SIM 卡吗？</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r"><p>订户数据库→核心：是，固定IP 10.40.0.17</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r"><p><span class="sr">核心到路由器： </span>会话已建立，IP 10.40.0.17，QoS 9</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg"><p>路由器→公司网络：数据通过私有APN</p><div class="arrow" aria-hidden="true"></div></li>
+<div class="ladder"><div class="lanes" aria-hidden="true"><span>路由器</span><span>核心网</span></div><ol aria-label="路由器与核心网之间的消息，按顺序排列">
+<li class="msg"><p><span class="sr">路由器 → 核心网： </span>请连接到 APN "acme.corp"</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r"><p>核心网 → 用户数据库：这张 SIM 卡可以使用 acme.corp 吗？</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r"><p>用户数据库 → 核心网：可以，固定 IP 10.40.0.17</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r"><p><span class="sr">核心网 → 路由器： </span>会话已建立，IP 10.40.0.17，QoS 9</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg"><p>路由器 → 公司网络：数据经由专用 APN</p><div class="arrow" aria-hidden="true"></div></li>
 </ol></div>
 <h2>出问题时</h2>
 <div class="card warn"><p>路由器中的 APN 拼错，会出现已注册但无法上网。IP 类型选错，例如 IPv4、IPv6 或双栈，也可能被拒绝。</p></div>
-<h2>更深入</h2>
+<h2>深入了解</h2>
 <p>设备可同时拥有多个会话：互联网数据、用于 VoLTE 的 IMS（语音本身有保证比特率承载）、公司路由器的私有 APN。各自有独立地址，也可连接不同网关。每条流的 QoS 由 QCI（4G）或 5QI（5G）指定优先级、延迟预算和丢包目标，语音通常优于浏览网页。私有 APN 名称错误或核心网未开通权限，常导致“已注册却无数据”；拒绝原因码通常只能在调制解调器日志中看到。</p>
 <h2>快速自测</h2>
 <div class="quiz" data-id="bearer"><p>APN（4G）或 DNN（5G）是什么？</p>
@@ -100,8 +100,8 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 <button>基站名称</button>
 <button>Wi-Fi 密码</button>
 <p class="say" aria-live="polite"></p></div>
-<p class="ui-ctas"><a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">获取 AdeeboMeter 换成 Windows</a><a class="cta ghost" href="/zh/games.html">开始游戏</a></p>
-<h2>更多移动版</h2>
+<p class="ui-ctas"><a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">获取 Windows 版 AdeeboMeter</a><a class="cta ghost" href="/zh/games.html">开始游戏</a></p>
+<h2>“移动网络”更多内容</h2>
 <div class="ui-rows"><a class="ui-row" href="/zh/learn/mobile.html" data-id="mobile"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="signal"></span><span class="t"><b>用简单的话说明移动网络</b><small>移动网络</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/ran.html" data-id="ran"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="signal"></span><span class="t"><b>eNodeB 与 gNodeB</b><small>移动网络</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/epc.html" data-id="epc"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="signal"></span><span class="t"><b>4G 核心网：MME、SGW、PGW、HSS</b><small>移动网络</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/5gc.html" data-id="5gc"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="signal"></span><span class="t"><b>5G 核心网：AMF、SMF、UPF 等功能</b><small>移动网络</small></span><span data-ic="chev"></span></a></div>
 <div class="pn"><a href="/zh/learn/attach.html">← 手机如何入网：LTE 附着与 5G 注册</a><a href="/zh/learn/nsa.html">5G NSA 与 SA：路由器为何显示 5G，表现却像 4G →</a></div>
 <footer>免费 · 无需账号 · 与 Windows 应用相同的课程</footer>

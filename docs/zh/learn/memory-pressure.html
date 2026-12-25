@@ -82,24 +82,24 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 <p class="tag">通常不是处理器，而是内存和磁盘。</p>
 <div class="card one"><p>内存满时，Windows 将程序的一部分暂存到磁盘，需要时再读回，速度会慢上数千倍。</p></div>
 <h2>通信如何进行</h2>
-<div class="ladder"><div class="lanes" aria-hidden="true"><span>应用</span><span>内存</span></div><ol aria-label="应用程序和内存之间的消息（按顺序）">
-<li class="msg"><p><span class="sr">应用程序到内存： </span>我需要我的代码</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r"><p>内存→磁盘：已停放 - 读回</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r"><p>磁盘→内存：此处（12 ms 稍后）</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r"><p><span class="sr">内存到应用程序： </span>继续</p><div class="arrow" aria-hidden="true"></div></li>
+<div class="ladder"><div class="lanes" aria-hidden="true"><span>应用</span><span>内存</span></div><ol aria-label="应用与内存之间的消息，按顺序排列">
+<li class="msg"><p><span class="sr">应用 → 内存： </span>我需要我的代码</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r"><p>内存 → 磁盘：之前暂存在你那里 - 读回来</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r"><p>磁盘 → 内存：给你（12 ms 后）</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r"><p><span class="sr">内存 → 应用： </span>继续</p><div class="arrow" aria-hidden="true"></div></li>
 </ol></div>
 <h2>出问题时</h2>
 <div class="card warn"><p>每秒大量页面读回，或磁盘单次请求超过 15 ms，都会让操作卡顿。</p></div>
 <p>比较内存使用、CPU 与磁盘活动，可使用 <a href="/zh/pc-monitoring.html">AdeeboMeter 的 Windows 电脑监测</a>.</p>
 <h2>快速自测</h2>
-<div class="quiz" data-id="memory-pressure"><p>什么通常会让电脑感觉慢？</p>
-<button data-ok>内存不足，导致等待磁盘读取</button>
+<div class="quiz" data-id="memory-pressure"><p>内存占满时，电脑为什么会变慢？</p>
+<button data-ok>它必须从磁盘重新读回程序的部分内容</button>
 <button>处理器时钟慢</button>
 <button>屏幕小</button>
 <button>桌面图标太多</button>
 <p class="say" aria-live="polite"></p></div>
-<p class="ui-ctas"><a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">获取 AdeeboMeter 换成 Windows</a><a class="cta ghost" href="/zh/games.html">开始游戏</a></p>
-<h2>更多Windows</h2>
+<p class="ui-ctas"><a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">获取 Windows 版 AdeeboMeter</a><a class="cta ghost" href="/zh/games.html">开始游戏</a></p>
+<h2>“Windows”更多内容</h2>
 <div class="ui-rows"><a class="ui-row" href="/zh/learn/boot-chain.html" data-id="boot-chain"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="monitor"></span><span class="t"><b>Windows 如何从开机走到桌面</b><small>Windows</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/svchost.html" data-id="svchost"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="monitor"></span><span class="t"><b>svchost.exe</b><small>Windows</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/lsass.html" data-id="lsass"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="monitor"></span><span class="t"><b>lsass.exe</b><small>Windows</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/csrss.html" data-id="csrss"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="monitor"></span><span class="t"><b>csrss.exe</b><small>Windows</small></span><span data-ic="chev"></span></a></div>
 <div class="pn"><a href="/zh/learn/system.html">← System（内核）</a><a href="/zh/learn/teams-call.html">Teams 通话如何建立连接 →</a></div>
 <footer>免费 · 无需账号 · 与 Windows 应用相同的课程</footer>

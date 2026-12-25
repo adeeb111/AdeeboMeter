@@ -1,0 +1,16 @@
+/* Ask: only what AdeeboMeter adds to MindBot's own stylesheet (mindbot.css, copied unchanged by
+   tools/ask/build.mjs). AdeeboMeter's colours are set as the "System" theme from the app at start (tools/ask/main.ts). */
+#who:not(:empty)::before { content: " · "; }
+.tool.sure span { color: var(--accent); font-weight: 600; }
+/* the scroll bars follow the page's colours (the browser's own are dark grey on a light page) */
+:root { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--muted) 45%, transparent) transparent; }
+
+/* MindBot's modes: Connect asks connected apps - Ask has none, so it is left out */
+#ask-modes [data-mode="connect"] { display: none; }
+
+/* this page is header, screen, bar (MindBot's has one row more): the screen takes the height, so the question box sits at
+   the bottom of an empty chat too; and it may be narrower than its text, so the smallest window doesn't scroll sideways */
+body { grid-template-rows: auto minmax(0, 1fr) auto; grid-template-columns: minmax(0, 1fr); }
+.ask textarea { min-width: 0; } .ask textarea::placeholder { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 400px) { .ask textarea { padding-inline: 6px; } .ask textarea::placeholder { font-size: 14px; } }
+.pick-row { margin-top: 12px; }

@@ -1,4 +1,5 @@
 FAIL  .adeebo: round trip, wrong code refused, a changed byt
+FAIL  21 Dec: the new pages in Arabic - drawn mirrored, thei
 FAIL  Ctrl+Alt+A shortcut (a note about this PC, never a fai
 FAIL  DLLs load only from System32            InvalidOperati
 FAIL  GDI / user handles                      EntryPointNotF
@@ -12,6 +13,7 @@ FAIL  data: PC Care temp clean-up deletes only the files it
 FAIL  data: Paris closes 14:05 on 24 and 31 Dec, in Paris ti
 FAIL  engineer view opens in under 2 s        EntryPointNotF
 FAIL  examples: every tool has one, it fits its boxes, it's 
+FAIL  flows 21 Dec: a real run on the page - each step's sta
 FAIL  folder links open only known places, by nameDllNotFoun
 FAIL  health check                            EntryPointNotF
 FAIL  install: paths, settings line, icon     InvalidOperati
@@ -24,6 +26,7 @@ FAIL  perf: private bytes read directly, the same number as
 FAIL  process file paths without admin        EntryPointNotF
 FAIL  review 22 Nov: big pings, STUN read inside its declare
 FAIL  shell QA: deep nesting stops with a message (test [[ e
+FAIL  shell at work: allowed folders, no empty file on failu
 FAIL  shell: flags joined with numbers and letters read as G
 FAIL  shell: xxd -c and ls keep to what they show (hunters17
 FAIL  sitting: idle pages don't keep redrawing, nothing is w

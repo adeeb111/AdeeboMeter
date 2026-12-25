@@ -20,11 +20,11 @@ namespace AdeeboMeter
 
         void DrawSymptom(Graphics g, int i, RectangleF br, float t)
         {
-            Color c = i < SymColor.Length ? SymColor[i] : Theme.Blue; string icon = i < SymIcon.Length ? SymIcon[i] : "star";
+            Color c = Theme.Palette != "standard" && i < SymColor.Length ? SymColor[i] : Theme.Blue;   /* 25 Dec: one blue, twelve colours meant nothing */ string icon = i < SymIcon.Length ? SymIcon[i] : "star";
             var r = br; r.Offset(0, -2 * S * t); r = Kit.Crisp(r); float rad = Kit.CardRad;
             Theme.Fill(g, r, rad, Theme.Card);
             if (t > 0.01f) Theme.Fill(g, r, rad, Color.FromArgb(Theme.Dark ? 22 : 14, c));   /* white at rest; a faint tint of its colour only under the mouse (24 Nov) */
-            if (t > 0.01f) Theme.Stroke(g, Kit.Edge(r), rad, Color.FromArgb((int)(255 * t), c), 1); else Theme.Stroke(g, Kit.Edge(r), rad, Theme.Dark ? Theme.Line : Theme.Line2, 1);
+            if (t > 0.01f) Theme.Stroke(g, Kit.Edge(r), rad, Color.FromArgb((int)(255 * t), c), 1); else if (Theme.HighContrast) Theme.Stroke(g, Kit.Edge(r), rad, Theme.Line, 1);
             float ic = 38 * S, grow = 3 * S * t; var ir = new RectangleF(r.X + 14 * S - grow / 2, r.Y + (r.Height - ic) / 2 - grow / 2, ic + grow, ic + grow);
             Glyphs.Tile(g, icon, ir, c, 10 * S);
             float tx = r.X + 14 * S + ic + 12 * S, tw = r.Right - tx - 30 * S;
@@ -70,7 +70,7 @@ namespace AdeeboMeter
             using (var cg = overviewCanvas.CreateGraphics())
             using (var buf = BufferedGraphicsManager.Current.Allocate(cg, area))
             {
-                var g = buf.Graphics; g.Clear(Theme.Card); Prep(g);   /* Clear, not an anti-aliased fill: the fill left the buffer's black showing through a half-pixel edge (thin dark lines round the tile on hover) */
+                var g = buf.Graphics; g.Clear(overviewCanvas.BackColor); Prep(g);   /* Clear, not an anti-aliased fill: the fill left the buffer's black showing through a half-pixel edge (thin dark lines round the tile on hover) */
                 g.TranslateTransform(sp.X, sp.Y); DrawSymptom(g, i, br, t);
                 buf.Render(cg);
             }

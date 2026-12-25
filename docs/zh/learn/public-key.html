@@ -82,14 +82,14 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 <p class="tag">公开挂锁，自己保管唯一的钥匙。</p>
 <div class="card one"><p>密钥对中，公钥可交给任何人，私钥仅由拥有者保管。一部分完成的特定操作，需要另一部分才能验证或解开。</p></div>
 <h2>通信如何进行</h2>
-<div class="ladder"><div class="lanes" aria-hidden="true"><span>服务器</span><span>你</span></div><ol aria-label="服务器和你之间的消息（按顺序）">
-<li class="msg all"><p><span class="sr">服务器给大家： </span>这是我的公钥</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r"><p><span class="sr">你到服务器： </span>使用公钥验证</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg"><p><span class="sr">服务器到服务器： </span>这一步只有我的私钥能完成</p><div class="arrow" aria-hidden="true"></div></li>
+<div class="ladder"><div class="lanes" aria-hidden="true"><span>服务器</span><span>你</span></div><ol aria-label="服务器与你之间的消息，按顺序排列">
+<li class="msg all"><p><span class="sr">服务器 → 所有人： </span>这是我的公钥</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r"><p><span class="sr">你 → 服务器： </span>使用公钥验证</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg"><p><span class="sr">服务器 → 服务器： </span>这一步只有我的私钥能完成</p><div class="arrow" aria-hidden="true"></div></li>
 </ol></div>
 <h2>出问题时</h2>
 <div class="card warn"><p>私钥泄漏意味着别人可能冒充你，需要撤销并更换证书。</p></div>
-<h2>更深入</h2>
+<h2>深入了解</h2>
 <p>常见类型为 RSA 和 ECDSA。同等安全强度下 ECDSA 密钥更小，P-256 大致相当于 RSA 3072。</p>
 <h2>快速自测</h2>
 <div class="quiz" data-id="public-key"><p>密钥对的哪一部分必须保密？</p>
@@ -98,8 +98,8 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 <button>两者</button>
 <button>都不用</button>
 <p class="say" aria-live="polite"></p></div>
-<p class="ui-ctas"><a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">获取 AdeeboMeter 换成 Windows</a><a class="cta ghost" href="/zh/games.html">开始游戏</a></p>
-<h2>更多加密内容</h2>
+<p class="ui-ctas"><a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">获取 Windows 版 AdeeboMeter</a><a class="cta ghost" href="/zh/games.html">开始游戏</a></p>
+<h2>“加密”更多内容</h2>
 <div class="ui-rows"><a class="ui-row" href="/zh/learn/hash.html" data-id="hash"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="lock"></span><span class="t"><b>哈希</b><small>加密</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/aes.html" data-id="aes"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="lock"></span><span class="t"><b>AES</b><small>加密</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/diffie-hellman.html" data-id="diffie-hellman"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="lock"></span><span class="t"><b>Diffie-Hellman</b><small>加密</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/signature.html" data-id="signature"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="lock"></span><span class="t"><b>数字签名</b><small>加密</small></span><span data-ic="chev"></span></a></div>
 <div class="pn"><a href="/zh/learn/diffie-hellman.html">← Diffie-Hellman</a><a href="/zh/learn/signature.html">数字签名 →</a></div>
 <footer>免费 · 无需账号 · 与 Windows 应用相同的课程</footer>

@@ -4,11 +4,11 @@
 <!--theme--><script>try{if(window.top===window.self){var t=localStorage.getItem("am-theme");if(!t||t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t||"dark")}}catch(e){}</script><!--/theme-->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>MTU - كم يمكن أن تكون الحزمة كبيرة | تعلّم | AdeeboMeter</title>
-<meta name="description" content="بايتز 1500، ناقص أي أنفاق تضيف.">
+<title>MTU - أقصى حجم للحزمة | تعلّم | AdeeboMeter</title>
+<meta name="description" content="1500 بايت، ناقص ما تضيفه الأنفاق.">
 <link rel="canonical" href="https://adeebometer.com/ar/learn/mtu.html">
-<meta property="og:title" content="MTU - كم يمكن أن تكون الحزمة كبيرة | تعلّم | AdeeboMeter">
-<meta property="og:description" content="بايتز 1500، ناقص أي أنفاق تضيف.">
+<meta property="og:title" content="MTU - أقصى حجم للحزمة | تعلّم | AdeeboMeter">
+<meta property="og:description" content="1500 بايت، ناقص ما تضيفه الأنفاق.">
 <meta property="og:type" content="article">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <!--pwa--><link rel="manifest" href="/ar/manifest.webmanifest"><meta name="theme-color" content="#1155E0"><link rel="apple-touch-icon" href="/img/app/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="AdeeboMeter"><style>.inapp nav.top{display:none}a.brandl{display:inline-flex;align-items:center;gap:8px}a.brandl img{display:block}</style><script>if("serviceWorker"in navigator)addEventListener("load",function(){navigator.serviceWorker.register("/sw.js").catch(function(){})})</script><!--/pwa-->
@@ -63,7 +63,7 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 </style>
 <script>try{var t=localStorage.getItem("am-theme");if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 <link rel="stylesheet" href="/ui.css">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"LearningResource","name":"MTU - كم يمكن أن تكون الحزمة كبيرة","description":"بايتز 1500، ناقص أي أنفاق تضيف.","url":"https://adeebometer.com/ar/learn/mtu.html","learningResourceType":"Lesson","educationalLevel":"Beginner","inLanguage":"ar","isAccessibleForFree":true,"about":"كيف يتحدث الإنترنت","isPartOf":{"@type":"WebSite","name":"AdeeboMeter","url":"https://adeebometer.com/ar/"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"LearningResource","name":"MTU - أقصى حجم للحزمة","description":"1500 بايت، ناقص ما تضيفه الأنفاق.","url":"https://adeebometer.com/ar/learn/mtu.html","learningResourceType":"Lesson","educationalLevel":"Beginner","inLanguage":"ar","isAccessibleForFree":true,"about":"كيف يتحدث الإنترنت","isPartOf":{"@type":"WebSite","name":"AdeeboMeter","url":"https://adeebometer.com/ar/"}}</script>
 <script src="/locale-load.js"></script><script src="/locale.js"></script><script src="/locale-surfaces.js"></script><meta property="og:locale" content="ar_AR">
 <link rel="alternate" hreflang="en" href="https://adeebometer.com/learn/mtu.html">
 <link rel="alternate" hreflang="bn" href="https://adeebometer.com/bn/learn/mtu.html">
@@ -78,25 +78,25 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 <body data-sec="learn">
 <!--sitebar--><nav class="sitebar" id="sitebar" aria-label="Site"><a class="sb-brand" href="/ar/"><img src="/img/logo.svg" width="24" height="24" alt=""><span>Adeebo<b>Meter</b></span></a></nav><script src="/site.js"></script><!--/sitebar-->
 <main><a class="chip" href="/ar/learn/#protocol">كيف يتحدث الإنترنت</a>
-<h1>MTU - كم يمكن أن تكون الحزمة كبيرة</h1>
-<p class="tag">بايتز 1500، ناقص أي أنفاق تضيف.</p>
-<div class="card one"><p>أكبر حزمة تناسب الرابط - عادةً ما تكون بايتز 1500، أقل على شبكات VPN و PPPoE.</p></div>
+<h1>MTU - أقصى حجم للحزمة</h1>
+<p class="tag">1500 بايت، ناقص ما تضيفه الأنفاق.</p>
+<div class="card one"><p>أكبر حزمة تتسع لها الوصلة - عادةً 1500 بايت، وأقل على VPN وPPPoE.</p></div>
 <h2>كيف تجري المحادثة</h2>
 <div class="ladder"><div class="lanes" aria-hidden="true"><span>جهازك</span><span>الراوتر</span></div><ol aria-label="تبادل الرسائل بين جهازك والراوتر، بالترتيب">
-<li class="msg"><p><span class="sr">جهاز الكمبيوتر الخاص بك إلى جهاز التوجيه: </span>البايتز 1500</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r"><p>الموجّه → نفق VPN: كبير جداً - يحتاج إلى 1400</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg"><p><span class="sr">جهاز الكمبيوتر الخاص بك إلى جهاز التوجيه: </span>يظهر أصغر</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg"><p><span class="sr">جهازك إلى الراوتر: </span>1500 بايت</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r"><p>الراوتر → نفق VPN: كبيرة جدًا - يلزم 1400</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg"><p><span class="sr">جهازك إلى الراوتر: </span>يعيد الإرسال بحجم أصغر</p><div class="arrow" aria-hidden="true"></div></li>
 </ol></div>
 <h2>عندما تحدث مشكلة</h2>
-<div class="card warn"><p>الصفحات التي تحملها نصف أو تعليقها على VPN غالباً ما تكون مشكلة MTU.</p></div>
+<div class="card warn"><p>الصفحات التي تُحمَّل نصفها أو تتجمّد على VPN تكون غالبًا مشكلة MTU.</p></div>
 <h2>تحقق سريع</h2>
-<div class="quiz" data-id="mtu"><p>ما الذي يجعل MTU القابل للاستخدام أصغر من بايت 1500؟</p>
-<button data-ok>نفق مثل VPN أو PPPoE يضيف رؤوسها الخاصة</button>
+<div class="quiz" data-id="mtu"><p>ما الذي يجعل MTU المتاح عادةً أصغر من 1500 بايت؟</p>
+<button data-ok>نفق مثل VPN أو PPPoE يضيف ترويساته</button>
 <button>إشارة Wi-Fi بطيئة</button>
-<button>الكثير من علامات التبويب المتصفح</button>
+<button>كثرة علامات تبويب المتصفح</button>
 <button>كلمة مرور ضعيفة</button>
 <p class="say" aria-live="polite"></p></div>
-<p class="ui-ctas"><a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">احصل على AdeeboMeter ل Windows</a><a class="cta ghost" href="/ar/games.html">لعب الألعاب</a></p>
+<p class="ui-ctas"><a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">احصل على AdeeboMeter لـ Windows</a><a class="cta ghost" href="/ar/games.html">لعب الألعاب</a></p>
 <h2>المزيد في البروتوكولات</h2>
 <div class="ui-rows"><a class="ui-row" href="/ar/learn/dns.html" data-id="dns"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="globe"></span><span class="t"><b>DNS</b><small>البروتوكولات</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/ar/learn/dhcp.html" data-id="dhcp"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="globe"></span><span class="t"><b>DHCP</b><small>البروتوكولات</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/ar/learn/arp.html" data-id="arp"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="globe"></span><span class="t"><b>ARP</b><small>البروتوكولات</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/ar/learn/tcp.html" data-id="tcp"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="globe"></span><span class="t"><b>TCP</b><small>البروتوكولات</small></span><span data-ic="chev"></span></a></div>
 <div class="pn"><a href="/ar/learn/nat.html">← NAT</a><a href="/ar/learn/wifi.html">Wi-Fi →</a></div>

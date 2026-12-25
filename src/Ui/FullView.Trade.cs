@@ -16,8 +16,8 @@ namespace AdeeboMeter
         Panel tradePage; DB tradeCanvas; string tradeKey = "";
         Panel BuildTradePage()
         {
-            tradePage = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Card, Visible = false };
-            tradeCanvas = new DB { Name = "tradeCanvas", Dock = DockStyle.Fill, BackColor = Theme.Card, AutoScroll = true };
+            tradePage = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Page, Visible = false };
+            tradeCanvas = new DB { Name = "tradeCanvas", Dock = DockStyle.Fill, BackColor = Theme.Page, AutoScroll = true };
             tradeCanvas.Paint += delegate(object s, PaintEventArgs e) { Prep(e.Graphics); PaintTrade(e.Graphics); }; Wire(tradeCanvas);
             tradePage.Controls.Add(tradeCanvas);
             return tradePage;

@@ -82,11 +82,11 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 <p class="tag">四条消息，让你接入网络。</p>
 <div class="card one"><p>加入网络时，为电脑提供自身地址、路由器地址和 DNS 服务器。</p></div>
 <h2>通信如何进行</h2>
-<div class="ladder"><div class="lanes" aria-hidden="true"><span>你的电脑</span><span>路由器</span></div><ol aria-label="你的 PC 和路由器之间的消息（按顺序）">
-<li class="msg all"><p><span class="sr">每个人的电脑： </span>DISCOVER：这里有 DHCP 服务器吗？</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r"><p><span class="sr">路由器到你的电脑： </span>OFFER：可以分配给你 192.168.1.37</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg"><p><span class="sr">你的电脑到路由器： </span>REQUEST：我选择 .37</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r"><p><span class="sr">路由器到你的电脑： </span>ACK：该地址归你使用 24 小时</p><div class="arrow" aria-hidden="true"></div></li>
+<div class="ladder"><div class="lanes" aria-hidden="true"><span>你的电脑</span><span>路由器</span></div><ol aria-label="你的电脑与路由器之间的消息，按顺序排列">
+<li class="msg all"><p><span class="sr">你的电脑 → 所有人： </span>DISCOVER：这里有 DHCP 服务器吗？</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r"><p><span class="sr">路由器 → 你的电脑： </span>OFFER：可以分配给你 192.168.1.37</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg"><p><span class="sr">你的电脑 → 路由器： </span>REQUEST：我选择 .37</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r"><p><span class="sr">路由器 → 你的电脑： </span>ACK：该地址归你使用 24 小时</p><div class="arrow" aria-hidden="true"></div></li>
 </ol></div>
 <h2>出问题时</h2>
 <div class="card warn"><p>169.254.x.x 地址说明 DHCP 失败，可尝试重连 Wi-Fi 或重启路由器。</p></div>
@@ -97,7 +97,7 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 <button>更快的宽带套餐</button>
 <button>网站证书</button>
 <p class="say" aria-live="polite"></p></div>
-<p class="ui-ctas"><a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">获取 AdeeboMeter 换成 Windows</a><a class="cta ghost" href="/zh/games.html">开始游戏</a></p>
+<p class="ui-ctas"><a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">获取 Windows 版 AdeeboMeter</a><a class="cta ghost" href="/zh/games.html">开始游戏</a></p>
 <h2>更多协议内容</h2>
 <div class="ui-rows"><a class="ui-row" href="/zh/learn/dns.html" data-id="dns"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="globe"></span><span class="t"><b>DNS</b><small>协议</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/arp.html" data-id="arp"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="globe"></span><span class="t"><b>ARP</b><small>协议</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/tcp.html" data-id="tcp"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="globe"></span><span class="t"><b>TCP</b><small>协议</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/udp.html" data-id="udp"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="globe"></span><span class="t"><b>UDP</b><small>协议</small></span><span data-ic="chev"></span></a></div>
 <div class="pn"><a href="/zh/learn/dns.html">← DNS</a><a href="/zh/learn/arp.html">ARP →</a></div>

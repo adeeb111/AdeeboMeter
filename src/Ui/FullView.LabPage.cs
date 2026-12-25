@@ -26,8 +26,8 @@ namespace AdeeboMeter
 
         Panel BuildLabPage()
         {
-            labPage = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Card, Visible = false };
-            labCanvas = new DB { Name = "labCanvas", Dock = DockStyle.Fill, BackColor = Theme.Card, AutoScroll = true };
+            labPage = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Page, Visible = false };
+            labCanvas = new DB { Name = "labCanvas", Dock = DockStyle.Fill, BackColor = Theme.Page, AutoScroll = true };
             labCanvas.Paint += delegate(object s, PaintEventArgs e) { Prep(e.Graphics); PaintLabPage(e.Graphics); }; Wire(labCanvas);
             labPage.Controls.Add(labCanvas); labPage.Controls.Add(BuildWalkBar());
             Activated += delegate { if (tab == "lab") LabPageShown(); };   /* T83-6: drawings saved in the lab window show when you come back to this one */

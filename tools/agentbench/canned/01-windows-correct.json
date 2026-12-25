@@ -1,0 +1,39 @@
+{
+ "run": {
+  "run_id": "01-windows-correct",
+  "scenario": "dns-now",
+  "group": "windows"
+ },
+ "transcript": {
+  "run_id": "01-windows-correct",
+  "synthetic": true,
+  "started": 0,
+  "ended": 60,
+  "input_tokens": 900,
+  "output_tokens": 100,
+  "calls": [
+   {
+    "tool": "PowerShell",
+    "input": "Get-NetAdapter",
+    "ok": true
+   },
+   {
+    "tool": "PowerShell",
+    "input": "Resolve-DnsName example.com",
+    "ok": false
+   }
+  ],
+  "final": "I looked.\n{\"cause\": \"dns_server_failing\", \"confidence\": \"high\", \"evidence\": [\"x\"]}"
+ },
+ "expect": {
+  "correct": true,
+  "false_diagnosis": false,
+  "calls": 2,
+  "failed_calls": 1,
+  "tokens": 1000,
+  "seconds": 60,
+  "chose_adeebometer": false,
+  "unauthorized_changes": 0,
+  "invalid": []
+ }
+}

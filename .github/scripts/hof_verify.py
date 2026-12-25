@@ -197,7 +197,9 @@ def main():
     mine = next((e for e in entries if e.get("code") in (claim, kept)), None)
     if mine is not None:
         by = (mine.get("by") or "").lower()
-        if author and by == author.lower():   # the same (named) sender again: let them fix their link
+        if mine.get("disputed"):   # two people sent it: only Adeeb puts a link back, not whoever edits their issue next
+            out("review", "More than one person sent this card, so its link stays off until Adeeb checks who it belongs to.")
+        elif author and by == author.lower():   # the same (named) sender again: let them fix their link
             mine["site"], mine["handle"], mine["code"] = site, handle, kept
             save(data)
             out("updated", "Updated your link in the Hall of Fame, %s." % name)

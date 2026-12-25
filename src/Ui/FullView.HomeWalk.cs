@@ -18,7 +18,7 @@ namespace AdeeboMeter
 
         Control BuildWalkBar()
         {
-            walkBar = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, MinimumSize = new Size(0, Sc(60)), BackColor = Theme.Card, Padding = new Padding(Sc(20), Sc(12), Sc(8), Sc(4)), WrapContents = true, Visible = false };
+            walkBar = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, MinimumSize = new Size(0, Sc(60)), BackColor = Theme.Page, Padding = new Padding(Sc(20), Sc(12), Sc(8), Sc(4)), WrapContents = true, Visible = false };
             var back = new PillButton("‹ " + L.T("Lab"), PillButton.K.Chip) { Action = true }; back.Click += delegate { WalkClose(); };
             walkName = new RoundBox(Sc(240), Draw.fInput, L.T("Another room...")) { Margin = new Padding(Sc(10), 0, 0, 0) }; walkName.Box.MaxLength = 30;
             walkGo = new PillButton(L.T("Measure here"), PillButton.K.Primary) { Margin = new Padding(Sc(10), 0, 0, 0) }; walkGo.Click += delegate { if (walkBusy) walkStop = true; else WalkEnter(); };

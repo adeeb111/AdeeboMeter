@@ -137,7 +137,7 @@ namespace AdeeboMeter
         };
         public static Color Accent(string id)
         {
-            Color c; if (id != null && Accents.TryGetValue(id, out c)) return Theme.HighContrast ? SystemColors.HotTrack : id == "home" ? Theme.Blue : Theme.Palette == "neon" ? Mix(c, Color.White, 0.22f) : c;   /* home follows the theme's own accent; Neon lifts every accent */
+            Color c; if (id != null && Accents.TryGetValue(id, out c)) return Theme.HighContrast ? SystemColors.HotTrack : id == "home" || Theme.Palette == "standard" ? Theme.Blue : Theme.Palette == "neon" ? Mix(c, Color.White, 0.22f) : c;   /* 25 Dec (the new look): one blue for every icon and tile - twenty colours that meant nothing made a page look busy, and green, amber and red keep their meaning. home follows the theme's own accent; Neon lifts every accent */
             return Theme.HighContrast ? SystemColors.HotTrack : Theme.Blue;
         }
         // the soft wash of an accent behind a selected tab, a chip, a tile's icon: mixed into the card colour, so it works on
@@ -241,7 +241,7 @@ namespace AdeeboMeter
             var st = g.Save();
             using (var inside = Theme.Round(r, rad)) using (var rg = new Region(inside)) { g.ExcludeClip(rg); Shadow(g, r, rad); }
             g.Restore(st);
-            Theme.Stroke(g, r, rad, Theme.Dark ? Theme.Line : Theme.Line2, 1);
+            if (Theme.HighContrast) Theme.Stroke(g, r, rad, Theme.Line, 1);   /* 25 Dec: the card is a step lighter than the page - no outline round every one */
         }
         // off screen (scrolled away): nothing to draw
         // 2 Dec (History › Replay red X): GDI+ answers a NaN, infinite or empty shape with OutOfMemoryException - such a card is
@@ -272,7 +272,7 @@ namespace AdeeboMeter
                 if (st != null) g.Restore(st);
             }
             Theme.Fill(g, r, rad, Theme.Card);
-            Theme.Stroke(g, Edge(r), rad, hot && accent != null ? Accent(accent) : Theme.Dark ? Theme.Line : Theme.Line2, hot ? 1.5f * S : 1);
+            if (hot || Theme.HighContrast) Theme.Stroke(g, Edge(r), rad, hot && accent != null ? Accent(accent) : Theme.Line, hot ? 1.5f * S : 1);
             if (accent != null && Theme.Palette == "neon" && !Theme.HighContrast)   /* Neon: the accent edge glows a little - two faint strokes, drawn once */
             {
                 using (var p = Theme.Round(new RectangleF(r.X - 1.5f * S, r.Y - 1.5f * S, r.Width + 3 * S, r.Height + 3 * S), rad + 1.5f * S)) using (var pen = new Pen(Color.FromArgb(40, Accent(accent)), 3 * S)) g.DrawPath(pen, p);

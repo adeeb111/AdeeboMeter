@@ -321,7 +321,7 @@ namespace AdeeboMeter
                         for (int pass = 0; pass < 2; pass++)   /* the first paint asks for what is read in the background */
                             using (var bmp = new Bitmap(m.Item4, 1500)) using (var g = Graphics.FromImage(bmp))
                             {
-                                g.Clear(Theme.Card); Prep(g); MirPaint(g, aiCanvas, () => PaintAi(g)); if (pass == 0) { System.Threading.Thread.Sleep(700); continue; }
+                                g.Clear(Theme.Page); Prep(g); MirPaint(g, aiCanvas, () => PaintAi(g)); if (pass == 0) { System.Threading.Thread.Sleep(700); continue; }
                                 bmp.Save(System.IO.Path.Combine(dir, m.Item1 + "-" + t[0] + ".png"), System.Drawing.Imaging.ImageFormat.Png);
                             }
                     }

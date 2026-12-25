@@ -50,7 +50,7 @@ h3{font-size:18px;margin:18px 0 6px}
 .winner a{color:#FCD34D;font-size:13.5px;position:relative;z-index:1;overflow-wrap:anywhere;word-break:break-word}
 .empty{border:1px dashed var(--line);border-radius:16px;padding:28px;text-align:center;color:var(--sub)}
 .count{color:var(--muted);font-size:14px;margin-bottom:12px}
-table{width:100%;border-collapse:separate;border-spacing:0;font-size:16px;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+table{width:100%;border-collapse:separate;border-spacing:0;font-size:16px;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}@media(max-width:480px){th,td{overflow-wrap:anywhere;hyphens:auto}}
 th,td{text-align:left;padding:10px 14px;border-bottom:1px solid var(--line);vertical-align:top}
 th{font-size:14px;font-weight:600;color:var(--sub);background:var(--soft)}
 tr:last-child td{border-bottom:none}
@@ -115,7 +115,7 @@ footer a{color:inherit}
   <table>
     <thead><tr><th>কাজ</th><th>পয়েন্ট</th><th>কোথায়</th></tr></thead>
     <tbody>
-      <tr><td>টুলের <b>উদাহরণ</b> খুলুন। এরপর আসল টুলটি চালিয়ে ফলাফল দেখে নিন।</td><td class="pts">+2</td><td>টুলবক্স · 247টি টুল</td></tr>
+      <tr><td>টুলের <b>উদাহরণ</b> খুলুন। এরপর আসল টুলটি চালিয়ে ফলাফল দেখে নিন।</td><td class="pts">+2</td><td>টুলবক্স · 254টি টুল</td></tr>
       <tr><td>…দীর্ঘ পরীক্ষাগুলো: MTR, স্পিড টেস্ট, iperf3, bufferbloat, ISP রিপোর্ট, গেম তুলনা ও প্রতি হপে MTU</td><td class="pts">+4</td><td>টুলবক্স</td></tr>
       <tr><td>যে টুলে <b>আবার চালান</b> লেখা আছে, প্রথমবারের অন্তত 10 মিনিট পরে আবার চালিয়ে ফল মেলান</td><td class="pts">+2</td><td>টুলবক্স (ISP রিপোর্ট, গেম তুলনা, আগে/পরে, সার্টিফিকেট তুলনা ও MTR)</td></tr>
       <tr><td>একটি <b>শিখুন</b> পাঠ শেষ পর্যন্ত পড়ুন</td><td class="pts">+2</td><td>শিখুন · 102টি বিষয়</td></tr>
@@ -186,10 +186,10 @@ footer a{color:inherit}
     <li><b>চাইলে যেকোনো জায়গায় শেয়ার করুন</b> , যেমন LinkedIn, X বা গ্রুপ চ্যাটে। ছবিটি আপনার।</li>
     <li><b>কার্ড পাঠান।</b> সবচেয়ে সহজ উপায় হলো চাপুন <b>স্বীকৃতি তালিকায় পাঠান</b> , AdeeboMeter-এ আপনার কার্ডের ঠিক নিচে। অথবা এখানে চারটি ঘর পূরণ করুন। অ্যাকাউন্ট লাগে না। সঙ্গে সঙ্গে যাচাই হয়। কোড মিললে কয়েক মিনিটে পেজে নাম উঠবে।
       <form id="hof" class="hof-form" onsubmit="return false" style="display:grid;grid-template-columns:minmax(0,1fr);gap:8px;max-width:520px;margin-top:12px">
-        <input id="h-name" maxlength="40" placeholder="কার্ডে লেখা নাম" required>
-        <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px"><input id="h-points" maxlength="6" inputmode="numeric" placeholder="পয়েন্ট (যেমন 512)"><input id="h-date" maxlength="10" placeholder="তারিখ (2026-11-12)"></div>
-        <input id="h-code" maxlength="30" placeholder="দাবি কোড (ADB-XXXX-XXXX-XXXX-XXXX)">
-        <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px"><select id="h-where"><option value="">প্রোফাইল লিঙ্ক দেখাবেন? (ঐচ্ছিক)</option><option>linkedin</option><option>x</option><option>instagram</option><option>bluesky</option><option>github</option></select><input id="h-handle" maxlength="40" placeholder="ওখানে আপনার হ্যান্ডেল (ঐচ্ছিক)"></div>
+        <input id="h-name" maxlength="40" placeholder="কার্ডে লেখা নাম" aria-label="কার্ডে লেখা নাম" required>
+        <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px"><input id="h-points" maxlength="6" inputmode="numeric" placeholder="পয়েন্ট (যেমন 512)" aria-label="পয়েন্ট (যেমন 512)"><input id="h-date" maxlength="10" placeholder="তারিখ (2026-11-12)" aria-label="তারিখ (2026-11-12)"></div>
+        <input id="h-code" maxlength="30" placeholder="দাবি কোড (ADB-XXXX-XXXX-XXXX-XXXX)" aria-label="দাবি কোড (ADB-XXXX-XXXX-XXXX-XXXX)">
+        <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px"><select id="h-where" aria-label="প্রোফাইল লিঙ্ক দেখাবেন? (ঐচ্ছিক)"><option value="">প্রোফাইল লিঙ্ক দেখাবেন? (ঐচ্ছিক)</option><option>linkedin</option><option>x</option><option>instagram</option><option>bluesky</option></select><input id="h-handle" maxlength="40" placeholder="ওখানে আপনার হ্যান্ডেল (ঐচ্ছিক)" aria-label="ওখানে আপনার হ্যান্ডেল (ঐচ্ছিক)"></div>
         <div class="cf-turnstile" data-sitekey="0x4AAAAAAGBNu5prAsMYOThg" data-callback="hofHuman"></div>
         <div class="cta" style="justify-content:flex-start"><button class="pill" id="h-send" type="button" disabled>আমার কার্ড পাঠান</button> <a class="pill ghost" id="mail" href="#join">অথবা ইমেইলে পাঠান</a></div>
         <p class="sub" id="h-note" style="margin:0">এই পেজে শুধু আপনার নাম, আর দিলে প্রোফাইল হ্যান্ডেল দেখা যায়।</p>

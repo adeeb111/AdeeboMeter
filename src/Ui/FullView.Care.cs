@@ -62,8 +62,8 @@ namespace AdeeboMeter
 
         Panel BuildCarePage()
         {
-            carePage = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Card, Visible = false };
-            careCanvas = new DB { Name = "careCanvas", Dock = DockStyle.Fill, BackColor = Theme.Card, AutoScroll = true };
+            carePage = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Page, Visible = false };
+            careCanvas = new DB { Name = "careCanvas", Dock = DockStyle.Fill, BackColor = Theme.Page, AutoScroll = true };
             careCanvas.Paint += delegate(object s, PaintEventArgs e) { Prep(e.Graphics); PaintCare(e.Graphics); }; Wire(careCanvas);
             careCanvas.MouseMove += delegate(object s, MouseEventArgs e) { CareHover(e.Location); }; careCanvas.MouseLeave += delegate { CareHover(new Point(-100000, -100000)); };
             carePage.Controls.Add(careCanvas);

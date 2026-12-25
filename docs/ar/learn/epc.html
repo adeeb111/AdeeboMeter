@@ -4,11 +4,11 @@
 <!--theme--><script>try{if(window.top===window.self){var t=localStorage.getItem("am-theme");if(!t||t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t||"dark")}}catch(e){}</script><!--/theme-->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>النواة 4G: MME، SGW، PGW، HSS | تعلّم | AdeeboMeter</title>
-<meta name="description" content="الإشارات للشركات الصغيرة والمتوسطة، البوابات تحمل بياناتك.">
+<title>الشبكة الأساسية 4G: ‏MME وSGW وPGW وHSS | تعلّم | AdeeboMeter</title>
+<meta name="description" content="MME يتولى إشارات التحكم؛ والبوابات تنقل بياناتك.">
 <link rel="canonical" href="https://adeebometer.com/ar/learn/epc.html">
-<meta property="og:title" content="النواة 4G: MME، SGW، PGW، HSS | تعلّم | AdeeboMeter">
-<meta property="og:description" content="الإشارات للشركات الصغيرة والمتوسطة، البوابات تحمل بياناتك.">
+<meta property="og:title" content="الشبكة الأساسية 4G: ‏MME وSGW وPGW وHSS | تعلّم | AdeeboMeter">
+<meta property="og:description" content="MME يتولى إشارات التحكم؛ والبوابات تنقل بياناتك.">
 <meta property="og:type" content="article">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <!--pwa--><link rel="manifest" href="/ar/manifest.webmanifest"><meta name="theme-color" content="#1155E0"><link rel="apple-touch-icon" href="/img/app/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="AdeeboMeter"><style>.inapp nav.top{display:none}a.brandl{display:inline-flex;align-items:center;gap:8px}a.brandl img{display:block}</style><script>if("serviceWorker"in navigator)addEventListener("load",function(){navigator.serviceWorker.register("/sw.js").catch(function(){})})</script><!--/pwa-->
@@ -63,7 +63,7 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 </style>
 <script>try{var t=localStorage.getItem("am-theme");if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 <link rel="stylesheet" href="/ui.css">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"LearningResource","name":"النواة 4G: MME، SGW، PGW، HSS","description":"الإشارات للشركات الصغيرة والمتوسطة، البوابات تحمل بياناتك.","url":"https://adeebometer.com/ar/learn/epc.html","learningResourceType":"Lesson","educationalLevel":"Beginner","inLanguage":"ar","isAccessibleForFree":true,"about":"الهاتف المحمول، LTE و 5G","isPartOf":{"@type":"WebSite","name":"AdeeboMeter","url":"https://adeebometer.com/ar/"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"LearningResource","name":"الشبكة الأساسية 4G: ‏MME وSGW وPGW وHSS","description":"MME يتولى إشارات التحكم؛ والبوابات تنقل بياناتك.","url":"https://adeebometer.com/ar/learn/epc.html","learningResourceType":"Lesson","educationalLevel":"Beginner","inLanguage":"ar","isAccessibleForFree":true,"about":"الهاتف المحمول، LTE و 5G","isPartOf":{"@type":"WebSite","name":"AdeeboMeter","url":"https://adeebometer.com/ar/"}}</script>
 <script src="/locale-load.js"></script><script src="/locale.js"></script><script src="/locale-surfaces.js"></script><meta property="og:locale" content="ar_AR">
 <link rel="alternate" hreflang="en" href="https://adeebometer.com/learn/epc.html">
 <link rel="alternate" hreflang="bn" href="https://adeebometer.com/bn/learn/epc.html">
@@ -78,32 +78,32 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 <body data-sec="learn">
 <!--sitebar--><nav class="sitebar" id="sitebar" aria-label="Site"><a class="sb-brand" href="/ar/"><img src="/img/logo.svg" width="24" height="24" alt=""><span>Adeebo<b>Meter</b></span></a></nav><script src="/site.js"></script><!--/sitebar-->
 <main><a class="chip" href="/ar/learn/#mobile">الهاتف المحمول، LTE و 5G</a>
-<h1>النواة 4G: MME، SGW، PGW، HSS</h1>
-<p class="tag">الإشارات للشركات الصغيرة والمتوسطة، البوابات تحمل بياناتك.</p>
-<div class="card one"><p>الشركة الصغيرة تحقق لك المصداقية وتتبع المنطقة التي أنت فيها يقوم SGW بضرب بياناتك من البرج، ويقدم لك PGW عنوان IP ويربط بالإنترنت (APN). الـ HSS تحتفظ ببيانات المشتركين</p></div>
+<h1>الشبكة الأساسية 4G: ‏MME وSGW وPGW وHSS</h1>
+<p class="tag">MME يتولى إشارات التحكم؛ والبوابات تنقل بياناتك.</p>
+<div class="card one"><p>يصادق MME عليك ويتتبّع المنطقة التي أنت فيها. وينقل SGW بياناتك من البرج؛ ويعطيك PGW عنوان IP ويتصل بالإنترنت (APN). ويحتفظ HSS ببيانات المشتركين.</p></div>
 <h2>كيف تجري المحادثة</h2>
 <div class="ladder"><div class="lanes" aria-hidden="true"><span>eNodeB</span><span>MME</span></div><ol aria-label="تبادل الرسائل بين eNodeB وMME، بالترتيب">
-<li class="msg"><p><span class="sr">eNodeB إلى الشركات الصغيرة والمتوسطة: </span>الرسالة الأولية للاتحاد الأوروبي (طلب المرفق)</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r"><p>MME → HSS: معلومات التوثيق لهذا IMSI</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r"><p>الشركات الصغيرة والمتوسطة → SGW: إنشاء جلسة</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r"><p>SGW → PGW: إعداد جلسة (إنترنت APN)</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r"><p>المجموعة الدولية للشركات الصغيرة والمتوسطة: خلق استجابة جلسة - IP المخصصة لـ PGW 100.70.3.9</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg"><p><span class="sr">eNodeB إلى MME: </span>رسالة UE الأولى (طلب الالتحاق attach)</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r"><p>MME → HSS: معلومات المصادقة لهذا IMSI</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r"><p>MME → SGW: إنشاء الجلسة</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r"><p>SGW → PGW: إنشاء جلسة (APN internet)</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r"><p>SGW → MME: رد إنشاء الجلسة - خصّص PGW عنوان IP ‏100.70.3.9</p><div class="arrow" aria-hidden="true"></div></li>
 </ol></div>
 <h2>عندما تحدث مشكلة</h2>
-<div class="card warn"><p>مشكلة الشركات الصغيرة تعني أن الهواتف لا تستطيع توصيلها على الإطلاق مشكلة PGW أو APN تعني ملحق ولكن لا توجد بيانات - الشريط تبدو بخير.</p></div>
+<div class="card warn"><p>مشكلة في MME تعني أن الهواتف لا تستطيع الالتحاق بالشبكة إطلاقًا. ومشكلة في PGW أو APN تعني الالتحاق دون بيانات - وتبدو أشرطة الإشارة سليمة.</p></div>
 <h2>اذهب أعمق</h2>
 <p>تسير إشارات التحكّم من eNodeB إلى MME عبر S1-MME، ببروتوكول S1AP الذي يحمل NAS. أما البيانات فتسير داخل أنفاق GTP-U: من eNodeB إلى SGW عبر S1-U، ثم إلى PGW عبر S5/S8، ثم إلى الإنترنت عبر SGi. لكل نفق معرّف TEID؛ لذا يظهر التقاط S1-U حزمك داخل أغلفة GTP. يطلب MME مفاتيحك وملفك من HSS عبر S6a وبروتوكول Diameter، ويحدّد PCRF السياسات وQoS لحوامل البيانات. عند التجوال قد تكون PGW في شبكتك الأصلية، فتمرّ البيانات بها أولًا، وهو أحد أسباب بطء التجوال.</p>
 <h2>تحقق سريع</h2>
-<div class="quiz" data-id="epc"><p>في جوهر 4G، أي جزء يتعامل مع الإشارات والتنقل (لا البيانات الخاصة بك) ؟</p>
-<button data-ok>الشركات الصغيرة والمتوسطة</button>
-<button>منظمة (PGW)</button>
-<button>الـ eNodeB</button>
-<button>خادم DNS</button>
+<div class="quiz" data-id="epc"><p>في الشبكة الأساسية 4G، أي جزء يتولى إشارات التحكم والتنقّل (لا بياناتك)؟</p>
+<button data-ok>MME</button>
+<button>PGW</button>
+<button>eNodeB</button>
+<button>خادم DNS لديك</button>
 <p class="say" aria-live="polite"></p></div>
-<p class="ui-ctas"><a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">احصل على AdeeboMeter ل Windows</a><a class="cta ghost" href="/ar/games.html">لعب الألعاب</a></p>
-<h2>المزيد في موبايل</h2>
-<div class="ui-rows"><a class="ui-row" href="/ar/learn/mobile.html" data-id="mobile"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="signal"></span><span class="t"><b>الشبكة المحمولة بكل وضوح</b><small>المحمول</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/ar/learn/ran.html" data-id="ran"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="signal"></span><span class="t"><b>eNodeB و gNodeB</b><small>المحمول</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/ar/learn/5gc.html" data-id="5gc"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="signal"></span><span class="t"><b>النواة 5G: AMF، SMF، UPF والأصدقاء</b><small>المحمول</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/ar/learn/attach.html" data-id="attach"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="signal"></span><span class="t"><b>كيفية إضافة الهاتف: إصدار LTE وتسجيل 5G</b><small>المحمول</small></span><span data-ic="chev"></span></a></div>
-<div class="pn"><a href="/ar/learn/ran.html">← eNodeB و gNodeB</a><a href="/ar/learn/5gc.html">النواة 5G: AMF، SMF، UPF والأصدقاء →</a></div>
+<p class="ui-ctas"><a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">احصل على AdeeboMeter لـ Windows</a><a class="cta ghost" href="/ar/games.html">لعب الألعاب</a></p>
+<h2>المزيد عن شبكات الجوال</h2>
+<div class="ui-rows"><a class="ui-row" href="/ar/learn/mobile.html" data-id="mobile"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="signal"></span><span class="t"><b>شبكة الجوال بكلمات بسيطة</b><small>شبكة الجوال</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/ar/learn/ran.html" data-id="ran"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="signal"></span><span class="t"><b>eNodeB وgNodeB</b><small>شبكة الجوال</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/ar/learn/5gc.html" data-id="5gc"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="signal"></span><span class="t"><b>الشبكة الأساسية 5G: ‏AMF وSMF وUPF وغيرها</b><small>شبكة الجوال</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/ar/learn/attach.html" data-id="attach"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="signal"></span><span class="t"><b>كيف ينضم الهاتف: الالتحاق في LTE والتسجيل في 5G</b><small>شبكة الجوال</small></span><span data-ic="chev"></span></a></div>
+<div class="pn"><a href="/ar/learn/ran.html">← eNodeB وgNodeB</a><a href="/ar/learn/5gc.html">الشبكة الأساسية 5G: ‏AMF وSMF وUPF وغيرها →</a></div>
 <footer>مجاناً · لا حساب · نفس الدروس مثل تطبيق Windows</footer>
 </main>
 <script src="/voice.js"></script>

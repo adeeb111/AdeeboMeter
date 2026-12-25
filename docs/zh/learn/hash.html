@@ -82,14 +82,14 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 <p class="tag">改动一比特，就会得到完全不同的指纹。</p>
 <div class="card one"><p>哈希将任意文件压缩成短指纹，SHA-256 为 64 位十六进制字符。同一文件始终得到同一指纹。</p></div>
 <h2>通信如何进行</h2>
-<div class="ladder"><div class="lanes" aria-hidden="true"><span>下载页面</span><span>你</span></div><ol aria-label="下载页面和你之间的消息（按顺序）">
-<li class="msg"><p><span class="sr">下载页面给你： </span>setup.exe 的哈希为 3f2a...9c1d</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r"><p>你→你的电脑：哈希我得到的文件 - 3f2a...9c1d</p><div class="arrow" aria-hidden="true"></div></li>
+<div class="ladder"><div class="lanes" aria-hidden="true"><span>下载页面</span><span>你</span></div><ol aria-label="下载页面与你之间的消息，按顺序排列">
+<li class="msg"><p><span class="sr">下载页面 → 你： </span>setup.exe 的哈希为 3f2a...9c1d</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r"><p>你 → 你的电脑：计算收到文件的哈希 - 3f2a...9c1d</p><div class="arrow" aria-hidden="true"></div></li>
 <li class="msg r"><p>你的电脑 → 你：相同的指纹 - 这是真实的文件</p><div class="arrow" aria-hidden="true"></div></li>
 </ol></div>
 <h2>出问题时</h2>
 <div class="card warn"><p>下载文件的哈希与公布值不符，说明损坏或不是原文件，请重新下载。</p></div>
-<h2>更深入</h2>
+<h2>深入了解</h2>
 <p>无法从指纹还原文件，对于 SHA-256，也无法实际构造两个不同文件具有同一指纹。MD5 和 SHA-1 的抗碰撞能力已被攻破，可构造碰撞文件对，但这不等于能匹配任意已有文件。证书、Windows Update 和软件包管理器都依赖哈希。</p>
 <h2>快速自测</h2>
 <div class="quiz" data-id="hash"><p>修改一个 2 GB 文件中的一个字母，SHA-256 指纹会怎样？</p>
@@ -98,8 +98,8 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 <button>保持不变</button>
 <button>变短</button>
 <p class="say" aria-live="polite"></p></div>
-<p class="ui-ctas"><a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">获取 AdeeboMeter 换成 Windows</a><a class="cta ghost" href="/zh/games.html">开始游戏</a></p>
-<h2>更多加密内容</h2>
+<p class="ui-ctas"><a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">获取 Windows 版 AdeeboMeter</a><a class="cta ghost" href="/zh/games.html">开始游戏</a></p>
+<h2>“加密”更多内容</h2>
 <div class="ui-rows"><a class="ui-row" href="/zh/learn/aes.html" data-id="aes"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="lock"></span><span class="t"><b>AES</b><small>加密</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/diffie-hellman.html" data-id="diffie-hellman"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="lock"></span><span class="t"><b>Diffie-Hellman</b><small>加密</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/public-key.html" data-id="public-key"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="lock"></span><span class="t"><b>公钥与私钥</b><small>加密</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/signature.html" data-id="signature"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="lock"></span><span class="t"><b>数字签名</b><small>加密</small></span><span data-ic="chev"></span></a></div>
 <div class="pn"><a href="/zh/learn/wam.html">← 登录代理（WAM）</a><a href="/zh/learn/aes.html">AES →</a></div>
 <footer>免费 · 无需账号 · 与 Windows 应用相同的课程</footer>

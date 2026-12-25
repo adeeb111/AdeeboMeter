@@ -82,16 +82,16 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 <p class="tag">相互通过 HTTP API 调用的小型独立功能。</p>
 <div class="card one"><p>AMF 处理注册和移动性，SMF 建立数据会话，UPF 转发数据包，AUSF 与 UDM 验证身份，NRF 提供功能发现目录。</p></div>
 <h2>通信如何进行</h2>
-<div class="ladder"><div class="lanes" aria-hidden="true"><span>gNodeB</span><span>AMF</span></div><ol aria-label="gNodeB 和 AMF 之间的消息（按顺序）">
-<li class="msg"><p><span class="sr">gNodeB 到 AMF： </span>注册请求（N2）</p><div class="arrow" aria-hidden="true"></div></li>
+<div class="ladder"><div class="lanes" aria-hidden="true"><span>gNodeB</span><span>AMF</span></div><ol aria-label="gNodeB 与 AMF 之间的消息，按顺序排列">
+<li class="msg"><p><span class="sr">gNodeB → AMF： </span>注册请求（N2）</p><div class="arrow" aria-hidden="true"></div></li>
 <li class="msg r"><p>AMF → AUSF：验证该订户 (N12)</p><div class="arrow" aria-hidden="true"></div></li>
 <li class="msg r"><p>AMF → SMF：创建 PDU 会话 (N11)</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r"><p>SMF→UPF：设置转发规则(N4)</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r"><p>SMF → UPF：设置转发规则 (N4)</p><div class="arrow" aria-hidden="true"></div></li>
 <li class="msg r"><p>UPF → 互联网：你的数据包 (N6)</p><div class="arrow" aria-hidden="true"></div></li>
 </ol></div>
 <h2>出问题时</h2>
 <div class="card warn"><p>AMF 故障会影响注册，SMF 或 UPF 故障则可能已注册却无法上网。切换保留注册却丢失会话时，就会出现“满格无网络”，直到手机重新建立会话。</p></div>
-<h2>更深入</h2>
+<h2>深入了解</h2>
 <p>5G 核心网采用服务化架构，各功能提供 HTTP/2 API。AMF 与 SMF 通过 N11 通信，N12 连接 AUSF，N8、N10 连接 UDM。gNodeB 经 N2 使用 NGAP 承载 NAS 与 AMF 通信，经 N3 GTP-U 向 UPF 发数据；UPF 经 N6 到互联网或企业网络。SMF 经 N4 PFCP 配置 UPF。功能以软件形式多副本部署在云中，某个故障时由其他副本接管。故障切换测试关心的是数据多久恢复。PCF 管理策略，网络切片让同一核心网承载规则不同的虚拟网络。</p>
 <h2>快速自测</h2>
 <div class="quiz" data-id="5gc"><p>5G 核心网中，哪个功能承载实际数据包？</p>
@@ -100,8 +100,8 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 <button>AUSF</button>
 <button>NRF</button>
 <p class="say" aria-live="polite"></p></div>
-<p class="ui-ctas"><a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">获取 AdeeboMeter 换成 Windows</a><a class="cta ghost" href="/zh/games.html">开始游戏</a></p>
-<h2>更多移动版</h2>
+<p class="ui-ctas"><a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">获取 Windows 版 AdeeboMeter</a><a class="cta ghost" href="/zh/games.html">开始游戏</a></p>
+<h2>“移动网络”更多内容</h2>
 <div class="ui-rows"><a class="ui-row" href="/zh/learn/mobile.html" data-id="mobile"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="signal"></span><span class="t"><b>用简单的话说明移动网络</b><small>移动网络</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/ran.html" data-id="ran"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="signal"></span><span class="t"><b>eNodeB 与 gNodeB</b><small>移动网络</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/epc.html" data-id="epc"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="signal"></span><span class="t"><b>4G 核心网：MME、SGW、PGW、HSS</b><small>移动网络</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/attach.html" data-id="attach"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="signal"></span><span class="t"><b>手机如何入网：LTE 附着与 5G 注册</b><small>移动网络</small></span><span data-ic="chev"></span></a></div>
 <div class="pn"><a href="/zh/learn/epc.html">← 4G 核心网：MME、SGW、PGW、HSS</a><a href="/zh/learn/attach.html">手机如何入网：LTE 附着与 5G 注册 →</a></div>
 <footer>免费 · 无需账号 · 与 Windows 应用相同的课程</footer>

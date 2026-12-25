@@ -1,84 +1,58 @@
-// Homepage: the parts that open on request (the feedback form, the folded slides).
+// The home page: the demo's first click, old links to parts that moved, and the update notice.
 (function () {
   "use strict";
-  // Feedback: three buttons open the form with the kind already picked; the form's own switch stays in sync.
-  var form = document.getElementById("fb-form");
-  var opens = document.querySelectorAll("[data-fb]");
-  opens.forEach(function (b) {
-    b.addEventListener("click", function () {
-      var k = b.getAttribute("data-fb");
-      // the open kind's button closes the form again (review 24 Nov: it could not be closed)
-      if (!form.hidden && b.getAttribute("aria-expanded") === "true") {
-        form.hidden = true;
-        opens.forEach(function (x, i) { x.setAttribute("aria-expanded", "false"); x.classList.toggle("line", i > 0); });   /* back to how the page opened */
-        return;
-      }
-      var first = form.hidden;
-      form.hidden = false;
-      var seg = form.querySelector('.seg button[data-k="' + k + '"]');
-      if (seg) seg.click();
-      opens.forEach(function (x) {
-        var on = x === b;
-        x.setAttribute("aria-expanded", on ? "true" : "false");
-        x.classList.toggle("line", !on);
-      });
-      if (first) { var t = document.getElementById("fb-title"); if (t) t.focus({ preventScroll: false }); }
-    });
-  });
-  // Slides: the deck measures itself; tell it once it is visible.
-  var fold = document.querySelector("details.tfold");
-  if (fold) fold.addEventListener("toggle", function () {
-    if (fold.open) requestAnimationFrame(function () { window.dispatchEvent(new Event("resize")); });
-  });
-  // review 24 Nov: "How it works" goes to the explanation (#theory) and opens it, instead of landing on the install steps
-  function openTheory() { if (fold && location.hash === "#theory" && !fold.open) fold.open = true; }
-  window.addEventListener("hashchange", openTheory); openTheory();
-})();
+  var m = /^\/(fr|es|ar|bn|zh)\//.exec(location.pathname), pre = m ? "/" + m[1] : "";
+  // the app, old links and search results still open /#feedback, /#donate, /#theory...
+  function moved() {
+    var to = { theory: "/how-it-works.html", policy: "/how-it-works.html#policy", feedback: "/feedback.html#feedback", donate: "/feedback.html#donate", phone: "/app.html" }[location.hash.slice(1)];
+    if (to) { location.replace(pre + to); return; }
+    if (location.hash === "#install") { var g = document.getElementById("get"); if (g) g.scrollIntoView(); }
+  }
+  addEventListener("hashchange", moved); moved();
 
-/* hu (1.1.8): the "Check something now" block - your week from the phone app's own record on this device (nothing
-   leaves it), the day's lesson, and two numbers from Live, kept 6 hours so a visit isn't a request each time */
-(function () {
-  "use strict";
-  var lang = document.documentElement.lang || "en";
-  function rd(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
-  function p2(n) { return (n < 10 ? "0" : "") + n; }
-  function med(v) { if (!v.length) return null; v = v.slice().sort(function (a, b) { return a - b; }); return v[Math.floor(v.length / 2)]; }
-  var wk = document.getElementById("hu-week");
-  if (wk) {
-    var W = {}; try { W = (JSON.parse(rd("am-week") || "null") || {}).d || {}; } catch (e) { W = {}; }
-    var days = [], n = new Date();
-    for (var i = 6; i >= 0; i--) {
-      var d = new Date(n.getFullYear(), n.getMonth(), n.getDate() - i), x = W[d.getFullYear() + "-" + p2(d.getMonth() + 1) + "-" + p2(d.getDate())];
-      var name; try { name = new Intl.DateTimeFormat(lang, { weekday: "narrow" }).format(d); } catch (e) { name = "SMTWTFS"[d.getDay()]; }
-      days.push({ name: name, med: x && Array.isArray(x.s) ? med(x.s.map(function (s) { return s[1]; })) : null, bad: x ? x.bad || 0 : 0 });
-    }
-    var got = days.filter(function (d) { return d.med != null; }), mx = Math.max.apply(null, got.map(function (d) { return d.med; }).concat([1]));
-    wk.querySelector(".hu-wk").innerHTML = days.map(function (d, k) { return '<i class="' + (d.med == null ? "no" : d.bad ? "wa" : k === 6 ? "now" : "") + '" style="height:' + (d.med == null ? 4 : Math.max(10, Math.round(100 * d.med / mx))) + '%"></i>'; }).join("");
-    wk.querySelector(".hu-wkd").innerHTML = days.map(function (d) { return "<span>" + d.name + "</span>"; }).join("");
-    var m = med(got.map(function (d) { return d.med; }));
-    wk.querySelector(".hu-wks").textContent = m == null ? wk.getAttribute("data-none") : wk.getAttribute("data-typ").replace("{ms}", m);
+  // the demo is fetched on the first click, not with the page
+  var sim = document.getElementById("sim"), loading = false;
+  function T(k) { return window.AdeeboMeterLocale ? AdeeboMeterLocale.t(k) : k; }
+  function start(n) {
+    if (window.AmTry) { window.AmTry(sim, n); return; }
+    if (loading) return; loading = true;
+    var s = document.createElement("script"); s.src = "/try.js";
+    s.onload = function () { loading = false; window.AmTry(sim, n); };
+    s.onerror = function () { loading = false; s.remove(); sim.querySelector(".idle h2").textContent = T("The demo didn't load. Check your connection and try again."); };
+    document.head.appendChild(s);
   }
-  var ln = document.getElementById("hu-learn"), ls = document.getElementById("hu-lesson");
-  if (ln && ls) {
-    var L = []; try { L = JSON.parse(ln.getAttribute("data-lessons") || "[]"); } catch (e) { L = []; }
-    if (L.length) { var t = L[Math.floor(Date.now() / 864e5) % L.length]; ls.href = ls.href.replace(/\?w=.*$/, "?w=" + t[0]); ls.querySelector("b").textContent = t[1]; }
-  }
-  var td = document.getElementById("hu-today");
-  if (td && window.fetch) {
-    var show = function (ix) {
-      if (!ix || !ix.s) return;
-      [].forEach.call(td.querySelectorAll("[data-k]"), function (r) {
-        var v = (ix.s[r.getAttribute("data-k")] || []).filter(function (x) { return x != null; }); if (v.length < 2) return;
-        var c = (v[v.length - 1] - v[v.length - 2]) / v[v.length - 2] * 100, b = r.querySelector("b");
-        b.className = c > 0.05 ? "up" : c < -0.05 ? "dn" : ""; b.textContent = (c > 0.05 ? "▲ " : c < -0.05 ? "▼ " : "") + Math.abs(c).toFixed(1) + "%";
-        r.querySelector(".hu-bar i").style.width = Math.min(100, Math.round(Math.abs(c) * 20)) + "%"; r.hidden = false;
-      });
-    };
-    var kept = null; try { kept = JSON.parse(rd("am-hu-ix") || "null"); } catch (e) { kept = null; }
-    if (kept && Date.now() - kept.at < 216e5) show(kept.ix);
-    else fetch("https://adeebometer-live.orkoadeeb.workers.dev/markets", { cache: "no-store", credentials: "omit", referrerPolicy: "no-referrer" })
+  sim.addEventListener("click", function (e) { var b = e.target.closest(".idle [data-m]"); if (b) start(+b.getAttribute("data-m")); });
+
+  // the download button always points at the newest release (falls back to the link built into the page)
+  try {
+    fetch('https://api.github.com/repos/adeeb111/AdeeboMeter/releases/latest', { headers: { Accept: 'application/vnd.github+json' } })
       .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (d) { var ix = d && d.idx ? { s: { ENER: (d.idx.s || {}).ENER, BCPI: (d.idx.s || {}).BCPI } } : null; if (!ix) return; try { localStorage.setItem("am-hu-ix", JSON.stringify({ at: Date.now(), ix: ix })); } catch (e) {} show(ix); })
-      .catch(function () {});
+      .then(function (rel) {
+        if (!rel || !rel.assets) { cantCheck(); return; }
+        var a = rel.assets.filter(function (x) { return /-win64\.zip$/.test(x.name); })[0];
+        if (!a) return;
+        document.querySelectorAll('a.dl').forEach(function (el) { el.href = a.browser_download_url; });
+        var v = (rel.tag_name || '').replace(/^v/, '');
+        if (v) document.querySelectorAll('.ver').forEach(function (el) { el.textContent = el.textContent.replace(/\d+(\.\d+){1,3}/, v); });   /* keeps the word in the page's language */
+        // "Check for updates" from inside the app opens this page with ?v=<your version>
+        var mine = (new URLSearchParams(location.search)).get('v');
+        if (mine && !/^\d{1,3}(\.\d{1,4}){1,3}$/.test(mine)) mine = null;   /* only a version number is ever shown back */
+        if (mine && v) {
+          var newer = v.split('.').map(Number).some(function (n, i, a) { var m = mine.split('.').map(Number); for (var j = 0; j < Math.max(a.length, m.length); j++) { var x = a[j] || 0, y = m[j] || 0; if (x !== y) return x > y; } return false; });
+          var b = document.getElementById('update');
+          var ahead = mine.split('.').map(Number).some(function (x, i, m) { var a = v.split('.').map(Number); for (var j = 0; j < Math.max(a.length, m.length); j++) { var p = m[j] || 0, q = a[j] || 0; if (p !== q) return p > q; } return false; });
+          var vals = { v: v, mine: mine }, F = window.AdeeboMeterLocale ? AdeeboMeterLocale.format : function (k, o) { return k.replace(/\{(\w+)\}/g, function (t, n) { return o[n]; }); };   /* in the page's language */
+          b.textContent = F(newer ? 'AdeeboMeter {v} is out - you have {mine}. Download it below and choose Update.' : ahead ? 'You\u2019re ahead - {mine} is newer than the latest release ({v}).' : 'You\u2019re up to date - {mine} is the latest version.', vals);
+          b.className = 'upd ' + (newer ? 'new' : 'ok'); b.hidden = false;
+          if (location.hash === '#update') window.scrollTo(0, 0);
+        }
+      }).catch(function () { cantCheck(); });
+  } catch (e) { cantCheck(); }
+  // GitHub didn't answer (rate limit, blocker, company proxy): an app user who pressed Check for updates still gets an answer
+  function cantCheck() {
+    var mine = (new URLSearchParams(location.search)).get('v'); if (!mine || !/^\d{1,3}(\.\d{1,4}){1,3}$/.test(mine)) return;
+    var b = document.getElementById('update'); if (!b || !b.hidden) return;
+    b.textContent = window.AdeeboMeterLocale ? AdeeboMeterLocale.format('Couldn\u2019t check for a newer version right now - try again in a few minutes, or download the newest from the button above (you have {mine}).', { mine: mine }) : 'Couldn\u2019t check for a newer version right now (you have ' + mine + ').';
+    b.className = 'upd ok'; b.hidden = false;
   }
 })();

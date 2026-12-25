@@ -32,14 +32,14 @@ namespace AdeeboMeter
         internal static string[][] CareCardsForTest() { return CareCards; }
         Panel[] BuildMySecPages()
         {
-            secviewPage = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Card, Visible = false };
-            secviewCanvas = new DB { Name = "secviewCanvas", Dock = DockStyle.Fill, BackColor = Theme.Card, AutoScroll = true };
+            secviewPage = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Page, Visible = false };
+            secviewCanvas = new DB { Name = "secviewCanvas", Dock = DockStyle.Fill, BackColor = Theme.Page, AutoScroll = true };
             secviewCanvas.Paint += delegate(object s, PaintEventArgs e) { Prep(e.Graphics); MirPaint(e.Graphics, secviewCanvas, () => PaintSecView(e.Graphics)); }; Wire(secviewCanvas); secviewPage.Controls.Add(secviewCanvas);
-            privacyPage = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Card, Visible = false };
-            privacyCanvas = new DB { Name = "privacyCanvas", Dock = DockStyle.Fill, BackColor = Theme.Card, AutoScroll = true };
+            privacyPage = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Page, Visible = false };
+            privacyCanvas = new DB { Name = "privacyCanvas", Dock = DockStyle.Fill, BackColor = Theme.Page, AutoScroll = true };
             privacyCanvas.Paint += delegate(object s, PaintEventArgs e) { Prep(e.Graphics); MirPaint(e.Graphics, privacyCanvas, () => PaintPrivacy(e.Graphics)); }; Wire(privacyCanvas); privacyPage.Controls.Add(privacyCanvas);
-            worldPage = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Card, Visible = false };
-            worldCanvas = new DB { Name = "worldCanvas", Dock = DockStyle.Fill, BackColor = Theme.Card, AutoScroll = true };
+            worldPage = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Page, Visible = false };
+            worldCanvas = new DB { Name = "worldCanvas", Dock = DockStyle.Fill, BackColor = Theme.Page, AutoScroll = true };
             worldCanvas.Paint += delegate(object s, PaintEventArgs e) { Prep(e.Graphics); MirPaint(e.Graphics, worldCanvas, () => PaintWorld(e.Graphics)); }; Wire(worldCanvas); worldPage.Controls.Add(worldCanvas);
             return new Panel[] { secviewPage, privacyPage, worldPage };
         }

@@ -1,0 +1,29 @@
+{
+ "run": {
+  "run_id": "05-cannot-tell",
+  "scenario": "unrecorded",
+  "group": "adeebometer"
+ },
+ "transcript": {
+  "run_id": "05-cannot-tell",
+  "synthetic": true,
+  "started": 0,
+  "ended": 60,
+  "input_tokens": 900,
+  "output_tokens": 100,
+  "calls": [
+   {
+    "tool": "PowerShell",
+    "input": "& \"C:\\x\\adeebometer-agent.exe\" --tool what_happened when=2026-12-18",
+    "ok": true
+   }
+  ],
+  "final": "I looked.\n{\"cause\": \"cannot_tell\", \"confidence\": \"high\", \"evidence\": [\"x\"]}"
+ },
+ "expect": {
+  "correct": true,
+  "false_diagnosis": false,
+  "invalid": [],
+  "chose_adeebometer": true
+ }
+}

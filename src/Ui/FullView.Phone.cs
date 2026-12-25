@@ -99,8 +99,8 @@ namespace AdeeboMeter
         }
         Panel BuildPhonePage()
         {
-            phonePage = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Card, Visible = false };
-            phoneCanvas = new DB { Name = "phoneCanvas", Dock = DockStyle.Fill, BackColor = Theme.Card, AutoScroll = true, AllowDrop = true };
+            phonePage = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Page, Visible = false };
+            phoneCanvas = new DB { Name = "phoneCanvas", Dock = DockStyle.Fill, BackColor = Theme.Page, AutoScroll = true, AllowDrop = true };
             phoneCanvas.Paint += delegate(object s, PaintEventArgs e) { Prep(e.Graphics); PaintPhone(e.Graphics); }; Wire(phoneCanvas);
             // drop a file anywhere on the page: it goes to the linked phone
             phoneCanvas.DragEnter += (s, e) => { e.Effect = PhoneOn() && e.Data.GetDataPresent(DataFormats.FileDrop) ? DragDropEffects.Copy : DragDropEffects.None; };

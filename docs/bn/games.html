@@ -112,7 +112,7 @@ function focusStage(sel){var e=$("stage").querySelector(sel);if(e&&e.focus)try{e
 function lessonId(t){return t.id.replace(/\s+/g,"-")}
 
 // --- shared: a round with a clock
-function start(g){G={sid:++sids,g:g,score:0,n:0,left:g==="quiz"?10:g==="order"?5:0,secs:g==="quiz"?15:60};$("menu").style.display="none";$("tb").parentNode.style.display=g==="order"?"none":"";$("game").style.display="block";window.scrollTo(0,0);
+function start(g){G={sid:++sids,g:g,score:0,n:0,left:g==="quiz"?10:g==="order"?5:0,secs:g==="quiz"?15:60};$("menu").style.display="none";$("tb").parentNode.style.display=g==="order"?"none":"";$("game").style.display="block";window.scrollTo(0,0);if(!(history.state&&history.state.amGame))try{history.pushState({amGame:1},"")}catch(x){}
   if(g==="subnet"||g==="ports"){G.until=now()+60000;tick()} next()}
 /* FRESH-094: the clock and bar are drawn straight away, not 250 ms later */
 function tick(){clearInterval(timer);var f=function(){if(!G)return true;var ms=G.until-now();$("tb").style.width=Math.max(0,ms/(G.g==="quiz"?150:600))+"%";
@@ -144,7 +144,10 @@ function finish(){clearInterval(timer);if(!G||G.over)return;G.over=true;var b=be
   $("again").onclick=function(){start(G.g)};if(window.AMV)AMV.face($("endface"),G.score>b&&G.score>0?"party":G.score>0?"happy":"calm");
   $("share").onclick=function(){var names={quiz:"the quick-fire network quiz",order:"Put it in order",subnet:"Subnet sprint",ports:"Port match"},t="I scored "+G.score+" in "+names[G.g]+" on AdeeboMeter - beat that: https://adeebometer.com/games.html";
     if(navigator.share)navigator.share({text:t}).catch(function(){});else if(navigator.clipboard)navigator.clipboard.writeText(t).then(function(){$("share").textContent="Copied"})}}
-$("quit").onclick=function(){clearInterval(timer);G=null;$("game").style.display="none";$("menu").style.display="block";showBest()};
+function toMenu(){clearInterval(timer);G=null;$("game").style.display="none";$("menu").style.display="block";showBest()}
+/* the phone's Back leaves the game, not the page: a game is one step in the history */
+$("quit").onclick=function(){if(history.state&&history.state.amGame)history.back();else toMenu()};
+window.addEventListener("popstate",function(e){var s=e.state;if(s&&s.amGame){if(!G)history.back()}else if(G)toMenu()});
 [].forEach.call(document.querySelectorAll("[data-g]"),function(b){b.onclick=function(){var g=b.getAttribute("data-g");if(g==="quiz"||g==="order"){pick=g;lessons(function(){if(pick===g&&$("menu").style.display!=="none")start(g)})}else{pick="";start(g)}}});
 
 // --- quick-fire: the lessons' own quick-check questions
@@ -154,7 +157,7 @@ function quiz(){if(!G.deck)G.deck=shuf(L.filter(function(t){return t.check&&t.ch
   opts(p[0],esc(t.title.split(" - ")[0]),p[1],p.slice(2))}
 
 // --- put it in order: the lessons' message ladders
-function order(){if(!G.deck)G.deck=shuf(L.filter(function(t){var s=(t.ladder||"").split(" | ");return s.length>=3&&s.length<=6}));
+function order(){if(!G.deck)G.deck=shuf(L.filter(function(t){var s=(t.ladder||"").split(" | ");return t.order==="yes"&&s.length>=3&&s.length<=6}));
   if(!G.deck.length)return noDeck();
   var t=G.deck[G.n%G.deck.length],steps=t.ladder.split(" | "),want=0,miss=0;G.until=now()+60000;$("tb").style.width="100%";
   $("stage").innerHTML="<p class='q'>"+esc(t.title.split(" - ")[0])+"</p><p class='sub'>Tap the messages in the order they happen.</p><ol class='picked' id='pk'></ol><div class='opts' id='os'></div><p class='say' aria-live='polite'></p>";

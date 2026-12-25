@@ -22,8 +22,8 @@ namespace AdeeboMeter
         static Color AiText { get { return Theme.Dark ? Theme.C("#CECBF6") : AiInk; } }
         Panel BuildAiPage()
         {
-            aiPage = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Card, Visible = false };
-            aiCanvas = new DB { Name = "aiCanvas", Dock = DockStyle.Fill, BackColor = Theme.Card, AutoScroll = true };
+            aiPage = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Page, Visible = false };
+            aiCanvas = new DB { Name = "aiCanvas", Dock = DockStyle.Fill, BackColor = Theme.Page, AutoScroll = true };
             aiCanvas.Paint += delegate(object s, PaintEventArgs e) { Prep(e.Graphics); MirPaint(e.Graphics, aiCanvas, () => PaintAi(e.Graphics)); }; Wire(aiCanvas);
             aiPage.Controls.Add(aiCanvas);
             return aiPage;

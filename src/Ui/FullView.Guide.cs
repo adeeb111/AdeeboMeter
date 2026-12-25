@@ -17,13 +17,13 @@ namespace AdeeboMeter
 
         Panel BuildGuidePage()
         {
-            guidePage = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Card, Visible = false };
-            var bar = new FlowLayoutPanel { Dock = DockStyle.Top, Height = Sc(64), BackColor = Theme.Card, Padding = new Padding(Sc(14), Sc(14), 0, 0), WrapContents = false };
+            guidePage = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Page, Visible = false };
+            var bar = new FlowLayoutPanel { Dock = DockStyle.Top, Height = Sc(64), BackColor = Theme.Page, Padding = new Padding(Sc(14), Sc(14), 0, 0), WrapContents = false };
             guideBox = new RoundBox(Sc(320), Draw.fInput, L.T("Site, app or server - e.g. outlook.office.com"));
             guideBox.Box.KeyDown += delegate(object s, KeyEventArgs e) { if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; StartGuide("site", false); } };
             bar.Controls.Add(guideBox);
             /* 2 Dec (fix all): no second "pick what's wrong" line beside the box - the page header already says it */
-            guideCanvas = new DB { Name = "guideCanvas", Dock = DockStyle.Fill, BackColor = Theme.Card, AutoScroll = true };
+            guideCanvas = new DB { Name = "guideCanvas", Dock = DockStyle.Fill, BackColor = Theme.Page, AutoScroll = true };
             guideCanvas.Paint += delegate(object s, PaintEventArgs e) { Prep(e.Graphics); PaintGuide(e.Graphics); }; Wire(guideCanvas);
             guidePage.Controls.Add(guideCanvas); guidePage.Controls.Add(bar);
             return guidePage;

@@ -108,7 +108,7 @@ Two background threads:
 **Sampler — every second**
 - Reads CPU (`GetSystemTimes`), memory (`GlobalMemoryStatusEx`), disk (performance counters), network bytes (adapter statistics), and TCP/IP health (retransmits, resets, failed connections, ICMP unreachable, UDP drops).
 - Every 10 seconds it **judges**: it looks at everything and writes the verdict (OK / Busy / Act) and one sentence.
-- Once a minute it writes one small line to today's history file (history is on by default, kept 3 days).
+- Once a minute it writes one small line to today's history file (history is on by default, kept 30 days).
 
 **Probe — every 2 to 10 seconds** (the pace comes from Settings; the open view and Teams calls get the fast pace)
 - **Router ping** — is the local link healthy?
@@ -204,7 +204,7 @@ One click: uptime, pending reboot, disk space, adapter errors, Wi-Fi neighbourho
 
 ### 5.17 What changed (`Timeline`, `History`)
 - The diary of the last 2 hours: roams, drops, DNS changes, VPN flaps, app bursts, verdict changes.
-- **History** (on by default, kept 3 days; 1–90 in Settings): one line a minute (worst level, averages and peaks) plus every event, one file per day in your profile; finished days are compressed (~15 KB a day) and the oldest are deleted every night. *What changed* shows day buttons and **the day at a glance** — the verdict as a coloured band, router delay and Wi-Fi signal as lines.
+- **History** (on by default, kept 30 days; 1 day to 6 months in Settings): one line a minute (worst level, averages and peaks) plus every event, one file per day in your profile; finished days are compressed (~15 KB a day) and the oldest are deleted every night. *What changed* shows day buttons and **the day at a glance** — the verdict as a coloured band, router delay and Wi-Fi signal as lines.
 - **The week:** 7 × 24 squares, each the worst moment of that hour; click one to replay that hour.
 - Also here: data usage per network (with an optional monthly cap), what's normal on this network, latency under load, after-call summaries, suggestions and new devices.
 
@@ -230,10 +230,10 @@ Drag through any day of history: the five dots at that minute, the numbers again
 - **HTTPS inspection**: says when a certificate was re-signed by a root that isn't on Microsoft's public list.
 
 ### 5.17f Learn and the knowledge pack (`Knowledge`)
-The explanations (72 programs, 407 terms, 98 topics) are plain text in `knowledge/`, packed **gzip-compressed inside the exe** and unpacked only while the engineer view needs them. Every Learn topic is two lines, a picture (a step-by-step ladder) and one "if it goes wrong" line — from *the layers, in plain words* to *svchost*. **Inside Windows** shows who started whom, the boot chain, inside each svchost, and what starts with Windows.
+The explanations (72 programs, 407 terms, 102 topics) are plain text in `knowledge/`, packed **gzip-compressed inside the exe** and unpacked only while the engineer view needs them. Every Learn topic is two lines, a picture (a step-by-step ladder) and one "if it goes wrong" line — from *the layers, in plain words* to *svchost*. **Inside Windows** shows who started whom, the boot chain, inside each svchost, and what starts with Windows.
 
 ### 5.17g The Toolbox (`FullView.Toolbox`, `PathTools`, `WhyFails`, `Toolkit`, `Protocols`, `RoutingTools`, `SysTools`, `WinEvidence`, `PcHealth`)
-242 tools an engineer reaches for, in six sections (Network · Devices · Traffic Lab · Engineer · Hardware nerds · Windows), by question or as one list, each with a made-up Example to look at first, each one a click and at most four boxes, each with a label that stays while you type and the time it takes. **Nothing runs until you press Run, and Stop always works.**
+254 tools an engineer reaches for, in six sections (Network · Devices · Traffic Lab · Engineer · Hardware nerds · Windows), by question or as one list, each with a made-up Example to look at first, each one a click and at most four boxes, each with a label that stays while you type and the time it takes. **Nothing runs until you press Run, and Stop always works.**
 - **Finding a tool:** six sections — **Network**, **Devices**, **Traffic Lab**, **Engineer**, **Hardware nerds** and **Windows** — each opening on a home page with a card per group and the tools you used last (this session only). **Quick buttons** on every Toolbox page go straight to SNMP, switch ports, MTR, port test, dig, HTTP & TLS, iperf3 and ping sweep. One search covers every section and ranks its results (*wifi* opens Wi-Fi roams, *nslookup* opens dig, *traceroute* opens MTR); the arrows, Enter, F1 (explains anything), Ctrl+C (copy the result) and Esc work from the keyboard. **SNMP is one tool with view buttons** (Overview · Interfaces · Traffic · CPU & memory · Neighbours · Sensors · Walk · MIBs, Ctrl+PageDown steps through them), and the device you typed carries across. The PC checks (memory, disk, crashes, leaks, battery…) moved to **Investigate › Health**, under *Look deeper*. They're grouped by the question you're asking:
   - **Path & routing:** MTU per hop (don't-fragment pings with rising TTL, a binary search per hop, *Next hop* searches only below the hop before; it names PPPoE, GRE, VPN and silent black holes), MTR (loss and delay per hop over minutes, with load sharing, reroutes, hidden tunnel hops and delay jumps flagged), the way back (reply-TTL per hop, Record Route, the command to run from the far end), which route Windows picks, your gateway (VRRP / HSRP / GLBP virtual address, takeovers on the timeline, a slow plug-in that points at spanning tree), IPv6 routers (rogue router advertisements), routing protocols on your segment (with Wireshark: OSPF, EIGRP, RIP, IS-IS, PIM, LDP, BFD, VRRP / HSRP, extra DHCP servers, spanning-tree changes, LLDP / CDP, DTP), who announces itself (mDNS, SSDP / UPnP, LLMNR, NetBIOS — and why LLMNR is a risk), IPv6 ping and trace with the path MTU Windows learned, IPv6 vs IPv4, overlapping networks, who carries my traffic (online lookups).
   - **Is it reachable?** port test (refused vs. silently dropped), TCP ping, HTTP and TLS inspector (every header, security headers explained, the whole chain with keys and signatures, revocation only when you press it), HTTP timing repeated (name · connect · lock · first byte · download), which proxy a URL uses, Teams UDP and NAT type, SSH banner, mail server (greeting, STARTTLS, certificate — never logs in), RADIUS Status-Server (the secret signs the request, is masked and never kept), TACACS+.
@@ -279,7 +279,7 @@ Only if Wireshark (tshark + Npcap) is installed, and **only while you press Star
 - **About** tells this whole story in short, and lists **live** exactly what leaves your PC with your current settings.
 
 ### 5.20 `SelfTest` — proof, not promises
-`AdeeboMeter.exe --selftest` runs 100 checks and writes `AdeeboMeter-selftest.txt`. Among them:
+`AdeeboMeter.exe --selftest` runs about 240 checks and writes `AdeeboMeter-selftest.txt`. Among them:
 - the counters, socket tables and DNS reading work
 - **never listens**
 - input validation rejects bad destinations
@@ -369,7 +369,7 @@ Only if Wireshark (tshark + Npcap) is installed, and **only while you press Star
 | `AdeeboMeter-selftest.txt`, `-deeptest.txt`, `-perf.txt` | next to the exe | only when you run `--selftest`, `--deeptest` or `--perf` |
 | `captures\` | `%LOCALAPPDATA%\AdeeboMeter` | live-capture ring and sniffs — deleted when capture stops, at the next start and at logoff (*Keep this capture* copies the newest where you choose) |
 | `mibs\`, `mib-index.txt` | `%LOCALAPPDATA%\AdeeboMeter` | MIB files you put there yourself, and the small index of their names (rebuilt only when the folder changes) |
-| `history\` | `%LOCALAPPDATA%\AdeeboMeter` | one line a minute, kept 3 days by default (Settings 1–90), or cleared with one click |
+| `history\` | `%LOCALAPPDATA%\AdeeboMeter` | one line a minute, kept 30 days by default (1 day to 6 months in Settings), or cleared with one click |
 | `usage.txt`, `baselines.txt`, `seen-apps.txt`, `devices.txt`, `space.txt` | `%LOCALAPPDATA%\AdeeboMeter` | daily data use, what's normal per network, programs and devices already seen, free disk space once a day |
 | `AdeeboMeter-crash.txt` | next to the exe | only after a crash; nothing is sent until you press *Send* in the report box (you see every line first) |
 | `fx.txt`, `bcpi.txt` | `%LOCALAPPDATA%\AdeeboMeter` | the last Bank of Canada rates and commodity index, so Trading opens without asking again |
@@ -594,7 +594,7 @@ by edge distance first and the middle of where you are second. Text boxes and th
 `--selftest` (the CI gate; now also the /data fence and the shell's dot-and-space case),
 `--deeptest`, `--perf`, and the RC check (`rc-walk.ps1`, `rc-leak.ps1`, `rc-local.ps1` in the test kit; `.github/workflows/rc.yml`
 on the `rc-check` branch): every page in five languages with memory, handles, GDI objects and idle CPU per page, and a
-10-minute page-cycling run to catch leaks. On a tester's own PC, `tools\test\Run-AdeeboMeterTests.ps1` runs it all in one go:
+10-minute page-cycling run to catch leaks. On testers' own PCs, the same in one go:
 Windows Defender's scan of the exe, the self-test, every widget style at 100-200% in both themes, a sample ISP report, and
 a live run of the widget (hover, unlock, drag with the mouse and a finger, tap, tray › Move widget, right-click and wheel
 passed on), plus the website's pictures.

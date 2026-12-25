@@ -47,7 +47,7 @@ namespace AdeeboMeter
                 {
                     if (weekBmp != null) weekBmp.Dispose();
                     weekBmp = new Bitmap(Math.Max(1, (int)w), Math.Max(1, (int)hh)); weekKey = key;
-                    using (var bg = Graphics.FromImage(weekBmp)) { Prep(bg); bg.Clear(Theme.Card); DrawWeek(bg, w); }
+                    using (var bg = Graphics.FromImage(weekBmp)) { Prep(bg); bg.Clear(Theme.Page); DrawWeek(bg, w); }
                 }
                 g.DrawImageUnscaled(weekBmp, (int)x, (int)y);
                 // hover a square: that hour's story

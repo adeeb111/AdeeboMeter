@@ -82,16 +82,16 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 <p class="tag">影片来自运营商内部的一台缓存服务器，每次传输几个片段。</p>
 <div class="card one"><p>大型平台会在运营商网络中部署 CDN 缓存，Netflix 的系统叫 Open Connect。播放器通过 HTTPS 分段下载影片，并根据当前速度为每段选择画质。</p></div>
 <h2>通信如何进行</h2>
-<div class="ladder"><div class="lanes" aria-hidden="true"><span>你的电视</span><span>流媒体服务</span></div><ol aria-label="你的电视和流媒体服务之间的消息（按顺序）">
-<li class="msg"><p><span class="sr">你的电视到流媒体服务： </span>播放此影片（登录、授权）</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r"><p><span class="sr">流媒体服务到你的电视： </span>使用附近的 cache-12，这是片段列表</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg"><p>你的电视 → 缓存在你的运营商中：分段 1、1080p</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r"><p>缓存→你的电视：4 s 的视频</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg"><p>你的电视 → 缓存：分段 2、4K（缓冲区正常 - 上升一级）</p><div class="arrow" aria-hidden="true"></div></li>
+<div class="ladder"><div class="lanes" aria-hidden="true"><span>你的电视</span><span>流媒体服务</span></div><ol aria-label="你的电视与流媒体服务之间的消息，按顺序排列">
+<li class="msg"><p><span class="sr">你的电视 → 流媒体服务： </span>播放此影片（登录、授权）</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r"><p><span class="sr">流媒体服务 → 你的电视： </span>使用附近的 cache-12，这是片段列表</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg"><p>你的电视 → 运营商内的缓存服务器：片段 1，1080p</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r"><p>缓存服务器 → 你的电视：4 秒视频</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg"><p>你的电视 → 缓存服务器：片段 2，4K（缓冲充足，画质升一档）</p><div class="arrow" aria-hidden="true"></div></li>
 </ol></div>
 <h2>出问题时</h2>
 <div class="card warn"><p>晚间 Wi-Fi 拥挤，或运营商到 CDN 的链路满载，通常先导致画质下降，再出现缓冲。VPN 可能将你引到更远的缓存，速度和画质都会下降。</p></div>
-<h2>更深入</h2>
+<h2>深入了解</h2>
 <p>视频切成 2-10 秒片段，每段编码为多档画质，从 240p 到 4K 形成码率阶梯。DASH 或 HLS 播放器预先缓存后续片段；下载慢时降低档位，所以通常先降画质，再发生停顿。只有缓冲耗尽才会卡住。热门影片会夜间预加载到缓存，DNS 或调度服务将你引向附近健康的节点。HBO、Disney+ 和 YouTube 也使用自建或租用 CDN。4K 通常需要持续 15-25 Mbps，短暂降速比平均速度更关键。</p>
 <h2>快速自测</h2>
 <div class="quiz" data-id="cdn"><p>Netflix 影片通常来自哪里？</p>
@@ -100,8 +100,8 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 <button>邻居的电脑</button>
 <button>每次都来自卫星</button>
 <p class="say" aria-live="polite"></p></div>
-<p class="ui-ctas"><a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">获取 AdeeboMeter 换成 Windows</a><a class="cta ghost" href="/zh/games.html">开始游戏</a></p>
-<h2>更多提供者</h2>
+<p class="ui-ctas"><a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">获取 Windows 版 AdeeboMeter</a><a class="cta ghost" href="/zh/games.html">开始游戏</a></p>
+<h2>“运营商”更多内容</h2>
 <div class="ui-rows"><a class="ui-row" href="/zh/learn/bgp.html" data-id="bgp"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="router"></span><span class="t"><b>BGP</b><small>运营商</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/igp.html" data-id="igp"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="router"></span><span class="t"><b>OSPF 与 IS-IS</b><small>运营商</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/mpls.html" data-id="mpls"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="router"></span><span class="t"><b>MPLS</b><small>运营商</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/zh/learn/l3vpn.html" data-id="l3vpn"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="router"></span><span class="t"><b>L3VPN (VRF)</b><small>运营商</small></span><span data-ic="chev"></span></a></div>
 <div class="pn"><a href="/zh/learn/multicast.html">← 多播</a><a href="/zh/learn/livesport.html">在线足球直播 →</a></div>
 <footer>免费 · 无需账号 · 与 Windows 应用相同的课程</footer>

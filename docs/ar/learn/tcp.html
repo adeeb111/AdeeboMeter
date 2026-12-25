@@ -5,10 +5,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>TCP - المحادثة الموثوقة | تعلّم | AdeeboMeter</title>
-<meta name="description" content="الرقم، والاعتراف، والإستياء عندما تضيع.">
+<meta name="description" content="مرقّمة، ومؤكَّدة، ويُعاد إرسالها إذا ضاعت.">
 <link rel="canonical" href="https://adeebometer.com/ar/learn/tcp.html">
 <meta property="og:title" content="TCP - المحادثة الموثوقة | تعلّم | AdeeboMeter">
-<meta property="og:description" content="الرقم، والاعتراف، والإستياء عندما تضيع.">
+<meta property="og:description" content="مرقّمة، ومؤكَّدة، ويُعاد إرسالها إذا ضاعت.">
 <meta property="og:type" content="article">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <!--pwa--><link rel="manifest" href="/ar/manifest.webmanifest"><meta name="theme-color" content="#1155E0"><link rel="apple-touch-icon" href="/img/app/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="AdeeboMeter"><style>.inapp nav.top{display:none}a.brandl{display:inline-flex;align-items:center;gap:8px}a.brandl img{display:block}</style><script>if("serviceWorker"in navigator)addEventListener("load",function(){navigator.serviceWorker.register("/sw.js").catch(function(){})})</script><!--/pwa-->
@@ -63,7 +63,7 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 </style>
 <script>try{var t=localStorage.getItem("am-theme");if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 <link rel="stylesheet" href="/ui.css">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"LearningResource","name":"TCP - المحادثة الموثوقة","description":"الرقم، والاعتراف، والإستياء عندما تضيع.","url":"https://adeebometer.com/ar/learn/tcp.html","learningResourceType":"Lesson","educationalLevel":"Beginner","inLanguage":"ar","isAccessibleForFree":true,"about":"كيف يتحدث الإنترنت","isPartOf":{"@type":"WebSite","name":"AdeeboMeter","url":"https://adeebometer.com/ar/"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"LearningResource","name":"TCP - المحادثة الموثوقة","description":"مرقّمة، ومؤكَّدة، ويُعاد إرسالها إذا ضاعت.","url":"https://adeebometer.com/ar/learn/tcp.html","learningResourceType":"Lesson","educationalLevel":"Beginner","inLanguage":"ar","isAccessibleForFree":true,"about":"كيف يتحدث الإنترنت","isPartOf":{"@type":"WebSite","name":"AdeeboMeter","url":"https://adeebometer.com/ar/"}}</script>
 <script src="/locale-load.js"></script><script src="/locale.js"></script><script src="/locale-surfaces.js"></script><meta property="og:locale" content="ar_AR">
 <link rel="alternate" hreflang="en" href="https://adeebometer.com/learn/tcp.html">
 <link rel="alternate" hreflang="bn" href="https://adeebometer.com/bn/learn/tcp.html">
@@ -79,26 +79,26 @@ input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--car
 <!--sitebar--><nav class="sitebar" id="sitebar" aria-label="Site"><a class="sb-brand" href="/ar/"><img src="/img/logo.svg" width="24" height="24" alt=""><span>Adeebo<b>Meter</b></span></a></nav><script src="/site.js"></script><!--/sitebar-->
 <main><a class="chip" href="/ar/learn/#protocol">كيف يتحدث الإنترنت</a>
 <h1>TCP - المحادثة الموثوقة</h1>
-<p class="tag">الرقم، والاعتراف، والإستياء عندما تضيع.</p>
-<div class="card one"><p>محادثة موثوق بها: قطع رقميّة، كلّ منها مؤكّد، والضائعة تم إرسالها مرة أخرى.</p></div>
+<p class="tag">مرقّمة، ومؤكَّدة، ويُعاد إرسالها إذا ضاعت.</p>
+<div class="card one"><p>محادثة موثوقة: أجزاء مرقّمة، يُؤكَّد كل منها، ويُعاد إرسال ما ضاع.</p></div>
 <h2>كيف تجري المحادثة</h2>
 <div class="ladder"><div class="lanes" aria-hidden="true"><span>جهازك</span><span>الخادم</span></div><ol aria-label="تبادل الرسائل بين جهازك والخادم، بالترتيب">
-<li class="msg"><p><span class="sr">جهاز الكمبيوتر الخاص بك إلى الخادم </span>سنتحدث</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r"><p><span class="sr">الخادم إلى جهاز الكمبيوتر الخاص بك: </span>(سYN-ACK) - بالتأكيد</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg"><p><span class="sr">جهاز الكمبيوتر الخاص بك إلى الخادم </span>ACK - متصلة</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg"><p><span class="sr">جهاز الكمبيوتر الخاص بك إلى الخادم </span>البيانات</p><div class="arrow" aria-hidden="true"></div></li>
-<li class="msg r"><p><span class="sr">الخادم إلى جهاز الكمبيوتر الخاص بك: </span>(إيك) - فهمت</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg"><p><span class="sr">جهازك إلى الخادم: </span>SYN - لنتحدث</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r"><p><span class="sr">الخادم إلى جهازك: </span>SYN-ACK - بالتأكيد</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg"><p><span class="sr">جهازك إلى الخادم: </span>ACK - تم الاتصال</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg"><p><span class="sr">جهازك إلى الخادم: </span>البيانات</p><div class="arrow" aria-hidden="true"></div></li>
+<li class="msg r"><p><span class="sr">الخادم إلى جهازك: </span>ACK - وصلت</p><div class="arrow" aria-hidden="true"></div></li>
 </ol></div>
 <h2>عندما تحدث مشكلة</h2>
-<div class="card warn"><p>الكثير من الإرسالات (التراسلات) تعني خسارة في الطريق - عادةً Wi-Fi.</p></div>
+<div class="card warn"><p>كثرة إعادة الإرسال (retransmits) تعني فقدًا على الطريق - وعادةً يكون السبب Wi-Fi.</p></div>
 <h2>تحقق سريع</h2>
 <div class="quiz" data-id="tcp"><p>ماذا يفعل TCP عندما تختفي حزمة؟</p>
-<button data-ok>أرسلها مرة أخرى، حتى لا يصل شيء مفقود</button>
-<button>يُقفزُه ليبقى سريعاً</button>
-<button>إغلاق الاتصال</button>
+<button data-ok>يرسلها مرة أخرى، فلا يصل شيء ناقصًا</button>
+<button>يتخطّاها ليبقى سريعًا</button>
+<button>يغلق الاتصال</button>
 <button>يسأل DNS مرة أخرى</button>
 <p class="say" aria-live="polite"></p></div>
-<p class="ui-ctas"><a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">احصل على AdeeboMeter ل Windows</a><a class="cta ghost" href="/ar/games.html">لعب الألعاب</a></p>
+<p class="ui-ctas"><a class="cta" href="https://apps.microsoft.com/detail/9PFGXJPL9CLJ">احصل على AdeeboMeter لـ Windows</a><a class="cta ghost" href="/ar/games.html">لعب الألعاب</a></p>
 <h2>المزيد في البروتوكولات</h2>
 <div class="ui-rows"><a class="ui-row" href="/ar/learn/dns.html" data-id="dns"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="globe"></span><span class="t"><b>DNS</b><small>البروتوكولات</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/ar/learn/dhcp.html" data-id="dhcp"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="globe"></span><span class="t"><b>DHCP</b><small>البروتوكولات</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/ar/learn/arp.html" data-id="arp"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="globe"></span><span class="t"><b>ARP</b><small>البروتوكولات</small></span><span data-ic="chev"></span></a><a class="ui-row" href="/ar/learn/udp.html" data-id="udp"><span class="ui-chip sm" style="--k:var(--c-learn)" data-ic="globe"></span><span class="t"><b>UDP</b><small>البروتوكولات</small></span><span data-ic="chev"></span></a></div>
 <div class="pn"><a href="/ar/learn/arp.html">← ARP</a><a href="/ar/learn/udp.html">UDP →</a></div>

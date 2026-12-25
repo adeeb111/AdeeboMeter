@@ -9275,3 +9275,4 @@ Windows didn't say the signal or channel, so the air can't be judged - only the 
 {0} of the last {1} internet checks failed or took a second longer than usual	{0} de las últimas {1} comprobaciones de Internet fallaron o tardaron un segundo más de lo habitual
 {0} of the last {1} internet checks failed or took a second longer than usual. Packets may be getting lost.	{0} de las últimas {1} comprobaciones de Internet fallaron o tardaron un segundo más de lo habitual. Puede que se estén perdiendo paquetes.
 Some internet checks also failed or took a second longer than usual.	Algunas comprobaciones de Internet también fallaron o tardaron un segundo más de lo habitual.
+Mine	Lo mío

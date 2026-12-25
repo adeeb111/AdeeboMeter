@@ -3,6 +3,7 @@
 # from the source alone differs from the release in those bytes; the build provenance (gh attestation verify) still proves
 # which workflow run and commit made each file.
 #   push to main or dev-* -> AdeeboMeter.exe on its own (one click, one file) plus the packaged zips, as workflow artifacts
+#                            (dev-* with an already released version number: built and self-tested only, nothing to download)
 #   publish a release   -> the same files attached to that release (tag it v<version>, e.g. v1.0)
 #   run it by hand on main with a tag -> rebuilds that release's files from main and refreshes its notes
 name: build
@@ -27,16 +28,19 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1
         with:
           persist-credentials: false
+          # 19 Dec (H8-12): the tags come too - release.ps1 refuses to package a version whose tag points at another commit
+          fetch-depth: 0
+          fetch-tags: true
           # a manual release run builds the tag it publishes - never whatever branch the run was started from
           ref: ${{ github.event.release.tag_name || github.event.inputs.tag || github.ref }}
       - name: Source checks (swallowed code, site scripts parse, phone and PC agree)
         shell: pwsh
         # acorn: a JavaScript parser for the website's "no // after code" check (exact version, never "latest")
         run: |
-          npm install --no-save --no-audit --no-fund --ignore-scripts acorn@8.19.0
+          npm install --no-save --no-audit --no-fund --ignore-scripts acorn@8.19.2
           # hunters17 release L-5: an npm outage doesn't fail the build - the JavaScript check is skipped and said
           if ($LASTEXITCODE -ne 0) { Write-Output "::warning::acorn couldn't be installed (npm registry?) - the website JavaScript comment check was skipped this run"; $global:LASTEXITCODE = 0 }
           python tools/ci_checks.py
@@ -47,9 +51,11 @@ jobs:
         # Only a release (or a by-hand rebuild of a tagged release) gets it: a push build is an "unofficial build" whose cards carry no code.
         env:
           HOF_KEY: ${{ (github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && github.event.inputs.tag != '')) && secrets.HOF_KEY || '' }}
-        run: ./release.ps1
+        # a push to dev-*: while the version is still a released one, the exe is built and tested but nothing is packaged or uploaded
+        run: ./release.ps1 -TestOnly:($env:GITHUB_EVENT_NAME -eq 'push' -and $env:GITHUB_REF -like 'refs/heads/dev-*')
       - name: Self-test - nothing is uploaded or released if it fails
         shell: pwsh
+        timeout-minutes: 60   # a check that hangs ends the build here, not at GitHub's 6 hours
         run: |
           $p = Start-Process -FilePath ./AdeeboMeter.exe -ArgumentList '--selftest' -Wait -PassThru
           if (Test-Path AdeeboMeter-selftest.txt) { Get-Content AdeeboMeter-selftest.txt }
@@ -72,12 +78,14 @@ jobs:
           if ($t -notmatch 'ALL PASSED') { throw "deep test report has no ALL PASSED line" }
       # hunters17 release L-4: one pinned major (v7) for every upload
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9   # v7.0.2
+        if: hashFiles('dist/AdeeboMeter.exe') != ''   # empty after a test-only dev build
         with:
           name: AdeeboMeter
           path: dist/*
       # The same AdeeboMeter.exe on its own, not zipped: the one-click, one-file download for testers (Actions > the run >
       # Artifacts > AdeeboMeter.exe). archive: false needs upload-artifact v7 and exactly one file; the file name is the artifact's name.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9   # v7.0.2
+        if: hashFiles('dist/AdeeboMeter.exe') != ''
         with:
           path: dist/AdeeboMeter.exe
           archive: false
@@ -85,6 +93,7 @@ jobs:
       # download it from the run's Artifacts and upload it in Partner Center. A packaging problem doesn't hold up the release.
       - name: Store package (store/pack.ps1)
         id: store
+        if: hashFiles('dist/AdeeboMeter.exe') != ''
         continue-on-error: true
         shell: pwsh
         run: ./store/pack.ps1 -Exe ./AdeeboMeter.exe
@@ -105,7 +114,7 @@ jobs:
       id-token: write       # build provenance: proves these files came from this workflow, in this repository
       attestations: write
     steps:
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093   # v4.3.0
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333   # v8.0.2
         with:
           name: AdeeboMeter
           path: dist
