@@ -60,7 +60,7 @@ namespace AdeeboMeter
                 case "watch-trade": s = new State { Hidden = "gamer,sports,ai", Widget = "speedstatus", Nav = "home,check,pc,myapps,sec,stream,trade,toolbox,shell,lab,time,learn" }; Pace(s, "balanced"); break;
                 default: return null;
             }
-            return s;
+            s.Nav = Cfg.NavOrder(s.Nav); return s;
         }
         static void Pace(State s, string preset)
         {
@@ -119,7 +119,7 @@ namespace AdeeboMeter
         {
             bool shows = id == "everything" || id == "ai"; var h = hidden.Split(',').Where(z => z != "" && z != "ai").ToList(); if (!shows) h.Add("ai"); hidden = string.Join(",", h);
             var l = nav.Split(',').Where(z => z != "").ToList(); if (l.Count == 0 || !shows || l.Contains("ai") || l.Count >= Cfg.NavMax) return;
-            int at = l.IndexOf("time"); l.Insert(at < 0 ? l.Count : at, "ai"); nav = string.Join(",", l);
+            l.Add("ai"); nav = Cfg.NavOrder(string.Join(",", l));
         }
         static bool IdOk(string id) { return id.Length > 0 && id.Length <= 24 && id.All(c => (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '-'); }
         internal static string Clean(string n) { n = new string((n ?? "").Where(c => !char.IsControl(c) && c != '~' && c != '|' && c != '/').ToArray()).Trim(); return n.Length > 30 ? n.Substring(0, 30) : n; }

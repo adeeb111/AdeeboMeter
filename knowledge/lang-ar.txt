@@ -5038,7 +5038,6 @@ Once you know who's who, Task Manager stops being scary - and you'll know exactl
 Phone waiting room	غرفة انتظار الهاتف
 Pick a game to watch	اختر لعبة لمراقبتها
 Prices per Barrel and Ounce	الأسعار لكل برميل وأونصة
-Rates and Prices in Canada	الأسعار والفوائد في كندا
 Reading that day...	جارٍ قراءة ذلك اليوم...
 Reading this program's details	جارٍ قراءة تفاصيل هذا البرنامج
 Refresh Valve list	تحديث قائمة Valve
@@ -5688,7 +5687,6 @@ Energy prices and the {0} against the {1}, over the same time, set to 100 at the
 Football leagues · {0} first	دوريات كرة القدم · {0} أولًا
 In {0}	بـ {0}
 Only today's rate is available for this pair - no history to chart.	يتوفر سعر اليوم فقط لهذا الزوج - لا يوجد سجل لرسمه.
-Rates and Prices in {0}	الأسعار والفائدة: {0}
 The {0} moved {1:0.0}% against the {2} this week.	تحرّك {0} بنسبة {1:0.0}% مقابل {2} هذا الأسبوع.
 Your central bank's rate and inflation aren't on a free, keyless source here yet - this desk fills in for Canada only.	سعر الفائدة لدى بنكك المركزي والتضخّم غير متاحين بعد من مصدر مجاني بلا مفتاح - هذا القسم يمتلئ لكندا فقط.
 Your currency	عملتك
@@ -9488,3 +9486,7 @@ Your teams don't play today.	فرقك لا تلعب اليوم.
 {0} today	{0} اليوم
 Is your stream ready?	هل بثك جاهز؟
 Pick a goal. New to networking? Start here. Want to play? Games and Labs. Search above shows everything at once.	اختر هدفًا. جديد على الشبكات؟ ابدأ هنا. تريد اللعب؟ الألعاب والمختبرات. البحث في الأعلى يعرض كل شيء دفعة واحدة.
+Rates and prices	الفوائد والأسعار
+Lessons	الدروس
+Extras	إضافات
+Streaming & sports	البث والرياضة

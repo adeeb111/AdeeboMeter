@@ -654,8 +654,7 @@ namespace AdeeboMeter
             new[] { "lab", "Lab", "lab" },   /* 29 Nov (Adeeb: "make lab outside as Lab"): the Network Lab is its own entry, not inside Learn */
             new[] { "gamer", "Gamer", "sumgamer", "gamer" },
             new[] { "outlook", "Outlook", "outlook" },
-            new[] { "stream", "Streaming", "sumstream", "stream", "strcheck" },
-            new[] { "sports", "Sports", "sumsports", "sports", "spnews" },
+            new[] { "stream", "Streaming & sports", "sumstream", "stream", "sports", "spnews", "strcheck" },   /* 25 Dec (Adeeb: "sports and stream could be one") */
             new[] { "trade", "Markets", "sumtrade", "trade", "trsave", "trline" },
             new[] { "ai", "AI & Agents", "sumai", "ai" },   /* 22 Dec (Adeeb): in its own view and in Everything, agents or not */
             new[] { "time", "History", "sumtime", "changes", "replay" },   /* 13 Dec (Adeeb): What's happened first - everything of the last 7 days */
@@ -676,14 +675,16 @@ namespace AdeeboMeter
         static string SecOf(string page) { foreach (var sc in Secs) for (int i = 2; i < sc.Length; i++) if (sc[i] == page) return sc[0]; return ""; }
         internal static IEnumerable<KeyValuePair<string, string[]>> PageNames() { return tabNames; }   /* Ask pilot: the pages, as MindBot's app map */
         static readonly Dictionary<string, string[]> tabNames = new Dictionary<string, string[]> {
-            { "overview", new[] { "Today", "Today" } }, { "sumnet", new[] { "Summary", "Summary" } }, { "sumpc", new[] { "Summary", "Summary" } }, { "sumapps", new[] { "Summary", "Summary" } }, { "sumsec", new[] { "Summary", "Summary" } }, { "sumtime", new[] { "Summary", "Summary" } }, { "sumgamer", new[] { "Summary", "Summary" } }, { "sumstream", new[] { "Summary", "Summary" } }, { "sumsports", new[] { "Summary", "Summary" } }, { "sumtrade", new[] { "Summary", "Summary" } }, { "sumai", new[] { "Summary", "Summary" } },
+            { "overview", new[] { "Today", "Today" } }, { "sumnet", new[] { "Summary", "Summary" } }, { "sumpc", new[] { "Summary", "Summary" } }, { "sumapps", new[] { "Summary", "Summary" } }, { "sumsec", new[] { "Summary", "Summary" } }, { "sumtime", new[] { "Summary", "Summary" } }, { "sumgamer", new[] { "Summary", "Summary" } }, { "sumstream", new[] { "Summary", "Summary" } }, { "sumtrade", new[] { "Summary", "Summary" } }, { "sumai", new[] { "Summary", "Summary" } },
             { "conn", new[] { "Connections", "Connections" } }, { "link", new[] { "Your Wi-Fi", "Wi-Fi" } }, { "procs", new[] { "What's running", "Running" } }, { "live", new[] { "Live capture", "Live" } },
             { "guide", new[] { "What's wrong?", "Problem" } }, { "dest", new[] { "Check a destination", "Destination" } }, { "outages", new[] { "World outages", "Outages" } }, { "mynet", new[] { "Internet traffic", "Traffic" } }, { "break", new[] { "Where's the break?", "Break" } }, { "health", new[] { "Health", "Health" } }, { "gpu", new[] { "GPU", "GPU" } }, { "hw", new[] { "Hardware", "Hardware" } },
             { "shell", new[] { "Terminal", "Shell" } }, { "lab", new[] { "Network Lab", "Lab" } }, { "doctor", new[] { "Network Doctor", "Doctor" } }, { "care", new[] { "PC Care", "PC Care" } }, { "storage", new[] { "My storage", "Storage" } }, { "apps", new[] { "All apps", "All apps" } }, { "passport", new[] { "Passport", "Passport" } }, { "flows", new[] { "My checks", "Checks" } }, { "startup", new[] { "Start-up", "Start-up" } }, { "toolbox", new[] { "Toolbox", "Toolbox" } }, { "gamer", new[] { "Your games", "Games" } }, { "stream", new[] { "Your streams", "Streams" } }, { "strcheck", new[] { "Stream check", "Check" } }, { "sports", new[] { "Scores", "Scores" } }, { "spnews", new[] { "Headlines", "News" } }, { "trade", new[] { "Prices", "Prices" } }, { "trsave", new[] { "Money", "Money" } }, { "trline", new[] { "Your line", "Line" } }, { "outlook", new[] { "Outlook", "Outlook" } }, { "security", new[] { "Checkup", "Checkup" } }, { "secview", new[] { "Details", "Details" } }, { "privacy", new[] { "Privacy", "Privacy" } }, { "world", new[] { "World", "World" } },
             { "travel", new[] { "Network story", "Story" } },
             { "replay", new[] { "Replay", "Replay" } }, { "changes", new[] { "What's happened", "Happened" } },
-            { "ai", new[] { "AI & Agents", "AI" } },
-            { "learn", new[] { "Topics", "Topics" } }, { "windows", new[] { "Inside Windows", "Windows" } }, { "phone", new[] { "Your phone", "Phone" } } };
+            { "ai", new[] { "Agents", "Agents" } },
+            { "learn", new[] { "Lessons", "Lessons" } }, { "windows", new[] { "Inside Windows", "Windows" } }, { "phone", new[] { "Your phone", "Phone" } } };
+        // Streaming & sports: a half the view hides has no tab
+        static bool PageOn(string page) { return page == "stream" ? !Cfg.Off("stream") : page == "sports" || page == "spnews" ? !Cfg.Off("sports") : true; }
         void BuildSubTabs(string sec)
         {
             subTabs.SuspendLayout();
@@ -702,7 +703,7 @@ namespace AdeeboMeter
                         btns.Add(b);
                     }
             }
-            subTabs.Controls.AddRange(btns.ToArray());
+            btns = btns.Where(b => PageOn((string)b.Tag)).ToList(); subTabs.Controls.AddRange(btns.ToArray());
             foreach (var c in btns) { string[] n; if (tabNames.TryGetValue((string)c.Tag, out n)) c.Text = n[shortTabs ? 1 : 0]; }
             subTabs.Visible = subTabs.Controls.Count > 0;
             longNeed = 0; subTabs.ResumeLayout(); UpdateBadges(); SizeSubTabs();
@@ -1103,6 +1104,7 @@ namespace AdeeboMeter
             if (page == "toolbox" && sub != null && Questions.Any(z => "q-" + z[0] == sub)) { EnsureToolbox(); ShowQuestions(sub.Substring(2)); sub = null; }   /* --view toolbox:q-path */
             if (page == "toolbox" && sub != null) { EnsureToolbox(); bool runIt = sub.EndsWith(":run", StringComparison.Ordinal); if (runIt) sub = sub.Substring(0, sub.Length - 4); bool ex = sub.EndsWith(":ex", StringComparison.Ordinal), real = sub.EndsWith(":fillreal", StringComparison.Ordinal), fill = real || sub.EndsWith(":fill", StringComparison.Ordinal); if (ex) sub = sub.Substring(0, sub.Length - 3); if (fill) sub = sub.Substring(0, sub.Length - (real ? 9 : 5)); if (Sections.Any(z => z[0] == sub)) ShowSection(sub); else { OpenTool(sub); if (ex) ShowExample(); if (fill) FillExample(sub); if (real) RealAddresses(); if (runIt) StartTool(); } }   /* toolbox:pcsecure:run presses Run (the PC check list, screenshots); toolbox:ping:ex opens its Example (screenshots); toolbox:ping:fill puts the example's inputs in the boxes (the tool-run test presses Run) */
             if (page == "trade" && sub != null) { if (sub == "line") GoTab("trline"); else if (sub == "casual") GoTab("trsave"); else if (sub != "overview") MkGo(sub); }   /* trade:fx opens Prices at the currencies (links and screenshots) */
+            if (page == "learn" && sub != null) { var ls = sub.Split('/'); GoTopic(ls[0]); LessonSync(); int at; if (ls.Length > 1 && int.TryParse(ls[1], out at)) { lessonStep = at; lessonMsg = 2; LessonShow(); } }   /* --view learn:dns/1: a lesson at its second step */
             if (page == "ai") AiOpenTab(sub);   /* ai:hist opens AI & Agents on History */
             if (page == "sports" && sub != null) { if (sub == "stream") GoTab("strcheck"); else if (sub == "headlines") GoTab("spnews"); }
             if (destIn == "demo-story" && page == "dest")
@@ -1204,7 +1206,7 @@ namespace AdeeboMeter
             tab = "overview"; ShowTab();
             return n;
         }
-        internal static readonly string[] WalkPages = { "sumnet", "sumpc", "sumapps", "sumsec", "sumtime", "sumgamer", "sumstream", "sumsports", "sumtrade", "sumai", "strcheck", "spnews", "trsave", "trline", "gpu", "hw", "flows", "mynet", "break", "outages", "care", "storage", "apps", "overview", "conn", "link", "procs", "live", "guide", "dest", "health", "toolbox", "travel", "replay", "changes", "learn", "windows", "settings", "about", "points", "gamer", "stream", "trade", "sports", "phone", "shell", "security", "outlook", "ai", "secview", "privacy", "world", "passport", "startup" };
+        internal static readonly string[] WalkPages = { "sumnet", "sumpc", "sumapps", "sumsec", "sumtime", "sumgamer", "sumstream", "sumtrade", "sumai", "strcheck", "spnews", "trsave", "trline", "gpu", "hw", "flows", "mynet", "break", "outages", "care", "storage", "apps", "overview", "conn", "link", "procs", "live", "guide", "dest", "health", "toolbox", "travel", "replay", "changes", "learn", "windows", "settings", "about", "points", "gamer", "stream", "trade", "sports", "phone", "shell", "security", "outlook", "ai", "secview", "privacy", "world", "passport", "startup" };
         public int TestGuides()
         {
             int n = 0; foreach (var w in Investigate.All) { StartGuide(w.Id, true); Application.DoEvents(); n++; }

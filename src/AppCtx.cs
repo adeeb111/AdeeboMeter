@@ -363,6 +363,8 @@ namespace AdeeboMeter
             Func<string, string> appsNav = nav0 => { var l = Cfg.NavClean(nav0).Split(',').ToList(); if (!l.Contains("myapps") && l.Count < Cfg.NavMax) { int pi = l.IndexOf("pc"); l.Insert(pi >= 0 ? pi + 1 : l.Count, "myapps"); } return Cfg.NavClean(string.Join(",", l)); };
             if (!first && !Cfg.NavApps) { Cfg.Nav = appsNav(Cfg.Nav); Views.MigrateNav(appsNav); }
             Cfg.NavApps = true;
+            if (!first && !Cfg.NavLast) { Cfg.Nav = Cfg.NavOrder(Cfg.Nav); Views.MigrateNav(Cfg.NavOrder); }   /* 25 Dec: the app's own sections first, once */
+            Cfg.NavLast = true;
             if (!Cfg.AiView) Views.MigrateAi(); Cfg.AiView = true;   /* a first start too: AI & Agents shows in its own view and in Everything */
             // review 1.1.6 P1 #1: a file that says setupdone=0 is a fresh install whose questions are still open - not an upgrade
             bool pendingSetup = !first && !Cfg.SetupDone && !settingsHeld;   /* 19 Dec PC review: held = set up already, as far as we know */

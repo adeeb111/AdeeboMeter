@@ -81,7 +81,7 @@ namespace AdeeboMeter
 
         // ---------- Sports
         static string SpSay(Sports.Game m) { return m.State == "live" || m.State == "done" ? m.Home + " " + m.HomeScore + " - " + m.AwayScore + " " + m.Away : m.Home + " " + L.T("vs") + " " + m.Away; }
-        static string SpWhen(Sports.Game m) { return m.State == "live" ? L.T("Live") + (m.Detail != "" ? "  \u00b7  " + m.Detail : "") : m.State == "done" ? L.T("Finished") : m.State == "off" ? OffWord(m) : m.StartUtc == DateTime.MinValue ? "" : MsWhen(m.StartUtc.ToLocalTime()); }
+        static string SpWhen(Sports.Game m) { return m.State == "live" ? L.T("Live") + (m.Detail != "" ? "  \u00b7  " + m.Detail : "") : m.State == "done" ? L.T("Finished") : m.State == "off" ? OffWord(m) : m.StartUtc == DateTime.MinValue ? "" : m.StartUtc.ToLocalTime().ToString(Draw.Loc(m.StartUtc.ToLocalTime().Date == DateTime.Today ? "HH:mm" : "ddd HH:mm"), CultureInfo.CurrentCulture); }
         SayRow HeadSports()
         {
             if (!Cfg.Sports || Policy.NoOnline) return new SayRow { Head = L.T(Policy.NoOnline ? "Scores are off on this PC." : "Scores are off."), Line = L.T(Policy.NoOnline ? "Your IT team turned online lookups off." : "Turn them on to see your teams here. Fetched only while Sports is open."), Btn = Policy.NoOnline ? "" : L.T("Turn it on"), Go = delegate { Cfg.Sports = true; Cfg.Save(); sumCanvas.Invalidate(); } };
@@ -90,7 +90,7 @@ namespace AdeeboMeter
             if (teams.Count == 0) return new SayRow { Head = L.T("Pick your teams."), Line = L.T("Their next game shows up here."), Btn = L.T("Follow a team..."), Go = AskTeams };
             var n = SpNext(games); if (n != null) return new SayRow { Lv = 0, Head = SpSay(n), Line = SpWhen(n), Btn = L.T("See the scores"), Go = scores };
             var done = games.Where(z => z.State == "done" && Sports.Mine(z)).OrderByDescending(z => z.StartUtc).FirstOrDefault(); if (done != null) return new SayRow { Lv = 0, Head = SpSay(done), Line = SpWhen(done), Btn = L.T("See the scores"), Go = scores };
-            return new SayRow { Lv = SpNotYet() ? 3 : 0, Head = L.T(SpNotYet() ? "Looking for today's games..." : "Your teams don't play today."), Line = string.Join(", ", teams.Take(4)), Btn = L.T("See the scores"), Go = scores };
+            return new SayRow { Head = L.T(SpNotYet() ? "Looking for today's games..." : "Your teams don't play today."), Line = string.Join(", ", teams.Take(4)), Btn = L.T("See the scores"), Go = scores };
         }
         List<SayCard> CardsSports()
         {
@@ -108,6 +108,25 @@ namespace AdeeboMeter
             }
             rows.Add(new SayRow { Icon = "play", Head = L.T("Will the match play smoothly?"), Line = L.T("Test your stream link before it starts."), Go = delegate { GoTab("strcheck"); } });
             return rows;
+        }
+
+        // ---------- Streaming & sports, one section: what plays now first, then your team, then the last stream
+        SayRow HeadWatch()
+        {
+            if (Cfg.Off("sports")) return HeadStream(); if (Cfg.Off("stream") || !Cfg.Streams && Cfg.Sports) return HeadSports(); if (StreamNow() != null || !Cfg.Sports) return HeadStream();
+            List<Sports.Game> g; lock (Sports.k) g = Sports.Games.ToList(); return SpNext(g) != null ? HeadSports() : HeadStream();
+        }
+        List<SayCard> CardsWatch()
+        {
+            if (Cfg.Off("sports")) return CardsStream(); if (Cfg.Off("stream")) return CardsSports(); var a = CardsStream(); var b = CardsSports(); return new List<SayCard> { a[0], a[1], b[2], b[0] };   /* the picture, this week's streams, your teams, live now */
+        }
+        List<SayRow> RowsWatch()
+        {
+            if (Cfg.Off("sports")) return RowsStream(); if (Cfg.Off("stream")) return RowsSports(); var rows = new List<SayRow>(); var h = HeadWatch();
+            var sp = HeadSports(); if (sp.Head != h.Head) rows.Add(new SayRow { Icon = "star", Head = sp.Head, Line = sp.Line, Btn = Cfg.Sports && Sports.Teams().Count > 0 ? "" : sp.Btn, Go = sp.Go });
+            var st = HeadStream(); if (!Cfg.Streams && st.Head != h.Head) rows.Add(new SayRow { Icon = "play", Head = st.Head, Line = st.Line, Btn = st.Btn, Go = st.Go });
+            rows.AddRange(RowsSports().Where(r => r.Btn == "" && r.Icon != "play" || r.Line.StartsWith(L.T("Live"), StringComparison.Ordinal)).Take(3)); rows.AddRange(RowsStream().Where(r => r.Icon == "play").Take(2)); rows.Add(ReadyRow("stream"));
+            rows.Add(new SayRow { Icon = "internet", Head = L.T("Will the match play smoothly?"), Line = L.T("Test your stream link before it starts."), Go = delegate { GoTab("strcheck"); } }); return rows;
         }
 
         // ---------- Markets (numbers only, never advice: no level, no colour that says good or bad)

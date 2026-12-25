@@ -18,7 +18,7 @@ namespace AdeeboMeter
         internal sealed class SayRow { public string Icon = "", Head = "", Line = "", Num = "", Btn = ""; public int Lv = 3; public Action Go; }
         // a card: its name, the word, a line under it, the figure, how full its bar is (NaN: no bar), its level, what it opens
         sealed class SayCard { public string Icon = "", Name = "", Word = "", Line = "", Num = ""; public double Bar = double.NaN; public int Lv = 3; public Action Go; public string Key { get { return Word + "|" + Line + "|" + Num + "|" + Lv; } } }
-        static readonly string[] SumPages = { "sumnet", "sumpc", "sumapps", "sumsec", "sumtime", "sumgamer", "sumstream", "sumsports", "sumtrade", "sumai" };
+        static readonly string[] SumPages = { "sumnet", "sumpc", "sumapps", "sumsec", "sumtime", "sumgamer", "sumstream", "sumtrade", "sumai" };
         internal static bool IsSum(string page) { return Array.IndexOf(SumPages, page) >= 0; }
         internal static string FirstPage(string sec) { return Secs.First(z => z[0] == sec)[2]; }
         Panel sumPage; DB sumCanvas; string sumKey = "", sumCardKey = ""; int sumVer = -1;
@@ -48,9 +48,9 @@ namespace AdeeboMeter
             y = PaintSayRows(g, sumCanvas, x, y + ch + 14 * S, w, rows, 62 * S); Need(sumCanvas, y);
         }
         static string SumKeyOf(SayRow h, List<SayRow> rows) { return h.Lv + "|" + h.Head + "|" + h.Line + "|" + h.Btn + "\n" + string.Join("\n", rows.Select(r => r.Lv + "|" + r.Head + "|" + r.Line + "|" + r.Num + "|" + r.Btn)); }
-        SayRow HeadOf(string page) { return page == "sumnet" ? HeadNet() : page == "sumpc" ? HeadPc() : page == "sumapps" ? HeadApps() : page == "sumsec" ? HeadSec() : page == "sumgamer" ? HeadGamer() : page == "sumstream" ? HeadStream() : page == "sumsports" ? HeadSports() : page == "sumtrade" ? HeadTrade() : page == "sumai" ? HeadAi() : HeadTime(); }
-        List<SayCard> CardsOf(string page) { return page == "sumnet" ? CardsNet() : page == "sumpc" ? CardsPc() : page == "sumapps" ? CardsApps() : page == "sumsec" ? CardsSec() : page == "sumgamer" ? CardsGamer() : page == "sumstream" ? CardsStream() : page == "sumsports" ? CardsSports() : page == "sumtrade" ? CardsTrade() : page == "sumai" ? CardsAi() : CardsTime(); }
-        List<SayRow> RowsOf(string page) { return page == "sumnet" ? RowsNet() : page == "sumpc" ? RowsPc() : page == "sumapps" ? RowsApps() : page == "sumsec" ? RowsSec() : page == "sumgamer" ? RowsGamer() : page == "sumstream" ? RowsStream() : page == "sumsports" ? RowsSports() : page == "sumtrade" ? RowsTrade() : page == "sumai" ? RowsAi() : RowsTime(); }
+        SayRow HeadOf(string page) { return page == "sumnet" ? HeadNet() : page == "sumpc" ? HeadPc() : page == "sumapps" ? HeadApps() : page == "sumsec" ? HeadSec() : page == "sumgamer" ? HeadGamer() : page == "sumstream" ? HeadWatch() : page == "sumtrade" ? HeadTrade() : page == "sumai" ? HeadAi() : HeadTime(); }
+        List<SayCard> CardsOf(string page) { return page == "sumnet" ? CardsNet() : page == "sumpc" ? CardsPc() : page == "sumapps" ? CardsApps() : page == "sumsec" ? CardsSec() : page == "sumgamer" ? CardsGamer() : page == "sumstream" ? CardsWatch() : page == "sumtrade" ? CardsTrade() : page == "sumai" ? CardsAi() : CardsTime(); }
+        List<SayRow> RowsOf(string page) { return page == "sumnet" ? RowsNet() : page == "sumpc" ? RowsPc() : page == "sumapps" ? RowsApps() : page == "sumsec" ? RowsSec() : page == "sumgamer" ? RowsGamer() : page == "sumstream" ? RowsWatch() : page == "sumtrade" ? RowsTrade() : page == "sumai" ? RowsAi() : RowsTime(); }
 
         // the plate: the gauge, the answer, one line under it, one button. Returns the y under it
         float PaintSay(Graphics g, DB c, float x, float y, float w, int lv, string head, string line, string btn, Action go)

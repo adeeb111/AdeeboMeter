@@ -838,10 +838,10 @@ namespace AdeeboMeter
             var cr = new RectangleF(rx, y, rw, MyMarket.Canada ? 250 * S : 120 * S); Paper.Desk(g, cr);
             if (!MyMarket.Canada)   /* 1.1.7 (D7): the Bank of Canada's rate and Statistics Canada's inflation are Canada's; other markets say so plainly */
             {
-                Paper.DeskTitle(g, rx + 16 * S, y + 12 * S, string.Format(CultureInfo.CurrentCulture, L.T("Rates and Prices in {0}"), MyMarket.Name(MyMarket.Current)), null);
+                Paper.DeskTitle(g, rx + 16 * S, y + 12 * S, L.T("Rates and prices"), MyMarket.Name(MyMarket.Current));
                 using (var ib = new SolidBrush(Paper.Muted)) g.DrawString(L.T("Your central bank's rate and inflation aren't on a free, keyless source here yet - this desk fills in for Canada only."), Paper.Small, ib, new RectangleF(rx + 16 * S, y + 52 * S, rw - 32 * S, 60 * S));
             }
-            else Paper.DeskTitle(g, rx + 16 * S, y + 12 * S, L.T("Rates and Prices in Canada"), null);
+            else Paper.DeskTitle(g, rx + 16 * S, y + 12 * S, L.T("Rates and prices"), MyMarket.Name(MyMarket.Current));
             if (MyMarket.Canada) {
             float sw = (rw - 42 * S) / 2;
             Action<float, float, string, string, string> stat = (sx, sy, a, b, c) => { var sr = new RectangleF(sx, sy, sw, 84 * S); Theme.Fill(g, sr, 6 * S, Paper.CardBg); Theme.Stroke(g, sr, 6 * S, Paper.Line2, 1); MkText(g, a, Paper.Small, Paper.Muted, sr.X + 10 * S, sr.Y + 8 * S); MkText(g, b, Paper.NumS, Paper.Head, sr.X + 10 * S, sr.Y + 30 * S); MkText(g, c, Draw.fTiny, Paper.Muted, sr.X + 10 * S, sr.Y + 62 * S); };

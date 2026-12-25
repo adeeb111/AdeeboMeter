@@ -216,7 +216,7 @@ namespace AdeeboMeter
             ApplyLayout(); ApplyMode();   /* the bar is rebuilt first, then Simple's filter */
             if (detailsBtn.On != Cfg.Details) { detailsBtn.On = Cfg.Details; if (pathPanel != null) pathPanel.Height = PathHeight; }
             if (M != null) M.Nudge();
-            string sec = SecOf(tab); if (sec != "" && Cfg.Off(sec)) { tab = "overview"; ShowTab(); }
+            string sec = SecOf(tab); if (sec == "stream") { BuildSubTabs(sec); if (!PageOn(tab)) { tab = "sumstream"; ShowTab(); } } if (sec != "" && Cfg.NavOff(sec)) { tab = "overview"; ShowTab(); }
             Invalidate(true);
         }
         // from Settings › View: the same switching screen as the button
