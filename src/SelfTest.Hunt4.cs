@@ -30,11 +30,11 @@ namespace AdeeboMeter
                     if (px.R != 255 || px.G != 255 || px.B != 255) throw new InvalidOperationException("the first minute drew a full-width block: " + px);
                 }
             });
-            T("ui: a page tab is its words - no box when hovered, a 2.5 px line under the open one", () =>
+            T("ui: a page tab is its words - no box when hovered, a quiet pill behind the open one (25 Dec)", () =>
             {
                 using (var b = new PillButton("Connections", PillButton.K.Tab))
                 {
-                    b.BackColor = Color.White;
+                    b.BackColor = Color.Fuchsia;   /* a ground no theme colour matches */
                     float S = Draw.S;
                     foreach (bool sel in new[] { false, true })
                     {
@@ -42,14 +42,12 @@ namespace AdeeboMeter
                         using (var bmp = new Bitmap(b.Width, b.Height))
                         {
                             b.DrawToBitmap(bmp, new Rectangle(0, 0, b.Width, b.Height));
-                            // left of the words, inside where the old hover pill was: plain background
-                            var px = bmp.GetPixel(Math.Max(3, (int)(5 * S)), b.Height / 2);
-                            if (px.ToArgb() != Color.White.ToArgb()) throw new InvalidOperationException("hovered tab (selected=" + sel + ") has a fill/box: " + px);
-                            var top = bmp.GetPixel(b.Width / 2, 2);
-                            if (top.ToArgb() != Color.White.ToArgb()) throw new InvalidOperationException("tab has a top edge: " + top);
-                            var under = bmp.GetPixel(b.Width / 2, b.Height - (int)Math.Ceiling(1.75f * S));
-                            bool line = under.ToArgb() != Color.White.ToArgb();
-                            if (line != sel) throw new InvalidOperationException(sel ? "the open tab has no line under it" : "a closed tab has a line under it");
+                            // left of the words: the pill when it is the open one, plain background when it is only hovered
+                            var px = bmp.GetPixel(Math.Max(6, (int)(7 * S)), b.Height / 2 - (int)(2 * S));
+                            bool pill = px.ToArgb() != Color.Fuchsia.ToArgb();
+                            if (pill != sel) throw new InvalidOperationException(sel ? "the open tab has no pill" : "a hovered tab has a fill: " + px);
+                            foreach (int py in new[] { 1, b.Height - 2 })
+                            { var edge = bmp.GetPixel(b.Width / 2, py); if (edge.ToArgb() != Color.Fuchsia.ToArgb()) throw new InvalidOperationException("tab has an edge line at " + py + ": " + edge); }
                         }
                     }
                 }
