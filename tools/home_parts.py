@@ -34,9 +34,12 @@ NEW = {
  "A window covers it - it moves to a quiet corner": ["Une fenêtre le couvre - il passe dans un coin libre", "Una ventana lo tapa: se va a una esquina libre", "نافذة تغطيه - فينتقل إلى زاوية هادئة", "জানালা ঢেকে দিলে - ফাঁকা কোণে সরে যায়", "窗口挡住了它 - 它就挪到空着的角落"],
  "Provider report": ["Rapport pour le fournisseur", "Informe para el proveedor", "تقرير للمزوّد", "প্রোভাইডারের জন্য রিপোর্ট", "给运营商的报告"],
  "Opens up when you need more.": ["S’ouvre quand il vous en faut plus.", "Se abre cuando necesitas más.", "ينفتح حين تحتاج المزيد.", "আরও লাগলে খুলে যায়।", "需要更多时，它就展开。"],
- "It watches the world too.": ["Il surveille aussi le monde.", "También vigila el mundo.", "ويراقب العالم أيضًا.", "দুনিয়ার দিকেও নজর রাখে।", "它也看着世界。"],
+ "The world right now": ["Le monde en ce moment", "El mundo ahora mismo", "العالم الآن", "এই মুহূর্তে বিশ্ব", "此刻的世界"],
+ "Internet outages": ["Pannes d’internet", "Caídas de internet", "انقطاعات الإنترنت", "ইন্টারনেট বিভ্রাট", "网络中断"],
+ "countries": ["pays", "países", "دولة", "দেশ", "个国家"],
+ "Most targeted": ["Les plus visés", "Los más atacados", "الأكثر استهدافًا", "সবচেয়ে বেশি লক্ষ্য", "受攻击最多"],
+ "This week": ["Cette semaine", "Esta semana", "هذا الأسبوع", "এই সপ্তাহে", "本周"],
  "Cyber attacks": ["Cyberattaques", "Ciberataques", "الهجمات الإلكترونية", "সাইবার হামলা", "网络攻击"],
- "Scores": ["Résultats", "Resultados", "النتائج", "স্কোর", "比分"],
  "Play it again": ["Rejouer", "Verlo otra vez", "شغّله مجددًا", "আবার দেখুন", "再看一遍"],
 }
 
@@ -108,7 +111,7 @@ SECTIONS = [
  ('apps', 'My Apps', "What's on this PC?", 'apps', [('apps', 'All apps'), ('rocket', 'Start-up')]),
  ('eng', 'Toolbox', 'Opens up when you need more.', 'toolbox', [('tool', 'Toolbox'), ('term', 'Terminal'), ('lab', 'Network Lab')]),
 ]
-WORLD = [('outage', 'World outages'), ('attack', 'Cyber attacks'), ('oil', 'Commodities'), ('ball', 'Scores'), ('sun', 'Weather')]
+COMMOD = [('ENER', 'Oil, gas and coal'), ('MTLS', 'Metals and minerals'), ('AGRI', 'Farm goods')]
 
 def messages():
     src = open(os.path.join(D, 'locale-messages.js'), encoding='utf-8').read()
@@ -175,11 +178,19 @@ def parts(l, T, t):
     return out + '</div></section>\n<!-- /hp-parts -->\n'
 
 def world(l, t):
-    pre = '' if l == 'en' else '/' + l
-    cs = ''.join('<li>%s%s</li>' % (ico(c), t(n)) for c, n in WORLD)
-    return ('<!-- hp-world: what else it watches (24 Dec); built by tools/home_parts.py -->\n'
-     '<section class="worldc"><div class="wrap"><a class="wcard" href="%s/live.html"><h2>%s</h2><ul>%s</ul>'
-     '<svg class="i go" aria-hidden="true"><use href="#go"/></svg></a></div></section>\n<!-- /hp-world -->\n') % (pre, t("It watches the world too."), cs)
+    # a small live monitor: the Live service's outages (IODA), attacks (Cloudflare Radar) and commodities (Bank of Canada),
+    # asked once when the card comes into view (home-parts.js). Names of countries stay English, like tool output.
+    ol = '<li><span class="wl">\u2026</span><i class="pb"><i></i></i></li>' * 3
+    cm = ''.join('<li data-c="%s"><span class="wl">%s</span><b class="wv">\u2026</b></li>' % (c, t(n)) for c, n in COMMOD)
+    return ('<!-- hp-world: a live look at the world (24 Dec); built by tools/home_parts.py -->\n'
+     '<section class="worldc"><div class="wrap"><div class="wcard" data-api="https://adeebometer-live.orkoadeeb.workers.dev">'
+     '<h2><i class="wdot" aria-hidden="true"></i>%s</h2><div class="wgrid">'
+     '<div class="wcol" data-k="out"><p class="wh">%s%s</p><p class="wbig"><b>\u2026</b> %s</p><ol data-i18n-skip>%s</ol></div>'
+     '<div class="wcol" data-k="atk"><p class="wh">%s%s</p><p class="wsub">%s</p><ol data-i18n-skip>%s</ol></div>'
+     '<div class="wcol" data-k="com"><p class="wh">%s%s</p><p class="wsub">%s</p><ol>%s</ol></div>'
+     '</div><p class="wsrc">IODA · Cloudflare Radar · Bank of Canada</p></div></div></section>\n<!-- /hp-world -->\n') % (
+     t("The world right now"), ico('outage'), t("Internet outages"), t("countries"), ol,
+     ico('attack'), t("Cyber attacks"), t("Most targeted"), ol, ico('oil'), t("Commodities"), t("This week"), cm)
 
 def put(s, marker, block, anchor_re, p):
     if '<!-- %s:' % marker in s: return re.sub(r'<!-- %s:.*?<!-- /%s -->\n' % (marker, marker), lambda m: block, s, flags=re.S)

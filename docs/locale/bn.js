@@ -1,5 +1,10 @@
 /* written by tools/site_cache.py from locale-messages.js - edit that file, not this one */
 (window.AdeeboMeterMessages = window.AdeeboMeterMessages || {})["bn"] = {
+ "The world right now": "এই মুহূর্তে বিশ্ব",
+ "Internet outages": "ইন্টারনেট বিভ্রাট",
+ "countries": "দেশ",
+ "Most targeted": "সবচেয়ে বেশি লক্ষ্য",
+ "This week": "এই সপ্তাহে",
  "Wi-Fi signal": "Wi-Fi সিগন্যাল",
  "Router · 3 ms": "রাউটার · 3 ms",
  "Provider · 4% loss tonight": "প্রোভাইডার · আজ রাতে 4% লস",
@@ -45,7 +50,6 @@
  "World outages": "বিশ্বের বিভ্রাট",
  "Cyber attacks": "সাইবার হামলা",
  "Commodities": "পণ্য",
- "It watches the world too.": "দুনিয়ার দিকেও নজর রাখে।",
  "Measure with the camera": "ক্যামেরা দিয়ে মাপুন",
  "Mark this corner": "এই কোণ চিহ্নিত করুন",
  "Use this size": "এই মাপ ব্যবহার করুন",

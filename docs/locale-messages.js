@@ -1,5 +1,10 @@
 window.AdeeboMeterMessages = {
   "fr": {
+    "The world right now": "Le monde en ce moment",
+    "Internet outages": "Pannes d’internet",
+    "countries": "pays",
+    "Most targeted": "Les plus visés",
+    "This week": "Cette semaine",
     "Wi-Fi signal": "Signal Wi-Fi",
     "Router · 3 ms": "Routeur · 3 ms",
     "Provider · 4% loss tonight": "Fournisseur · 4 % de perte ce soir",
@@ -45,7 +50,6 @@ window.AdeeboMeterMessages = {
     "World outages": "Pannes dans le monde",
     "Cyber attacks": "Cyberattaques",
     "Commodities": "Matières premières",
-    "It watches the world too.": "Il surveille aussi le monde.",
     "Measure with the camera": "Mesurer avec la caméra",
     "Mark this corner": "Marquer ce coin",
     "Use this size": "Utiliser cette taille",
@@ -5206,6 +5210,11 @@ window.AdeeboMeterMessages = {
     "240 checks on your own PC, written to": "240 vérifications sur votre propre PC, écrites dans"
   },
   "es": {
+    "The world right now": "El mundo ahora mismo",
+    "Internet outages": "Caídas de internet",
+    "countries": "países",
+    "Most targeted": "Los más atacados",
+    "This week": "Esta semana",
     "Wi-Fi signal": "Señal Wi-Fi",
     "Router · 3 ms": "Router · 3 ms",
     "Provider · 4% loss tonight": "Proveedor · 4 % de pérdida esta noche",
@@ -5251,7 +5260,6 @@ window.AdeeboMeterMessages = {
     "World outages": "Cortes en el mundo",
     "Cyber attacks": "Ciberataques",
     "Commodities": "Materias primas",
-    "It watches the world too.": "También vigila el mundo.",
     "Measure with the camera": "Medir con la cámara",
     "Mark this corner": "Marcar esta esquina",
     "Use this size": "Usar este tamaño",
@@ -10539,6 +10547,11 @@ window.AdeeboMeterMessages = {
     "240 checks on your own PC, written to": "240 comprobaciones en tu propio PC, escritas en"
   },
   "ar": {
+    "The world right now": "العالم الآن",
+    "Internet outages": "انقطاعات الإنترنت",
+    "countries": "دولة",
+    "Most targeted": "الأكثر استهدافًا",
+    "This week": "هذا الأسبوع",
     "Wi-Fi signal": "إشارة Wi-Fi",
     "Router · 3 ms": "الراوتر · 3 مللي ثانية",
     "Provider · 4% loss tonight": "المزوّد · فقد 4% الليلة",
@@ -10584,7 +10597,6 @@ window.AdeeboMeterMessages = {
     "World outages": "انقطاعات العالم",
     "Cyber attacks": "الهجمات الإلكترونية",
     "Commodities": "السلع",
-    "It watches the world too.": "ويراقب العالم أيضًا.",
     "Measure with the camera": "القياس بالكاميرا",
     "Mark this corner": "حدّد هذه الزاوية",
     "Use this size": "استخدم هذا القياس",
@@ -15873,6 +15885,11 @@ window.AdeeboMeterMessages = {
     "240 checks on your own PC, written to": "240 فحصًا على حاسوبك، تُكتب في"
   },
   "bn": {
+    "The world right now": "এই মুহূর্তে বিশ্ব",
+    "Internet outages": "ইন্টারনেট বিভ্রাট",
+    "countries": "দেশ",
+    "Most targeted": "সবচেয়ে বেশি লক্ষ্য",
+    "This week": "এই সপ্তাহে",
     "Wi-Fi signal": "Wi-Fi সিগন্যাল",
     "Router · 3 ms": "রাউটার · 3 ms",
     "Provider · 4% loss tonight": "প্রোভাইডার · আজ রাতে 4% লস",
@@ -15918,7 +15935,6 @@ window.AdeeboMeterMessages = {
     "World outages": "বিশ্বের বিভ্রাট",
     "Cyber attacks": "সাইবার হামলা",
     "Commodities": "পণ্য",
-    "It watches the world too.": "দুনিয়ার দিকেও নজর রাখে।",
     "Measure with the camera": "ক্যামেরা দিয়ে মাপুন",
     "Mark this corner": "এই কোণ চিহ্নিত করুন",
     "Use this size": "এই মাপ ব্যবহার করুন",
@@ -21081,6 +21097,11 @@ window.AdeeboMeterMessages = {
     "240 checks on your own PC, written to": "আপনার নিজের পিসিতে ২৪০টি যাচাই, ফলাফল লেখা হয় এই ফাইলে"
   },
   "zh": {
+    "The world right now": "此刻的世界",
+    "Internet outages": "网络中断",
+    "countries": "个国家",
+    "Most targeted": "受攻击最多",
+    "This week": "本周",
     "Wi-Fi signal": "Wi-Fi 信号",
     "Router · 3 ms": "路由器 · 3 毫秒",
     "Provider · 4% loss tonight": "运营商 · 今晚丢包 4%",
@@ -21125,7 +21146,6 @@ window.AdeeboMeterMessages = {
     "World outages": "全球中断",
     "Cyber attacks": "网络攻击",
     "Commodities": "商品",
-    "It watches the world too.": "它也看着世界。",
     "Measure with the camera": "用相机测量",
     "Mark this corner": "标记此墙角",
     "Use this size": "使用此尺寸",

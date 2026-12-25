@@ -1,5 +1,10 @@
 /* written by tools/site_cache.py from locale-messages.js - edit that file, not this one */
 (window.AdeeboMeterMessages = window.AdeeboMeterMessages || {})["es"] = {
+ "The world right now": "El mundo ahora mismo",
+ "Internet outages": "Caídas de internet",
+ "countries": "países",
+ "Most targeted": "Los más atacados",
+ "This week": "Esta semana",
  "Wi-Fi signal": "Señal Wi-Fi",
  "Router · 3 ms": "Router · 3 ms",
  "Provider · 4% loss tonight": "Proveedor · 4 % de pérdida esta noche",
@@ -45,7 +50,6 @@
  "World outages": "Cortes en el mundo",
  "Cyber attacks": "Ciberataques",
  "Commodities": "Materias primas",
- "It watches the world too.": "También vigila el mundo.",
  "Measure with the camera": "Medir con la cámara",
  "Mark this corner": "Marcar esta esquina",
  "Use this size": "Usar este tamaño",
