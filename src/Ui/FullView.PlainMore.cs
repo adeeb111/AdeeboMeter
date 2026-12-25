@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.Globalization;
 using System.Linq;
+using System.Windows.Forms;
 
 namespace AdeeboMeter
 {
@@ -21,6 +22,45 @@ namespace AdeeboMeter
         }
         static SayCard Card(string icon, string name, string word, string line, string num, int lv, Action go) { return new SayCard { Icon = icon, Name = L.T(name), Word = word, Line = line, Num = num, Lv = lv, Go = go }; }
         static string NotYet { get { return L.T("Not measured yet"); } }
+
+        // ---------- is this PC up to it? (PcFit) - the numbers the app already has, and what the soft run kept
+        DateTime restartAt = DateTime.MinValue; bool restartDue;
+        List<PcFit.Find> PcFinds(string use)
+        {
+            var s = snap; var x = new PcFit.In { Playing = use == "game" && GamePing.Me.Playing != null, Mem = s.Mem }; lock (M.L) x.Cpu = M.Cpu.Avg(10);
+            if (s.Busiest != null && s.Busiest.Named) x.CpuTop = L.T(s.Busiest.Name); if (s.TopMem.Count > 0) x.MemTop = s.TopMem[0].Name;
+            var pf = s.Sit == null ? null : s.Sit.Worst(Situation.Part.Pc); x.DiskSlow = pf != null && pf.K == Situation.Kind.Disk && s.Path.Length > 0 && (s.Path[0] == 1 || s.Path[0] == 2);
+            var gs = GpuNow.Last; if (gs != null && gs.Real && Clock.Age(gs.At).TotalSeconds < 30) { x.GpuBusy = gs.Busy; x.GpuMem = gs.Integrated ? double.NaN : gs.MemPct(); x.GpuHot = gs.Hot(); var top = gs.Apps.OrderByDescending(a => a.Busy).FirstOrDefault(); if (top != null) x.GpuTop = top.Name; }
+            var ps = SystemInformation.PowerStatus; bool has = ps.BatteryLifePercent >= 0 && ps.BatteryLifePercent <= 1 && (ps.BatteryChargeStatus & BatteryChargeStatus.NoSystemBattery) == 0 && ps.BatteryChargeStatus != BatteryChargeStatus.Unknown;
+            if (has) { x.Battery = ps.BatteryLifePercent * 100; x.Unplugged = ps.PowerLineStatus == PowerLineStatus.Offline; x.Saver = PcKnows.SaverOn(); }
+            if (Clock.Mono >= restartAt) { restartAt = Clock.Mono.AddMinutes(2); restartDue = HwSpecs.RestartDue(); } x.Restart = restartDue;
+            x.Parts = ToolMemory.Level(ToolMemory.Latest("fullspeed", ToolMemory.View)); x.Clock = ToolMemory.Level(ToolMemory.Latest("clock", 2 * 1440)); return PcFit.Judge(use, x);
+        }
+        static string FindLine(PcFit.Find f) { return f.App == "" ? L.T(f.Line) : L.F(f.Line, f.App); }
+        Action FindGo(PcFit.Find f) { string go = f.Go; return delegate { if (go.StartsWith("tool:", StringComparison.Ordinal)) FixGo(go); else GoTab(go); }; }
+        // the plate says both: the weaker of the two leads, and the other is named in the line under it
+        SayRow WithPc(SayRow net, string use)
+        {
+            var f = PcFinds(use).FirstOrDefault(z => !z.Soft); double cpu; lock (M.L) cpu = M.Cpu.Avg(10);
+            if (PcFit.PcLeads(net.Lv, f)) return new SayRow { Lv = f.Lv, Head = L.T(f.Head), Line = FindLine(f) + (net.Lv == 0 ? "  \u00b7  " + L.T("Your internet is ready.") : ""), Btn = L.T("Show me"), Go = FindGo(f) };
+            if (f == null && !double.IsNaN(cpu)) net.Line = (net.Line == "" ? "" : net.Line + "  \u00b7  ") + L.T("Your PC is ready."); return net;
+        }
+        List<SayCard> BothCards(List<SayCard> net, string use)
+        {
+            foreach (var c in net) c.Group = "Your internet"; var f = PcFinds(use); Func<string[], int> lvOf = ids => f.Where(z => !z.Soft && Array.IndexOf(ids, z.Id) >= 0).Select(z => z.Lv).DefaultIfEmpty(0).Max();
+            var pc = CardsPc(); double cpu; lock (M.L) cpu = M.Cpu.Avg(10); int cl = lvOf(new[] { "cpu" }), ml = lvOf(new[] { "mem" });
+            var p = pc[0]; p.Name = L.T("Processor"); p.Lv = double.IsNaN(cpu) ? 3 : cl; if (cl > 0) p.Word = L.T(cl == 2 ? "Very busy" : "Busy"); var m = pc[1]; m.Lv = double.IsNaN(snap.Mem) ? 3 : ml;
+            SayCard third;
+            if (use == "trade") third = new SayCard { Icon = "clock", Name = L.T("Restart"), Word = L.T(restartDue ? "Waiting" : "None waiting"), Line = L.T("Windows restarts to finish updates."), Lv = restartDue ? 1 : 0, Go = delegate { GoTab("care"); } };
+            else
+            {
+                var gs = GpuNow.Last; bool real = gs != null && gs.Real, no = !real || double.IsNaN(gs.Busy); int gl = lvOf(new[] { "gpu", "vram", "heat" });
+                third = new SayCard { Icon = "gpu", Name = L.T("Graphics card"), Word = gs != null && !gs.Real ? L.T("None found") : no ? NotYet : L.T(gs.Hot() ? "Too hot" : gs.Busy >= 90 ? "Very busy" : gs.Busy >= 50 ? "Busy" : "Plenty of room"), Line = real ? gs.Name : "", Num = no ? "" : Draw.Fmt(gs.Busy, "0", "%"), Bar = no ? double.NaN : gs.Busy / 100, Lv = no ? 3 : gl, Go = delegate { GoTab("gpu"); } };
+            }
+            foreach (var c in new[] { p, m, third }) { c.Group = "Your PC"; net.Add(c); } return net;
+        }
+        List<SayRow> PcRows(string use) { return PcFinds(use).Take(4).Select(f => new SayRow { Icon = f.Icon, Lv = f.Lv, Head = L.T(f.Head), Line = FindLine(f), Btn = L.T("Show me"), Go = FindGo(f) }).ToList(); }
+        SayRow FeltRow() { return new SayRow { Icon = "question", Head = L.T("Did it feel slow?"), Line = L.T("Find out if it was the PC, the internet or the app."), Go = delegate { FixGo("tool:feltslow"); } }; }
 
         // ---------- the soft run's kept answers for these two sections, unpacked once each
         ToolMemory.Res dayStreamR, dayLineR; PageKeep.StreamDay dayStream; PageKeep.LineDay dayLine;
@@ -66,26 +106,27 @@ namespace AdeeboMeter
 
         // ---------- Gamer
         string GameNow(Game gm, out int lv) { lv = 3; var b = GamePing.Me.Best(gm); double v = b == null ? double.NaN : GameStat.Avg(GamePing.Me.Stat(gm.Id, b).Recent(10)); if (double.IsNaN(v)) return ""; lv = v > 120 ? 2 : v > 70 ? 1 : 0; return Ms(v) + " ms"; }   /* the page's own colours */
-        SayRow HeadGamer()
+        SayRow HeadGamer() { return WithPc(HeadGamerNet(), "game"); }
+        SayRow HeadGamerNet()
         {
             string id = GamePing.Me.Playing; var pg = id == null ? null : Games.All.FirstOrDefault(z => z.Id == id); Action page = delegate { GoTab("gamer"); };
             if (pg != null) { int lv; string ms = GameNow(pg, out lv); return new SayRow { Lv = lv, Head = L.F(lv == 0 ? "{0} is running well." : lv == 1 ? "{0} has a small delay." : lv == 2 ? "{0} is lagging." : "You're playing {0}.", pg.Name), Line = ms, Btn = L.T("Show me"), Go = page }; }
             var s = snap; int g = s.Offline ? 2 : GameLv(SumPing(s), s.Jitter, SumLoss(s));
             return new SayRow { Lv = g, Head = L.T(s.Offline ? "You're offline." : g == 3 ? "Checking your internet..." : g == 0 ? "Ready to play." : g == 1 ? "Fine for most games." : "Games will lag right now."), Line = L.T(g == 0 ? "Your internet answers fast and steady." : g == 1 ? "Fast shooters may feel a little slow." : g == 2 ? "Your internet is too slow or loses too much." : ""), Btn = L.T("Get ready to play"), Go = delegate { FixGo("run:prematch"); } };
         }
-        List<SayCard> CardsGamer()
+        List<SayCard> CardsGamer() { return BothCards(CardsGamerNet(), "game"); }
+        List<SayCard> CardsGamerNet()
         {
             var s = snap; double p = s.Offline ? double.NaN : SumPing(s), j = s.Offline ? double.NaN : s.Jitter; Action page = delegate { GoTab("gamer"); }; List<Spike> sp; lock (GamePing.Me.Spikes) sp = GamePing.Me.Spikes.Where(z => z.T >= DateTime.Today).ToList(); int mon = Games.MonitoredCount();
             return new List<SayCard> {
                 Card("clock", "Delay", double.IsNaN(p) ? NotYet : L.T(p < 60 ? "Quick" : p < 150 ? "A bit slow" : "Slow"), L.T("How long a move takes to arrive."), double.IsNaN(p) ? "" : Draw.Fmt(Math.Round(p / 2) * 2, "0", " ms"), double.IsNaN(p) ? 3 : p < 60 ? 0 : p < 150 ? 1 : 2, page),
                 Card("pulse", "Steady", double.IsNaN(j) ? NotYet : L.T(j < 20 ? "Steady" : "It jumps around"), L.T("Jumps feel like lag."), double.IsNaN(j) ? "" : Draw.Fmt(Math.Round(j / 2) * 2, "0", " ms"), double.IsNaN(j) ? 3 : j < 20 ? 0 : 1, page),
-                Card("bolt", "Lag spikes", sp.Count == 0 ? L.T("None today") : Count1(sp.Count, "One today", "{0} today"), sp.Count == 0 ? "" : sp[0].Blame, "", sp.Count > 0 ? 1 : mon > 0 ? 0 : 3, page),
-                Card("game", "Your games", mon == 0 ? L.T("None picked") : Count1(mon, "One game", "{0} games"), L.T(mon == 0 ? "Pick one to watch its delay." : "Watched while you play."), "", mon == 0 ? 3 : 0, page) };
+                Card("bolt", "Lag spikes", sp.Count == 0 ? L.T("None today") : Count1(sp.Count, "One today", "{0} today"), sp.Count == 0 ? "" : sp[0].Blame, "", sp.Count > 0 ? 1 : mon > 0 ? 0 : 3, page) };
         }
         List<SayRow> RowsGamer()
         {
-            var rows = new List<SayRow>(); var mon = Games.Monitored(); foreach (var gm in Games.All.Where(z => mon.Contains(z.Id)).Take(4)) { int lv; string ms = GameNow(gm, out lv); rows.Add(new SayRow { Icon = "game", Lv = lv, Head = gm.Name, Line = ms == "" ? NotYet : L.T(lv == 0 ? "Quick enough for fast games." : lv == 1 ? "A small delay." : "You will feel a delay."), Num = ms, Go = delegate { GoTab("gamer"); } }); }
-            rows.Add(ReadyRow("gamer")); rows.Add(new SayRow { Icon = "traffic", Head = L.T("Does a download make you lag?"), Line = L.T("Tests your line while it is busy."), Go = delegate { FixGo("tool:bloat"); } }); rows.Add(new SayRow { Icon = "gpu", Head = L.T("Is it the graphics card?"), Line = L.T("Its heat, memory and how hard it works."), Go = delegate { GoTab("gpu"); } });
+            var rows = PcRows("game"); var mon = Games.Monitored(); foreach (var gm in Games.All.Where(z => mon.Contains(z.Id)).Take(4)) { int lv; string ms = GameNow(gm, out lv); rows.Add(new SayRow { Icon = "game", Lv = lv, Head = gm.Name, Line = ms == "" ? NotYet : L.T(lv == 0 ? "Quick enough for fast games." : lv == 1 ? "A small delay." : "You will feel a delay."), Num = ms, Go = delegate { GoTab("gamer"); } }); }
+            rows.Add(ReadyRow("gamer")); rows.Add(new SayRow { Icon = "traffic", Head = L.T("Does a download make you lag?"), Line = L.T("Tests your line while it is busy."), Go = delegate { FixGo("tool:bloat"); } }); rows.Add(new SayRow { Icon = "gpu", Head = L.T("Is it the graphics card?"), Line = L.T("Its heat, memory and how hard it works."), Go = delegate { GoTab("gpu"); } }); rows.Add(FeltRow());
             return rows;
         }
 
@@ -121,7 +162,8 @@ namespace AdeeboMeter
 
         // ---------- Streaming & sports, one section: what plays now first, then your team, then the last stream
         // 25 Dec (Adeeb: "shouldn't stream check be the priority"): whether a stream will play comes first, the scores after
-        SayRow HeadWatch()
+        SayRow HeadWatch() { return WithPc(HeadWatchNet(), "video"); }
+        SayRow HeadWatchNet()
         {
             if (Cfg.Streams && !Cfg.Off("stream") && StreamNow() != null) return HeadStream();
             bool tested; double d = CanCarry(out tested); var k = StreamKept(); bool ev = EveningsKnown(k), slow = ev && k.EvBad * 100 >= k.EvMin * 5; Action chk = delegate { GoTab("strcheck"); }; string btn = L.T("Check a stream");
@@ -129,14 +171,15 @@ namespace AdeeboMeter
             if (double.IsNaN(d)) return ev ? new SayRow { Lv = slow ? 1 : 0, Head = L.T(slow ? "Streams may stop in the evening." : "Your evenings are good for streaming."), Line = L.T("A speed test tells the best picture."), Btn = btn, Go = chk } : new SayRow { Head = L.T("Your streaming hasn't been checked yet."), Line = L.T("It is checked by itself once a day."), Btn = btn, Go = chk };
             return new SayRow { Lv = d < 8 || slow ? 1 : 0, Head = L.T(d >= 25 ? "Your internet is ready for 4K." : d >= 8 ? "Your internet is ready for HD." : "Your internet is slow for video."), Line = when, Btn = btn, Go = chk };
         }
-        List<SayCard> CardsWatch()
+        List<SayCard> CardsWatch() { return BothCards(CardsWatchNet(), "video"); }
+        List<SayCard> CardsWatchNet()
         {
- var a = CardsStream(); return new List<SayCard> { a[0], EveningCard(), a[3], a[1] };   /* the picture, the evenings, your stream link, this week's dips */
+ var a = CardsStream(); return new List<SayCard> { a[0], EveningCard(), a[3] };   /* the picture, the evenings, your stream link, this week's dips */
         }
         SayCard EveningCard() { var k = StreamKept(); bool no = !EveningsKnown(k); int pct = no ? 0 : (int)Math.Round(100.0 * k.EvBad / k.EvMin); return Card("clock", "Evenings", no ? NotYet : L.T(pct < 2 ? "Smooth" : pct < 5 ? "Mostly smooth" : "Often slow"), no ? "" : L.T("6 to 11 pm, the last week."), no || pct < 1 ? "" : L.F("{0}% slow", pct), no ? 3 : pct < 5 ? 0 : 1, delegate { GoTab("replay"); }); }
         List<SayRow> RowsWatch()
         {
-            var rows = new List<SayRow>(); var k = StreamKept();
+            var rows = PcRows("video"); var k = StreamKept();
             if (k != null && k.Tried > 0) rows.Add(new SayRow { Icon = "server", Lv = k.Ms < 0 ? 2 : k.Lost > 0 || k.Ms > 150 ? 1 : 0, Head = L.T(k.Ms < 0 ? "Your stream's server doesn't answer." : k.Lost > 0 || k.Ms > 150 ? "Your stream's server answers slowly." : "Your stream's server answers quickly."), Line = k.Host + "  \u00b7  " + L.F("Checked {0}", Checkups.Ago(dayStreamR.At)), Num = k.Ms < 0 ? "" : k.Ms.ToString("0", CultureInfo.CurrentCulture) + " ms", Go = delegate { GoTab("strcheck"); } });
             rows.Add(new SayRow { Icon = "internet", Head = L.T("Test a stream link"), Line = L.T("Which quality will play, and how to make it better."), Btn = L.T("Test"), Go = delegate { GoTab("strcheck"); } });
             if (!Cfg.Off("stream"))
@@ -148,11 +191,12 @@ namespace AdeeboMeter
                 var sp = HeadSports(); rows.Add(new SayRow { Icon = "star", Head = sp.Head, Line = sp.Line, Btn = Cfg.Sports && Sports.Teams().Count > 0 ? "" : sp.Btn, Go = sp.Go });
                 rows.AddRange(RowsSports().Where(r => r.Btn == "" && r.Icon != "play" && r.Head != sp.Head || r.Line.StartsWith(L.T("Live"), StringComparison.Ordinal)).Take(2));
             }
-            return rows;
+            rows.Add(FeltRow()); return rows;
         }
 
         // ---------- Markets (numbers only, never advice: no level, no colour that says good or bad)
-        SayRow HeadTrade()
+        SayRow HeadTrade() { return WithPc(HeadTradeNet(), "trade"); }
+        SayRow HeadTradeNet()
         {
             // 25 Dec (Adeeb: "and for market the line check"): the line to your broker first, the market's hours and prices after
             Action page = delegate { GoTab("trline"); }, look = delegate { LineCheck.Check(null); GoTab("trline"); };
@@ -169,22 +213,22 @@ namespace AdeeboMeter
             bool off = !Cfg.TradeFx && !Policy.NoOnline; return new SayRow { Lv = st == "open" ? 0 : 3, Head = head, Line = line, Btn = off ? L.T("Turn on prices") : L.T("See the prices"), Go = off ? (Action)delegate { Cfg.TradeFx = true; Cfg.Save(); MarketsFetch(""); sumCanvas.Invalidate(); } : delegate { GoTab("trade"); } };
         }
         static string PctWord(double p) { return double.IsNaN(p) ? "" : p > 0.005 ? L.F("Up {0} since the day before", Math.Abs(p).ToString("0.00", CultureInfo.CurrentCulture) + "%") : p < -0.005 ? L.F("Down {0} since the day before", Math.Abs(p).ToString("0.00", CultureInfo.CurrentCulture) + "%") : L.T("The same as the day before"); }
-        List<SayCard> CardsTrade()
+        List<SayCard> CardsTrade() { return BothCards(CardsTradeNet(), "trade"); }
+        List<SayCard> CardsTradeNet()
         {
             var l = new List<SayCard>(); var r = LineNow(); var d = r.Score < 0 ? LineKept() : null; int dl = PageKeep.LineLv(d);
             l.Add(Card("pulse", "Your line", r.Score >= 0 ? L.T(r.Verdict) : d == null ? L.T("Not checked yet") : L.T(dl == 0 ? "Quick" : dl == 1 ? "A bit slow" : dl == 2 ? "Poor" : "No answer"), L.T("Between you and your broker."), d == null || d.Ms < 0 ? "" : d.Ms.ToString("0", CultureInfo.CurrentCulture) + " ms", r.Score < 0 ? dl : r.Score >= 80 ? 0 : r.Score >= 55 ? 1 : 2, delegate { GoTab("trline"); }));
-            var mk = MarketSay(); l.Add(Card("clock", "Market", L.T(mk.Lv == 0 ? "Open" : "Closed"), mk.Line, "", mk.Lv, delegate { MkGo("world"); }));
             // 25 Dec (Adeeb: "they look unrelated to our app"): four things about the connection - prices are on their own tab
             var s = snap; double loss = s.Offline ? double.NaN : SumLoss(s); var wk = WatchKit.Recent("trade").Where(z => z.Start >= DateTime.Now.AddDays(-7)).ToList(); int dips = wk.Sum(z => z.Dips.Count); Action page = delegate { GoTab("trline"); };
             l.Add(Card("pulse", "Steady", double.IsNaN(loss) ? NotYet : L.T(loss < 1 ? "Nothing lost" : loss < 3 ? "A little lost" : "Too much lost"), L.T("A lost piece holds an order up."), "", double.IsNaN(loss) ? 3 : loss < 1 ? 0 : loss < 3 ? 1 : 2, delegate { GoTab("link"); }));
-            l.Add(Card("time", "This week", wk.Count == 0 ? L.T("Nothing yet") : dips == 0 ? L.T("No dips.") : Count1(dips, "One dip", "{0} dips"), wk.Count == 0 ? L.T("Your line is watched while the market is open, if you turn it on.") : "", "", wk.Count == 0 ? 3 : dips > 0 ? 1 : 0, page));
+            l.Add(Card("time", "This week", wk.Count == 0 ? L.T("Nothing yet") : dips == 0 ? L.T("No dips.") : Count1(dips, "One dip", "{0} dips"), wk.Count == 0 ? L.T("Not watched yet.") : "", "", wk.Count == 0 ? 3 : dips > 0 ? 1 : 0, page));
             return l;
         }
         List<SayRow> RowsTrade()
         {
-            var rows = new List<SayRow> { ReadyRow("trade") }; var mk = MarketSay(); mk.Icon = "clock"; mk.Lv = 3; mk.Btn = ""; mk.Go = delegate { MkGo("world"); }; rows.Add(mk);
+            var rows = PcRows("trade"); rows.Add(ReadyRow("trade")); var mk = MarketSay(); mk.Icon = "clock"; mk.Lv = 3; mk.Btn = ""; mk.Go = delegate { MkGo("world"); }; rows.Add(mk);
             rows.Add(new SayRow { Icon = "traffic", Head = L.T("Does a download slow your orders?"), Line = L.T("Tests your line while it is busy."), Go = delegate { FixGo("tool:bloat"); } });
-            rows.Add(new SayRow { Icon = "chart", Head = L.T("Prices"), Line = L.T("Your companies, currencies and the world's markets."), Go = delegate { GoTab("trade"); } });
+            rows.Add(new SayRow { Icon = "chart", Head = L.T("Prices"), Line = L.T("Your companies, currencies and the world's markets."), Go = delegate { GoTab("trade"); } }); rows.Add(FeltRow());
             rows.Add(new SayRow { Icon = "calc", Head = L.T("Your money"), Line = L.T("How savings grow, rates and prices."), Go = delegate { GoTab("trsave"); } });
             return rows;
         }

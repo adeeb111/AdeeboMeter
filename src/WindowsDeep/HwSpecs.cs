@@ -117,7 +117,7 @@ namespace AdeeboMeter
             }
             ReadNic(s);
             s.Boot = DateTime.Now - TimeSpan.FromMilliseconds(Native.UpMs());
-            s.RestartPending = KeyThere(@"SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired") || KeyThere(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing\RebootPending");
+            s.RestartPending = RestartDue();
             s.Startup.AddRange(StartupApps());
             s.Power = PowerPlan();
             return s;
@@ -140,6 +140,7 @@ namespace AdeeboMeter
         // 21 Dec (duplicate reads): one word for MSFT_PhysicalDisk HealthStatus everywhere - 5 is "not reported", never "healthy"
         internal static string HealthWord(int h) { return h == 0 ? "healthy" : h == 1 ? "warning" : h == 2 ? "unhealthy" : "not reported"; }
         internal static string SystemLetter() { try { return Path.GetPathRoot(Environment.GetFolderPath(Environment.SpecialFolder.Windows)).Substring(0, 1).ToUpperInvariant(); } catch (ArgumentException) { return "C"; } }
+        internal static bool RestartDue() { return KeyThere(@"SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired") || KeyThere(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing\RebootPending"); }
         static bool KeyThere(string p) { try { using (var kk = Registry.LocalMachine.OpenSubKey(p)) return kk != null; } catch (System.Security.SecurityException) { return false; } }
         static string BusName(int b) { switch (b) { case 1: return "SCSI"; case 3: return "ATA"; case 7: return "USB"; case 8: return "RAID"; case 10: return "SAS"; case 11: return "SATA"; case 12: return "SD"; case 13: return "MMC"; case 15: return "Virtual"; case 17: return "NVMe"; case 18: return "SCM"; case 19: return "UFS"; default: return ""; } }
         static string RamType(int t) { switch (t) { case 20: return "DDR"; case 21: return "DDR2"; case 24: return "DDR3"; case 26: return "DDR4"; case 27: return "LPDDR"; case 28: return "LPDDR2"; case 29: return "LPDDR3"; case 30: return "LPDDR4"; case 34: return "DDR5"; case 35: return "LPDDR5"; default: return ""; } }

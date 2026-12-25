@@ -11,7 +11,8 @@
 //   - how light: one check at a time, on a thread in Windows' background mode, each with its own time limit; 5 minutes a day at
 //     most (2 and 10 in Settings). Coming back to the PC stops it
 //   - never: a speed test. Every check reads this PC only, but three: Where's the break? sends a few pings and a lookup (22 Dec); 25 Dec: ten empty
-//     connections to the broker you picked, and five to the server of your newest saved stream link. Nothing runs when AdeeboMeter is closed
+//     connections to the broker you picked, and five to the server of your newest saved stream link,
+//     and with Trading shown the clock check, which asks the sign-in page check's own address for the time. Nothing runs when AdeeboMeter is closed
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -63,6 +64,7 @@ namespace AdeeboMeter
                 l.Add(J(PageKeep.Prefix + "passport", 90, (m, r) => Recorded() ? PageRows(PageKeep.ReadPasses(m, () => r.Stop)) : null));
                 // 25 Dec (Adeeb: "shouldn't it also be done during the soft run like security"): the line a stream needs, and the line to your broker
                 l.Add(J(PageKeep.Prefix + "stream", 45, (m, r) => Recorded() ? PageRows(PageKeep.ReadStream(r)) : null));
+                l.Add(J("clock", 30, (m, r) => WhyFails.Clock(false)));   /* orders are stamped with it; asks only what the sign-in page check asks, and only if that is on */
                 l.Add(J(PageKeep.Prefix + "line", 40, (m, r) => PageRows(PageKeep.ReadLine(() => r.Stop))));
                 return jobs = l;
             }
@@ -71,7 +73,7 @@ namespace AdeeboMeter
         // ever, were started every minute, and the drive check waited behind them
         internal static IEnumerable<string> Ids() { bool rec = Recorded(); return Jobs.Select(j => j.Id).Where(Wanted).Where(id => rec || !PageKeep.FromHistory.Any(z => PageKeep.Prefix + z == id)); }
         // a hidden section's checks never run, and there is no line to check before a broker is picked
-        static bool Wanted(string id) { return id == PageKeep.Prefix + "stream" ? !Cfg.NavOff("stream") : id != PageKeep.Prefix + "line" || Cfg.TradeHost != "" && !Policy.NoOnline && !Cfg.Off("trade"); }
+        static bool Wanted(string id) { return id == "clock" ? !Cfg.Off("trade") : id == PageKeep.Prefix + "stream" ? !Cfg.NavOff("stream") : id != PageKeep.Prefix + "line" || Cfg.TradeHost != "" && !Policy.NoOnline && !Cfg.Off("trade"); }
         internal static bool Recorded() { return Cfg.History && !Cfg.Paused; }   /* recording off or paused: nothing made of History is kept */
         static List<string[]> PageRows(object o) { return o == null ? null : PageKeep.Rows(o); }   /* nothing read: "couldn't check", and the page reads by itself */
         public static volatile bool Running; public static volatile string Now = "";

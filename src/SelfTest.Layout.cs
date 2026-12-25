@@ -102,6 +102,16 @@ namespace AdeeboMeter
                 foreach (var t in Knowledge.Learn()) { var ls = FullView.LessonSteps(t); if (ls[0] != "idea" || ls.Count < 3) throw new InvalidOperationException("lesson " + t.Id + " has " + ls.Count + " steps"); if (FullView.LessonMsgs(t["ladder"]).Any(m => m[2] == "")) throw new InvalidOperationException("lesson " + t.Id + ": a message without words"); }
                 if (FullView.DownTime(50, 100).IndexOf("67", StringComparison.Ordinal) < 0) throw new InvalidOperationException("50 GB at 100 Mb/s: " + FullView.DownTime(50, 100));
             });
+            T("is this PC up to it: a game, a film and a trade each have their own limits, and the weaker of PC and internet leads", () =>
+            {
+                Func<string, PcFit.In, string> ask = (use, x) => string.Join(" ", PcFit.Judge(use, x).Select(f => f.Id + f.Lv + (f.Soft ? "s" : ""))); var bad = new List<string>();
+                Action<string, string, string> want = (what, got, exp) => { if (got != exp) bad.Add(what + ": " + got + ", wanted " + exp); };
+                want("nothing read", ask("game", new PcFit.In()), ""); want("cpu 65, a game", ask("game", new PcFit.In { Cpu = 65 }), "cpu1"); want("cpu 65, a film", ask("video", new PcFit.In { Cpu = 65 }), ""); want("cpu 90 while playing", ask("game", new PcFit.In { Cpu = 90, Playing = true }), "");
+                want("cpu 90, a game", ask("game", new PcFit.In { Cpu = 90, Mem = 86 }), "cpu2 mem1"); want("the card used by something else", ask("game", new PcFit.In { GpuBusy = 60 }), "gpu1"); want("the card used by the game", ask("game", new PcFit.In { GpuBusy = 90, Playing = true }), ""); want("the card doesn't matter to a trade", ask("trade", new PcFit.In { GpuBusy = 99, GpuHot = true, GpuMem = 99 }), "");
+                want("a restart matters to a trade", ask("trade", new PcFit.In { Restart = true, Clock = 1 }), "clock1 restart1"); want("and is only a line for a game", ask("game", new PcFit.In { Restart = true, Parts = 1 }), "restart1s parts1s"); want("on battery", ask("game", new PcFit.In { Unplugged = true, Battery = 60 }) + ask("video", new PcFit.In { Unplugged = true, Battery = 60 }), "power1"); want("low battery", ask("trade", new PcFit.In { Unplugged = true, Battery = 8 }), "battery2");
+                Func<int, int, bool, bool> leads = (net, lv, soft) => PcFit.PcLeads(net, new PcFit.Find { Lv = lv, Soft = soft }); if (!leads(0, 1, false) || leads(0, 1, true) || leads(1, 1, false) || !leads(1, 2, false) || leads(2, 2, false) || leads(3, 1, false) || !leads(3, 2, false) || PcFit.PcLeads(0, null)) bad.Add("who leads");
+                if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
+            });
             T("streaming and your line in the soft run: the evenings, the most carried, and the line's level", () =>
             {
                 var d = new PageKeep.StreamDay(); Func<int, double, double, double, double[]> row = (h, down, net, loss) => { var r = new double[History.Cols]; r[0] = h * 3600; r[4] = down; r[6] = net; r[11] = loss; return r; };

@@ -17,7 +17,7 @@ namespace AdeeboMeter
     {
         internal sealed class SayRow { public string Icon = "", Head = "", Line = "", Num = "", Btn = ""; public int Lv = 3; public Action Go; }
         // a card: its name, the word, a line under it, the figure, how full its bar is (NaN: no bar), its level, what it opens
-        sealed class SayCard { public string Icon = "", Name = "", Word = "", Line = "", Num = ""; public double Bar = double.NaN; public int Lv = 3; public Action Go; public string Key { get { return Word + "|" + Line + "|" + Num + "|" + Lv; } } }
+        sealed class SayCard { public string Icon = "", Name = "", Word = "", Line = "", Num = "", Group = ""; public double Bar = double.NaN; public int Lv = 3; public Action Go; public string Key { get { return Word + "|" + Line + "|" + Num + "|" + Lv; } } }
         static readonly string[] SumPages = { "sumnet", "sumpc", "sumapps", "sumsec", "sumtime", "sumgamer", "sumstream", "sumtrade", "sumai" };
         internal static bool IsSum(string page) { return Array.IndexOf(SumPages, page) >= 0; }
         internal static string FirstPage(string sec) { return Secs.First(z => z[0] == sec)[2]; }
@@ -35,7 +35,7 @@ namespace AdeeboMeter
             if (sumPage == null) return; bool on = IsSum(tab); sumPage.Visible = on; if (!on) { sumShown = ""; return; }
             if (sumShown != tab) { sumShown = tab; sumCanvas.AutoScrollPosition = Point.Empty; }
             if (tab == "sumpc") CareShown(); else if (tab == "sumsec") { MsLocks(); KeptShow("secview"); MsReadSoon(true); } else if (tab == "sumnet") KeptShow("mynet"); else if (tab == "sumapps") { AppsSumSoon(); if (appsSum == null) AppsOpen(false); }
-            else if (tab == "sumtrade") MarketsFetch("follow");
+            else if (tab == "sumtrade") MarketsFetch("follow"); else if (tab == "sumgamer" || tab == "sumstream") GpuNow.Touch();
             sumCanvas.Invalidate();
         }
         void GoTab(string page) { tab = page; ShowTab(); SyncNav(); }
@@ -101,7 +101,13 @@ namespace AdeeboMeter
         // four cards in one row, two and two when it's narrow
         void PaintSayCards(Graphics g, DB c, float x, float y, float w, List<SayCard> l, out float h)
         {
-            h = 0; if (l.Count == 0) return; int cols = w > 700 * S ? l.Count : Math.Min(2, l.Count), lines = (l.Count + cols - 1) / cols; float gap = 12 * S, ch = 118 * S, cw = (w - (cols - 1) * gap) / cols; h = lines * ch + (lines - 1) * gap;
+            h = 0; if (l.Count == 0) return;
+            if (l[0].Group != "")   /* two rows with a name each: Your internet, Your PC */
+            {
+                foreach (var grp in l.GroupBy(z => z.Group)) { if (h > 0) h += 14 * S; var cr = new RectangleF(x + 4 * S, y + h, w - 8 * S, 22 * S); if (!Kit.Off(g, cr)) using (var sub = new SolidBrush(Theme.Sub)) Txt(g, L.T(grp.Key), Draw.fBodyB, sub, cr.X, cr.Y); h += 26 * S; float gh; PaintSayCards(g, c, x, y + h, w, grp.Select(z => new SayCard { Icon = z.Icon, Name = z.Name, Word = z.Word, Line = z.Line, Num = z.Num, Bar = z.Bar, Lv = z.Lv, Go = z.Go }).ToList(), out gh); h += gh; }
+                return;
+            }
+             int cols = w > 700 * S ? l.Count : Math.Min(2, l.Count), lines = (l.Count + cols - 1) / cols; float gap = 12 * S, ch = 118 * S, cw = (w - (cols - 1) * gap) / cols; h = lines * ch + (lines - 1) * gap;
             using (var sub = new SolidBrush(Theme.Sub)) using (var mut = new SolidBrush(Theme.Muted)) using (var one = new StringFormat { FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter })
                 for (int i = 0; i < l.Count; i++)
                 {
@@ -132,6 +138,7 @@ namespace AdeeboMeter
         void SumTick()
         {
             if (!IsSum(tab) || sumCanvas == null) return; int v = ToolMemory.Version; if (v != sumVer) { sumVer = v; if (tab == "sumapps") AppsSumSoon(); if (tab == "sumsec") { MsLocks(); KeptShow("secview"); } if (tab == "sumnet") KeptShow("mynet"); if (tab == "sumpc") CareShown(); }
+            if (tab == "sumgamer" || tab == "sumstream") GpuNow.Touch();   /* the graphics card is read while the page is open, as on its own page */
             string k = SumKeyOf(HeadOf(tab), RowsOf(tab)), ck = string.Join("/", CardsOf(tab).Select(c => c.Key));
             if (k != sumKey) { sumKey = k; sumCardKey = ck; sumCanvas.Invalidate(); } else if (ck != sumCardKey) { sumCardKey = ck; if (!RedrawSpots(sumCanvas, "sum.cards")) sumCanvas.Invalidate(); }
         }

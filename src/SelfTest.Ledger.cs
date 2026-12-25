@@ -453,7 +453,7 @@ namespace AdeeboMeter
                         Views.Load("gamer~Gamer~simple/stream+trade+sports/gamer/gamer/0/1/2/15/10/5/10/5/home+gamer+ai+time|my-1~Mine~pro//balanced/auto/0/1/2/15/30/5/30/3/home+ai|everything~Everything~pro//balanced/auto/0/1/2/15/30/5/30/3/home+time+learn");
                         Cfg.View = "gamer"; Cfg.HiddenSecs = "stream,trade,sports"; Cfg.Nav = "home,gamer,ai,time"; Views.MigrateAi(); string ml = Views.Line();
                         if (!Cfg.Off("ai") || FullView.NavBar().Contains("ai") || FullView.NavMore().Contains("ai")) bad.Add("AI & Agents still shows in the Gamer view");
-                        if (!ml.Contains("/stream+trade+sports+ai/") || !ml.Contains("my-1~Mine~pro/ai/") || !ml.Contains("everything~Everything~pro//") || !ml.Contains("home+ai+time+learn")) bad.Add("kept views: " + ml);
+                        if (!ml.Contains("/stream+trade+sports+ai/") || !ml.Contains("my-1~Mine~pro/ai/") || !ml.Contains("everything~Everything~pro//") || !ml.Contains("home+time+learn+calc+ai")) bad.Add("kept views: " + ml);
                     }
                     finally { Views.Load(l0); Cfg.HiddenSecs = h0; Cfg.Nav = n0; Cfg.View = v0; }
                 }
