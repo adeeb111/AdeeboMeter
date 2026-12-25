@@ -210,10 +210,10 @@ namespace AdeeboMeter
         {
             var r = new RectangleF(x, y, w, h); Kit.Box(g, r, 14 * S);
             int cm = caption.IndexOf("  ·  +", StringComparison.Ordinal);   /* review 1.1.6 U4 #11: translate the caption before its "+N more" */
-            using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(cm > 0 ? L.T(caption.Substring(0, cm)) + caption.Substring(cm) : L.T(caption), Draw.fTiny, mb, x + 16 * S, y + 12 * S);
+            using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(cm > 0 ? Kit.Sent(caption.Substring(0, cm)) + caption.Substring(cm) : Kit.Sent(caption), Draw.fSmall, mb, x + 16 * S, y + 12 * S);
             bool cut = visCut && (state == "YOUR RESULT" || state == "YOUR NUMBERS"); if (cut) state = "EXAMPLE";   /* the amber badge */
             bool mine = (state == "YOUR RESULT" || state == "YOUR NUMBERS") && !visBad;   /* green only when nothing in it failed */
-            string sl = cut ? L.T("STOPPED EARLY - ONLY PART OF IT") : L.T(state); var ss = g.MeasureString(sl, Draw.fTiny); var pr = new RectangleF(x + w - ss.Width - 30 * S, y + 9 * S, ss.Width + 16 * S, ss.Height + 4 * S);
+            string sl = Kit.Sent(cut ? "STOPPED EARLY - ONLY PART OF IT" : state); var ss = g.MeasureString(sl, Draw.fTiny); var pr = new RectangleF(x + w - ss.Width - 30 * S, y + 9 * S, ss.Width + 16 * S, ss.Height + 4 * S);
             Theme.Fill(g, pr, pr.Height / 2, mine ? Theme.LvSoft(0) : state == "EXAMPLE" ? Theme.LvSoft(1) : Theme.Soft);
             using (var sb = new SolidBrush(mine ? Theme.LvText(0) : state == "EXAMPLE" ? Theme.LvText(1) : Theme.Sub)) g.DrawString(sl, Draw.fTiny, sb, pr.X + 8 * S, pr.Y + 2 * S);
             return r;

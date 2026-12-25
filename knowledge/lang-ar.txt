@@ -9596,3 +9596,5 @@ Where each one's way out goes.	أين يخرج كل منهما.
 What goes through the tunnel, and what doesn't.	ما يمر عبر النفق وما لا يمر.
 Which rooms have bad Wi-Fi, and why.	أي الغرف فيها واي فاي ضعيف ولماذا.
 Which rooms have bad Wi-Fi, and why - carry the laptop from room to room	أي الغرف سيئة الواي فاي ولماذا - احمل الحاسوب من غرفة إلى أخرى
+Find a calculator	ابحث عن حاسبة
+Find a report	ابحث عن تقرير

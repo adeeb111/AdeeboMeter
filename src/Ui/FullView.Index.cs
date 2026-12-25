@@ -54,7 +54,7 @@ namespace AdeeboMeter
 
         // 25 Dec (Adeeb: "calculator ... the same consistency"): Calculators (and Reports) from the side bar - the Toolbox's own cards, one for each
         // subject with everything in it by name, each card put where the column is shortest. The everyday subjects come first
-        static readonly string[][] OwnGroups = { new[] { "STREAMING & HOME MATHS", "Home and streaming", "house" }, new[] { "MONEY & MARKETS MATHS", "Money", "chart" }, new[] { "GAMING MATHS", "Gaming", "game" }, new[] { "NETWORK MATHS", "Networks", "lab" }, new[] { "WIRELESS MATHS", "Wi-Fi and mobile", "wifi" }, new[] { "SERVERS & IT MATHS", "Servers and IT", "server" }, new[] { "VOICE & TDM MATHS", "Voice", "phone" }, new[] { "COMMODITY MATHS", "Oil, food and metals", "traffic" } };
+        static readonly string[][] OwnGroups = { new[] { "STREAMING & HOME MATHS", "Home and streaming", "house" }, new[] { "MONEY & MARKETS MATHS", "Money", "chart" }, new[] { "GAMING MATHS", "Gaming", "game" }, new[] { "NETWORK MATHS", "Networks", "internet" }, new[] { "WIRELESS MATHS", "Wi-Fi and mobile", "wifi" }, new[] { "SERVERS & IT MATHS", "Servers and IT", "server" }, new[] { "VOICE & TDM MATHS", "Voice", "phone" }, new[] { "COMMODITY MATHS", "Oil, food and metals", "traffic" } };
         void PaintOwn(Graphics g, float x, float y, float w)
         {
             idxTiles.Clear(); var all = ToolsOf(tbQ); float gap = 14 * S; int cols = w > 860 * S ? 3 : w > 560 * S ? 2 : 1; float cw = (w - gap * (cols - 1)) / cols, end = y; var at = new float[cols]; for (int i = 0; i < cols; i++) at[i] = y + 6 * S;

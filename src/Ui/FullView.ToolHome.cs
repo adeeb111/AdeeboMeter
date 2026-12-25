@@ -65,6 +65,7 @@ namespace AdeeboMeter
         // the two ways to see the Toolbox: by question (roomy) or the classic all-at-once list
         // the search box: roomy in question view, never wider than the page (narrow windows, 150-200 % scaling)
         int TbSearchW(bool q) { if (SideLook) return Math.Max(Sc(160), Math.Min(toolboxPage.Width - Sc(420), Sc(520))); return Math.Max(Sc(160), Math.Min(toolboxPage.Width - Sc(48), q ? Math.Max(Sc(420), toolboxPage.Width - Sc(420)) : Sc(320))); }
+        void OwnTabs() { if (subTabs != null) subTabs.Visible = subTabs.Controls.Count > 0 && !(SideLook && tab == "toolbox" && navOwn != ""); }
         void ApplyTbView()
         {
             if (tbSplit == null) return;
@@ -73,7 +74,8 @@ namespace AdeeboMeter
             tbSplit.ColumnStyles[0].Width = q ? 0 : Sc(290); tbLeft.Visible = !q;
             foreach (var c in tbClassic) c.Visible = !q;
             tbViewQ.Selected = !EveryTool && !ByTopic; tbViewT.Selected = ByTopic && !EveryTool; tbViewL.Selected = EveryTool;
-            foreach (var vb in new[] { tbViewL, tbViewQ, tbViewT }) vb.Visible = !(SideLook && navOwn != "");   /* Calculators and Reports are pages of their own: the Toolbox's three views aren't theirs */
+            foreach (var vb in new[] { tbViewL, tbViewQ, tbViewT }) vb.Visible = !(SideLook && navOwn != "");   /* Calculators and Reports are pages of their own: the Toolbox's three views and its tabs aren't theirs, and the search says what it finds */
+            OwnTabs(); tbSearch.Cue = L.T(navOwn == "calc" ? "Find a calculator" : navOwn == "report" ? "Find a report" : "Go to a tool - type ping, DNS, certificate, port, Wi-Fi...");
             tbSearch.Width = TbSearchW(q);
             toolboxPage.ResumeLayout(true);
             // the bar with the search and the two views: laid out and painted again (it stayed blank when the Toolbox opened in Every tool)
