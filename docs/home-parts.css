@@ -90,6 +90,9 @@
 .wcard:not([data-v="con"]) .whint{display:none}
 .war{width:12px;height:12px;color:var(--muted)}
 .wfx{pointer-events:none}
+.wmap .wln2{fill:none;stroke:var(--blue);stroke-width:1.6;stroke-dasharray:4 4;opacity:.7}
+.wend{fill:var(--blue)}
+.wpk2{fill:#fff;stroke:var(--blue);stroke-width:2.5}
 .wring{fill:none;stroke:var(--red);stroke-width:2;transform-box:fill-box;transform-origin:center;opacity:0;animation:wring 2.4s cubic-bezier(.23,1,.32,1) infinite}
 .wcore{fill:var(--red)}
 .worg{fill:var(--amber)}

@@ -212,7 +212,7 @@
   /* motion on the map, only while the card is on screen: outages ripple where they are, attacks fly from where they
      start to where they land (picked by each side's share - Radar gives the two lists, not the pairs), and the
      connection view sends a few packets on its own until the visitor taps a country */
-  var still = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches, seen = false, spawn = 0, tourT = [], toured = false;
+  var still = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches, seen = false, spawn = 0, tourT = [], toured = false;   /* toured: the visitor has tapped, or the tour is up */
   function fx() {
     var svg = map.querySelector("svg"); if (!svg) return null;
     var g = svg.querySelector(".wfx"); if (!g) { svg.insertAdjacentHTML("beforeend", '<g class="wfx"></g>'); g = svg.querySelector(".wfx"); }
@@ -242,13 +242,23 @@
     }
     if (cur === "con") tour();
   }
-  function stopTour() { toured = true; tourT.forEach(clearTimeout); tourT = []; }
+  function stopTour() { toured = true; tourT.forEach(clearTimeout); tourT = []; var g = map.querySelector(".wfx"); if (g) g.innerHTML = ""; }
+  /* before any tap: packets keep going from the visitor's server to several countries at once */
   function tour() {
-    if (toured || still || !seen || !L.con || !map.firstChild) return; toured = true;
-    var go = ["GB", "IN", "BR", "JP"].filter(function (c) { return c !== L.con.country; }).slice(0, 3);
-    go.forEach(function (c, i) {
-      tourT.push(setTimeout(function () { if (cur !== "con") return; var p = map.querySelector('path[data-c="' + c + '"]'); if (p) { dest = p; paintCon(L.con); } }, 600 + i * 3400));
+    if (toured || !seen || !L.con || !map.firstChild) return;
+    var sv = COLO[L.con.colo], g = fx(); if (!sv || !g) return;
+    dest = null; paintCon(L.con); g.innerHTML = "";
+    var b = xy(sv[0], sv[1]).map(Number), list = [];
+    ["GB", "IN", "BR", "JP", "ZA", "AU", "DE"].filter(function (c) { return c !== L.con.country; }).slice(0, 6).forEach(function (c, i) {
+      var p = map.querySelector('path[data-c="' + c + '"]'); if (!p) return;
+      var a = p.getAttribute("data-at").split(",").map(Number), ll = p.getAttribute("data-ll").split(",").map(Number), d = "M" + b[0] + "," + b[1] + arc(b, a);
+      p.style.fill = "var(--blue)"; p.style.fillOpacity = ".35";
+      g.insertAdjacentHTML("beforeend", '<path class="wln2" d="' + d + '"/><circle class="wend" cx="' + a[0] + '" cy="' + a[1] + '" r="3.5"/>' +
+        (still ? "" : '<circle class="wpk2" r="4"><animateMotion dur="2.4s" begin="' + (i * 0.4).toFixed(1) + 's" repeatCount="indefinite" path="' + d + '"/></circle>'));
+      list.push([p.querySelector("title").textContent, "\u2248 " + ((L.con.ms || 0) + Math.round(km(sv, ll) / 100 * 1.5)) + " ms"]);
     });
+    hops([[L.con.org, ""], [L.con.colo, L.con.ms ? L.con.ms + " ms" : "Cloudflare"]]);
+    top.insertAdjacentHTML("beforeend", "<li>" + ARROW + "</li>" + list.map(function (r) { return '<li><i style="background:var(--blue);opacity:.6"></i>' + esc(r[0]) + " <span>" + esc(r[1]) + "</span></li>"; }).join(""));
   }
   function paint() {
     if (cur === "con") { if (L.con && map.firstChild) { paintCon(L.con); effects(); } return; }
@@ -316,6 +326,7 @@
     io.observe(card);
     new IntersectionObserver(function (es) {   /* motion runs only while the map is on screen */
       seen = es[0].isIntersecting; card.classList.toggle("on", seen);
+      var sv = map.querySelector("svg"); if (sv && sv.pauseAnimations) { if (seen) sv.unpauseAnimations(); else sv.pauseAnimations(); }
       if (seen) effects(); else clearInterval(spawn);
     }, { threshold: 0.3 }).observe(card);
   } else { seen = true; ask(); }
