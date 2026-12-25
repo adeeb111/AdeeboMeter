@@ -123,7 +123,9 @@ namespace AdeeboMeter
                 if (moreItem != null) { moreItem.Accent = more ? NavAccent(cur) : null; navStrip.SetText(moreItem, L.T(more ? NavName(cur) : "More") + "  ▾"); }
             }
             if (sideNav != null && sideNav.Visible) sideNav.Invalidate();
+            if (SideLook && header != null && headShown != HeadTitle()) { headShown = HeadTitle(); PlaceTop(); }   /* the top line starts with the page's name */
         }
+        string headShown = "";
         // the More menu: everything not on the bar, with its icon; and a way to the Navigation settings
         void ShowMoreMenu(Control at, Point p)
         {
@@ -152,7 +154,7 @@ namespace AdeeboMeter
         // the rail: graphite for the standard themes (23 Nov polish - the website's #15181C, not navy); the colour themes get a
         // deep shade of their own so it doesn't clash (Sunset was navy-on-plum)
         static bool StdRail { get { return Theme.Palette == "standard" || Theme.Palette == ""; } }
-        static Color Navy { get { return StdRail ? Theme.C(Theme.Dark ? "#0C0E10" : "#15181C") : Theme.Dark ? Kit.Mix(Kit.Mix(Theme.Bg, Color.Black, 0.35f), Theme.Blue, 0.05f) : Kit.Mix(Theme.Blue, Color.Black, 0.78f); } }
+        static Color Navy { get { return StdRail ? Theme.C(Theme.Dark ? "#090A0C" : "#15181C") : Theme.Dark ? Kit.Mix(Kit.Mix(Theme.Bg, Color.Black, 0.35f), Theme.Blue, 0.05f) : Kit.Mix(Theme.Blue, Color.Black, 0.78f); } }
         static Color Navy2 { get { return Kit.Mix(Navy, Color.White, 0.08f); } }
         static Color Aqua { get { return StdRail ? Theme.C("#7FA6F8") : Theme.Blue; } }
         static Color NavyText { get { return StdRail ? Theme.C("#C9CED6") : Kit.Mix(Navy, Color.White, 0.72f); } }
@@ -183,22 +185,54 @@ namespace AdeeboMeter
             while (bar * (bigH + 1) + Caption + MoreRow > mid && bigH > 26) bigH -= 1;
             fitBar = Math.Max(1, Math.Min(bar, (int)((mid - Caption - MoreRow) / (bigH + 1))));
         }
+        internal const float NavBrand = 42;   /* the logo and the name above the rows (25 Dec), at 100 % */
+        static readonly string[][] NavGroups = { new[] { "", "home" }, new[] { "Mine", "check", "pc", "myapps", "sec" }, new[] { "Tools", "toolbox", "shell", "lab" }, new[] { "Follow", "stream", "sports", "trade", "gamer", "ai" }, new[] { "", "time", "learn", "calc", "reports" } };
+        // where a caption goes: the first row of each group. An order of your own that mixes the groups gets none
+        internal static Dictionary<string, string> NavCaps(List<string> bar)
+        {
+            var d = new Dictionary<string, string>(StringComparer.Ordinal); var seen = new HashSet<int>(); int last = 0;
+            foreach (var id in bar)
+            {
+                int gi = Array.FindIndex(NavGroups, q => Array.IndexOf(q, id, 1) > 0); if (gi < 0) gi = NavGroups.Length - 1;   /* your own tabs */
+                if (gi == last) continue; if (!seen.Add(gi) || gi == 0) return new Dictionary<string, string>(StringComparer.Ordinal);
+                last = gi; d[id] = NavGroups[gi][0];
+            }
+            return d;
+        }
+        // the PC's and the internet's level, as the Classic layout's status strip shows them
+        int[] NavLevels()
+        {
+            int pc = snap.Path.Length > 0 ? snap.Path[0] : 3, care = CareLvCached(), net = 0;
+            for (int i = 1; i < 5 && i < snap.Path.Length; i++) if (snap.Path[i] == 1 || snap.Path[i] == 2) net = Math.Max(net, snap.Path[i]);
+            return new[] { pc == 1 || pc == 2 ? pc : care == 1 || care == 2 ? 1 : 0, net };
+        }
         void PaintSideNav(Graphics g, Rectangle r)
         {
             Begin(sideNav); bool hc = Theme.HighContrast; sideNav.Acc.Clear();
             Color bg = hc ? SystemColors.Control : Navy, ink = hc ? SystemColors.ControlText : Color.White, sub = hc ? SystemColors.GrayText : NavyText;
             if (!hc && sideNav.BackColor != bg) sideNav.BackColor = bg;
             using (var b = new SolidBrush(bg)) g.FillRectangle(b, r);
-            float x = 10 * S, y = 14 * S, w = r.Width - 20 * S; string cur = NavOf(tab);
+            float x = 10 * S, y = (14 + NavBrand) * S, w = r.Width - 20 * S; string cur = NavOf(tab);
+            PaintBrand(g, 16 * S, 29 * S);
             // 23 Nov: no search box here - the top bar's search (Ctrl K) is the one way to search everything
             // too many tabs for the height (short screen, 150-200 % scaling): rows get compact, and what still doesn't fit
             // goes behind a "More..." row that opens the same menu as the top bar's More - nothing is ever cut off unreachable
             var bar = NavBar().ToList(); var more = NavMore().ToList();
             // 22 Nov (Adeeb: "make it tighter when all is enabled"): tighter rows to start with, and they shrink until everything fits
             // (40/34 px down to 30/28); only past that does the rest go behind "More..."
-            float bigH, smallH; int fitBar, fitMore; NavFit(bar.Count, more.Count, r.Height / S, out bigH, out smallH, out fitBar, out fitMore); navHidden = bar.Skip(fitBar).ToList();
+            float bigH, smallH; int fitBar, fitMore; float hAll = r.Height / S - NavBrand + (more.Count == 0 ? 24 : 0);
+            // 25 Dec: the sections under short captions (Mine, Tools, Follow) - only in the order they come in, and only when the rows
+            // don't have to shrink below 30 px or fold for them
+            var caps = NavCaps(bar); int capN = caps.Count; NavFit(bar.Count, more.Count, hAll - capN * 23, out bigH, out smallH, out fitBar, out fitMore);
+            if (capN > 0 && (fitBar < bar.Count || fitMore < more.Count)) { caps.Clear(); NavFit(bar.Count, more.Count, hAll, out bigH, out smallH, out fitBar, out fitMore); }
+            bigH = Math.Min(bigH, 34); smallH = Math.Min(smallH, 32); int[] lvs = NavLevels(); navHidden = bar.Skip(fitBar).ToList();
             Action<string, bool> row = (id, small) =>
             {
+                string cap; if (!small && caps.TryGetValue(id, out cap))
+                {
+                    if (cap == "") y += 9 * S;
+                    else { y += 5 * S; string ct = L.T(cap); float cw = g.MeasureString(ct, Draw.fTiny).Width; using (var cb = new SolidBrush(Kit.Mix(sub, bg, 0.42f))) g.DrawString(ct, Draw.fTiny, cb, L.IsRtl ? x + w - 12 * S - cw : x + 12 * S, y); y += 18 * S; }
+                }
                 float h = (small ? smallH : bigH) * S; var rr = new RectangleF(x, y, w, h); bool sel = cur == id;
                 if (sel) { if (hc) Theme.Stroke(g, rr, 9 * S, SystemColors.Highlight, 2 * S); else Theme.Fill(g, rr, 9 * S, Theme.Blue); }   /* the current page: a solid logo-blue row (review 24 Nov: the faint wash was 1.3:1) */
                 bool rtl = L.IsRtl; var nf = small ? Draw.fBody : Draw.fBtn;   /* design 4: in Arabic the icon sits on the right and the name reads toward it */
@@ -206,12 +240,15 @@ namespace AdeeboMeter
                 using (var b = new SolidBrush(sel ? (hc ? ink : Theme.OnBlue) : sub))
                 using (var tf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap | (rtl ? StringFormatFlags.DirectionRightToLeft : 0), Trimming = StringTrimming.EllipsisCharacter })
                     g.DrawString(L.T(NavName(id)), nf, b, new RectangleF(rtl ? x + 8 * S : x + 42 * S, y + (h - nf.GetHeight(g)) / 2, w - 50 * S, nf.GetHeight(g) + 2), tf);
-                string nid = id; Act(sideNav, rr, delegate { OpenNav(nid); }); Hint(sideNav, rr, "nav." + id); sideNav.Acc.Add(Tuple.Create(L.T(NavName(id)), Rectangle.Round(rr), (Action)delegate { OpenNav(nid); }));
+                // a dot where something is worth a look: My Internet and My PC (the status strip's chips, on the row they belong to)
+                int nlv = id == "check" ? lvs[1] : id == "pc" ? lvs[0] : 0; string nsay = L.T(NavName(id));
+                if (nlv == 1 || nlv == 2) { float ds = 8 * S; var dr = new RectangleF(rtl ? x + 12 * S : x + w - 20 * S, y + (h - ds) / 2, ds, ds); using (var db = new SolidBrush(Theme.C(nlv == 2 ? "#FF7A6B" : "#FCD34D"))) g.FillEllipse(db, dr); nsay += "  ·  " + L.T(nlv == 2 ? "problem" : "worth a look"); }
+                string nid = id; Act(sideNav, rr, delegate { OpenNav(nid); }); Hint(sideNav, rr, "nav." + id); sideNav.Acc.Add(Tuple.Create(nsay, Rectangle.Round(rr), (Action)delegate { OpenNav(nid); }));
                 y += h + 1 * S;
             };
             foreach (var id in bar.Take(fitBar)) row(id, false);
             y += 6 * S;
-            using (var b = new SolidBrush(Kit.Mix(sub, bg, 0.3f))) { string mo = L.T("More"); float mw = g.MeasureString(mo, Draw.fTiny).Width; g.DrawString(mo, Draw.fTiny, b, L.IsRtl ? x + w - 14 * S - mw : x + 14 * S, y); } y += 18 * S;
+            if (more.Count > 0 || fitBar < bar.Count) using (var b = new SolidBrush(Kit.Mix(sub, bg, 0.3f))) { string mo = L.T("More"); float mw = g.MeasureString(mo, Draw.fTiny).Width; g.DrawString(mo, Draw.fTiny, b, L.IsRtl ? x + w - 14 * S - mw : x + 14 * S, y); } y += 18 * S;
             foreach (var id in more.Take(fitMore)) row(id, true);
             if (fitMore < more.Count || fitBar < bar.Count)
             {
@@ -285,6 +322,9 @@ namespace AdeeboMeter
             if (tabs != null) tabs.Visible = !sb;
             if (side != null) side.Visible = !sb;
             SizeSide();
+            // 25 Dec: beside the side bar the page is the whole surface - no frame round it, no status strip above it, no line under the tabs
+            if (bodyGrid != null) bodyGrid.Padding = sb ? new Padding(Sc(6), 0, 0, 0) : new Padding(Sc(14));
+            if (pathPanel != null) pathPanel.Height = PathHeight; if (headLine != null) headLine.Visible = !sb; if (tabLine != null) tabLine.Height = sb ? 0 : 1;
             ResumeLayout(true);
             if (tabs != null && !sb) BuildNavBar(); else SyncNav();
             PlaceTop();
@@ -357,9 +397,9 @@ namespace AdeeboMeter
                 string go = (string)it[4]; Act(pathPanel, cr, delegate { tab = go; ShowTab(); SyncNav(); }, t);   /* screen readers hear "PC · fine" */ Hint(pathPanel, cr, "path." + it[1]);
                 x += cr.Width + 10 * S;
             }
-            PaintVerdict(g, pathPanel, x + 10 * S, r.Height / 2f, r.Width - (onlineChip.Visible ? onlineChip.Width + 40 * S : 20 * S));
+            if (!SideLook) PaintVerdict(g, pathPanel, x + 10 * S, r.Height / 2f, r.Width - (onlineChip.Visible ? onlineChip.Width + 40 * S : 20 * S));
         }
-        static int PathHeight { get { return Sc(58); } }   /* 24 Nov (Adeeb: "details feel spamming"): the big path strip repeated Home's card - the status strip only, always */
+        static int PathHeight { get { return SideLook && !Online.On ? 0 : Sc(58); } }   /* 24 Nov (Adeeb: "details feel spamming"): the big path strip repeated Home's card - the status strip only, always */
         void OpenSettingsAt(string sec)
         {
             tab = "settings"; ShowTab(); SyncNav();
@@ -399,8 +439,8 @@ namespace AdeeboMeter
         DB mineCanvas; Panel minePage;
         Panel BuildMinePage()
         {
-            minePage = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Card, Visible = false };
-            mineCanvas = new DB { Name = "mineCanvas", Dock = DockStyle.Fill, BackColor = Theme.Card, AutoScroll = true };
+            minePage = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Page, Visible = false };
+            mineCanvas = new DB { Name = "mineCanvas", Dock = DockStyle.Fill, BackColor = Theme.Page, AutoScroll = true };
             mineCanvas.Paint += delegate(object s, PaintEventArgs e) { Prep(e.Graphics); PaintMine(e.Graphics); }; Wire(mineCanvas);
             minePage.Controls.Add(mineCanvas); return minePage;
         }

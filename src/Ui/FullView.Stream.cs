@@ -16,8 +16,8 @@ namespace AdeeboMeter
         Panel streamPage; DB streamCanvas; string streamSel = "", streamKey = "", streamNote = ""; bool stream4k; DateTime streamCopied = DateTime.MinValue;
         Panel BuildStreamPage()
         {
-            streamPage = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Card, Visible = false };
-            streamCanvas = new DB { Name = "streamCanvas", Dock = DockStyle.Fill, BackColor = Theme.Card, AutoScroll = true };
+            streamPage = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Page, Visible = false };
+            streamCanvas = new DB { Name = "streamCanvas", Dock = DockStyle.Fill, BackColor = Theme.Page, AutoScroll = true };
             streamCanvas.Paint += delegate(object s, PaintEventArgs e) { Prep(e.Graphics); PaintStream(e.Graphics); }; Wire(streamCanvas);
             streamPage.Controls.Add(streamCanvas);
             return streamPage;

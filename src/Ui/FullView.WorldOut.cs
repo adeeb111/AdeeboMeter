@@ -21,8 +21,8 @@ namespace AdeeboMeter
 
         Panel BuildOutagesPage()
         {
-            outPage = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Card, Visible = false };
-            outCanvas = new DB { Name = "outCanvas", Dock = DockStyle.Fill, BackColor = Theme.Card, AutoScroll = true };
+            outPage = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Page, Visible = false };
+            outCanvas = new DB { Name = "outCanvas", Dock = DockStyle.Fill, BackColor = Theme.Page, AutoScroll = true };
             outCanvas.Paint += delegate(object s, PaintEventArgs e) { Prep(e.Graphics); PaintOutagesPage(e.Graphics); }; Wire(outCanvas);
             outPage.Controls.Add(outCanvas);
             return outPage;

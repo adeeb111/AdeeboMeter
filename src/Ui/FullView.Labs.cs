@@ -116,7 +116,7 @@ namespace AdeeboMeter
             if (labWin != null && !labWin.IsDisposed) { if (labWinId == id) { labWin.Activate(); return; } labWin.Close(); }   /* 19 Dec (T70-7): another lab replaces the open one */
             labWinId = id;
             var f = new Form { Text = AdeeboMeter.L.T("AdeeboMeter · ") + Labs.First(l => l[0] == id)[1], WindowState = FormWindowState.Maximized, BackColor = Theme.Card, KeyPreview = true, Icon = Icon, ShowInTaskbar = true };
-            var db = new DB { Name = "labCanvas", Dock = DockStyle.Fill, BackColor = Theme.Card, AutoScroll = true };
+            var db = new DB { Name = "labCanvas", Dock = DockStyle.Fill, BackColor = Theme.Page, AutoScroll = true };
             db.Paint += delegate(object s, PaintEventArgs e) { Prep(e.Graphics); e.Graphics.TranslateTransform(db.AutoScrollPosition.X, db.AutoScrollPosition.Y); Begin(db); float yy = PaintLab(db, e.Graphics, id, 28 * S, 20 * S, db.ClientSize.Width - 56 * S); Need(db, yy + 20 * S); };
             Wire(db); f.Controls.Add(db); labHost = db; labWin = f;
             f.KeyDown += delegate(object s, KeyEventArgs e) { if (e.KeyCode == Keys.Escape) f.Close(); };
@@ -239,7 +239,7 @@ namespace AdeeboMeter
             // while it plays, only the graph and its numbers redraw, by their own painter (motion review, 23 Nov: the whole page
             // was redrawn 15 times a second); if the numbers' card changes height mid-play, the page redraws once to re-flow
             float top = y, end = LabTcpBody(h, g, x, y, w), x0 = x, w0 = w;
-            LiveSpot(h, "lab.play", new RectangleF(x - 4 * S, top - 20 * S, w + 8 * S, end - top + 20 * S), Theme.Card, gg => { float e = LabTcpBody(h, gg, x0, top, w0); if (Math.Abs(e - end) > 0.5f) h.Invalidate(); });
+            LiveSpot(h, "lab.play", new RectangleF(x - 4 * S, top - 20 * S, w + 8 * S, end - top + 20 * S), h.BackColor, gg => { float e = LabTcpBody(h, gg, x0, top, w0); if (Math.Abs(e - end) > 0.5f) h.Invalidate(); });
             return end;
         }
         // the simulation for these settings, worked out once (it is deterministic: same settings, same seed, same steps)

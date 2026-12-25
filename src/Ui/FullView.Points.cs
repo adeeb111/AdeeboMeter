@@ -39,10 +39,10 @@ namespace AdeeboMeter
 
         Panel BuildPointsPage()
         {
-            pointsPage = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Card, Visible = false };
-            pointsCanvas = new DB { Name = "pointsCanvas", Dock = DockStyle.Fill, BackColor = Theme.Card, AutoScroll = true };
+            pointsPage = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Page, Visible = false };
+            pointsCanvas = new DB { Name = "pointsCanvas", Dock = DockStyle.Fill, BackColor = Theme.Page, AutoScroll = true };
             pointsCanvas.Paint += delegate(object s, PaintEventArgs e) { Prep(e.Graphics); PaintPoints(e.Graphics); }; Wire(pointsCanvas);
-            var top = new Panel { Dock = DockStyle.Top, Height = Sc(56), BackColor = Theme.Card, Padding = new Padding(Sc(24), Sc(12), Sc(24), Sc(8)) };
+            var top = new Panel { Dock = DockStyle.Top, Height = Sc(56), BackColor = Theme.Page, Padding = new Padding(Sc(24), Sc(12), Sc(24), Sc(8)) };
             pointsSearch = new RoundBox(Sc(420), Draw.fInput, "Find a feature... mtr, dns, wifi, certificate") { Dock = DockStyle.Left };
             pointsSearch.Box.TextChanged += delegate { pointsCanvas.AutoScrollPosition = Point.Empty; pointsCanvas.Invalidate(); };
             pointsSearch.Box.KeyDown += delegate(object s, KeyEventArgs e) { if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; var f = PtFiltered().FirstOrDefault(); if (f != null) f.Go(); } };

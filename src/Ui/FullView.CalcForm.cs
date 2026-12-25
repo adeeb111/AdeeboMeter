@@ -145,7 +145,7 @@ namespace AdeeboMeter
         {
             if (calcHost == null)
             {
-                calcHost = new FlowLayoutPanel { AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, WrapContents = true, BackColor = Theme.Card, Margin = new Padding(0, 0, Sc(8), 0), MaximumSize = new Size(Sc(1200), 0) };
+                calcHost = new FlowLayoutPanel { AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, WrapContents = true, BackColor = Theme.Page, Margin = new Padding(0, 0, Sc(8), 0), MaximumSize = new Size(Sc(1200), 0) };
                 tbBar.Controls.Add(calcHost); tbBar.Controls.SetChildIndex(calcHost, 0);
                 calcTimer = new Timer { Interval = 150 }; calcTimer.Tick += delegate { calcTimer.Stop(); CalcNow(); };
             }
@@ -163,9 +163,9 @@ namespace AdeeboMeter
         // a label over the field's own row
         FlowLayoutPanel FieldUi(CF f)
         {
-            var col = new FlowLayoutPanel { FlowDirection = FlowDirection.TopDown, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, WrapContents = false, BackColor = Theme.Card, Margin = new Padding(0, 0, Sc(18), Sc(8)) };
-            col.Controls.Add(new Label { Text = L.T(f.Label), Font = Draw.fSmall, ForeColor = Theme.Sub, BackColor = Theme.Card, AutoSize = true, Margin = new Padding(Sc(2), 0, 0, Sc(4)), UseMnemonic = false });
-            var row = new FlowLayoutPanel { FlowDirection = FlowDirection.LeftToRight, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, WrapContents = false, BackColor = Theme.Card, Margin = new Padding(0) };
+            var col = new FlowLayoutPanel { FlowDirection = FlowDirection.TopDown, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, WrapContents = false, BackColor = Theme.Page, Margin = new Padding(0, 0, Sc(18), Sc(8)) };
+            col.Controls.Add(new Label { Text = L.T(f.Label), Font = Draw.fSmall, ForeColor = Theme.Sub, BackColor = Theme.Page, AutoSize = true, Margin = new Padding(Sc(2), 0, 0, Sc(4)), UseMnemonic = false });
+            var row = new FlowLayoutPanel { FlowDirection = FlowDirection.LeftToRight, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, WrapContents = false, BackColor = Theme.Page, Margin = new Padding(0) };
             col.Controls.Add(row);
             switch (f.Kind)
             {
@@ -176,8 +176,8 @@ namespace AdeeboMeter
                         rb.Box.KeyDown += delegate(object s, KeyEventArgs e) { if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; calcTimer.Stop(); CalcNow(); } };
                         row.Controls.Add(rb);
                         if (f.Units.Length > 1) AddChips(row, f.Units, () => f.Unit, i => { f.Unit = i; Changed(); });
-                        else if (f.Units.Length == 1 || f.Show != "") row.Controls.Add(new Label { Text = f.Units.Length == 1 ? f.Units[0] : f.Show, Font = Draw.fBody, ForeColor = Theme.Muted, BackColor = Theme.Card, AutoSize = true, Margin = new Padding(0, Sc(9), Sc(4), 0) });
-                        if (f.Presets.Length > 0) { var pr = new FlowLayoutPanel { AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, WrapContents = false, BackColor = Theme.Card, Margin = new Padding(0, Sc(4), 0, 0) }; foreach (var p in f.Presets) { var c = new PillButton(p, PillButton.K.Chip) { Margin = new Padding(0, 0, Sc(4), 0) }; string pv = p; c.Click += delegate { rb.Box.Text = pv; }; pr.Controls.Add(c); } col.Controls.Add(pr); }
+                        else if (f.Units.Length == 1 || f.Show != "") row.Controls.Add(new Label { Text = f.Units.Length == 1 ? f.Units[0] : f.Show, Font = Draw.fBody, ForeColor = Theme.Muted, BackColor = Theme.Page, AutoSize = true, Margin = new Padding(0, Sc(9), Sc(4), 0) });
+                        if (f.Presets.Length > 0) { var pr = new FlowLayoutPanel { AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, WrapContents = false, BackColor = Theme.Page, Margin = new Padding(0, Sc(4), 0, 0) }; foreach (var p in f.Presets) { var c = new PillButton(p, PillButton.K.Chip) { Margin = new Padding(0, 0, Sc(4), 0) }; string pv = p; c.Click += delegate { rb.Box.Text = pv; }; pr.Controls.Add(c); } col.Controls.Add(pr); }
                         break;
                     }
                 case 'c': AddChips(row, f.Opts, () => f.Sel, i => { f.Sel = i; Changed(); }); break;
@@ -185,8 +185,8 @@ namespace AdeeboMeter
                 case 'k':
                     for (int i = 0; i < f.Names.Length; i++)
                     {
-                        int k = i; var cell = new FlowLayoutPanel { AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, WrapContents = false, BackColor = Theme.Card, Margin = new Padding(0, 0, Sc(14), 0) };
-                        cell.Controls.Add(new Label { Text = L.T(f.Names[i]), Font = Draw.fBody, ForeColor = Theme.Ink, BackColor = Theme.Card, AutoSize = true, Margin = new Padding(0, Sc(7), Sc(4), 0), UseMnemonic = false });
+                        int k = i; var cell = new FlowLayoutPanel { AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, WrapContents = false, BackColor = Theme.Page, Margin = new Padding(0, 0, Sc(14), 0) };
+                        cell.Controls.Add(new Label { Text = L.T(f.Names[i]), Font = Draw.fBody, ForeColor = Theme.Ink, BackColor = Theme.Page, AutoSize = true, Margin = new Padding(0, Sc(7), Sc(4), 0), UseMnemonic = false });
                         cell.Controls.Add(Stepper(() => f.Counts[k], v => { f.Counts[k] = Math.Max(0, Math.Min(20, v)); Changed(); }));
                         row.Controls.Add(cell);
                     }
@@ -209,9 +209,9 @@ namespace AdeeboMeter
         // - 4 +
         static FlowLayoutPanel Stepper(Func<int> get, Action<int> set)
         {
-            var p = new FlowLayoutPanel { AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, WrapContents = false, BackColor = Theme.Card, Margin = new Padding(0, Sc(3), 0, 0) };
+            var p = new FlowLayoutPanel { AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, WrapContents = false, BackColor = Theme.Page, Margin = new Padding(0, Sc(3), 0, 0) };
             var minus = new PillButton("–", PillButton.K.Chip) { Action = true, Margin = new Padding(0) }; var plus = new PillButton("+", PillButton.K.Chip) { Action = true, Margin = new Padding(0) };
-            var val = new Label { Text = get().ToString(CultureInfo.CurrentCulture), Font = Draw.fBodyB, ForeColor = Theme.Ink, BackColor = Theme.Card, AutoSize = false, Size = new Size(Sc(34), Sc(30)), TextAlign = ContentAlignment.MiddleCenter };
+            var val = new Label { Text = get().ToString(CultureInfo.CurrentCulture), Font = Draw.fBodyB, ForeColor = Theme.Ink, BackColor = Theme.Page, AutoSize = false, Size = new Size(Sc(34), Sc(30)), TextAlign = ContentAlignment.MiddleCenter };
             minus.Click += delegate { set(get() - 1); val.Text = get().ToString(CultureInfo.CurrentCulture); };
             plus.Click += delegate { set(get() + 1); val.Text = get().ToString(CultureInfo.CurrentCulture); };
             p.Controls.Add(minus); p.Controls.Add(val); p.Controls.Add(plus);

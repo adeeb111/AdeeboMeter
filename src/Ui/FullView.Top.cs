@@ -21,6 +21,7 @@ namespace AdeeboMeter
         }
         void PlaceTop0()
         {
+            if (SideLook) { PlaceSide(); return; }
             Func<Control, int> my = c => (header.Height - c.Height) / 2;
             gearBtn.Visible = false;   /* 24 Nov: no gear in either layout - Settings is in the ⋯ menu (it sat over the logo in Classic) */
             // hidden for good, whatever Visible reads: it reads false while the window is still opening, so "if (x.Visible) x.Visible = false"
@@ -66,10 +67,34 @@ namespace AdeeboMeter
             }
             header.Invalidate();
         }
+        // 25 Dec: the top line beside the side bar. From the right: Back to corner, the menu, the theme, the language, the view, Restart,
+        // Ask, the search - each only as wide as the room left after the page's name; the verdict takes what is between
+        void PlaceSide()
+        {
+            Func<Control, int> my = c => (header.Height - c.Height) / 2; gearBtn.Visible = false; if (linkBtn != null) linkBtn.Visible = false;
+            int gap = Sc(8), left = HeadEnd(), xr = header.Width - Sc(20); bool rs = restartBtn != null && restartShown, ask = askBtn != null && Cfg.AskOn;
+            int must = backBtn.Width + dotsBtn.Width + themeSw.Width + (ask ? askBtn.Width + gap : 0) + (rs ? restartBtn.Width + gap : 0) + 3 * gap, room = xr - left - must - Sc(200);   /* 200: the verdict's share, given up last */
+            int langW = langBtn == null ? 0 : langBtn.FullWidth, viewW = viewBtn.NaturalWidth, searchW = Sc(210);
+            Func<int> need = () => langW + viewW + searchW + 3 * gap;
+            if (need() > room) searchW = Sc(36);
+            if (need() > room) viewW = Math.Min(viewW, viewBtn.NameWidth);
+            if (need() > room && langBtn != null) langW = langBtn.ShortWidth;
+            if (need() > room + Sc(200)) viewW = Sc(44);
+            if (need() > room + Sc(200)) { searchW = 0; }
+            if (rs && need() > room + Sc(200)) { rs = false; }
+            Action<Control, int> put = (c, w) => { if (c.Width != w) c.Width = w; xr -= w; c.Location = new Point(xr, my(c)); xr -= gap; };
+            put(backBtn, backBtn.Width); put(dotsBtn, dotsBtn.Width); put(themeSw, themeSw.Width);
+            if (langBtn != null) { langBtn.Short = langW != langBtn.FullWidth; put(langBtn, langBtn.Width); langBtn.Visible = true; }
+            put(viewBtn, viewW);
+            if (restartBtn != null) { restartBtn.Visible = rs; if (rs) put(restartBtn, restartBtn.Width); }
+            if (askBtn != null) { askBtn.Visible = ask; if (ask) put(askBtn, askBtn.Width); }
+            headSearch.Visible = searchW > 0; if (searchW > 0) { headSearch.Size = new Size(searchW, Sc(36)); put(headSearch, searchW); }
+            header.Invalidate();
+        }
         // a page's head above its own bar of boxes and buttons: the same tile and title as every other page
         DB HeadStrip(string icon, string title)
         {
-            var d = new DB { Name = "headStrip", Dock = DockStyle.Top, Height = Sc(54), BackColor = Theme.Card };
+            var d = new DB { Name = "headStrip", Dock = DockStyle.Top, Height = Sc(54), BackColor = Theme.Page };
             d.Paint += delegate(object s, PaintEventArgs e) { Prep(e.Graphics); Kit.Header(e.Graphics, 20 * S, 12 * S, d.ClientSize.Width - 40 * S, icon, title, "", "home"); };
             return d;
         }

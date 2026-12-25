@@ -61,7 +61,7 @@ namespace AdeeboMeter
             foreach (Control c in pinBar.Controls.Cast<Control>().ToList()) { pinBar.Controls.Remove(c); c.Dispose(); }   /* no leaked handles */
             if (Cfg.Pins.Count > 0)
             {
-                pinBar.Controls.Add(new Label { Text = AdeeboMeter.Kit.Sent("SAVED"), AutoSize = true, Font = Draw.fTiny, ForeColor = Theme.Muted, BackColor = Theme.Card, Margin = new Padding(0, Sc(10), Sc(8), 0) });
+                pinBar.Controls.Add(new Label { Text = AdeeboMeter.Kit.Sent("SAVED"), AutoSize = true, Font = Draw.fTiny, ForeColor = Theme.Muted, BackColor = Theme.Page, Margin = new Padding(0, Sc(10), Sc(8), 0) });
                 foreach (var p in Cfg.Pins)
                 {
                     var b = new PillButton(Draw.Trunc(p, 28), PillButton.K.Chip) { Tag = p, Margin = new Padding(0, Sc(2), Sc(6), 0) };

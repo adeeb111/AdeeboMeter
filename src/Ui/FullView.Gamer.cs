@@ -18,8 +18,8 @@ namespace AdeeboMeter
         Panel gamerPage; DB gamerCanvas; string gamerNote = "", gamerKey = ""; volatile bool valveBusy;
         Panel BuildGamerPage()
         {
-            gamerPage = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Card, Visible = false };
-            gamerCanvas = new DB { Name = "gamerCanvas", Dock = DockStyle.Fill, BackColor = Theme.Card, AutoScroll = true };
+            gamerPage = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Page, Visible = false };
+            gamerCanvas = new DB { Name = "gamerCanvas", Dock = DockStyle.Fill, BackColor = Theme.Page, AutoScroll = true };
             gamerCanvas.Paint += delegate(object s, PaintEventArgs e) { Prep(e.Graphics); PaintGamer(e.Graphics); }; Wire(gamerCanvas);
             gamerPage.Controls.Add(gamerCanvas);
             return gamerPage;

@@ -763,7 +763,7 @@ namespace AdeeboMeter
             { "qos", "dscp" }, { "dscp", "dscp" }, { "bufferbloat", "bloat" }, { "storage", "space disk growth raid" }, { "crash", "crash" }, { "freeze", "crash bg" }, { "login", "auth radius tacacs" }, { "8021x", "auth" }, { "802.1x", "auth" }, { "packet", "icmpb udpsend tcpsend" }, { "craft", "icmpb udpsend tcpsend" }, { "udp", "udpsend" }, { "tcp", "tcpsend" }, { "icmp", "icmpb" }, { "df", "icmpb mtu" }, { "ttl", "icmpb" }, { "trap", "trap" }, { "netflow", "netflow" }, { "flow", "netflow" }, { "ipfix", "netflow" }, { "dhcp", "dhcpopt" }, { "option", "dhcpopt" }, { "stun", "stun" }, { "nat", "stun teams" }, { "public", "stun" }, { "curl", "httpreq remote" }, { "api", "httpreq" }, { "rest", "httpreq" }, { "post", "httpreq" }, { "netbios", "nbname" }, { "hostname", "nbname" }, { "name", "nbname" }, { "ssdp", "discover" }, { "wsd", "discover" }, { "ssh", "remote" }, { "scp", "remote" }, { "sftp", "remote" }, { "putty", "remote" }, { "telnet", "remote" }, { "pfx", "pfx" }, { "p12", "pfx" }, { "csr", "csr" }, { "pem", "certfile certconv" }, { "der", "certconv certfile" }, { "hash", "hashf" }, { "sha256", "hashf" }, { "checksum", "hashf" }, { "md5", "hashf" }, { "jwt", "b64" }, { "base64", "b64" }, { "token", "b64" }, { "openssl", "certcmds" }, { "certutil", "certcmds" }, { "syslog", "syslog" }, { "wake", "wol wakeup" }, { "iperf", "iperf" }, { "rdp", "rdpcheck remote" }, { "ldap", "ldapcheck" }, { "ad", "ldapcheck dc manyports" }, { "kerberos", "ldapcheck" }, { "smb", "shares manyports" }, { "share", "shares friend qr" }, { "nas", "shares" }, { "service", "svcfail" }, { "services", "board svcfail" }, { "clean", "tidy" }, { "cleanup", "tidy" }, { "temp", "tidy" }, { "junk", "tidy" }, { "recycle", "tidy" }, { "ports", "manyports" }, { "compare", "beforeafter twopc dnscmp" }, { "before", "beforeafter" }, { "after", "beforeafter" }, { "sites", "mysites" }, { "watchlist", "mysites" }, { "arp", "arpwho" }, { "broker", "marketopen" }, { "market", "marketopen" }};
         Panel BuildToolboxPage()
         {
-            toolboxPage = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Card, Visible = false };
+            toolboxPage = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Page, Visible = false };
             return toolboxPage;
         }
         // built the first time it's shown, so opening the engineer view stays fast
@@ -775,12 +775,12 @@ namespace AdeeboMeter
         void EnsureToolbox2()
         {
             toolboxPage.SuspendLayout();
-            var split = tbSplit = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1, BackColor = Theme.Card };
+            var split = tbSplit = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1, BackColor = Theme.Page };
             split.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, Sc(290))); split.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
             // AM-CG-291: on a narrow window (or 150-200 %) the list gives way - never more than a third of the width, at least 170
             // 16 Nov fix: by question the list is hidden - its column stays 0 on a resize, or the page opens with an empty third on the left
             split.Resize += delegate { float want = ByQuestion ? 0 : Math.Max(Sc(170), Math.Min(Sc(290), split.ClientSize.Width / 3f)); if (Math.Abs(split.ColumnStyles[0].Width - want) > 1) split.ColumnStyles[0].Width = want; };
-            tbList = new DB { Name = "tbList", Dock = DockStyle.Fill, BackColor = Theme.Card, AutoScroll = true, Margin = new Padding(0) };
+            tbList = new DB { Name = "tbList", Dock = DockStyle.Fill, BackColor = Theme.Page, AutoScroll = true, Margin = new Padding(0) };
             // the list works from the keyboard too: arrows move, Enter goes to the first box, Home/End, typing jumps to search.
             // hunters10 ML-1: KeyNav before Wire, so Tab leaves the list in one press instead of walking all ~230 tools
             tbList.KeyNav = true;
@@ -798,9 +798,9 @@ namespace AdeeboMeter
                 else if (e.KeyCode == Keys.Enter) { e.Handled = true; e.SuppressKeyPress = true; var b0 = tbBoxes.FirstOrDefault(b => b != null); if (b0 != null) b0.Box.Focus(); else if (!tbBusy) StartTool(); }
             };
             tbList.KeyPress += delegate(object s, KeyPressEventArgs e) { if (!char.IsControl(e.KeyChar)) { e.Handled = true; tbSearch.Box.Focus(); tbSearch.Box.Text += e.KeyChar; tbSearch.Box.SelectionStart = tbSearch.Box.TextLength; } };
-            var left = tbLeft = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Card, Margin = new Padding(0) };
+            var left = tbLeft = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Page, Margin = new Padding(0) };
             // top bar: Network · Devices · This PC, and one search across all of them
-            var topBar = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, BackColor = Theme.Card, Padding = new Padding(Sc(10), Sc(10), Sc(10), Sc(6)), WrapContents = true };
+            var topBar = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, BackColor = Theme.Page, Padding = new Padding(Sc(10), Sc(10), Sc(10), Sc(6)), WrapContents = true };
             tbChips = Sections.Select(sec => { var c = new PillButton(sec[1], PillButton.K.Chip) { Tag = sec[0], Margin = new Padding(0, Sc(3), Sc(8), 0) }; string id = sec[0]; c.Click += delegate { tbSearch.Box.Text = ""; ShowSection(id); }; return c; }).ToArray();
             foreach (var c in tbChips) { topBar.Controls.Add(c); tbClassic.Add(c); }
             tbSearch = new RoundBox(Sc(320), Draw.fInput, "Go to a tool - type ping, DNS, certificate, port, Wi-Fi...") { Margin = new Padding(Sc(16), 0, 0, 0) };
@@ -823,7 +823,7 @@ namespace AdeeboMeter
             tbViewL = new PillButton("All tools", PillButton.K.Chip) { Margin = new Padding(Sc(14), Sc(3), Sc(4), 0) }; tbViewL.Click += delegate { SetTbView("list"); };
             tbViewQ.Margin = new Padding(0, Sc(3), Sc(4), 0); topBar.Controls.Add(tbViewL); topBar.Controls.Add(tbViewQ); topBar.Controls.Add(tbViewT); topBar.SetFlowBreak(tbViewT, true);   /* All tools first (22 Nov) */
             // one click to the tools people reach for most - from any section
-            var quick = new Label { Text = Kit.Sent("QUICK"), AutoSize = true, Font = Draw.fTiny, ForeColor = Theme.Muted, BackColor = Theme.Card, Margin = new Padding(Sc(2), Sc(13), Sc(8), 0) }; topBar.Controls.Add(quick); tbClassic.Add(quick);
+            var quick = new Label { Text = Kit.Sent("QUICK"), AutoSize = true, Font = Draw.fTiny, ForeColor = Theme.Muted, BackColor = Theme.Page, Margin = new Padding(Sc(2), Sc(13), Sc(8), 0) }; topBar.Controls.Add(quick); tbClassic.Add(quick);
             foreach (var q in QuickTools)
             {
                 var qb = new PillButton(q[1], PillButton.K.Chip) { Tag = q[0], Margin = new Padding(0, Sc(6), Sc(8), 0) };
@@ -831,8 +831,8 @@ namespace AdeeboMeter
                 topBar.Controls.Add(qb); tbClassic.Add(qb);
             }
             left.Controls.Add(tbList);
-            var right = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Card, Margin = new Padding(0) };
-            tbBar = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, MinimumSize = new Size(0, Sc(60)), BackColor = Theme.Card, Padding = new Padding(Sc(10), Sc(12), Sc(8), Sc(6)), WrapContents = true };
+            var right = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Page, Margin = new Padding(0) };
+            tbBar = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, MinimumSize = new Size(0, Sc(60)), BackColor = Theme.Page, Padding = new Padding(Sc(10), Sc(12), Sc(8), Sc(6)), WrapContents = true };
             tbRun = new PillButton("Run", PillButton.K.Primary); tbRun.Click += delegate { if (tbBusy) { if (tbRun0 != null) { tbRun0.Stop = true; LetGoLater(tbRun0); } } else StartTool(); };
             for (int i = 0; i < tbPool.Length; i++)
             {
@@ -843,23 +843,23 @@ namespace AdeeboMeter
                 tbBar.Controls.Add(rb);
             }
             // a sweep on a company network needs a deliberate tick - not a typed word
-            tbSweepOk = new CheckBox { Text = AdeeboMeter.L.T("This is my own network, or I'm allowed to scan it"), AutoSize = true, Visible = false, FlatStyle = FlatStyle.Flat, Font = Draw.fBody, ForeColor = Theme.Ink, BackColor = Theme.Card, Margin = new Padding(0, Sc(24), Sc(14), 0), UseMnemonic = false };
+            tbSweepOk = new CheckBox { Text = AdeeboMeter.L.T("This is my own network, or I'm allowed to scan it"), AutoSize = true, Visible = false, FlatStyle = FlatStyle.Flat, Font = Draw.fBody, ForeColor = Theme.Ink, BackColor = Theme.Page, Margin = new Padding(0, Sc(24), Sc(14), 0), UseMnemonic = false };
             tbBar.Controls.Add(tbSweepOk);
             tbRun.Margin = new Padding(0, Sc(18), 0, 0);
             tbBar.Controls.Add(tbRun);
             // Example: what the result looks like - made-up data, clearly marked, nothing sent
             tbEx = new PillButton("Example", PillButton.K.Chip) { Action = true, Margin = new Padding(Sc(8), Sc(18), 0, 0) }; tbEx.Click += delegate { ShowExample(); };
             tbBar.Controls.Add(tbEx);
-            tbCanvas = new DB { Name = "tbCanvas", Dock = DockStyle.Fill, BackColor = Theme.Card, AutoScroll = true };
+            tbCanvas = new DB { Name = "tbCanvas", Dock = DockStyle.Fill, BackColor = Theme.Page, AutoScroll = true };
             tbCanvas.Paint += delegate(object s, PaintEventArgs e) { Prep(e.Graphics); PaintTb(e.Graphics); }; Wire(tbCanvas); tbCanvas.MouseMove += delegate(object s2, MouseEventArgs e2) { IdxHover(e2.Location); }; tbCanvas.MouseLeave += delegate { IdxHover(new Point(-9999, -9999)); };
-            tbHead = new DB { Name = "tbHead", Dock = DockStyle.Top, Height = Sc(100), BackColor = Theme.Card, Visible = false };
+            tbHead = new DB { Name = "tbHead", Dock = DockStyle.Top, Height = Sc(100), BackColor = Theme.Page, Visible = false };
             tbHead.Paint += delegate(object s, PaintEventArgs e) { Prep(e.Graphics); PaintTbHead(e.Graphics); }; Wire(tbHead);
             BuildAssist();
             right.Controls.Add(tbCanvas); right.Controls.Add(tbAssist); right.Controls.Add(tbBar); right.Controls.Add(tbHead);
             split.Controls.Add(left, 0, 0); split.Controls.Add(right, 1, 0);
             // 2 Dec (Windows test: "Toolbox has no page header"): the same header as PC Care, Doctor, Outages, Streaming and Gamer -
             // icon, name, status line - on top of the page, above the search; a tool's own header (tbHead) takes over when one is open
-            tbPageHead = new DB { Name = "tbPageHead", Dock = DockStyle.Top, Height = Sc(62), BackColor = Theme.Card };
+            tbPageHead = new DB { Name = "tbPageHead", Dock = DockStyle.Top, Height = Sc(62), BackColor = Theme.Page };
             tbPageHead.Paint += delegate(object s, PaintEventArgs e) { Prep(e.Graphics); PaintTbPageHead(e.Graphics); }; Wire(tbPageHead);
             toolboxPage.Controls.Add(split); toolboxPage.Controls.Add(topBar); toolboxPage.Controls.Add(tbPageHead);
             toolboxPage.ResumeLayout(true);

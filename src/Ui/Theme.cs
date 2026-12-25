@@ -99,7 +99,7 @@ namespace AdeeboMeter
             if (!dark)
             {
                 Ink = C("#16191E"); Muted = C("#5A6270"); Sub = C("#4B5360"); Line = C("#DDE1E7"); Line2 = C("#EEF0F3"); Track = C("#E6E9ED"); Soft = C("#F1F3F6");
-                Card = C("#FFFFFF"); Bg = C("#F1F3F6"); Rail = C("#C9CED6"); UpText = C("#9A4A00"); BlueSoft = C("#EAF0FD"); BlueDark = C("#0D47BD");
+                Card = C("#FFFFFF"); Bg = C("#EDF0F4"); Rail = C("#C9CED6"); UpText = C("#9A4A00"); BlueSoft = C("#EAF0FD"); BlueDark = C("#0D47BD");
                 RowNew = C("#E6F4EC"); RowGone = C("#FCEBE8"); RowSel = C("#E8EEFC"); RowHot = C("#F6F8FB"); Grey = C("#B3B9C2");
                 lvText[0] = C("#17794F"); lvText[1] = C("#875A00"); lvText[2] = C("#B42318");
                 // the light level-text colours are a step darker than the website's (#17794F / #875A00 / #B42318): small text on
@@ -110,11 +110,11 @@ namespace AdeeboMeter
             else
             {
                 // graphite, not navy (23 Nov): the website's dark
-                Ink = C("#EEF1F5"); Muted = C("#858E9B");   /* a touch lighter than the website's #7E8794: that was 4.3:1 on a soft tile */ Sub = C("#A9B1BD"); Line = C("#262A31"); Line2 = C("#202329"); Track = C("#262A31"); Soft = C("#1F2329");
+                Ink = C("#EEF1F5"); Muted = C("#858E9B");   /* a touch lighter than the website's #7E8794: that was 4.3:1 on a soft tile */ Sub = C("#A9B1BD"); Line = C("#2A2F37"); Line2 = C("#20242A"); Track = C("#2A2F37"); Soft = C("#20242A");
                 // review 24 Nov (design ML-4 / L-10), kept on purpose: dark link text is #9CB9FA here, #5B91F7 on the website. Windows
                 // draws text thinner than a browser, so the app's links take the lighter blue (8.8:1 on the card); the website's
                 // value also serves as a button fill, where a lighter blue would fail under white text.
-                Card = C("#181B20"); Bg = C("#111316"); Rail = C("#3A3F47"); UpText = C("#F0A060"); BlueSoft = C("#16233D"); BlueDark = C("#9CB9FA");
+                Card = C("#181B20"); Bg = C("#0E1013"); Rail = C("#3A3F47"); UpText = C("#F0A060"); BlueSoft = C("#16233D"); BlueDark = C("#9CB9FA");
                 RowNew = C("#14271F"); RowGone = C("#3A1E1C"); RowSel = C("#1C2638"); RowHot = C("#1C1F24"); Grey = C("#4A5058");
                 lvText[0] = C("#5EF2B0"); lvText[1] = C("#FCD34D"); lvText[2] = C("#FF7A6B");
                 lvSoft[0] = C("#14271F"); lvSoft[1] = C("#3A2E14"); lvSoft[2] = C("#3A1E1C");
@@ -143,6 +143,9 @@ namespace AdeeboMeter
             }
         }
         public static bool HighContrast { get { return SystemInformation.HighContrast; } }
+        // 25 Dec (the new look): what a page is painted on. Cards sit on it one step lighter, without outlines - it was a panel in a
+        // panel in a window, every card outlined
+        public static Color Page { get { return Bg; } }
         public static Color Lv(int l) { return l == 2 ? Red : l == 1 ? Amber : l == 0 ? Green : Grey; }
         public static Color LvText(int l) { return lvText[l < 0 || l > 3 ? 3 : l]; }
         public static Color LvSoft(int l) { return lvSoft[l < 0 || l > 3 ? 3 : l]; }
@@ -185,7 +188,8 @@ namespace AdeeboMeter
         }
         // Home's gauge (24 Nov mockup): the logo's three arcs without the blue plate, an ink needle that points at the level
         // (0 = the green side, 1 = straight up, 2 = the red side). Drawn still - nothing animates it.
-        public static void Gauge(Graphics g, RectangleF r, int level)
+        public static void Gauge(Graphics g, RectangleF r, int level) { Gauge(g, r, level, Ink); }
+        public static void Gauge(Graphics g, RectangleF r, int level, Color ink)
         {
             var sm = g.SmoothingMode; g.SmoothingMode = SmoothingMode.AntiAlias;
             float d = Math.Min(r.Width, r.Height * 1.55f), w = d * 0.085f;
@@ -196,8 +200,8 @@ namespace AdeeboMeter
                 using (var p = new Pen(unknown ? Color.FromArgb(70, C(seg.c)) : C(seg.c), w)) { p.StartCap = LineCap.Round; p.EndCap = LineCap.Round; g.DrawArc(p, arc, seg.a, 44); }
             if (unknown) { g.SmoothingMode = sm; return; }
             double a = (level == 2 ? 48 : level == 1 ? 0 : -48) * Math.PI / 180;
-            using (var pn = new Pen(Ink, Math.Max(1.5f, d * 0.035f))) { pn.StartCap = LineCap.Round; pn.EndCap = LineCap.Round; g.DrawLine(pn, cx, cy, cx + (float)(rad * 0.78 * Math.Sin(a)), cy - (float)(rad * 0.78 * Math.Cos(a))); }
-            using (var hb = new SolidBrush(Ink)) { float h = d * 0.05f; g.FillEllipse(hb, cx - h, cy - h, 2 * h, 2 * h); }
+            using (var pn = new Pen(ink, Math.Max(1.5f, d * (ink == Ink ? 0.035f : 0.045f)))) { pn.StartCap = LineCap.Round; pn.EndCap = LineCap.Round; g.DrawLine(pn, cx, cy, cx + (float)(rad * 0.78 * Math.Sin(a)), cy - (float)(rad * 0.78 * Math.Cos(a))); }
+            using (var hb = new SolidBrush(ink)) { float h = d * (ink == Ink ? 0.05f : 0.065f); g.FillEllipse(hb, cx - h, cy - h, 2 * h, 2 * h); }
             g.SmoothingMode = sm;
         }
         // one copy of the logo for every window that can show in the taskbar - a window without it showed Windows' plain default icon (1.1.6 test)

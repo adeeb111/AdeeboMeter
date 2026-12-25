@@ -9275,3 +9275,4 @@ Windows didn't say the signal or channel, so the air can't be judged - only the 
 {0} of the last {1} internet checks failed or took a second longer than usual	শেষ {1}টি ইন্টারনেট পরীক্ষার {0}টি ব্যর্থ হয়েছে বা স্বাভাবিকের চেয়ে এক সেকেন্ড বেশি নিয়েছে
 {0} of the last {1} internet checks failed or took a second longer than usual. Packets may be getting lost.	শেষ {1}টি ইন্টারনেট পরীক্ষার {0}টি ব্যর্থ হয়েছে বা স্বাভাবিকের চেয়ে এক সেকেন্ড বেশি নিয়েছে। প্যাকেট হারিয়ে যেতে পারে।
 Some internet checks also failed or took a second longer than usual.	কিছু ইন্টারনেট পরীক্ষাও ব্যর্থ হয়েছে বা স্বাভাবিকের চেয়ে এক সেকেন্ড বেশি নিয়েছে।
+Mine	আমার

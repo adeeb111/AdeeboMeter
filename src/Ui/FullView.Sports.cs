@@ -31,8 +31,8 @@ namespace AdeeboMeter
         }
         Panel BuildSportsPage()
         {
-            sportsPage = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Card, Visible = false };
-            sportsCanvas = new DB { Name = "sportsCanvas", Dock = DockStyle.Fill, BackColor = Theme.Card, AutoScroll = true };
+            sportsPage = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Page, Visible = false };
+            sportsCanvas = new DB { Name = "sportsCanvas", Dock = DockStyle.Fill, BackColor = Theme.Page, AutoScroll = true };
             sportsCanvas.Paint += delegate(object s, PaintEventArgs e) { Prep(e.Graphics); PaintSports(e.Graphics); }; Wire(sportsCanvas);
             sportsPage.Controls.Add(sportsCanvas);
             return sportsPage;

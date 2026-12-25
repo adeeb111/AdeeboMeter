@@ -302,7 +302,8 @@ namespace AdeeboMeter
                 // 24 Nov (mockups): a page tab is its words and a line under the open one - no pill, no fill
                 // Hunt4 (1 Dec, My PC tabs boxed): no hover box either - a hovered tab's words darken, as the Markets/Sports tab rows
                 fg = sel || hot ? Theme.Ink : Theme.Sub;
-                if (sel) Theme.Fill(g, new RectangleF(8 * S, Height - 3 * S, Width - 16 * S, 2.5f * S), 1.25f * S, accent == null ? Theme.Blue : ac);
+                // 25 Dec (the new look): the open one stands on a quiet pill, as in the mockup - its words and count inside it
+                if (sel) { var tr = new RectangleF(1 * S, 4 * S, Width - 3 * S, Height - 10 * S); Theme.Fill(g, tr, tr.Height / 2, Theme.HighContrast ? SystemColors.Window : Theme.Track); if (Theme.HighContrast) Theme.Stroke(g, tr, tr.Height / 2, SystemColors.Highlight, 2 * S); }
             }
             int bw = BadgeW;
             using (var tb = new SolidBrush(fg)) using (var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center, HotkeyPrefix = System.Drawing.Text.HotkeyPrefix.None, FormatFlags = StringFormatFlags.NoWrap | (L.RunsRtl(Text) ? StringFormatFlags.DirectionRightToLeft : 0) })

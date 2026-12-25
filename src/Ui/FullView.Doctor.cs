@@ -18,8 +18,8 @@ namespace AdeeboMeter
         Panel doctorPage; DB doctorCanvas; Doctor.Result docRes; volatile bool docBusy; bool docFailed; int docSince = 1; List<string> docDiff; string docDiffKey = "";
         Panel BuildDoctorPage()
         {
-            doctorPage = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Card, Visible = false };
-            doctorCanvas = new DB { Name = "doctorCanvas", Dock = DockStyle.Fill, BackColor = Theme.Card, AutoScroll = true };
+            doctorPage = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Page, Visible = false };
+            doctorCanvas = new DB { Name = "doctorCanvas", Dock = DockStyle.Fill, BackColor = Theme.Page, AutoScroll = true };
             doctorCanvas.Paint += delegate(object s, PaintEventArgs e) { Prep(e.Graphics); PaintDoctor(e.Graphics); }; Wire(doctorCanvas);
             doctorPage.Controls.Add(doctorCanvas);
             return doctorPage;

@@ -20,11 +20,11 @@ namespace AdeeboMeter
 
         Panel[] BuildGpuPages()
         {
-            gpuPage = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Card, Visible = false };
-            gpuCanvas = new DB { Name = "gpuCanvas", Dock = DockStyle.Fill, BackColor = Theme.Card, AutoScroll = true };
+            gpuPage = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Page, Visible = false };
+            gpuCanvas = new DB { Name = "gpuCanvas", Dock = DockStyle.Fill, BackColor = Theme.Page, AutoScroll = true };
             gpuCanvas.Paint += delegate(object s, PaintEventArgs e) { Prep(e.Graphics); PaintGpuPage(e.Graphics); }; Wire(gpuCanvas); gpuPage.Controls.Add(gpuCanvas);
-            hwPage = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Card, Visible = false };
-            hwCanvas = new DB { Name = "hwCanvas", Dock = DockStyle.Fill, BackColor = Theme.Card, AutoScroll = true };
+            hwPage = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Page, Visible = false };
+            hwCanvas = new DB { Name = "hwCanvas", Dock = DockStyle.Fill, BackColor = Theme.Page, AutoScroll = true };
             hwCanvas.Paint += delegate(object s, PaintEventArgs e) { Prep(e.Graphics); PaintHwPage(e.Graphics); }; Wire(hwCanvas); hwPage.Controls.Add(hwCanvas);
             return new Panel[] { gpuPage, hwPage };
         }

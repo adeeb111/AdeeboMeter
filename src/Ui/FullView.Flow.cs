@@ -79,7 +79,7 @@ namespace AdeeboMeter
         {
             if (flowPanel != null) return;
             flowPanel = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Bg };
-            flowBar = new DB { Name = "flowBar", Dock = DockStyle.Top, Height = Sc(56), BackColor = Theme.Card };
+            flowBar = new DB { Name = "flowBar", Dock = DockStyle.Top, Height = Sc(56), BackColor = Theme.Page };
             flowBar.Paint += delegate(object s, PaintEventArgs e) { Prep(e.Graphics); PaintFlowBar(e.Graphics); }; Wire(flowBar);
             // My flows and Outputs: painted pages
             flowList = new DB { Name = "flowList", Dock = DockStyle.Fill, BackColor = Theme.Bg, AutoScroll = true, Visible = false };
@@ -91,7 +91,7 @@ namespace AdeeboMeter
             flowCanvas = new DB { Name = "flowCanvas", Dock = DockStyle.Fill, BackColor = Theme.Bg, AutoScroll = true, TabStop = true };
             flowCanvas.Paint += delegate(object s, PaintEventArgs e) { Prep(e.Graphics); PaintFlowSteps(e.Graphics); }; Wire(flowCanvas);
             flowCanvas.KeyDown += FlowKey; flowCanvas.MouseDown += FlowMouseDown; flowCanvas.MouseMove += FlowMouseMove; flowCanvas.MouseUp += FlowMouseUp;
-            flowSide = new DB { Name = "flowSide", Dock = DockStyle.Right, Width = Sc(330), BackColor = Theme.Card, AutoScroll = true };
+            flowSide = new DB { Name = "flowSide", Dock = DockStyle.Right, Width = Sc(330), BackColor = Theme.Page, AutoScroll = true };
             flowSide.Paint += delegate(object s, PaintEventArgs e) { Prep(e.Graphics); PaintFlowSide(e.Graphics); }; Wire(flowSide);
             flowOutStrip = new Panel { Dock = DockStyle.Bottom, Height = Sc(34), BackColor = ShBg, Visible = false };
             flowOutHead = new DB { Dock = DockStyle.Top, Height = Sc(34), BackColor = ShBg }; flowOutHead.Paint += delegate(object s, PaintEventArgs e) { Prep(e.Graphics); PaintFlowOutHead(e.Graphics); }; Wire(flowOutHead);
@@ -102,7 +102,7 @@ namespace AdeeboMeter
             // Script: the Terminal lines, with the steps beside them
             flowScriptArea = new Panel { Dock = DockStyle.Fill, BackColor = ShBg, Visible = false };
             flowText = new TextBox { Dock = DockStyle.Fill, Multiline = true, ScrollBars = ScrollBars.Both, WordWrap = false, AcceptsTab = true, Font = FlowMono, BackColor = ShBg, ForeColor = ShFg, BorderStyle = BorderStyle.None };
-            flowOutline = new DB { Name = "flowOutline", Dock = DockStyle.Left, Width = Sc(250), BackColor = Theme.Card, AutoScroll = true };
+            flowOutline = new DB { Name = "flowOutline", Dock = DockStyle.Left, Width = Sc(250), BackColor = Theme.Page, AutoScroll = true };
             flowOutline.Paint += delegate(object s, PaintEventArgs e) { Prep(e.Graphics); PaintFlowOutline(e.Graphics); }; Wire(flowOutline);
             var textPad = new Panel { Dock = DockStyle.Fill, BackColor = ShBg, Padding = new Padding(Sc(12)) }; textPad.Controls.Add(flowText);
             flowScriptArea.Controls.Add(textPad); flowScriptArea.Controls.Add(flowOutline);
@@ -812,7 +812,7 @@ namespace AdeeboMeter
         {
             if (shTools == null) shTools = Tools2(); FlowEndEdit(true); flowPickAt = gap; flowCanvas.Invalidate();
             var f = new Form { FormBorderStyle = FormBorderStyle.None, StartPosition = FormStartPosition.Manual, ShowInTaskbar = false, BackColor = Theme.Line, Size = new Size(Sc(620), Sc(470)), KeyPreview = true, Padding = new Padding(1) };
-            var host = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Card };
+            var host = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Page };
             var box = new RoundBox(Sc(586), Draw.fInput, L.T("Search: ping, names, speed, ports, an app… or type any Terminal line")) { Location = new Point(Sc(16), Sc(14)) };
             var list = new DB { Location = new Point(Sc(1), Sc(62)), Size = new Size(Sc(616), Sc(404)), BackColor = Theme.Card, AutoScroll = true };
             host.Controls.Add(list); host.Controls.Add(box); f.Controls.Add(host);

@@ -23,8 +23,8 @@ namespace AdeeboMeter
 
         Panel BuildInsidePage()
         {
-            insidePage = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Card, Visible = false };
-            var bar = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, MinimumSize = new Size(0, Sc(64)), BackColor = Theme.Card, Padding = new Padding(Sc(14), Sc(14), 0, Sc(8)), WrapContents = true };   /* PC-051: modes wrap onto a second row on a narrow window */
+            insidePage = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Page, Visible = false };
+            var bar = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, MinimumSize = new Size(0, Sc(64)), BackColor = Theme.Page, Padding = new Padding(Sc(14), Sc(14), 0, Sc(8)), WrapContents = true };   /* PC-051: modes wrap onto a second row on a narrow window */
             insideSearch = new RoundBox(Sc(240), Draw.fBody, "Find a process");
             insideSearch.Box.TextChanged += delegate { insideList.AutoScrollPosition = Point.Empty; insideList.Invalidate(); };
             bar.Controls.Add(insideSearch);
@@ -35,11 +35,11 @@ namespace AdeeboMeter
                 bar.Controls.Add(b);
             }
             insideModes = bar;
-            var split = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1, BackColor = Theme.Card };
+            var split = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1, BackColor = Theme.Page };
             split.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 46)); split.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 54));
-            insideList = new DB { Name = "insideList", Dock = DockStyle.Fill, BackColor = Theme.Card, AutoScroll = true, Margin = new Padding(0) };
+            insideList = new DB { Name = "insideList", Dock = DockStyle.Fill, BackColor = Theme.Page, AutoScroll = true, Margin = new Padding(0) };
             insideList.Paint += delegate(object s, PaintEventArgs e) { Prep(e.Graphics); PaintInsideList(e.Graphics); }; Wire(insideList);
-            insideInfo = new DB { Name = "insideInfo", Dock = DockStyle.Fill, BackColor = Theme.Card, AutoScroll = true, Margin = new Padding(0) };
+            insideInfo = new DB { Name = "insideInfo", Dock = DockStyle.Fill, BackColor = Theme.Page, AutoScroll = true, Margin = new Padding(0) };
             insideInfo.Paint += delegate(object s, PaintEventArgs e) { Prep(e.Graphics); PaintInsideInfo(e.Graphics); }; Wire(insideInfo);
             split.Controls.Add(insideList, 0, 0); split.Controls.Add(insideInfo, 1, 0);
             insidePage.Controls.Add(split); insidePage.Controls.Add(bar);

@@ -42,8 +42,8 @@ namespace AdeeboMeter
 
         Panel BuildAppsPage()
         {
-            appsPage = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Card, Visible = false };
-            appsCanvas = new DB { Name = "appsCanvas", Dock = DockStyle.Fill, BackColor = Theme.Card, AutoScroll = true };
+            appsPage = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Page, Visible = false };
+            appsCanvas = new DB { Name = "appsCanvas", Dock = DockStyle.Fill, BackColor = Theme.Page, AutoScroll = true };
             appsCanvas.Paint += delegate(object s, PaintEventArgs e)
             {
                 Prep(e.Graphics); var sp = appsCanvas.AutoScrollPosition; e.Graphics.TranslateTransform(sp.X, sp.Y); Begin(appsCanvas);

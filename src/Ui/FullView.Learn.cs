@@ -17,9 +17,9 @@ namespace AdeeboMeter
 
         Panel BuildLearnPage()
         {
-            learnPage = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Card, Visible = false };
+            learnPage = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Page, Visible = false };
             // AM-CG-255: the row wraps on a narrow window or at 150-200% and grows to fit, instead of cutting off the filters
-            var bar = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, MinimumSize = new Size(0, Sc(64)), BackColor = Theme.Card, Padding = new Padding(Sc(14), Sc(14), 0, Sc(6)), WrapContents = true };
+            var bar = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, MinimumSize = new Size(0, Sc(64)), BackColor = Theme.Page, Padding = new Padding(Sc(14), Sc(14), 0, Sc(6)), WrapContents = true };
             learnSearch = new RoundBox(Sc(300), Draw.fBody, "Search: DNS, TCP, svchost, jitter...");
             learnSearch.Box.TextChanged += delegate { if (learnSearch.Box.Text.Trim() != "") { if (learnFilter != "all") { learnFilter = "all"; SyncLearnView(); } if (Cfg.LearnView != "all") SetLearnView("all"); } learnList.AutoScrollPosition = Point.Empty; learnList.Invalidate(); };   /* searching shows everything */
             AddLearnViewButtons(bar);
@@ -27,11 +27,11 @@ namespace AdeeboMeter
             learnTip = new Label { Text = AdeeboMeter.L.T("Tip: press Ctrl+K anywhere to jump straight to a tab, a program, a term or a protocol."), AutoSize = true, ForeColor = Theme.Muted, Font = Draw.fSmall, Margin = new Padding(Sc(4), Sc(10), 0, 0) };
             bar.Controls.Add(learnTip);
             AddLearnChips(bar);
-            var split = learnSplit = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1, BackColor = Theme.Card };
+            var split = learnSplit = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1, BackColor = Theme.Page };
             split.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 34)); split.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 66));
-            learnList = new DB { Name = "learnList", Dock = DockStyle.Fill, BackColor = Theme.Card, AutoScroll = true, Margin = new Padding(0) };
+            learnList = new DB { Name = "learnList", Dock = DockStyle.Fill, BackColor = Theme.Page, AutoScroll = true, Margin = new Padding(0) };
             learnList.Paint += delegate(object s, PaintEventArgs e) { Prep(e.Graphics); PaintLearnList(e.Graphics); }; Wire(learnList);
-            learnInfo = new DB { Name = "learnInfo", Dock = DockStyle.Fill, BackColor = Theme.Card, AutoScroll = true, Margin = new Padding(0) };
+            learnInfo = new DB { Name = "learnInfo", Dock = DockStyle.Fill, BackColor = Theme.Page, AutoScroll = true, Margin = new Padding(0) };
             learnInfo.Paint += delegate(object s, PaintEventArgs e) { Prep(e.Graphics); PaintLearnInfo(e.Graphics); }; Wire(learnInfo);
             split.Controls.Add(learnList, 0, 0); split.Controls.Add(learnInfo, 1, 0);
             learnPage.Controls.Add(split); learnPage.Controls.Add(bar);

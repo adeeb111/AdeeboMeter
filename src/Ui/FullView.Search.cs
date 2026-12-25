@@ -274,7 +274,7 @@ namespace AdeeboMeter
             list.MeasureItem += delegate(object s, MeasureItemEventArgs e) { var it = (PalItem)list.Items[e.Index]; e.ItemHeight = (int)((it.Answer != null ? AnswerH(it.Answer) : it.Header ? 30 : 40) * S); };
             list.DrawItem += DrawRow;
             foot = new Label { Dock = DockStyle.Bottom, Height = (int)(26 * S), ForeColor = Theme.Muted, Font = Draw.fSmall, TextAlign = ContentAlignment.MiddleLeft, Text = L.T("↑↓ move · Enter open · Ctrl+P pin to your tab · Esc close") };
-            var gap = new Panel { Dock = DockStyle.Top, Height = (int)(8 * S), BackColor = Theme.Card };
+            var gap = new Panel { Dock = DockStyle.Top, Height = (int)(8 * S), BackColor = Theme.Page };
             Controls.Add(list); Controls.Add(foot); Controls.Add(gap); Controls.Add(box);
             box.Box.TextChanged += delegate { Typed(); }; pause.Tick += delegate { pause.Stop(); Search(); };
             Disposed += delegate { pause.Dispose(); };

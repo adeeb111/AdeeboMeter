@@ -26,13 +26,13 @@ namespace AdeeboMeter
 
         Panel BuildSecurityPage()
         {
-            securityPage = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Card, Visible = false };
-            var bar = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, MinimumSize = new Size(0, Sc(64)), BackColor = Theme.Card, Padding = new Padding(Sc(14), Sc(14), Sc(8), Sc(6)), WrapContents = true };
+            securityPage = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Page, Visible = false };
+            var bar = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, MinimumSize = new Size(0, Sc(64)), BackColor = Theme.Page, Padding = new Padding(Sc(14), Sc(14), Sc(8), Sc(6)), WrapContents = true };
             secRun = new PillButton(L.T("Check again"), PillButton.K.Primary); secRun.Click += delegate { if (secBusy) secStop = true; else SecRun(null); };
             secSite = new RoundBox(Sc(320), Draw.fInput, L.T("Your website or mail domain (optional)")) { Margin = new Padding(Sc(10), 0, 0, 0) };
             secSite.Box.KeyDown += delegate(object s, KeyEventArgs e) { if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; if (!secBusy) SecRun(null); } };
             bar.Controls.Add(secRun); bar.Controls.Add(secSite);
-            secCanvas = new DB { Name = "secCanvas", Dock = DockStyle.Fill, BackColor = Theme.Card, AutoScroll = true };
+            secCanvas = new DB { Name = "secCanvas", Dock = DockStyle.Fill, BackColor = Theme.Page, AutoScroll = true };
             secCanvas.Paint += delegate(object s, PaintEventArgs e) { Prep(e.Graphics); PaintSecurity(e.Graphics); }; Wire(secCanvas);
             securityPage.Controls.Add(secCanvas); securityPage.Controls.Add(bar); securityPage.Controls.Add(HeadStrip("shield", "Checkup"));
             return securityPage;
