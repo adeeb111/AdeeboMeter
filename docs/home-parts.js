@@ -50,11 +50,22 @@
     /* a chip is the calm small widget; anything else is the big one it opens into, and folds back from */
     var src = "/img/widgets/" + pic + ".webp", chip = pic.indexOf("chip-") === 0;
     win.setAttribute("data-w", w); desk.setAttribute("data-at", at || "br"); say.textContent = line || "";
+    peek = null; img.classList.remove("peek"); swap(pic);
+  }
+  function swap(pic) {
+    var src = "/img/widgets/" + pic + ".webp", chip = pic.indexOf("chip-") === 0;
     if (img.getAttribute("src") === src) return;
     if (reduce) { img.src = src; img.classList.toggle("chip", chip); return; }
     img.classList.add("out");
-    setTimeout(function () { img.classList.toggle("chip", chip); img.src = src; img.onload = function () { img.classList.remove("out"); img.onload = null; }; }, 180);
+    setTimeout(function () { img.classList.toggle("chip", chip); img.src = src; img.onload = function () { img.classList.remove("out"); img.onload = null; }; }, 140);
   }
+  /* hover (or a tap on a phone) opens the calm chip into the full widget, as in the app; leaving folds it back */
+  var peek = null;
+  function pic() { return (img.getAttribute("src").match(/([^\/]+)\.webp$/) || [])[1] || ""; }
+  function open_() { if (peek || !img.classList.contains("chip")) return; clearTimeout(timer); played = true; peek = pic(); img.classList.add("peek"); swap(peek.replace(/^chip-/, "")); }
+  function fold() { if (!peek) return; var p = peek; peek = null; img.classList.remove("peek"); swap(p); }
+  img.addEventListener("pointerenter", function (e) { if (e.pointerType === "mouse" && !drag) open_(); });
+  img.addEventListener("pointerleave", function (e) { if (e.pointerType === "mouse" && !drag) fold(); });
   function press(k) { document.querySelectorAll(".looks [data-l]").forEach(function (b) { if (b.getAttribute("data-l") !== "again") b.setAttribute("aria-pressed", b.getAttribute("data-l") === k ? "true" : "false"); }); }
   function play() {
     clearTimeout(timer); played = true; press("every");
@@ -92,7 +103,9 @@
     img.style.transform = "translate(" + (e.clientX - drag.x) + "px," + (e.clientY - drag.y) + "px) scale(1.04)";
   });
   function drop(e) {
-    if (!drag || e.pointerId !== drag.id) return; drag = null;
+    if (!drag || e.pointerId !== drag.id) return;
+    var moved = Math.abs(e.clientX - drag.x) + Math.abs(e.clientY - drag.y); drag = null;
+    if (moved < 6) { img.classList.remove("held"); img.style.transform = ""; img.style.transition = ""; if (e.pointerType !== "mouse") { if (peek) fold(); else open_(); } return; }
     var a = img.getBoundingClientRect(), to = corner(a, desk.getBoundingClientRect());
     img.classList.remove("held"); img.style.transform = ""; desk.setAttribute("data-at", to);
     var b = img.getBoundingClientRect();

@@ -36,6 +36,7 @@
 .dwid{position:absolute;right:3%;bottom:10%;width:var(--ww);height:auto;opacity:var(--op);transform-origin:100% 100%;transition:opacity .2s ease,transform .3s cubic-bezier(.23,1,.32,1),right .5s var(--ease-in-out),width .35s var(--ease-in-out)}
 .dwid.chip{width:var(--wc)}
 .dwid{cursor:grab;touch-action:none;user-select:none;-webkit-user-drag:none}
+.dwid.peek{opacity:1}
 .dwid.held{cursor:grabbing;filter:drop-shadow(0 14px 24px rgba(0,0,0,.5));opacity:1}
 .desk[data-at="tr"] .dwid,.desk[data-at="tl"] .dwid{bottom:auto;top:5%}
 .desk[data-at="tl"] .dwid{right:calc(97% - var(--ww))}.desk[data-at="tl"] .dwid.chip{right:calc(97% - var(--wc))}
