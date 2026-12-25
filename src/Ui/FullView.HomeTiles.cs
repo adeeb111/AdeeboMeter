@@ -99,7 +99,7 @@ namespace AdeeboMeter
             var rp = new RectangleF(one ? rn.Right + gap : x, y2, unit, h); var rs = new RectangleF(rp.Right + gap, y2, unit, h);
             if (L.IsRtl) { Func<RectangleF, RectangleF> mir = q => new RectangleF(2 * x + w - q.X - q.Width, q.Y, q.Width, q.Height); rn = mir(rn); rp = mir(rp); rs = mir(rs); }
             HomeTile(g, "ov.tnet", rn, TileNet, "check"); HomeTile(g, "ov.tpc", rp, TilePc, "pc"); HomeTile(g, "ov.tsec", rs, TileSec, "sec");
-            return Math.Max(rn.Bottom, rs.Bottom) + 14 * S;
+            return Math.Max(rn.Bottom, rs.Bottom) + 22 * S;
         }
         void HomeTile(Graphics g, string id, RectangleF r, Action<Graphics, RectangleF> paint, string nav)
         {
