@@ -31,7 +31,7 @@ jobs:
           # website pictures (24 Dec): each part of the app, dark
           Set-Content AdeeboMeter.settings "setupdone=1`r`ntbview2=list`r`ntheme=dark`r`nwelcome=99`r`nseentip=1`r`nsports=1`r`nsportteams=Toronto Maple Leafs`r`ntradefx2=1`r`nsbtried=1`r`ntradehost=questrade.com"
           Set-DisplayResolution -Width 1600 -Height 900 -Force -ErrorAction SilentlyContinue
-          foreach ($pg in @("calc","calc:subnet","toolbox","lab","shell","sumpc")) {
+          foreach ($pg in @("calc","calc:subnet","calc:plan","lab","shell")) {
             $w = if ($pg -eq "overview") { 45 } else { 22 }
             $proc = Start-Process -FilePath ./AdeeboMeter.exe -ArgumentList "--view shot:$pg --view-after $w" -PassThru
             $t = 0; while (-not (Test-Path ("shot-" + $pg.Replace(":","-").Replace("/","-") + ".png")) -and $t -lt 110) { Start-Sleep 2; $t += 2 }
