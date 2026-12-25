@@ -1,5 +1,7 @@
 /* written by tools/site_cache.py from locale-messages.js - edit that file, not this one */
 (window.AdeeboMeterMessages = window.AdeeboMeterMessages || {})["fr"] = {
+ "Tap a country to send a packet": "Touchez un pays pour y envoyer un paquet",
+ "estimate": "estimation",
  "The world right now": "Le monde en ce moment",
  "Internet outages": "Pannes d’internet",
  "This week": "Cette semaine",

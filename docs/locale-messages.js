@@ -1,5 +1,7 @@
 window.AdeeboMeterMessages = {
   "fr": {
+    "Tap a country to send a packet": "Touchez un pays pour y envoyer un paquet",
+    "estimate": "estimation",
     "The world right now": "Le monde en ce moment",
     "Internet outages": "Pannes d’internet",
     "This week": "Cette semaine",
@@ -5208,6 +5210,8 @@ window.AdeeboMeterMessages = {
     "240 checks on your own PC, written to": "240 vérifications sur votre propre PC, écrites dans"
   },
   "es": {
+    "Tap a country to send a packet": "Toca un país para enviar un paquete",
+    "estimate": "estimación",
     "The world right now": "El mundo ahora mismo",
     "Internet outages": "Caídas de internet",
     "This week": "Esta semana",
@@ -10543,6 +10547,8 @@ window.AdeeboMeterMessages = {
     "240 checks on your own PC, written to": "240 comprobaciones en tu propio PC, escritas en"
   },
   "ar": {
+    "Tap a country to send a packet": "اضغط على دولة لإرسال حزمة إليها",
+    "estimate": "تقدير",
     "The world right now": "العالم الآن",
     "Internet outages": "انقطاعات الإنترنت",
     "This week": "هذا الأسبوع",
@@ -15879,6 +15885,8 @@ window.AdeeboMeterMessages = {
     "240 checks on your own PC, written to": "240 فحصًا على حاسوبك، تُكتب في"
   },
   "bn": {
+    "Tap a country to send a packet": "প্যাকেট পাঠাতে একটি দেশে চাপুন",
+    "estimate": "আনুমানিক",
     "The world right now": "এই মুহূর্তে বিশ্ব",
     "Internet outages": "ইন্টারনেট বিভ্রাট",
     "This week": "এই সপ্তাহে",
@@ -21089,6 +21097,8 @@ window.AdeeboMeterMessages = {
     "240 checks on your own PC, written to": "আপনার নিজের পিসিতে ২৪০টি যাচাই, ফলাফল লেখা হয় এই ফাইলে"
   },
   "zh": {
+    "Tap a country to send a packet": "点一个国家，发一个数据包过去",
+    "estimate": "估计",
     "The world right now": "此刻的世界",
     "Internet outages": "网络中断",
     "This week": "本周",

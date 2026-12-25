@@ -81,7 +81,7 @@
         });
       });
       var lp = xy(c[1], c[2]);
-      out += '<path data-c="' + esc(String(c[5] || "").toUpperCase()) + '" data-at="' + lp[0] + "," + lp[1] + '" d="' + d + '"><title>' + esc(c[0]) + "</title></path>";
+      out += '<path data-c="' + esc(String(c[5] || "").toUpperCase()) + '" data-at="' + lp[0] + "," + lp[1] + '" data-ll="' + c[1] + "," + c[2] + '" d="' + d + '"><title>' + esc(c[0]) + "</title></path>";
     });
     map.innerHTML = '<svg viewBox="0 0 ' + w + " " + h + '" role="img" aria-label="' + esc(card.querySelector("h2").textContent) + '">' + out + "</svg>";
   }
@@ -98,23 +98,60 @@
     HAN: [105.8, 21.2], CGK: [106.7, -6.1], MNL: [121, 14.5], HKG: [113.9, 22.3], TPE: [121.2, 25.1], ICN: [126.4, 37.5], NRT: [140.4, 35.8],
     KIX: [135.2, 34.4], SYD: [151.2, -33.9], MEL: [144.8, -37.7], BNE: [153.1, -27.4], PER: [115.9, -31.9], AKL: [174.8, -37] };
   function xy(lon, lat) { return [((lon + 180) * 1000 / 360).toFixed(1), ((83 - lat) * 392 / 141).toFixed(1)]; }
+  var anim = 0, dest = null;
+  var ARROW = '<svg class="war" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 5h6M5.5 2.5L8 5 5.5 7.5" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>';
+  function km(a, b) {   /* great-circle distance, lon/lat in degrees */
+    var r = Math.PI / 180, x = Math.sin((b[1] - a[1]) * r / 2), y = Math.sin((b[0] - a[0]) * r / 2),
+        h = x * x + Math.cos(a[1] * r) * Math.cos(b[1] * r) * y * y;
+    return 12742 * Math.asin(Math.min(1, Math.sqrt(h)));
+  }
+  function arc(a, b) {   /* a gentle curve from a to b, lifted by its length */
+    var dx = b[0] - a[0], dy = b[1] - a[1], len = Math.sqrt(dx * dx + dy * dy);
+    return "Q" + ((a[0] + b[0]) / 2).toFixed(1) + "," + ((a[1] + b[1]) / 2 - Math.min(90, len * 0.25)).toFixed(1) + " " + b[0] + "," + b[1];
+  }
+  function hops(list) {
+    top.innerHTML = list.map(function (r, i) { return (i ? "<li>" + ARROW + "</li>" : "") + '<li><i style="background:var(--blue)"></i>' + esc(r[0]) + (r[1] ? " <span>" + esc(r[1]) + "</span>" : "") + "</li>"; }).join("");
+  }
   function paintCon(d) {
     var me = d.country, at = null, col = "var(--blue)", svg = map.querySelector("svg"), old = svg.querySelector(".wlink");
     if (old) old.parentNode.removeChild(old);
+    cancelAnimationFrame(anim);
     [].forEach.call(map.querySelectorAll("path[data-c]"), function (p) {
-      var c = p.getAttribute("data-c") === me; p.style.fill = c ? col : ""; p.style.fillOpacity = c ? ".75" : "";
-      if (c) at = p.getAttribute("data-at");
+      var c = p.getAttribute("data-c"), on = c === me, to = dest && p === dest;
+      p.style.fill = on || to ? col : ""; p.style.fillOpacity = on ? ".75" : to ? ".45" : "";
+      if (on) at = p.getAttribute("data-at");
     });
-    var sv = COLO[d.colo], g = "";
-    if (sv) {
-      var b = xy(sv[0], sv[1]), a = at ? at.split(",") : b;
-      if (at) g += '<path class="wln" d="M' + a[0] + "," + a[1] + "Q" + ((+a[0] + +b[0]) / 2) + "," + (Math.min(+a[1], +b[1]) - 40) + " " + b[0] + "," + b[1] + '"/>';
-      g += '<circle cx="' + b[0] + '" cy="' + b[1] + '" r="6"/>';
-      svg.insertAdjacentHTML("beforeend", '<g class="wlink">' + g + "</g>");
+    var sv = COLO[d.colo], route = [[d.org, ""]];
+    if (d.colo) route.push([d.colo, d.ms ? d.ms + " ms" : "Cloudflare"]);
+    if (!sv) { hops(route); return; }
+    var b = xy(sv[0], sv[1]).map(Number), a = at ? at.split(",").map(Number) : b, line = "M" + a[0] + "," + a[1] + (at ? arc(a, b) : "");
+    if (dest) {
+      var c = dest.getAttribute("data-at").split(",").map(Number), ll = dest.getAttribute("data-ll").split(",").map(Number);
+      /* light in fibre is about 200,000 km/s and real paths are rarely straight: a round trip is roughly 1.5 x d/100 ms */
+      var more = Math.round(km(sv, ll) / 100 * 1.5), est = card.querySelector(".west");
+      line += arc(b, c);
+      route.push([dest.querySelector("title").textContent, "\u2248 " + ((d.ms || 0) + more) + " ms " + (est ? est.textContent : "")]);
     }
-    top.innerHTML = [[d.org, ""], [d.colo, "Cloudflare"], [d.ms ? d.ms + " ms" : "", ""]].filter(function (r) { return r[0]; })
-      .map(function (r) { return '<li><i style="background:' + col + '"></i>' + esc(r[0]) + (r[1] ? " <span>" + esc(r[1]) + "</span>" : "") + "</li>"; }).join("");
+    svg.insertAdjacentHTML("beforeend", '<g class="wlink"><path class="wln" d="' + line + '"/><circle class="wsv" cx="' + b[0] + '" cy="' + b[1] + '" r="6"/><circle class="wpk" r="5" cx="' + a[0] + '" cy="' + a[1] + '"/></g>');
+    hops(route);
+    var ln = svg.querySelector(".wln"), pk = svg.querySelector(".wpk"), L0 = ln.getTotalLength();
+    if (!dest || !L0) { pk.style.display = "none"; return; }
+    /* the packet: one trip, drawing its path behind it (explains the route; no loop) */
+    ln.style.strokeDasharray = L0; ln.style.strokeDashoffset = L0;
+    var dur = 900 + Math.min(1400, L0 * 1.6), t0 = 0, still = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    function step(t) {
+      if (!t0) t0 = t;
+      var q = still ? 1 : Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - q, 3), pt = ln.getPointAtLength(L0 * e);
+      pk.setAttribute("cx", pt.x.toFixed(1)); pk.setAttribute("cy", pt.y.toFixed(1)); ln.style.strokeDashoffset = (L0 * (1 - e)).toFixed(1);
+      if (q < 1) anim = requestAnimationFrame(step); else { ln.style.strokeDasharray = "5 4"; ln.style.strokeDashoffset = ""; }
+    }
+    anim = requestAnimationFrame(step);
   }
+  map.addEventListener("click", function (ev) {
+    var p = ev.target.closest && ev.target.closest("path[data-c]");
+    if (!p || cur !== "con" || !L.con) return;
+    dest = p.getAttribute("data-c") === L.con.country ? null : p; paintCon(L.con);
+  });
   function paint() {
     if (cur === "con") { if (L.con && map.firstChild) paintCon(L.con); return; }
     var old = map.querySelector(".wlink"); if (old) old.parentNode.removeChild(old);
@@ -145,7 +182,7 @@
   function off() { card.setAttribute("data-s", "off"); }
   [].forEach.call(tabs, function (b) {
     b.addEventListener("click", function () {
-      cur = b.getAttribute("data-k");
+      cur = b.getAttribute("data-k"); card.setAttribute("data-v", cur);
       [].forEach.call(tabs, function (x) { x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
       paint();
     });

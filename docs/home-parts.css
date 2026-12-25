@@ -69,8 +69,14 @@
 .wmap{direction:ltr;aspect-ratio:1000/392;margin:6px 0 10px}
 .wmap svg{display:block;width:100%;height:100%}
 .wmap path{fill:var(--line);stroke:var(--card);stroke-width:.6;transition:fill-opacity .2s var(--ease-out)}
-.wlink path{fill:none;stroke:var(--blue);stroke-width:2;stroke-dasharray:5 4}
-.wlink circle{fill:var(--card);stroke:var(--blue);stroke-width:3}
+.wlink path{fill:none;stroke:var(--blue);stroke-width:2;stroke-dasharray:5 4;pointer-events:none}
+.wlink circle{pointer-events:none}
+.wsv{fill:var(--card);stroke:var(--blue);stroke-width:3}
+.wpk{fill:#fff;stroke:var(--blue);stroke-width:3}
+.wcard[data-v="con"] .wmap path[data-c]{cursor:pointer}
+.whint{margin:0 0 8px;color:var(--muted);font-size:14px}
+.wcard:not([data-v="con"]) .whint{display:none}
+.war{width:12px;height:12px;color:var(--muted)}
 .wtop{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px 22px;font-size:15px}
 .wtop li{display:flex;align-items:center;gap:8px}
 .wtop i{width:9px;height:9px;border-radius:2px}
@@ -91,6 +97,7 @@
   .ptabs button[aria-pressed="false"]:hover,.pgame:hover{background:rgba(255,255,255,.2)}
   .looks button[aria-pressed="false"]:hover{background:var(--soft)}
   .wtabs button[aria-pressed="false"]:hover{border-color:var(--blue)}
+  .wcard[data-v="con"] .wmap path[data-c]:hover{fill-opacity:.35;fill:var(--blue)}
 }
 @media (max-width:920px){
   .part,.part.flip{grid-template-columns:minmax(0,1fr);gap:20px}.part.flip .ptxt{order:0}
@@ -98,6 +105,10 @@
   .dwid{width:36%}.desk[data-at="bl"] .dwid{right:61%}.dwin[data-w="wide"]{left:43%;width:54%}
 }
 @media (max-width:620px){
+  .wtabs{width:100%;margin-inline-start:0;gap:6px}
+  .wtabs button{min-height:36px;padding:0 12px;font-size:14px}
+  .wtop{flex-direction:column;gap:6px}
+  .wtop li:has(.war){display:none}
   .pp h2{font-size:24px}.panes{min-height:186px}
   .desk{aspect-ratio:4/3}.dwid{width:46%}.desk[data-at="bl"] .dwid{right:51%}.dwin[data-w="wide"]{left:53%;width:44%}.dsay{font-size:13px}
 }
