@@ -1088,6 +1088,7 @@ namespace AdeeboMeter
             if (page == "tour") { DemoTour(sub); return; }
             // --view lang[:bn] opens the language card (with that tile under the mouse) - for screenshots
             if (page == "lang") { LangMenu(); if (sub != null) { langDebug = sub; langSheet.Invalidate(); } return; }
+            if (page == "calc") { OpenNav("calc"); if (sub != null) OpenFromIndex(sub); return; }   /* --view calc, calc:subnet */
             var known = new HashSet<string>(tabNames.Keys) { "ai", "doctor", "overview", "toolbox", "gamer", "stream", "sports", "trade", "replay", "learn", "security", "travel", "dest", "procs", "health", "link", "changes", "outlook", "conn", "windows", "phone", "live", "guide", "settings", "about", "points", "shell", "lab", "secview", "privacy", "world", "passport", "startup" };
             if (!known.Contains(page)) { Program.Log("--view: no page called \"" + page + "\" - opening Home"); Text = "AdeeboMeter - no page \"" + page + "\""; page = "overview"; }   /* R2-196: a typo'd page name says so */
             tab = page; ShowTab();

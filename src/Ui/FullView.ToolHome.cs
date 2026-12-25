@@ -73,6 +73,7 @@ namespace AdeeboMeter
             tbSplit.ColumnStyles[0].Width = q ? 0 : Sc(290); tbLeft.Visible = !q;
             foreach (var c in tbClassic) c.Visible = !q;
             tbViewQ.Selected = !EveryTool && !ByTopic; tbViewT.Selected = ByTopic && !EveryTool; tbViewL.Selected = EveryTool;
+            foreach (var vb in new[] { tbViewL, tbViewQ, tbViewT }) vb.Visible = !(SideLook && navOwn != "");   /* Calculators and Reports are pages of their own: the Toolbox's three views aren't theirs */
             tbSearch.Width = TbSearchW(q);
             toolboxPage.ResumeLayout(true);
             // the bar with the search and the two views: laid out and painted again (it stayed blank when the Toolbox opened in Every tool)
@@ -111,7 +112,7 @@ namespace AdeeboMeter
             Begin(tbHead); var cur = Tools2().FirstOrDefault(z => z.Id == tbSel); if (cur == null) return;
             float x = 20 * S, y = 12 * S, right = tbHead.ClientSize.Width - 20 * S;
             string q = QuestionOf(cur), acc = QAccent(q); var qd = Questions.FirstOrDefault(z => z[0] == q);
-            var bk = Kit.Back(g, qd != null ? qd[1] : "All tools", x, y, acc, true);
+            var bk = Kit.Back(g, navOwn == "calc" && q == "calc" ? "Calculators" : qd != null ? qd[1] : "All tools", x, y, acc, true);
             string qid = qd != null ? qd[0] : ""; Act(tbHead, bk, delegate { ShowQuestions(qid); });
             // pin, then points, from the right
             bool pinned = MyTabs().Any(t => t.Items.Contains("tool:" + cur.Id));

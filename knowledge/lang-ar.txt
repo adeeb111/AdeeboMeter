@@ -5006,7 +5006,6 @@ Data that minute	بيانات تلك الدقيقة
 Each Group in Detail	كل مجموعة بالتفصيل
 Energy and the Loonie	الطاقة والدولار الكندي
 Esc, minimise, the X or Back to corner return you to the corner widget, which keeps watching. To quit, right-click the tray icon and choose Exit.	Esc أو التصغير أو X أو «العودة إلى الزاوية» تعيدك إلى أداة الزاوية، التي تواصل المراقبة. للخروج، انقر بزر الماوس الأيمن على أيقونة منطقة الإشعارات واختر خروج.
-Every device on your network, grouped - with how fast each answers	كل جهاز على شبكتك، في مجموعات - مع سرعة استجابة كل منها
 Every program on your PC is one or more 'processes' - a running copy with its own memory. Windows itself is dozens of them, each with one job.	كل برنامج على حاسوبك هو «عملية» أو أكثر - نسخة قيد التشغيل لها ذاكرتها الخاصة. Windows نفسه عشرات منها، لكل واحدة مهمة.
 Find my match server	ابحث عن خادم مباراتي
 Find my switch port	ابحث عن منفذ المحوّل الخاص بي
@@ -5022,7 +5021,6 @@ Kept on this PC for 90 days; about 2 KB a stream	يُحفظ على هذا الح
 Listing this program's connections	جارٍ سرد اتصالات هذا البرنامج
 Looking up where programs live	جارٍ البحث عن أماكن البرامج
 Marked - the 30 seconds around it are in the match summary.	تم التعليم - الثواني الـ 30 المحيطة موجودة في ملخص المباراة.
-Measured here, the usual setup there - where each one's way out goes	قيس هنا، والإعداد المعتاد هناك - إلى أين يخرج كل منها
 This PC is short of memory ({0}% used), which slows everything down. {1} use the most - close what you don't need.	ذاكرة هذا الجهاز لا تكفي ({0}% مستخدمة)، وهذا يبطئ كل شيء. الأكثر استخدامًا: {1}. أغلق ما لا تحتاج إليه.
 Memory read back from disk	ذاكرة أُعيدت قراءتها من القرص
 Needs Wireshark (tshark) and Npcap - not found on this PC.	يحتاج Wireshark (tshark) وNpcap - غير موجودين على هذا الحاسوب.
@@ -5052,12 +5050,9 @@ Session started - press Mark lag whenever it feels wrong.	بدأت الجلسة 
 The engineer card needs the Engineer or Everything view - until then it shows the everyday card.	بطاقة المهندس تحتاج عرض «للمختصين» أو «كل شيء» - وحتى ذلك الحين تُعرض البطاقة اليومية.
 The file doesn't describe itself.	الملف لا يصف نفسه.
 The internet check is off in Settings, so outages can't be noticed.	فحص الإنترنت متوقف في الإعدادات، لذا لا يمكن ملاحظة الانقطاعات.
-The networks this PC hears, by channel - yours and the loud neighbours	الشبكات التي يلتقطها هذا الحاسوب، حسب القناة - شبكتك والجيران المزعجون
-The route your last trace or MTR took, hop by hop	المسار الذي سلكه آخر traceroute أو MTR، قفزة بقفزة
 Your router is slow to answer: {1} over the {0}. If it stays slow, restart the router.	الراوتر بطيء في الرد: {1} عبر {0}. إذا استمر ذلك فأعد تشغيله.
 Top by memory	الأعلى استهلاكًا للذاكرة
 Want to look back at yesterday? Turn on 7-day history in Settings  >	تريد النظر إلى الأمس؟ فعّل سجل 7 أيام في الإعدادات  >
-What goes through the tunnel and what goes straight out	ما يمر عبر النفق وما يخرج مباشرة
 Where it lives	أين يقيم
 Wi-Fi around you	شبكات Wi-Fi من حولك
 Wi-Fi link rate	معدل ارتباط Wi-Fi
@@ -6266,7 +6261,6 @@ Placing the hops (online lookups are off - names and exchanges need them)...	ج�
 Placing the hops and looking up the networks...	جارٍ وضع القفزات والبحث عن الشبكات...
 Tracing 1.1.1.1 and placing it on the map (10-30 s)...	جارٍ تتبّع 1.1.1.1 ووضعه على الخريطة (10-30 ث)...
 Tracing the path to	جارٍ تتبّع المسار إلى
-Who carries your traffic: your provider, its upstreams and theirs - and the path on a world map	من ينقل حركة بياناتك: مزوّدك، ومزوّدوه في المنبع ومزوّدوهم - والمسار على خريطة العالم
 that name doesn't resolve to an address	هذا الاسم لا يشير إلى أي عنوان
 At the reference rate of {0}. Banks and exchange shops add a margin.	بسعر المرجع ليوم {0}. تضيف البنوك ومكاتب الصرافة هامشًا.
 All Souls' Day	يوم الموتى
@@ -7867,7 +7861,6 @@ Weak signal	إشارة ضعيفة
 What can my browser extensions read?	ماذا تستطيع إضافات المتصفح قراءته؟
 What isn't finished goes first the next time. Until then the page shows the older answer, with its age.	ما لم يكتمل يبدأ أولًا في المرة القادمة. وحتى ذلك الحين تعرض الصفحة الإجابة الأقدم مع عمرها.
 What woke this PC?	ما الذي أيقظ هذا الكمبيوتر؟
-Which rooms have bad Wi-Fi, and why - carry the laptop from room to room	أي الغرف سيئة الواي فاي ولماذا - احمل الحاسوب من غرفة إلى أخرى
 Who used my camera, microphone or location?	من استخدم الكاميرا أو الميكروفون أو الموقع؟
 Who used your camera, microphone and location	من استخدم الكاميرا والميكروفون والموقع
 Why does my headset sound bad in calls?	لماذا صوت السماعة سيئ في المكالمات؟
@@ -9564,3 +9557,42 @@ Your graphics card is too hot.	بطاقة الرسومات ساخنة جدًا.
 Your graphics memory is nearly full.	ذاكرة الرسومات شبه ممتلئة.
 A game starting now would stutter.	ستتقطع أي لعبة تبدأ الآن.
 A part of your PC runs slower than it could.	جزء من جهازك يعمل أبطأ مما يمكنه.
+Home and streaming	المنزل والبث
+Networks	الشبكات
+Wi-Fi and mobile	الواي فاي والجوال
+Servers and IT	الخوادم وتقنية المعلومات
+Your network, drawn for you	شبكتك مرسومة لك
+Practise	تدرّب
+Your diagrams	مخططاتك
+Draw a network. Then break it.	ارسم شبكة. ثم اعطلها.
+See the path a packet takes, and where it stops.	شاهد مسار الحزمة وأين تتوقف.
+The lab opens in its own window, one at a time, and keeps what you drew. It needs Microsoft Edge, which comes with Windows.	يفتح المختبر في نافذة خاصة، واحدة في كل مرة، ويحتفظ بما رسمت. يحتاج إلى Microsoft Edge الذي يأتي مع Windows.
+Run a trace first, then it can be drawn.	شغّل تتبعًا أولًا، ثم يمكن رسمه.
+Trace	تتبع
+Ask their names	اسأل عن أسمائها
+Show countries	إظهار الدول
+Redraw	إعادة الرسم
+Pick a fault and watch where the packet dies.	اختر عطلًا وشاهد أين تموت الحزمة.
+8 broken networks. Find the fault.	8 شبكات معطلة. اعثر على العطل.
+Example homes	منازل نموذجية
+A gamer, a trader, a streamer: ready to break.	لاعب ومتداول وصانع بث: جاهزة للتعطيل.
+How one TV channel reaches many homes.	كيف تصل قناة واحدة إلى منازل كثيرة.
+How a phone joins, and what breaks where.	كيف يتصل الهاتف وما يتعطل وأين.
+None yet	لا شيء بعد
+Every drawing you change is kept here, on this PC.	كل رسم تعدّله يُحفظ هنا على هذا الجهاز.
+Every tool is a command. Every page is a folder.	كل أداة أمر. وكل صفحة مجلد.
+Try	جرّب
+Ready-made scripts	سكربتات جاهزة
+your own: paste a .sh there, or nano my-check.sh; keep any output with > file.txt	الخاص بك: الصق ملف .sh هناك أو nano my-check.sh؛ احفظ أي ناتج بـ > file.txt
+Check my network	افحص شبكتي
+Check my Wi-Fi	افحص الواي فاي
+Before a call	قبل المكالمة
+Check my security	افحص أماني
+Every device, and how fast each answers.	كل جهاز وسرعة إجابته.
+The route of your last trace, hop by hop.	مسار آخر تتبع، قفزة بقفزة.
+Who carries your traffic, on a world map.	من ينقل بياناتك، على خريطة العالم.
+The networks this PC hears, by channel.	الشبكات التي يسمعها هذا الجهاز، حسب القناة.
+Where each one's way out goes.	أين يخرج كل منهما.
+What goes through the tunnel, and what doesn't.	ما يمر عبر النفق وما لا يمر.
+Which rooms have bad Wi-Fi, and why.	أي الغرف فيها واي فاي ضعيف ولماذا.
+Which rooms have bad Wi-Fi, and why - carry the laptop from room to room	أي الغرف سيئة الواي فاي ولماذا - احمل الحاسوب من غرفة إلى أخرى

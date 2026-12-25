@@ -4996,7 +4996,6 @@ Data that minute	该分钟的数据
 Each Group in Detail	各分组详情
 Energy and the Loonie	能源与加元
 Esc, minimise, the X or Back to corner return you to the corner widget, which keeps watching. To quit, right-click the tray icon and choose Exit.	Esc、最小化、X 或“返回角落”都会回到继续监测的小组件。完全退出请右键托盘图标，选择“退出”。
-Every device on your network, grouped - with how fast each answers	分组显示网络中的每台设备及其响应速度
 Every program on your PC is one or more 'processes' - a running copy with its own memory. Windows itself is dozens of them, each with one job.	每个程序由一个或多个进程组成，进程是带独立内存的运行实例。Windows 本身也有数十个进程，各司其职。
 Find my match server	查找对局服务器
 Find my switch port	查找交换机端口
@@ -5012,7 +5011,6 @@ Kept on this PC for 90 days; about 2 KB a stream	在本机保留 90 天，每次
 Listing this program's connections	正在列出此程序的连接
 Looking up where programs live	正在查找程序所在位置
 Marked - the 30 seconds around it are in the match summary.	已标记，前后 30 秒会包含在对局总结中。
-Measured here, the usual setup there - where each one's way out goes	这里是实测，那里是典型配置，显示各自出口通向哪里
 This PC is short of memory ({0}% used), which slows everything down. {1} use the most - close what you don't need.	这台电脑内存不足（已用 {0}%），所以整体变慢。占用最多的是 {1}，请关闭不需要的应用。
 Memory read back from disk	从磁盘读回内存
 Needs Wireshark (tshark) and Npcap - not found on this PC.	需要 Wireshark（tshark）和 Npcap，本机未找到。
@@ -5042,12 +5040,9 @@ Session started - press Mark lag whenever it feels wrong.	已开始对局记录�
 The engineer card needs the Engineer or Everything view - until then it shows the everyday card.	工程师卡片需要“工程师”或“全部内容”视图，在此之前显示日常卡片。
 The file doesn't describe itself.	文件未提供自描述信息。
 The internet check is off in Settings, so outages can't be noticed.	设置中已关闭互联网检查，无法检测断网。
-The networks this PC hears, by channel - yours and the loud neighbours	按信道查看本机检测到的网络，包括你的和信号较强的邻居网络
-The route your last trace or MTR took, hop by hop	上次路由追踪或 MTR 的逐跳路径
 Your router is slow to answer: {1} over the {0}. If it stays slow, restart the router.	路由器回应很慢：通过{0}需要 {1}。如果一直很慢，请重启路由器。
 Top by memory	按内存占用排序
 Want to look back at yesterday? Turn on 7-day history in Settings  >	想回看昨天？在设置中开启 7 天历史 >
-What goes through the tunnel and what goes straight out	哪些流量经过隧道，哪些直接出网
 Where it lives	所在位置
 Wi-Fi around you	周围 Wi-Fi
 Wi-Fi link rate	Wi-Fi 链路速率
@@ -6258,7 +6253,6 @@ Placing the hops (online lookups are off - names and exchanges need them)...	正
 Placing the hops and looking up the networks...	正在放置各跳并查询网络...
 Tracing 1.1.1.1 and placing it on the map (10-30 s)...	正在追踪 1.1.1.1 并放到地图上（10-30 秒）...
 Tracing the path to	正在追踪路径到
-Who carries your traffic: your provider, its upstreams and theirs - and the path on a world map	谁在承载你的流量：你的运营商、它的上游以及上游的上游 - 以及世界地图上的路径
 that name doesn't resolve to an address	该名称无法解析为任何地址
 At the reference rate of {0}. Banks and exchange shops add a margin.	按 {0} 的参考汇率。银行和兑换点会加收差价。
 All Souls' Day	万灵节
@@ -7859,7 +7853,6 @@ Weak signal	信号弱
 What can my browser extensions read?	我的浏览器扩展能读取什么？
 What isn't finished goes first the next time. Until then the page shows the older answer, with its age.	未完成的下次优先。在此之前页面显示旧结果及其时间。
 What woke this PC?	是什么唤醒了这台电脑？
-Which rooms have bad Wi-Fi, and why - carry the laptop from room to room	哪些房间 Wi-Fi 差、为什么 - 带着笔记本逐间走
 Who used my camera, microphone or location?	谁用过我的摄像头、麦克风或位置？
 Who used your camera, microphone and location	谁用过您的摄像头、麦克风和位置
 Why does my headset sound bad in calls?	为什么通话时耳机音质差？
@@ -9555,3 +9548,42 @@ Your graphics card is too hot.	你的显卡过热。
 Your graphics memory is nearly full.	你的显存几乎已满。
 A game starting now would stutter.	现在开游戏会卡顿。
 A part of your PC runs slower than it could.	你电脑的某个部件没有跑满速度。
+Home and streaming	家庭与播放
+Networks	网络
+Wi-Fi and mobile	Wi-Fi 与移动网络
+Servers and IT	服务器与 IT
+Your network, drawn for you	为你画出的网络
+Practise	练习
+Your diagrams	你的图
+Draw a network. Then break it.	画一个网络，再把它弄坏。
+See the path a packet takes, and where it stops.	看数据包走哪条路，停在哪里。
+The lab opens in its own window, one at a time, and keeps what you drew. It needs Microsoft Edge, which comes with Windows.	实验室在自己的窗口打开，一次一个，并保留你的图。它需要 Windows 自带的 Microsoft Edge。
+Run a trace first, then it can be drawn.	先运行一次追踪，才能画出来。
+Trace	追踪
+Ask their names	询问设备名
+Show countries	显示国家
+Redraw	重画
+Pick a fault and watch where the packet dies.	选一个故障，看数据包在哪里丢失。
+8 broken networks. Find the fault.	8 个坏掉的网络，找出故障。
+Example homes	示例家庭
+A gamer, a trader, a streamer: ready to break.	玩家、交易者、主播：随时可以弄坏。
+How one TV channel reaches many homes.	一个电视频道如何到达许多家庭。
+How a phone joins, and what breaks where.	手机如何接入，哪里会出问题。
+None yet	还没有
+Every drawing you change is kept here, on this PC.	你改过的每张图都保存在这台电脑上。
+Every tool is a command. Every page is a folder.	每个工具都是命令，每个页面都是文件夹。
+Try	试试
+Ready-made scripts	现成脚本
+your own: paste a .sh there, or nano my-check.sh; keep any output with > file.txt	你自己的：把 .sh 放进去，或 nano my-check.sh；用 > file.txt 保存输出
+Check my network	检查我的网络
+Check my Wi-Fi	检查我的 Wi-Fi
+Before a call	通话之前
+Check my security	检查我的安全
+Every device, and how fast each answers.	每台设备，以及响应多快。
+The route of your last trace, hop by hop.	上次追踪的路线，逐跳显示。
+Who carries your traffic, on a world map.	谁在传输你的流量，显示在世界地图上。
+The networks this PC hears, by channel.	这台电脑能收到的网络，按信道排列。
+Where each one's way out goes.	各自从哪里出去。
+What goes through the tunnel, and what doesn't.	哪些走隧道，哪些不走。
+Which rooms have bad Wi-Fi, and why.	哪些房间 Wi-Fi 差，以及原因。
+Which rooms have bad Wi-Fi, and why - carry the laptop from room to room	哪些房间 Wi-Fi 差、为什么 - 带着笔记本逐间走

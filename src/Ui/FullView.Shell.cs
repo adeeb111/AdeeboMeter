@@ -24,7 +24,7 @@ namespace AdeeboMeter
     sealed partial class FullView
     {
         Panel shellPage; TermView term;
-        static readonly Color ShBg = Color.FromArgb(12, 16, 22), ShFg = Color.FromArgb(201, 209, 217), ShDim = Color.FromArgb(125, 133, 144),
+        static readonly Color ShBg = Color.FromArgb(23, 26, 31), ShFg = Color.FromArgb(201, 209, 217), ShDim = Color.FromArgb(125, 133, 144),
             ShGreen = Color.FromArgb(63, 220, 110), ShAmber = Color.FromArgb(230, 170, 50), ShRed = Color.FromArgb(248, 81, 73), ShCyan = Color.FromArgb(57, 207, 220), ShBlue = Color.FromArgb(88, 166, 255), ShPurple = Color.FromArgb(188, 140, 255);
         readonly List<string> shHist = new List<string>(); readonly Dictionary<string, string> shHistRaw = new Dictionary<string, string>(); int shHi = -1; string shDraft; string shLast = "";
         List<Tool> shTools;
@@ -86,10 +86,10 @@ namespace AdeeboMeter
 
         Panel BuildShellPage()
         {
-            shellPage = new Panel { Dock = DockStyle.Fill, BackColor = ShBg, Visible = false };
+            shellPage = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Page, Visible = false };
             if (shMono == null) shMono = new Font(IsFont("Cascadia Mono") ? "Cascadia Mono" : IsFont("Consolas") ? "Consolas" : FontFamily.GenericMonospace.Name, 10.5f);   /* 28 Nov (perf): one for the app's life, not one leaked per window */
             var mono = shMono;
-            term = new TermView(mono) { Dock = DockStyle.Fill, Bg = ShBg, Fg = ShFg };
+            term = new TermView(mono) { Dock = DockStyle.Fill, Bg = ShBg, Fg = ShFg, Around = Theme.Page };
             term.TermKey += ShKey; term.TermChar += ShChar; term.Paste = ShPaste;
             term.CopyScrub = ShScrub; term.Highlight = ShHighlight; term.Numbers = Cfg.ShNumbers;
             term.CopyAll = delegate { string t = term.SelectedText(); bool sel = t != ""; if (!sel) t = term.AllText(); if (t.Trim() == "") { term.Flash("nothing to copy yet"); return; } try { Clipboard.SetText(ShPlain(ShScrub(t)).Replace("\n", "\r\n"));   /* round 6: Copy hides secrets too, like history and Save-log */ term.Flash(sel ? "Copied the selection" : "Copied the whole session"); } catch (Exception e) { if (!(e is System.Runtime.InteropServices.ExternalException)) throw; term.Flash("the clipboard is busy - try again"); } };
@@ -107,28 +107,28 @@ namespace AdeeboMeter
         void ShPrompt()
         {
             term.PromptSegs = ShPromptSegs();
-            term.Title = ShUser + "@" + ShHost + ": " + ShShort(shMain.Cwd) + "  —  Terminal"; term.Secret = false;
+            term.Title = ShUser + "@" + ShHost + ": " + ShShort(shMain.Cwd); term.Secret = false;
             term.ShowInput = (shFg == null || shAskWait != null) && shPasteBlock == null; term.Invalidate();
+        }
+        // the ready-made checks, one click each: the button types the command, so it is also how it's done by hand
+        static readonly string[][] ShStart = { new[] { "Check my network", "network-check.sh" }, new[] { "Check this PC", "system-check.sh" }, new[] { "Check my Wi-Fi", "wifi-check.sh" }, new[] { "Before a call", "call-check.sh" }, new[] { "Check my security", "security-check.sh" } };
+        Control ShStarters()
+        {
+            var bar = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, WrapContents = true, BackColor = Theme.Page, Padding = new Padding(0, 0, 0, Sc(10)) };
+            foreach (var s in ShStart) { string f = s[1]; var b = new PillButton(s[0], PillButton.K.Chip) { Action = true, Margin = new Padding(0, Sc(2), Sc(8), Sc(2)) }; b.Click += delegate { if (term.Editor == null) ShSubmit("sh /data/scripts/" + f); term.Focus(); }; bar.Controls.Add(b); }
+            return bar;
         }
         void ShWelcome()
         {
-            term.Write("  █▀█ █▀▄ █▀▀ █▀▀ █▄▄ █▀█   " + "Terminal · AdeeboMeter " + Program.Version + "\n", ShCyan);
-            term.Write("  █▀█ █▄▀ ██▄ ██▄ █▄█ █▄█   " + L.T("every tool is a command, every page is a folder") + "\n", ShCyan);
-            term.Write("\n", ShFg);
-            term.Write("  " + "You're in AdeeboMeter's own folders: pages/  tools/  data/   ·   ~ and /mnt/c are your PC's files - read-only, never run" + "\n", ShDim);
-            term.Write("  " + "You can write in /data" + string.Concat(ShAllowed().Select(a => " · " + ShName(a))) + "   ·   allow <folder> adds one (say, your ticket folder)   ·   where explains it all" + "\n", ShGreen);
+            // 25 Dec (Adeeb: "the same consistency"): four lines. The folders are in "where", the scripts and everything else in "help"
+            term.Write("\n  " + L.T("Every tool is a command. Every page is a folder.") + "\n", ShFg);
             try
             {
                 var sn = snap; Func<double, string> ms = v => double.IsNaN(v) ? "-" : v.ToString("0", CultureInfo.InvariantCulture) + " ms";
                 if (sn != null) { term.Write("  Right now  ", ShBlue); term.Write(sn.Headline, sn.Shown == 2 ? ShRed : sn.Shown == 1 ? ShAmber : sn.Shown == 0 ? ShGreen : ShDim); term.Write("  ·  router " + ms(M.GwPing.Avg(6)) + " · internet " + ms(M.NetPing.Avg(6)) + " · names " + ms(M.NamesMs(6)) + "   (status for more)\n", ShDim); }
             }
             catch (Exception e) { if (!(e is InvalidOperationException || e is NullReferenceException)) throw; }   /* a reading not there yet - the welcome still shows */
-            term.Write("\n  Ready-made scripts in /data/scripts  -  run one:  cd /data/scripts  then  ./network-check.sh\n", ShBlue);
-            foreach (var r in ShReadyScripts) { term.Write("    " + r[0].PadRight(24), ShGreen); term.Write(r[1] + "\n", ShDim); }
-            term.Write("    " + "health-check.sh".PadRight(24), ShGreen); term.Write("the 10-second look: router, internet, names - stops at the first broken one\n", ShDim);
-            term.Write("    " + "five-at-a-time.sh".PadRight(24), ShGreen); term.Write("five pings at once, merged into one file\n", ShDim);
-            term.Write("  Your own: open /data puts the folder in File Explorer - paste a .sh there, or  cd /data  then  nano my-check.sh\n  Keep any output with  > file.txt  (inside /data)\n\n", ShDim);   /* 28 Nov: one long line wrapped mid-word ("fil" / "e.txt") */
-            term.Write("  ls · cd pages · cd ~ · df -h · top · mtr 1.1.1.1 · parallel -j 5 ping {} 4 ::: 1.1.1.1 8.8.8.8 9.9.9.9\n", ShDim);
+            term.Write("\n  " + L.T("Try") + "        ", ShDim); term.Write("ping 1.1.1.1", ShBlue); term.Write("  ·  ", ShDim); term.Write("top", ShBlue); term.Write("  ·  ", ShDim); term.Write("ls tools", ShBlue); term.Write("  ·  ", ShDim); term.Write("help", ShBlue); term.Write("\n", ShDim);
             term.Write("  " + L.T("help for everything · Tab completes · Ctrl+C stops · nothing here starts another program") + "\n", ShDim);
             term.Write("  " + L.T("To leave: Esc on an empty line, Ctrl+Tab, or Ctrl+1-7 for a page") + "\n\n", ShDim);
         }
@@ -3165,6 +3165,9 @@ namespace AdeeboMeter
             h("cat · head -n 20 · tail · grep -i x", L.T("read files or what a pipe sends")); h("cp [-r] · mv · mkdir · touch · rm [-r -f]", L.T("files - rm asks first") + " · only inside /data"); h("home · open /data", "back to AdeeboMeter's folders · AdeeboMeter's folder in File Explorer"); h("du · stat · hash <file>", L.T("sizes, details, SHA-256"));
             h("where · allow <folder>", L.T("what you can read and write · make a folder writable (asked once)")); h("peek <pattern> <file> · redact <file>", L.T("matches with line numbers · passwords and keys masked (the file isn't changed)"));
             h("numbers on|off", L.T("line numbers on the right"));
+            OL(c, L.T("Ready-made scripts"), ShBlue);
+            foreach (var r in ShReadyScripts) h("sh /data/scripts/" + r[0], r[1]); h("sh /data/scripts/health-check.sh", "the 10-second look: router, internet, names - stops at the first broken one"); h("sh /data/scripts/five-at-a-time.sh", "five pings at once, merged into one file");
+            h("open /data", L.T("your own: paste a .sh there, or nano my-check.sh; keep any output with > file.txt"));
             OL(c, L.T("THIS PC (read only)"), ShBlue);
             h("df -h · du -sh * · lsblk · free -h", L.T("disks, folder sizes, drives, memory")); h("ps --sort=cpu · top · uptime · lscpu", L.T("what's running and what it costs (nothing is stopped from here)")); h("gpustat · gpustat who · hwinfo · hwinfo mem", L.T("the graphics card and what's inside the PC (reads only)"));
             h("ip a · ip route · ss -tlp · ifconfig", L.T("addresses, routes, connections and listeners")); h("cat /proc/meminfo · watch -n 2 df -h", L.T("/proc as files; re-run anything every few seconds"));

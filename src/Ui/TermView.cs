@@ -28,7 +28,7 @@ namespace AdeeboMeter
         int liveAt = -1;                 /* first line of the live region (a running tool's table or status), or -1 */
         public List<Seg> PromptSegs = new List<Seg>();
         public string Input = ""; public int Caret; public bool ShowInput = true; public bool Secret;
-        public Color Bg = Color.FromArgb(12, 16, 22), Fg = Color.FromArgb(201, 209, 217), CaretColor = Color.FromArgb(63, 230, 120), SelColor = Color.FromArgb(70, 88, 166, 255);
+        public Color Bg = Color.FromArgb(12, 16, 22), Fg = Color.FromArgb(201, 209, 217), CaretColor = Color.FromArgb(110, 160, 255), SelColor = Color.FromArgb(70, 88, 166, 255);
         public string Title = "";
         public TermEditor Editor;   /* nano / vim / less: while set, it owns the screen and the keys */
         // 14 Dec (Adeeb): each line of a command's output numbered on the right, for the eyes to keep their place; and plain
@@ -51,7 +51,7 @@ namespace AdeeboMeter
             using (var g = CreateGraphics()) { var a = TextRenderer.MeasureText(g, new string('M', 40), mono, Size.Empty, TextFormatFlags.NoPadding); cw = a.Width / 40f; chh = (float)Math.Ceiling(mono.GetHeight(g) * 1.18f); }
             blink = new Timer { Interval = 530 }; blink.Tick += delegate { if (!Visible || !Focused) return;   /* review 1.1.6 U4 #6: unfocused, the caret is a still outline - nothing to repaint */ caretOn = !caretOn || (DateTime.UtcNow - typedAt).TotalMilliseconds < 500; InvalidateCaret(); }; blink.Start();
         }
-        LinearGradientBrush bgBrush; Size bgFor; int bgCol;
+        SolidBrush bgBrush; Size bgFor; int bgCol;
         protected override void Dispose(bool disposing) { if (disposing) { blink.Dispose(); if (bgBrush != null) bgBrush.Dispose(); } base.Dispose(disposing); }
         protected override bool IsInputKey(Keys k) { var b = k & Keys.KeyCode; return (b == Keys.Tab && (k & Keys.Control) == 0 && ((k & Keys.Shift) == 0 || Editor != null)) ||   /* hunters11 shell ML-8: Shift+Tab steps back out of the shell, as everywhere else */ b == Keys.Escape || b == Keys.Enter || b == Keys.Up || b == Keys.Down || b == Keys.Left || b == Keys.Right || b == Keys.Home || b == Keys.End || b == Keys.PageUp || b == Keys.PageDown || base.IsInputKey(k); }
         protected override void OnKeyDown(KeyEventArgs e) { typedAt = DateTime.UtcNow; caretOn = true; if (Editor != null) { Editor.Key(e); Invalidate(); base.OnKeyDown(e); return; } if (TermKey != null) TermKey(this, e); base.OnKeyDown(e); }
@@ -145,7 +145,9 @@ namespace AdeeboMeter
         // ---------- layout: every logical line wrapped into rows of Cols characters; all but the last line cached
         int Cols { get { return Math.Max(10, (int)((ClientSize.Width - 2 * Pad - 10 * Draw.S) / cw) - GutterCols); } }   /* the scroll bar and the numbers keep their own room */
         float Pad { get { return 14 * Draw.S; } }
-        float TopY { get { return 40 * Draw.S; } }   /* the window bar */
+        internal const float BarH = 48;   /* the head: where you are, and its two buttons - the app's card, not a window inside a window (25 Dec) */
+        public Color Around;   /* the page behind the card's round corners */
+        float TopY { get { return (BarH + 12) * Draw.S; } }   /* the window bar */
         sealed class Row { public List<Seg> S = new List<Seg>(); public int Line, From; public bool IsInput; }
         int NoOf(Row r) { return r.From == 0 && r.Line >= 0 && r.Line < lines.Count ? lines[r.Line].No : 0; }
         readonly List<Row> cache = new List<Row>(); int cachedLines, cacheCols = -1;
@@ -191,24 +193,29 @@ namespace AdeeboMeter
         Row RowAt(int i) { return i < cache.Count ? cache[i] : tail[i - cache.Count]; }
         int VisibleRows { get { return Math.Max(1, (int)((ClientSize.Height - TopY - 8 * Draw.S) / chh)); } }
 
-        protected override void OnPaint(PaintEventArgs e)
+        // the card's four round corners, in the page's colour, over whatever was painted there
+        void Corners(Graphics g, Rectangle clip)
+        {
+            float r = 18 * Draw.S; if (Around.A == 0 || Theme.HighContrast || clip.Top > r && clip.Bottom < Height - r || clip.Left > r && clip.Right < Width - r) return;
+            g.ResetClip(); g.SetClip(clip); g.SmoothingMode = SmoothingMode.AntiAlias; using (var p = Theme.Round(new RectangleF(-0.5f, -0.5f, Width, Height), r)) using (var b = new SolidBrush(Around)) { p.FillMode = FillMode.Alternate; p.AddRectangle(new RectangleF(-4, -4, Width + 8, Height + 8)); g.FillPath(b, p); }
+        }
+        protected override void OnPaint(PaintEventArgs e) { PaintTerm(e); Corners(e.Graphics, e.ClipRectangle); }
+        void PaintTerm(PaintEventArgs e)
         {
             var g = e.Graphics; g.SmoothingMode = SmoothingMode.None; g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;   /* 21 Dec (Adeeb: "in terminal there is a straight line"): the background is filled without anti-aliasing - with it, the caret blink's repaint (the input row only) left its top edge half-filled, a grey line across the whole terminal */
             if (bgBrush == null || bgFor != ClientSize || bgCol != Bg.ToArgb())   /* hunters17 perf L5: made once per size or colour, not on every paint */
             {
                 if (bgBrush != null) bgBrush.Dispose();
-                bgBrush = new LinearGradientBrush(ClientRectangle.Width > 0 && ClientRectangle.Height > 0 ? ClientRectangle : new Rectangle(0, 0, 1, 1), Bg, Color.FromArgb(Math.Min(255, Bg.R + 4), Math.Min(255, Bg.G + 6), Math.Min(255, Bg.B + 12)), 90f); bgFor = ClientSize; bgCol = Bg.ToArgb();
+                bgBrush = new SolidBrush(Bg); bgFor = ClientSize; bgCol = Bg.ToArgb();
             }
             g.FillRectangle(bgBrush, e.ClipRectangle); g.SmoothingMode = SmoothingMode.AntiAlias;
             float S = Draw.S;
-            // the window bar: three dots and the title
-            if (e.ClipRectangle.Top <= 31 * S)   /* Hunt3: the window bar only when the repaint reaches it */
+            // the head: the folder you are in
+            if (e.ClipRectangle.Top <= (BarH + 1) * S)   /* Hunt3: the window bar only when the repaint reaches it */
             {
-            using (var bar = new SolidBrush(Color.FromArgb(22, 27, 34))) g.FillRectangle(bar, 0, 0, Width, 30 * S);
-            using (var line = new Pen(Color.FromArgb(40, 48, 58))) g.DrawLine(line, 0, 30 * S, Width, 30 * S);
-            var dots = new[] { Color.FromArgb(255, 95, 86), Color.FromArgb(255, 189, 46), Color.FromArgb(39, 201, 63) };
-            for (int i = 0; i < 3; i++) using (var b = new SolidBrush(dots[i])) g.FillEllipse(b, 14 * S + i * 18 * S, 10 * S, 11 * S, 11 * S);
-            using (var tb = new SolidBrush(Color.FromArgb(139, 148, 158))) using (var cf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center }) if (TitleShown) /* a notice takes the title's place, never on top of it */ g.DrawString(Title, Draw.fSmall, tb, new RectangleF(0, 0, Width, 30 * S), cf);
+            using (var line = new Pen(Color.FromArgb(44, 50, 59))) g.DrawLine(line, 0, BarH * S, Width, BarH * S);
+            Kit.Icon(g, "shell", new RectangleF(16 * S, 14 * S, 20 * S, 20 * S), Color.FromArgb(142, 180, 255));
+            using (var tb = new SolidBrush(Color.FromArgb(201, 209, 217))) using (var cf = new StringFormat { LineAlignment = StringAlignment.Center, FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisPath }) if (TitleShown) /* a notice takes the title's place, never on top of it */ g.DrawString(Title, Draw.fBodyB, tb, new RectangleF(44 * S, 0, Math.Max(1, Width - 280 * S), BarH * S), cf);
             PaintBarButtons(g);
             }
             if (Editor != null) { Editor.Bg = Bg; Editor.Fg = Fg; Editor.Paint(g, mono, cw, chh, Pad, TopY, ClientSize, caretOn, Focused); return; }
@@ -229,7 +236,7 @@ namespace AdeeboMeter
             float y = TopY; var sel = SelRange();
             var clip = e.ClipRectangle;
             // 14 Dec (Adeeb's screenshot: a line with output above it): the rows never reach into the window bar, whatever is repainted
-            var keep = g.Clip; g.SetClip(new RectangleF(0, 31 * S, ClientSize.Width, Math.Max(1, ClientSize.Height - 31 * S)), CombineMode.Intersect);
+            var keep = g.Clip; g.SetClip(new RectangleF(0, (BarH + 1) * S, ClientSize.Width, Math.Max(1, ClientSize.Height - (BarH + 1) * S)), CombineMode.Intersect);
             float numRight = ClientSize.Width - 12 * S;
             for (int r = first; r < count && r < first + vis; r++, y += chh)
             {
@@ -296,20 +303,19 @@ namespace AdeeboMeter
         public Action CopyAll, SaveLog; string barFlash = ""; DateTime barFlashAt;
         readonly RectangleF[] barBtns = new RectangleF[2];
         internal bool TitleShown { get { return barFlash == "" || (DateTime.UtcNow - barFlashAt).TotalSeconds >= 2.5; } }   /* the one rule for both: the title or the notice */
-        public void Flash(string s) { barFlash = s ?? ""; barFlashAt = DateTime.UtcNow; Invalidate(new Rectangle(0, 0, Width, (int)(31 * Draw.S))); var t = new Timer { Interval = 2600 }; t.Tick += delegate { t.Stop(); t.Dispose(); if (!IsDisposed) Invalidate(new Rectangle(0, 0, Width, (int)(31 * Draw.S))); }; t.Start(); }
+        public void Flash(string s) { barFlash = s ?? ""; barFlashAt = DateTime.UtcNow; Invalidate(new Rectangle(0, 0, Width, (int)((BarH + 1) * Draw.S))); var t = new Timer { Interval = 2600 }; t.Tick += delegate { t.Stop(); t.Dispose(); if (!IsDisposed) Invalidate(new Rectangle(0, 0, Width, (int)((BarH + 1) * Draw.S))); }; t.Start(); }
         void PaintBarButtons(Graphics g)
         {
             float S = Draw.S, x = ClientSize.Width - 14 * S; var labels = new[] { SelRange() != null ? "Copy selection" : "Copy all", "Save log" };   /* review UI-3: no selection-sized string on every blink */
             for (int i = labels.Length - 1; i >= 0; i--)
             {
-                var sz = g.MeasureString(labels[i], Draw.fSmall); var r = new RectangleF(x - sz.Width - 16 * S, 5 * S, sz.Width + 16 * S, 20 * S); x = r.X - 8 * S; barBtns[i] = r;
-                using (var b = new SolidBrush(Color.FromArgb(33, 40, 50))) g.FillRectangle(b, r);
-                using (var pn = new Pen(Color.FromArgb(55, 65, 78))) g.DrawRectangle(pn, r.X, r.Y, r.Width, r.Height);
-                using (var tb = new SolidBrush(Color.FromArgb(201, 209, 217))) using (var cf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center }) g.DrawString(labels[i], Draw.fSmall, tb, r, cf);
+                var sz = g.MeasureString(labels[i], Draw.fBtn); var r = new RectangleF(x - sz.Width - 26 * S, 8 * S, sz.Width + 26 * S, 32 * S); x = r.X - 8 * S; barBtns[i] = r;
+                using (var path = Theme.Round(r, 16 * S)) using (var b = new SolidBrush(Color.FromArgb(40, 46, 55))) g.FillPath(b, path);
+                using (var tb = new SolidBrush(Color.FromArgb(226, 231, 237))) using (var cf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center }) g.DrawString(labels[i], Draw.fBtn, tb, r, cf);
             }
             if (!TitleShown)
-                using (var fb = new SolidBrush(Color.FromArgb(63, 185, 80))) using (var cf = new StringFormat { Alignment = StringAlignment.Far, LineAlignment = StringAlignment.Center, FormatFlags = StringFormatFlags.NoWrap })
-                    g.DrawString(barFlash, Draw.fSmall, fb, new RectangleF(70 * S, 0, Math.Max(1, x - 70 * S), 30 * S), cf);
+                using (var fb = new SolidBrush(Color.FromArgb(63, 185, 80))) using (var cf = new StringFormat { LineAlignment = StringAlignment.Center, FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter })
+                    g.DrawString(barFlash, Draw.fBodyB, fb, new RectangleF(44 * S, 0, Math.Max(1, x - 44 * S), BarH * S), cf);
         }
         // ---------- a scroll bar on the right: drag it, or click above/below the thumb to page
         int lastCount = -1, anchorLine = -1, anchorFrom; bool dragging; float dragOff;
@@ -337,7 +343,7 @@ namespace AdeeboMeter
         protected override void OnMouseDown(MouseEventArgs e)
         {
             Focus();
-            if (e.Button == MouseButtons.Left && e.Y < 30 * Draw.S) { if (barBtns[0].Contains(e.Location) && CopyAll != null) CopyAll(); else if (barBtns[1].Contains(e.Location) && SaveLog != null) SaveLog(); return; }   /* review UI-4: the buttons work while nano / vim / less own the screen too */
+            if (e.Button == MouseButtons.Left && e.Y < BarH * Draw.S) { if (barBtns[0].Contains(e.Location) && CopyAll != null) CopyAll(); else if (barBtns[1].Contains(e.Location) && SaveLog != null) SaveLog(); return; }   /* review UI-4: the buttons work while nano / vim / less own the screen too */
             if (Editor != null) return;
             if (e.Button == MouseButtons.Right) { if (SelectedText() != "") { Copy(); } else if (Paste != null && !TouchPan.Finger()) Paste(); return; }   /* hunters10 touch ML-7: a finger's press-and-hold (often an accident while reading) never pastes */
             if (e.Button == MouseButtons.Left && OnBar(e.Location))
