@@ -30,11 +30,20 @@ jobs:
           Set-Content AdeeboMeter.settings "setupdone=1`r`ntbview2=list"
           # website pictures (24 Dec): each part of the app, dark
           Set-Content AdeeboMeter.settings "setupdone=1`r`ntbview2=list`r`ntheme=dark`r`nwelcome=99`r`nseentip=1"
-          foreach ($pg in @("break", "care", "health", "security", "secview", "apps", "toolbox", "lab", "outages")) {
-            $proc = Start-Process -FilePath ./AdeeboMeter.exe -ArgumentList "--view shot:$pg --view-after 25" -PassThru
-            $t = 0; while (-not (Test-Path "shot-$pg.png") -and $t -lt 100) { Start-Sleep 2; $t += 2 }
-            Start-Sleep 2; Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue; Start-Sleep 3
+          foreach ($pg in @("overview", "care", "break", "mynet", "secview", "apps", "toolbox", "changes", "gamer", "trade", "settings", "learn")) {
+            $w = if ($pg -eq "overview") { 60 } else { 15 }
+            $proc = Start-Process -FilePath ./AdeeboMeter.exe -ArgumentList "--view shot:$pg --view-after $w" -PassThru
+            $t = 0; while (-not (Test-Path "shot-$pg.png") -and $t -lt 110) { Start-Sleep 2; $t += 2 }
+            Start-Sleep 1; Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue; Start-Sleep 2
           }
+          Get-ChildItem shot-*.png | ForEach-Object { Move-Item $_ ("shots/dark-" + $_.Name.Substring(5)) -Force }
+          (Get-Content AdeeboMeter.settings) -replace "theme=dark","theme=light" | Set-Content AdeeboMeter.settings
+          foreach ($pg in @("overview", "care", "toolbox")) {
+            $proc = Start-Process -FilePath ./AdeeboMeter.exe -ArgumentList "--view shot:$pg --view-after 20" -PassThru
+            $t = 0; while (-not (Test-Path "shot-$pg.png") -and $t -lt 100) { Start-Sleep 2; $t += 2 }
+            Start-Sleep 1; Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue; Start-Sleep 2
+          }
+          Get-ChildItem shot-*.png | ForEach-Object { Move-Item $_ ("shots/light-" + $_.Name.Substring(5)) -Force }
           Get-Content data/*.log -Tail 40 -ErrorAction SilentlyContinue | Select-String "shot|view|apps|storage" | Add-Content shots/notes.txt
           Move-Item shot-*.png shots/ -Force -ErrorAction SilentlyContinue
           Get-ChildItem shots
