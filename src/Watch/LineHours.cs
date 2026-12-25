@@ -19,7 +19,7 @@ namespace AdeeboMeter
         static readonly Dictionary<string, Tuple<DateTime, List<Slot>>> slots = new Dictionary<string, Tuple<DateTime, List<Slot>>>(); static readonly HashSet<string> busyS = new HashSet<string>();
         public static long Ver;
 
-        static double Median(List<double> v) { if (v.Count == 0) return double.NaN; v.Sort(); return v[v.Count / 2]; }
+        static double Median(List<double> v) { return Ring.Middle(v.ToArray()); }   /* QA 21 Dec (BUG-14): a median - an even count gives the mean of the two middles */
         // the typical internet delay per hour (0-23) over the last 7 days; null until read. days = how many days had data.
         public static double[] ByHour(out int days)
         {
@@ -33,9 +33,10 @@ namespace AdeeboMeter
                         var per = Enumerable.Range(0, 24).Select(i => new List<double>()).ToArray(); int used = 0, drops = 0;
                         try
                         {
+                            drops = Outages.Last(null, 7).Count;   /* 22 Dec: the Outages page's own count */
                             for (int d = 1; d <= 7; d++)
                             {
-                                var day = History.Load(DateTime.Today.AddDays(-d)); drops += day.E.Count(e => e.Kind == "inet" && e.Text.StartsWith("Internet back", StringComparison.Ordinal)); if (day.M.Count < 60) continue; used++;
+                                var day = History.Load(DateTime.Today.AddDays(-d)); if (day.M.Count < 60) continue; used++;
                                 foreach (var row in day.M) { double net = row[6]; if (!double.IsNaN(net) && net > 0 && net < 5000) per[Math.Min(23, (int)(row[0] / 3600))].Add(net); }
                             }
                         }
@@ -56,10 +57,19 @@ namespace AdeeboMeter
             return Clock(a) + "-" + Clock(b + 1) + " " + L.T("runs about") + " " + (h[worst] / best).ToString("0.#", System.Globalization.CultureInfo.CurrentCulture) + "x " + L.T("slower than the quietest hours");
         }
         public static string Clock(int hour) { return new DateTime(2000, 1, 1, hour % 24, 0, 0).ToString(AdeeboMeter.Draw.Loc("h tt"), System.Globalization.CultureInfo.CurrentCulture); }
+        // QA 21 Dec round 4 (BUG-61): the exact kick-off - 19:00 and 19:45 are two answers
+        internal static string SlotKey(DateTime at, int hours) { return ((int)at.DayOfWeek).ToString(System.Globalization.CultureInfo.InvariantCulture) + "|" + at.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture) + "|" + hours.ToString(System.Globalization.CultureInfo.InvariantCulture); }
+        // QA 21 Dec round 4 (BUG-62): the last 'weeks' days with at's weekday before today - counted back from today, so a game
+        // weeks ahead still gets every past week History has, oldest first
+        internal static List<DateTime> SlotDays(DateTime at, DateTime today, int weeks)
+        {
+            var d = today.Date.AddDays(-1); d = d.AddDays(-((((int)d.DayOfWeek - (int)at.DayOfWeek) % 7) + 7) % 7);
+            var l = new List<DateTime>(); for (int w = weeks - 1; w >= 0; w--) l.Add(d.AddDays(-7 * w)); return l;
+        }
         // the same weekday and hours as 'at' (a kick-off), over the last 6 weeks: one slot per week (null until read)
         public static List<Slot> SameSlot(DateTime at, int hours)
         {
-            string key = ((int)at.DayOfWeek) + "|" + at.Hour + "|" + hours;
+            string key = SlotKey(at, hours);
             lock (k)
             {
                 Tuple<DateTime, List<Slot>> c;
@@ -71,9 +81,8 @@ namespace AdeeboMeter
                         var l = new List<Slot>();
                         try
                         {
-                            for (int w = 6; w >= 1; w--)
+                            foreach (var d in SlotDays(at, DateTime.Today, 6))
                             {
-                                var d = at.Date.AddDays(-7 * w); if (d >= DateTime.Today) continue;
                                 var day = History.Load(d); double from = at.TimeOfDay.TotalSeconds, to = from + hours * 3600;
                                 var rows = day.M.Where(r => r[0] >= from && r[0] < to).ToList();
                                 if (to > 86400 && d.AddDays(1) < DateTime.Today) rows.AddRange(History.Load(d.AddDays(1)).M.Where(r => r[0] < to - 86400));   /* 19 Dec: a game at 23:00 runs past midnight - the next day's hours count too */

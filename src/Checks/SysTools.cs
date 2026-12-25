@@ -22,7 +22,7 @@ namespace AdeeboMeter
         static string Run(string exe, string args, int timeout) { try { return Job.Run(Job.Sys(exe), args, timeout); } catch (Exception e) { Program.Log("tool " + exe + ": " + e.Message); return ""; } }   /* missing on some editions */
         static string[] R(int lv, string name, string val, string adv, string ev) { return new[] { lv.ToString(CultureInfo.InvariantCulture), name, val, adv, ev }; }
         // a run stopped early counts only the pings it sent; all of those answered is green
-        internal static int PingLevel(int ok, int sent) { return sent > 0 && ok == sent ? 0 : ok > 0 ? 1 : 2; }
+        internal static int PingLevel(int ok, int sent) { return sent == 0 ? 3 : ok == sent ? 0 : ok > 0 ? 1 : 2; }   /* 19 Dec PC review: stopped before the first ping - nothing known, not red */
 
         // ---------- IPv6 ping and trace
         public static List<string[]> Ping6(string target, Toolkit.Run run)
@@ -39,8 +39,8 @@ namespace AdeeboMeter
             if (ok > 0 && !run.Stop)
             {
                 run.Status = L.T("IPv6 path MTU..."); int big = 0, tooBig = 0; for (int i = 0; i < 3; i++) { var st = Icmp.Echo6(a, 1452, 128, 2000).Status; if (st == Icmp.Ok) big++; else if (st == Icmp.TooBig) tooBig++; }
-                int pmtu = PathMtu6(a);
-                if (pmtu > 0) rows.Add(R(pmtu < 1280 ? 2 : pmtu < 1500 ? 1 : 0, "Path MTU (IPv6)", pmtu + " bytes" + (tooBig > 0 ? " · a router answered Packet Too Big" : big == 0 ? " · full-size pings got no answer" : ""), pmtu < 1500 ? "Something on the way (a tunnel, PPPoE or a VPN) carries less than 1500 bytes. Fine as long as Packet Too Big messages get through - if they're blocked, big downloads stall." : "Full-size packets pass all the way.", "m"));
+                int pmtu = PathMtu6(a); bool eaten = pmtu >= 1500 && big == 0 && tooBig == 0;   /* gaps4: full-size pings all lost and no router said why - never green */
+                if (pmtu > 0) rows.Add(R(pmtu < 1280 ? 2 : pmtu < 1500 || eaten ? 1 : 0, "Path MTU (IPv6)", pmtu + " bytes" + (tooBig > 0 ? " · a router answered Packet Too Big" : big == 0 ? " · full-size pings got no answer" : ""), pmtu < 1500 ? "Something on the way (a tunnel, PPPoE or a VPN) carries less than 1500 bytes. Fine as long as Packet Too Big messages get through - if they're blocked, big downloads stall." : eaten ? "Small pings work and full-size ones vanish. Either this address ignores big pings, or Packet Too Big messages are being dropped on the way - a classic cause of stalled downloads over IPv6." : "Full-size packets pass all the way.", "m"));
                 else rows.Add(R(big == 3 ? 0 : 1, "Path MTU (IPv6)", big == 3 ? "full-size (1500-byte) pings pass" : big + " of 3 full-size pings answered", big < 3 ? "Windows didn't record a smaller size. If small pings work and big ones don't, Packet Too Big messages are being dropped - a classic cause of stalled downloads over IPv6." : "", "m"));
             }
             run.Status = L.T("Tracing over IPv6...");
@@ -86,7 +86,7 @@ namespace AdeeboMeter
                             Func<string, DateTime> time = n => { var v = k.GetValue(n); long t = 0; bool okT = v is int ? (t = (uint)(int)v) >= 0 : v != null && long.TryParse(v.ToString(), out t); return okT && t > 0 && t < 0xFFFFFFFFL ? new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc).AddSeconds(t).ToLocalTime() : DateTime.MinValue; };
                             DateTime got = time("LeaseObtainedTime"), t1 = time("T1"), t2 = time("T2"), end = time("LeaseTerminatesTime"), now = DateTime.Now;
                             string ip = str("DhcpIPAddress");
-                            rows.Add(R(ip == "" || ip.StartsWith("169.254", StringComparison.Ordinal) ? 2 : 0, "Address", ip == "" ? "none from DHCP" : ip + " / " + str("DhcpSubnetMask"), ip.StartsWith("169.254", StringComparison.Ordinal) ? "169.254 means no DHCP server answered - Windows made up an address. Nothing past this PC will work." : "", "w"));
+                            rows.Add(R(ip == "" || ip.StartsWith("169.254", StringComparison.Ordinal) ? 2 : 0, "Address", ip == "" ? "none from DHCP" : ip + " / " + str("DhcpSubnetMask"), ip.StartsWith("169.254", StringComparison.Ordinal) ? "The router didn't give this PC an address, so Windows made one up (169.254). Reconnect; if that doesn't help, restart the router." : "", "w"));
                             rows.Add(R(3, "DHCP server", str("DhcpServer"), "", "w"));
                             if (got > DateTime.MinValue) rows.Add(R(3, "Obtained", got.ToString(AdeeboMeter.Draw.Loc("ddd d MMM HH:mm"), CultureInfo.CurrentCulture) + " (" + Ago(now - got) + " ago)", "", "w"));
                             if (t1 > DateTime.MinValue) rows.Add(R(3, "Renews (T1)", t1.ToString(AdeeboMeter.Draw.Loc("ddd d MMM HH:mm"), CultureInfo.CurrentCulture) + (t1 > now ? " (in " + Ago(t1 - now) + ")" : " (due - renewing)"), "Halfway through the lease Windows asks the same server to extend it.", "w"));
@@ -144,7 +144,8 @@ namespace AdeeboMeter
             if (IPAddress.TryParse((dns ?? "").Split(',')[0].Trim(), out srv))
             {
                 var msg = Toolkit.Query(srv, "_ldap._tcp.dc._msdcs." + dom, 33, true);
-                if (msg == null || msg.Rcode != 0) rows.Add(R(2, "DNS record for domain controllers", "your DNS server (" + srv + ") doesn't know _ldap._tcp.dc._msdcs." + dom, "Your PC asks a DNS server that doesn't serve the domain - usually a VPN DNS setting.", "m"));
+                if (msg == null) rows.Add(R(2, "DNS record for domain controllers", "your DNS server (" + srv + ") didn't answer", "It may be down or unreachable from here - on VPN, check the VPN is up. This doesn't say whether it knows the domain.", "m"));   /* gaps4: silence isn't "doesn't know" */
+                else if (msg.Rcode != 0) rows.Add(R(2, "DNS record for domain controllers", "your DNS server (" + srv + ") doesn't know _ldap._tcp.dc._msdcs." + dom, "Your PC asks a DNS server that doesn't serve the domain - usually a VPN DNS setting.", "m"));
                 else
                 {
                     var allT = msg.Rrs.Where(x => x.Section == 1 && x.Type == "SRV").Select(x => x.Data.Split(' ').Last().TrimEnd('.')).Distinct().ToList(); var targets = allT.Take(6).ToList();   /* 19 Dec (T100-2): the real count, and which ones were tested */
@@ -158,9 +159,9 @@ namespace AdeeboMeter
             var ports = new[] { new[] { "88", "Kerberos" }, new[] { "389", "LDAP" }, new[] { "636", "LDAPS" }, new[] { "445", "SMB (Group Policy files)" }, new[] { "135", "RPC" }, new[] { "3268", "Global catalog" } };
             foreach (var dc in dcs)
             {
-                var res = ports.Select(p => new { p, t = PathTools.Connect(dc.Item2, int.Parse(p[0], CultureInfo.InvariantCulture), 2000) }).ToList();
-                var bad = res.Where(x => double.IsNaN(x.t)).Select(x => x.p[1] + " " + x.p[0]).ToList();
-                rows.Add(R(bad.Count == 0 ? 0 : bad.Count == res.Count ? 2 : 1, dc.Item1, bad.Count == 0 ? "all 6 ports answer · " + Math.Round(res.Min(x => x.t)) + " ms" : "not answering: " + string.Join(", ", bad), bad.Count > 0 && bad.Count < res.Count ? "A firewall between you and the domain controller blocks part of what sign-in needs." : "", "m"));
+                double took; var res = ports.Select(p => new { p, st = Door.Try(dc.Item2, int.Parse(p[0], CultureInfo.InvariantCulture), Door.Least, out took), t = took }).ToList();
+                var bad = res.Where(x => x.st != "open").Select(x => x.p[1] + " " + x.p[0] + " (" + x.st + ")").ToList();
+                rows.Add(R(bad.Count == 0 ? 0 : bad.Count == res.Count ? 2 : 1, dc.Item1, bad.Count == 0 ? "all 6 ports answer · " + Math.Round(res.Min(x => x.t)) + " ms" : "not answering: " + string.Join(", ", bad), bad.Count > 0 && bad.Count < res.Count ? res.Any(x => x.st == "no answer") ? "A firewall between you and the domain controller probably drops part of what sign-in needs." : "The controller answers, but not every service sign-in needs is running on it." : "", "m"));
             }
             return rows;
         }
@@ -301,7 +302,7 @@ namespace AdeeboMeter
             Func<Conn, bool> loop = c => c.Local.StartsWith("127.", StringComparison.Ordinal) || c.Local.StartsWith("[::1]", StringComparison.Ordinal);
             var exposed = tcp.Where(c => !loop(c)).OrderBy(c => c.LocalPort).ToList();
             var local = tcp.Where(loop).ToList();
-            rows.Add(R(3, "Listening", exposed.Count + " TCP ports open to the network · " + local.Count + " only to this PC · " + udp.Count + " UDP sockets (their bind address isn't shown, so some may be this-PC-only)", "Ports open to the network can be reached by other devices if the firewall lets them. AdeeboMeter itself never listens.", "w"));
+            rows.Add(R(3, "Listening", exposed.Select(c => c.LocalPort).Distinct().Count() + " TCP ports open to the network · " + local.Select(c => c.LocalPort).Distinct().Count() + " only to this PC · " + udp.Count + " UDP sockets (their bind address isn't shown, so some may be this-PC-only)", "Ports open to the network can be reached by other devices if the firewall lets them. AdeeboMeter itself never listens.", "w"));
             /* 19 Dec (T58-2): one row per program file (by its process), and each port says where it listens - two programs sharing a
                name, or one program bound two ways, are never folded into one row's scope */
             var progs = exposed.GroupBy(c => c.Proc + "|" + c.Pid).OrderBy(g => g.Min(c => c.LocalPort)).ToList();
@@ -325,15 +326,28 @@ namespace AdeeboMeter
         }
 
         // ---------- event log: errors and warnings in 24 h, grouped, with what the common ones mean
-        static readonly Dictionary<string, string> Hints = new Dictionary<string, string>
+        // gaps4: by the program that wrote it AND its number - numbers are each program's own (129 is a disk reset from storahci, a time-server miss from Time-Service)
+        static readonly string[][] Hints =
         {
-            { "41", "The PC lost power or was forced off without shutting down." }, { "6008", "The previous shutdown was unexpected." },
-            { "1014", "A DNS name lookup timed out." }, { "4199", "Another device uses this PC's IP address." }, { "4227", "TCP ran out of ports - something opens connections too fast." },
-            { "7000", "A service failed to start." }, { "7009", "A service took too long to start." }, { "7031", "A service crashed and was restarted." }, { "7034", "A service crashed." },
-            { "10016", "A DCOM permission note - Windows logs it constantly; harmless." }, { "129", "The disk controller was reset - a disk or driver problem." }, { "153", "Disk operations had to be retried - the disk may be failing." },
-            { "51", "Error while paging to disk." }, { "7", "The disk has bad blocks." }, { "27", "The network cable or link went down." }, { "10400", "The network adapter reset." }, { "1000", "A program crashed." }, { "1002", "A program stopped responding." },
-            { "1001", "Windows Error Reporting saved a crash report." }, { "36887", "A TLS connection failed (the other side sent an alert)." }, { "36874", "A TLS connection failed - no shared protocol or cipher." }, { "5719", "This PC couldn't reach a domain controller." }, { "1129", "Group Policy couldn't reach the domain (network)." }, { "1058", "Group Policy couldn't read a policy file." }
+            new[] { "Kernel-Power", "41", "The PC lost power or was forced off without shutting down." }, new[] { "EventLog", "6008", "The previous shutdown was unexpected." },
+            new[] { "DNS-Client", "1014", "A DNS name lookup timed out." }, new[] { "Tcpip", "4199", "Another device uses this PC's IP address." }, new[] { "Tcpip", "4227", "TCP ran out of ports - something opens connections too fast." },
+            new[] { "Service Control Manager", "7000", "A service failed to start." }, new[] { "Service Control Manager", "7009", "A service took too long to start." }, new[] { "Service Control Manager", "7031", "A service crashed and was restarted." }, new[] { "Service Control Manager", "7034", "A service crashed." },
+            new[] { "DistributedCOM", "10016", "A DCOM permission note - Windows logs it constantly; harmless." }, new[] { "DCOM", "10016", "A DCOM permission note - Windows logs it constantly; harmless." },
+            new[] { "disk", "153", "Disk operations had to be retried - the disk may be failing." }, new[] { "disk", "51", "Error while paging to disk." }, new[] { "disk", "7", "The disk has bad blocks." },
+            new[] { "NDIS", "10400", "The network adapter reset." }, new[] { "Application Error", "1000", "A program crashed." }, new[] { "Application Hang", "1002", "A program stopped responding." },
+            new[] { "Windows Error Reporting", "1001", "Windows Error Reporting saved a crash report." }, new[] { "WER-SystemErrorReporting", "1001", "Windows stopped with a blue screen and restarted." },
+            new[] { "Schannel", "36887", "A TLS connection failed (the other side sent an alert)." }, new[] { "Schannel", "36874", "A TLS connection failed - no shared protocol or cipher." }, new[] { "NETLOGON", "5719", "This PC couldn't reach a domain controller." },
+            new[] { "GroupPolicy", "1129", "Group Policy couldn't reach the domain (network)." }, new[] { "GroupPolicy", "1058", "Group Policy couldn't read a policy file." }
         };
+        internal static string Hint(string provider, string id)
+        {
+            provider = provider ?? ""; bool ms = provider.StartsWith("Microsoft-Windows-", StringComparison.OrdinalIgnoreCase); string p = ms ? provider.Substring(18) : provider;
+            var h = Hints.FirstOrDefault(x => x[1] == id && string.Equals(x[0], p, StringComparison.OrdinalIgnoreCase)); if (h != null) return h[2];
+            if (ms) return "";
+            if (id == "129") return "The disk controller was reset - a disk or driver problem.";   /* each storage driver writes it under its own name */
+            if (id == "27" && Regex.IsMatch(p, "^(e1|e2|igb|ixg|rt)", RegexOptions.IgnoreCase)) return "The network cable or link went down.";   /* Intel and Realtek network drivers */
+            return "";
+        }
         public static List<string[]> EventSearch(string filter)
         {
             var rows = new List<string[]>(); filter = (filter ?? "").Trim(); int total = 0; var capped = new List<string>();
@@ -347,12 +361,12 @@ namespace AdeeboMeter
                 total += withP.Count;
                 foreach (var g in withP.GroupBy(x => x.P + "|" + x.e.Id).OrderByDescending(g => g.Min(x => x.e.Level) <= 2 ? 1 : 0).ThenByDescending(g => g.Count()).Take(12))
                 {
-                    var f = g.First(); string id = f.e.Id.ToString(CultureInfo.InvariantCulture), hint; Hints.TryGetValue(id, out hint);
-                    int lv = id == "10016" ? 3 : g.Min(x => x.e.Level) <= 2 ? 2 : 1;
-                    rows.Add(R(lv, log + " · " + Draw.Trunc(f.P.Replace("Microsoft-Windows-", ""), 30) + " " + id, g.Count() + "× · last " + f.e.T.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) + " · " + Draw.Trunc(Regex.Replace(f.e.Text, @"\s+", " "), 140), hint ?? "", "w"));
+                    var f = g.First(); string id = f.e.Id.ToString(CultureInfo.InvariantCulture), hint = Hint(f.P, id);
+                    int lv = id == "10016" && hint != "" ? 3 : g.Min(x => x.e.Level) <= 2 ? 2 : 1;
+                    rows.Add(R(lv, log + " · " + Draw.Trunc(f.P.Replace("Microsoft-Windows-", ""), 30) + " " + id, g.Count() + "× · last " + f.e.T.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) + " · " + Draw.Trunc(Regex.Replace(f.e.Text, @"\s+", " "), 140), hint, "w"));
                 }
             }
-            rows.Insert(0, R(3, "Errors and warnings, last 24 h", (capped.Count > 0 ? "at least " : "") + total + (filter != "" ? " matching \"" + filter + "\"" : "") + (capped.Count > 0 ? " - only the newest 400 a log were read (" + string.Join(", ", capped) + "); the counts are for those" : ""), "Every Windows PC logs some errors - look for ones that repeat around the time the problem happened.", "w"));
+            rows.Insert(0, R(3, "Errors and warnings, last 24 h", (capped.Count > 0 ? total == 0 ? "none found so far" : "at least " + total : total.ToString(CultureInfo.CurrentCulture)) + (filter != "" ? " matching \"" + filter + "\"" : "") + (capped.Count > 0 ? " - only the newest 400 a log were read (" + string.Join(", ", capped) + "); the counts are for those" : ""), "Every Windows PC logs some errors - look for ones that repeat around the time the problem happened.", "w"));
             return rows;
         }
 
@@ -370,7 +384,7 @@ namespace AdeeboMeter
             bool denied = (src.IndexOf("0x80070005", StringComparison.OrdinalIgnoreCase) >= 0 || src.IndexOf("denied", StringComparison.OrdinalIgnoreCase) >= 0) && src.IndexOf("0x80070426", StringComparison.OrdinalIgnoreCase) < 0;   /* 19 Dec (T174-1): the code is the same in every Windows language */
             if (w32err && denied) { rows.Add(R(3, "Current source", "Windows shows this to an administrator only - the type above and the server below come from the settings", "", "w")); src = ""; }   /* the tool run, 22 Nov: not a fault, so not red */
             if (w32err && src != "") { rows.Add(R(2, "Current source", Draw.Trunc(src.Replace("\r", " ").Replace("\n", " "), 140), src.IndexOf("0x80070426", StringComparison.OrdinalIgnoreCase) >= 0 ? "The Windows Time service isn't running, so the clock isn't being synced. It starts on its own on most PCs; on others it's started by the domain." : "", "w")); src = ""; }
-            if (src != "") rows.Add(R(src.IndexOf("Local CMOS", StringComparison.OrdinalIgnoreCase) >= 0 || src.IndexOf("Free-running", StringComparison.OrdinalIgnoreCase) >= 0 ? 1 : 0, "Current source", src, src.IndexOf("Local CMOS", StringComparison.OrdinalIgnoreCase) >= 0 ? "It runs on its own clock - no server has set it recently. Settings > Time > Sync now." : src.IndexOf("access is denied", StringComparison.OrdinalIgnoreCase) >= 0 ? "" : "", "w"));
+            if (src != "") rows.Add(R(src.IndexOf("Local CMOS", StringComparison.OrdinalIgnoreCase) >= 0 || src.IndexOf("Free-running", StringComparison.OrdinalIgnoreCase) >= 0 ? 1 : 0, "Current source", src, src.IndexOf("Local CMOS", StringComparison.OrdinalIgnoreCase) >= 0 ? "It runs on its own clock - no server has set it recently. Windows Settings › Time & language › Date & time › Sync now." : src.IndexOf("access is denied", StringComparison.OrdinalIgnoreCase) >= 0 ? "" : "", "w"));
             if (server != "") rows.Add(R(3, "Configured server", Regex.Replace(server, @",0x[0-9a-fA-F]+", ""), "", "w"));
             rows.Add(R(3, "Check it", "Use the NTP tool on the same server to see how far off this PC is.", "", "i"));
             return rows;

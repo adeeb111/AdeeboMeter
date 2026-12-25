@@ -21,7 +21,7 @@ namespace AdeeboMeter
             var rows = new List<string[]>(); string err;
             // address conflicts
             var conf = EvLog.Recent("System", "EventID=4199", 24 * 7, 5, out err);   /* T84-3: 5 read at most - "5 or more" is said */
-            rows.Add(conf.Count > 0 ? R(2, "Address conflict", (conf.Capped ? "5 or more" : conf.Count.ToString(CultureInfo.InvariantCulture)) + " in the last 7 days, last " + conf[0].T.ToString(AdeeboMeter.Draw.Loc("ddd HH:mm"), CultureInfo.CurrentCulture), "Another device used your IP address - the connection drops for both. Usually a device with a fixed address inside the router's DHCP range.", "w")
+            rows.Add(conf.Count > 0 ? R(2, "Address conflict", (conf.Capped ? "5 or more" : conf.Count.ToString(CultureInfo.InvariantCulture)) + " in the last 7 days, last " + conf[0].T.ToString(AdeeboMeter.Draw.Loc("ddd HH:mm"), CultureInfo.CurrentCulture), "Another device used your IP address, so the connection drops for both. Usually one device has an address typed in by hand: set it back to automatic.", "w")
                                     : R(err == "" ? 0 : 3, "Address conflict", err == "" ? "none in the last 7 days" : err, "", err == "" ? "w" : "u"));
             // network profile + firewall
             try
@@ -37,13 +37,13 @@ namespace AdeeboMeter
                             }
                     foreach (var p in profs.OrderByDescending(x => x.Item3).Take(3))
                         rows.Add(R(3, "Network \"" + Draw.Trunc(p.Item1, 30) + "\"", (p.Item2 == 1 ? "Private" : p.Item2 == 2 ? "Domain (company)" : "Public") + (p.Item3 > DateTime.MinValue ? " · last used " + p.Item3.ToString(AdeeboMeter.Draw.Loc("d MMM"), CultureInfo.CurrentCulture) : ""),
-                            p.Item2 == 0 ? "Public hides your PC and blocks printers / shares on that network - right for cafés, wrong for home. Settings > Network > the network > Private." : "", "w"));
+                            p.Item2 == 0 ? "Public hides your PC and blocks printers / shares on that network - right for cafés, wrong for home. Windows Settings › Network & internet › your network › Private." : "", "w"));
                 }
             }
             catch (Exception e) { rows.Add(R(3, "Network profile", "couldn't read: " + e.Message, "", "u")); }
             object mps = null; try { mps = Registry.GetValue(@"HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Services\MpsSvc", "Start", null); } catch (Exception e) { if (e is OutOfMemoryException) throw; }
             bool mpsOff = mps is int && (int)mps == 4;   /* 19 Dec (T153-1): the firewall service turned off - the per-network switches don't matter */
-            if (mpsOff) { string o2 = Security.OtherFirewallOn(); rows.Add(R(string.IsNullOrEmpty(o2) ? (o2 == null ? 3 : 1) : 3, "Firewall", "the Windows Firewall service is turned off" + (string.IsNullOrEmpty(o2) ? "" : " · " + o2 + " is on instead"), string.IsNullOrEmpty(o2) ? "Nothing blocks incoming connections unless another firewall is in charge." : "", "w")); }
+            if (mpsOff) { string o2 = Security.OtherFirewallOn(); rows.Add(R(string.IsNullOrEmpty(o2) ? (o2 == null ? 3 : 1) : 3, "Firewall", "the Windows Firewall service is turned off" + (string.IsNullOrEmpty(o2) ? "" : " · " + o2 + " is on instead"), string.IsNullOrEmpty(o2) ? "Unless another firewall is on, other devices on the network can reach this PC." : "", "w")); }
             string fwOther = null; bool fwAsked = false;   /* T141-1: an off profile with another firewall on isn't a problem */
             if (!mpsOff) foreach (var fp in new[] { new[] { "DomainProfile", "Company" }, new[] { "StandardProfile", "Private" }, new[] { "PublicProfile", "Public" } })
                 try
@@ -80,7 +80,7 @@ namespace AdeeboMeter
                     foreach (var u in nic.GetIPProperties().UnicastAddresses.Where(x => x.Address.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork))
                     {
                         string ip = u.Address.ToString();
-                        if (ip.StartsWith("169.254.", StringComparison.Ordinal)) rows.Add(R(2, "Address", ip + " - made up by Windows", "No DHCP server answered: the router didn't give an address. Restart the router, or check the cable / Wi-Fi password.", "w"));
+                        if (ip.StartsWith("169.254.", StringComparison.Ordinal)) rows.Add(R(2, "Address", ip + " - made up by Windows", "The router didn't give this PC an address. Check the Wi-Fi password or the cable, then restart the router.", "w"));
                         else if (u.PrefixOrigin == PrefixOrigin.Dhcp && (u.DhcpLeaseLifetime >= uint.MaxValue - 1 || u.DhcpLeaseLifetime >= 0xFFFFFFFFL || u.DhcpLeaseLifetime > 365L * 86400 * 10)) rows.Add(R(0, "DHCP lease", ip + " · never runs out (an infinite lease)", "", "w"));   /* bug-hunt L-214: not "1193046 h left" */
                         else if (u.PrefixOrigin == PrefixOrigin.Dhcp) { var left = TimeSpan.FromSeconds(u.DhcpLeaseLifetime); bool leftKnown = false;
                             // 1.1.6 test: .NET's lifetime said 162 h while the DHCP tool said 47 h - the registry's end time is the real one
@@ -97,15 +97,19 @@ namespace AdeeboMeter
         }
         static RegistryKey SafeOpen(RegistryKey k, string s) { try { return k.OpenSubKey(s); } catch { return null; } }
 
-        // ---------- why network sign-in (802.1X / Wi-Fi) failed - failure events only (12012 and 15501 are the successes)
+        // ---------- why network sign-in (802.1X / Wi-Fi) failed - failure events only (12012 and 15505 are the successes;
+        // Wired AutoConfig's 15502 is "the profile was applied", written at every ordinary connect)
+        internal const string WiredFailed = "EventID=15514";
         public static List<string[]> Auth()
         {
             var rows = new List<string[]>(); string e1, e2;
             var wl = EvLog.Recent("Microsoft-Windows-WLAN-AutoConfig/Operational", "EventID=8002 or EventID=12013 or EventID=11006", 24 * 7, 50, out e1);
-            var wd = EvLog.Recent("Microsoft-Windows-Wired-AutoConfig/Operational", "EventID=15502 or EventID=15514", 24 * 7, 50, out e2);
+            var wd = EvLog.Recent("Microsoft-Windows-Wired-AutoConfig/Operational", WiredFailed, 24 * 7, 50, out e2);
             /* T96-7: how many there were, and from when - the list shows the newest ten */
-            var allF = wl.Concat(wd).OrderByDescending(x => x.T).ToList();
-            if (allF.Count > 0) rows.Add(R(2, "Failed sign-ins, 7 days", (wl.Capped || wd.Capped ? "50 or more" : allF.Count.ToString(CultureInfo.InvariantCulture)) + " (" + wl.Count + " Wi-Fi, " + wd.Count + " wired) · first " + allF[allF.Count - 1].T.ToString(AdeeboMeter.Draw.Loc("ddd d MMM HH:mm"), CultureInfo.CurrentCulture) + (allF.Count > 10 ? " · the newest 10 below" : ""), "", "w"));
+            /* 19 Dec PC review: an 8002 is any failed Wi-Fi connect - a network out of range or a connect the user cancelled isn't a sign-in that failed */
+            var wlF = wl.Where(x => !NotSignIn(x.Id, x.Text, EvLog.Field(x.Xml, "ReasonCode"))).ToList();
+            var allF = wlF.Concat(wd).OrderByDescending(x => x.T).ToList();
+            if (allF.Count > 0) rows.Add(R(2, "Failed sign-ins, 7 days", (wl.Capped || wd.Capped ? "at least " + allF.Count : allF.Count.ToString(CultureInfo.InvariantCulture)) + " (" + wlF.Count + " Wi-Fi, " + wd.Count + " wired) · first " + allF[allF.Count - 1].T.ToString(AdeeboMeter.Draw.Loc("ddd d MMM HH:mm"), CultureInfo.CurrentCulture) + (allF.Count > 10 ? " · the newest 10 below" : ""), "", "w"));
             foreach (var e in allF.Take(10))
             {
                 string reason = Reason(e.Text);
@@ -113,6 +117,22 @@ namespace AdeeboMeter
             }
             if (rows.Count == 0) rows.Add(R(e1 != "" && e2 != "" ? 1 : e1 != "" || e2 != "" ? 3 : 0, "Network sign-in",   /* 19 Dec (T12-15): half the evidence unread is not a green all-clear */ e1 != "" && e2 != "" ? e1 : "no failed sign-ins in the last 7 days (" + (e1 != "" ? "wired 802.1X - the Wi-Fi log couldn't be read" : e2 != "" ? "Wi-Fi - the wired 802.1X log couldn't be read" : "Wi-Fi or wired 802.1X") + ")", "", e1 != "" || e2 != "" ? "u" : "w"));
             return rows;
+        }
+        // a Wi-Fi connect that failed for a reason that isn't the sign-in: the network out of range or gone, the user cancelled
+        internal static bool NotSignIn(int id, string text) { return NotSignIn(id, text, ""); }
+        // code: Windows' own number for the reason (wlanapi's WLAN_REASON_CODE), the same in every language - the text is in the
+        // display language, so on a French PC a network out of range read as a failed sign-in
+        internal static bool NotSignIn(int id, string text, string code)
+        {
+            if (id != 8002) return false;
+            switch (code)
+            {
+                case "163842": case "163851": case "229396": return true;   /* not visible, not available, no access point in sight */
+                case "229377": case "294929": return true;                  /* cancelled */
+            }
+            string r = Reason(text); r = (r != "" ? r : text ?? "").ToLowerInvariant();   /* the reason alone when it has one - the rest names the SSID and the security type */
+            if (Regex.IsMatch(r, @"eap|802\.1x|authenticat|credential|certificate|password|key exchange|4-way|rejected|denied")) return false;   /* sign-in words win */
+            return Regex.IsMatch(r, @"not available|out of range|not in range|no longer available|cancel|by the user|was disconnected by");
         }
         static string Reason(string t)
         {

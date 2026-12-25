@@ -64,7 +64,7 @@ namespace AdeeboMeter
             DateTime day; string w = (which ?? "").Trim().ToLowerInvariant();
             if (w == "today") day = DateTime.Today;
             else if (w == "yesterday") day = DateTime.Today.AddDays(-1);
-            else if (w != "" && DateTime.TryParse(w, c, DateTimeStyles.None, out day)) day = day.Date;
+            else if (w != "" && DateTime.TryParse(w, c, DateTimeStyles.None, out day) && AgentInput.RealDay(w, day)) day = day.Date;
             else if (w != "") return new List<string[]> { R(1, "Which day?", "type today, yesterday or a date like 2026-11-03", "", "i") };
             else if (Cfg.History) { run.Status = L.T("Finding the worst day of the week..."); var p = OverTime.Sum(m, DateTime.Today.AddDays(-6), DateTime.Today, run, false); day = double.IsNaN(p.WorstScore) ? DateTime.Today : p.WorstDay.Date; }
             else day = DateTime.Today;
@@ -83,6 +83,7 @@ namespace AdeeboMeter
             }
             string dayName = day == DateTime.Today ? "today" : day == DateTime.Today.AddDays(-1) ? "yesterday" : day.ToString(AdeeboMeter.Draw.Loc("dddd d MMMM"), c);
             bool isToday = day == DateTime.Today, isYest = day == DateTime.Today.AddDays(-1);
+            if (spells.Count == 0 && !isToday && evs.Count == 0 && History.Load(day).M.Count == 0) { rows.Add(R(3, "The session", "nothing was measured " + (isYest ? dayName : "on " + dayName) + " - AdeeboMeter wasn't running, so this can't say how it went", "Try another day.", "u")); return rows; }
             if (spells.Count == 0)
             {
                 rows.Add(R(0, "The session", Voice.P("Nothing to talk about " + dayName + ". No drama, no drops. Honestly? That's growth.", "No trouble recorded " + dayName + "."), "Therapy works best on a bad day. Try yesterday, or a date.", "m"));
@@ -198,12 +199,12 @@ namespace AdeeboMeter
         {
             // i18n L-8: the burns are in the app's language (the picture's font follows them - Draw.FamFor)
             var l = new List<string>(); string prov = string.IsNullOrEmpty(isp) ? L.T("Your provider") : isp;
-            bool homeBad = (!double.IsNaN(w.Gw) && w.Gw > 15) || (w.Path != null && w.Path.Length > 1 && w.Path[1] >= 1 && w.Path[1] <= 2);   /* the trouble is at home: never blame the provider for it */
+            bool homeBad = (!double.IsNaN(w.Gw) && w.Gw > Situation.RouterAmber) || (w.Path != null && w.Path.Length > 1 && w.Path[1] >= 1 && w.Path[1] <= 2);   /* the trouble is at home: never blame the provider for it */
             if (w.Outages > 0) l.Add(string.Format(w.Outages == 1 ? L.T("{0} outage, {1} of pure silence. Even your group chat isn't that dead.") : L.T("{0} outages, {1} of pure silence. Even your group chat isn't that dead."), w.Outages, Len(w.OutMin)));
-            if (!double.IsNaN(w.Gw) && w.Gw > 15) l.Add(string.Format(L.T("Router delay {0} ms. Your Wi-Fi is buffering its own thoughts."), N1(w.Gw)));
+            if (!double.IsNaN(w.Gw) && w.Gw > Situation.RouterAmber) l.Add(string.Format(L.T("Router delay {0} ms. Your Wi-Fi is buffering its own thoughts."), N1(w.Gw)));
             else if (!double.IsNaN(w.Gw) && w.Gw < 3) l.Add(string.Format(L.T("Router delay {0} ms. Your home network ate. No notes."), N1(w.Gw)));
             if (!double.IsNaN(w.Loss) && w.Loss >= 1) l.Add(string.Format(L.T("{0}% packet loss. Your packets are ghosting you."), N1(w.Loss)));
-            if (!double.IsNaN(w.Net) && w.Net > 80) l.Add(string.Format(L.T("{0} ms to the internet. Long-distance relationship energy."), N1(w.Net)));
+            if (!double.IsNaN(w.Net) && w.Net > Situation.NetAmber) l.Add(string.Format(L.T("{0} ms to the internet. Long-distance relationship energy."), N1(w.Net)));
             else if (!double.IsNaN(w.Net) && w.Net > 0 && w.Net < 20) l.Add(string.Format(L.T("{0} ms to the internet. Main character ping."), N1(w.Net)));
             if (w.Rush != "") l.Add(string.Format(L.T("Slowest: {0}. Everyone's online and so is your lag."), w.Rush));
             if (grade.StartsWith("A", StringComparison.Ordinal)) l.Add(string.Format(L.T("Honestly? Hard to roast. {0} is doing okay. For now."), prov));
@@ -261,7 +262,7 @@ namespace AdeeboMeter
             if (!w.History) return new List<string[]> { R(1, "Not enough history", "the letter needs at least a day of measurements", (Cfg.History ? "History is on - give it a day or two of normal use, then come back." : "Turn on History in Settings, use the PC for a day or two, then come back.") + " A letter without numbers is just a complaint.", "i") };
             string isp = string.IsNullOrEmpty(m.Isp) ? "" : m.Isp, c = isp == "" ? "Hello," : "Hello " + isp + " team,";
             double lostH = w.OutMin / 60.0, roughMonth = (100 - w.Smooth) / 100 * 24 * 30;
-            bool home = !double.IsNaN(w.Gw) && w.Gw > 15;   /* our own network was slow too: say so - the letter never lies */
+            bool home = !double.IsNaN(w.Gw) && w.Gw > Situation.RouterAmber;   /* our own network was slow too: say so - the letter never lies */
             var sb = new StringBuilder();
             sb.Append("Subject: My connection over the last " + days + " days, measured\n\n" + c + "\n\n");
             sb.Append(Voice.P("I really like the internet. I'd like to use it more often. ", ""));
@@ -286,7 +287,7 @@ namespace AdeeboMeter
             };
             if (home) rows.Add(R(1, "Honest bit", "your own Wi-Fi was slow too - the letter says so", "A provider who sees you've checked your side first takes the rest seriously.", "m"));
             if (file != null) rows.Add(R(3, "Saved", Path.GetFileName(file), "", "m", "show:" + file));
-            rows.Add(R(3, "Want proof too?", "Toolbox › Report for my ISP", "Traces the route and shows the hop where the loss starts - attach it to the letter.", "i", "tool:ispreport"));
+            rows.Add(R(3, "Want proof too?", "Toolbox › Report for my provider", "Traces the route and shows the hop where the loss starts - attach it to the letter.", "i", "tool:ispreport"));
             return rows;
         }
     }

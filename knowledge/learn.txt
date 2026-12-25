@@ -1,5 +1,5 @@
 # Learn mode (short on purpose: two lines and a picture), the deep dives and the app stories. Format: see src/Knowledge/Knowledge.cs.
-# kind: using | basics | protocol | provider | mobile | crypto | windows | apps | streaming | investing.  ladder: "A > B: message | B > A: reply".  live: a capture filter for "See it live".
+# kind: using | basics | protocol | provider | mobile | crypto | windows | apps | streaming | investing.  ladder: "A > B: message | B > A: reply".  order: yes = the steps happen one after the other (only these are in the order game).  live: a capture filter for "See it live".
 # try: what to do while it records. Keys after == are the names a topic answers to (lower case for Windows processes).
 
 
@@ -12,17 +12,18 @@ check: What do AdeeboMeter's five dots follow? | Your connection from this PC ou
 line: AdeeboMeter watches your connection from this PC to the internet and says, in one line, where a problem is. The corner widget shows it at a glance; the full window has the details.
 breaks: Green is fine, amber is worth a look, red is where the problem is. A grey dot hasn't been checked yet.
 ladder: This PC > Wi-Fi: is the signal good? | Wi-Fi > Router: does it answer? | Router > Provider: does the internet answer? | Provider > You: one line - where it breaks, in plain words
+order: yes
 try: Rest the mouse on the corner widget for a moment - its card opens with the five dots.
 more: The corner widget stays faded until you rest the mouse on it, lets your clicks through to the window underneath, and folds to a small chip when a window covers its corner. Click the tray icon (by the clock) to open the full window or change anything. Nothing about you or your network leaves this PC unless you send it yourself.
 
 == use-around
 title: Getting around
 kind: using
-tag: Home for the answer, Check for a site, My PC for this computer, the Toolbox for everything else.
-check: Where do you look for this PC's hardware - memory, disks, battery? | My PC, then Hardware & health | Learn | The Toolbox's calculators | History
+tag: Home for the answer, My Internet for the connection, My PC for this PC, the Toolbox for everything else.
+check: Where do you look for this PC's hardware - memory, disks, battery? | My PC, then Hardware | Learn | The Toolbox's calculators | History
 line: The left side groups the pages by what you're looking for. Can't find something? Press Ctrl+K and type it - "battery", "DNS", "who is on my network".
 breaks: The pages for your view (Gamer, Streaming, Markets, Sports) only show when that view is on - change the view on Home or in Settings.
-ladder: Home > You: what's happening now, and what's wrong | Check > You: one site, end to end | My PC > You: hardware, apps, connections, Wi-Fi | History > You: replay any minute, what changed | Toolbox > You: every tool, by question
+ladder: Home > You: what's happening now, and what's wrong | My Internet > You: one site, end to end | My PC > You: hardware, what's running, Wi-Fi | History > You: replay any minute, what changed | Toolbox > You: every tool, by question
 try: Press Ctrl+K and type "hardware".
 more: The Toolbox has every tool, sorted by the question you have ("is it me or the network?", "why is my game lagging?"). History keeps a day-by-day record you can replay. Learn (where you are now) explains how it all works. The Terminal runs every tool by typing, and the Lab lets you draw a network and break it - each has its own entry. Settings is always at the bottom of the left side.
 
@@ -40,20 +41,21 @@ more: A view (Everyday, Gamer, Streaming, Trading, Troubleshooting) picks which 
 == use-wrong
 title: When something's wrong
 kind: using
-tag: From a red dot to a message your provider can't brush off.
-check: Your provider says the problem is your Wi-Fi. What does AdeeboMeter give you to show them? | Report for my ISP - the path hop by hop, the bad hours and a message to paste | A screenshot of the widget | Nothing - call them again | A speed test only
+tag: From a red dot to a report you can send your provider.
+check: Your provider says the problem is your Wi-Fi. What does AdeeboMeter give you to show them? | Report for my provider - the path step by step, the bad hours and a message to paste | A screenshot of the widget | Nothing - call them again | A speed test only
 line: When a dot turns red, the widget's card says where. Open the full window, then What's wrong? for the next step in plain words.
 breaks: One slow moment isn't a broken line. Problems that come back - every evening, say - are the ones worth reporting, and History shows when they happen.
-ladder: Widget > You: red dot - the provider's side | You > What's wrong?: what do I do? | What's wrong? > You: the next step | You > Report for my ISP: build the proof | Report > Provider: the path, the hours, the message
+ladder: Widget > You: red dot - the provider's side | You > What's wrong?: what do I do? | What's wrong? > You: the next step | You > Report for my provider: put the numbers together | Report > Provider: the path, the hours, the message
+order: yes
 try: Open What's wrong? and pick the problem you have.
-more: Report for my ISP measures the path for a few minutes, lines it up with a week of history, lists what's already ruled out (your PC, Wi-Fi, router) and writes a message you can paste into a support chat. Private addresses and your Wi-Fi name are left out.
+more: Report for my provider measures the path for a few minutes and sets it next to a week of history. It says what was checked at your end (your PC, Wi-Fi, router) and writes a message you can paste into a support chat. Private addresses and your Wi-Fi name are left out.
 
 == dns
 title: DNS - the internet's phone book
 kind: protocol
 tag: You type a name; DNS finds the number.
 check: What does DNS do when you type a site's name? | Finds the IP address for that name | Encrypts the page | Picks the fastest Wi-Fi channel | Gives your PC its own address
-line: Turns a name like github.com into the number computers use.
+line: Turns a name like github.com into the number PCs and phones use.
 breaks: Slow DNS makes every new site slow; broken DNS looks like 'no internet'.
 ladder: Your PC > DNS server: Where is github.com? | DNS server > Your PC: 140.82.112.3 (good for 60 s)
 live: port 53
@@ -67,6 +69,7 @@ check: What does DHCP give your PC when it joins a network? | An IP address, the
 line: Gives your PC an address, the router's address and DNS servers when you join a network.
 breaks: A 169.254.x.x address means DHCP failed - restart Wi-Fi or the router.
 ladder: Your PC > Everyone: DISCOVER - any DHCP server here? | Router > Your PC: OFFER - you can have 192.168.1.37 | Your PC > Router: REQUEST - I'll take .37 | Router > Your PC: ACK - it's yours for 24 hours
+order: yes
 live: port 67 or port 68
 try: Turn Wi-Fi off and on again.
 
@@ -89,6 +92,7 @@ check: What does TCP do when a packet goes missing? | Sends it again, so nothing
 line: A reliable conversation: numbered pieces, every one confirmed, lost ones sent again.
 breaks: Lots of resends (retransmits) mean loss on the way - usually Wi-Fi.
 ladder: Your PC > Server: SYN - let's talk | Server > Your PC: SYN-ACK - sure | Your PC > Server: ACK - connected | Your PC > Server: data | Server > Your PC: ACK - got it
+order: yes
 live: tcp port 443
 try: Refresh a web page.
 
@@ -102,6 +106,7 @@ breaks: A lost UDP packet is just gone - in a call that's a glitch or robot voic
 live: udp and not port 53
 try: Join a Teams call or play a video.
 ladder: Your PC > Server: packet 1 | Your PC > Server: packet 2 | Your PC > Server: packet 3 (no replies needed)
+order: yes
 
 == tls
 title: TLS - the padlock
@@ -111,6 +116,7 @@ check: What does the padlock (TLS) prove before encrypting? | That the server re
 line: The padlock: proves the server is real and encrypts everything after.
 breaks: A certificate error means the wrong server, a wrong clock, or something in the middle.
 ladder: Your PC > Server: ClientHello - I speak TLS 1.3 | Server > Your PC: ServerHello + certificate | Your PC > Server: Finished - keys agreed | Your PC > Server: encrypted request | Server > Your PC: encrypted answer
+order: yes
 live: tcp port 443
 try: Open a website.
 
@@ -124,6 +130,7 @@ breaks: If UDP is blocked, browsers quietly fall back to TCP - slower, but it wo
 live: udp port 443
 try: Open YouTube or Google in Edge or Chrome.
 ladder: Your PC > Server: hello + keys (UDP 443) | Server > Your PC: hello + certificate | Your PC > Server: request, already encrypted
+order: yes
 
 == http
 title: HTTP - asking for a page
@@ -142,6 +149,7 @@ check: What does traceroute show? | The routers that answer along the path your 
 line: The network's own messages: ping asks 'are you there?', traceroute asks every router on the way.
 breaks: No ping reply doesn't always mean down - many servers ignore ping on purpose.
 ladder: Your PC > Router: echo request (TTL 1) | Router > Your PC: time exceeded - I'm hop 1 | Your PC > Server: echo request | Server > Your PC: echo reply - 22 ms
+order: yes
 live: icmp
 try: Run a check in Check a destination.
 
@@ -155,6 +163,7 @@ breaks: Broken IPv6 makes some sites slow to start while the PC falls back to IP
 live: icmp6
 try: Wait - routers advertise every few minutes.
 ladder: Router > Everyone: here's the network prefix | Your PC > itself: makes its own address from it | Your PC > Server: talks over IPv6
+order: yes
 
 == nat
 title: NAT - many devices, one public address
@@ -164,6 +173,7 @@ check: Why does a website see a different address than your PC's own? | Your rou
 line: Your router swaps your private address for its one public address on the way out.
 breaks: A 100.64.x.x hop means your provider adds a second NAT - some games and calls struggle.
 ladder: Your PC (192.168.1.37) > Router: to github.com | Router (public 24.x.x.x) > github.com: same request, new address | github.com > Router: reply | Router > Your PC: reply
+order: yes
 
 == mtu
 title: MTU - how big a packet can be
@@ -173,6 +183,7 @@ check: What usually makes the usable MTU smaller than 1500 bytes? | A tunnel suc
 line: The biggest packet that fits on a link - usually 1500 bytes, less on VPNs and PPPoE.
 breaks: Pages that half-load or hang on a VPN are often an MTU problem.
 ladder: Your PC > Router: 1500 bytes | Router > VPN tunnel: too big - needs 1400 | Your PC > Router: resends smaller
+order: yes
 
 == wifi
 title: Wi-Fi - how your laptop joins and stays connected
@@ -180,8 +191,9 @@ kind: protocol
 tag: Scan, authenticate, associate, then share the air.
 check: What does a Wi-Fi device do before it can send data? | Scans, authenticates and associates with an access point | Asks DNS for permission | Opens a TCP connection to the router | Runs a speed test
 line: Radio between your PC and the access point - band, channel and signal decide how good it is.
-breaks: Weak signal or a crowded channel: move closer, or use 5 GHz.
+breaks: Weak signal: move closer or use a cable. Crowded channel: use 5 GHz.
 ladder: Your PC > Access point: radio frame | Access point > Your PC: got it (ACK) | Access point > Router: on the cable
+order: yes
 
 == 802.1x|eap|radius
 title: 802.1X - company sign-in for Wi-Fi and network ports
@@ -191,6 +203,7 @@ check: What does 802.1X check before letting a device onto the network? | Who th
 line: Work networks check who you are (certificate or password) before letting you on.
 breaks: Can't join the work Wi-Fi but others can: your certificate or account, not the radio.
 ladder: Your PC > Switch / AP: EAPOL start | Switch / AP > RADIUS server: here's who it claims to be | RADIUS server > Switch / AP: Access-Accept, VLAN 20 | Switch / AP > Your PC: you're in
+order: yes
 
 == dscp|qos
 title: QoS and DSCP - priority for calls
@@ -202,6 +215,7 @@ breaks: Most home routers and the internet ignore it; it helps mainly inside com
 live: udp port 3478 or udp port 3479 or udp port 3480 or udp port 3481
 try: Join a Teams call.
 ladder: Teams > Your PC: mark audio EF (express) | Your PC > Router: EF packet | Router > Internet: label often removed here
+order: yes
 
 == boot-chain
 title: How Windows starts, from power to desktop
@@ -211,6 +225,7 @@ check: Why does Windows stop if certain core processes die? | Each one starts th
 line: Power on to desktop: firmware, Windows' loader, the kernel, then the core processes in order.
 breaks: If one of the core processes dies, Windows stops with a blue screen.
 ladder: Firmware > Boot manager: load Windows | Kernel > smss: start the session | smss > wininit: start services | smss > winlogon: show sign-in | winlogon > explorer: your desktop
+order: yes
 
 == svchost
 title: svchost.exe - one host, many services
@@ -235,7 +250,7 @@ title: csrss.exe - the session's core
 kind: windows
 tag: Old name, still essential.
 check: What happens if csrss.exe stops? | Windows stops - it's essential to the session | Only the sound stops | Nothing, it's optional | The taskbar restarts
-line: Draws console windows and helps start and shut down every program.
+line: Helps start and shut down every program in your session.
 breaks: Can't be ended; if it dies, Windows stops. Two copies is normal.
 ladder: smss > csrss: start for the session | Any program > csrss: I'm starting | csrss > Windows: noted
 
@@ -256,6 +271,7 @@ check: What is winlogon.exe responsible for? | Sign-in, Ctrl+Alt+Del, lock and s
 line: Handles signing in, locking (Win+L) and Ctrl+Alt+Del.
 breaks: If sign-in hangs, a startup program or a profile problem is usually behind it.
 ladder: You > winlogon: Ctrl+Alt+Del | winlogon > lsass: check PIN | winlogon > explorer: start your desktop
+order: yes
 
 == services
 title: services.exe - the Service Control Manager
@@ -274,14 +290,15 @@ check: What does dwm.exe do? | Draws (composes) every window you see | Checks pa
 line: Draws everything you see - windows, shadows, animations - with the graphics card.
 breaks: High GPU or memory here usually means many monitors or a graphics driver issue.
 ladder: Apps > dwm: here's my window | dwm > Graphics card: combine them | Graphics card > Screen: the frame
+order: yes
 
 == explorer
 title: explorer.exe - your desktop, taskbar and folders
 kind: windows
 tag: The shell: everything you click to start things.
 check: What is explorer.exe? | The shell: desktop, taskbar, Start and folders | Internet Explorer | A virus scanner | The Wi-Fi driver
-line: Your desktop, taskbar, Start menu and File Explorer - all one process.
-breaks: Taskbar frozen? Restart 'Windows Explorer' in Task Manager - nothing is lost.
+line: Your desktop, taskbar and File Explorer. The Start menu is a program of its own.
+breaks: Taskbar frozen? Restart 'Windows Explorer' in Task Manager - open folder windows close, your programs and files stay.
 ladder: winlogon > explorer: start the desktop | explorer > Your apps: start them from Start | You > explorer: open a folder
 
 == runtimebroker
@@ -301,6 +318,7 @@ check: What does the Windows Search indexer build? | An index of your files so s
 line: The Start menu search box and its results.
 breaks: Slow search is usually the indexer catching up after many new files.
 ladder: You > SearchHost: type 'excel' | SearchHost > Index: anything matching? | SearchHost > You: Excel, 3 files
+order: yes
 
 == msmpeng
 title: MsMpEng.exe - Microsoft Defender
@@ -310,6 +328,7 @@ check: What does MsMpEng.exe (Defender) do as files are opened? | Checks them fo
 line: Microsoft Defender's scanner - checks files as they open and runs scans.
 breaks: Busy during big copies or builds; never stop it - it's your antivirus.
 ladder: Program > Windows: open this file | Windows > MsMpEng: scan it first | MsMpEng > Windows: clean - go ahead
+order: yes
 
 == msedgewebview2
 title: msedgewebview2.exe - Edge inside other apps
@@ -319,6 +338,7 @@ check: Why do Teams and new Outlook run msedgewebview2.exe? | They show their sc
 line: A built-in Edge engine that apps like Teams, Outlook and widgets use to draw their screens.
 breaks: Many copies are normal - each belongs to an app; Inside Windows shows which.
 ladder: Teams > WebView2: draw the chat window | WebView2 > Teams service: load it (HTTPS) | WebView2 > Teams: drawn
+order: yes
 
 == memory compression
 title: Memory Compression
@@ -328,6 +348,7 @@ check: What does Memory Compression do? | Squeezes memory instead of writing it 
 line: Windows squeezes memory it isn't using right now instead of writing it to disk.
 breaks: Large means memory is tight - close something heavy or add RAM.
 ladder: Windows > Memory compression: squeeze this idle app | App > Windows: I need it again | Windows > App: unsqueezed - instant
+order: yes
 
 == system
 title: System (the kernel)
@@ -346,6 +367,7 @@ check: How does a Teams call prefer to carry audio and video? | UDP, falling bac
 line: Teams signs in, rings the other side over HTTPS, then sends audio and video over UDP.
 breaks: Robot voice or freezing: UDP blocked, the VPN in the way, or weak Wi-Fi.
 ladder: Teams > Sign-in (WAM): token please | Sign-in (WAM) > Teams: token | Teams > Teams service: call Alex (HTTPS) | Teams service > Teams: Alex answered + relay addresses | Teams > Media relay: STUN - which path works? (UDP 3478) | Teams > Media relay: audio + video (SRTP over UDP)
+order: yes
 live: udp port 3478 or udp port 3479 or udp port 3480 or udp port 3481
 try: Join or start a Teams call.
 
@@ -357,6 +379,7 @@ check: Why can Outlook show your mail while offline? | It keeps a copy on your P
 line: Outlook keeps a copy of your mailbox on the PC and syncs it with Exchange Online over HTTPS.
 breaks: Slow Outlook is often the big local mailbox file or OneDrive using your upload.
 ladder: Outlook > Sign-in (WAM): token please | Sign-in (WAM) > Outlook: token | Outlook > Exchange Online: sync my mailbox (HTTPS) | Exchange Online > Outlook: new items | Exchange Online > Outlook: notification - new mail
+order: yes
 
 == onedrive
 title: OneDrive - files on demand
@@ -375,6 +398,7 @@ check: Why don't Teams, Outlook and OneDrive each ask for your password? | They 
 line: Windows' sign-in broker: Office and Teams ask it for tokens instead of asking you for passwords.
 breaks: Endless sign-in prompts: the token broker is stuck - sign out of Office and back in.
 ladder: Teams > WAM: token please | WAM > Microsoft sign-in: here's the account | Microsoft sign-in > WAM: token | WAM > Teams: token
+order: yes
 
 == osi|layers|tcp/ip
 title: The layers, in plain words
@@ -384,6 +408,7 @@ check: In the 'envelopes' picture of the layers, what does the receiving side do
 line: Each layer adds an envelope on the way out; the other side opens them in reverse.
 breaks: The layer that fails tells you who to blame: room, router, firewall, or the website.
 ladder: App > Windows: here's my message | Windows > Wi-Fi card: TCP + IP + Wi-Fi envelopes | Wi-Fi card > Router: radio waves | Router > Internet: new outer envelope, same inside | Server > App: opened in reverse, the reply comes back the same way
+order: yes
 live: tcp port 443
 try: Open any website.
 
@@ -406,6 +431,7 @@ check: How does an app send data on the network? | It asks Windows through a soc
 line: Apps never touch the network - they ask Windows for a connection (a socket).
 breaks: Every connection belongs to exactly one program - Connections shows which.
 ladder: App > Windows: open a socket to 52.112.0.5 port 443 | Windows > Server: SYN from port 51834 | Server > Windows: SYN-ACK | Windows > App: connected - send away | App > Windows: data | Windows > App: reply data
+order: yes
 live: tcp
 try: Open an app you haven't used today.
 
@@ -414,7 +440,7 @@ title: Ports - which app gets the packet
 kind: basics
 tag: The IP address finds the building; the port finds the flat.
 check: If the IP address finds the building, what does the port find? | The flat - which app gets the packet | The street | The country | The postman
-line: The address finds the computer; the port finds the program on it.
+line: The address finds the PC; the port finds the program on it.
 breaks: 'Door refused' means a firewall or a stopped service on that port.
 ladder: Your PC (port 51834) > Server (port 443): HTTPS please | Server (443) > Your PC (51834): here you go
 live: tcp port 443 or udp port 443
@@ -428,6 +454,7 @@ check: Which can feel 'slow' even on a fast plan? | High delay, jitter or loss |
 line: Bandwidth is how much; delay is how long; jitter is how uneven; loss is how much goes missing.
 breaks: Speed tests show bandwidth, but calls and browsing suffer from delay, jitter and loss.
 ladder: Your PC > Router: ping (3 ms) | Router > Internet: ping (+18 ms) | Internet > Your PC: reply after 21 ms, jitter 2 ms, 0% lost
+order: yes
 live: icmp
 try: Leave it running for a minute.
 
@@ -436,7 +463,7 @@ title: Streaming vs calls - why one buffers and the other stutters
 kind: basics
 tag: Netflix can wait; a conversation can't.
 check: Why does Netflix buffer instead of stuttering like a call? | It can download ahead and wait; a conversation can't | It uses better cables | It doesn't use the internet | Calls use no buffer at all
-line: Video downloads ahead and buffers; calls play every packet the moment it arrives.
+line: Video downloads ahead and buffers; calls keep only a tiny buffer, so a late packet is a gap.
 breaks: YouTube fine but Teams breaking up is normal on a jittery network.
 ladder: Video server > Your PC: 10 s of video ahead (TCP) | Your PC > Teams relay: 20 ms of audio (UDP) | Teams relay > Your PC: 20 ms of their audio (UDP)
 live: udp
@@ -461,6 +488,7 @@ check: How does a chat app get a message to you instantly? | It keeps one connec
 line: Apps keep one connection open so the server can send you a message instantly.
 breaks: Late messages: that open line broke quietly after a network change.
 ladder: Teams > Teams service: open, and keep this line open | Teams service > Teams: (silence...) | Teams service > Teams: new message from Alex | Teams > Teams service: got it
+order: yes
 live: tcp port 443
 try: Ask someone to send you a chat message.
 
@@ -472,6 +500,7 @@ check: Which link decides the biggest packet that fits a whole path? | The small
 line: Ethernet carries 1500 bytes; PPPoE, VPNs and tunnels wrap packets and leave less room.
 breaks: Too-big packets are dropped - if no router says so, pages half-load and VPNs stall (a black hole).
 ladder: Your PC > Router: 1500 bytes, don't fragment | Router > Provider (PPPoE): 1500 | Provider > Your PC: too big - max 1492 | Your PC > Server: 1492 bytes
+order: yes
 live: icmp
 try: Open a website.
 
@@ -483,6 +512,7 @@ check: Do replies always come back the same way your packets went? | No - the wa
 line: Each network sends traffic out by its own choice, so the reply route is decided by the far end.
 breaks: Loss or delay only on the way back looks like a problem 'out there' that no trace from your PC shows.
 ladder: Your PC > Rogers: request | Rogers > NTT: request | NTT > Server: request | Server > Cogent: reply | Cogent > Rogers: reply | Rogers > Your PC: reply
+order: yes
 live: icmp
 try: Run a trace.
 
@@ -490,10 +520,11 @@ try: Run a trace.
 title: Why a PC feels slow
 kind: windows
 tag: It's rarely the processor - it's memory and the disk.
-check: What usually makes a PC feel slow? | Running out of memory, so it waits on the disk | A slow processor clock | A small screen | Too many desktop icons
+check: Why is a PC slow when its memory is full? | It has to read parked parts of programs back from the disk | A slow processor clock | A small screen | Too many desktop icons
 line: When memory is full, Windows parks parts of programs on the disk and reads them back when needed - thousands of times slower.
 breaks: Many pages read back per second, or a disk taking more than 15 ms per request, makes everything stutter.
 ladder: App > Memory: I need my code | Memory > Disk: it was parked - read it back | Disk > Memory: here (12 ms later) | Memory > App: carry on
+order: yes
 live:
 
 # ---------------------------------------------------------------- inside a provider's network (kind: provider)
@@ -506,6 +537,7 @@ line: The internet is about 80,000 networks (autonomous systems, each with an AS
 more: Each provider runs BGP on its border routers. A route carries the path of AS numbers it went through; routers prefer the shortest AS path unless a business rule says otherwise (a cheaper neighbour, a paying customer first). Inside a provider, the same routes are spread with internal BGP (iBGP, often via route reflectors). Peering at an internet exchange (IXP) is two networks connecting directly for free; transit is paying a bigger network to reach everyone else. That's why one site is fast and another, just as close, is slow: the way there is a business decision. AdeeboMeter's "Who carries my traffic (BGP)" shows the networks your packets cross.
 breaks: A wrong announcement (a "route leak" or hijack) can send traffic the wrong way for the whole internet in minutes. A slow site that's slow for everyone on your provider is often a peering choice, not your line.
 ladder: Your provider > Transit network: UPDATE - 198.51.100.0/24 is reachable through AS64500 | Transit network > The world: UPDATE - 198.51.100.0/24 via AS64510 AS64500 | Content network > Transit network: traffic for 198.51.100.7 | Transit network > Your provider: forwarded, following the path it learned
+order: yes
 
 == igp
 title: OSPF and IS-IS - the map inside one network
@@ -516,6 +548,7 @@ line: Inside one provider, routers run a link-state protocol - OSPF or IS-IS - s
 more: Every router floods small notices about its own links (OSPF's LSAs, IS-IS's LSPs). Each then runs Dijkstra's shortest-path algorithm on the full map. When a fibre is cut, the routers at each end flood the change and every router recomputes - in well-tuned networks, well under a second, and fast-reroute backups are often ready before that. BGP decides which exit to use; OSPF or IS-IS find the way to that exit. Big providers often prefer IS-IS: it runs directly on the link layer, not over IP, and copes well with very large single areas. OSPF splits big networks into areas around a backbone area 0.
 breaks: Two routers that disagree on timers, area or MTU never become neighbours, and part of the map goes missing. A flapping link makes every router recompute again and again - the network "churns".
 ladder: Router A > Router B: Hello - I'm A, area 0 | Router B > Router A: Hello - I see you | Router A > Router B: here is my whole link database | Router B > Everyone: my link to C just went down (new LSA) | Every router > Itself: run shortest path again, update the routes
+order: yes
 
 == mpls
 title: MPLS - labels for fast lanes through the core
@@ -526,6 +559,7 @@ line: At the edge of a provider's network the packet gets a label; core routers 
 more: Labels are handed out by LDP or, more and more, carried in the IGP itself (segment routing). A packet can carry a stack: an outer label for the path across the core and an inner label that says which customer or service it belongs to. That inner label is what makes VPNs, Ethernet services and traffic engineering possible on one shared network. The last-but-one router usually pops the outer label (penultimate hop popping) so the exit router only sees the service label. Traceroute through MPLS often shows hops with labels (ICMP extensions) - or hides them entirely when the provider tunnels them.
 breaks: Labels add 4 bytes each; if the core's MTU wasn't raised to carry them, big packets get dropped - an MTU black hole inside the provider.
 ladder: Customer router > Provider edge PE1: IP packet to 10.2.0.9 | PE1 > Core P1: label 300 (path) + label 17 (customer VPN) + packet | P1 > P2: label 410 + 17 + packet (swapped) | P2 > PE2: label 17 + packet (outer label popped) | PE2 > Customer site B: IP packet to 10.2.0.9
+order: yes
 
 == l3vpn
 title: L3VPN (VRF) - a private network inside the provider
@@ -536,6 +570,7 @@ line: An enterprise connects its offices through the provider. The provider edge
 more: Customer routes are learned at each site (static, OSPF or BGP), then carried between provider edges by MP-BGP as VPN-IPv4 routes: the customer's prefix plus a route distinguisher to keep it unique, plus route targets that say which VRFs import it - that's how a hub-and-spoke or a shared-services VPN is built. In the core the traffic rides MPLS (or segment routing / SRv6) with an inner VPN label. Internet access for the same company is often just another VRF. EVPN is the same idea for Ethernet (layer 2) services and data-centre fabrics.
 breaks: A route-target typo means a branch silently can't see head office. Overlapping addresses are fine inside separate VRFs and break the moment two are joined.
 ladder: Branch router > PE-Branch: OSPF - I have 10.20.0.0/16 | PE-Branch > Route reflector: MP-BGP - RD 64500:7 10.20.0.0/16, label 22, target "Acme" | Route reflector > PE-Head office: the same route | PE-Head office > Head-office router: 10.20.0.0/16 is reachable through me | Head office > Branch: traffic, carried with VPN label 22
+order: yes
 
 == multicast
 title: Multicast - one TV stream for thousands of homes
@@ -546,6 +581,7 @@ line: A live channel is one multicast group address. Your set-top box joins the 
 more: The box sends an IGMP "join" (MLD on IPv6) when you change channel; the access switch or router notes it (IGMP snooping keeps it off ports that didn't ask). Routers build a distribution tree toward the source with PIM - usually source-specific (PIM-SSM: "this channel from that server"). One 8 Mbps channel watched by 50,000 homes costs the core 8 Mbps, not 400 Gbps. Channel change speed depends on how fast the join reaches a router that already has the stream - providers add fast-channel-change servers that blast a short unicast burst while the multicast joins. Ordinary internet streaming (Netflix, YouTube) can't use multicast - every viewer pulls their own copy.
 breaks: IGMP snooping off on a home switch floods the TV stream to every port - Wi-Fi collapses. A join that never reaches the tree gives a black screen while the internet works fine.
 ladder: Set-top box > Home router: IGMP join 239.1.1.5 (channel 5) | Home router > Provider router: join 239.1.1.5 | Provider router > Toward the TV head-end: PIM join (S,G) | TV head-end > Many routers: one stream, copied at each branch | Provider router > Set-top box: channel 5, 8 Mbps
+order: yes
 
 == cdn
 title: Netflix, HBO and YouTube - how streaming really reaches you
@@ -556,6 +592,7 @@ line: Big streamers put cache servers (a CDN - Netflix's is Open Connect) inside
 more: The video is cut into 2-10 second segments, each encoded at several qualities (a "ladder" from 240p to 4K). The player (DASH or HLS) keeps a buffer of upcoming segments; if downloads slow, it picks a lower rung - that's why quality drops before the video stops. Buffering only happens when the buffer runs dry. Popular titles are pre-loaded onto the caches overnight; a DNS answer or a steering service sends you to the nearest healthy cache. HBO, Disney+ and YouTube work the same way with their own or rented CDNs. 4K needs about 15-25 Mbps steady - the average speed matters less than the dips.
 breaks: A busy evening Wi-Fi or a provider link to the CDN that's full shows up as quality drops first, buffering second. A VPN can send you to a far-away cache - slower and lower quality.
 ladder: Your TV > Streaming service: play this film (sign-in, licence) | Streaming service > Your TV: use the cache cache-12 near you, here's the segment list | Your TV > Cache in your provider: segment 1, 1080p | Cache > Your TV: 4 s of video | Your TV > Cache: segment 2, 4K (the buffer is healthy - go up a rung)
+order: yes
 
 == livesport
 title: Live football online - why your neighbour cheers first
@@ -566,6 +603,7 @@ line: A live match goes camera → encoder → packager (chunks) → CDN → you
 more: Low-latency HLS and DASH cut chunks into small parts and push them as soon as they exist, getting to 3-8 seconds - but with a smaller buffer, a Wi-Fi hiccup stalls the picture sooner. A big match is the hardest day for a CDN: millions ask for the same seconds at the same moment, so providers pre-position capacity and some use multicast-assisted delivery inside their own network. Satellite and IPTV multicast are usually closer to live than online apps. Picture stutter on a big match night is often the shared links, not your line.
 breaks: Shrinking the buffer for lower delay makes stalls more likely. A goal alert on your phone beats the stream because notifications don't wait in a video buffer.
 ladder: Stadium cameras > Encoder: live picture | Encoder > Packager: video in 2 s chunks | Packager > CDN: chunk 4512 | Your app > CDN: newest chunk, please | CDN > Your app: chunk 4512 - it plays about 30 s after the kick
+order: yes
 
 # ---------------------------------------------------------------- inside the mobile network (kind: mobile)
 == mobile
@@ -577,6 +615,7 @@ line: The phone (UE) talks by radio to a base station (eNodeB in 4G, gNodeB in 5
 more: The radio access network (RAN) handles the air: scheduling who transmits when, handovers between cells, signal quality. The core does everything else: authentication (from the SIM's secret key), mobility (which tower you're under), sessions (your IP address and the path for your data), policy and charging. Control (signalling) and user data travel separately: signalling to the core's control functions, your packets through user-plane gateways. "Registered but no data" is a classic case where the control side worked and the data session didn't. A cellular router or a phone hotspot looks like any other router to your PC - AdeeboMeter sees the link to it, DNS and reachability, not the radio or the core.
 breaks: Full bars and no internet usually means the data session (APN/DNN) failed, not the radio. Slow data with full bars is often a busy cell - many users sharing it.
 ladder: Phone > Tower: radio connection | Tower > Core (control): who is this, may they connect? | Core > Phone: welcome, here is your IP address | Phone > Tower > Core (user plane): your data | Core > Internet: your data, from the phone's address
+order: yes
 
 == ran
 title: eNodeB and gNodeB - the towers
@@ -597,6 +636,7 @@ line: The MME authenticates you and tracks which area you're in. The SGW carries
 more: Signalling goes eNodeB → MME (S1-MME, protocol S1AP with NAS inside). Data goes in GTP-U tunnels: eNodeB → SGW (S1-U) → PGW (S5/S8) → internet (SGi). Each tunnel has an ID (TEID), so a capture on S1-U shows your packets wrapped in GTP. The MME asks the HSS for your keys and profile (S6a, Diameter); the PCRF sets policy and the bearers' QoS. When you roam, the PGW can be your home network's - your traffic goes home first, which is why roaming can be slow.
 breaks: An MME problem means phones can't attach at all. A PGW or APN problem means attached but no data - the bars look fine.
 ladder: eNodeB > MME: initial UE message (attach request) | MME > HSS: authentication info for this IMSI | MME > SGW: create session | SGW > PGW: create session (APN internet) | SGW > MME: create session response - the PGW allocated IP 100.70.3.9
+order: yes
 
 == 5gc
 title: The 5G core: AMF, SMF, UPF and friends
@@ -607,6 +647,7 @@ line: The AMF handles registration and mobility; the SMF sets up your data sessi
 more: The 5G core is "service-based": functions expose HTTP/2 APIs on a shared bus (N11 between AMF and SMF, N12 to the AUSF, N8 and N10 to the UDM). The gNodeB talks to the AMF over N2 (NGAP, with NAS inside) and sends data to the UPF over N3 (GTP-U); the UPF reaches the internet or a company network over N6. The SMF programs the UPF over N4 (PFCP). Because functions are software, they run in clouds with several copies; when one fails, another takes over - and a test of that failover asks one question: how long until data works again? The PCF sets policy; network slices let one core run separate virtual networks with different rules.
 breaks: AMF trouble: phones can't register. SMF or UPF trouble: registered, no data. A failover that keeps registration but drops sessions looks exactly like "full bars, no internet" until the phone re-establishes its session.
 ladder: gNodeB > AMF: registration request (N2) | AMF > AUSF: authenticate this subscriber (N12) | AMF > SMF: create a PDU session (N11) | SMF > UPF: set up the forwarding rules (N4) | UPF > Internet: your packets (N6)
+order: yes
 
 == attach
 title: How a phone joins: LTE attach and 5G registration
@@ -617,6 +658,7 @@ line: Joining has two halves: registration (who you are, proven with the SIM's k
 more: In 4G: attach request → authentication (the network sends a challenge only your SIM can answer) → security mode → the MME asks the gateways for a session → attach accept with your IP → the default bearer is up. In 5G SA: registration request → authentication → security mode → registration accept; then the phone asks for a PDU session for a DNN (5G's name for the APN) → the SMF picks a UPF and an address → PDU session accept. Each step can be rejected with a cause code (for example "DNN not supported", "insufficient resources"). A modem log that ends after "PDU Session Establishment Request" with no accept or reject is a strong clue the problem is the session side, not the radio.
 breaks: "Registered" on the router's screen only means the first half worked. Look for the session accept and an IP address before blaming anything else.
 ladder: Phone > AMF: Registration Request | AMF > Phone: Authentication Request (challenge) | Phone > AMF: Authentication Response | AMF > Phone: Registration Accept | Phone > AMF: PDU Session Establishment Request (DNN internet - passed on to the SMF) | AMF > Phone: PDU Session Establishment Accept from the SMF - IP 100.70.3.9
+order: yes
 
 == bearer
 title: APN, DNN, bearers and PDU sessions
@@ -627,6 +669,7 @@ line: The APN (4G) or DNN (5G) names the network you want: "internet", a company
 more: One device can hold several at once: internet data, IMS for VoLTE calls (with a guaranteed-bit-rate bearer for the voice itself), a private APN for a company's routers. Each gets its own address and can go to a different gateway. QoS is set per flow: a QCI (4G) or 5QI (5G) number says the priority, delay budget and loss target - voice gets a better one than web browsing. A private APN with the wrong name or no subscription in the core is a classic "registered, no data" cause: the core rejects the session with a cause code that's only visible in the modem's log.
 breaks: Typo in the APN on a router: registered, no data. The wrong IP type (IPv4 vs IPv6 vs both) can also be refused.
 ladder: Router > Core: connect me to APN "acme.corp" | Core > Subscriber database: is this SIM allowed on acme.corp? | Subscriber database > Core: yes, fixed IP 10.40.0.17 | Core > Router: session up, IP 10.40.0.17, QoS 9 | Router > Company network: data through the private APN
+order: yes
 
 == nsa
 title: 5G NSA vs SA, and why your router says 5G but behaves like 4G
@@ -648,6 +691,7 @@ line: A hash squeezes any file into a short fingerprint (SHA-256: 64 hex digits)
 breaks: A download whose hash doesn't match the published one is damaged or not the real file - get it again.
 more: You can't turn a fingerprint back into the file, and nobody can make two different files with the same fingerprint (with SHA-256 - MD5 and SHA-1 are broken for that: someone can make a matching pair, though not a match for a file that already exists). Certificates, Windows Update and package managers all lean on this.
 ladder: Download page > You: setup.exe is 3f2a...9c1d | You > Your PC: hash the file I got - 3f2a...9c1d | Your PC > You: same fingerprint - it's the real file
+order: yes
 
 == aes|symmetric|encryption key
 title: AES - one key locks and unlocks
@@ -658,6 +702,7 @@ line: AES uses one shared key: the same key locks and unlocks. It is fast enough
 breaks: The hard part isn't the lock - it's getting the same key to both sides without anyone seeing it. That's what the key agreement solves.
 more: AES-GCM also seals the data, so any change on the way is caught. A 128-bit key already has more combinations than anyone could ever try; 256-bit is for the long haul.
 ladder: Your PC > Server: AES-locked data (key K) | Server > Server: unlock with the same key K | Server > Your PC: AES-locked answer (key K)
+order: yes
 
 == diffie-hellman|dh|ecdhe|key exchange
 title: Diffie-Hellman - mixing paint in public
@@ -686,6 +731,7 @@ check: How do you check a digital signature? | With the signer's public key | Wi
 line: The signer hashes the document and seals the hash with their private key. Anyone checks it with the signer's public key.
 breaks: Change one bit of the document and the check fails - that's the point. "Bad signature" means altered, or signed by someone else.
 ladder: Signer > Signer: hash the document, seal it with my private key | Signer > You: document + signature | You > You: open the seal with the public key - the hash matches
+order: yes
 
 == certificate|cert|x.509|passport
 title: A certificate - the server's passport
@@ -696,6 +742,7 @@ line: A certificate ties a name (www.example.com) to a public key, with start an
 breaks: Wrong name, past its end date, or an issuer your PC doesn't trust: the padlock breaks. Toolbox › HTTPS check says which.
 more: The names it is valid for are in the SAN list. A site's own certificate says CA: false; only issuers say CA: true.
 ladder: Issuer > Server: I checked you own www.example.com - here's your signed passport | Server > You: my passport | You > You: right name, in date, stamp from an issuer I trust
+order: yes
 
 == chain-of-trust|chain|intermediate|root ca
 title: The chain of trust - a ladder
@@ -705,6 +752,7 @@ check: A site works in a browser but an app says "untrusted". What's the usual c
 line: Your PC trusts a few roots. A root signs a middle (intermediate) certificate, which signs the site's - each link checked up to a root.
 breaks: The classic break: the server forgets the middle certificate. Browsers often find it anyway; apps and devices don't. Toolbox › Chain check shows the ladder.
 ladder: Root CA > Middle CA: I vouch for you (signed) | Middle CA > Site: I vouch for you (signed) | Site > Your PC: my certificate + the middle one | Your PC > Your PC: climb the ladder to a root I trust
+order: yes
 
 == revocation|crl|ocsp|revoked
 title: Revocation - cancelling a passport early
@@ -714,6 +762,7 @@ check: What does a revocation list (CRL) hold? | Serial numbers of certificates 
 line: When a private key leaks, the issuer withdraws the certificate before its end date and lists its serial number (CRL) - or answers "revoked" when asked (OCSP).
 breaks: Checking means asking the issuer over the internet, so it can be slow or blocked - AdeeboMeter only asks if you turn it on in Settings.
 ladder: Your PC > Issuer: is serial 3003 still good? | Issuer > Your PC: good (signed answer) | Your PC > Your PC: trust it for now
+order: yes
 
 == clock|time|why the clock matters
 title: Why the clock matters for HTTPS
@@ -723,6 +772,7 @@ check: Your PC thinks it's the year 2000. What happens to HTTPS? | Every certifi
 line: Certificates have a start and an end date. Your PC checks them against its own clock - so a clock that's far off fails every site at once.
 breaks: All sites showing certificate errors at the same time? Check the clock first (Toolbox › Clock check).
 ladder: Server > Your PC: my certificate, valid Nov 2026 - Nov 2027 | Your PC > Your PC: my clock says 2000 - not valid yet | Your PC > You: certificate error on every site
+order: yes
 
 # ---------- Streaming (1.1.5): how video reaches you and why it buffers
 
@@ -734,6 +784,7 @@ check: What is a video's "buffer"? | Video already downloaded, waiting to be sho
 line: The player downloads the video in chunks of a few seconds and keeps some ready before you need them - that store is the buffer.
 breaks: When chunks arrive slower than you watch them, the buffer empties and the spinner appears.
 ladder: Player > Server: chunk 1 please (4 s of video) | Server > Player: chunk 1 | Player > Server: chunk 2 please | Server > Player: chunk 2 (buffer: 8 s ready)
+order: yes
 live: tcp port 443
 try: Play a video and watch the download graph pulse every few seconds.
 
@@ -745,6 +796,7 @@ check: The speed drops for a minute. What does a modern player usually do? | Pic
 line: Every chunk comes in several qualities. The player measures how fast the last chunks arrived and picks the next one to fit.
 breaks: A line that keeps dipping makes the picture switch between sharp and blurry - a cable or a closer router usually steadies it.
 ladder: Player > Server: next chunk in 4K | Server > Player: (slow - took 6 s for 4 s of video) | Player > Server: next chunk in HD instead | Server > Player: HD chunk (on time)
+order: yes
 try: Watch a video while something big downloads - the quality steps down.
 
 == stream-cdn
@@ -755,6 +807,7 @@ check: Why do Netflix, YouTube and others keep copies of videos close to viewers
 line: Big services copy popular videos to servers inside or near your provider's network (a content delivery network), so a stream rarely crosses the whole internet.
 breaks: When the nearby copy is busy or down, the player is sent further away - the stream server's delay jumps while your own line is fine.
 ladder: Your PC > Service: play this show | Service > Your PC: get it from the server in your city | Your PC > Nearby server: chunk 1 | Nearby server > Your PC: chunk 1
+order: yes
 try: Start a show: Connections lists the nearby video server by name.
 
 == stream-4k
@@ -765,6 +818,7 @@ check: Roughly how much steady speed does a 4K stream need? | About 25 Mb/s | Ab
 line: SD needs about 3 Mb/s, HD about 5, Full HD about 8 and 4K about 25 - and the line has to hold it the whole time, not just for a moment.
 breaks: A 100 Mb/s plan can still struggle with 4K on weak Wi-Fi in a far room: the speed that reaches the TV or PC is what counts.
 ladder: Your PC > Speed check: how fast right now? | Speed check > Your PC: 18 Mb/s on Wi-Fi | AdeeboMeter > You: HD is safe, 4K is risky here
+order: yes
 try: Run "Can I stream 4K right now?" in Streaming.
 
 == stream-iptv
@@ -775,6 +829,7 @@ check: Why does live TV stutter more easily than a movie? | It keeps only a few 
 line: A live channel can't download far ahead - the next minute hasn't happened yet - so it keeps only a few seconds in the buffer.
 breaks: Many stutters on a live channel come from the channel's own server; when your router and provider look fine, the record says "the stream's server".
 ladder: Player > Channel server: next few seconds, please | Channel server > Player: 2 s of live video | Player > Channel server: next 2 s | Channel server > Player: (late - the picture freezes)
+order: yes
 try: Watch a live channel and open its record in Streaming afterwards.
 
 == stream-fault
@@ -785,6 +840,7 @@ check: Your router answers fast, but the internet check loses replies. Whose fau
 line: AdeeboMeter checks each hop of the path - PC, Wi-Fi, router, provider, the stream's server. Everything after the first broken hop is a victim, not a cause.
 breaks: Evening-only dips with a healthy router usually mean the provider's busy hours - the monthly report gives you the evidence to show them.
 ladder: AdeeboMeter > Router: 2 ms - fine | AdeeboMeter > Internet: 3 of 10 lost - broken | AdeeboMeter > Stream server: no answer | AdeeboMeter > You: your provider
+order: yes
 try: Open a stream record and look at the evidence for each dip.
 
 # ---------- Investing basics (1.1.5): learning, never advice
@@ -797,6 +853,7 @@ check: What is an index like the S&P 500 or the TSX? | A scoreboard that tracks 
 line: A share is a small piece of one company. An index tracks a group of companies to show how a market is doing. An ETF is a fund you can buy that holds a whole basket, often following an index.
 breaks: One company can fall a lot on its own news; a basket spreads that out - which is why indexes move less wildly than single stocks.
 ladder: You > Broker: buy 1 share of a company | Broker > Exchange: order | Exchange > Broker: filled | Broker > You: you own a slice
+order: yes
 try: Look at today's close in Trading: the S&P and TSX are indexes.
 
 == inv-move
@@ -827,6 +884,7 @@ check: You own a US stock that stays flat, but the US dollar falls against the C
 line: Anything priced in another currency moves with the exchange rate too. Banks and apps also add a spread - the difference between their rate and the daily rate - which is a fee.
 breaks: "No-fee" conversions often hide the fee in a worse rate. Compare with the day's rate in Trading.
 ladder: You > Bank: change 1,000 CAD to USD | Bank > You: at 1.38 (daily rate 1.35) | You > You: the 0.03 per dollar is the fee
+order: yes
 try: Check today's currencies in Trading.
 
 == inv-scams
@@ -837,6 +895,7 @@ check: A stranger promises guaranteed returns if you send crypto to their wallet
 line: Real investments carry risk and never promise a fixed big return. Scams lean on urgency, secrecy, fake screenshots, celebrity videos and pressure to pay in crypto or gift cards.
 breaks: Pump-and-dump groups hype a tiny stock so the organisers can sell to the people they excited. Recovery services that promise to get scam money back for a fee are scams too.
 ladder: Stranger > You: guaranteed 30% a month! | You > Stranger: (sends crypto) | Stranger > You: (blocks you)
+order: yes
 try: Play "Spot the scam" in Games.
 
 == inv-connection
@@ -847,6 +906,7 @@ check: What can AdeeboMeter's broker check NOT tell you? | How fast the broker a
 line: Your order travels from your PC through Wi-Fi, your router and your provider to the broker. AdeeboMeter times that path every few seconds while the market is open and says whose side a slow moment is on.
 breaks: If the order screen spins after a lost reply, check your orders list before clicking again - a second click can mean a second order.
 ladder: You > Router: Buy (2 ms) | Router > Provider: Buy (15 ms) | Provider > Broker: Buy (12 ms) | Broker > You: order received
+order: yes
 try: Turn on the live broker check in Trading.
 
 # ---------- Money & investing (Adeeb, 14 Nov): learning, never advice
@@ -959,6 +1019,7 @@ check: A limit order to buy at $10.00 will... | Only fill at $10.00 or lower | F
 line: A market order fills straight away at the best price on offer, whatever it is. A limit order names your price: it fills only at that price or better, and may not fill at all.
 breaks: In a fast or thin market a market order can fill well away from the last price you saw - the gap is called slippage.
 ladder: You > Broker: buy 10, limit $10.00 | Broker > Exchange: bid $10.00 x 10 | Exchange > Broker: filled at $9.99 | Broker > You: 10 shares at $9.99
+order: yes
 try: In Toolbox › Work it out, Average cost shows what a few fills at different prices add up to.
 
 == inv-spread
@@ -979,6 +1040,7 @@ check: Why can a share open far from yesterday's close? | News arrived while the
 line: The main US and Canadian exchanges trade from 9:30 to 16:00 Eastern on weekdays. Some brokers offer early and late sessions with fewer traders. News overnight - results, a court ruling, another market - can make the next open jump: a gap.
 breaks: Early and late sessions are thin: wider spreads and bigger jumps. Crypto trades all day, every day, which is why it can move while you sleep.
 ladder: Exchange > Everyone: 16:00 close, $50 | Company > Everyone: 20:00 results disappoint | Exchange > Everyone: 09:30 first trade $44 - a gap down
+order: yes
 try: Look at the time stamps on Markets: is the number from today's session or yesterday's close?
 
 == inv-dividend
@@ -989,6 +1051,7 @@ check: On the day a share goes "ex-dividend", its price usually... | Drops by ro
 line: Some companies pay part of their profit to shareholders, often every quarter. The yield is the yearly dividend divided by the price: $2 a year on a $50 share is a 4% yield.
 breaks: A very high yield can be a warning, not a bargain: it often means the price has fallen because the market expects the dividend to be cut.
 ladder: Company > Shareholders: $0.50 a share this quarter | Exchange > Everyone: ex-dividend date - buy after it, no dividend | Company > You: $0.50 x your shares
+order: yes
 try: Work out a yield: yearly dividend ÷ price × 100.
 
 == inv-pe
@@ -1009,6 +1072,7 @@ check: When interest rates rise, the price of an existing bond usually... | Fall
 line: A bond is a loan to a government or company that pays fixed interest and returns the amount at the end. When new bonds pay more, older ones paying less are worth less - so bond prices fall when rates rise, and rise when rates fall.
 breaks: Central-bank rate decisions move bonds, mortgages, savings rates and shares on the same day - a "rate day" can be a busy day on Markets.
 ladder: You > Government: lend $1,000 for 5 years | Government > You: 3% a year | Rates > Everyone: new bonds now pay 5% | Market > You: your 3% bond is worth less today
+order: yes
 try: Compare Compound growth at 3% and at 5% to see why the newer bond is worth more.
 
 == inv-volatility
@@ -1017,7 +1081,7 @@ kind: investing
 tag: Two investments can end in the same place by very different roads.
 check: Higher volatility means... | Bigger and more frequent swings up and down | Guaranteed higher returns | The investment can't lose money | Lower fees
 line: Volatility is how much a price swings. A savings account barely moves; a broad index swings some; a single small company or a cryptocurrency can move 10% or more in a day. Bigger possible gains come with bigger possible falls.
-breaks: The order of the swings matters when you need the money: a big fall just before you sell hurts more than the same fall years earlier.
+breaks: If you add money along the way, the order of the swings matters: a big fall just before you sell hurts more than the same fall years earlier.
 ladder: Savings > You: +0.01% today | Index > You: -1.2% today | Small company > You: +14% today | Crypto > You: -9% overnight
 try: Play "Bull or bear?" and notice how often the line changes direction.
 
@@ -1029,4 +1093,5 @@ check: If you lose the private key to a crypto wallet you control, the coins are
 line: A cryptocurrency is a digital token recorded on a shared ledger (a blockchain). It trades 24 hours a day, every day, and its price can swing far more than shares. Whoever holds the private key controls the coins.
 breaks: There's usually no bank or deposit insurance behind a crypto wallet: a lost key, a hacked exchange or a scam transfer normally can't be undone. Anyone promising guaranteed crypto returns is running a scam.
 ladder: You > Exchange: buy 0.01 coin | Exchange > Ledger: move 0.01 to the exchange's wallet for you | You > Wallet: withdraw to your own key | Ledger > Everyone: recorded, can't be reversed
+order: yes
 try: Read "Spotting investment scams" in this section.

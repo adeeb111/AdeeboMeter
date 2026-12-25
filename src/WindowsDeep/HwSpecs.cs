@@ -18,19 +18,23 @@ namespace AdeeboMeter
     // Every part gets a ceiling worked out from its specs - the measured number is then judged against its own ceiling, not a guess.
     static class HwSpecs
     {
-        internal sealed class Disk { public string Name = "", Bus = "", Media = "", Letters = "", DeviceId = ""; public double Gb; public int Rpm = -1, Health = 5, LinkGen, LinkWidth, MaxGen, MaxWidth; public bool System; }
+        internal sealed class Disk { public string Name = "", Bus = "", Media = "", Letters = "", DeviceId = ""; public double Gb; /* 21 Dec (Ines): shown the way Windows counts, so "954 GB" matches C: and D: added up (Gb is the maker's figure) */ public string WinGb() { return Math.Round(Gb * 1e9 / 1073741824.0).ToString("#,0", CultureInfo.CurrentCulture); } public int Rpm = -1, Health = 5, LinkGen, LinkWidth, MaxGen, MaxWidth; public bool System; }
         internal sealed class Gpu { public string Name = ""; public double DedicatedMb, SharedMb; public bool Integrated, Software; public long Luid; public int LinkGen, LinkWidth, MaxGen, MaxWidth, Vendor; }
-        internal sealed class Ram { public double Gb; public int Mts, RatedMts, Type; public string Slot = ""; public bool MtsGuessed; }   /* MtsGuessed: the running speed wasn't reported - the rated one stands in (T80-4) */
+        internal sealed class Ram { public double Gb; public int Mts, RatedMts, Type; public string Slot = "", Locator = "", Maker = "", Part = ""; public bool MtsGuessed; }   /* MtsGuessed: the running speed wasn't reported - the rated one stands in (T80-4) */
         internal sealed class Specs
         {
-            public string Cpu = "", Maker = "", Model = "", Bios = "", Nic = "", NicKind = "", Power = "";
+            public string Cpu = "", Maker = "", Model = "", Bios = "", Nic = "", NicKind = "", Power = "", BiosVer = "", Board = "", Family = "";
+            public int L2Kb, L3Kb, Virt = -1;   /* 21 Dec (duplicate reads): read once here, not again by HwLive */
             public int Cores, Threads, BaseMhz; public double RamGb; public int RamSticks, Channels = 1; public bool Soldered;
             public readonly List<Ram> Rams = new List<Ram>(); public readonly List<Disk> Disks = new List<Disk>(); public readonly List<Gpu> Gpus = new List<Gpu>();
             public double NicMbps = double.NaN; public DateTime Boot = DateTime.MinValue; public bool RestartPending; public readonly List<string> Startup = new List<string>();
             public DateTime At;
+            internal Specs Copy() { return (Specs)MemberwiseClone(); }   /* the lists are shared - only the network fields are set again */
         }
         static Specs last; static readonly object k = new object();
-        static DateTime nicAt;
+        static DateTime nicAt; static volatile bool again;
+        // the next Get reads everything again (a graphics driver update gave the card a new id) - unless that was just done
+        internal static void Again() { var l = last; if (l != null && Clock.Age(l.At).TotalMinutes >= 2) again = true; }
         public static Specs Get()
         {
             /* review 1.1.6 P4 #4: a stuck WMI service must not queue every later caller for ever */
@@ -38,32 +42,41 @@ namespace AdeeboMeter
             try { GetLocked(); } finally { System.Threading.Monitor.Exit(k); }
             return last;
         }
-        static void GetLocked() { { if (last == null || (DateTime.Now - last.At).TotalMinutes > 10) { last = Read(); nicAt = DateTime.Now; } else if ((DateTime.Now - nicAt).TotalSeconds > 20) { ReadNic(last); nicAt = DateTime.Now; } } }   /* PC-036: Wi-Fi to cable shows at once */
+        static void GetLocked() { { if (last == null || again || Clock.Age(last.At).TotalMinutes > 10) { again = false; last = Read(); nicAt = DateTime.Now; } else if (Clock.Age(nicAt).TotalSeconds > 20) { var c = last.Copy(); ReadNic(c); last = c; nicAt = DateTime.Now; }   /* 20 Dec: a fresh copy - a caller still reading the old one never sees it change under it */ } }   /* PC-036: Wi-Fi to cable shows at once */
 
-        static string S(object o) { return Convert.ToString(o, CultureInfo.InvariantCulture) ?? ""; }
-        static double D(object o) { try { return o == null ? 0 : Convert.ToDouble(o, CultureInfo.InvariantCulture); } catch (FormatException) { return 0; } catch (InvalidCastException) { return 0; } catch (OverflowException) { return 0; } }
-        static void Wmi(string scope, string q, Action<ManagementBaseObject> each)
+        internal static string S(object o) { return Convert.ToString(o, CultureInfo.InvariantCulture) ?? ""; }
+        internal static double D(object o) { try { return o == null ? 0 : Convert.ToDouble(o, CultureInfo.InvariantCulture); } catch (FormatException) { return 0; } catch (InvalidCastException) { return 0; } catch (OverflowException) { return 0; } }
+        internal static void Wmi(string scope, string q, Action<ManagementBaseObject> each)
         {
             try
             {
-                var bz = Busy.Begin("Asking Windows (WMI): " + (q.Length > 60 ? q.Substring(0, 59) + "…" : q)); try {
+                var bz = Busy.Asking(); try {
                 using (var s = new ManagementObjectSearcher(new ManagementScope(scope, new ConnectionOptions { Timeout = TimeSpan.FromSeconds(8) }), new ObjectQuery(q), new EnumerationOptions { Timeout = TimeSpan.FromSeconds(8), ReturnImmediately = true, Rewindable = false }))
-                    foreach (ManagementBaseObject o in s.Get()) using (o) each(o);
+                    using (var wmiSet1 = s.Get()) foreach (ManagementBaseObject o in wmiSet1) using (o) each(o);
                 } finally { bz.End(); }
             }
             catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("hw " + q.Split(' ').Skip(3).FirstOrDefault() + ": " + e.Message); }
         }
 
+        // 21 Dec (Ines: "virtualization off" on a PC running Hyper-V): while a hypervisor runs, Windows answers "off" for the firmware setting - it is on, or it couldn't run
+        internal static int VirtOf(int firmware, bool hypervisor) { return hypervisor ? 1 : firmware; }
         static Specs Read()
         {
             var s = new Specs { At = DateTime.Now };
-            Wmi(@"\\.\root\cimv2", "SELECT Name, NumberOfCores, NumberOfLogicalProcessors, MaxClockSpeed FROM Win32_Processor", o => { s.Cpu = Regex.Replace(S(o["Name"]).Trim(), @"\s+", " "); s.Cores += (int)D(o["NumberOfCores"]); s.Threads += (int)D(o["NumberOfLogicalProcessors"]); s.BaseMhz = Math.Max(s.BaseMhz, (int)D(o["MaxClockSpeed"])); });
-            if (s.Threads == 0) s.Threads = Environment.ProcessorCount;
-            Wmi(@"\\.\root\cimv2", "SELECT Manufacturer, Model FROM Win32_ComputerSystem", o => { s.Maker = S(o["Manufacturer"]).Trim(); s.Model = S(o["Model"]).Trim(); });
-            Wmi(@"\\.\root\cimv2", "SELECT ReleaseDate FROM Win32_BIOS", o => { var r = S(o["ReleaseDate"]); if (r.Length >= 8) s.Bios = r.Substring(0, 4) + "-" + r.Substring(4, 2) + "-" + r.Substring(6, 2); });
-            Wmi(@"\\.\root\cimv2", "SELECT Capacity, Speed, ConfiguredClockSpeed, SMBIOSMemoryType, DeviceLocator, BankLabel, FormFactor FROM Win32_PhysicalMemory", o =>
+            Wmi(@"\\.\root\cimv2", "SELECT Name, NumberOfCores, NumberOfLogicalProcessors, MaxClockSpeed, Caption, L2CacheSize, L3CacheSize, VirtualizationFirmwareEnabled FROM Win32_Processor", o =>
             {
-                var r = new Ram { Gb = D(o["Capacity"]) / 1073741824.0, RatedMts = (int)D(o["Speed"]), Mts = (int)D(o["ConfiguredClockSpeed"]), Type = (int)D(o["SMBIOSMemoryType"]), Slot = (S(o["BankLabel"]) + " " + S(o["DeviceLocator"])).Trim() };
+                s.Cpu = Regex.Replace(S(o["Name"]).Trim(), @"\s+", " "); s.Cores += (int)D(o["NumberOfCores"]); s.Threads += (int)D(o["NumberOfLogicalProcessors"]); s.BaseMhz = Math.Max(s.BaseMhz, (int)D(o["MaxClockSpeed"]));
+                s.L2Kb += (int)D(o["L2CacheSize"]); s.L3Kb += (int)D(o["L3CacheSize"]);
+                var fm = Regex.Match(S(o["Caption"]), @"Family (\d+) Model (\d+)"); int fam; if (fm.Success && int.TryParse(fm.Groups[1].Value, NumberStyles.None, CultureInfo.InvariantCulture, out fam)) s.Family = "family " + fam.ToString("X", CultureInfo.InvariantCulture) + "h · model " + fm.Groups[2].Value;
+                try { var v = o["VirtualizationFirmwareEnabled"]; if (v is bool) s.Virt = (bool)v ? 1 : 0; } catch (ManagementException) { }
+            });
+            if (s.Threads == 0) s.Threads = Environment.ProcessorCount;
+            Wmi(@"\\.\root\cimv2", "SELECT Manufacturer, Model, HypervisorPresent FROM Win32_ComputerSystem", o => { s.Maker = S(o["Manufacturer"]).Trim(); s.Model = S(o["Model"]).Trim(); var hv = o["HypervisorPresent"]; s.Virt = VirtOf(s.Virt, hv is bool && (bool)hv); });
+            Wmi(@"\\.\root\cimv2", "SELECT Manufacturer, Product FROM Win32_BaseBoard", o => s.Board = (S(o["Manufacturer"]).Trim() + " " + S(o["Product"]).Trim()).Trim());
+            Wmi(@"\\.\root\cimv2", "SELECT ReleaseDate, SMBIOSBIOSVersion FROM Win32_BIOS", o => { s.BiosVer = S(o["SMBIOSBIOSVersion"]).Trim(); var r = S(o["ReleaseDate"]); if (r.Length >= 8) s.Bios = r.Substring(0, 4) + "-" + r.Substring(4, 2) + "-" + r.Substring(6, 2); });
+            Wmi(@"\\.\root\cimv2", "SELECT Capacity, Speed, ConfiguredClockSpeed, SMBIOSMemoryType, DeviceLocator, BankLabel, FormFactor, Manufacturer, PartNumber FROM Win32_PhysicalMemory", o =>
+            {
+                var r = new Ram { Gb = D(o["Capacity"]) / 1073741824.0, RatedMts = (int)D(o["Speed"]), Mts = (int)D(o["ConfiguredClockSpeed"]), Type = (int)D(o["SMBIOSMemoryType"]), Slot = (S(o["BankLabel"]) + " " + S(o["DeviceLocator"])).Trim(), Locator = S(o["DeviceLocator"]).Trim(), Maker = S(o["Manufacturer"]).Trim(), Part = S(o["PartNumber"]).Trim() };
                 if (r.Mts <= 0) { r.Mts = r.RatedMts; r.MtsGuessed = r.RatedMts > 0; } 
                 // bug-hunt ML-163: soldered is chips on the board (CIM form factor 14 SMD, 21 BGA, 22 FPBGA), LPDDR (never a stick), or a slot
                 // named onboard / soldered - 13 is SRIMM, an old removable module
@@ -83,7 +96,7 @@ namespace AdeeboMeter
             {
                 var d = new Disk { DeviceId = S(o["DeviceId"]), Name = S(o["FriendlyName"]).Trim(), Bus = BusName((int)D(o["BusType"])), Gb = D(o["Size"]) / 1e9, Health = (int)D(o["HealthStatus"] ?? 5) };
                 int mt = (int)D(o["MediaType"]); uint rpm = (uint)D(o["SpindleSpeed"]); d.Media = mt == 4 ? "SSD" : mt == 3 ? "HDD" : mt == 5 ? "SCM" : "";
-                if (rpm > 0 && rpm < 30000) { d.Rpm = (int)rpm; d.Media = "HDD"; } else if (rpm == 0 && d.Media == "") d.Media = "SSD";
+                if (rpm > 0 && rpm < 30000) { d.Rpm = (int)rpm; d.Media = "HDD"; } else if (rpm == 0 && d.Media == "" && o["SpindleSpeed"] != null) d.Media = "SSD";
                 if (d.Bus == "NVMe") d.Media = "SSD";
                 string id = S(o["SerialNumber"]).Trim(); d.System = id != "" && sysDisk.Contains(id); string l; if (id != "" && letters.TryGetValue(id, out l)) d.Letters = l;
                 s.Disks.Add(d);
@@ -103,8 +116,7 @@ namespace AdeeboMeter
                 vids.Remove(m); var l = m.Item3; g.LinkGen = l[0]; g.LinkWidth = l[1]; g.MaxGen = l[2]; g.MaxWidth = l[3];
             }
             ReadNic(s);
-            s.Boot = DateTime.Now - TimeSpan.FromMilliseconds(Environment.TickCount & int.MaxValue);
-            try { s.Boot = DateTime.Now - TimeSpan.FromMilliseconds(GetTickCount64()); } catch (EntryPointNotFoundException) { }
+            s.Boot = DateTime.Now - TimeSpan.FromMilliseconds(Native.UpMs());
             s.RestartPending = KeyThere(@"SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired") || KeyThere(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing\RebootPending");
             s.Startup.AddRange(StartupApps());
             s.Power = PowerPlan();
@@ -125,6 +137,8 @@ namespace AdeeboMeter
             }
             catch (NetworkInformationException) { } catch (EntryPointNotFoundException) { } catch (DllNotFoundException) { }
         }
+        // 21 Dec (duplicate reads): one word for MSFT_PhysicalDisk HealthStatus everywhere - 5 is "not reported", never "healthy"
+        internal static string HealthWord(int h) { return h == 0 ? "healthy" : h == 1 ? "warning" : h == 2 ? "unhealthy" : "not reported"; }
         internal static string SystemLetter() { try { return Path.GetPathRoot(Environment.GetFolderPath(Environment.SpecialFolder.Windows)).Substring(0, 1).ToUpperInvariant(); } catch (ArgumentException) { return "C"; } }
         static bool KeyThere(string p) { try { using (var kk = Registry.LocalMachine.OpenSubKey(p)) return kk != null; } catch (System.Security.SecurityException) { return false; } }
         static string BusName(int b) { switch (b) { case 1: return "SCSI"; case 3: return "ATA"; case 7: return "USB"; case 8: return "RAID"; case 10: return "SAS"; case 11: return "SATA"; case 12: return "SD"; case 13: return "MMC"; case 15: return "Virtual"; case 17: return "NVMe"; case 18: return "SCM"; case 19: return "UFS"; default: return ""; } }
@@ -136,6 +150,8 @@ namespace AdeeboMeter
         {
             if (rams.Count == 0) return 0;
             var found = rams.Select(r => Regex.Match(r.Slot, @"(?:Channel\s*|CH\s*|DIMM\s*|\b)([A-H])\d?\b", RegexOptions.IgnoreCase)).Where(m => m.Success).Select(m => m.Groups[1].Value.ToUpperInvariant()).ToList();
+            /* 21 Dec: newer Intel boards name the memory controller too - Controller0-ChannelA and Controller1-ChannelA are two channels */
+            if (found.Count == rams.Count) found = rams.Select((r, i) => Regex.Match(r.Slot, @"Controller\s*(\d)", RegexOptions.IgnoreCase).Groups[1].Value + found[i]).ToList();
             int ch = found.Distinct().Count();
             bool lp = rams.Any(r => r.Type == 27 || r.Type == 28 || r.Type == 29 || r.Type == 30 || r.Type == 35);
             if (lp) return rams.Count >= 2 ? 2 : 1;   /* soldered LPDDR is wide even when Windows lists it as many small chips */
@@ -262,26 +278,9 @@ namespace AdeeboMeter
         }
 
         // ---------- startup apps, the power plan, restart time
-        // bug-hunt M-20: the same places Inside.Startup reads - both Run keys (64- and 32-bit) and both Startup folders -
-        // each with its own StartupApproved list, so an item switched off in Task Manager isn't counted
-        internal static List<string> StartupApps()
-        {
-            var r = new List<string>();
-            Action<RegistryKey, string, string> read = (root, p, approved) =>
-            {
-                try
-                {
-                    using (var kk = root.OpenSubKey(p)) if (kk != null) foreach (var n in kk.GetValueNames()) { if (n != "" && !Disabled(root, approved, n)) r.Add(n); }
-                }
-                catch (System.Security.SecurityException) { } catch (UnauthorizedAccessException) { } catch (IOException) { }
-            };
-            read(Registry.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\Run", "Run"); read(Registry.LocalMachine, @"Software\Microsoft\Windows\CurrentVersion\Run", "Run");
-            read(Registry.LocalMachine, @"Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Run", "Run32");
-            foreach (var where in new[] { Tuple.Create(Environment.SpecialFolder.Startup, Registry.CurrentUser), Tuple.Create(Environment.SpecialFolder.CommonStartup, Registry.LocalMachine) })
-                try { foreach (var f in Directory.GetFiles(Environment.GetFolderPath(where.Item1))) if (!f.EndsWith(".ini", StringComparison.OrdinalIgnoreCase) && !Disabled(where.Item2, "StartupFolder", Path.GetFileName(f))) r.Add(Path.GetFileNameWithoutExtension(f)); }
-                catch (IOException) { } catch (UnauthorizedAccessException) { } catch (ArgumentException) { }
-            return r.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-        }
+        // what starts with Windows and isn't switched off in Task Manager: Start-up's own list (QA 21 Dec, QA-015: it was read a
+        // second way here, and the same name twice counted once - 12 on one page, 13 on another)
+        internal static List<string> StartupApps() { return Startup.List().Where(z => !z.Off && z.Name != "").Select(z => z.Name).ToList(); }
         // Task Manager's "Disabled": the first byte of StartupApproved is odd
         internal static bool Disabled(RegistryKey root, string list, string name)
         {
@@ -304,7 +303,6 @@ namespace AdeeboMeter
         [StructLayout(LayoutKind.Sequential)] struct PowerStatusRaw { public byte AcLine, BatteryFlag, BatteryPercent, SaverOn; public int LifeTime, FullLifeTime; }
         [DllImport("kernel32.dll")] [return: MarshalAs(UnmanagedType.Bool)] static extern bool GetSystemPowerStatus(out PowerStatusRaw p);
         internal static bool BatterySaver() { PowerStatusRaw p; try { return GetSystemPowerStatus(out p) && p.SaverOn == 1; } catch (EntryPointNotFoundException) { return false; } }
-        [DllImport("kernel32.dll")] static extern ulong GetTickCount64();
         [StructLayout(LayoutKind.Sequential)] struct MemStatus { public uint Length, Load; public ulong Total, Avail, TotalPage, AvailPage, TotalVirtual, AvailVirtual, AvailExt; }
         [DllImport("kernel32.dll")] [return: MarshalAs(UnmanagedType.Bool)] static extern bool GlobalMemoryStatusEx(ref MemStatus m);
 
@@ -325,7 +323,8 @@ namespace AdeeboMeter
             double[] r = null, first = null;
             Wmi(@"\\.\root\Microsoft\Windows\Storage", "SELECT DeviceId, Wear, PowerOnHours, Temperature, ReadErrorsUncorrected FROM MSFT_StorageReliabilityCounter", o =>
             {
-                var v = new[] { D(o["Wear"]), D(o["PowerOnHours"]), D(o["Temperature"]), D(o["ReadErrorsUncorrected"]), o["Wear"] != null ? 1 : 0 };   /* [4]: the drive reported Wear at all - 0% on a new drive is a reading (QA data L-3) */ if (first == null) first = v;
+                var v = new[] { D(o["Wear"]), D(o["PowerOnHours"]), D(o["Temperature"]), D(o["ReadErrorsUncorrected"]), o["Wear"] != null ? 1 : 0 };   /* [4]: the drive reported Wear at all - 0% on a new drive is a reading (QA data L-3) */
+                if (first == null) first = v;   /* 20 Dec: never set - asking without a disk always came back empty */
                 if (r == null && !string.IsNullOrEmpty(deviceId) && S(o["DeviceId"]) == deviceId) r = v;
             });
             return string.IsNullOrEmpty(deviceId) ? first : r;

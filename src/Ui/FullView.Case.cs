@@ -57,7 +57,7 @@ namespace AdeeboMeter
             {
                 var br = new RectangleF(x + (i % sc) * (sbw + 10 * S), y + (i / sc) * (sbh + 10 * S), sbw, sbh);
                 symRect[i] = br; DrawSymptom(g, i, br, i < symHot.Length ? symHot[i] : 0);
-                string go = Symptoms[i][0]; Act(overviewCanvas, br, delegate { FixGo(go); });
+                string go = Symptoms[i][0]; ActNamed(overviewCanvas, br, delegate { FixGo(go); }, L.T(Symptoms[i][1]));
             }
             y += ((Symptoms.Length + sc - 1) / sc) * (sbh + 10 * S) + 2 * S;
             // not in the list: search knows the words (Ctrl+K), and every problem is one click away
@@ -66,7 +66,7 @@ namespace AdeeboMeter
             {
                 string all = L.T("See all problems") + "  ›"; var asz = g.MeasureString(all, Draw.fBodyB);
                 var ar = new RectangleF(x + w - asz.Width, y, asz.Width, asz.Height); g.DrawString(all, Draw.fBodyB, bl, ar.X, ar.Y);
-                Act(overviewCanvas, ar, delegate { GoGuide(null); });
+                ActNamed(overviewCanvas, ar, delegate { GoGuide(null); }, all);
             }
             y += 34 * S;
             var rec = Cases.Recent().Where(c => c.Run != null && c.Run.Done).Take(3).ToList();
@@ -77,7 +77,7 @@ namespace AdeeboMeter
                 {
                     string t = c.Opened.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) + "  ·  " + c.Title + "  ·  " + Draw.Trunc(c.Run.Finding, 90);
                     using (var tb = new SolidBrush(c.Run.Lv >= 1 && c.Run.Lv <= 2 ? Theme.LvText(c.Run.Lv) : Theme.Sub)) g.DrawString(t, Draw.fSmall, tb, new RectangleF(x, y, w, 18 * S), GameNoWrap);
-                    var cc = c; Act(overviewCanvas, new RectangleF(x, y, w, 18 * S), delegate { guideCase = cc; guideRun = cc.Run; tab = "guide"; ShowTab(); SyncNav(); guideCanvas.Invalidate(); });
+                    var cc = c; ActNamed(overviewCanvas, new RectangleF(x, y, w, 18 * S), delegate { guideCase = cc; guideRun = cc.Run; tab = "guide"; ShowTab(); SyncNav(); guideCanvas.Invalidate(); }, t);
                     y += 20 * S;
                 }
                 y += 8 * S;

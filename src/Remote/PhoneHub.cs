@@ -41,7 +41,8 @@ namespace AdeeboMeter
             }
             Fire(); var s = Show; if (s != null) try { s(kind); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("phone show: " + e.Message); }
             q.Done.WaitOne(TimeSpan.FromSeconds(AskSeconds));
-            bool yes; lock (k) { if (pending == q) pending = null; yes = q.Answer; }   /* 19 Dec: an Allow pressed as the time ran out counts - the answer is read under the lock it was given in */
+            bool yes; lock (k) { if (pending == q) pending = null; yes = q.Answer; }
+            q.Done.Dispose();   /* 20 Dec: its handle is freed - nothing can Set it now: Answer sets it only under the lock while it is pending */   /* 19 Dec: an Allow pressed as the time ran out counts - the answer is read under the lock it was given in */
             Fire();
             return yes;
         }
@@ -51,8 +52,8 @@ namespace AdeeboMeter
         public static void Answer(Q q, bool yes)
         {
             if (q == null) return;
-            lock (k) { if (pending != q) return; if (yes && (DateTime.UtcNow - q.At).TotalSeconds < 1) return; pending = null; q.Answer = yes; }
-            q.Done.Set(); Fire();
+            lock (k) { if (pending != q) return; if (yes && (DateTime.UtcNow - q.At).TotalSeconds < 1) return; pending = null; q.Answer = yes; q.Done.Set(); }
+            Fire();
         }
 
         // ---- what came from the phone (this run only - nothing kept on disk but the files you accepted)

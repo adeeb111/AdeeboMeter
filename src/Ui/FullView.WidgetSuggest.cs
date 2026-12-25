@@ -28,7 +28,7 @@ namespace AdeeboMeter
             if (!on)
             {
                 string bt = L.T("Use this widget"); var bs = g.MeasureString(bt, Draw.fBtn); var br = new RectangleF(tx, r.Bottom - 54 * S, bs.Width + 32 * S, 38 * S);
-                Theme.Fill(g, br, 19 * S, Theme.Blue); using (var wb = new SolidBrush(Theme.OnBlue)) g.DrawString(bt, Draw.fBtn, wb, br.X + 16 * S, br.Y + (38 * S - bs.Height) / 2);
+                Kit.Btn(g, br, true); using (var wb = new SolidBrush(Theme.OnBlue)) g.DrawString(bt, Draw.fBtn, wb, br.X + 16 * S, br.Y + (38 * S - bs.Height) / 2);
                 Action use = delegate { Cfg.WidgetStyle = style; Cfg.Save(); canvas.Invalidate(); };
                 Act(canvas, br, use); var db = canvas as DB; if (db != null) db.Acc.Add(Tuple.Create(bt, Rectangle.Round(br), use));
             }

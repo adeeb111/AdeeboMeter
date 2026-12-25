@@ -46,13 +46,13 @@ namespace AdeeboMeter
             // disk space
             try
             {
-                var d = new DriveInfo(Path.GetPathRoot(Environment.SystemDirectory)); double free = d.AvailableFreeSpace * 100.0 / d.TotalSize; int slv = PcHealth.SpaceLevel(free / 100);   /* review: the same lines as Disk */
-                rows.Add(Rf(slv, "Space on " + d.Name.TrimEnd('\\'), Mb(d.AvailableFreeSpace) + " free (" + free.ToString("0", CultureInfo.CurrentCulture) + "%)", slv > 0 ? "Under 20% free slows Windows and blocks updates. Storage settings shows what's big; Toolbox › Where did my space go? lists the folders." : "", "ms-settings:storagesense"));
+                var d = new DriveInfo(Path.GetPathRoot(Environment.SystemDirectory)); double free = d.AvailableFreeSpace * 100.0 / d.TotalSize; int slv = Limits.Drive(d.AvailableFreeSpace, d.TotalSize);   /* review: the same lines as Disk */
+                rows.Add(Rf(slv, "Space on " + d.Name.TrimEnd('\\'), Mb(d.AvailableFreeSpace) + " free (" + free.ToString("0", CultureInfo.CurrentCulture) + "%)", slv > 0 ? "Under 10% free can slow Windows and block updates. Storage settings shows what's big; Toolbox › Where did my space go? lists the folders." : "", "ms-settings:storagesense"));
             }
             catch (IOException) { } catch (ArgumentException) { }
             // startup programs
             int su = HwSpecs.StartupApps().Count;   /* the tool run, 22 Nov: the same count as the Security checkup and Hardware (switched-off ones left out) */
-            rows.Add(Rf(su > 15 ? 1 : 3, "Programs that start with Windows", su + " start by themselves", su > 15 ? "Each one slows start-up a little. Turn off the ones you don't need at once (Startup apps shows their impact)." : "", "ms-settings:startupapps"));
+            rows.Add(Rf(su > 15 ? 1 : 3, "Programs that start with Windows", su + " start by themselves (Store apps too)", su > 15 ? "Each one slows start-up a little. Turn off the ones you don't need at once (Startup apps shows their impact)." : "", "ms-settings:startupapps"));
             // frozen or memory-hungry programs
             run.Status = L.T("Looking at running programs...");
             var frozen = new List<string>(); string hog = ""; long hogB = 0; int me; using (var cp = Process.GetCurrentProcess()) me = cp.Id;
@@ -61,11 +61,12 @@ namespace AdeeboMeter
                     try
                     {
                         if (p.MainWindowHandle != IntPtr.Zero && !p.Responding) frozen.Add(p.ProcessName);
-                        long ws = p.WorkingSet64; if (ws > hogB && p.Id != me) { hogB = ws; hog = p.ProcessName; }
                     }
                     catch (InvalidOperationException) { } catch (System.ComponentModel.Win32Exception) { } catch (NotSupportedException) { }
+            /* 21 Dec: every copy of a program together, in the memory only it holds - as What's running shows it */
+            var snap = ProcSnap.Take(); if (snap != null) foreach (var gp in snap.Where(p => p.Pid > 4 && p.Pid != me && p.Name != "Memory Compression").GroupBy(p => p.Name)) { long b = gp.Sum(p => p.Mem); if (b > hogB) { hogB = b; hog = gp.Key; } }
             if (frozen.Count > 0) rows.Add(Rf(1, "Not responding", string.Join(", ", frozen.Distinct().Take(5)), "Give it a minute; if it stays frozen, end it in Task Manager (unsaved work in it is lost).", "taskmgr.exe"));
-            if (hogB > 0) rows.Add(Rf(hogB > 3L << 30 ? 1 : 3, "Uses the most memory", hog + " · " + Mb(hogB), hogB > 3L << 30 ? "Closing and reopening it usually gives the memory back." : "", "taskmgr.exe"));
+            if (hogB > 0) rows.Add(Rf(hogB > 3L << 30 ? 1 : 3, "Uses the most memory", Culprit.English(hog) + " · " + Mb(hogB), hogB > 3L << 30 && Culprit.CanClose(hog) ? "Closing and reopening it usually gives the memory back." : "", "taskmgr.exe"));
             // installed in the last week
             var recent = new List<string>();
             foreach (var h in new[] { RegistryHive.CurrentUser, RegistryHive.LocalMachine })
@@ -75,7 +76,7 @@ namespace AdeeboMeter
                         if (k != null) foreach (var n in k.GetSubKeyNames().Take(20000)   /* 19 Dec (T105-1): the date filter comes after - room for a big uninstall list */) using (var e = k.OpenSubKey(n)) { if (e == null) continue; DateTime dt; string dn = Convert.ToString(e.GetValue("DisplayName"), CultureInfo.InvariantCulture); if (!string.IsNullOrEmpty(dn) && DateTime.TryParseExact(Convert.ToString(e.GetValue("InstallDate"), CultureInfo.InvariantCulture), "yyyyMMdd", CultureInfo.InvariantCulture, DateTimeStyles.None, out dt) && dt > DateTime.Now.AddDays(-7) && dt <= DateTime.Today.AddDays(1)) recent.Add(dn); }
                 }
                 catch (Exception rex) { if (!(rex is System.Security.SecurityException || rex is IOException || rex is UnauthorizedAccessException)) throw; }   /* one unreadable key must not stop the rest */
-            rows.Add(Rf(3, "Installed in the last 7 days", recent.Count == 0 ? "nothing" : string.Join(", ", recent.Distinct().Take(6)), recent.Count > 0 ? "If problems started this week, a new program is a good suspect - uninstall it in Installed apps (some need admin)." : "", "ms-settings:appsfeatures"));
+            rows.Add(Rf(3, "Installed or updated in the last 7 days", recent.Count == 0 ? "nothing" : string.Join(", ", recent.Distinct().Take(6)), recent.Count > 0 ? "If problems started this week, a new program is a good suspect - uninstall it in Installed apps (some need admin)." : "", "ms-settings:appsfeatures"));
             rows.Add(R(3, "Names stuck after a network change", "type  ipconfig /flushdns  in a Command Prompt", "Works without admin; Windows forgets cached names and asks again. AdeeboMeter doesn't run it for you.", "w"));
             return rows;
         }
@@ -137,7 +138,7 @@ namespace AdeeboMeter
             if (failed(new[] { a4, a6 }) || failed(new[] { b4, b6 }))
             {
                 string who2 = failed(new[] { a4, a6 }) ? "Your DNS (" + mine + ") said " + code(new[] { a4, a6 }) : where + " said " + code(new[] { b4, b6 });
-                rows.Add(R(2, name, "couldn't compare - " + who2, "A DNS server that fails for a name can't be compared with one that answers. Try again; if it stays, that server has a problem with this name.", "m"));
+                rows.Add(R(2, name, "couldn't compare - " + who2, "A DNS server that fails for a name can't be compared with one that answers. Try again. If it stays, either that server has a problem, or it is the one that noticed a problem with the name (broken DNSSEC, its own servers down) - Email and domain DNS shows which.", "m"));
                 return rows;
             }
             bool same = A.SequenceEqual(B) && nx(new[] { a4, a6 }) == nx(new[] { b4, b6 }), overlap = A.Intersect(B).Any();
@@ -157,12 +158,7 @@ namespace AdeeboMeter
         static readonly Dictionary<int, string> PortName = new Dictionary<int, string> { { 22, "SSH" }, { 25, "SMTP" }, { 53, "DNS" }, { 80, "HTTP" }, { 88, "Kerberos" }, { 110, "POP3" }, { 135, "RPC" }, { 139, "NetBIOS" }, { 143, "IMAP" }, { 389, "LDAP" }, { 443, "HTTPS" }, { 445, "SMB" }, { 464, "Kerberos pw" }, { 465, "SMTPS" }, { 500, "IKE" }, { 515, "LPD" }, { 587, "Submission" }, { 631, "IPP" }, { 636, "LDAPS" }, { 853, "DoT" }, { 993, "IMAPS" }, { 995, "POP3S" }, { 1194, "OpenVPN" }, { 1433, "SQL Server" }, { 1521, "Oracle" }, { 1723, "PPTP" }, { 3268, "Global catalog" }, { 3269, "GC over TLS" }, { 3306, "MySQL" }, { 3389, "RDP" }, { 5060, "SIP" }, { 5061, "SIP TLS" }, { 5432, "PostgreSQL" }, { 8080, "HTTP alt" }, { 8443, "HTTPS alt" }, { 9100, "Printer" } };
         static string Knock(IPAddress a, int port, out double ms)
         {
-            var sw = Stopwatch.StartNew(); ms = double.NaN;
-            using (var c = new TcpClient(a.AddressFamily))
-            {
-                try { if (c.ConnectAsync(a, port).Wait(2000)) { ms = sw.ElapsedMilliseconds; return "open"; } return "no answer"; }
-                catch (AggregateException e) { var se = e.InnerException as SocketException; if (se != null && se.SocketErrorCode == SocketError.ConnectionRefused) { ms = sw.ElapsedMilliseconds; return "refused"; } return "failed"; }
-            }
+            return Door.Try(a, port, Door.Least, out ms);   /* 22 Dec: 2 s was too short to hear a refusal, so a closed port was called a firewall */
         }
         public static List<string[]> ManyPorts(Monitor m, string host, string what, string ok, Toolkit.Run run)
         {
@@ -190,7 +186,7 @@ namespace AdeeboMeter
             {
                 if (run.Stop) break; run.Status = string.Format(L.T("Port {0}..."), p); double ms; string st = Knock(a, p, out ms); if (st == "open") open++;
                 string n; PortName.TryGetValue(p, out n);
-                res.Add(R(st == "open" ? 0 : st == "refused" ? 1 : 2, I(p) + (n != null ? " " + n : ""), st + (double.IsNaN(ms) ? "" : " · " + ms.ToString("0", CultureInfo.CurrentCulture) + " ms"), st == "refused" ? "The host answered: nothing listens there." : st == "no answer" ? "Dropped on the way - usually a firewall." : "", "m"));
+                res.Add(R(st == "open" ? 0 : st == "refused" ? 1 : 2, I(p) + (n != null ? " " + n : ""), st + (double.IsNaN(ms) ? "" : " · " + ms.ToString("0", CultureInfo.CurrentCulture) + " ms"), Door.Means(st), "m"));
             }
             bool stopped = res.Count < ports.Length; int tried = res.Count;
             rows.Add(R(open == tried ? 0 : open == 0 ? 2 : 1, a + (a.ToString() != h ? " (" + h + ")" : ""), open + " of " + tried + " ports open" + (stopped ? " (" + (ports.Length - tried) + " not tried)" : ""), "One TCP connection per port, closed at once - no data sent.", "m"));
@@ -207,10 +203,10 @@ namespace AdeeboMeter
             foreach (var a in all.Take(16))
             {
                 if (run.Stop) break; run.Status = a + "..."; double ms; string st = Knock(a, port, out ms); if (st == "open") ok++;
-                res.Add(R(st == "open" ? 0 : 2, a.ToString(), st + (double.IsNaN(ms) ? "" : " · " + ms.ToString("0", CultureInfo.CurrentCulture) + " ms"), "", "m"));
+                res.Add(R(st == "open" ? 0 : 2, a.ToString(), st + (double.IsNaN(ms) ? "" : " · " + ms.ToString("0", CultureInfo.CurrentCulture) + " ms"), Door.Means(st), "m"));
             }
             if (run.Stop) rows.Add(R(1, "Stopped", "stopped by you after " + res.Count + " addresses", "", "m"));
-            rows.Add(R(res.Count == 0 ? 3 : ok == res.Count ? 0 : ok == 0 ? 2 : 1, h + ":" + port, all.Length + " addresses · " + ok + " of " + res.Count + " answer", ok > 0 && ok < res.Count ? "Some addresses fail: apps that pick one at random fail now and then - the classic \"works on retry\". Tell the service's owner which ones." : all.Length > 16 ? "Only the first 16 tested." : "", "m"));
+            rows.Add(R(res.Count == 0 ? 3 : ok == res.Count ? 0 : ok == 0 ? 2 : 1, h + ":" + port, all.Length + " addresses · " + ok + " of " + res.Count + " open", ok > 0 && ok < res.Count ? "Some addresses fail: apps that pick one at random fail now and then - the classic \"works on retry\". Tell the service's owner which ones." : all.Length > 16 ? "Only the first 16 tested." : "", "m"));
             rows.AddRange(res); return rows;
         }
 
@@ -219,7 +215,7 @@ namespace AdeeboMeter
         {
             var rows = new List<string[]>(); string[] pins; lock (Cfg.Pins) pins = Cfg.Pins.ToArray();   /* this runs on a worker; the UI thread changes the list under the same lock */
             var hosts = pins.Select(Security.HostOf).Where(x => x != null).Distinct().Take(15).ToList();
-            if (hosts.Count == 0) { rows.Add(R(3, "My sites", "no sites yet", "Pin the sites and services you care about in Investigate › Check a destination - they appear here, and the Security checkup checks their certificates.", "u")); return rows; }
+            if (hosts.Count == 0) { rows.Add(R(3, "My sites", "no sites yet", "Pin the sites you care about in My Internet › Check a destination. They appear here, and the Security checkup checks their certificates.", "u")); return rows; }
             foreach (var h in hosts)
             {
                 if (run.Stop) break; run.Status = h + "...";
@@ -228,8 +224,9 @@ namespace AdeeboMeter
                 double ms = double.NaN; string st = "closed"; var a0 = a[0];   /* bug-hunt ML-33: every address of the site, until one answers */
                 foreach (var ai in a.OrderBy(x => x.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork ? 0 : 1).Take(4)) { st = Knock(ai, 443, out ms); a0 = ai; if (st == "open") break; }
                 if (st != "open") { rows.Add(R(2, h, "HTTPS port " + st, "", "m")); continue; }
-                bool early; X509Days(h, out ms, out early);
+                bool early; string fault; X509Days(h, out ms, out early, out fault);
                 if (early) { rows.Add(R(2, h, "reachable · " + a0 + " · the certificate isn't valid yet - visitors get a warning today", "", "m")); continue; }   /* 19 Dec (T34-1) */
+                if (fault != "" && !(ms < 0)) { rows.Add(R(2, h, "reachable · " + a0 + " · but " + fault + " - visitors get a warning", "", "m")); continue; }   /* 22 Dec: a wrong name or an unknown signer was green with its days left */
                 int days = double.IsNaN(ms) ? -1 : (int)Math.Floor(ms);
                 bool expired = !double.IsNaN(ms) && ms < 0;
                 rows.Add(R(double.IsNaN(ms) ? 3 : expired ? 2 : days >= 0 && days < 14 ? 1 : 0, h, "reachable · " + a0 + (expired ? " · certificate EXPIRED " + (ms > -1 ? Math.Max(1, (int)Math.Ceiling(-ms * 24)) + " h ago" : (int)Math.Floor(-ms) + ((int)Math.Floor(-ms) == 1 ? " day ago" : " days ago")) : !double.IsNaN(ms) ? " · certificate " + (ms < 1 ? Math.Max(1, (int)Math.Ceiling(ms * 24)) + " h left" : days + " days left") : " · certificate not read")   /* L-205: under a day in hours */, expired ? "Visitors get a security warning - renew it." : "", "m"));
@@ -237,15 +234,15 @@ namespace AdeeboMeter
             return rows;
         }
         [System.Diagnostics.CodeAnalysis.SuppressMessage("Security", "CA5359", Justification = "reads the certificate's dates only - nothing is sent")]
-        static void X509Days(string h, out double days, out bool early)
+        static void X509Days(string h, out double days, out bool early, out string fault)
         {
-            days = double.NaN; early = false; System.Security.Cryptography.X509Certificates.X509Certificate2 got = null;
+            string bad = ""; fault = ""; days = double.NaN; early = false; System.Security.Cryptography.X509Certificates.X509Certificate2 got = null;
             try
             {
-                using (var c = Toolkit.Open(h, 443, 4000)) { if (c == null) return; using (var ssl = new SslStream(c.GetStream(), false, (o, cert, ch, e) => { if (cert != null) got = new System.Security.Cryptography.X509Certificates.X509Certificate2(cert); return true; })) { var hs = System.Threading.Tasks.Task.Factory.StartNew(() => ssl.AuthenticateAsClient(h)); if (!hs.Wait(6000)) { c.Close(); try { hs.Wait(1000); } catch (AggregateException) { } } } }   /* close first: the stuck handshake ends before the stream is disposed */
+                using (var c = Toolkit.Open(h, 443, 4000)) { if (c == null) return; using (var ssl = new SslStream(c.GetStream(), false, (o, cert, ch, e) => { if (cert != null) got = new System.Security.Cryptography.X509Certificates.X509Certificate2(cert); bad = TlsWhy.Of(cert, ch, e, h).Say; return true; })) { var hs = System.Threading.Tasks.Task.Factory.StartNew(() => ssl.AuthenticateAsClient(h)); if (!hs.Wait(6000)) { c.Close(); try { hs.Wait(1000); } catch (AggregateException) { } } } }   /* close first: the stuck handshake ends before the stream is disposed */
             }
             catch (AggregateException) { } catch (SocketException) { } catch (IOException) { }
-            if (got != null) using (got) { days = (got.NotAfter - DateTime.Now).TotalDays;   /* T88-3: the fraction is kept - under a day is said in hours */ early = DateTime.Now < got.NotBefore; }
+            if (got != null) using (got) { days = (got.NotAfter - DateTime.Now).TotalDays;   /* T88-3: the fraction is kept - under a day is said in hours */ early = DateTime.Now < got.NotBefore; } fault = bad;
         }
 
         // ================================================================== Two-PC compare: two saved AdeeboMeter results, line by line
@@ -295,18 +292,22 @@ namespace AdeeboMeter
                 // X.224 connection request with an RDP negotiation request: TLS + CredSSP (NLA) offered
                 var req = new byte[] { 3, 0, 0, 19, 14, 0xE0, 0, 0, 0, 0, 0, 1, 0, 8, 0, 3, 0, 0, 0 };
                 var s = c.GetStream(); s.ReadTimeout = 3000; var b = new byte[64]; int n = 0;
-                try { s.Write(req, 0, req.Length); int g; while (n < 19 && (g = s.Read(b, n, b.Length - n)) > 0) n += g; } catch (IOException) { }   /* carry-over (100-bug #235): the 19-byte answer can arrive in pieces */
-                if (n >= 19 && b[0] == 3 && b[5] == 0xD0)
-                {
-                    int type = b[11], proto = b[15] | b[16] << 8;
-                    if (type == 2) rows.Add(R(0, "Remote Desktop", "answers · uses " + (proto == 2 ? "Network Level Authentication (CredSSP)" : proto == 1 ? "TLS - sign-in happens on the remote screen (no NLA)" : proto == 8 ? "NLA with early user check" : "protocol " + proto), proto == 1 ? "Without NLA the sign-in screen is shown before you prove who you are." : "", "m"));
-                    else if (type == 3) rows.Add(R(1, "Remote Desktop", "answers, but refused the security offered (code " + b[15] + ")", b[15] == 5 ? "It demands NLA via a method this probe didn't offer." : "", "m"));
-                    else rows.Add(R(3, "Remote Desktop", "answers (old-style, no negotiation)", "", "m"));
-                }
-                else if (n > 0) rows.Add(R(1, "Port " + port, "something answers, but it isn't Remote Desktop", "", "m"));
-                else rows.Add(R(1, "Port " + port, "open, but no Remote Desktop answer", "", "m"));
+                try { s.Write(req, 0, req.Length); int g; var rw = Stopwatch.StartNew(); while (n < 19 && rw.ElapsedMilliseconds < 5000 && !(n >= 11 && b[0] == 3 && n >= (b[2] << 8 | b[3])) && (g = s.Read(b, n, b.Length - n)) > 0) n += g; } catch (IOException) { }   /* carry-over (100-bug #235): the 19-byte answer can arrive in pieces. 21 Dec: an old server's is 11 bytes - its own length says when it is all in */
+                rows.Add(RdpRow(b, n, port));
             }
             return rows;
+        }
+        // what came back to the connection request: 19 bytes with the security chosen, or 11 from a server older than that choice
+        internal static string[] RdpRow(byte[] b, int n, int port)
+        {
+            if (n >= 11 && b[0] == 3 && b[5] == 0xD0)
+            {
+                int type = n >= 19 ? b[11] : 0, proto = n >= 19 ? b[15] | b[16] << 8 : 0;
+                if (type == 2) return R(0, "Remote Desktop", "answers · uses " + (proto == 2 ? "Network Level Authentication (CredSSP)" : proto == 1 ? "TLS - sign-in happens on the remote screen (no NLA)" : proto == 8 ? "NLA with early user check" : "protocol " + proto), proto == 1 ? "Without NLA the sign-in screen is shown before you prove who you are." : "", "m");
+                if (type == 3) return R(1, "Remote Desktop", "answers, but refused the security offered (code " + b[15] + ")", b[15] == 5 ? "It demands NLA via a method this probe didn't offer." : "", "m");
+                return R(3, "Remote Desktop", "answers (old-style, no negotiation)", "", "m");
+            }
+            return n > 0 ? R(1, "Port " + port, "something answers, but it isn't Remote Desktop", "", "m") : R(1, "Port " + port, "open, but no Remote Desktop answer", "", "m");
         }
 
         // ================================================================== LDAP / AD reachability: the rootDSE, read anonymously (what any client reads first)

@@ -14,6 +14,7 @@ namespace AdeeboMeter
     // two daily snapshots. The work runs off the window thread; the page draws what it has.
     sealed partial class FullView
     {
+        static readonly StringFormat DocCenter = new StringFormat { Alignment = StringAlignment.Center };   /* 20 Dec: one, not two new ones per day column per paint */
         Panel doctorPage; DB doctorCanvas; Doctor.Result docRes; volatile bool docBusy; bool docFailed; int docSince = 1; List<string> docDiff; string docDiffKey = "";
         Panel BuildDoctorPage()
         {
@@ -23,18 +24,26 @@ namespace AdeeboMeter
             doctorPage.Controls.Add(doctorCanvas);
             return doctorPage;
         }
+        // 22 Dec: two weeks of event logs and history can take many seconds - the daily soft run looks (PageKeep, "page:doctor"), the page
+        // opens on that with its time. It looks by itself only when nothing was ever kept; Check again looks in front of you
         void DoctorShown()
         {
-            if (docBusy || (docRes != null && (DateTime.Now - docRes.At).TotalMinutes < 10)) return;
-            docBusy = true; doctorCanvas.Invalidate();
+            if (docBusy) return; if (docRes == null && !PageKeep.Testing && !ToolMemory.Ready) { ToolMemory.Warm(); return; }   /* KeptTick calls again once they're read in */
+            KeptShow("doctor"); if (docRes == null) DoctorRead();
+        }
+        void DocUse(Doctor.Result r, DateTime at) { r.At = at; docRes = r; docFailed = false; docDiffKey = ""; }
+        void DoctorRead()
+        {
+            if (docBusy) return; PageKeep.Asked("doctor"); if (PageKeep.Testing) return;
+            docBusy = true; int since = ToolMemory.Epoch; doctorCanvas.Invalidate();
             new Thread(() =>
             {
                 Doctor.Result r = null;
-                try { Doctor.SnapToday(); r = Doctor.Analyse(14); }
+                try { Doctor.SnapToday(); r = Doctor.Analyse(14); if (r != null) KeepOwn("doctor", PageKeep.Of(r), 0, since); }
                 catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("doctor: " + e.Message); }
                 finally
                 {
-                    try { BeginInvoke((Action)delegate { docBusy = false; if (r != null) docRes = r; docFailed = r == null; docDiffKey = ""; if (doctorCanvas != null && !doctorCanvas.IsDisposed) doctorCanvas.Invalidate(); }); }
+                    try { BeginInvoke((Action)delegate { docBusy = false; if (since != ToolMemory.Epoch) { if (tab == "doctor") DoctorRead(); return; }   /* the history it read was deleted meanwhile */ if (r != null) docRes = r; docFailed = r == null; docDiffKey = ""; if (doctorCanvas != null && !doctorCanvas.IsDisposed) doctorCanvas.Invalidate(); }); }
                     catch (InvalidOperationException) { docBusy = false; }
                 }
             }) { IsBackground = true, Name = "doctor" }.Start();
@@ -72,10 +81,12 @@ namespace AdeeboMeter
                 {
                     // the first look failed (QA 29 Nov CORE-ML2): say so, with a way to try again without leaving the page
                     g.DrawString(L.T("Couldn't look through the changes this time."), Draw.fBody, muted, x, y);
-                    var rb = MkPill(g, L.T("Try again"), x, y + 30 * S, true); Act(doctorCanvas, rb, delegate { DoctorShown(); });
+                    var rb = MkBtn(g, L.T("Try again"), x, y + 30 * S, true); Act(doctorCanvas, rb, delegate { DoctorRead(); });
                     SetNeed(doctorCanvas, new Size(0, (int)(rb.Bottom + 30 * S))); return;
                 }
                 if (r == null) { g.DrawString(L.T(docBusy ? "Looking through two weeks of changes..." : "Opening..."), Draw.fBody, muted, x, y); SetNeed(doctorCanvas, new Size(0, (int)(y + 60 * S))); return; }
+
+                y = KeptLine(g, doctorCanvas, x, y, w, r.At, docBusy, DoctorRead);
 
                 // ---- the suspect
                 {
@@ -90,7 +101,7 @@ namespace AdeeboMeter
                     if (dh > 0) { g.DrawString(detail, Draw.fBody, sub, new RectangleF(x + 20 * S, cy, w - 40 * S, dh + 4)); cy += dh + 10 * S; }
                     if (s != null)
                     {
-                        var b = MkPill(g, L.T("Open that day in History"), x + 20 * S, cy, true); DateTime t = s.T; Act(doctorCanvas, b, delegate { DocOpenDay(t); });
+                        var b = MkBtn(g, L.T("Open that day in History"), x + 20 * S, cy, false); DateTime t = s.T; Act(doctorCanvas, b, delegate { DocOpenDay(t); });
                         string note = L.T("A suspect, not proof: undo it if you can (roll back the driver, uninstall the update) and see if it gets better.");
                         g.DrawString(note, Draw.fSmall, muted, new RectangleF(b.Right + 14 * S, cy + 6 * S, Math.Max(40, x + w - b.Right - 34 * S), 34 * S));
                     }
@@ -123,8 +134,8 @@ namespace AdeeboMeter
                             Theme.Fill(g, new RectangleF(cx + colW / 2 - 5 * S, top - 14 * S, 10 * S, 10 * S), 5 * S, pc);
                             if (onDay.Count > 1) g.DrawString(onDay.Count.ToString(CultureInfo.CurrentCulture), Draw.fTiny, muted, cx + colW / 2 + 7 * S, top - 17 * S);
                         }
-                        g.DrawString(d.D.ToString(AdeeboMeter.Draw.Loc("ddd"), CultureInfo.CurrentCulture), Draw.fTiny, muted, new RectangleF(cx, top + chartH + 4 * S, colW, 14 * S), new StringFormat { Alignment = StringAlignment.Center });
-                        g.DrawString(d.D.Day.ToString(CultureInfo.CurrentCulture), Draw.fTiny, muted, new RectangleF(cx, top + chartH + 17 * S, colW, 14 * S), new StringFormat { Alignment = StringAlignment.Center });
+                        g.DrawString(d.D.ToString(AdeeboMeter.Draw.Loc("ddd"), CultureInfo.CurrentCulture), Draw.fTiny, muted, new RectangleF(cx, top + chartH + 4 * S, colW, 14 * S), DocCenter);
+                        g.DrawString(d.D.Day.ToString(CultureInfo.CurrentCulture), Draw.fTiny, muted, new RectangleF(cx, top + chartH + 17 * S, colW, 14 * S), DocCenter);
                         DateTime dd = d.D; Act(doctorCanvas, colR, delegate { DocOpenDay(dd.AddHours(12)); });
                     }
                     y = top + chartH + 38 * S;
@@ -193,8 +204,7 @@ namespace AdeeboMeter
         RectangleF MkPill(Graphics g, string text, float x, float y, bool on)
         {
             var sz = g.MeasureString(text, Draw.fBody); var r = new RectangleF(x, y, sz.Width + 28 * S, 32 * S);
-            Theme.Fill(g, r, 16 * S, on ? Theme.BlueSoft : Theme.Card); Theme.Stroke(g, r, 16 * S, on ? Theme.Blue : Theme.Line, on ? 1.5f * S : 1);
-            using (var b = new SolidBrush(on ? Theme.BlueText : Theme.Ink)) using (var cf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center }) g.DrawString(text, Draw.fBody, b, r, cf);
+            using (var b = new SolidBrush(Kit.Pick(g, r, on))) using (var cf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center }) Txt(g, text, Draw.fBody, b, r, cf);   /* 21 Dec: readable on a page drawn mirrored (World) */
             return r;
         }
     }

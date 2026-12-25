@@ -23,18 +23,18 @@ namespace AdeeboMeter
             f.HandleCreated += delegate { DarkTitle(f.Handle); };
             PolishAll(f, f);
         }
-        static void PaintPill(Button b, Graphics g, bool main)
+        internal static void PaintPill(Button b, Graphics g, bool main)
         {
             g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias; g.TextRenderingHint = Draw.WindowText; g.TextContrast = Draw.Contrast;
             float S = Draw.S; var r = new RectangleF(0.5f, 0.5f, b.Width - 2, b.Height - 2);
             bool hot = b.Enabled && b.ClientRectangle.Contains(b.PointToClient(Control.MousePosition)), down = hot && Control.MouseButtons == MouseButtons.Left;
             g.Clear(b.Parent != null ? b.Parent.BackColor : Theme.Card);   /* not FillRectangle: with anti-aliasing on, its top and left pixel rows were only half painted - a grey frame (5 Dec, "grid visible") */
             Color fg;
-            if (main) { Theme.Fill(g, r, 10 * S, !b.Enabled ? Theme.Grey : down ? Mix(Theme.Blue, Color.Black, 0.25f) : hot ? Mix(Theme.Blue, Color.Black, 0.12f) : Theme.Blue); fg = Theme.OnBlue; }
-            else { Theme.Fill(g, r, r.Height / 2, hot ? Theme.Soft : Theme.Card); Theme.Stroke(g, r, r.Height / 2, Theme.Line, 1); fg = b.Enabled ? Theme.Ink : Theme.Muted; }
+            if (main) { Theme.Fill(g, r, RBtn * S, !b.Enabled ? Theme.Grey : down ? Mix(Theme.Blue, Color.Black, 0.25f) : hot ? Mix(Theme.Blue, Color.Black, 0.12f) : Theme.Blue); fg = Theme.OnBlue; }
+            else { Theme.Fill(g, r, RBtn * S, down ? Theme.Line : hot ? Theme.Soft : Theme.Card); Theme.Stroke(g, r, RBtn * S, Theme.Line, 1); fg = b.Enabled ? Theme.Ink : Theme.Muted; }
             using (var tb = new SolidBrush(fg)) using (var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
                 g.DrawString(b.Text, b.Font, tb, new RectangleF(4 * S, 0, b.Width - 8 * S, b.Height), sf);
-            if (b.Focused) Theme.Stroke(g, new RectangleF(1.5f, 1.5f, b.Width - 3, b.Height - 3), main ? 8 * S : r.Height / 2, Theme.BlueDark, 2);
+            if (b.Focused) { if (main) Theme.Stroke(g, new RectangleF(3.5f, 3.5f, b.Width - 8, b.Height - 8), 7 * S, Theme.OnBlue, 1.5f); else Theme.Stroke(g, new RectangleF(1.5f, 1.5f, b.Width - 4, b.Height - 4), 9 * S, Theme.BlueDark, 2); }   /* blue on blue was invisible on the main one */
         }
         // B3 ML-6: the dark title bar - attribute 20 on Windows 10 2004 and later, 19 on 1809-1909
         public static void DarkTitle(IntPtr h)
@@ -125,9 +125,9 @@ namespace AdeeboMeter
         // ---------- colours: one accent per section, the same everywhere it appears (tab, card stripe, tool header, back button)
         public static readonly Dictionary<string, Color> Accents = new Dictionary<string, Color>(StringComparer.Ordinal)
         {
-            { "home", Theme.C("#1155E0") }, { "toolbox", Theme.C("#B7791F") }, { "gamer", Theme.C("#E0484A") }, { "stream", Theme.C("#5B8C0A") }, { "sports", Theme.C("#C2410C") }, { "trade", Theme.C("#0F766E") },
+            { "home", Theme.C("#1155E0") }, { "toolbox", Theme.C("#B7791F") }, { "gamer", Theme.C("#E0484A") }, { "stream", Theme.C("#5B8C0A") }, { "sports", Theme.C("#C2410C") }, { "trade", Theme.C("#0F766E") }, { "ai", Theme.C("#5B6BD8") },
             { "time", Theme.C("#16967A") }, { "learn", Theme.C("#7A6FD8") }, { "story", Theme.C("#3A86D8") },
-            { "security", Theme.C("#CF4F7C") }, { "dest", Theme.C("#0E95A2") }, { "calc", Theme.C("#D0582E") },
+            { "security", Theme.C("#CF4F7C") }, { "sec", Theme.C("#CF4F7C") }, { "myapps", Theme.C("#5F6B7A") }, { "dest", Theme.C("#0E95A2") }, { "calc", Theme.C("#D0582E") },
             { "reports", Theme.C("#5F6B7A") }, { "mine", Theme.C("#8A5CD6") },
             // Toolbox questions (11.3): reach teal, slow amber, break red, network blue, join purple, keys pink, padlock green,
             // Windows grey, test traffic coral
@@ -201,6 +201,35 @@ namespace AdeeboMeter
         // the shared corner scale (24 Nov, the same steps as the website and the phone): sm 8, md 12 (buttons, fields, tiles
         // inside a card), lg 16 (cards), xl 24 (sheets); pills stay pills. Every card is lg, whatever radius a caller passes.
         public const float RSm = 8, RMd = 12, RLg = 16, RXl = 24;
+        // one corner for every button (21 Dec, Adeeb: "the ask button and the view button" didn't match): the top bar, the
+        // pages' own buttons and the dialogs. Chips and filters stay pills, so a button and a filter look different.
+        public const float RBtn = 10;
+        // the frame every quiet control in the top bar shares (View, search, language, the menu, Back to corner): same height,
+        // corner, edge, and the same hover, pressed, open and keyboard-focus look. rest: its colour (View pale blue, search grey, the others the card)
+        public static void BarFrame(Graphics g, Control c, Color rest, bool hot, bool down, bool on, bool focus)
+        {
+            var r = new RectangleF(0.5f, 0.5f, c.Width - 2, c.Height - 2); float rad = RBtn * S;
+            bool tint = rest == Theme.BlueSoft; Color step = tint ? Theme.Blue : Theme.Ink;
+            Theme.Fill(g, r, rad, down ? Mix(rest, step, 0.14f) : hot || on ? Mix(rest, step, tint ? 0.08f : 0.05f) : rest);
+            Theme.Stroke(g, r, rad, on || focus ? Theme.BlueLine : tint ? Mix(Theme.BlueSoft, Theme.Blue, 0.25f) : Theme.Line, on || focus ? 2 : 1);
+        }
+        // a page's own button: blue for the main action, outlined for the others; a small one (28 px or less) has the small corner.
+        // Returns the colour its words are written in
+        public static Color Btn(Graphics g, RectangleF r, bool main)
+        {
+            float rad = (r.Height <= 28.5f * S ? RSm : RBtn) * S;
+            Theme.Fill(g, r, rad, main ? Theme.Blue : Theme.Card); if (!main) Theme.Stroke(g, r, rad, Theme.Line, 1);
+            return main ? Theme.OnBlue : Theme.Ink;
+        }
+        // one of a set of choices (a filter, a day, a view): a pill, pale blue with a blue edge when it's the one shown
+        public static Color Pick(Graphics g, RectangleF r, bool on)
+        {
+            Theme.Fill(g, r, r.Height / 2, on ? Theme.BlueSoft : Theme.Card); Theme.Stroke(g, r, r.Height / 2, on ? Theme.BlueLine : Theme.Line, on ? 1.5f * S : 1);
+            return on ? Theme.BlueText : Theme.Ink;
+        }
+        // how far down a smaller text starts so it stands on the same line as the bigger one beside it
+        public static float Drop(Font big, Font small) { return Asc(big) - Asc(small); }
+        static float Asc(Font f) { var m = f.FontFamily; return f.Size * m.GetCellAscent(f.Style) / m.GetEmHeight(f.Style); }
         internal static float CardR(float rad) { return rad >= RMd * S ? RLg * S : rad; }
         public static void Box(Graphics g, RectangleF r) { Box(g, r, RLg * S); }
         public static void Box(Graphics g, RectangleF r, float rad) { rad = CardR(rad); if (Off(g, r)) return; Theme.Fill(g, r, rad, Theme.Card); Frame(g, r, rad); }
@@ -279,7 +308,7 @@ namespace AdeeboMeter
             if (hot) Theme.Stroke(g, Edge(r), CardRad, Accent(accent), 1.5f * S);
             float d = Math.Min(38 * S, r.Height - 20 * S), cx = L.IsRtl ? r.Right - 14 * S - d : r.X + 14 * S, cy = r.Y + (r.Height - d) / 2;
             Color ring = level >= 0 && level <= 2 ? Theme.LvSoft(level) : Soft(accent), ic = level >= 0 && level <= 2 ? Theme.Lv(level) : Accent(accent);
-            using (var b = new SolidBrush(ring)) g.FillEllipse(b, cx, cy, d, d);
+            Theme.Fill(g, new RectangleF(cx, cy, d, d), RBtn * S, ring);   /* square with round corners, as every other icon tile */
             Icon(g, icon, new RectangleF(cx + d * 0.24f, cy + d * 0.24f, d * 0.52f, d * 0.52f), ic);
             float tx = L.IsRtl ? r.X + 10 * S : cx + d + 12 * S, tw = r.Width - d - 36 * S;
             using (var b = new SolidBrush(Theme.Ink)) using (var sf = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
@@ -290,17 +319,19 @@ namespace AdeeboMeter
                 float th = Draw.fHead.GetHeight(g), hh = Draw.fSmall.GetHeight(g);
                 // 2 Dec (Windows test at 1000 px: "memory, disk, startup, crashes, drivers, upd..."): the hint wraps onto the lines the
                 // tile has room for (TileHeight makes the room) - "…" only when even that isn't enough
+                float t1 = th; if (LinesOf(g, L.T(title), Draw.fHead, Math.Max(10 * S, tw - reserve), 2) > 1 && 2 * t1 + (two ? hh + 2 * S : 0) <= r.Height - 12 * S) th = 2 * t1;   /* a long title takes a second line where there is room */
                 int n = two ? LinesOf(g, ht, Draw.fSmall, tw, 3) : 0; while (n > 1 && th + n * hh + 2 * S > r.Height - 12 * S) n--;
                 float top = r.Y + (r.Height - (two ? th + n * hh + 2 * S : th)) / 2;
-                g.DrawString(L.T(title), Draw.fHead, b, new RectangleF(L.IsRtl ? tx + reserve : tx, top, Math.Max(10 * S, tw - reserve), th + 2), sf);
+                g.DrawString(L.T(title), Draw.fHead, b, new RectangleF(L.IsRtl ? tx + reserve : tx, top, Math.Max(10 * S, tw - reserve), th + 2), th > t1 ? wrap : sf);
                 if (two) using (var m = new SolidBrush(Theme.Muted)) g.DrawString(ht, Draw.fSmall, m, new RectangleF(tx, top + th + 2 * S, tw, n * hh + 2), n > 1 ? wrap : sf);
             }
         }
         // the height a tile needs so its hint is never cut (up to three lines), never below min
-        public static float TileHeight(Graphics g, float w, string hint, float min)
+        public static float TileHeight(Graphics g, float w, string hint, float min) { return TileHeight(g, w, hint, min, "", 0); }
+        public static float TileHeight(Graphics g, float w, string hint, float min, string title, float reserve)
         {
             if (string.IsNullOrEmpty(hint)) return min;
-            float d = Math.Min(38 * S, min - 20 * S), tw = w - d - 36 * S, th = Draw.fHead.GetHeight(g), hh = Draw.fSmall.GetHeight(g);
+            float d = Math.Min(38 * S, min - 20 * S), tw = w - d - 36 * S, th = Draw.fHead.GetHeight(g) * LinesOf(g, L.T(title), Draw.fHead, Math.Max(10 * S, tw - reserve), 2), hh = Draw.fSmall.GetHeight(g);
             return Math.Max(min, th + LinesOf(g, L.T(hint), Draw.fSmall, tw, 3) * hh + 2 * S + 14 * S);
         }
 
@@ -316,6 +347,7 @@ namespace AdeeboMeter
         }
 
         // ---------- a section header: coloured bar, icon, title, a short hint
+        static void HeadIcon(Graphics g, string icon, RectangleF r, Color c) { if (icon.StartsWith("g:", StringComparison.Ordinal)) Glyphs.Draw(g, icon.Substring(2), r, c); else Icon(g, icon, r, c); }   /* Kit's "phone" is a handset (a call) */
         public static float Header(Graphics g, float x, float y, float w, string icon, string title, string hint, string accent)
         {
             // 2 Dec (Windows test at 1000 x 760: "It names a suspect a..."): a status line that doesn't fit takes a second line
@@ -324,22 +356,22 @@ namespace AdeeboMeter
             int n = h == "" ? 1 : LinesOf(g, h, Draw.fSmall, hw, 2), rtl = L.IsRtl ? 1 : 0;
             if (rtl == 1)
             {
-                using (var bar = new SolidBrush(Accent(accent))) g.FillRectangle(bar, x + w - 3 * S, y + 2 * S, 3 * S, 34 * S);
-                Icon(g, icon, new RectangleF(x + w - 36 * S, y + 7 * S, 24 * S, 24 * S), Accent(accent));
+                Theme.Fill(g, new RectangleF(x + w - 34 * S, y + 2 * S, 34 * S, 34 * S), 9 * S, Soft(accent));   /* the same tinted tile as My security, World and AI: one page head everywhere */
+                HeadIcon(g, icon, new RectangleF(x + w - 27 * S, y + 9 * S, 20 * S, 20 * S), Ink(accent));
                 using (var sf = new StringFormat { FormatFlags = StringFormatFlags.DirectionRightToLeft | StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter })   /* review r3: one line, "…" at its end, as in LTR */
                 using (var two = new StringFormat { FormatFlags = StringFormatFlags.DirectionRightToLeft | StringFormatFlags.LineLimit, Trimming = StringTrimming.EllipsisWord })
                 {
-                    using (var b = new SolidBrush(Theme.Ink)) g.DrawString(L.T(title), Draw.fTitle, b, new RectangleF(x, y, w - 44 * S, 24 * S), sf);
+                    using (var b = new SolidBrush(Theme.Ink)) g.DrawString(L.T(title), Draw.fTitle, b, new RectangleF(x, h == "" ? y + 2 * S + (34 * S - Draw.fTitle.GetHeight(g)) / 2 : y, w - 44 * S, 24 * S), sf);
                     if (h != "") using (var m = new SolidBrush(Theme.Muted)) g.DrawString(h, Draw.fSmall, m, new RectangleF(x, y + 24 * S, hw, Math.Max(22 * S, n * hh + 2)), n > 1 ? two : sf);
                 }
                 return y + 50 * S + (n - 1) * hh;
             }
-            using (var b = new SolidBrush(Accent(accent))) g.FillRectangle(b, x, y + 2 * S, 3 * S, 34 * S);
-            Icon(g, icon, new RectangleF(x + 12 * S, y + 7 * S, 24 * S, 24 * S), Accent(accent));
+            Theme.Fill(g, new RectangleF(x, y + 2 * S, 34 * S, 34 * S), 9 * S, Soft(accent));
+            HeadIcon(g, icon, new RectangleF(x + 7 * S, y + 9 * S, 20 * S, 20 * S), Ink(accent));
             using (var ef = new StringFormat { FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter })   /* design 3: the one page header */
             using (var two = new StringFormat { FormatFlags = StringFormatFlags.LineLimit, Trimming = StringTrimming.EllipsisWord })
             {
-                using (var b = new SolidBrush(Theme.Ink)) g.DrawString(L.T(title), Draw.fTitle, b, new RectangleF(x + 44 * S, y, Math.Max(10 * S, w - 44 * S), 24 * S), ef);
+                using (var b = new SolidBrush(Theme.Ink)) g.DrawString(L.T(title), Draw.fTitle, b, new RectangleF(x + 44 * S, h == "" ? y + 2 * S + (34 * S - Draw.fTitle.GetHeight(g)) / 2 : y, Math.Max(10 * S, w - 44 * S), 24 * S), ef);
                 if (h != "") using (var m = new SolidBrush(Theme.Muted)) g.DrawString(h, Draw.fSmall, m, new RectangleF(x + 45 * S, y + 23 * S, hw, Math.Max(22 * S, n * hh + 2)), n > 1 ? two : ef);
             }
             return y + 50 * S + (n - 1) * hh;
@@ -355,8 +387,11 @@ namespace AdeeboMeter
         }
 
         // ---------- icons: a small set drawn with lines, sized to any square. Unknown names draw a dot, never nothing.
+        // the button blue drawn as a thin line on a dark tile was 2.6:1: an icon in it takes the lighter blue of lines (3:1 or more)
+        internal static Color IconInk(Color c) { return Theme.Dark && c.ToArgb() == Theme.Blue.ToArgb() ? Theme.BlueLine : c; }
         public static void Icon(Graphics g, string name, RectangleF r, Color c)
         {
+            c = IconInk(c);
             float u = r.Width / 24f; Func<float, float> X = v => r.X + v * u, Y = v => r.Y + v * u;
             var sm = g.SmoothingMode; g.SmoothingMode = SmoothingMode.AntiAlias;
             using (var p = new Pen(c, Math.Max(1.2f, 2f * u)) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round })
@@ -405,6 +440,8 @@ namespace AdeeboMeter
                     case "windows": g.DrawRectangle(p, X(4), Y(4), 7 * u, 7 * u); g.DrawRectangle(p, X(13), Y(4), 7 * u, 7 * u); g.DrawRectangle(p, X(4), Y(13), 7 * u, 7 * u); g.DrawRectangle(p, X(13), Y(13), 7 * u, 7 * u); break;
                     case "traffic": g.DrawLine(p, X(4), Y(8), X(18), Y(8)); g.DrawLines(p, new[] { new PointF(X(15), Y(5)), new PointF(X(18), Y(8)), new PointF(X(15), Y(11)) }); g.DrawLine(p, X(20), Y(16), X(6), Y(16)); g.DrawLines(p, new[] { new PointF(X(9), Y(13)), new PointF(X(6), Y(16)), new PointF(X(9), Y(19)) }); break;
                     case "cpu": g.DrawRectangle(p, X(6), Y(6), 12 * u, 12 * u); for (int i = 0; i < 3; i++) { float v = 9 + i * 3; g.DrawLine(p, X(v), Y(3), X(v), Y(6)); g.DrawLine(p, X(v), Y(18), X(v), Y(21)); } break;
+                    case "ai": g.DrawRectangle(p, X(5), Y(5), 14 * u, 14 * u); for (int i = 0; i < 2; i++) { float v = 10 + i * 4; g.DrawLine(p, X(v), Y(2), X(v), Y(5)); g.DrawLine(p, X(v), Y(19), X(v), Y(22)); g.DrawLine(p, X(2), Y(v), X(5), Y(v)); g.DrawLine(p, X(19), Y(v), X(22), Y(v)); }
+                        g.FillPolygon(b, new[] { new PointF(X(12), Y(8)), new PointF(X(13), Y(11)), new PointF(X(16), Y(12)), new PointF(X(13), Y(13)), new PointF(X(12), Y(16)), new PointF(X(11), Y(13)), new PointF(X(8), Y(12)), new PointF(X(11), Y(11)) }); break;   /* 21 Dec: a chip with a spark - AI & Agents */
                     case "question": g.DrawArc(p, X(8), Y(4), 8 * u, 8 * u, 180, 270); g.DrawLine(p, X(12), Y(12), X(12), Y(15)); g.FillEllipse(b, X(11), Y(18), 2 * u, 2 * u); break;
                     case "phone": g.DrawBezier(p, X(6), Y(4), X(3), Y(12), X(12), Y(21), X(20), Y(18)); g.DrawLine(p, X(6), Y(4), X(9), Y(8)); g.DrawLine(p, X(20), Y(18), X(16), Y(15)); break;
                     case "app": g.DrawRectangle(p, X(3), Y(5), 18 * u, 14 * u); g.DrawLine(p, X(3), Y(9), X(21), Y(9)); break;

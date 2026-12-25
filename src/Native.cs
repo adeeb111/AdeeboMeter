@@ -41,6 +41,7 @@ namespace AdeeboMeter
         }
         [DllImport("gdi32.dll")] public static extern IntPtr AddFontMemResourceEx(IntPtr pbFont, uint cbFont, IntPtr pdv, out uint pcFonts);
         [DllImport("user32.dll")] public static extern short GetAsyncKeyState(int vKey);   /* the freeze watchdog: is a mouse button held right now */
+        [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
         [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();   /* W-ML2: a press and release across Alt+Tab is not a click */
         [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
         // ---- each screen's own scale (Adeeb, 28 Nov: text went soft after a scale change - Windows was stretching the window)
@@ -106,6 +107,8 @@ namespace AdeeboMeter
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)] [return: MarshalAs(UnmanagedType.Bool)] public static extern bool SetDllDirectory(string path);
         [DllImport("kernel32.dll")] public static extern bool GetSystemTimes(out long idle, out long kernel, out long user);
         [DllImport("kernel32.dll")] public static extern ulong GetTickCount64();
+        // milliseconds since Windows started. Environment.TickCount turns negative after 24.9 days and starts over after 49.7
+        public static double UpMs() { try { return GetTickCount64(); } catch (EntryPointNotFoundException) { return (uint)Environment.TickCount; } }
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] public static extern int GetCurrentPackageFullName(ref int length, char[] name);
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] public static extern int GetCurrentPackageFamilyName(ref int length, char[] name);
         [DllImport("kernel32.dll")] public static extern IntPtr GetCurrentProcess();
@@ -172,6 +175,14 @@ namespace AdeeboMeter
         }
         // security review 5 Dec (F4): the process at the other end of a pipe runs as this Windows user - another user on the PC
         // could make AdeeboMeter's pipe name first and answer in its place. A process we can't look into isn't ours.
+        [DllImport("kernel32.dll", SetLastError = true)] static extern bool GetNamedPipeClientProcessId(Microsoft.Win32.SafeHandles.SafePipeHandle pipe, out uint pid);
+        public static int PipeClientPid(Microsoft.Win32.SafeHandles.SafePipeHandle pipe) { uint pid; try { return GetNamedPipeClientProcessId(pipe, out pid) ? (int)pid : 0; } catch (EntryPointNotFoundException) { return 0; } }   /* which helper asks: one per assistant's session */
+        // 22 Dec: is someone still at the other end? .NET's IsConnected only notices at the next read or write, so a check went on for
+        // a minute for an assistant that was gone, and the next one waited behind it
+        [DllImport("kernel32.dll", SetLastError = true)] static extern bool PeekNamedPipe(IntPtr pipe, IntPtr buf, uint size, IntPtr read, IntPtr avail, IntPtr left);
+        public static bool PipeAlive(IntPtr h) { try { if (PeekNamedPipe(h, IntPtr.Zero, 0, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero)) return true; int e = Marshal.GetLastWin32Error(); return !(e == 109 || e == 232 || e == 233); } catch (EntryPointNotFoundException) { return true; } catch (DllNotFoundException) { return true; } }   /* 109 broken, 232 closing, 233 nobody there */
+        [DllImport("kernel32.dll", SetLastError = true)] static extern IntPtr GetStdHandle(int n);
+        public static bool StdinAlive() { try { return PipeAlive(GetStdHandle(-10)); } catch (EntryPointNotFoundException) { return true; } catch (DllNotFoundException) { return true; } }
         [DllImport("kernel32.dll", SetLastError = true)] static extern bool GetNamedPipeServerProcessId(Microsoft.Win32.SafeHandles.SafePipeHandle pipe, out uint pid);
         public static bool PipeServerIsMe(Microsoft.Win32.SafeHandles.SafePipeHandle pipe)
         {

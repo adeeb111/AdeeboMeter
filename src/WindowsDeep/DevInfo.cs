@@ -70,6 +70,12 @@ namespace AdeeboMeter
             catch (Exception e) { if (!(e is DllNotFoundException || e is EntryPointNotFoundException)) throw; err = "Device details aren't available on this version of Windows."; }
             return res;
         }
+        // is a paired Bluetooth device connected right now (Windows' own answer); null: Windows doesn't say
+        internal static bool? Connected(string id)
+        {
+            try { int inst, t; if (CM_Locate_DevNodeW(out inst, id, 1) != 0) return null; var b = Raw(inst, new Key("83DA6326-97A6-4088-9453-A1923F573B29", 15), out t); return b == null || t != 0x11 || b.Length < 1 ? (bool?)null : b[0] != 0; }
+            catch (Exception e) { if (!(e is DllNotFoundException || e is EntryPointNotFoundException)) throw; return null; }
+        }
         static byte[] Raw(int inst, Key k, out int type)
         {
             var key = k; int size = 0; type = 0;

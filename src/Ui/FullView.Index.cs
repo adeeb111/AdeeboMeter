@@ -78,7 +78,7 @@ namespace AdeeboMeter
                             g.DrawString(it[1], on ? Draw.fBodyB : Draw.fBody, on ? ink : sub, new RectangleF(tx, rr.Y + 9 * S, rr.Right - 46 * S - tx, 22 * S), nf);
                         }
                         var cs = g.MeasureString(it[2], Draw.fSmall); g.DrawString(it[2], Draw.fSmall, muted, rr.Right - cs.Width - 12 * S, rr.Y + 10 * S);
-                        string q = it[0]; Act(tbCanvas, rr, delegate { tbSearch.Box.Text = ""; tbQ = q; tbCanvas.AutoScrollPosition = Point.Empty; tbCanvas.Invalidate(); });
+                        string q = it[0]; ActNamed(tbCanvas, rr, delegate { tbSearch.Box.Text = ""; tbQ = q; tbCanvas.AutoScrollPosition = Point.Empty; tbCanvas.Invalidate(); }, it[1]);
                         ry += 40 * S;
                     }
                     using (var p = new Pen(Theme.Line)) g.DrawLine(p, x + rw + 12 * S, top, x + rw + 12 * S, Math.Max(ry, top + 200 * S));
@@ -92,7 +92,7 @@ namespace AdeeboMeter
                         bool on = tbFilter == "" && tbQ == it[0];
                         if (chx + Kit.ChipWidth(g, it[1], null) > cx + cw && chx > cx) { chx = cx; chy += 36 * S; }   /* wrap first, then draw (a chip was drawn twice: cut at the edge, then again below) */
                         var r = Kit.Chip(g, it[1], chx, chy, it[0] == "" ? "mine" : it[0] == "*" ? "home" : QAccent(it[0]), on, null);   /* review r2: "All tools" in the app's own blue, not a group's amber */
-                        string q = it[0]; Act(tbCanvas, r, delegate { tbSearch.Box.Text = ""; tbQ = q; tbCanvas.AutoScrollPosition = Point.Empty; tbCanvas.Invalidate(); });
+                        string q = it[0]; ActNamed(tbCanvas, r, delegate { tbSearch.Box.Text = ""; tbQ = q; tbCanvas.AutoScrollPosition = Point.Empty; tbCanvas.Invalidate(); }, it[1]);
                         chx = r.Right + 8 * S;
                     }
                     top = chy + 46 * S;
@@ -128,7 +128,7 @@ namespace AdeeboMeter
                 }
                 if (listKey != idxListKey) { idxListKey = listKey; idxRows = rows; idxTitle = title; idxCount = count; idxGroups = null; }
                 var tsz = g.MeasureString(title, Draw.fTitle); g.DrawString(title, Draw.fTitle, ink, new RectangleF(cx, py, cw - 200 * S, tsz.Height + 4));
-                var csz = g.MeasureString(count, Draw.fBody); g.DrawString(count, Draw.fBody, sub, cx + cw - csz.Width, py + 8 * S);
+                var csz = g.MeasureString(count, Draw.fBody); g.DrawString(count, Draw.fBody, sub, cx + cw - csz.Width, py + Kit.Drop(Draw.fTitle, Draw.fBody));
                 py += tsz.Height + 12 * S;
                 if (tbFilter == "") py = PinRow(g, cx, py, cw);
                 // grouped: by the tool's group inside a question (by question in a search)
@@ -151,8 +151,8 @@ namespace AdeeboMeter
                         var r = new RectangleF(cx + (n % cols) * (tw + 24 * S), py + (n / cols) * th, tw, th); n++;
                         idxTiles.Add(new KeyValuePair<RectangleF, string>(r, t.Id));
                         if (!Kit.Off(g, r)) ToolTile(g, t, r, t.Id == idxHot);
-                        string id = t.Id; Act(tbCanvas, r, delegate { OpenFromIndex(id); }); Hint(tbCanvas, new RectangleF(r.X, r.Y, r.Width - 28 * S, r.Height), "tb." + id);   /* the ? clear of the row's › (release check screenshots) */
-                        if (!StarterPins.Contains(id)) Act(tbCanvas, PinStar(r), delegate { SetPin(id, !MyPins().Contains(id)); tbCanvas.Invalidate(); });   /* review 1.1.6 U1 #4 */
+                        string id = t.Id; ActNamed(tbCanvas, r, delegate { OpenFromIndex(id); }, ToolName(t)); Hint(tbCanvas, new RectangleF(r.X, r.Y, r.Width - 28 * S, r.Height), "tb." + id);   /* the ? clear of the row's › (release check screenshots) */
+                        if (!StarterPins.Contains(id)) ActNamed(tbCanvas, PinStar(r), delegate { SetPin(id, !MyPins().Contains(id)); tbCanvas.Invalidate(); }, L.T("Pin") + " " + ToolName(t));   /* review 1.1.6 U1 #4 */
                     }
                     py += ((n + cols - 1) / cols) * th;
                 }
@@ -177,7 +177,8 @@ namespace AdeeboMeter
             { float ax = right - 4 * S, ay = r.Y + r.Height / 2; g.DrawLines(mp, new[] { new PointF(ax - 4 * S, ay - 5 * S), new PointF(ax + 1 * S, ay), new PointF(ax - 4 * S, ay + 5 * S) }); }
             right -= 22 * S;
             /* review 1.1.6 U1 #4: the ☆ that pins a tool to Toolbox › Pinned (its click is registered after the row's, so it wins) */
-            if (!StarterPins.Contains(t.Id)) { var sr = PinStar(r); Kit.Icon(g, "star", new RectangleF(sr.X + 4 * S, sr.Y + 4 * S, 16 * S, 16 * S), MyPins().Contains(t.Id) ? Kit.Accent("mine") : (hot ? Theme.Sub : Theme.Line2)); right = sr.X - 6 * S; }
+            /* a ready-made one is always in Pinned: its star is lit like a pinned tool's, and nothing to click */
+            { var sr = PinStar(r); Kit.Icon(g, "star", new RectangleF(sr.X + 4 * S, sr.Y + 4 * S, 16 * S, 16 * S), StarterPins.Contains(t.Id) || MyPins().Contains(t.Id) ? Kit.Accent("mine") : (hot ? Theme.Sub : Theme.Line2)); right = sr.X - 6 * S; }
             if (tbLast.TryGetValue(t.Id, out last) && last.Rows != null && last.Rows.Count > 0)
             {
                 int lv = ToolMemory.Level(new ToolMemory.Res { Rows = last.Rows });   /* 19 Dec (T15-14): the shared rule - a run that couldn't check anything is grey, not green */
@@ -223,7 +224,7 @@ namespace AdeeboMeter
             {
                 if (px + 60 * S > x + w) break;
                 if (px + Kit.ChipWidth(g, ToolName(t), null) > x + w) break; var r = Kit.Chip(g, ToolName(t), px, y, QAccent(QuestionOf(t)), false, null);
-                string id = t.Id; Act(tbCanvas, r, delegate { OpenFromIndex(id); }); px = r.Right + 8 * S; shown++;
+                string id = t.Id; ActNamed(tbCanvas, r, delegate { OpenFromIndex(id); }, ToolName(t)); px = r.Right + 8 * S; shown++;
             }
             More(g, pins.Count - shown, px, y, x + w);   /* bug-hunt L-151: what didn't fit is counted, not dropped */
             return y + 46 * S;
@@ -252,7 +253,7 @@ namespace AdeeboMeter
                             string d = Answers(t);
                             if (d != "") g.DrawString(d, Draw.fSmall, sub, new RectangleF(r.X + 50 * S, r.Y + 33 * S, r.Width - 60 * S, 18 * S), nf);
                         }
-                        string id = t.Id; Act(tbCanvas, r, delegate { OpenFromIndex(id); }); Hint(tbCanvas, new RectangleF(r.X, r.Y, r.Width - 28 * S, r.Height), "tb." + id);   /* the ? clear of the row's › (release check screenshots) */
+                        string id = t.Id; ActNamed(tbCanvas, r, delegate { OpenFromIndex(id); }, ToolName(t)); Hint(tbCanvas, new RectangleF(r.X, r.Y, r.Width - 28 * S, r.Height), "tb." + id);   /* the ? clear of the row's › (release check screenshots) */
                         if (mine)
                         {
                             var xr = new RectangleF(r.Right - 26 * S, r.Y + 6 * S, 20 * S, 20 * S);

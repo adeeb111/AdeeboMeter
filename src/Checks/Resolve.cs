@@ -10,6 +10,30 @@ namespace AdeeboMeter
     // dead name holds the thread 10-15 s, and a loop over names multiplies it. These wait at most ms; only Strict throws.
     static class Resolve
     {
+        // DNS rebinding: an assistant's destination is judged by its address (Mcp.HomeBlocked), then the check looks the name up
+        // again - and a name's owner can answer with a home address that time. So while an assistant's request runs, every lookup
+        // of a name it gave leaves home addresses out. Kept per request: it follows the check onto its own threads, nobody else's.
+        static readonly System.Threading.AsyncLocal<System.Collections.Generic.HashSet<string>> guarded = new System.Threading.AsyncLocal<System.Collections.Generic.HashSet<string>>();
+        internal static void GuardStart() { guarded.Value = new System.Collections.Generic.HashSet<string>(StringComparer.OrdinalIgnoreCase); }
+        internal static void GuardEnd() { guarded.Value = null; }
+        internal static void GuardAdd(string host) { var g = guarded.Value; if (g != null) lock (g) g.Add(Plain(host)); }
+        internal static bool Guarded(string host) { var g = guarded.Value; if (g == null || string.IsNullOrEmpty(host)) return false; lock (g) return g.Contains(Plain(host)); }
+        static string Plain(string h) { h = (h ?? "").Trim().TrimEnd('.'); if (h.Any(c => c > 127)) try { h = new System.Globalization.IdnMapping().GetAscii(h); } catch (ArgumentException) { } return h; }
+        internal static IPAddress[] Allowed(string host, IPAddress[] a)
+        {
+            a = Uniq(a); if (a.Length == 0 || !Guarded(host)) return a;
+            var ok = a.Where(x => !Mcp.Home(x)).ToArray(); if (ok.Length < a.Length) Program.Log("mcp: a name now points at the home network - that address isn't used");
+            return ok;
+        }
+        // the same for a web request, which looks the name up itself: judged when it connects. A proxy does its own lookup.
+        internal static void GuardWeb(HttpWebRequest q)
+        {
+            Uri u = q.RequestUri, via = null; if (!Guarded(u.DnsSafeHost)) return;
+            try { via = q.Proxy != null ? q.Proxy.GetProxy(u) : null; } catch (Exception e) { if (!(e is WebException || e is InvalidOperationException)) throw; }
+            if (via == null || via == u) q.ServicePoint.BindIPEndPointDelegate = (sp, remote, retry) => { if (remote != null && Mcp.Home(remote.Address)) throw new WebException(u.Host + " points to a private address - not opened"); return null; };
+        }
+        internal static Func<string, System.Threading.Tasks.Task<IPAddress[]>> Ask = h => Dns.GetHostAddressesAsync(h);   /* the self-test answers instead of DNS */
+
         // the addresses of a name - empty when it doesn't resolve or runs out of time; an IP literal comes back at once, no DNS
         public static IPAddress[] Addresses(string host) { return Addresses(host, 5000); }
         public static IPAddress[] Addresses(string host, int ms)
@@ -17,7 +41,7 @@ namespace AdeeboMeter
             if (host == null) return new IPAddress[0];
             IPAddress ip; if (IPAddress.TryParse(host.Trim('[', ']'), out ip)) return new[] { ip };
             if (Stuck.DnsFull) return new IPAddress[0];   /* lookups are piling up on a dead DNS server: no more threads for it */
-            try { var t = Dns.GetHostAddressesAsync(host); if (!t.Wait(ms)) { Stuck.LetGo(t, true, host); return new IPAddress[0]; } return Uniq(t.Result); }
+            try { var t = Ask(host); if (!t.Wait(ms)) { Stuck.LetGo(t, true, host); return new IPAddress[0]; } return Allowed(host, t.Result); }
             catch (AggregateException) { return new IPAddress[0]; } catch (SocketException) { return new IPAddress[0]; } catch (ArgumentException) { return new IPAddress[0]; }
         }
 
@@ -39,7 +63,7 @@ namespace AdeeboMeter
             if (host == null) throw new ArgumentNullException("host");
             IPAddress ip; if (IPAddress.TryParse(host.Trim('[', ']'), out ip)) return new[] { ip };
             if (Stuck.DnsFull) throw new SocketException((int)SocketError.TimedOut);
-            var t = Dns.GetHostAddressesAsync(host);
+            var t = Ask(host);
             try { if (!t.Wait(ms)) { Stuck.LetGo(t, true, host); throw new SocketException((int)SocketError.TimedOut); } }
             catch (AggregateException ae)
             {
@@ -48,7 +72,8 @@ namespace AdeeboMeter
                 if (inner is ArgumentException) throw (ArgumentException)inner;
                 throw new SocketException((int)SocketError.NoRecovery);
             }
-            return Uniq(t.Result);
+            var got = Allowed(host, t.Result); if (got.Length == 0 && t.Result.Length > 0) throw new SocketException((int)SocketError.HostNotFound);
+            return got;
         }
         /* 19 Dec (T137-1, T139-1): a resolver can repeat an address - every cap after this counts distinct ones */
         public static IPAddress[] Uniq(IPAddress[] a) { return a == null ? new IPAddress[0] : a.Distinct().ToArray(); }

@@ -5,8 +5,8 @@
 //     game or full-screen app. Settings > My PC can turn it off. Scan now (My storage) starts one at once
 //   - how light: one thread in Windows' background mode (low CPU, disk and memory priority, no admin). It sleeps between
 //     batches - weekly about 6 times as long as it worked, Scan now about 1.5 times - and waits while you use the PC, the
-//     CPU is over 20% or the disk is busy (weekly), or a game is in front (both). Memory: Storage.Run keeps fewer folders near
-//     85 MB and stops near 95 MB (the app's limit is 99 MB)
+//     CPU is over 20% or the disk is busy (weekly), or a game is in front (both). Memory: 21 Dec - what the walk holds is bounded
+//     (~16 MB on any drive, see Storage.cs); if the whole app passes 99 MB it pauses and goes on later from its saved point
 //   - a walk that stops (sleep, restart, Stop) goes on next time from storage-<drive>.partial
 //   - never: reading the disk's own file table or change journal (both need admin), going inside a folder that is only in the
 //     cloud, opening a file's contents
@@ -33,6 +33,7 @@ namespace AdeeboMeter
         public static event Action<string, Storage.Scan> Finished;   /* raised on the walk's thread */
         static Func<double> cpuNow = () => double.NaN, diskNow = () => double.NaN;
         static DateTime nextLook = DateTime.MinValue; static volatile bool looking;
+        public static bool Busy { get { return looking || Running != ""; } }   /* 20 Dec: also while it decides which drive - the soft run waited only for Running */
 
         // the corner's sampler gives the CPU and disk load (it runs anyway); without it those checks are skipped
         static Monitor mon;
@@ -58,29 +59,49 @@ namespace AdeeboMeter
         static bool PcBusy() { double c = cpuNow(), d = diskNow(); return (!double.IsNaN(c) && c > 20) || (!double.IsNaN(d) && d > 80); }
         static bool Presenting() { try { return Native.Presenting(); } catch (Exception e) { if (e is DllNotFoundException || e is EntryPointNotFoundException) return false; throw; } }
 
+        // nobody at the PC for that long (0: not asked), on mains power, no game or full-screen app, nothing else busy - the one rule for
+        // work that may wait (this check and the daily soft run)
+        public static bool Quiet(double idleSec) { return (idleSec <= 0 || IdleSeconds() >= idleSec) && !Saving() && !Presenting() && !PcBusy(); }
+        // 22 Dec (Adeeb: "it should have done a soft run"): on a PC in use all day the quiet never came, so PC Care and My storage had
+        // nothing, or an old answer. A result that is due (a drive: a week, a page: a day), or none, is caught up on while you work: still background priority, still
+        // never on battery or in a game or full screen, only with the processor and disk well free, and not in the first 10 minutes
+        public static bool Gentle() { double c = cpuNow(), d = diskNow(); return !Saving() && !Presenting() && (double.IsNaN(c) || c <= 60) && (double.IsNaN(d) || d <= 60); }
+        internal static bool Late(DateTime? last, DateTime now, int days) { return last == null || now - last.Value >= TimeSpan.FromDays(days) || last.Value > now.AddMinutes(5); }
+        static DateTime upSince = DateTime.MinValue;
+        internal static bool SettledIn(double min) { if (upSince == DateTime.MinValue) upSince = Clock.Mono; return (Clock.Mono - upSince).TotalMinutes >= min; }
+        // 22 Dec: a picked hour holds for a quiet PC too (a walk began at 10:55 for 11:00, and the soft run waited behind it); from then on the
+        // soft run's own checks go first, unless the PC has been left alone for half an hour
+        internal static bool QuietMay(DateTime now, int hour, bool caughtUp, double idle) { return hour == -2 || SoftRun.HourCame(now, hour) && (caughtUp || idle >= 1800); }
+        static volatile bool catchUp;   /* the walk going now is such a catch-up */
+        // this thread into (or out of) Windows' background mode; false where Windows can't
+        public static bool Background(bool on) { try { return SetThreadPriority(GetCurrentThread(), on ? BackgroundBegin : BackgroundEnd); } catch (Exception e) { if (!(e is DllNotFoundException || e is EntryPointNotFoundException)) throw; return false; } }
+
         // ---------- the weekly start: OnUi (AppCtx) calls this often; it looks once a minute, and the drives are asked off the
         // window's thread (a sleeping disk answers slowly)
         public static void Tick()
         {
-            if (!Cfg.DriveWeekly || Running != "" || looking || SelfTest.Running || Clock.Mono < nextLook) return;
+            if (!Cfg.DriveWeekly || Running != "" || SoftRun.Running || looking || SelfTest.Running || Clock.Mono < nextLook) return;
             nextLook = Clock.Mono.AddMinutes(1);
-            if (IdleSeconds() < 300 || Saving() || Presenting() || PcBusy()) return;
+            bool quiet = Quiet(300), late = !quiet && SettledIn(10) && Gentle() && (Cfg.SoftHour == -2 || SoftRun.HourCame(DateTime.Now, Cfg.SoftHour) && SoftRun.CaughtUp());   /* 22 Dec: with the page checks off too */ if (!quiet && !late) return;
+            if (quiet && !QuietMay(DateTime.Now, Cfg.SoftHour, SoftRun.CaughtUp(), IdleSeconds())) return;
             looking = true;
             ThreadPool.QueueUserWorkItem(delegate
             {
-                try { string d = Due(); if (d != null) Start(d, false); }
+                try { string d = Due(late); if (d != null) Start(d, false, late); }
                 catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("drive check: " + e.Message); }
                 finally { looking = false; }
             });
         }
         // the first local drive not checked for a week (or with a walk to finish), the system drive first
-        static string Due()
+        static string Due(bool lateOnly)
         {
             foreach (var d in Storage.Drives())
             {
                 bool cloud = Storage.CloudDrive(d);
                 lock (logged) if (logged.Add(d.Name)) { string fs = ""; try { fs = d.DriveFormat; } catch (Exception e) { if (e is OutOfMemoryException) throw; } Program.Log("drive check: " + d.Name + " \"" + Storage.DriveLabel(d) + "\" " + fs + (cloud ? " - cloud, never walked" : "")); }   /* once a run: what each drive looks like (to confirm the cloud rule) */
                 if (cloud) continue;
+                if (Waiting(d.Name)) continue;   /* 19 Dec PC review: its last walk failed or ran out of memory - not again every idle minute */
+                if (lateOnly) { if (Late(LastCheck(d.Name), DateTime.Now, WeekDays)) return d.Name; continue; }
                 if (File.Exists(Storage.PartialFor(d.Name))) return d.Name;
                 if (OldFormat(d.Name)) return d.Name;   /* kept before data folders had dates: leftovers need one more check */
                 var at = LastCheck(d.Name);
@@ -88,7 +109,45 @@ namespace AdeeboMeter
             }
             return null;
         }
+        // 22 Dec (Adeeb): once a week, not once a day - free space hardly moves in a day, and Check again is always there
         static readonly HashSet<string> logged = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        // 19 Dec PC review: a walk that stops on the memory limit or fails keeps nothing, so the drive stayed due and the weekly
+        // check started it again the next idle minute, for ever. After one, the weekly check waits (a day; a week after the
+        // memory limit - the same drive needs the same memory). Kept in storage-<drive>.wait (the time it may go again, UTC
+        // ticks) so a restart doesn't forget it. Scan now still starts at once
+        internal static int WaitDays(string note) { return note == "toobig" ? WeekDays : note == "failed" || note == "unreadable" ? 1 : 0; }
+        internal static TimeSpan WaitFor(string note) { return note == "lowmem" ? TimeSpan.FromHours(2) : TimeSpan.FromDays(WaitDays(note)); }   /* 21 Dec: the app was heavy, not the drive - a short wait */
+        // 21 Dec: the wait file is "<until, UTC ticks>\t<why>\t2". A bare time is from before the bounded walk: it waited a week
+        // after the old memory limit (C: and D: on Adeeb's PC, 19 Dec), which no longer applies - cleared, so the drive goes next
+        internal const string WaitStamp = "2";
+        internal static bool OldWait(string text) { return (text ?? "").Trim() != "" && (text ?? "").IndexOf('\t') < 0; }
+        internal static bool WaitHolds(string text, DateTime nowUtc)
+        {
+            long t; if (!long.TryParse((text ?? "").Split('\t')[0].Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out t) || t <= 0 || t > DateTime.MaxValue.Ticks) return false;
+            var until = new DateTime(t, DateTimeKind.Utc); return until > nowUtc && until - nowUtc <= TimeSpan.FromDays(WeekDays + 1);   /* a time far ahead (the clock was moved back) doesn't hold */
+        }
+        static string WaitFile(string drive) { return Storage.FileFor(drive, ".wait"); }
+        internal static bool Waiting(string drive)
+        {
+            try
+            {
+                string p = WaitFile(drive); if (!File.Exists(p)) return false;
+                string t = File.ReadAllText(p);
+                if (OldWait(t)) { File.Delete(p); Program.Log("drive check: " + drive + " - a wait from before the bounded walk, cleared"); return false; }
+                return WaitHolds(t, DateTime.UtcNow);
+            }
+            catch (Exception e) { if (e is OutOfMemoryException) throw; return false; }
+        }
+        internal static void SetWait(string drive, string note)
+        {
+            try
+            {
+                var wait = WaitFor(note); string p = WaitFile(drive);
+                if (wait > TimeSpan.Zero) SafeFile.WriteText(p, (DateTime.UtcNow + wait).Ticks.ToString(CultureInfo.InvariantCulture) + "\t" + note + "\t" + WaitStamp);
+                else if (note == "" && File.Exists(p)) File.Delete(p);   /* a walk that finished: no more waiting */
+            }
+            catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("drive check wait: " + e.Message); }
+        }
         static bool OldFormat(string drive)
         {
             try { string p = Storage.FileFor(drive); if (!File.Exists(p)) return false; using (var r = new StreamReader(p, Encoding.UTF8)) return r.ReadLine() == "storage\t2"; }
@@ -106,16 +165,23 @@ namespace AdeeboMeter
             catch (Exception e) { if (e is OutOfMemoryException) throw; }
             return null;
         }
-        public static DateTime NextCheck(string drive) { var at = LastCheck(drive); return at == null ? DateTime.Now : at.Value.AddDays(WeekDays); }
+        public static DateTime NextCheck(string drive) { var at = LastCheck(drive); return at == null ? DateTime.Now : NextCheckAfter(at.Value); }
+        public static DateTime NextCheckAfter(DateTime at) { return at.AddDays(WeekDays); }
+
+        // the pace: how many times as long as it worked the walk sleeps. Scan now about 40% of one core; nobody at the PC a third; while
+        // you work a ninth - all at Windows' background priority. 22 Dec: it was 6 and 12, and 1.2 million files took an hour with nobody
+        // there and nearly two while you worked, so My storage had nothing to open on
+        internal static float DutyFor(bool manual, bool saving, double idleSec) { return manual ? (saving ? 3f : 1.5f) : idleSec >= 60 ? 2f : 8f; }
 
         // ---------- one walk. manual: Scan now. False when a walk already runs
         static readonly object gate = new object();
-        public static bool Start(string drive, bool manual)
+        public static bool Start(string drive, bool manual) { return Start(drive, manual, false); }
+        static bool Start(string drive, bool manual, bool late)
         {
             lock (gate) { if (Running != "") return false; Running = drive; }
-            Manual = manual; Note = "";
+            Manual = manual; catchUp = late; Note = "";
             var p = new Storage.Progress(); Prog = p;
-            DateTime lastAsk = DateTime.MinValue; int lastAnswer = 0;
+            DateTime lastAsk = DateTime.MinValue, nextSay = DateTime.UtcNow.AddMinutes(10); int lastAnswer = 0;
             p.Hold = delegate
             {
                 if (p.Stop) return 0;
@@ -125,38 +191,43 @@ namespace AdeeboMeter
                 if (Presenting()) wait = 5000;   /* a game or full-screen app: both wait */
                 else if (!Manual)
                 {
-                    if (IdleSeconds() < 60) wait = 3000;   /* someone is using the PC */
+                    if (catchUp) wait = Gentle() ? 0 : 5000;
+                    else if (IdleSeconds() < 60) wait = 3000;   /* someone is using the PC */
                     else if (Saving()) wait = 15000;       /* unplugged or Battery saver: the weekly check waits for the charger */
                     else if (PcBusy()) wait = 3000;
                 }
-            p.Duty = 0f;
+                p.Duty = DutyFor(Manual, Saving(), IdleSeconds());
+                if (DateTime.UtcNow >= nextSay) { nextSay = DateTime.UtcNow.AddMinutes(10); Program.Log("drive check: " + drive + " " + p.Files + " files so far" + (wait > 0 ? ", waiting: the PC is in use, busy or on battery" : "")); }
                 lastAnswer = wait; return wait;
             };
-            p.Duty = 0f;
+            p.Duty = DutyFor(manual, false, late ? 0 : 60);
             new Thread(() =>
             {
                 bool bg = false;
                 try { bg = SetThreadPriority(GetCurrentThread(), BackgroundBegin); } catch (Exception e) { if (!(e is DllNotFoundException || e is EntryPointNotFoundException)) throw; }
                 var bz = manual ? AdeeboMeter.Busy.Begin(L.T("Looking at your storage")) : null;
-                Storage.Scan s = null;
+                Storage.Scan s = null; string note = Note;
                 try
                 {
                     var apps = Storage.InstalledApps();
                     s = Storage.Run(drive, p, apps.Where(a => Storage.OwnFolder(a.Install)).Select(a => a.Install), TimeSpan.Zero, Storage.PartialFor(drive));
-                    if (p.TooBig) { Note = "toobig"; s = null; }
-                    else if (p.Stop || s.Partial) { Note = "stopped"; s = null; }
-                    else if (Storage.Unreadable(s)) { Note = "unreadable"; s = null; }
-                    else { Storage.Keep(s); AddHistory(s); Tell(s); }
+                    Program.Log("drive check: " + drive + " walk held at most " + (p.PeakHeld >> 20) + " MB (app " + (p.PeakApp >> 20) + " MB), " + p.Files + " files");
+                    if (p.TooBig) { note = "toobig"; s = null; }
+                    else if (p.LowMem) { note = "lowmem"; s = null; }   /* 21 Dec: the app was heavy - its place is kept, it goes on in 2 hours */
+                    else if (p.Stop || s.Partial) { note = "stopped"; s = null; }
+                    else if (Storage.Unreadable(s)) { note = "unreadable"; s = null; }
+                    else { Storage.Keep(s); AddHistory(s); FolderGrowth.Add(s); Tell(s); }   /* 21 Dec: the folders kept for months too */
                 }
-                catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("drive check: " + e.Message); Note = "failed"; s = null; }
+                catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("drive check: " + e.Message); note = "failed"; s = null; }
                 finally
                 {
+                    if (!p.LetGo) { Note = note; SetWait(drive, note); }   /* 20 Dec: a walk that was let go (stuck) and ends later doesn't write over the next one's note */   /* 19 Dec PC review: failed or too big - the weekly check waits; finished - the wait is cleared */
                     if (bz != null) bz.End();
                     if (bg) try { SetThreadPriority(GetCurrentThread(), BackgroundEnd); } catch (Exception e) { if (!(e is DllNotFoundException || e is EntryPointNotFoundException)) throw; }
                     lock (gate) if (Prog == p) { Running = ""; Prog = null; }   /* hunt 19 H2-8: a walk let go of (stuck) never clears a newer one */
                     var f = Finished; if (f != null && !p.LetGo) try { f(drive, s); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("drive check done: " + e.Message); }
                 }
-            }, 16 << 20) { IsBackground = true, Name = "drive check", Priority = ThreadPriority.Lowest }.Start();   /* a big stack: the walk goes one call a folder level */
+            }, 2 << 20) { IsBackground = true, Name = "drive check", Priority = ThreadPriority.Lowest }.Start();   /* the walk goes one call a folder level, at most 400 (Storage.MaxDepth). 22 Dec (memory): .NET takes the whole stack at once - 16 MB of it was most of what My storage added */
             return true;
         }
         // one line in What's happened: the check, and how much the drive changed since the one before
@@ -259,13 +330,36 @@ namespace AdeeboMeter
         public static List<Change> Grew(History h, int max)
         {
             var all = new List<Change>();
-            foreach (var kv in h.Now) { long was; long delta = kv.Value - (h.Before.TryGetValue(kv.Key, out was) ? was : 0); if (h.Before.Count > 0 && Math.Abs(delta) >= 100L << 20) all.Add(new Change { Path = kv.Key, Delta = delta, Bytes = kv.Value }); }
-            foreach (var kv in h.Before) if (!h.Now.ContainsKey(kv.Key) && kv.Value >= 100L << 20 && !Gone(kv.Key, h.Now)) all.Add(new Change { Path = kv.Key, Delta = -kv.Value, Bytes = 0 });
+            if (h.Before.Count == 0) return all;
+            foreach (var kv in h.Now) { long? delta = Delta(h, kv.Key); if (delta != null && Math.Abs(delta.Value) >= 100L << 20) all.Add(new Change { Path = kv.Key, Delta = delta.Value, Bytes = kv.Value }); }
+            foreach (var kv in h.Before) if (!h.Now.ContainsKey(kv.Key) && kv.Value >= 100L << 20 && !Gone(kv.Key, h.Now)) { long? delta = Delta(h, kv.Key); if (delta != null && Math.Abs(delta.Value) >= 100L << 20) all.Add(new Change { Path = kv.Key, Delta = delta.Value, Bytes = 0 }); }
             var keep = all.Where(c => !all.Any(o => o != c && o.Path.StartsWith(c.Path + "\\", StringComparison.OrdinalIgnoreCase) && Math.Sign(o.Delta) == Math.Sign(c.Delta) && Math.Abs(o.Delta) >= Math.Abs(c.Delta) * 0.7)).ToList();
             return keep.OrderByDescending(c => Math.Abs(c.Delta)).Take(max).ToList();
         }
         /* a folder missing now only because it dropped under 10 MB or out of the kept list is not "gone": only when its parent is still listed */
         static bool Gone(string path, Dictionary<string, long> now) { int i = path.LastIndexOf('\\'); string parent = i > 2 ? path.Substring(0, i) : ""; return !now.ContainsKey(parent); }
+        // 19 Dec PC review: how much a folder changed between the two checks, or null when that can't be told. A folder in only
+        // one of the two lists isn't "new" or "gone" by its whole size: the lists keep the 14 biggest of a folder, 10 MB and up,
+        // 3000 at most, fewer after a short-memory walk - so it may just have been left out. It counts only when its parent's
+        // change (the drive's used space for a top folder) shows it was under the lists' 10 MB on the other side - really absent;
+        // a parent not in both lists says nothing
+        internal static long? Delta(History h, string path)
+        {
+            long now, was; bool n1 = h.Now.TryGetValue(path, out now), n0 = h.Before.TryGetValue(path, out was);
+            if (n1 && n0) return now - was;
+            if (!n1 && !n0) return null;
+            long? pd = ParentDelta(h, path); if (pd == null) return null;
+            const long Listed = 10L << 20;   /* FolderSizes keeps 10 MB and up */
+            if (n1) { long least = Math.Max(0, now - pd.Value); return least < Listed && now - least > 0 ? now - least : (long?)null; }   /* it was at least this much before: under 10 MB = really new */
+            long left = Math.Max(0, was + pd.Value); return left < Listed && was - left > 0 ? -(was - left) : (long?)null;                  /* at least this much is still there: under 10 MB = really gone */
+        }
+        static long? ParentDelta(History h, string path)
+        {
+            string p = (path ?? "").TrimEnd('\\'); int i = p.LastIndexOf('\\'); if (i < 0) return null;
+            if (i <= 2) { if (h.Checks.Count < 2) return null; return h.Checks[h.Checks.Count - 1][1] - h.Checks[h.Checks.Count - 2][1]; }   /* C:\Users: the drive's used space */
+            string parent = p.Substring(0, i); long a, b;
+            return h.Now.TryGetValue(parent, out a) && h.Before.TryGetValue(parent, out b) ? a - b : (long?)null;
+        }
 
         // ---------- what the walk itself says
         // the biggest folders: a folder mostly made of one inside it gives way to that one
@@ -323,9 +417,9 @@ namespace AdeeboMeter
             long d = 0; bool any = false;
             foreach (var p in new[] { a.Install }.Concat(a.DataPaths))
             {
-                if (string.IsNullOrEmpty(p)) continue; long now, was;
-                bool n1 = h.Now.TryGetValue(p, out now), n0 = h.Before.TryGetValue(p, out was);
-                if (n1 || n0) { d += now - was; any = true; }
+                if (string.IsNullOrEmpty(p)) continue;
+                long? one = Delta(h, p);   /* 19 Dec PC review: a folder in only one list counts only as far as its parent changed */
+                if (one != null) { d += one.Value; any = true; }
             }
             return any ? d : 0;
         }

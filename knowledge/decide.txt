@@ -2,8 +2,12 @@
 # id | flows (whats slow site calls drops vpn pc full, or *) | when (facts: comma = and, ! = not) | level 0-3 | lead or - | finding | next
 # Facts: out_now out_today out_week_many world_stale provider_reported country_reported service_reported route_changed vpn_on
 #        on_wifi wifi_weak dns_failing gw_moved roams_many history_off evening_worse bufferbloat fixes_missing pc_risky
+#        gpu_mem_full gpu_holder gpu_hot gpu_maxed gpu_reset_recent driver_time fw_limit ram_slow mem_grower hw_errors uploader uploading_now
+#        ai_on_cpu ai_slower wifi_after_driver vpn_after_wifi single_channel screen_slow (21 Dec: the PC's own evidence - src/Checks/Dx.cs)
 #        link_dead (no network, or the router stopped answering - a reported outage never leads then)
 #        provider_reported / country_reported: only an event that overlaps now or the outage this PC is in
+# tool[word/word]:2 is one row of a tool, by a word in its name (~word: anywhere in the row, -word: not in its name). Use it whenever a tool looks at
+#        more than one thing: pressure:1 may be the memory, the disk or the processor. net_fault: Home sees a fault on the network
 # {fact} puts its value in the text. Level 3 = information only. "lead" puts the finding first when it says more.
 #
 # ---- outages: what this PC saw next to what was reported
@@ -16,53 +20,72 @@ out-unknown | whats,drops,full | out_now,world_stale | 3 | - | Whether others ar
 provider-reported | * | provider_reported,!out_now,!link_dead | 1 | - | Your provider has a reported outage ({provider_reported}) - it hasn't reached this PC, but it might. | If things get worse, it's probably that - My Internet › World outages.
 country-reported | whats,slow,site,full | country_reported,!out_now | 1 | - | An outage is reported in your country ({country_reported}) - some sites and services may be slow or out. |
 services-reported | site,whats,calls,full | service_reported | 1 | - | Big services with a problem right now: {service_reported}. If yours is one of them, it's on their side. | Their status pages are in My Internet › World outages.
-outages-many | drops,whats,slow,full | out_week_many | 1 | - | {out_week_many} internet outages in the last 7 days on this PC - more than a line should have. | History › ISP report puts the times together for your provider.
-outages-today | drops,whats | out_today,!out_now | 1 | - | {out_today} outage(s) earlier today - the line came back by itself. | If it keeps happening, the ISP report has the times.
+outages-many | drops,whats,slow,full | out_week_many | 1 | - | {out_week_many} internet outages in the last 7 days on this PC - more than a line should have. | Toolbox › Report for my provider puts the times together.
+outages-today | drops,whats | out_today,!out_now | 1 | - | {out_today} outage(s) earlier today - the line came back by itself. | If it keeps happening, Toolbox › Report for my provider has the times.
 #
 # ---- the path
 route-changed | slow,calls,whats,full | route_changed | 1 | - | A route changed recently ({route_changed}) - a new way can add delay. | My internet draws the old and new path side by side, with the delay over time.
 #
 # ---- this connection
-vpn-slow | slow,calls,site,full | vpn_on | 1 | - | A VPN is on ({vpn_on}) - it adds delay and changes the route. | Try once without it. Compare my connections shows what it adds over 30 days.
+vpn-slow | slow,calls,site,full | vpn_on | 3 | - | A VPN is on ({vpn_on}) - it adds delay and changes the route. | Try once without it. Compare my connections shows what it adds over 30 days.
 wifi-weak | slow,calls,drops,whats,full | wifi_weak | 1 | - | The Wi-Fi signal is weak ({wifi_weak}%). | Move closer, or use a cable for calls and games. Compare my connections shows Wi-Fi against cable.
 wifi-compare | slow,calls | on_wifi,!wifi_weak | 3 | - | You're on Wi-Fi. | If you've used a cable here too, My Internet › World outages › Compare my connections shows which was steadier.
-dns-failing | whats,site,slow,full | dns_failing | 2 | - | Name lookups are failing right now - sites won't open even when the internet works. | PC Care › Flush the DNS cache, or switch to another DNS service (Toolbox › Fastest DNS).
+dns-failing | whats,site,slow,full | dns_failing,!link_dead | 2 | - | Website addresses can't be found right now (DNS) - sites may not open even when the internet works. | Disconnect and reconnect. If that doesn't help, switch to another DNS service (Toolbox › Fastest DNS).
 gw-moved | drops,whats,full | gw_moved | 1 | - | {gw_moved} | A router that changes by itself is a failover, a second router, or someone else's device answering - check the router's own page.
 roams | drops,calls | roams_many | 1 | - | Wi-Fi switched access points {roams_many} times in the last day - each switch is a short drop. | Mesh or several access points: fix this PC to the nearest one, or use a cable.
-evenings | slow,full,whats | evening_worse | 1 | - | Evenings are worse than the rest of the day on this network - busy hours at your provider, or everyone at home online. | The ISP report shows evenings next to mornings for your provider.
+evenings | slow,full,whats | evening_worse | 1 | - | Evenings are worse than the rest of the day on this network - busy hours at your provider, or everyone at home online. | Toolbox › Report for my provider shows evenings next to mornings.
 bufferbloat | slow,calls,full | bufferbloat | 1 | - | Delay grows by about {bufferbloat} ms when the line is busy (bufferbloat). | Turn on the router's SQM, Smart Queue or QoS - it's made for this.
-history-off | drops,slow,whats | history_off | 3 | - | History is off, so only the last 2 hours can be compared. | Settings › History keeps the days that make patterns visible.
+history-off | drops,slow,whats | history_off | 3 | - | History is off, so only the last 2 hours can be compared. | Turn it on in Settings › History & data to see patterns over days.
 #
 # ---- this PC (PC Care's security look)
 fixes-missing | pc,full,whats | fixes_missing | 2 | - | Windows security fixes: {fixes_missing}. | Settings › Windows Update › Check for updates, then restart.
 pc-risky | pc,full | pc_risky | 1 | - | PC Care › Security has {pc_risky} thing(s) to fix. | PC Care › Security lists them, each with the Windows page that changes it.
 #
 # ---- checkups (Checkups.cs): their own facts are <tool id>:1 / <tool id>:2 (worth a look / a problem) and area.<area>:1 / :2
-slowpc-disk-memory | slow-pc,all | disk:2,pressure:1 | 2 | lead | Your PC is slow because of the drive ({disk:2}) - and memory is spilling onto it, so everything waits for the drive. | Free space or replace the drive first; then check again.
-slowpc-memory | slow-pc,all | pressure:2,!disk:2 | 2 | lead | Your PC is slow because memory is full ({pressure:2}). | Close what you don't need (What's running shows the biggest), or add memory if it's always full.
+slowpc-disk-memory | slow-pc,all | disk[latency/space]:2,pressure[memory]:1 | 2 | lead | Your PC is slow because of the drive ({disk[latency/space]:2}) - and memory is spilling onto it, so everything waits for the drive. | Free some space and see what is using the drive, then check again. Back up before you replace anything.
+slowpc-memory | slow-pc,all | pressure[memory]:2,!disk[latency/space]:2 | 2 | lead | Your PC is slow because memory is full ({pressure[memory]:2}). | Close what you don't need (What's running shows the biggest), or add memory if it's always full.
 slowpc-crashes | slow-pc,healthy,all | crash:2 | 1 | - | Apps or drivers crash: {crash:2}. A crashing app often feels like a slow PC. | Crashes and hangs lists which one, and when.
 slowpc-background | slow-pc,slow-net,calls,game | bg:1 | 1 | - | Something is busy in the background: {bg:1}. | It usually finishes by itself; Background jobs shows what it is.
-healthy-security | healthy,all | pcsecure:2 | 2 | lead | Not safe yet: {pcsecure:2}. | PC Care › Security has the Windows page for each fix.
-healthy-drive | healthy,all | disk:2,!pcsecure:2 | 2 | lead | The drive needs attention: {disk:2}. | Back up what matters, then look at Disk: who, health, space.
-net-pc-bottleneck | slow-net,calls,game | pressure:2,!area.network:2,!area.wi-fi:2 | 2 | lead | This PC is the bottleneck, not the internet: {pressure:2}. | Close what's using memory, then try again.
-game-server | game | lag:2,!area.network:2,!area.wi-fi:2 | 2 | lead | The lag is on the game's side: {lag:2}. | Nothing to fix at home - try another server or region.
+healthy-security | healthy,all | pcsecure:2 | 2 | lead | Fix this first: {pcsecure:2}. | PC Care › Security has the Windows page for each fix.
+healthy-drive | healthy,all | disk[-latency/-busy/-space]:2,!pcsecure:2 | 2 | lead | The drive needs attention: {disk[-latency/-busy/-space]:2}. | Back up what matters, then look at Disk: who, health, space.
+net-pc-bottleneck | slow-net,calls,game | pressure[memory]:2,!net_fault,!area.network:2,!area.wi-fi:2,!area.network:1,!area.wi-fi:1 | 2 | lead | This PC is the bottleneck, not the internet: {pressure[memory]:2}. | Close what's using memory, then try again.
+game-server | game | lag[server]:2,!lag[router/provider]:2,!net_fault,!area.network:2,!area.wi-fi:2 | 2 | lead | The lag looks like the game's side: {lag[server]:2}. | Nothing to fix at home - try another server or region.
 #
 # ---- 2 Dec: any tool's kept answer (2 hours at most, ToolMemory.Facts) - the tools people ran tell What's wrong what they saw
-clock-off | whats,site,full,all,healthy | clock:2 | 2 | lead | This PC's clock is off ({clock:2}) - secure sites and sign-ins fail when the time is wrong. | Settings › Time & language › Date & time › Sync now.
-proxy-in-way | site,whats,slow,full | proxy:1 | 1 | - | A proxy is in the way: {proxy:1}. | If you didn't set one, Settings › Network › Proxy - turn off what you don't know.
-dns-slower | slow,site,full,slow-net | dnscmp:1 | 1 | - | Your name lookups are slower than they need to be: {dnscmp:1}. | Toolbox › Fastest DNS shows which service answers you quickest.
+clock-off | whats,site,full,all,healthy | clock[your]:2 | 2 | lead | This PC's clock is off ({clock[your]:2}) - secure sites and sign-ins fail when the time is wrong. | Windows Settings › Time & language › Date & time › Sync now.
+proxy-in-way | site,whats,slow,full | proxy:1 | 1 | - | A proxy is in the way: {proxy:1}. | If you didn't set one, ask your IT team on a work PC. At home, turn it off in Windows Settings › Network & internet › Proxy.
+dns-slower | slow,site,full,slow-net | dnsrace[winner]:1 | 1 | - | Another DNS server answers quicker here: {dnsrace[winner]:1}. | Toolbox › Fastest DNS shows which service answers you quickest.
 mtu-small | site,vpn,slow,full | mtu:1 | 1 | - | Big packets are cut on the way ({mtu:1}) - that can stall VPNs and some sites. | Toolbox › MTU shows where; a VPN usually needs a lower MTU set in its own app.
-vpn-leaks | vpn,full | vpnleak:2 | 2 | - | Your VPN leaks: {vpnleak:2}. | Toolbox › VPN leaks lists each one and the setting that closes it.
-addr-conflict | drops,whats,full,no-net | dupip:1 | 1 | - | Another device used this PC's address: {dupip:1}. | A device with a fixed address inside the router's own range - give it one outside the range, or let it ask.
+vpn-leaks | vpn,full | vpnleak[outside]:2 | 2 | - | Your VPN leaks: {vpnleak[outside]:2}. | Toolbox › VPN leaks lists each one and the setting that closes it.
+addr-conflict | drops,whats,full,no-net | dupip[conflict]:1 | 1 | - | Another device used this PC's address: {dupip[conflict]:1}. | A device with a fixed address inside the router's own range - give it one outside the range, or let it ask.
 driver-changed | drops,whats,slow,full,after-update,all | changed:1 | 1 | - | Something changed on this PC recently: {changed:1}. | What changed when it broke lines changes up with the moment it broke.
-usb-changed | drops,whats,no-net | usb:1 | 1 | - | A USB device came or went: {usb:1}. | A USB network adapter or dock unplugged takes the connection with it.
+usb-changed | drops,whats,no-net | usb[~dropped/~unplugged]:1 | 1 | - | A USB device came or went: {usb[~dropped/~unplugged]:1}. | A USB network adapter or dock unplugged takes the connection with it.
 woke-drops | drops,whats,full | wakeup:1 | 1 | - | {wakeup:1}. | Drops right after waking are the adapter coming back slowly - Device Manager › the adapter › Power Management.
 service-failed | whats,site,full,after-update,healthy,all | svcfail:1 | 1 | - | A Windows service failed: {svcfail:1}. | Services that fail again and again usually come back after a restart or the next update.
-pc-not-net | slow,slow-net,calls,game,full | feltslow:2 | 2 | lead | When it felt slow, it was this PC: {feltslow:2}. | It felt slow shows what was busy at that moment.
-v6-half | site,slow,full | ipv6score:1 | 1 | - | IPv6 is only half set up ({ipv6score:1}) - some sites try it first and wait. | Toolbox › IPv6 readiness names the part that's missing.
-roams-kept | drops,calls | roams:1 | 1 | - | Wi-Fi keeps changing access point: {roams:1}. | Fix this PC to the nearest access point, or use a cable.
-update-failed | after-update,healthy,pc,all | winupdate:2 | 2 | lead | Windows Update is failing: {winupdate:2}. | Windows Update shows the error code and what it means.
-update-crash | after-update,all | crash:1,winupdate:2 | 1 | - | Crashes came with the update: {crash:1}. | Crashes and hangs shows if they started the day it installed.
+pc-not-net | slow,slow-net,calls,game,full | feltslow[who]:2,!net_fault,!area.network:2,!area.wi-fi:2,!area.network:1,!area.wi-fi:1 | 2 | lead | When it felt slow, it was {feltslow[who]:2}. | It felt slow shows what was busy at that moment.
+v6-half | site,slow,full | ipv6score[readiness]:1 | 1 | - | IPv6 is only half set up ({ipv6score[readiness]:1}) - some sites try it first and wait. | Toolbox › IPv6 readiness names the part that's missing.
+roams-kept | drops,calls | roams[hours]:1 | 1 | - | Wi-Fi keeps changing access point: {roams[hours]:1}. | Fix this PC to the nearest access point, or use a cable.
+update-failed | after-update,healthy,pc,all | winupdate[verdict]:2 | 2 | lead | {winupdate[verdict]:2}. | What did Windows Update break? compares each install day with the days before it.
+update-crash | after-update,all | crash:1,winupdate[verdict]:2 | 1 | - | Programs also crashed this week: {crash:1}. | Crashes and hangs shows if they started the day it installed.
 bsod-seen | healthy,after-update,slow-pc,all | bsod:2 | 2 | lead | This PC stopped with a blue screen: {bsod:2}. | Blue screens lists each one with its code - the same code twice points at one driver.
-startup-heavy | slow-pc,all | startup:1 | 1 | - | Start-up is slow: {startup:1}. | Start-up apps shows what starts with Windows - turn off what you don't need in Task Manager › Startup apps.
-call-upload | before-call | speedtest:1 | 1 | - | {speedtest:1}. | Calls need about 3 Mbps up - pause uploads (cloud backup, OneDrive) for the call.
+startup-heavy | slow-pc,all | startup[verdict]:1 | 1 | - | Start-up is worth a look: {startup[verdict]:1}. | Start-up apps shows what starts with Windows - turn off what you don't need in Task Manager › Startup apps.
+call-upload | before-call | speedtest[upload/quick]:1 | 1 | - | {speedtest[upload/quick]:1}. | Calls need about 3 Mbps up - pause uploads (cloud backup, OneDrive) for the call.
+# ---- 21 Dec (diagnosis): the PC's own evidence - the graphics card, drivers, firmware, hardware errors, the uploader, AI models
+gpu-holder-game | game | gpu_mem_full,gpu_holder | 1 | lead | The graphics card's memory is full ({gpu_mem_full}) and {gpu_holder} holds part of it - the game spills into slower memory and stutters. | Close it before you play - My PC › GPU shows every program on the card.
+gpu-full | game,slow-pc,ai,pc,all | gpu_mem_full,!gpu_holder | 1 | - | The graphics card's memory is nearly full ({gpu_mem_full}). | My PC › GPU shows what holds it.
+gpu-hot | game,slow-pc,ai,pc,healthy,all | gpu_hot | 1 | - | The graphics card is slowing down from heat ({gpu_hot}). | Clean the vents and fans; a laptop needs air under it.
+gpu-maxed | game | gpu_maxed,!gpu_mem_full | 3 | - | The graphics card is the limit right now ({gpu_maxed} busy) - lower the game's graphics settings for more frames. |
+gpu-reset | game,slow-pc,after-update,healthy,pc,all | gpu_reset_recent | 1 | - | The graphics driver stopped and restarted at {gpu_reset_recent} - a freeze or black flicker then was the driver, not the network. | Update the graphics driver from the maker's site.
+driver-stall | game,calls,before-call,slow-pc,pc,all | driver_time | 1 | - | A driver keeps the processor busy ({driver_time} on interrupts) - stutter, crackling sound and mouse lag come from that. | Update the Wi-Fi, audio and graphics drivers; unplug USB devices one at a time to find it.
+fw-limit | slow-pc,game,pc,all | fw_limit | 1 | - | The firmware is holding the processor back ({fw_limit} limit) - heat, the power plan or a weak charger. | Plug in the charger, set the power mode to Best performance and clean the vents.
+ram-slow | slow-pc,healthy,all | ram_slow | 3 | - | The memory runs slower than it's rated ({ram_slow}). | Turn on XMP / EXPO in the BIOS to run it at its rated speed.
+ram-single | slow-pc,healthy,all | single_channel | 3 | - | Memory runs on one channel ({single_channel}) - a second matching stick roughly doubles its speed. | My PC › Hardware shows which slots are empty.
+screen-slow | game,healthy,all | screen_slow | 1 | - | {screen_slow} - a game can't show more frames than the screen is set to. | Settings › Display › Advanced display › Choose a refresh rate.
+mem-grower | slow-pc,pc,all | mem_grower | 1 | - | One program's memory kept growing for hours: {mem_grower}. | Restarting it gives the memory back.
+hw-errors | healthy,slow-pc,after-update,all | hw_errors | 1 | - | Windows recorded {hw_errors}. | My PC › Hardware lists them with times.
+uploader-load | slow-net,calls,game,before-call,slow | bufferbloat,uploader,uploading_now | 1 | lead | Your own upload is filling the line - likely {uploader}. Delay grows by about {bufferbloat} ms while it sends. | Pause {uploader}, then run this again to see if the delay clears.
+ai-on-cpu | ai | ai_on_cpu | 1 | lead | {ai_on_cpu} of the model runs on the processor - that's why it's slow. | Close what holds the graphics card, or use a smaller model.
+ai-slower | ai | ai_slower,!ai_on_cpu | 1 | lead | The last speed test was slower than usual: {ai_slower}. | Run AI & Agents › Speed test again after a fix.
+ai-holder | ai | gpu_holder | 1 | - | {gpu_holder} also holds the graphics card - the model has less room. | Close it, then run the speed test again.
+wifi-after-driver | drops,slow-net,calls,game,no-net,all,whats,slow | wifi_after_driver | 1 | lead | The Wi-Fi started dropping after a driver update: {wifi_after_driver}. | Roll the driver back (Device Manager › the Wi-Fi adapter › Driver › Roll Back Driver), or get the maker's newer one.
+vpn-after-wifi | vpn,calls,drops,all | vpn_after_wifi | 1 | lead | The VPN fell right after the Wi-Fi did ({vpn_after_wifi} times today) - fix the Wi-Fi first, and the VPN should hold. | Your Wi-Fi shows the drops and the advice for them.

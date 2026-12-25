@@ -53,7 +53,7 @@ namespace AdeeboMeter
             catch (Exception e) { if (!(e is NetworkInformationException || e is InvalidOperationException)) throw; missed.Add("Adapter"); missed.Add("Router"); missed.Add("DNS"); }
             Reg("Proxy", Registry.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\Internet Settings", (k, n, v) => { if (n == "ProxyEnable" || n == "ProxyServer" || n == "AutoConfigURL") add("Proxy", n, v); });
             try { string hosts = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), @"drivers\etc\hosts"); if (File.Exists(hosts)) foreach (var line in File.ReadLines(hosts).Where(z => z.Trim() != "" && !z.TrimStart().StartsWith("#", StringComparison.Ordinal)).Take(300)) {   /* hunters17: a blocklist hosts file (100,000 lines) stays a few hundred lines in a snapshot */ var t = line.Trim(); if (t != "" && !t.StartsWith("#", StringComparison.Ordinal)) add("Hosts file", t, "entry"); } }
-            catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; missed.Add("Hosts"); }
+            catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; missed.Add("Hosts file"); }   /* 20 Dec: the same name as its lines ("Hosts" never matched, so a hosts file that couldn't be read looked unchanged) */
             foreach (var prof in new[] { "DomainProfile", "StandardProfile", "PublicProfile" })
                 Reg("Firewall", Registry.LocalMachine, @"SYSTEM\CurrentControlSet\Services\SharedAccess\Parameters\FirewallPolicy\" + prof, (k, n, v) => { if (n == "EnableFirewall") add("Firewall", prof.Replace("Profile", "") == "Standard" ? "Private" : prof.Replace("Profile", ""), v == "1" ? "on" : "off"); });
             /* 19 Dec (T144-2): the policy values win over the PC's own - a change there is a change too */
@@ -115,7 +115,7 @@ namespace AdeeboMeter
             {
                 string f = SnapFile(DateTime.Today); if (File.Exists(f)) return;
                 Directory.CreateDirectory(Dir); SafeFile.WriteText(f, string.Join("\n", Snapshot()));
-                foreach (var old in new DirectoryInfo(Dir).GetFiles("snap-*.txt").Where(x => x.LastWriteTime < DateTime.Now.AddDays(-30))) old.Delete();
+                foreach (var old in new DirectoryInfo(Dir).GetFiles("snap-*.txt").Where(x => x.LastWriteTime < ClockGuard.Cut(DateTime.Now.AddDays(-30)))) old.Delete();
             }
             catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; Program.Log("doctor snapshot: " + e.Message); }
         }
@@ -211,7 +211,7 @@ namespace AdeeboMeter
             r.Suspect = worst == null ? null : r.Changes.First(c => c.F == worst);            int dataDays = r.Days.Count(d => !double.IsNaN(d.Ping)); r.DataDays = dataDays;
             const string fewDays = "Not enough history yet: {0} of the 4 days it needs. The Doctor compares a few days before and after a change.";
             if (Cfg.History && dataDays < 4) r.WhyT = fewDays;
-            r.Why = !Cfg.History ? "History is off, so there's nothing to line changes up against. Turn it on in Settings › General."
+            r.Why = !Cfg.History ? "History is off, so there's nothing to compare changes with. Turn it on in Settings › History & data."
                   : dataDays < 4 ? fewDays.Replace("{0}", dataDays.ToString(CultureInfo.InvariantCulture))
                   : r.Suspect == null ? (r.Days.Skip(Math.Max(0, r.Days.Count - 3)).Any(d => d.Drops > 0) ? "Things went wrong, but no change came just before it - this looks like the line or the provider, not this PC." : "No change lines up with a worse network - nothing to suspect.")
                   : "";

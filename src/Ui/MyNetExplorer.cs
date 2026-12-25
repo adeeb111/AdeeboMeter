@@ -87,17 +87,16 @@ namespace AdeeboMeter
         {
             using (var ib = new SolidBrush(Theme.Ink)) g.DrawString(FullView.MyNetStatus(v), Draw.fHead, ib, 16 * S, 16 * S);
             float x = W - 16 * S;
-            Func<string, bool, Action, float> btn = (t, on, a) =>
+            Func<string, bool?, Action, float> btn = (t, on, a) =>   /* on: one of two views, or null for a plain button */
             {
                 var sz = g.MeasureString(t, Draw.fBody); var r = new RectangleF(x - sz.Width - 28 * S, 12 * S, sz.Width + 28 * S, 32 * S);
-                Theme.Fill(g, r, 16 * S, on ? Theme.BlueSoft : Theme.Card); Theme.Stroke(g, r, 16 * S, on ? Theme.Blue : Theme.Line, on ? 1.5f * S : 1);
-                using (var b = new SolidBrush(on ? Theme.BlueText : Theme.Ink)) using (var cf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center }) g.DrawString(t, Draw.fBody, b, r, cf);
+                using (var b = new SolidBrush(on.HasValue ? Kit.Pick(g, r, on.Value) : Kit.Btn(g, r, false))) using (var cf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center }) g.DrawString(t, Draw.fBody, b, r, cf);
                 hits.Add(Tuple.Create(r, a, t)); x = r.X - 8 * S; return r.X;
             };
-            if (v.Running) btn(L.T("Stop"), false, delegate { MyNet.Stop(); canvas.Invalidate(); });
-            else btn(L.T("Live"), false, delegate { MyNet.Start(fv.Monitor, MyNet.Live); canvas.Invalidate(); });
-            if (Motion.On) btn(paused ? L.T("Resume animation") : L.T("Pause animation"), paused, delegate { paused = !paused; Retime(); canvas.Invalidate(); });   /* animations off in Windows: nothing to pause */
-            btn(L.T("Reset view"), false, delegate { zoom = 1; pan = PointF.Empty; canvas.Invalidate(); });
+            if (v.Running) btn(L.T("Stop"), null, delegate { MyNet.Stop(); canvas.Invalidate(); });
+            else btn(L.T("Live"), null, delegate { MyNet.Start(fv.Monitor, MyNet.Live); canvas.Invalidate(); });
+            if (Motion.On) btn(paused ? L.T("Resume animation") : L.T("Pause animation"), null, delegate { paused = !paused; Retime(); canvas.Invalidate(); });   /* animations off in Windows: nothing to pause */
+            btn(L.T("Reset view"), null, delegate { zoom = 1; pan = PointF.Empty; canvas.Invalidate(); });
             btn(L.T("Apps"), byApp, delegate { byApp = true; canvas.Invalidate(); });
             btn(L.T("Countries"), !byApp, delegate { byApp = false; onlyApp = ""; canvas.Invalidate(); });
         }
@@ -129,7 +128,7 @@ namespace AdeeboMeter
             var shown = new MyNet.View { Places = places };
             fv.MyNetArcs(g, world, shown, 50, glow, FullView.AppRanks(v));
             foreach (var p in places.Take(80)) { var c = WorldMap.Find(p.Cc); if (c != null) dots.Add(Tuple.Create(WorldMap.Proj(c.Lon, c.Lat, world), p)); }
-            g.Clip = clip;
+            g.Clip = clip; clip.Dispose();
         }
         List<MyNet.Place> ShownPlaces(MyNet.View v)
         {
@@ -176,7 +175,8 @@ namespace AdeeboMeter
             if (mouse.X < 0 || dragging) return;
             var near = dots.Where(d => Math.Abs(d.Item1.X - mouse.X) < 10 * S && Math.Abs(d.Item1.Y - mouse.Y) < 10 * S).OrderBy(d => Math.Abs(d.Item1.X - mouse.X) + Math.Abs(d.Item1.Y - mouse.Y)).FirstOrDefault();
             if (near == null) return; var p = near.Item2;   /* NearDot: the same pick */
-            var lines = new List<string> { FullView.CountryLabel(p.Cc), string.Format(L.T("{0} connections · {1} open now"), p.Flows, p.Active) };
+            string was = FullView.MyNetWas(MyNet.Current);
+            var lines = new List<string> { FullView.CountryLabel(p.Cc), was != "" ? string.Format(L.T("{0} connections · {1} open at {2}"), p.Flows, p.Active, was) : string.Format(L.T("{0} connections · {1} open now"), p.Flows, p.Active) };
             lines.AddRange(p.Apps.Take(4).Select(a => FullView.AppLabel(a.Key) + " · " + a.Value));
             lines.AddRange(p.Ips.Take(4));
             float w = lines.Max(l => g.MeasureString(l, Draw.fSmall).Width) + 24 * S, h = lines.Count * 19 * S + 16 * S;

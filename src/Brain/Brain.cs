@@ -43,8 +43,8 @@ namespace AdeeboMeter
 
         // ---------- one-minute accumulation
         static int minute = -1, n, worst, knownS; static double cpu, mem, down, up, gw, net, wifi, rx, gwMax, netMax, mbDown, mbUp; static int gwN, netN, wifiN, rxN, lossN, lossBad, cpuN, memN, downN, upN;   /* each average over its own real samples */
-        static string minuteKey = "", minuteLabel = "", minuteLink = ""; static bool mixed;   /* the network the minute's samples belong to (19 Dec) */
-        static DateTime lastGwAt, lastNetAt, minuteAt; static DateTime lastSecond = DateTime.MinValue;   /* a new sample = a new probe (by its time), never "the value changed"; minuteAt: the minute the samples belong to */
+        static string minuteKey = "", minuteLabel = "", minuteLink = "", minuteWhy = ""; static bool mixed;   /* the network the minute's samples belong to (19 Dec) */
+        static DateTime lastGwAt, lastNetAt, minuteAt, lastNetAtTrack; static DateTime lastSecond = DateTime.MinValue;   /* a new sample = a new probe (by its time), never "the value changed"; minuteAt: the minute the samples belong to */
         public static void Second(Monitor m)
         {
             try
@@ -56,7 +56,7 @@ namespace AdeeboMeter
                 if (minute >= 0 && (mm != minute || otherDay) && n > 0) Flush(m, minuteAt);   /* stamped with its own minute: after sleep, not the minute of waking */
                 if (mm != minute || otherDay) { minute = mm; minuteAt = new DateTime(now.Year, now.Month, now.Day, now.Hour, now.Minute, 0, now.Kind); Reset(); minuteKey = NetKey; minuteLabel = NetLabel; minuteLink = LinkCode(m); mixed = false; }   /* T5-9: the link as measured, not as of a wake */
                 n++;
-                var s = m.Latest; if (!s.Waiting && s.Level >= 0 && s.Level <= 2) { worst = Math.Max(worst, s.Level); knownS++; }   /* 19 Dec (T35-1): a second still checking says nothing about the minute */
+                var s = m.Latest; if (!s.Waiting && s.Level >= 0 && s.Level <= 2) { if (s.Level > worst) { worst = s.Level; minuteWhy = WhyCode(m.Sit); } knownS++; }   /* 19 Dec (T35-1): a second still checking says nothing about the minute */
                 double cv = m.Cpu.Last, mv = m.Mem.Last; if (!double.IsNaN(cv)) { cpu += cv; cpuN++; } if (!double.IsNaN(mv)) { mem += mv; memN++; }
                 double d = m.Down.Last, u = m.Up.Last;
                 // hunters12 data ML8: the data counted is the rate times the time it covered - a late tick (a busy PC) counts its 1.6 s,
@@ -72,6 +72,7 @@ namespace AdeeboMeter
                 if (sig >= 0) { wifi += sig; wifiN++; }
                 if (rate > 0) { rx += rate; rxN++; }
                 Calls.Second(m, call, g, t, sig, rate, d, u);
+                Recorder.Second(g, t, tAt, sig, rate, d, u, cv, mv); Ledger.Tick(); AppTrack.Second(m, g, t, tAt != lastNetAtTrack, sig, cv); lastNetAtTrack = tAt;   /* 20 Dec: the flight recorder's last 10 minutes; incidents close, the internet down 2 min turns major */
                 Watch.Upload(m, u, call);
                 Pinned.Tick(); DevWatch.Tick();
                 // the PC itself, lightly: counters every 5 s, frozen windows every 10 s, disk users every minute, leaks every 5 min, free space every 6 h
@@ -79,11 +80,14 @@ namespace AdeeboMeter
                 // (off the sampler thread: reading counters the first time can take seconds, and the corner widget must never wait)
                 int k = Cfg.Preset == "penny" ? 3 : 1;   /* Penny watches the PC three times less often */
                 if (tick % (5 * k) == 0) Bg("pc.counters", delegate { var pv = PcHealth.Sample(); PcRecord.Add(m, pv); double dm = pv["diskms"], pf = pv["faults"]; lock (pcLock) { if (!double.IsNaN(dm)) { diskMs += dm; diskN++; } if (!double.IsNaN(pf)) { faults += pf; faultN++; } } });
-                if (tick % (10 * k) == 0) Bg("pc.frozen-windows", delegate { PcHealth.HungTick(m); });
-                if (tick % (60 * k) == 30) Bg("pc.disk-users", PcHealth.IoTick);
+                // 20 Dec: one job a tick - each on a tick no other one uses (the counters take every 5th, from 0). The frozen windows,
+                // disk users, leaks and free space all fell on the counters' tick and were skipped every time
+                if (tick % (10 * k) == 3) Bg("pc.frozen-windows", delegate { PcHealth.HungTick(m); });
+                if (tick % (60 * k) == 31) Bg("pc.disk-users", PcHealth.IoTick);
+                if (tick % (60 * k) == 16) Bg("pc.drive-room", m.LookDrives);
                 if (tick % (30 * k) == 7) Bg("pc.router-mac", delegate { RoutingTools.GwTick(m); });
-                if (tick % (300 * k) == 150) Bg("pc.leaks", PcHealth.LeakTick);
-                if (tick % 21600 == 20) Bg("pc.space", PcHealth.SpaceTick);
+                if (tick % (300 * k) == 152) Bg("pc.leaks", PcHealth.LeakTick);
+                if (tick % 21600 == 24) Bg("pc.space", PcHealth.SpaceTick);
             }
             catch (Exception e) { Program.Log("brain: " + e.Message); }
         }
@@ -110,15 +114,27 @@ namespace AdeeboMeter
             }
             bgGo.Set();
         }
-        static void Reset() { lock (pcLock) { diskMs = faults = 0; diskN = faultN = 0; } n = 0; worst = 0; knownS = 0; cpu = mem = down = up = gw = net = wifi = rx = gwMax = netMax = mbDown = mbUp = 0; gwN = netN = wifiN = rxN = lossN = lossBad = cpuN = memN = downN = upN = 0; }
+        static void Reset() { lock (pcLock) { diskMs = faults = 0; diskN = faultN = 0; } n = 0; worst = 0; minuteWhy = ""; knownS = 0; cpu = mem = down = up = gw = net = wifi = rx = gwMax = netMax = mbDown = mbUp = 0; gwN = netN = wifiN = rxN = lossN = lossBad = cpuN = memN = downN = upN = 0; }
         // 1.1.8 Compare my connections: how this minute reached the router (w Wi-Fi, e cable) and whether a VPN was up (v)
         internal static string LinkCode(Monitor m) { string k; bool v; lock (m.L) { k = m.AdapterKind; v = m.VpnUp; } return (k == "Wi-Fi" ? "w" : "e") + (v ? "v" : ""); }
+        // what the judge named, with its figure: "Held:75"
+        internal static string WhyCode(Situation.Result r) { var f = r == null ? null : r.Top; return f == null ? "" : f.K + (double.IsNaN(f.Pct) ? "" : ":" + Math.Round(f.Pct).ToString(CultureInfo.InvariantCulture)); }
         static void Flush(Monitor m, DateTime t)
         {
             if (Report.Active) return;   /* --report: watch only - nothing goes into the history, usage or device lists */
+            try { AgentTokens.Tick(); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("ai tokens: " + e.Message); }   /* asked while paused too: it notes that counting stopped, and reads nothing */
+            bool rec = !Cfg.Paused;   /* 21 Dec: Pause recording - nothing goes into the history while paused; data counts on (for your cap) */
+            if (rec)
+            {
+                try { Agents.Tick(m); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("agents: " + e.Message); }   /* 21 Dec: the AI agents (each minute; every 5 s while their page is open) */
+                try { SiteHist.Tick(); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("site history: " + e.Message); }
+                try { SecWatch.Minute(m); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("security watch: " + e.Message); }   /* 21 Dec: My Security's watchers */
+                try { AppTrack.Minute(m); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("sessions: " + e.Message); }   /* 21 Dec: each program's sessions */
+                try { AppHistory.Minute(m.Latest); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("app history: " + e.Message); }   /* 20 Dec: the busiest programs, kept by the hour */
+            }
             double dAvg, fAvg; lock (pcLock) { dAvg = diskN > 0 ? diskMs / diskN : double.NaN; fAvg = faultN > 0 ? faults / faultN : double.NaN; }   /* 19 Dec: read under the lock the PC job writes them with */
             double gwAvg = gwN > 0 ? gw / gwN : double.NaN, netAvg = netN > 0 ? net / netN : double.NaN, loss = lossN > 0 ? 100.0 * lossBad / lossN : double.NaN;
-            History.Minute(t, new[] { knownS > 0 ? worst : 3, cpuN > 0 ? cpu / cpuN : double.NaN, memN > 0 ? mem / memN : double.NaN, downN > 0 ? down / downN : double.NaN, gwAvg, netAvg, wifiN > 0 ? wifi / wifiN : -1, upN > 0 ? up / upN : double.NaN,   /* AM-CG-266: not measured stays empty, never a 0 */ gwN > 0 ? gwMax : double.NaN, netN > 0 ? netMax : double.NaN, loss, rxN > 0 ? rx / rxN : double.NaN, mbDown, mbUp }, minuteKey != "" ? minuteKey : NetKey, dAvg, fAvg, mixed || minuteLink == "" ? LinkCode(m) : minuteLink);
+            if (rec) History.Minute(t, new[] { knownS > 0 ? worst : 3, cpuN > 0 ? cpu / cpuN : double.NaN, memN > 0 ? mem / memN : double.NaN, downN > 0 ? down / downN : double.NaN, gwAvg, netAvg, wifiN > 0 ? wifi / wifiN : -1, upN > 0 ? up / upN : double.NaN,   /* AM-CG-266: not measured stays empty, never a 0 */ gwN > 0 ? gwMax : double.NaN, netN > 0 ? netMax : double.NaN, loss, rxN > 0 ? rx / rxN : double.NaN, mbDown, mbUp }, minuteKey != "" ? minuteKey : NetKey, dAvg, fAvg, mixed || minuteLink == "" ? LinkCode(m) : minuteLink, minuteWhy);
             string fk = mixed || minuteKey == "" ? NetKey : minuteKey, fl = mixed || minuteKey == "" ? NetLabel : minuteLabel;
             Usage.Add(minuteKey != "" ? minuteKey : NetKey, minuteKey != "" ? minuteLabel : NetLabel, mbDown, mbUp, t);   /* data used counts for the network the minute began on */
             if (!mixed) Baseline.Minute(m, fk, fl, gwAvg, netAvg, loss);   /* a minute that spans two networks teaches neither what's normal */
@@ -136,11 +152,16 @@ namespace AdeeboMeter
         public static string PathOf(string name) { return Path.Combine(Program.DataDir, name); }
         public static void Delete(string name) { lock (unread) unread.Remove(name); try { var p = PathOf(name); if (File.Exists(p)) File.Delete(p); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("forget " + name + ": " + e.Message); } }
         // hunt 19 H10-5: "Delete all saved history" - what Brain learned from it goes too (usage, normal, apps and devices seen)
-        public static void ForgetAll()
+        // returns how many files couldn't go: one held open by another program never stops the rest, and is said (22 Dec)
+        public static int ForgetAll()
         {
-            Usage.Forget(); Baseline.Forget(); Watch.Forget(); Devices.Forget(); Picks.ForgetInventory(); Outages.ForgetMine();
-            foreach (var f in new[] { "walk.txt", "watched-devices.txt" }) Delete(f);
-            try { foreach (var f in Directory.GetFiles(Program.DataDir, "storage-*")) File.Delete(f); } catch (IOException) { } catch (UnauthorizedAccessException) { }   /* 19 Dec (H2-29): the kept walks of your drives (file names in them) go too */
+            Usage.Forget(); Baseline.Forget(); Watch.Forget(); SecWatch.Forget(); Devices.Forget(); Picks.ForgetInventory(); Outages.ForgetMine();
+            var gone = new List<string> { "usage.txt", "baselines.txt", "seen-apps.txt", "devices.txt", "device-nets.txt", "inventory.txt", "daily-last.txt", "daily-disk.txt", "incident-notes.txt" };   /* deleted above or by the page's button: looked at again below */
+            foreach (var f in new[] { "walk.txt", "watched-devices.txt", "charger.txt", "ai-speed.txt", "ai-tokens-pos.txt", "ai-tokens-ids.txt", "space.txt", "app-versions.txt", "sites-last.txt" }) { Delete(f); gone.Add(f); }   /* the AI speed tests, and where the token counts had got to, are history too */
+            int left = gone.Count(f => File.Exists(PathOf(f)));
+            try { foreach (var f in Directory.GetFiles(Program.DataDir, "storage-*")) try { File.Delete(f); } catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; left++; Program.Log("forget " + Path.GetFileName(f) + ": " + e.Message); } }
+            catch (IOException e) { left++; Program.Log("forget: " + e.Message); } catch (UnauthorizedAccessException e) { left++; Program.Log("forget: " + e.Message); }
+            return left;   /* 19 Dec (H2-29): the kept walks of your drives (file names in them) go too */
         }
         // the lines of the last `max` bytes of a file (the first, cut one dropped) - a runaway or damaged file is never read whole
         static IEnumerable<string> Tail(string f, long max)
@@ -185,6 +206,18 @@ namespace AdeeboMeter
             }
             catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("store " + name + ": " + e.Message); }   /* L-322 */
         }
+        // 21 Dec (Tomas 1): a file that holds one date ("done up to"). Read skips a line of one column, so these were never read back
+        // and 30 days were done again at every start. MinValue: none, unreadable, or dated ahead of today (a clock that was wrong).
+        public static DateTime DayMark(string name)
+        {
+            try
+            {
+                string f = PathOf(name); if (!File.Exists(f)) return DateTime.MinValue; string l; DateTime d; using (var rd = new StreamReader(f)) l = rd.ReadLine();
+                return DateTime.TryParseExact((l ?? "").Split('\t')[0].Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out d) && d <= DateTime.Today ? d : DateTime.MinValue;
+            }
+            catch (IOException e) { Program.Log("store " + name + ": " + e.Message); return DateTime.MinValue; } catch (UnauthorizedAccessException e) { Program.Log("store " + name + ": " + e.Message); return DateTime.MinValue; }
+        }
+        public static void SetDayMark(string name, DateTime d) { Write(name, new[] { new[] { d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) } }); }
         public static double D(string s) { double v; return double.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out v) ? v : 0; }
         public static string S(double v) { return v.ToString("0.###", CultureInfo.InvariantCulture); }
     }
@@ -232,7 +265,7 @@ namespace AdeeboMeter
             lock (k)
             {
                 if (rows == null) return; saved = DateTime.UtcNow;
-                string cut = DateTime.Today.AddDays(-400).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+                string cut = ClockGuard.Cut(DateTime.Today.AddDays(-400)).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
                 rows.RemoveAll(x => string.CompareOrdinal(x.Day, cut) < 0);
                 copy = rows.Select(x => new[] { x.Day, x.Key, x.Label, Store.S(x.Down), Store.S(x.Up) }).ToList(); seq = ++saveSeq;
             }
@@ -317,6 +350,8 @@ namespace AdeeboMeter
             var l = Store.Read("baselines.txt").Where(r => r.Length >= 6).Select(r => new B { Key = r[0], Label = r[1], Gw = Store.D(r[2]), Net = Store.D(r[3]), Loss = Store.D(r[4]), N = (int)Store.D(r[5]), NN = r.Length >= 7 ? (int)Store.D(r[6]) : (int)Store.D(r[5]) }).ToList();
             lock (k) if (list == null) list = l;
         }
+        // the name a network goes by (its Wi-Fi name, or "Ethernet via 192.168.1.1") - "" when not known (20 Dec: profiles, passport)
+        internal static string LabelOf(string key) { Ensure(); lock (k) { var b = list.FirstOrDefault(x => x.Key == key); return b != null ? b.Label ?? "" : ""; } }
         public static void Warm() { try { Ensure(); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("baselines: " + e.Message); } }
         public static void Minute(Monitor m, string key, string label, double gw, double net, double loss)
         {
@@ -368,16 +403,18 @@ namespace AdeeboMeter
             lock (k) { var b = list.FirstOrDefault(x => x.Key == key); if (b == null || b.N < 120) return; gw = b.Gw; net = b.NN >= 120 ? b.Net : double.NaN; }
         }
         // "normally 4 ms to your router, 21 ms to the internet" for the current network, or "" while still learning
-        public static string Normal(string key)
+        internal static string Say(bool shown, string en, params object[] a) { return shown ? L.F(en, a) : string.Format(en, a); }   /* shown = on a page, in your language; checks and reports stay English */
+        public static string Normal(string key, bool shown = false)
         {
             Ensure();
             lock (k)
             {
                 var b = list.FirstOrDefault(x => x.Key == key);
-                if (b == null || b.N < 120) return b == null ? "" : "Still learning what's normal here (" + b.N + " of 120 minutes).";
+                if (b == null || b.N < 120) return b == null ? "" : Say(shown, L.N("Still learning what's normal here ({0} of 120 minutes)."), b.N);
                 double bn = b.NN >= 120 ? b.Net : double.NaN;
                 if (double.IsNaN(b.Gw) && double.IsNaN(bn)) return "";
-                return "Normally " + (double.IsNaN(b.Gw) ? "" : b.Gw.ToString("0", CultureInfo.CurrentCulture) + " ms to your router" + (double.IsNaN(bn) ? "" : " and ")) + (double.IsNaN(bn) ? "" : bn.ToString("0", CultureInfo.CurrentCulture) + " ms to the internet") + " on " + b.Label + ".";
+                string gw = b.Gw.ToString("0", CultureInfo.CurrentCulture), inet = bn.ToString("0", CultureInfo.CurrentCulture);
+                return double.IsNaN(bn) ? Say(shown, L.N("Normally {0} ms to your router on {1}."), gw, b.Label) : double.IsNaN(b.Gw) ? Say(shown, L.N("Normally {0} ms to the internet on {1}."), inet, b.Label) : Say(shown, L.N("Normally {0} ms to your router and {1} ms to the internet on {2}."), gw, inet, b.Label);
             }
         }
     }
@@ -404,13 +441,13 @@ namespace AdeeboMeter
         {
             lock (k) { busyN = busy.Count; return busy.Count >= 8 && idle.Count >= 8 ? Median(busy) - Median(idle) : double.NaN; }
         }
-        public static string Story()
+        public static string Story(bool shown = false)
         {
             int nb; double x = Extra(out nb);
-            if (double.IsNaN(x)) return "Not measured yet - it needs a few minutes of both busy and quiet traffic (" + nb + " busy samples so far).";
-            if (x < 20) return "Your router keeps up: your own downloads and uploads add only " + x.ToString("0", CultureInfo.CurrentCulture) + " ms. Calls won't stutter because of it.";
-            if (x < 80) return "Your own traffic adds " + x.ToString("0", CultureInfo.CurrentCulture) + " ms at the router - noticeable in games and calls during big uploads.";
-            return "Your router adds " + x.ToString("0", CultureInfo.CurrentCulture) + " ms when your PC is busy uploading or downloading - that's why calls stutter during OneDrive syncs or big downloads. A router with \"SQM\" / \"smart queue\" fixes this.";
+            if (double.IsNaN(x)) return Baseline.Say(shown, L.N("Not measured yet - it needs a few minutes of both busy and quiet traffic ({0} busy samples so far)."), nb);
+            if (x < 20) return Baseline.Say(shown, L.N("Your router keeps up: your own downloads and uploads add only {0} ms. Calls won't stutter because of it."), x.ToString("0", CultureInfo.CurrentCulture));
+            if (x < 80) return Baseline.Say(shown, L.N("Your own traffic adds {0} ms at the router - noticeable in games and calls during big uploads."), x.ToString("0", CultureInfo.CurrentCulture));
+            return Baseline.Say(shown, L.N("Your router adds {0} ms when your PC is busy uploading or downloading, so calls can stutter during big ones. A router with \"SQM\" or \"smart queue\" usually helps."), x.ToString("0", CultureInfo.CurrentCulture));
         }
     }
 }

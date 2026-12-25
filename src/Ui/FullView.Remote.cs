@@ -27,14 +27,14 @@ namespace AdeeboMeter
             "compound", "pctback", "tradelat", "comunits", "futures", "perunit", "tickrate", "timeline", "hotel", "inventory", "drivers", "usb", "lag", "winupdate",
             "gpn", "afterstream", "golive", "prematch", "besttime", "tonight", "console", "month", "sixmonths", "rushhour", "wakeup", "capfc", "dltime", "ipv6score",
             "vpnleak", "roast", "therapy", "letter", "bluetooth", "dupip", "winev", "auth", "dc", "gpo", "certs", "fw", "listen", "events", "timesrc", "pressure",
-            "disk", "space", "bg", "crash", "leaks", "gpu", "changed", "battery", "pcwhy", "hwmap", "feltslow", "diskspeed", "ramcheck", "gpucheck", "cpuheld", "netcap",
+            "disk", "space", "bg", "crash", "leaks", "gpu", "changed", "battery", "pcwhy", "hwmap", "feltslow", "diskspeed", "ramcheck", "gpucheck", "cpuheld", "aiwhy", "netcap",
             "hidden", "laptop",
             /* 19 Dec (T14-4): every tool is decided - these read-only checks and calculators are offered too */
             "dnsrace", "pcsecure", "bsod", "startup", "printer", "mypc", "disklat", "endurance", "usbtree", "edid", "pcie", "handles", "udpmtu", "asexplore",
-            "icmpexplain", "jitterbuf", "stream", "manyports", "twamp" };
+            "icmpexplain", "jitterbuf", "stream", "manyports", "twamp", "fullspeed", "charger", "woke", "headset" };
         // ...and these stay on the PC: a file path on this PC (dlls, chain, certcmds), environment values that can hold secrets (envvars),
         // a saved snapshot a phone could overwrite (netsnap), a run the PC itself must time (both, measure)
-        static readonly HashSet<string> RemoteStaysHere = new HashSet<string> { "dlls", "chain", "certcmds", "envvars", "netsnap", "both", "measure" };
+        static readonly HashSet<string> RemoteStaysHere = new HashSet<string> { "camuse", "browserext", /* 1.1.9: which apps used the camera and what is in the browser is nobody else's business */ "dlls", "chain", "certcmds", "envvars", "netsnap", "both", "measure" };
         static readonly HashSet<string> RemoteNoGroups = new HashSet<string> { "snmp", "snmpif", "snmptraffic", "snmpcpu", "snmplldp", "snmpsens", "snmpsnap", "snmpmac", "snmpvlan", "snmppoe", "snmplag", "snmpprn", "snmpups", "snmpwalk", "mibs", "icmpb", "udpsend", "tcpsend", "arpwho", "dhcpopt", "trap", "netflow", "keys", "newkey", "csrmake", "selfsigned", "certmatch", "certlive", "recipients", "encrypt", "decrypt", "certfile", "pfx", "csr", "certconv", "hashf", "b64" };
         static readonly HashSet<string> RemoteNo = new HashSet<string> { "unwanted", "phonevs", "phonedown", "phoneweek", "phconn", "phspeed", "phregions", "phwifisafe", "phvpn", "phstun", "phport", "phsite", "phspam", "phdns", "phfastdns", "phemail", "phstatus", "phwho", "phrdap", "phmac", "sweep", "wol", "syslog", "remote", "tidy", "obs", "friend", "qr", "screentest", "keytest", "soundtest", "dhcpreplay", "rareplay", "eapreplay", "samplelab", "beforeafter", "twopc", "radius", "tacacs", "radiuslab", "httpreq", "shares", "mibs", "snmpwalk", "iperf", "bloat", "dscp" };   /* bug-hunt ML-124: senders (an iperf3 flood, a loaded line, marked packets) stay on the PC - the phone only reads or measures */
         // AM-CG-317/318: boxes a phone may not fill - they change something on the PC (start or stop a watch, delete saved runs)
@@ -44,7 +44,7 @@ namespace AdeeboMeter
         static readonly HashSet<string> RemoteHeavy = new HashSet<string> { "mypc", "disklat", "dnsrace", "twamp", "speedtest", "bloat", "mtr", "iperf", "diskspeed", "ramcheck", "cpuheld", "checkup", "gamecompare", "hidden", "pcwhy" };
         bool RemoteOk(Tool t)
         {
-            if (t == null || !RemoteYes.Contains(t.Id) || RemoteNoGroups.Contains(t.Id) || RemoteNo.Contains(t.Id) || LabGate.Contains(t.Id) || SenderGate.Contains(t.Id)) return false;
+            if (t == null || !RemoteYes.Contains(t.Id) || PersonOnly.Contains(t.Id) || RemoteNoGroups.Contains(t.Id) || RemoteNo.Contains(t.Id) || LabGate.Contains(t.Id) || SenderGate.Contains(t.Id)) return false;
             if (t.Inputs.Any(SecretInput)) return false;
             return t.Do != null || t.Id == "mtu";
         }
@@ -80,20 +80,42 @@ namespace AdeeboMeter
         internal List<object> McpCatalog()
         {
             var list = new List<object>();
-            foreach (var t in Tools2().Where(RemoteOk))
+            foreach (var t in Tools2().Where(t0 => RemoteOk(t0) && !McpPhoneOnly(t0.Id)))
             {
                 var ins = new List<object>();
                 for (int i = 0; i < t.Inputs.Length; i++)
                 {
                     if (Locked(t.Id, i)) continue;
                     string inp = t.Inputs[i]; int dash = inp.IndexOf(" - ", StringComparison.Ordinal);
-                    ins.Add(new Dictionary<string, object> { { "label", dash > 0 ? inp.Substring(0, dash) : inp }, { "hint", dash > 0 ? inp.Substring(dash + 3) : "" }, { "default", RemoteDefault(t.Id, i) } });
+                    ins.Add(new Dictionary<string, object> { { "label", dash > 0 ? inp.Substring(0, dash) : inp }, { "hint", dash > 0 ? inp.Substring(dash + 3) : "" }, { "default", RemoteDefault(t.Id, i) }, { "needed", i == 0 && RemoteDefault(t.Id, i) == "" && ToolNeeds(t) } });
                 }
-                list.Add(new Dictionary<string, object> { { "id", t.Id }, { "group", GroupTitle(t.Group) }, { "title", t.Title }, { "heavy", RemoteHeavy.Contains(t.Id) }, { "inputs", ins } });
+                /* 21 Dec (MCP audit): when to use it and what it returns, and what it changes - an assistant picked by title alone */
+                string ch = ToolChanges(t.Id) ?? "none", chw = ToolChangesWhen(t.Id);
+                list.Add(new Dictionary<string, object> { { "id", t.Id }, { "group", GroupTitle(t.Group) }, { "title", t.Title }, { "what", ToolWhat(t.Id, t.Title, t.Group) }, { "changes", ch + (chw != "" ? " (" + chw + ")" : "") }, { "heavy", RemoteHeavy.Contains(t.Id) }, { "inputs", ins } });
             }
             return list;
         }
+        // the Terminal's rule and an assistant's: the first box must be filled unless it says optional or empty
+        static bool ToolNeeds(Tool t) { return t.Inputs.Length > 0 && t.Inputs[0] != "" && t.Inputs[0].IndexOf("optional", StringComparison.OrdinalIgnoreCase) < 0 && t.Inputs[0].IndexOf("empty", StringComparison.OrdinalIgnoreCase) < 0; }
         internal static bool McpHeavy(string id) { return RemoteHeavy.Contains(id); }
+        // the phone's own flows (it walks the person through them): offered to the phone, never to an assistant's run_check -
+        // so list_checks doesn't list them either (21 Dec MCP audit: feltslow was listed, then refused)
+        internal static bool McpPhoneOnly(string id) { return id == "checkup" || id == "feltslow"; }
+        // self-test (MCP audit 21 Dec): every Toolbox tool offered to the phone and assistants (RemoteYes) is a real tool and reaches
+        // an assistant through list_checks / run_check - unless a deny list keeps it on the PC on purpose - and each one in the
+        // catalog says what it does in a sentence
+        internal List<string> McpReachCheck()
+        {
+            var bad = new List<string>(); var cat = McpCatalog().Cast<Dictionary<string, object>>().ToList();
+            foreach (var id in RemoteYes)
+            {
+                var t = Tools2().FirstOrDefault(z => z.Id == id); if (t == null) { bad.Add(id + ": in RemoteYes but no such tool"); continue; }
+                bool held = McpPhoneOnly(id) || PersonOnly.Contains(id) || RemoteNoGroups.Contains(id) || RemoteNo.Contains(id) || LabGate.Contains(id) || SenderGate.Contains(id) || t.Inputs.Any(SecretInput);
+                if (!held && !cat.Any(c => (string)c["id"] == id)) bad.Add(id + ": offered to assistants (RemoteYes) but not in list_checks");
+            }
+            foreach (var c in cat) { var w = c["what"] as string ?? ""; if (w.Length < 40) bad.Add(c["id"] + ": list_checks says too little: " + w); }
+            return bad;
+        }
         static string RJs(string s)
         {
             var b = new StringBuilder();
@@ -133,13 +155,13 @@ namespace AdeeboMeter
             Task.Factory.StartNew(() =>
             {
                 List<string[]> res; List<string[]> hops = null;
-                remoteGate.Wait();   /* 19 Dec (T11-3): the phone and an assistant share this runner - one check at a time, so an MTR's hops are its own */
+                if (!remoteGate.Wait(TimeSpan.FromMinutes(7))) { done(L.T(t.Title), new List<string[]> { R4("2", "Didn't start", "another check from the phone or an assistant is still running - try again in a few minutes", "") }, null); return; }   /* 21 Dec: a timeout everywhere (the longest check, an MTR, is 5 minutes) */
                 try
                 {
-                    if (id == "mtu") res = RemoteMtu(a.Length > 0 ? a[0] : "", run, out hops);
+                    List<string[]> mh = null; if (id == "mtu") { res = Toolkit.Guarded(r0 => RemoteMtu(a.Length > 0 ? a[0] : "", r0, out mh), run, 400); hops = mh; }   /* 21 Dec: a timeout everywhere - a stuck check never holds the gate for later ones */
                     else
                     {
-                        res = t.Do(a, run) ?? new List<string[]>();
+                        res = Toolkit.Guarded(r0 => t.Do(a, r0), run, 400) ?? new List<string[]>();
                         if (!run.Stop) RememberTool(t, a, res);   /* T19-1: a phone or assistant run is kept too */
                         if (id == "mtr" && mtrHops != null) hops = mtrHops.ToList().Select(h => { double loss = h.Sent > 0 ? 100.0 * h.Lost / h.Sent : 0, avg = h.Sent - h.Lost > 0 ? h.Sum / (h.Sent - h.Lost) : double.NaN; return new[] { h.N.ToString(CultureInfo.InvariantCulture), h.Ip == "" ? "no answer" : h.Ip, double.IsNaN(avg) ? "" : Math.Round(avg).ToString(CultureInfo.InvariantCulture), h.Ip == "" ? "" : Math.Round(loss).ToString(CultureInfo.InvariantCulture) + "% lost", h.Ip == "" ? "-1" : loss >= 5 ? "1" : "0" }; }).ToList();
                     }

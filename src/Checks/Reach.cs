@@ -79,6 +79,7 @@ namespace AdeeboMeter
                 var buf = new MemoryStream(); bool cut = false; string broke = null; var dl = Stopwatch.StartNew();
                 try { using (var s = r.GetResponseStream()) { var b = new byte[8192]; int k; while (buf.Length < 65536 && (k = s.Read(b, 0, b.Length)) > 0) { buf.Write(b, 0, k); if (dl.ElapsedMilliseconds > 20000 || (run != null && run.Stop)) { cut = true; break; } } } } catch (IOException e) { broke = e.Message; } catch (WebException e) { broke = e.Message; }   /* T151-1: a body cut short by the connection is said */
                 if (broke != null) rows.Add(R(1, "Body", "the connection broke after " + I((int)buf.Length) + " bytes - the body is incomplete (" + Draw.Trunc(broke, 60) + ")", "", "m"));
+                string shortBy = broke == null && !cut && buf.Length < 65536 ? Toolkit.Short(r, buf.Length, 0, 0) : ""; if (shortBy != "") rows.Add(R(2, "Page", shortBy, Toolkit.Cut, "m"));   /* 22 Dec: .NET ends a cut body without a word */
                 if (cut) rows.Add(R(1, "Body", "stopped reading after " + I((int)buf.Length) + " bytes - the server was sending very slowly (or you pressed Stop)", "", "m"));
                 int code = (int)r.StatusCode;
                 rows.Add(R(code >= 500 ? 2 : code >= 400 ? 1 : 0, m + " " + Draw.Trunc(NoUser(uri.ToString()), 80), I(code) + " " + r.StatusDescription + " · " + sw.ElapsedMilliseconds + " ms · " + I(buf.Length) + (buf.Length >= 65536 ? "+" : "") + " bytes",
@@ -103,11 +104,12 @@ namespace AdeeboMeter
             bool bad = false;
             using (var u = new UdpClient(a.AddressFamily))
             {
-                u.Client.ReceiveTimeout = 1500; u.Connect(a, port); int local = ((IPEndPoint)u.Client.LocalEndPoint).Port;
+                u.Client.ReceiveTimeout = 1500; try { u.Connect(a, port); } catch (SocketException se) { rows.Add(R(2, a + ":" + port, Toolkit.SockWords(se.SocketErrorCode), "", "m")); return rows; }   /* gaps4: no way there (an IPv6 address on an IPv4 network) is a row, not an error */
+                int local = ((IPEndPoint)u.Client.LocalEndPoint).Port;
                 for (int t = 0; t < 3; t++)
                 {
-                    var sw = Stopwatch.StartNew(); u.Send(req, req.Length); byte[] r;
-                    try { var ep = Toolkit.AnyEp(u); r = u.Receive(ref ep); } catch (SocketException) { continue; }
+                    var sw = Stopwatch.StartNew(); byte[] r;
+                    try { u.Send(req, req.Length); var ep = Toolkit.AnyEp(u); r = u.Receive(ref ep); } catch (SocketException) { continue; }
                     IPEndPoint mapped = ParseStun(r, tid);
                     if (mapped == null) { bad = true; continue; }   /* a stray or malformed datagram: the other tries still count */
                     rows.Add(R(0, "The internet sees you as", mapped.ToString(), "From " + a + ":" + port + " in " + sw.ElapsedMilliseconds + " ms.", "m"));
@@ -119,12 +121,20 @@ namespace AdeeboMeter
             return rows;
         }
         // L-19: a value named like a secret (token, key, password, session...) is hidden before it reaches the results
+        /* base64 that opens to "user:password" (what Basic carries) - "a basic test" doesn't */
+        static bool BasicCred(string b64)
+        {
+            if (b64.Length % 4 != 0) return false;
+            try { string t = System.Text.Encoding.UTF8.GetString(Convert.FromBase64String(b64)); return t.IndexOf(':') > 0 && !t.Any(ch => char.IsControl(ch)); }
+            catch (FormatException) { return false; }
+        }
         internal static string HideSecrets(string s)
         {
             const string names = @"(?:access[_-]?token|refresh[_-]?token|id[_-]?token|token|secret|client[_-]?secret|api[_-]?key|apikey|password|passwd|pwd|session(?:[_-]?id)?|auth(?:orization)?|bearer|private[_-]?key|signature|sig)";
             /* 19 Dec (T12-12): names with a prefix or suffix too (aws_secret_access_key, x-api-key), numbers as well as strings,
                and name: value as well as name=value */
             s = Regex.Replace(s, @"\b(Bearer\s+)[A-Za-z0-9._~+/=-]{8,}", "$1(hidden)");   /* first: "Authorization: Bearer x" must not leave x behind */
+            s = Regex.Replace(s, @"\b(Basic\s+)([A-Za-z0-9+/]{4,}={0,2})", m => BasicCred(m.Groups[2].Value) ? m.Groups[1].Value + "(hidden)" : m.Value, RegexOptions.IgnoreCase);   /* 19 Dec PC review (T12-12): Basic carries user:password in base64 - the value after the space went out whole */
             string named = "(?:[A-Za-z0-9]+[_-])*" + names + "(?:[_-][A-Za-z0-9]+)*";   /* joined by _ or - only: "design" or "author" is no secret */
             s = Regex.Replace(s, "(\"" + named + "\"\\s*:\\s*)(\"[^\"]*\"|-?[0-9][0-9.eE+-]*)", "$1\"(hidden)\"", RegexOptions.IgnoreCase);
             s = Regex.Replace(s, "(?<![A-Za-z0-9_\"-])(" + named + ")(\\s*[=:]\\s*)([^&\\s\"<,}]+)", "$1$2(hidden)", RegexOptions.IgnoreCase);
@@ -215,7 +225,7 @@ namespace AdeeboMeter
             var mq = DnsQ(rev, 12, 0); mq[mq.Length - 2] |= 0x80;   /* L-20: the QU bit asks the device to answer us directly, not to the multicast group we aren't in */
             var md = Ask(a, 5353, mq, 1000); string mn = md != null ? FirstPtr(md) : null;
             if (mn != null) { any = true; rows.Add(R(0, "mDNS (Bonjour) name", mn, "Apple devices, printers, smart TVs and Linux usually answer this.", "m")); }
-            try { var hn = Native.PtrName(a.ToString()); if (hn != "") { any = true; rows.Add(R(3, "DNS name (PTR)", hn, "From your DNS server, which may know it from DHCP.", "m")); } } catch (SocketException) { } catch (ArgumentException) { }
+            try { var hn = Native.PtrName(a.ToString()); if (hn != "") { any = true; rows.Add(R(3, "DNS name (PTR)", hn, WhyFails.InHosts(a, hn) ? "From this PC's own hosts file, not from DNS." : "From your DNS server, which may know it from DHCP.", "m")); } } catch (SocketException) { } catch (ArgumentException) { }
             if (!any) rows.Add(R(1, a.ToString(), "no name from NetBIOS, LLMNR, mDNS or DNS", "It may block these on its firewall, be off, or not have a name. SNMP or its web page may tell you more.", "m"));
             return rows;
         }
@@ -259,7 +269,7 @@ namespace AdeeboMeter
             rows.Add(R(4, "Copy files", "", "", "m"));
             rows.Add(Cmd("Upload", "scp" + pc + " .\\file.txt " + atc + ":/tmp/", "Copies a file from this PC to the device."));
             rows.Add(Cmd("Download", "scp" + pc + " " + atc + ":/tmp/file.txt .\\", "Copies a file from the device to this PC's current folder."));
-            rows.Add(Cmd("Browse (SFTP)", "sftp" + pc + " " + at, "ls, cd, get, put - like a file manager in text."));
+            rows.Add(Cmd("Browse (SFTP)", "sftp" + pc + " " + atc, "ls, cd, get, put - like a file manager in text."));
             rows.Add(R(4, "Keys and fingerprints", "", "", "m"));
             rows.Add(Cmd("Its host key", "ssh-keyscan" + pf + " " + h, "What the device presents - compare with what its console shows."));
             rows.Add(Cmd("Fingerprint I trusted", "ssh-keygen -F " + (p != 22 ? "[" + h + "]:" + p : h) + " -l", "What this PC remembered the first time."));

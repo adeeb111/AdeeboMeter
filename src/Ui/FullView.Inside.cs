@@ -135,7 +135,7 @@ namespace AdeeboMeter
                     if (depth > 0) using (var tp = new Pen(Theme.Line, 1)) { g.DrawLine(tp, ix - 10 * S, y, ix - 10 * S, y + rh / 2); g.DrawLine(tp, ix - 10 * S, y + rh / 2, ix - 3 * S, y + rh / 2); }
                     g.DrawString(it[1], Draw.fBodyB, ink, new RectangleF(ix, y + 3 * S, w - (ix - x), 18 * S), nowrap);
                     g.DrawString(it[2], Draw.fSmall, muted, new RectangleF(ix, y + 21 * S, w - (ix - x), 16 * S), nowrap);
-                    string key = it[0]; Act(insideList, rr, delegate { SelectInside(key); });
+                    string key = it[0]; ActNamed(insideList, rr, delegate { SelectInside(key); }, it[1] + "  " + it[2]);
                     y += rh; g.DrawLine(line, x, y, x + w, y);
                 }
             var need = new Size(0, (int)(y + 20 * S)); SetNeed(insideList, need);
@@ -166,7 +166,7 @@ namespace AdeeboMeter
                         var io0 = ProcIo.Of(pid); var clock = Stopwatch.StartNew(); System.Threading.Thread.Sleep(1000); p.Refresh();
                         double secs = Math.Max(0.001, clock.Elapsed.TotalSeconds);   /* PC-056: per second of what really passed */
                         string cpu = "hidden by Windows"; if (cpuOk) try { cpu = ((p.TotalProcessorTime - t0).TotalSeconds / secs * 100 / Environment.ProcessorCount).ToString("0.0", CultureInfo.CurrentCulture) + "%"; } catch { }
-                        string mem = "hidden"; try { mem = (p.WorkingSet64 / 1048576).ToString(CultureInfo.CurrentCulture) + " MB"; } catch { }
+                        string mem = "hidden"; try { var ps = ProcSnap.Take(); var me1 = ps == null ? null : ps.FirstOrDefault(z => z.Pid == pid); mem = ((me1 != null ? me1.Mem : p.WorkingSet64) / 1048576).ToString(CultureInfo.CurrentCulture) + " MB"; } catch { }
                         var io1 = ProcIo.Of(pid);
                         string disk = io0 != null && io1 != null ? "reading " + ((io1[0] - io0[0]) / 1024.0 / secs).ToString("0", CultureInfo.CurrentCulture) + " KB/s · writing " + ((io1[1] - io0[1]) / 1024.0 / secs).ToString("0", CultureInfo.CurrentCulture) + " KB/s · " + ((io1[0] + io1[1]) / 1048576.0).ToString("0", CultureInfo.CurrentCulture) + " MB since it started" : "hidden by Windows";
                         string win = ""; try { win = p.MainWindowTitle; } catch { }
@@ -230,7 +230,7 @@ namespace AdeeboMeter
                 y = InfoCardOn(insideInfo, g, "WHERE IT COMES FROM", rows, null, x, y, w);
                 var now = insideNow;
                 if (now != null && now.Length >= 6)
-                    y = InfoCardOn(insideInfo, g, "WHAT IT'S DOING RIGHT NOW  ·  MEASURED " + insideNowAt.ToString(AdeeboMeter.Draw.Loc("HH:mm:ss"), CultureInfo.CurrentCulture), new List<string[]> {
+                    y = InfoCardOn(insideInfo, g, L.F("WHAT IT'S DOING RIGHT NOW  ·  MEASURED {0}", insideNowAt.ToString(AdeeboMeter.Draw.Loc("HH:mm:ss"), CultureInfo.CurrentCulture)), new List<string[]> {
                         new[] { "CPU", now[0], "3" }, new[] { "Memory", now[1], "3" }, new[] { "Disk", now[2], "3" }, new[] { "Network", now[3], "3" }, new[] { "Threads", now[5], "3" }, new[] { "Window", now[4] == "" ? "none (works in the background)" : now[4], "3" } }, null, x, y, w);
                 else if (now != null) y = Lead2(g, now.Length == 1 && now[0].StartsWith("unavailable", StringComparison.Ordinal) ? "Still running, but Windows wouldn't give its numbers (" + now[0].Substring(13) + ")." : "It has exited.", x, y, w);
                 else y = Lead2(g, AdeeboMeter.L.T("Measuring for one second..."), x, y, w);
@@ -238,7 +238,7 @@ namespace AdeeboMeter
                 using (var lb = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) g.DrawString(L.T("Measure again  ↻"), Draw.fBodyB, lb, again.X, again.Y);
                 Act(insideInfo, again, MeasureNow); y += 26 * S;
                 if (hosted.Count > 0)
-                    y = InfoCardOn(insideInfo, g, "THE SERVICES LIVING IN THIS " + exe.ToUpperInvariant(), hosted.Select(s => new[] { s.Name, (Svc.What(s.Name) != "" ? Svc.What(s.Name) : s.Display), "3" }).ToList(), null, x, y, w);
+                    y = InfoCardOn(insideInfo, g, L.F("THE SERVICES LIVING IN THIS {0}", exe.ToUpperInvariant()), hosted.Select(s => new[] { s.Name, (Svc.What(s.Name) != "" ? Svc.What(s.Name) : s.Display), "3" }).ToList(), null, x, y, w);
             }
             var entry = Explain.Find(raw) ?? Explain.Find(exe);
             if (entry != null) y = ExplainPaint.Paint(g, entry, x, y, w, false);

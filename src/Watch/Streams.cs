@@ -133,17 +133,17 @@ namespace AdeeboMeter
         public static void Tick(Monitor m)
         {
             Live l; lock (k) l = Now; if (l == null) return;
-            var now = DateTime.Now; if ((now - l.LastSample).TotalSeconds < SampleSec - 0.2) return;
+            var now = DateTime.Now; double since = (now - l.LastSample).TotalSeconds; if (since >= 0 && since < SampleSec - 0.2) return;   /* 21 Dec: a clock set back must not stop the watch until it catches up */
             l.LastSample = now;
             var s = new WatchKit.Sample { T = now };
             lock (m.L)
             {
                 s.Router = m.GwPing.Last; s.RouterLost = m.GwEverReplied && double.IsNaN(s.Router); s.Net = m.NetPing.Last; s.NetLost = m.NetEverReplied && double.IsNaN(s.Net);
                 s.Down = Avg(m.Down.Values(5)); s.Cpu = Avg(m.Cpu.Values(5)); s.Wifi = m.AdapterKind == "Wi-Fi"; s.Signal = m.WifiSignal;
-                var busy = m.Apps.OrderByDescending(a => a.Cpu).FirstOrDefault(); if (busy != null && busy.Cpu >= 30) s.Busy = busy.Name;
+                var busy = m.Apps.OrderByDescending(a => a.Cpu).FirstOrDefault(); if (busy != null && busy.Cpu >= 30) s.Busy = Culprit.English(busy.Name);
             }
             // a server that never answers a knock (some block them) gets six tries, then no more - each miss holds this loop 1.5 s
-            if (l.FarIp != "" && !(l.FarFails >= 6 && l.FarAll.Count == 0) && (now - l.LastFar).TotalSeconds >= FarSec - 0.2)
+            if (l.FarIp != "" && !(l.FarFails >= 6 && l.FarAll.Count == 0) && ((now - l.LastFar).TotalSeconds >= FarSec - 0.2 || now < l.LastFar))
             {
                 l.LastFar = now; IPAddress ip;
                 if (IPAddress.TryParse(l.FarIp, out ip)) { s.Far = GamePing.TcpMs(ip, l.FarPort > 0 ? l.FarPort : 443, 1500); s.FarLost = double.IsNaN(s.Far); if (s.FarLost) l.FarFails++; }
@@ -210,7 +210,8 @@ namespace AdeeboMeter
             string path = weakWifi ? "your Wi-Fi signal is weak (" + signal + "%)" : slowRouter ? "your router is slow to answer (" + gwMs.ToString("0", CultureInfo.InvariantCulture) + " ms)" : "";
             // AM-CG-139: a low number has several possible causes - say which ones, don't pick one
             string why = double.IsNaN(mbps) ? "The speed test didn't finish."
-                : mbps >= 40 ? (path == "" ? "Enough speed for 4K, and the path looked steady." : "Enough speed for 4K, but " + path + " - expect quality to drop now and then.")
+                : mbps >= 40 ? (path == "" ? (double.IsNaN(gwMs) ? "Enough speed for 4K. The way to your router wasn't measured." : "Enough speed for 4K, and the path looked steady.") : "Enough speed for 4K, but " + path + " - expect quality to drop now and then.")
+                : mbps >= 25 ? (path == "" ? "Just enough for 4K, with little to spare." : "Just enough for 4K, and " + path + " - expect quality to drop now and then.")   /* 21 Dec: 4K needs 25, so 25-39 is not "under" it */
                 : path != "" ? "Under what 4K needs, and " + path + " - start there: a cable or a seat nearer the router."
                 : "Under what 4K needs. The test can't tell why: your plan, a busy evening on your provider's network, other devices using the line, or the test server itself. Test again later, and from a cable, to narrow it down.";
             r.Add(why);

@@ -45,7 +45,7 @@ namespace AdeeboMeter
             var rows = new List<string[]>(); string t = (target ?? "").Trim(); if (t.StartsWith("http://", StringComparison.OrdinalIgnoreCase) || t.StartsWith("https://", StringComparison.OrdinalIgnoreCase)) { Uri u; if (Uri.TryCreate(t, UriKind.Absolute, out u)) t = u.Host + (u.IsDefaultPort ? "" : ":" + u.Port); }
             string h; int port; if (!Lab.Split(t, 443, out h, out port) || !Games.ValidHost(h)) { rows.Add(R(2, "Site", "type a site - e.g. outlook.office.com or https://intranet.example.com", "", "")); return rows; }
             var snap = new CertSnap { Host = h + (port != 443 ? ":" + port : ""), Name = string.IsNullOrWhiteSpace(name) ? "run " + DateTime.Now.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) : Clean(name, 40), T = DateTime.Now };
-            SslPolicyErrors errs = SslPolicyErrors.None;
+            SslPolicyErrors errs = SslPolicyErrors.None; string why = "";
             try
             {
                 using (var tc = Toolkit.Open(h, port, 6000))
@@ -53,7 +53,7 @@ namespace AdeeboMeter
                     if (tc == null) { rows.Add(R(2, snap.Host, "couldn't connect - " + (Toolkit.OpenWhy != "" ? Toolkit.OpenWhy : "no answer in 6 s"), "", "m")); return rows; }
                     using (var ssl = new SslStream(tc.GetStream(), false, (o, c, ch, e) =>
                     {
-                        errs = e;
+                        errs = e; why = TlsWhy.Of(c, ch, e, h).Say;
                         if (ch != null) foreach (var el in ch.ChainElements) { var x = el.Certificate; snap.Chain.Add(new[] { x.GetNameInfo(X509NameType.SimpleName, false), x.GetNameInfo(X509NameType.SimpleName, true), Hex(Sha256(x.RawData)), x.NotAfter.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), snap.Chain.Count == 0 ? Sans(x) : "" }); }
                         if (snap.Chain.Count == 0 && c != null) using (var x = new X509Certificate2(c)) {   /* bug-hunt ML-31: let go once read */ snap.Chain.Add(new[] { x.GetNameInfo(X509NameType.SimpleName, false), x.GetNameInfo(X509NameType.SimpleName, true), Hex(Sha256(x.RawData)), x.NotAfter.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), Sans(x) }); }
                         return e == SslPolicyErrors.None;   /* an untrusted certificate is still recorded above - then the handshake stops */
@@ -64,7 +64,7 @@ namespace AdeeboMeter
                 }
             }
             catch (Exception e) { if (!(e is SocketException || e is IOException || e is AggregateException || e is TimeoutException || e is System.Security.Authentication.AuthenticationException)) throw; if (snap.Chain.Count == 0) { rows.Add(R(2, snap.Host, "TLS failed: " + Draw.Trunc(e.Message, 100), "", "m")); return rows; } }
-            snap.Trust = errs == SslPolicyErrors.None ? "trusted by Windows" : "NOT trusted: " + errs;
+            snap.Trust = errs == SslPolicyErrors.None ? "trusted by Windows" : "NOT trusted: " + (why != "" ? why : errs.ToString());
             CertSnap prev;
             lock (histLock)   /* 19 Dec (T7-5): one read-modify-write at a time; read lazily (Take stops reading), written whole then renamed */
             {
@@ -88,6 +88,7 @@ namespace AdeeboMeter
         {
             if (a.Chain.Count == 0 || b.Chain.Count == 0) return R(3, "Compared", "-", "", "i");
             if (a.Chain[0][2] == b.Chain[0][2] && !(a.Trust ?? "").StartsWith("trusted", StringComparison.Ordinal)) return R(2, "Same certificate - not trusted", "both runs got the same site certificate (" + a.Chain[0][0] + "), and Windows doesn't trust it: " + a.Trust, "The same on both paths, so nothing between them swaps it - the certificate itself is the problem (expired, wrong name, or an inspecting proxy on both).", "i");   /* 19 Dec (T15-5) */
+            if (a.Chain[0][2] == b.Chain[0][2] && !(b.Trust ?? "").StartsWith("trusted", StringComparison.Ordinal)) return R(2, "Same certificate - not trusted now", "both runs got the same site certificate (" + a.Chain[0][0] + "), but in \"" + b.Name + "\" Windows doesn't trust it: " + b.Trust, "Nothing swapped it on the way. It expired since the first run, this PC's clock is wrong, or an intermediate or root can't be found on this path.", "i");
             if (a.Chain[0][2] == b.Chain[0][2]) return R(0, "Same certificate", "both runs got exactly the same site certificate (" + a.Chain[0][0] + ")", "Nothing in the middle changes this site's encryption on either path.", "i");
             if (a.Chain[0][1] != b.Chain[0][1])
             {
@@ -113,11 +114,11 @@ namespace AdeeboMeter
         {
             var rows = new List<string[]>(); string e1, e2;
             var wl = EvLog.Recent("Microsoft-Windows-WLAN-AutoConfig/Operational", "EventID=8001 or EventID=8002 or EventID=8003 or EventID=11005 or EventID=11006 or EventID=12011 or EventID=12012 or EventID=12013", 24 * 2, 40, out e1);
-            var wd = EvLog.Recent("Microsoft-Windows-Wired-AutoConfig/Operational", "EventID=15500 or EventID=15501 or EventID=15502 or EventID=15503 or EventID=15510 or EventID=15514", 24 * 2, 40, out e2);
+            var wd = EvLog.Recent("Microsoft-Windows-Wired-AutoConfig/Operational", "EventID=15500 or EventID=15503 or EventID=15504 or EventID=15505 or EventID=15514", 24 * 2, 40, out e2);
             var all = wl.Select(e => Tuple.Create("Wi-Fi", e)).Concat(wd.Select(e => Tuple.Create("Cable", e))).OrderBy(x => x.Item2.T).ToList();
             if (all.Count == 0)
             {
-                rows.Add(R(3, "Network sign-in (802.1X)", e1 != "" && e2 != "" ? "Windows wouldn't show its sign-in log here: " + e1 : "no 802.1X sign-in in the last 2 days", "Home networks with a Wi-Fi password don't use 802.1X - company networks (WPA2-Enterprise, or a cable that asks you to sign in) do.", e1 != "" ? "u" : "w"));
+                rows.Add(R(3, "Network sign-in (802.1X)", e1 != "" && e2 != "" ? "Windows wouldn't show its sign-in log here: " + e1 : "no 802.1X sign-in in the last 2 days" + (e1 != "" ? " on a cable - the Wi-Fi log couldn't be read: " + e1 : e2 != "" ? " on Wi-Fi - the cable log couldn't be read: " + e2 : ""), "Home networks with a Wi-Fi password don't use 802.1X - company networks (WPA2-Enterprise, or a cable that asks you to sign in) do.", e1 != "" ? "u" : "w"));
                 return rows;
             }
             /* T99-3: a capped read says so - the newest 40 of a kind, from when - and the rows left out above the 25 shown are counted */
@@ -131,6 +132,13 @@ namespace AdeeboMeter
                 rows.Add(R(lv, e.T.ToString(AdeeboMeter.Draw.Loc("ddd HH:mm:ss"), CultureInfo.CurrentCulture), x.Item1 + " · " + kind + (Reason(e.Text) != "" ? " · " + Draw.Trunc(Reason(e.Text), 110) : ""), kind == "failed" ? Hint(e.Text) : "", "w"));
             }
             var last = all.LastOrDefault(x => Kind(x.Item2) != "disconnected") ?? all.Last(); string lk = Kind(last.Item2);   /* a disconnect isn't a sign-in result: judge the sign-in before it */
+            // a password network connects without any 802.1X: its events never say "the 802.1X sign-in worked"
+            var sign = LastSignIn(all.Select(x => x.Item2)); if (sign != null) { last = all.Last(x => x.Item2 == sign); lk = Kind(sign); }
+            else if (lk == "succeeded" || lk == "started")
+            {
+                rows.Insert(0, R(3, "Where it stopped", "No 802.1X sign-in in the last 2 days - the Wi-Fi events below are an ordinary network with a password (or an open one), which has no sign-in server.", "", "w"));
+                rows.Insert(1, Next("still no network? Walk the way in: Why didn't this PC join the network?", "tool:join")); return rows;
+            }
             string verdict = lk == "failed" ? "The last sign-in failed: " + (Hint(last.Item2.Text) != "" ? Hint(last.Item2.Text) : Draw.Trunc(Reason(last.Item2.Text), 140))
                 : lk == "succeeded" ? "The last 802.1X sign-in worked. If there's still no network, the next step is DHCP - run \"Why didn't this PC join the network?\"."
                 : lk == "disconnected" ? "Only disconnects in the last 2 days - no sign-in to judge. Connect to the network, then run this again."
@@ -146,11 +154,27 @@ namespace AdeeboMeter
         internal static string Kind(EvLog.Ev e)
         {
             string t = (e.Text ?? "").ToLowerInvariant();
-            if (e.Id == 8003 || e.Id == 15503) return "disconnected";   /* 19 Dec (T172-1): by the event's number - the text is in Windows' display language */
-            if (e.Id == 15514) return "failed";   /* R2-142: 8003 is always a disconnect (WLAN AutoConfig); 15503 only when its text says so   // the tool run, 22 Nov: "has successfully disconnected" read as a sign-in that worked */
-            if (e.Id == 8002 || e.Id == 12013 || e.Id == 15502 || e.Id == 11006 || t.Contains("failed") || t.Contains("failure")) return "failed";
-            if (e.Id == 8001 || e.Id == 12012 || e.Id == 15501 || t.Contains("succeeded") || t.Contains("successfully")) return "succeeded";
-            return "started";
+            // Wired AutoConfig's own list (its provider's manifest): 15500 unplugged, 15501 plugged in, 15502 profile applied, 15503 / 15504
+            // 802.1X started / started again, 15505 802.1X succeeded, 15514 802.1X failed
+            if (e.Id == 8003 || e.Id == 15500) return "disconnected";   /* 19 Dec (T172-1): by the event's number - the text is in Windows' display language ("has successfully disconnected" isn't a sign-in that worked) */
+            if (e.Id == 15501 || e.Id == 15502 || e.Id == 15503 || e.Id == 15504 || e.Id == 12011) return "started";
+            if (e.Id == 8002 || e.Id == 11006 || e.Id == 12013 || e.Id == 15514) return "failed";
+            if (e.Id == 8001 || e.Id == 11005 || e.Id == 12012 || e.Id == 15505) return "succeeded";
+            return t.Contains("failed") || t.Contains("failure") ? "failed" : t.Contains("succeeded") || t.Contains("successfully") ? "succeeded" : "started";
+        }
+        static bool Is8021x(int id) { return id >= 12011 && id <= 12013 || id == 15503 || id == 15504 || id == 15505 || id == 15514; }
+        // the event that says how the last 802.1X sign-in went: its own, or a Wi-Fi failure within two minutes of one. null = none seen
+        internal static EvLog.Ev LastSignIn(IEnumerable<EvLog.Ev> evs)
+        {
+            EvLog.Ev r = null; var at = DateTime.MinValue;
+            foreach (var e in evs.OrderBy(x => x.T)) { if (Is8021x(e.Id)) { r = e; at = e.T; } else if (r != null && Kind(e) == "failed" && (e.T - at).TotalMinutes <= 2) r = e; }
+            return r;
+        }
+        // for "why didn't it join": the last sign-in result - but a failure the PC got past (a later connect, or the cable pulled) is over
+        internal static EvLog.Ev JoinSignIn(IEnumerable<EvLog.Ev> evs)
+        {
+            var l = evs.OrderBy(x => x.T).ToList(); var s = l.LastOrDefault(x => x.Id == 12012 || x.Id == 12013 || x.Id == 15505 || x.Id == 15514);
+            return s != null && Kind(s) == "failed" && l.Any(x => (x.Id == 8001 || x.Id == 15500) && x.T >= s.T) ? null : s;
         }
         static string[] Next(string text, string act) { return new[] { "3", "Next", text, "", "", act }; }
         static string Category(string t)
@@ -193,7 +217,7 @@ namespace AdeeboMeter
             // 2. 802.1X (only if this network uses it)
             if (stopAt == "")
             {
-                string e1; var ev = EvLog.Recent("Microsoft-Windows-Wired-AutoConfig/Operational", "EventID=15501 or EventID=15502", 6, 3, out e1).Concat(EvLog.Recent("Microsoft-Windows-WLAN-AutoConfig/Operational", "EventID=12012 or EventID=12013", 6, 3, out e1)).OrderByDescending(e => e.T).FirstOrDefault();
+                string e1; var ev = JoinSignIn(nic.NetworkInterfaceType == NetworkInterfaceType.Wireless80211 ? EvLog.Recent("Microsoft-Windows-WLAN-AutoConfig/Operational", "EventID=8001 or EventID=12012 or EventID=12013", 6, 10, out e1) : EvLog.Recent("Microsoft-Windows-Wired-AutoConfig/Operational", "EventID=15500 or EventID=15505 or EventID=15514", 6, 10, out e1));   /* this adapter's own log only */
                 if (ev == null) rows.Add(R(3, "2. Network sign-in (802.1X)", "not used here (or not in the last 6 hours)", "", "w"));
                 else { bool ok = Kind(ev) == "succeeded"; rows.Add(R(ok ? 0 : 2, "2. Network sign-in (802.1X)", (ok ? "succeeded" : "FAILED") + " at " + ev.T.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture), ok ? "" : Hint(ev.Text), "w")); if (!ok) stopAt = "the network sign-in (802.1X) - see 802.1X failure decoder"; }
             }
@@ -202,10 +226,13 @@ namespace AdeeboMeter
             {
                 var v4 = nic.GetIPProperties().UnicastAddresses.Where(u => u.Address.AddressFamily == AddressFamily.InterNetwork).Select(u => u.Address).ToList();
                 bool apipa = v4.Any(a => a.GetAddressBytes()[0] == 169 && a.GetAddressBytes()[1] == 254) && !v4.Any(a => a.GetAddressBytes()[0] != 169);
-                if (v4.Count == 0) { rows.Add(R(2, "3. Address (DHCP)", "no IPv4 address", "", "w")); stopAt = "getting an address (DHCP)"; }
+                string gw6; lock (m.L) gw6 = m.Gateway6 ?? ""; var v6 = nic.GetIPProperties().UnicastAddresses.Where(u => u.Address.AddressFamily == AddressFamily.InterNetworkV6 && !u.Address.IsIPv6LinkLocal).Select(u => u.Address).FirstOrDefault();
+                bool only6 = v4.All(a => a.GetAddressBytes()[0] == 169 && a.GetAddressBytes()[1] == 254) && v6 != null && gw6 != "";
+                if (only6) rows.Add(R(0, "3. Address (DHCP)", v6 + " · router " + gw6 + " - an IPv6-only network, no IPv4 needed", "", "w"));
+                else if (v4.Count == 0) { rows.Add(R(2, "3. Address (DHCP)", "no IPv4 address", "", "w")); stopAt = "getting an address (DHCP)"; }
                 else if (apipa) { rows.Add(R(2, "3. Address (DHCP)", v4[0] + " - a self-made 169.254 address: no DHCP server answered", "Wrong VLAN, the relay (ip helper) missing, the server's pool full, or 802.1X hasn't opened the port. A capture + DHCP lease replay shows which.", "w")); stopAt = "getting an address (DHCP)"; }
                 else rows.Add(R(0, "3. Address (DHCP)", string.Join(", ", v4) + (gw != "" ? " · router " + gw : " · NO default gateway"), "", "w"));
-                if (stopAt == "" && gw == "") stopAt = "the default gateway (DHCP gave an address but no router)";
+                if (stopAt == "" && gw == "" && !only6) stopAt = "the default gateway (DHCP gave an address but no router)";
             }
             // 4. router
             if (stopAt == "")
@@ -229,11 +256,21 @@ namespace AdeeboMeter
                 rows.Add(R(double.IsNaN(n) ? 2 : 0, "6. Internet", double.IsNaN(n) ? "no answer from the internet check" : Math.Round(n) + " ms" + (tcp ? " (TCP - ping is blocked here)" : ""), double.IsNaN(n) ? "A company network may only allow the internet through a proxy - see VPN and company proxy." : "", "m"));
                 if (nRan && double.IsNaN(n)) stopAt = "the way out to the internet";
             }
-            // hunt 19 T9-1: steps not checked yet are said - the internet is never vouched for on a step that didn't run
-            var notRun = rows.Where(x => x.Length > 2 && x[0] == "3" && !x[1].StartsWith("2.", StringComparison.Ordinal) && x[1].Length > 3 && char.IsDigit(x[1][0])).Select(x => x[1].Substring(3).ToLowerInvariant()).ToList();
-            if (stopAt == "" && notRun.Count > 0) rows.Insert(0, R(3, "Verdict", "This PC joined the network - " + string.Join(", ", notRun) + (notRun.Count == 1 ? " wasn't" : " weren't") + " checked yet, so whether it reaches the internet isn't known.", "", "i"));
-            else rows.Insert(0, R(stopAt == "" ? 0 : 2, "Verdict", stopAt == "" ? "This PC joined the network and reaches the internet - every step checks out." : "It stops at " + stopAt + ". The steps after it can't work until that one does.", "", "i"));
+            rows.Insert(0, JoinVerdict(rows, stopAt));
             return rows;
+        }
+        // hunt 19 T9-1: steps not checked yet are said - the internet is never vouched for on a step that didn't run.
+        // 19 Dec PC review: only the internet step (6) decides "reaches the internet" - a router not pinged yet or DNS not
+        // timed yet is said, but doesn't grey a verdict the internet step measured
+        internal static string[] JoinVerdict(List<string[]> rows, string stopAt)
+        {
+            if (stopAt != "") return R(2, "Verdict", "It stops at " + stopAt + ". The steps after it can't work until that one does.", "", "i");
+            var notRun = rows.Where(x => x.Length > 2 && x[0] == "3" && !x[1].StartsWith("2.", StringComparison.Ordinal) && x[1].Length > 3 && char.IsDigit(x[1][0])).Select(x => x[1].Substring(3).ToLowerInvariant()).ToList();
+            bool netOk = rows.Any(x => x.Length > 2 && x[0] == "0" && x[1].StartsWith("6.", StringComparison.Ordinal));
+            if (notRun.Count == 0) return R(0, "Verdict", "This PC joined the network and reaches the internet - every step checks out.", "", "i");
+            string list = string.Join(", ", notRun) + (notRun.Count == 1 ? " wasn't" : " weren't") + " checked yet";
+            if (netOk) return R(0, "Verdict", "This PC joined the network and reaches the internet - " + list + ".", "", "i");
+            return R(3, "Verdict", "This PC joined the network - " + list + ", so whether it reaches the internet isn't known.", "", "i");
         }
 
         // ---------- 4. RADIUS client lab (PAP) with before / after

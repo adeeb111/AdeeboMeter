@@ -12,9 +12,15 @@ namespace AdeeboMeter
     // window loses focus. Settings is in the ⋯ menu (and at the foot of the side bar).
     sealed partial class FullView
     {
+        PillButton askBtn;   /* the top bar's Ask (pilot branch) */
+        bool placingTop;   /* a button given its new width here asks for the line to be placed again: once is enough */
         void PlaceTop()
         {
-            if (header == null || backBtn == null) return;
+            if (header == null || backBtn == null || placingTop) return;
+            placingTop = true; try { PlaceTop0(); } finally { placingTop = false; }
+        }
+        void PlaceTop0()
+        {
             Func<Control, int> my = c => (header.Height - c.Height) / 2;
             gearBtn.Visible = false;   /* 24 Nov: no gear in either layout - Settings is in the ⋯ menu (it sat over the logo in Classic) */
             // hidden for good, whatever Visible reads: it reads false while the window is still opening, so "if (x.Visible) x.Visible = false"
@@ -28,12 +34,57 @@ namespace AdeeboMeter
             backBtn.Location = new Point(p[0], my(backBtn)); dotsBtn.Location = new Point(p[1], my(dotsBtn)); themeSw.Location = new Point(p[2], my(themeSw));
             /* 1.1.6 (Adeeb): the language is always in sight at the top - a wrong pick is one click from undone (its code when the line is full) */
             if (langBtn != null) { langBtn.Short = p[4] != langBtn.FullWidth; langBtn.Location = new Point(p[3], my(langBtn)); langBtn.Visible = true; }
+            // a narrow window: the view button gives up its word "View" before Ask goes
+            int askEnd = p[3] - Sc(10), askShort = askBtn == null || !Cfg.AskOn ? 0 : askBtn.Width - (askEnd - (rs && p[7] >= 0 ? p[7] + restartBtn.Width : p[5] + p[6]) - Sc(10));
+            // (French and Arabic at 1000 px: that wasn't enough) - then its name is shortened, then the language shows its code, then the
+            // View is its icon: Ask is the last to go
+            Action<int> give = min => { int cut = Math.Min(askShort, p[6] - min); if (cut <= 0) return; p[6] -= cut; askShort -= cut; if (p[7] >= 0) p[7] -= cut; };
+            give(viewBtn.NameWidth); give(Sc(104));
+            if (askShort > 0 && langBtn != null && !langBtn.Short)
+            {
+                int won = langBtn.FullWidth - langBtn.ShortWidth;
+                if (won > 0) { p[4] = langBtn.ShortWidth; p[3] += won; askShort -= won; langBtn.Short = true; langBtn.Location = new Point(p[3], my(langBtn)); }
+            }
+            give(Sc(44));
             if (viewBtn.Width != p[6]) viewBtn.Width = p[6];
             viewBtn.Location = new Point(p[5], my(viewBtn));
             if (rs) { restartBtn.Visible = p[7] >= 0; if (p[7] >= 0) restartBtn.Location = new Point(p[7], my(restartBtn)); }
             headSearch.Visible = p[9] > 0;   /* the one search, in both layouts (the side bar's own box is gone); Ctrl+K opens it too */
-            if (p[9] > 0) { headSearch.Size = new Size(p[9], Sc(36)); headSearch.Location = new Point(p[8], (header.Height - headSearch.Height) / 2); }   /* bug-hunt ML-78: a usable box down to 140 px; narrower, the icon alone */
+            if (p[9] > 0) { headSearch.Size = new Size(p[9], Sc(36)); headSearch.Location = new Point(p[8], (header.Height - headSearch.Height) / 2); }
+            // Ask keeps its place beside the language: the search box gives way first, to its icon, then altogether (Ctrl+K still
+            // opens it) - in a narrow window Ask used to vanish with it. bug-hunt ML-78: a usable box down to 140 px
+            if (askBtn != null)
+            {
+                int right = langBtn != null ? p[3] - Sc(10) : p[2] - Sc(10), left = (rs && p[7] >= 0 ? p[7] + restartBtn.Width : p[5] + p[6]) + Sc(10), room = right - left, aw = askBtn.Width;
+                bool ask = Cfg.AskOn && room >= aw; askBtn.Visible = ask;
+                if (ask)
+                {
+                    askBtn.Location = new Point(right - aw, my(askBtn));
+                    int sr = Math.Min(Sc(300), room - aw - Sc(10)), sw2 = sr >= Sc(140) ? sr : sr >= Sc(36) ? Sc(36) : 0;
+                    headSearch.Visible = sw2 > 0; if (sw2 > 0) { headSearch.Size = new Size(sw2, Sc(36)); headSearch.Location = new Point(right - aw - Sc(10) - sw2, my(headSearch)); }
+                }
+            }
             header.Invalidate();
+        }
+        // a page's head above its own bar of boxes and buttons: the same tile and title as every other page
+        DB HeadStrip(string icon, string title)
+        {
+            var d = new DB { Name = "headStrip", Dock = DockStyle.Top, Height = Sc(54), BackColor = Theme.Card };
+            d.Paint += delegate(object s, PaintEventArgs e) { Prep(e.Graphics); Kit.Header(e.Graphics, 20 * S, 12 * S, d.ClientSize.Width - 40 * S, icon, title, "", "home"); };
+            return d;
+        }
+        // self-test: the bar's buttons are one height, Ask stays down to a 1000 px window, nothing overlaps at any width ("" = fine)
+        internal string TestTopBar()
+        {
+            var bs = new Control[] { viewBtn, askBtn, langBtn, dotsBtn, backBtn };
+            foreach (var b in bs) if (Math.Abs(b.Height - viewBtn.Height) > 0) return b.AccessibleName + " is " + b.Height + " px high, View is " + viewBtn.Height;
+            for (int wpx = 1900; wpx >= 1000; wpx -= 20)
+            {
+                Size = new Size(Sc(wpx), Sc(760));
+                string o = TestTopOverlap(); if (o != "") return o + " at " + wpx;
+                if (!askBtn.Visible) return "Ask is gone at " + wpx;
+            }
+            return "";
         }
         internal static int LogoEnd() { return Sc(18) + Sc(40) + (int)Math.Ceiling(Draw.Measure("AdeeboMeter", Draw.fBig, 0).Width) + Sc(16); }
         // the top line from measured widths. From the right: Back to corner, ⋯, the theme switch, the language; from the left: the
@@ -41,8 +92,8 @@ namespace AdeeboMeter
         // view x, view width, Restart x, search x, search width (0 = hidden) }.
         internal static int[] TopPlan(int width, int logoEnd, int backW, int dotsW, int themeW, int langFull, int langShort, int viewW, int viewMin, int restartW)
         {
-            int xr = width - Sc(20) - backW, backX = xr; xr -= Sc(12) + dotsW; int dotsX = xr; xr -= Sc(8) + themeW; int themeX = xr; xr -= Sc(12);
-            int gaps = langFull > 0 ? Sc(38) : Sc(26), rest = restartW > 0 ? restartW + Sc(10) : 0, free = xr - logoEnd - rest - gaps;
+            int xr = width - Sc(20) - backW, backX = xr; xr -= Sc(10) + dotsW; int dotsX = xr; xr -= Sc(10) + themeW; int themeX = xr; xr -= Sc(10);   /* one 10 px gap between every two */
+            int gaps = langFull > 0 ? Sc(20) : Sc(10), rest = restartW > 0 ? restartW + Sc(10) : 0, free = xr - logoEnd - rest - gaps;
             int langW = langFull, vw = viewW, sw, r = free - viewW - langFull;
             if (r >= Sc(140)) sw = Math.Min(Sc(300), r);
             else if (r >= Sc(40)) sw = Sc(36);
@@ -59,7 +110,7 @@ namespace AdeeboMeter
             if (rest > 0 && restartX + restartW > xr - langW - Sc(8)) restartX = -1;
             int over = logoEnd + vw + (restartX >= 0 ? rest : 0) + Sc(8) - (xr - langW);
             if (over > 0) vw = Math.Max(Sc(44), vw - over);
-            int langX = xr - langW, searchRight = langFull > 0 ? langX - Sc(18) : xr - Sc(6);
+            int langX = xr - langW, searchRight = langFull > 0 ? langX - Sc(10) : xr;
             return new[] { backX, dotsX, themeX, langX, langW, logoEnd, vw, restartX, searchRight - sw, sw };
         }
         void SetDetails(bool on)

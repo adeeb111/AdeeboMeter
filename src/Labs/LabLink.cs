@@ -169,15 +169,26 @@ namespace AdeeboMeter
             catch (IOException e) { Program.Log("lab page: " + e.Message); return null; }
             catch (UnauthorizedAccessException e) { Program.Log("lab page: " + e.Message); return null; }
         }
+        // the Edge processes started with the lab's own profile folder - never your own Edge, never edge-profile2
+        static HashSet<int> LabPids()
+        {
+            var pids = new HashSet<int>(); string prof = Profile;
+            using (var mos = Native.Searcher("SELECT ProcessId, CommandLine FROM Win32_Process WHERE Name = 'msedge.exe'"))
+                using (var wmiSet1 = mos.Get()) foreach (System.Management.ManagementObject mo in wmiSet1)
+                    using (mo) { var cl = mo["CommandLine"] as string; if (cl != null && ProfileArg(cl, prof)) pids.Add(Convert.ToInt32(mo["ProcessId"], System.Globalization.CultureInfo.InvariantCulture)); }
+            return pids;
+        }
+        /* 19 Dec (H7-14): the profile itself, never edge-profile2 */
+        internal static bool ProfileArg(string commandLine, string prof)
+        {
+            return System.Text.RegularExpressions.Regex.IsMatch(commandLine, System.Text.RegularExpressions.Regex.Escape(prof.TrimEnd('\\')) + @"\\?(?=[""\s]|$)", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        }
         // the lab's own Edge windows (its own profile folder): asked to close, as the window's X would
         static void CloseOpenWindows()
         {
             try
             {
-                var pids = new HashSet<int>(); string prof = Profile;
-                using (var mos = Native.Searcher("SELECT ProcessId, CommandLine FROM Win32_Process WHERE Name = 'msedge.exe'"))
-                    foreach (System.Management.ManagementObject mo in mos.Get())
-                        using (mo) { var cl = mo["CommandLine"] as string; if (cl != null && System.Text.RegularExpressions.Regex.IsMatch(cl, System.Text.RegularExpressions.Regex.Escape(prof.TrimEnd('\\')) + @"\\?(?=[""\s]|$)", System.Text.RegularExpressions.RegexOptions.IgnoreCase)) pids.Add(   /* 19 Dec (H7-14): the profile itself, never edge-profile2 */Convert.ToInt32(mo["ProcessId"], System.Globalization.CultureInfo.InvariantCulture)); }
+                var pids = LabPids();
                 if (pids.Count == 0) return;
                 int closed = 0;
                 Native.EnumWindows(delegate(IntPtr hw, IntPtr l)
@@ -248,15 +259,46 @@ namespace AdeeboMeter
            downloaded components, crash reports. When no lab window uses the profile and they pass 20 MB, they go. Your diagrams
            (Local Storage, IndexedDB) are never touched. Edge holds "lockfile" open while it runs: if it can't be opened alone,
            the lab is open and nothing is deleted. */
-        static readonly string[] CacheDirs = { @"Default\Cache", @"Default\Code Cache", @"Default\GPUCache", @"Default\Service Worker\CacheStorage", @"Default\Service Worker\ScriptCache",
-            "GrShaderCache", "ShaderCache", "GraphiteDawnCache", "component_crx_cache", "extensions_crx_cache", @"Crashpad\reports", "OptGuideOnDeviceModel", "optimization_guide_model_store", "BrowserMetrics" };
+        /* 19 Dec PC test (Adeeb: "edge should release them, if not force remove"): a fixed list of cache folders left 248 MB behind - Edge's
+           downloaded parts (ProvenanceData 169 MB, Entity Extraction, Wallet, Subresource Filter, Shopping...) under names that
+           change with every Edge. So it's a keep list now: only what holds your diagrams and the small settings files stay */
+        static readonly string[] KeepInDefault = { "Local Storage", "IndexedDB", "Session Storage" };
+        internal static List<string> Removable(string prof)
+        {
+            var l = new List<string>(); if (!Directory.Exists(prof)) return l;
+            foreach (var d in Directory.EnumerateDirectories(prof))
+            {
+                if (!string.Equals(Path.GetFileName(d), "Default", StringComparison.OrdinalIgnoreCase)) { l.Add(d); continue; }
+                foreach (var dd in Directory.EnumerateDirectories(d)) if (!KeepInDefault.Any(k => string.Equals(Path.GetFileName(dd), k, StringComparison.OrdinalIgnoreCase))) l.Add(dd);
+            }
+            return l;
+        }
+        // a lab Edge with no window left (the lab was closed, Edge lingers in the background) is ended so it lets go;
+        // with a lab window still open nothing is touched. true = the profile is free
+        static bool FreeProfile(string lk)
+        {
+            Func<bool> free = () => { if (!File.Exists(lk)) return true; try { using (new FileStream(lk, FileMode.Open, FileAccess.ReadWrite, FileShare.None)) { } return true; } catch (IOException) { return false; } catch (UnauthorizedAccessException) { return false; } };
+            if (free()) return true;
+            HashSet<int> pids; try { pids = LabPids(); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("lab profile: " + e.Message); return false; }
+            if (pids.Count == 0) return false;   /* held, but not by a lab Edge we can see: leave it */
+            bool shown = false;
+            Native.EnumWindows(delegate(IntPtr hw, IntPtr l) { uint pid; GetWindowThreadProcessId(hw, out pid); if (Native.IsWindowVisible(hw) && pids.Contains((int)pid)) shown = true; return true; }, IntPtr.Zero);
+            if (shown) return false;   /* the lab is open */
+            foreach (int pid in pids)   /* a lab just starting has no window yet - only an Edge over a minute old is a leftover */
+                try { using (var pr = Process.GetProcessById(pid)) if (DateTime.Now - pr.StartTime < TimeSpan.FromMinutes(1)) return false; }
+                catch (ArgumentException) { } catch (InvalidOperationException) { } catch (System.ComponentModel.Win32Exception) { return false; }
+            foreach (int pid in pids)
+                try { using (var pr = Process.GetProcessById(pid)) { pr.Kill(); pr.WaitForExit(3000); } }
+                catch (ArgumentException) { } catch (InvalidOperationException) { } catch (System.ComponentModel.Win32Exception) { }
+            Program.Log("lab: " + pids.Count + " Edge process(es) of the closed lab ended so its profile could be tidied");
+            return free();
+        }
         public static long TidyProfile()
         {
             string prof = Profile; if (!Directory.Exists(prof)) return 0;
-            string lk = Path.Combine(prof, "lockfile");
-            if (File.Exists(lk)) try { using (new FileStream(lk, FileMode.Open, FileAccess.ReadWrite, FileShare.None)) { } } catch (IOException) { return 0; } catch (UnauthorizedAccessException) { return 0; }
+            if (!FreeProfile(Path.Combine(prof, "lockfile"))) return 0;
             Func<string, long> size = d => { try { return Directory.Exists(d) ? new DirectoryInfo(d).EnumerateFiles("*", SearchOption.AllDirectories).Sum(f => f.Length) : 0; } catch (IOException) { return 0; } catch (UnauthorizedAccessException) { return 0; } };
-            var dirs = CacheDirs.Select(d => Path.Combine(prof, d)).ToList(); long total = dirs.Sum(size);
+            var dirs = Removable(prof); long total = dirs.Sum(size);
             if (total < 20L << 20) return 0;
             long freed = 0; foreach (var d in dirs) { long n = size(d); try { if (Directory.Exists(d)) { Directory.Delete(d, true); freed += n; } } catch (IOException) { } catch (UnauthorizedAccessException) { } }
             if (freed > 0) Program.Log("lab: Edge's caches in the lab profile tidied (" + (freed >> 20) + " MB)");
@@ -310,7 +352,7 @@ namespace AdeeboMeter
                     var psi = new ProcessStartInfo(edge, "--app=\"" + url + "\" --user-data-dir=\"" + profile + "\" --no-first-run --no-default-browser-check --disable-sync --disable-component-update --disk-cache-size=8388608")   /* 19 Dec: a small cache and no component downloads - the profile stays small */ { UseShellExecute = false };
                     var p = Process.Start(psi);
                     if (p == null) { Program.Log("lab open: Edge didn't start"); return "Edge didn't start - try again, or open lab.html from the data folder's lab folder."; }   /* R2-115: never a silent nothing */
-                    p.EnableRaisingEvents = true; p.Exited += delegate { try { System.Threading.Thread.Sleep(800); Pickup(); } catch (Exception e) { Program.Log("lab pickup: " + e.GetType().Name + " " + e.Message); } finally { p.Dispose(); } };   /* review 1.1.6 P5 #8: nothing from a damaged profile ends the app */   /* Edge writes its storage out as the window closes */
+                    p.Exited += delegate { try { System.Threading.Thread.Sleep(800); Pickup(); } catch (Exception e) { Program.Log("lab pickup: " + e.GetType().Name + " " + e.Message); } finally { p.Dispose(); } }; p.EnableRaisingEvents = true;   /* 20 Dec: listening before it's switched on - an Edge that ended at once was missed */   /* review 1.1.6 P5 #8: nothing from a damaged profile ends the app */   /* Edge writes its storage out as the window closes */
                     return null;
                 }
                 // hunters17 LAB17-L8: a browser tab can't be closed from here, so the second open in a session points at the first

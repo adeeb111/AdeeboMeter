@@ -26,7 +26,7 @@ namespace AdeeboMeter
             new[] { "crypto", "Locks and keys", "Hashes, keys, signatures, certificates and the padlock - why HTTPS works, and why it breaks." },
             new[] { "windows", "Inside Windows", "What all those processes and services are for." },
             new[] { "apps", "Teams and office apps", "What a call or a sync really does on the network." },
-            new[] { "streaming", "Streaming", "How video reaches you, why it buffers, and whose fault it is - with three games." },
+            new[] { "streaming", "Streaming", "How video reaches you, why it buffers, and which part is slow - with three games." },
             new[] { "investing", "Money & investing", "Bull and bear markets, orders and spreads, dividends, bonds, crypto, inflation, compound growth, budgets and scams - learning, never advice. Seven games." },
             new[] { "labs", "Labs", "Play with how networks behave, with your own numbers." },
             new[] { "games", "Games", "An escape room, catch the thief, packet detective, quick-fire rounds." },
@@ -79,8 +79,7 @@ namespace AdeeboMeter
         float PaintLearnHome(Graphics g, float x, float y, float w)
         {
             if (learnGroup != "") return PaintLearnGroup(g, x, y, w);
-            y = Title2(g, L.T("Learn"), x, y, w);
-            y = Lead2(g, L.T("Pick a goal. New to networking? Start here. Want to play? Games and Labs. Search above shows everything at once."), x, y, w);
+            y = Kit.Header(g, x, y, w, NavIcon("learn"), "Learn", "Pick a goal. New to networking? Start here. Want to play? Games and Labs. Search above shows everything at once.", "learn") + 4 * S;
             int cols = w > 900 * S ? 4 : w > 560 * S ? 3 : 2; float cw = (w - (cols - 1) * 12 * S) / cols, ch = 128 * S;
             for (int i = 0; i < LearnCards.Length; i++)
             {
@@ -106,7 +105,7 @@ namespace AdeeboMeter
                     g.DrawString(L.T(c[2]), Draw.fSmall, sub, new RectangleF(r.X + 14 * S, r.Y + 86 * S, r.Width - 28 * S, 2 * Draw.fSmall.GetHeight(g) + 1), TwoLines);
                 }
                 string id = c[0];
-                Act(learnInfo, r, delegate { if (id == "paths") { tab = "points"; ShowTab(); return; } learnGroup = id; learnInfo.AutoScrollPosition = Point.Empty; learnInfo.Invalidate(); });
+                ActNamed(learnInfo, r, delegate { if (id == "paths") { tab = "points"; ShowTab(); return; } learnGroup = id; learnInfo.AutoScrollPosition = Point.Empty; learnInfo.Invalidate(); }, L.T(c[1]));
             }
             y += (float)Math.Ceiling(LearnCards.Length / (double)cols) * (ch + 12 * S) + 10 * S;
             return y;
@@ -149,7 +148,7 @@ namespace AdeeboMeter
                     g.DrawString(L.T(it[1]), Draw.fBodyB, ink, new RectangleF(tx, r.Y + 12 * S, tw, 22 * S), GameNoWrap);
                     g.DrawString(L.T(it[2]), Draw.fSmall, sub, new RectangleF(tx, r.Y + 34 * S, tw, 2 * Draw.fSmall.GetHeight(g) + 1), TwoLines);
                 }
-                string key = it[0]; Act(learnInfo, r, delegate { learnSel = key; learnPkts = null; learnErr = ""; learnInfo.AutoScrollPosition = Point.Empty; learnInfo.Invalidate(); });
+                string key = it[0]; ActNamed(learnInfo, r, delegate { learnSel = key; learnPkts = null; learnErr = ""; learnInfo.AutoScrollPosition = Point.Empty; learnInfo.Invalidate(); }, L.T(it[1]));
             }
             return y + (float)Math.Ceiling(items.Count / (double)cols) * (ch + 10 * S) + 10 * S;
         }
@@ -158,7 +157,7 @@ namespace AdeeboMeter
             // the big Back button, in Learn's colour (the "‹ " callers pass is dropped - the button draws its own arrow)
             if (t.StartsWith("‹ ", StringComparison.Ordinal)) t = t.Substring(2);
             var r = Kit.Back(g, t, x, y, "learn", false);
-            Act(learnInfo, r, delegate { a(); learnInfo.AutoScrollPosition = Point.Empty; learnInfo.Invalidate(); });
+            ActNamed(learnInfo, r, delegate { a(); learnInfo.AutoScrollPosition = Point.Empty; learnInfo.Invalidate(); }, t);
             return r.Bottom + 14 * S;
         }
         // the games in the All list

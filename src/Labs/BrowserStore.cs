@@ -74,11 +74,11 @@ namespace AdeeboMeter
             var got = new List<Row>();
             for (uint n = 0; n < cnt; n++)
             {
-                byte tag = rec[i++]; int kl = VarintInt(rec, ref i); if (i + kl > rec.Length) throw new InvalidDataException("cut key");
+                byte tag = rec[i++]; int kl = VarintInt(rec, ref i); if (kl > rec.Length - i) throw new InvalidDataException("cut key");
                 var k = new byte[kl]; Buffer.BlockCopy(rec, i, k, 0, kl); i += kl;
                 if (tag == 1)
                 {
-                    int vl = VarintInt(rec, ref i); if (i + vl > rec.Length) throw new InvalidDataException("cut value");
+                    int vl = VarintInt(rec, ref i); if (vl > rec.Length - i) throw new InvalidDataException("cut value");
                     var v = new byte[vl]; Buffer.BlockCopy(rec, i, v, 0, vl); i += vl; got.Add(new Row { Seq = seq + n, Key = k, Val = v });
                 }
                 else got.Add(new Row { Seq = seq + n, Key = k });
@@ -111,7 +111,7 @@ namespace AdeeboMeter
         }
         static byte[] Block(byte[] d, int off, int size)
         {
-            if (off < 0 || size < 0 || off + size > d.Length) throw new InvalidDataException("block outside the file");
+            if (off < 0 || size < 0 || off > d.Length || size > d.Length - off) throw new InvalidDataException("block outside the file");
             var raw = new byte[size]; Buffer.BlockCopy(d, off, raw, 0, size);
             return off + size < d.Length && d[off + size] == 1 ? Snappy(raw) : raw;
         }

@@ -71,6 +71,7 @@ namespace AdeeboMeter
             string args = "-r \"" + file + "\" -n " + (display != "" ? "-Y \"" + display + "\" " : "") + "-T fields -E separator=/t -E occurrence=f -e frame.number -e frame.time_relative -e ip.src -e ipv6.src -e ip.dst -e ipv6.dst -e _ws.col.Protocol -e _ws.col.Info -e ip.dsfield.dscp -e udp.srcport -e udp.dstport -e ip.version";
             string text;
             try { text = Job.Run(LiveCapture.Tshark, args, 20000) ?? ""; } catch (Exception e) { err = Draw.Trunc(e.Message, 80); return list; }
+            if (text == "" && Job.LastTimedOut) { err = "Wireshark took too long to read the recording."; return list; }   /* gaps4: looked like an empty recording */
             foreach (var line in text.Split('\n').Take(max))
             {
                 var f = line.TrimEnd('\r').Split('\t'); if (f.Length < 8) continue;

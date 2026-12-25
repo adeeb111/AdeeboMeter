@@ -1,0 +1,1024 @@
+# Ask: how people ask for what AdeeboMeter can do (src/Ask/AskDo.cs reads this file together with ask.txt).
+# "=? id" starts one thing it can do; the lines under it are ways people say it. Add a line and Ask understands it.
+#   tool:<question>   answered now from what AdeeboMeter knows (Mcp.Tools)      top:apps / data:apps   programs by CPU or memory / by data
+#   check:<id>        a Toolbox check (its Run / Not now strip comes up first)  act:<call>             asks first, then acts
+#   page:<id>         opens that page        set:<label>   opens Settings at that setting (Ask never changes a setting)
+#   no:<id>           something AdeeboMeter doesn't do: said plainly, with the nearest thing it can do
+# In a line: "dayword" stands for any day or time (yesterday, last night, monday), "appname" for any program, "hostname" for any
+# site or address. Checks also match by their own title. English only, lower case.
+
+=? tool:what_happened
+what happened dayword
+what happened
+what went wrong dayword
+did anything go wrong dayword
+did something happen dayword
+anything happen dayword
+summary of dayword
+give me the story of dayword
+what was going on dayword
+how was dayword
+why was it slow dayword
+why was the internet slow dayword
+what broke dayword
+report on dayword
+
+=? tool:away_summary
+what did i miss
+what did i miss while i was out
+what happened while i was away
+what happened while i was asleep
+anything while i was away
+catch me up
+i am back what is new
+since i left
+
+=? tool:compare
+is it slower than dayword
+is it faster than dayword
+is it better than dayword
+is it worse than usual
+compare with dayword
+compare today with dayword
+compare my ping with dayword
+compare my internet with dayword
+was it better dayword
+internet better dayword
+ping compared to dayword
+cpu compared to dayword
+cpu versus dayword
+today versus dayword
+is my internet slower than usual
+is this normal for this hour
+how does it compare
+
+=? tool:status
+show my ping
+show me my numbers
+show cpu and memory
+what is my ping
+my ping now
+how is my ping
+ping right now
+current ping
+my latency
+what is my jitter
+am i losing packets
+packet loss now
+how much ram am i using
+memory usage
+how much memory is in use
+how full is my memory
+cpu usage now
+cpu usage
+how busy is my cpu
+processor load
+disk activity now
+how is everything right now
+status
+current status
+numbers right now
+how much am i downloading right now
+current download and upload traffic
+how much data did i use today
+
+=? top:apps
+which app makes my computer slow
+most memory hungry programs
+biggest cpu users
+what is using my cpu
+what is hogging my cpu
+what is eating my cpu
+which program is busiest
+which app uses the most cpu
+what is hogging memory
+what is using my memory
+what is eating my ram
+which app uses the most memory
+busiest programs
+what is making my pc slow
+which program is slowing my pc
+what program slows down my computer
+top processes
+what is running
+list running programs
+why is my cpu at 100
+why is my cpu so high
+
+=? data:apps
+which app is eating my data
+which app uses the most data
+which app used the most internet
+what is using my data
+what is using all my bandwidth
+who is using my bandwidth
+what ate my data
+where did my data go
+data usage by app
+data by app
+biggest data users
+which program downloads the most
+what is downloading
+what is uploading
+how many gigabytes did each app use
+top apps by data
+
+=? tool:storage_growth
+what has grown on my drive
+which folders grew
+what grew on my disk
+how fast is my disk filling up
+is my disk filling up over months
+storage growth
+
+=? tool:security_events
+anything new listening on my network
+new program waiting for connections
+anything suspicious on my pc
+anything suspicious dayword
+did any app open a port
+new app went online
+any new app on the internet
+security changes dayword
+what changed in my security
+new listening ports
+did something new get installed at startup
+any security alerts
+is something fishy going on
+strange activity on my computer
+
+=? tool:privacy_log
+has anyone used my camera
+who used my camera
+was my camera on
+which apps used my mic
+which app used my microphone
+was my microphone on
+is something listening to me
+is my webcam on
+camera and microphone use
+when was my camera used
+is someone spying on me
+
+=? tool:app_passport
+what do you know about appname
+tell me about appname
+is appname safe
+who makes appname
+what does appname connect to
+where does appname connect
+what is appname doing
+what has appname been doing
+appname passport
+details of appname
+more about this app
+
+=? tool:sessions
+how many hours did i spend in games
+how long did i play
+how much did i play dayword
+time spent in games
+hours in games dayword
+how long was i on calls
+how many hours in calls dayword
+my game sessions
+how long did i use appname
+
+=? tool:incidents
+were there any problems dayword
+any problems dayword
+list incidents
+show the incidents
+recent incidents
+last incidents
+what problems did i have dayword
+open problems
+problems lately
+
+=? tool:seen_before
+has this happened before
+did this happen before
+how often does this happen
+how often does my internet drop
+how many times did my internet drop dayword
+how many times did my wifi disconnect dayword
+is this recurring
+does it keep happening
+first time this happened
+
+=? tool:isp_passport
+how has my provider been
+how is my provider doing over the months
+provider quality over months
+is my isp getting worse
+my isp over the last months
+line quality per month
+how good is my provider
+internet quality by month
+
+=? tool:networks
+what networks do you know
+which networks do you know
+networks i was on
+known networks
+which networks have i used
+networks this pc used
+list my networks
+what is normal for this network
+
+=? tool:sites
+are my pinned sites ok
+are my sites ok
+pinned sites history
+how are my watched sites
+uptime of my sites
+
+=? tool:world_snapshot
+cyber attacks in the world
+who is attacking whom
+world threats
+attacks on my country
+which flaws are being attacked this week
+
+=? tool:my_internet
+who is my pc talking to
+which countries does my pc talk to
+what countries am i connected to
+who is my computer connected to
+where does my traffic go
+what is my pc connected to
+which servers am i connected to
+
+=? tool:devices_and_drivers
+what is plugged in
+list my usb devices
+which screens do i have
+driver versions
+
+=? tool:anomalies
+is anything unusual right now
+anything unusual
+does anything look strange
+is something out of the ordinary
+what is not normal right now
+
+=? tool:coverage
+did you record all night
+were you running dayword
+how much did you record
+are there gaps in the history
+when were you not watching
+were you watching dayword
+
+=? tool:differences
+what has windows changed lately
+recent changes on this pc
+what changed
+what changed dayword
+what changed on my pc dayword
+what changed on my computer
+what is new since dayword
+what changed before it broke
+what is different since dayword
+
+=? tool:ai_cost
+how many tokens dayword
+token count dayword
+how much did my ai agents cost
+ai cost dayword
+how many tokens did i use
+how much do i spend on ai
+what does claude cost me
+
+=? tool:agents
+are any ai agents running
+is any ai running
+which agents are active
+what are my ai agents doing
+what is claude doing right now
+is an agent running
+which ai is running
+
+=? tool:agent_history
+what did my agents do dayword
+which agent slowed my pc
+how long did the agents run dayword
+
+=? tool:ai_lab
+which ai models fit on this pc
+which models do i have
+can my pc run a local model
+
+=? tool:can_i_start
+is now ok for a long render
+is this a good moment for a big build
+can i start a big download now
+can i start a download
+is it a good time to run the tests
+good time to start a build
+can i start a build
+is now ok for heavy work
+can i run a local model now
+should i wait before a big job
+
+=? tool:parts
+is my battery getting worse
+how old is my battery
+which disk do i have and since when
+parts in this pc
+is my disk wearing out
+
+=? tool:gpu_now
+how busy is my graphics card
+how hot is my graphics card
+gpu temperature now
+what is using my gpu
+how much vram is used
+
+=? tool:hardware_now
+what is in my pc
+what is inside my pc
+my pc specs
+what hardware do i have
+how much ram do i have
+what holds my pc back
+
+=? tool:diagnoses
+what did you find last time
+last diagnosis
+what was the last checkup
+show the last report result
+
+=? act:whats_wrong
+run whats wrong
+find out what is wrong
+find out what is wrong with my internet
+diagnose my internet
+diagnose my connection
+troubleshoot my connection
+test everything on my internet
+
+=? act:where_is_the_break
+at which point does the internet stop
+at what step does the internet stop
+how far does my connection get
+where does my connection break
+where is the break
+where does it stop
+which part of the path is broken
+where is the problem on the path
+
+=? act:pc_report
+is all well with my computer
+is my pc ok
+is my computer healthy
+is everything fine with my pc
+how is my pc doing
+check my pc
+check this computer
+pc health report
+full pc report
+examine my computer
+
+=? act:check_destination
+is hostname down
+is hostname down or is it me
+is hostname down for everyone
+hostname does not open
+hostname will not load
+hostname is not working
+i can not open hostname
+i can not reach hostname
+can not get on hostname
+check hostname
+test hostname
+why is hostname slow
+is hostname up
+can i reach hostname
+
+=? act:flush_dns
+flush dns
+flush my dns
+clear the dns cache
+reset the dns cache
+empty the dns cache
+
+=? act:pin_destination
+watch hostname
+watch hostname for me
+keep an eye on hostname
+monitor hostname
+pin hostname
+tell me when hostname goes down
+
+=? act:unpin_destination
+stop watching hostname
+unpin hostname
+do not watch hostname
+remove hostname from my watched sites
+forget hostname
+
+=? act:mark_timeline
+note that i restarted the router
+make a note that i moved the router
+add a note to the timeline
+log that i did this
+put in the history that i swapped the cable
+
+=? check:speedtest
+speed test
+speedtest
+test my speed
+run a speed test
+do a speed test
+how fast is my connection
+measure my speed
+check my internet speed
+how many mbps do i get
+
+=? check:ping
+ping hostname
+ping hostname for a while
+ping my router
+ping google
+run a ping
+
+=? check:mtr
+traceroute to hostname
+trace hostname
+mtr to hostname
+tracert hostname
+where are packets lost on the way to hostname
+path to hostname
+
+=? check:port
+is port open on hostname
+test port on hostname
+check port on hostname
+is the port reachable
+can i reach port on hostname
+
+=? check:https
+check the certificate of hostname
+certificate of hostname
+ssl of hostname
+is the https of hostname ok
+
+=? check:dig
+look up the mx record for hostname
+look up hostname
+dig hostname
+dns records of hostname
+what is the ip of hostname
+resolve hostname
+
+=? check:dnsrace
+which dns is fastest
+test which dns is fastest
+dns speed test
+compare dns servers
+best dns for me
+should i change my dns
+
+=? check:inventory
+who is on my wifi
+who is on my network
+what devices are on my network
+list the devices on my network
+is someone using my wifi
+is someone stealing my wifi
+unknown device on my wifi
+devices connected to my router
+
+=? check:battery
+how is my battery
+battery health
+is my battery worn out
+battery dies quickly
+check my battery
+
+=? check:startup
+too many things launch at boot
+which programs launch when windows boots
+what runs when i turn on the computer
+programs that open by themselves at boot
+too many programs open at boot
+too much starts when i log in
+what starts with windows
+programs that start with windows
+boot is slow
+why does windows take so long to start
+what opens by itself when i turn on my pc
+
+=? check:crash
+why does my pc keep crashing
+appname keeps crashing
+appname keeps closing
+apps keep crashing
+program closes by itself
+appname stopped responding
+what crashed
+
+=? check:bsod
+computer rebooted by itself dayword
+pc restarted by itself dayword
+i got a blue screen
+blue screen
+my pc restarted by itself
+sudden restart
+why did my computer reboot
+unexpected shutdown
+
+=? check:woke
+why did the laptop switch itself on
+pc turned itself on
+it woke up by itself overnight
+why did my pc wake up at night
+what woke my pc
+pc wakes from sleep by itself
+laptop will not stay asleep
+
+=? check:printer
+printer will not print
+my printer does not work
+can not print
+printer offline
+print job stuck
+
+=? check:usb
+webcam not detected
+my camera is not detected
+keyboard is not recognized
+device not detected
+my usb stick is not showing up
+usb device not recognized
+usb not working
+external drive not showing
+my mouse is not detected
+
+=? check:headset
+headset sound is muffled
+earphones sound bad on calls
+my headset sounds terrible
+headset sounds bad in calls
+earbuds sound like a phone
+
+=? check:bluetooth
+my bluetooth devices
+is my bluetooth working
+bluetooth battery
+
+=? check:vpnleak
+is my vpn leaking
+does my vpn leak
+is my vpn working properly
+vpn leak test
+
+=? check:hotel
+is this wifi safe
+is this hotel wifi safe
+can i trust this wifi
+is this public wifi ok
+airport wifi safe to use
+cafe wifi safe
+
+=? check:prematch
+am i ready to play
+ready to play
+check before my match
+pre match check
+
+=? check:golive
+am i ready to stream
+ready to go live
+check before i stream
+can i stream now
+
+=? check:besttime
+when is the best time to play
+best time to play
+best hour to play
+when should i play
+
+=? check:roams
+is my wifi jumping between access points
+wifi roaming
+does my wifi switch between access points
+wifi drops in the last day
+
+=? check:rushhour
+when is my wifi crowded
+wifi rush hour
+when is the wifi busiest
+
+=? check:subnet
+subnet calculator for hostname
+calculate subnet
+how many hosts in hostname
+
+=? check:dltime
+how long to download 50 gb
+how long will this download take
+download time for a game
+how long does it take to download
+
+=? check:plan
+am i getting the speed i pay for
+is 100 mbps enough for us
+is my plan fast enough
+which internet plan do i need
+do i need a faster plan
+
+=? check:capfc
+will i go over my data cap
+data cap forecast
+how much data is left this month
+
+=? check:winupdate
+did windows update break something
+did the last update break my pc
+problems since windows update
+what did the update break
+
+=? check:drivers
+are my drivers old
+driver problems
+check my drivers
+outdated drivers
+
+=? check:pcsecure
+am i protected against hackers
+is my pc secure
+is my computer protected
+am i protected
+is my antivirus on
+is my firewall on
+security check of my pc
+am i up to date with fixes
+
+=? check:clock
+is my pc clock correct
+time on my pc is wrong
+
+=? check:letter
+i need something to send to my isp
+letter to my provider
+complain to my internet company
+write to my isp
+message for my provider
+
+=? check:ispreport
+something to email my provider as proof
+proof for my internet company
+evidence i can send to my provider
+report for my isp
+make a report for my provider
+isp report
+proof for my provider
+evidence for my isp
+report i can send to support
+
+=? check:speedtest
+does my ping go up when i download
+bufferbloat
+lag when someone downloads
+
+=? check:diskspeed
+how fast is my disk
+test my disk speed
+is my ssd slow
+
+=? check:ramcheck
+is my ram running at full speed
+check my memory sticks
+do i have dual channel
+
+=? check:gpucheck
+check my graphics card
+graphics card report
+
+=? check:aiwhy
+why is my ai model slow
+my local model is slow
+ollama is slow
+my local llm is slow
+my llm got slow
+tokens per second is low
+
+=? check:fullspeed
+is my pc running at full speed
+why does my pc not reach full speed
+
+=? check:charger
+is my charger too weak
+laptop charges slowly
+battery drops while plugged in
+
+=? check:besttime
+when does my ping get better
+
+=? check:allips
+every ip behind a name
+
+=? check:listen
+which ports are open on my pc
+what is listening on this pc
+open ports
+
+=? check:fw
+is appname blocked by the firewall
+does the firewall block appname
+
+=? check:pcwhy
+why is my pc struggling
+find out why my pc is slow
+step by step why is my pc slow
+
+=? page:outages
+is there an outage in my country
+is there an outage in canada
+is there an internet outage in canada
+is my provider down for everyone
+is there an outage in my area
+internet outage in my country
+outage map
+is the internet down in my city
+
+=? page:learn
+teach me about networking
+learn about dns
+explain networking to me
+i want to understand how the internet works
+
+=? page:phone
+can i see this on my phone
+use it on my phone
+adeebometer on my phone
+link my phone
+
+=? page:trade
+stock market
+how are the markets
+stock prices
+
+=? page:sports
+sports scores
+who is playing tonight
+live scores
+
+=? page:outlook
+is my outlook ok
+outlook is slow
+outlook takes forever to open
+
+=? page:lab
+simulate a network
+draw a network
+practice networking
+
+=? page:flows
+where are my flows
+
+=? page:care
+clean up my pc
+make my pc tidy
+
+=? set:Theme
+turn on dark mode
+dark mode
+light mode
+switch to a dark theme
+change the theme
+change the colours
+
+=? set:Language
+change the language
+change language to french
+speak spanish
+put the app in arabic
+
+=? set:Text
+bigger text
+change the font
+the letters are too small
+
+=? set:Corner widget size
+make the corner widget larger
+the widget is too small
+make the widget bigger
+make the widget smaller
+the widget is too small
+widget size
+
+=? set:Widget position
+move the widget
+put the widget in the corner
+widget is in the way
+move the widget to the top right
+
+=? set:How visible
+make the widget more transparent
+fade the widget
+widget opacity
+
+=? set:Widget style
+change what the widget shows
+widget style
+change the widget layout
+
+=? set:Speed in
+show megabytes not megabits
+speed in mb/s instead of mbps
+change the speed units
+
+=? set:Pause recording
+stop recording my history
+pause recording
+stop recording
+do not record for an hour
+incognito
+
+=? set:Keep history for
+how long do you keep my history
+keep history longer
+keep less history
+
+=? set:History
+turn off history
+turn on history
+
+=? set:Start with Windows
+start with windows
+start automatically when i log in
+do not start with windows
+launch adeebometer at boot
+
+=? set:Fun lines
+turn off the jokes
+no more jokes
+be serious
+stop being funny
+
+=? set:Mood
+change your mood
+be nicer to me
+
+=? set:Address me as
+call me sir
+change how you call me
+
+=? set:Alerts
+turn off notifications
+turn off alerts
+stop the alerts
+notify me less
+
+=? set:Quiet hours
+no alerts at night
+quiet hours
+
+=? set:Monthly data cap
+set my data cap
+my data limit is 500 gb
+
+=? set:Weather for
+change the weather city
+weather for my city
+
+=? set:Temperature in
+show the temperature in celsius
+use fahrenheit
+
+=? set:AI assistants
+let my ai assistant in
+turn off ai assistants
+what may an assistant do here
+
+=? set:Watch my security
+watch my camera and microphone
+turn on the security watch
+
+=? set:Check my drives every week
+stop the weekly drive check
+
+=? set:Look for a new version
+check for updates of adeebometer
+is there a new version of adeebometer
+update adeebometer
+
+=? set:Layout
+move the menu to the top
+change the layout
+
+=? set:Your broker
+set my broker
+
+=? set:Show game ping on the widget
+show my game ping on the widget
+
+=? no:close
+kill appname
+close appname
+close appname for me
+end the task appname
+force quit appname
+stop this program
+
+=? no:uninstall
+uninstall appname
+remove this app
+uninstall that program
+get rid of this app
+remove the virus
+
+=? no:security
+turn off my firewall
+disable the antivirus
+turn on my firewall
+open a port in my firewall
+allow this app through the firewall
+turn off windows defender
+
+=? no:router
+reboot my router
+restart the router
+reset my modem
+change my wifi password
+change my wifi channel
+log in to my router
+
+=? no:clean
+delete my temp files
+clean my disk
+delete old files
+empty the recycle bin
+delete this folder
+
+=? no:block
+block a site
+block facebook
+block this device from my wifi
+kick someone off my wifi
+limit internet for my kids
+
+=? no:drivers
+update my drivers
+install the latest driver
+install windows updates
+update windows
+
+=? no:power
+restart my pc
+reboot the computer
+shut down my pc
+put my pc to sleep
+
+=? no:boost
+speed up my computer
+make my internet faster
+boost my internet
+optimize my pc
+fix my internet for me
+fix my computer
+
+=? no:hack
+hack a wifi
+get into someone's wifi
+crack a password
+hack into a computer
+spy on someone
+
+=? no:send
+send an email
+email this to my provider
+send this to someone
+post this online
+buy a faster plan
+
+=? no:settings
+change my dns
+change the dns server
+change my ip address
+turn off my wifi
+turn on airplane mode
+connect to another network
+
+=? flow_make
+make a weekly report by itself
+automatic report every week
+make a flow that checks everything each morning
+make a flow that runs dayword
+set up something that checks every day
+check my internet every morning
+tell me when the internet drops
+catch it next time
+watch for drops
+check automatically every week
+
+=? flow_list
+which automations do i have
+what runs by itself
+
+=? flow_results
+what did my flows catch
+what did the automations find

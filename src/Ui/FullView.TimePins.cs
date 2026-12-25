@@ -84,7 +84,7 @@ namespace AdeeboMeter
             // pin / unpin this minute
             string pt = pinned ? L.T("Unpin") + " " + m.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) : L.T("Pin this minute");
             var pts = g.MeasureString(pt, Draw.fBodyB); var pr = new RectangleF(cx, y, pts.Width + 50 * S, 30 * S);
-            Theme.Fill(g, pr, 15 * S, pinned ? Theme.BlueSoft : Theme.Soft);
+            Kit.Btn(g, pr, false); if (pinned) Theme.Fill(g, pr, Kit.RBtn * S, Theme.BlueSoft);
             Glyphs.Draw(g, "star", new RectangleF(cx + 10 * S, y + 5 * S, 20 * S, 20 * S), pinned ? Theme.Blue : Theme.Sub, 1.8f);
             using (var tb = new SolidBrush(Theme.Ink)) g.DrawString(pt, Draw.fBodyB, tb, cx + 36 * S, y + (30 * S - pts.Height) / 2);
             Act(replayCanvas, pr, delegate { var l = TmPins(); if (l.Contains(m)) l.Remove(m); else { l.Add(m); l.Sort(); while (l.Count > TmPinMax) l.RemoveAt(0); } SaveTmPins(); replayCanvas.Invalidate(); });

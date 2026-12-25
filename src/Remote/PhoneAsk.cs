@@ -60,7 +60,7 @@ namespace AdeeboMeter
                 catch (Exception e) { if (e is OutOfMemoryException) throw; if (i > 0) fail++; }
             }
             if (t.Count == 0) return new[] { double.NaN, double.NaN, fail };
-            t.Sort(); return new[] { t[t.Count / 2], t[t.Count - 1] - t[0], fail };
+            t.Sort(); return new[] { Ring.Middle(t.ToArray()), t[t.Count - 1] - t[0], fail };   /* QA 21 Dec (BUG-14): a median - an even count gives the mean of the two middles */
         }
         static double Num(List<string[]> rows, string name)
         {
@@ -83,7 +83,7 @@ namespace AdeeboMeter
             double p = pc == null ? double.NaN : pc[0]; bool pcDead = pc != null && (double.IsNaN(p) || pc[2] > 3);   /* 19 Dec (T12-8): most of its 6 timed requests failing is not "online" */
             string verdict, adv;
             if (pcDead && phoneDead) { verdict = "Neither reaches the internet"; adv = cell ? "Even mobile data fails - likely a wider outage, or the phone has no signal." : "Both are on the same network: the router or the provider. Restart the router; if it stays down, check the provider's outage page."; }
-            else if (pcDead) { verdict = "Your phone is online, this PC isn't"; adv = cell ? "The phone is on mobile data, so the home internet may be down - or just this PC. Turn the phone's Wi-Fi on and run this again to tell which." : "Same network, so it's this PC: its Wi-Fi or cable, a VPN, a firewall or proxy. Try the Full checkup."; }
+            else if (pcDead) { verdict = "Your phone is online, this PC isn't"; adv = cell ? "The phone is on mobile data, so the home internet may be down - or just this PC. Turn the phone's Wi-Fi on and run this again to tell which." : "Same network, so it's this PC: its Wi-Fi or cable, a VPN, a firewall or proxy. On the PC, press Check my connection on Home."; }
             else if (phoneDead) { verdict = "This PC is online, your phone isn't"; adv = "It's the phone: its Wi-Fi, mobile data or a blocker/VPN app on it."; }
             else if (!double.IsNaN(p) && !double.IsNaN(ph) && p > ph + 40) { verdict = "This PC is slower than your phone"; adv = cell ? "Your phone on mobile data is faster than the home connection right now - the home line or Wi-Fi is the slow part." : "Same network, so the slow part is on this PC: Wi-Fi signal, a busy upload, a VPN or a program using the line."; }
             else if (!double.IsNaN(p) && !double.IsNaN(ph) && ph > p + 40) { verdict = "Your phone is slower than this PC"; adv = cell ? "Mobile data is slower here than your home internet - normal indoors." : "Same network, so it's the phone's Wi-Fi: distance, walls or the 2.4 GHz band."; }

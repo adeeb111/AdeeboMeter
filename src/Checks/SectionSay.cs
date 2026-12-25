@@ -19,12 +19,12 @@ namespace AdeeboMeter
         // PC Care's eight areas: the tools each one is made of (the first is the one Check runs when nothing is kept)
         public static readonly string[][] PcAreas = {
             new[] { "storage", "Storage", "database", "#378ADD", "disk", "endurance", "disklat", "space", "diskspeed" },
-            new[] { "speed", "Speed", "pc", "#1D9E75", "pressure", "bg", "gpu", "leaks", "handles", "cpuheld", "pcwhy" },
-            new[] { "battery", "Battery and sleep", "bolt", "#BA7517", "battery", "wakeup", "laptop" },
+            new[] { "speed", "Speed", "pc", "#1D9E75", "pressure", "fullspeed", "bg", "gpu", "leaks", "handles", "cpuheld", "pcwhy" },
+            new[] { "battery", "Battery and sleep", "bolt", "#BA7517", "battery", "charger", "woke", "wakeup", "laptop" },
             new[] { "devices", "Devices", "board", "#7F77DD", "drivers", "usbtree", "pcie", "edid", "bluetooth", "usb" },
             new[] { "windows", "Windows", "win", "#378ADD", "winupdate", "svcfail", "changed", "hidden" },
             new[] { "stability", "Stability", "pulse", "#E24B4A", "crash", "bsod", "events" },
-            new[] { "security", "Security", "shield", "#D4537E", "pcsecure", "unwanted" },
+            new[] { "security", "Security", "shield", "#D4537E", "pcsecure", "unwanted", "browserext" },
             new[] { "startup", "Start-up", "clock", "#888780", "startup", "tidy" } };
 
         // one area from the kept answers of its tools (7 days): the worst answer leads; nothing kept = Unknown
@@ -34,6 +34,8 @@ namespace AdeeboMeter
             ToolMemory.Res worst = null; int wl = -1;
             // review: an answer a day older than the area's newest one is left out - Check again clears an old problem
             var got = t.Tools.Select(id => get(id)).Where(r => r != null).ToList();
+            var room = Checkups.SpaceSeen(); if (room != null) got = got.Select(r => WithSpace(r, room)).ToList();   /* 22 Dec: free space as it is now - a red Storage stayed after the space was back */
+            if (!t.Tools.Contains("disk") && get("disk") != null) got = got.Select(NoSpace).ToList();   /* R119: a nearly full drive is Storage's finding - Quick tidy (Start-up) and the hidden causes (Windows) list it too, and one fact made three problems */
             if (got.Count > 0 && got.All(ToolMemory.OnlyUnknown)) { t.Failed = true; t.Line = "Couldn't check"; return t; }   /* review: only "couldn't check" rows - Unknown, not Checked */
             /* review r2: the newest answer is found before the failed ones are dropped - a re-check that failed never brings back a days-old answer */
             DateTime newest = got.Count == 0 ? DateTime.MinValue : got.Max(r => r.At);
@@ -55,6 +57,19 @@ namespace AdeeboMeter
             if (worst != null && ToolMemory.Level(worst) == 3) { t.Info = true; t.Lv = 0; t.Line = ToolMemory.Line(worst); t.From = worst.Id; }
             else if (worst != null) { t.Lv = ToolMemory.Level(worst); t.Line = ToolMemory.Line(worst); t.From = worst.Id; }
             return t;
+        }
+        // an answer without the drive's free space: its own row, and the "hidden cause" verdict (made from the worst row, which is
+        // then said by its own name). An answer that has no such row is given back as it is
+        internal static ToolMemory.Res WithSpace(ToolMemory.Res r, List<string[]> room)
+        {
+            if (r.Id != "disk") return r; var rows = r.Rows; Func<string[], bool> space = x => x.Length > 1 && x[1].StartsWith("Space on ", StringComparison.Ordinal); if (!rows.Any(space)) return r;
+            return new ToolMemory.Res { Id = r.Id, Key = r.Key, At = r.At, Rows = rows.Where(x => !space(x)).Concat(room).ToList() };
+        }
+        internal static ToolMemory.Res NoSpace(ToolMemory.Res r)
+        {
+            Func<string[], bool> space = x => x.Length > 1 && (x[1].StartsWith("Space on ", StringComparison.Ordinal) || x[1].StartsWith("Free space on ", StringComparison.Ordinal));
+            if (!r.Rows.Any(space)) return r;
+            return new ToolMemory.Res { Id = r.Id, Key = r.Key, At = r.At, Rows = r.Rows.Where(x => !space(x) && !(x.Length > 2 && x[1] == "Verdict" && x[2].StartsWith("The likeliest hidden cause: ", StringComparison.Ordinal))).ToList() };
         }
         public static List<Tile> PcTiles(Func<string, ToolMemory.Res> get) { return PcAreas.Select(a => Area(a, get)).ToList(); }
         // the ring: how many areas are fine, worth a look, a problem, unknown
@@ -96,7 +111,10 @@ namespace AdeeboMeter
             new[] { @"^History is off\b", "History is off", null },
             new[] { @"^Updates paused", "Updates paused", null },
             new[] { @"^Processor speed\D*?([\d.,]+)% of its rated speed", "Processor at {0}% of its rated speed", null },
-            new[] { @"^Processor speed", "Processor speed", null } };
+            new[] { @"^Processor speed", "Processor speed", null },
+            new[] { @"^(\d+) parts? (?:is|are) running slower than", "{0} parts slower than they could be", "1 part slower than it could be" },
+            new[] { @"^the charger or its cable can't keep up", "The charger can't keep up", null },
+            new[] { @"^woke (\d+) times? at night by itself", "Woke {0} times at night by itself", "Woke once at night by itself" } };
         internal static readonly string[][] BriefTemplates = {
             new[] { "Things got worse starting the day after {0} ({1}): {2}", "Slower since update {0}" },
             new[] { "A small change after {0} ({1}): {2}", "A small change after {0}" } };
@@ -166,7 +184,7 @@ namespace AdeeboMeter
             else if (ts.Count(t => t.Known && !t.Info) * 2 >= ts.Count) { s.Lv = 0;   /* hunt 19 H5-3: half the areas or more judged fine, not one of eight */ s.Text = L.T("This PC") + " · " + L.T("fine when last checked") + " (" + Checkups.Ago(ts.Where(t => t.Known).Max(t => t.At)) + ")"; s.Go = "care"; }
             else if (ts.Any(t => t.Known)) { s.Lv = 3; s.Text = L.T("This PC") + " · " + string.Format(L.T("{0} not checked"), ts.Count(t => !t.Known)); s.Go = "care"; }
             else { s.Lv = 3; s.Text = L.T("This PC") + " · " + L.T("not checked yet"); s.Go = "ck:healthy"; }
-            if (long_) { s.Text += " · " + string.Format(L.T("last restart {0} days ago"), (int)upDays); if (s.Lv == 0 || s.Lv == 3) { s.Lv = 1; if (bad == null) s.Go = "tool:hidden"; } }
+            if (long_) { s.Text += " · " + string.Format(L.T("last restart {0} days ago"), PcMore.DaysAgo(DateTime.Now.AddDays(-upDays), DateTime.Now)); if (s.Lv == 0 || s.Lv == 3) { s.Lv = 1; if (bad == null) s.Go = "tool:hidden"; } }
             return s;
         }
 

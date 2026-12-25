@@ -185,10 +185,10 @@ namespace AdeeboMeter
         {
             if (!Active || busy) return;
             var now = DateTime.UtcNow;
-            if ((now - checkedUtc).TotalSeconds < 60 || (now - started).TotalSeconds < 45) return;   /* not in the first moments after start */
+            if (Clock.Since(checkedUtc).TotalSeconds < 60 || Clock.Since(started).TotalSeconds < 45) return;   /* not in the first moments after start */
             checkedUtc = now; Load();
             List<Hour> have; DateTime f; lock (k) { have = forPlace == Cfg.WeatherPlace ? hours.ToList() : new List<Hour>(); f = fetchedUtc; }
-            if (!NeedFetch(have, f, now, Hourly ? "hourly" : Cfg.WeatherAcc) || (triedFor == Cfg.WeatherPlace && (now - triedUtc).TotalMinutes < 30)) return;   /* a failed try waits half an hour (for that place only) */
+            if (!NeedFetch(have, f, now, Hourly ? "hourly" : Cfg.WeatherAcc) || (triedFor == Cfg.WeatherPlace && Clock.Since(triedUtc).TotalMinutes < 30)) return;   /* a failed try waits half an hour (for that place only) */
             Fetch();
         }
         static string triedFor = ""; static int gen; static volatile bool again;
@@ -201,10 +201,11 @@ namespace AdeeboMeter
             {
                 try
                 {
-                    int po; var l = Trim(ParseForecast(Get(ForecastUrl(p)), out po), DateTime.UtcNow); PlaceOffset = po;
+                    int po; var l = Trim(ParseForecast(Get(ForecastUrl(p)), out po), DateTime.UtcNow);
                     if (l.Count == 0) throw new InvalidDataException("no hours in the answer");
                     // AM-CG-160: removed, switched off or changed while this was out - keep nothing of it
                     if (g0 != gen || !Cfg.WeatherOn || Cfg.WeatherPlace != place) return;
+                    PlaceOffset = po;   /* 20 Dec: only for an answer that is kept - a stale one set another place's time zone */
                     lock (k)
                     {   /* 19 Dec (T181-2): a short answer updates the hours it carries - later hours already known for this place stay */
                         if (forPlace == place && hours.Count > 0) { var end = l.Max(h => h.Utc); l = Trim(l.Concat(hours.Where(h => h.Utc > end)).ToList(), DateTime.UtcNow); }
@@ -215,7 +216,7 @@ namespace AdeeboMeter
                 }
                 catch (InvalidDataException e) { if (g0 == gen) Note = string.Format(L.T("The answer from {0} didn't make sense - trying again in half an hour."), ApiHost); Program.Log("weather: " + e.Message); }
                 catch (Exception e) { if (e is OutOfMemoryException) throw; if (g0 == gen) Note = string.Format(L.T("Couldn't reach {0} - trying again in half an hour."), ApiHost); Program.Log("weather: " + e.GetType().Name); }
-                finally { busy = false; if (again) { again = false; if (Cfg.WeatherPlace != place) Fetch(); } }
+                finally { busy = false; if (again) { again = false; if (Cfg.WeatherOn && Cfg.WeatherPlace != place) Fetch(); } }   /* 20 Dec: not after Weather was turned off */
             }) { IsBackground = true, Name = "weather" }.Start();
         }
         static string Get(string url) { return HttpSmall.Get(url, 300); }   /* AM-CG-165: capped while reading */

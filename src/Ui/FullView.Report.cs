@@ -23,7 +23,7 @@ namespace AdeeboMeter
                 if (bug) y += Sc(200);
                 var note = new Label { Text = L.T(Relay.Ready ? "Posted as a PUBLIC issue on GitHub - anyone can read it. Leave out anything private. What you see above (and the details box) is exactly what goes, and nothing goes until you press Send." : Policy.NoOnline ? "Your IT team turned online sending off - Copy puts it on the clipboard instead." : "Sending isn't switched on yet - Copy puts it on the clipboard for the form on adeebometer.com."), ForeColor = Theme.Muted, Font = Draw.fSmall, Location = new Point(x, y), Size = new Size(w, Sc(36)) }; y += Sc(42);
                 var send = new PillButton(Relay.Ready ? "Send" : "Copy", PillButton.K.Primary) { Location = new Point(x, y) };
-                var cancel = new PillButton("Close", PillButton.K.Chip) { Location = new Point(x + Sc(130), y + Sc(2)) };
+                var cancel = new PillButton("Close", PillButton.K.Quiet) { Location = new Point(x + Sc(130), y) };
                 var status = new Label { Text = "", ForeColor = Theme.Ink, Font = Draw.fBodyB, Location = new Point(x + Sc(240), y + Sc(8)), Size = new Size(w - Sc(240), Sc(40)) };
                 tech.CheckedChanged += delegate { preview.Enabled = tech.Checked; };
                 cancel.Click += delegate { f.Close(); };

@@ -88,7 +88,15 @@ namespace AdeeboMeter
             // carry-over (round-2 ML2): keyed to the second - History keeps whole seconds, the live list doesn't, so the same event now matches
             // bug-hunt ML-137: one set lookup per event (it was a scan of every event per event)
             var seen = new HashSet<string>(evs.Select(x => (x.T.Ticks / TimeSpan.TicksPerSecond).ToString(System.Globalization.CultureInfo.InvariantCulture) + "|" + x.Text));
-            if (m != null) foreach (var e in m.Events.Recent(300)) if (seen.Add((e.T.Ticks / TimeSpan.TicksPerSecond).ToString(System.Globalization.CultureInfo.InvariantCulture) + "|" + e.Text)) evs.Add(e);
+            if (m != null) foreach (var e in m.Events.Recent(300))
+                {
+                    // 21 Dec (Tomas 2): the clock was set while this ran (a flat battery's 2019, a new time zone) - the line stands at
+                    // the time it really was, counted back on the clock that never jumps, also when History kept it with the wrong one
+                    var t = RightTime(e, DateTime.Now, Clock.Mono, ClockGuard.Good); bool isNew = seen.Add((e.T.Ticks / TimeSpan.TicksPerSecond).ToString(System.Globalization.CultureInfo.InvariantCulture) + "|" + e.Text);
+                    if (t == e.T) { if (isNew) evs.Add(e); continue; }
+                    if (!isNew) evs.RemoveAll(x => x.Text == e.Text && x.T.Ticks / TimeSpan.TicksPerSecond == e.T.Ticks / TimeSpan.TicksPerSecond);
+                    evs.Add(new Timeline.Ev { T = t, Lv = e.Lv, Kind = e.Kind, Text = e.Text, Mono = e.Mono, Part = e.Part });
+                }
             var res = Pair(evs.Where(e => e.Kind == "inet").OrderBy(e => e.T).ToList(), DateTime.Now, m != null && m.NetQuiet);
             var mine = Mine(); var none = new List<DateTime>();   /* the marks as clicked, even before the file is written */
             foreach (var o in res)
@@ -99,6 +107,13 @@ namespace AdeeboMeter
                 o.Before = real; o.Cause = CauseOf(o, evs, none, mine) == "you" && mine.Contains(Key(o.From)) ? "you" : real;
             }
             return res;
+        }
+        // only a time that can't be right is counted back: before this version existed, ahead of now, or any while the clock isn't
+        // trusted (a PC that hibernated may have stood still on the other clock, so a plain difference proves nothing)
+        internal static DateTime RightTime(Timeline.Ev e, DateTime now, DateTime mono, bool clockGood)
+        {
+            if (e.Mono == default(DateTime) || (clockGood && e.T >= ClockGuard.Floor && e.T <= now.AddMinutes(5))) return e.T;
+            var t = now - (mono - e.Mono); return Math.Abs((t - e.T).TotalMinutes) < 5 ? e.T : t;
         }
         // what made a gap (see O.Cause): the PC's own events around its start, Windows' Wi-Fi log, and "That was me"
         internal static string CauseOf(O o, List<Timeline.Ev> evs, List<DateTime> userWifiOff, HashSet<string> mine)
@@ -150,7 +165,7 @@ namespace AdeeboMeter
                     if (mineSet == null) { mineSet = MineRead(); if (mineSet == null) { Program.Log("outages mine: the file can't be read now - your mark waits"); return; } }
                     foreach (var pm in pendingMine) { if (pm.Value) mineSet.Add(pm.Key); else mineSet.Remove(pm.Key); } pendingMine.Clear();
                     var s = new HashSet<string>(mineSet);
-                    string cut = Key(DateTime.Now.AddDays(-60));
+                    string cut = Key(ClockGuard.Cut(DateTime.Now.AddDays(-60)));
                     try { SafeFile.WriteText(MineFile, string.Concat(s.Where(x => string.CompareOrdinal(x, cut) >= 0).OrderBy(x => x).Select(x => x + "\r\n"))); }
                     catch (System.IO.IOException e) { Program.Log("outages mine: " + e.Message); } catch (UnauthorizedAccessException e) { Program.Log("outages mine: " + e.Message); }
                 }
@@ -178,7 +193,7 @@ namespace AdeeboMeter
                 string q = "*[System[(EventID=8003) and TimeCreated[@SystemTime>='" + a.ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ss.000Z", CultureInfo.InvariantCulture) + "' and @SystemTime<='" + b.ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ss.000Z", CultureInfo.InvariantCulture) + "']]]";
                 using (var r = new System.Diagnostics.Eventing.Reader.EventLogReader(new System.Diagnostics.Eventing.Reader.EventLogQuery("Microsoft-Windows-WLAN-AutoConfig/Operational", System.Diagnostics.Eventing.Reader.PathType.LogName, q)))
                     for (int n = 0; n < 10; n++)
-                        using (var e = r.ReadEvent())
+                        using (var e = r.ReadEvent(TimeSpan.FromSeconds(10)))
                         {
                             if (e == null) break; string d = "";
                             try { d = e.FormatDescription() ?? ""; } catch (Exception fe) { if (fe is OutOfMemoryException) throw; }

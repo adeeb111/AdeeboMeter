@@ -31,7 +31,15 @@ namespace AdeeboMeter
         }
         void MyNetShown()
         {
-            if (MyNet.Current.State == MyNet.State.Idle) MyNet.Start(M, 0);   /* one snapshot: a local table read, nothing leaves the PC */
+            /* 22 Dec: the last look and the last counts at once (PageKeep, "page:mynet" and "page:bytes"), then one new snapshot behind
+               them (a local table read, about a second, nothing leaves the PC). Windows' counts per app can take 20 seconds: the
+               soft run asks for them; here only when none were ever kept, or on Check again */
+            if (!ToolMemory.Ready && !PageKeep.Testing) ToolMemory.Warm();   /* KeptTick calls again once they're read in */
+            else
+            {
+                KeptShow("mynet"); if (dbaKept == null && AppBytes.Current.State == AppBytes.State.Idle || !SoftRun.Recorded()) AppBytes.Refresh();   /* recording off: nothing is kept, so it is asked again here */
+                var v = MyNet.Current; if (v.State == MyNet.State.Idle || v.Old != DateTime.MinValue && !v.Running) MyNet.Start(M, 0);
+            }
             if (Cfg.WorldCc && !RirCountry.Fresh() && RirCountry.LastError == "") { RirCountry.Refresh(); mnWaitLists = true; }   /* after a failed download: only when you press Try again */
         }
         // leaving the page: the bitmap goes; leaving the section stops the watching - unless the Explorer is open
@@ -45,16 +53,30 @@ namespace AdeeboMeter
         void MyNetTick()
         {
             if (mnWaitLists && !RirCountry.Busy) { mnWaitLists = false; if (Cfg.WorldCc && RirCountry.Fresh() && !MyNet.Current.Running) MyNet.Start(M, 0); if (tab == "mynet" && mynetCanvas != null) mynetCanvas.Invalidate(); }
-            if (tab == "mynet" && mynetCanvas != null && MyNet.Version != mnVer) { mnVer = MyNet.Version; mynetCanvas.Invalidate(); }
+            if (tab == "mynet" && mynetCanvas != null && (MyNet.Version != mnVer || AppBytes.Version != dbaVer)) 
+            {
+                if (AppBytes.Version != dbaVer && AppBytes.Current.State == AppBytes.State.Ready && (dbaKept == null || AppBytes.Current.At > dbaKept.At)) { dbaKept = AppBytes.Current; KeepOwn("bytes", PageKeep.Of(dbaKept), 0); }
+                var v = MyNet.Current; if (MyNet.Version != mnVer && v.State == MyNet.State.Done && v.Old == DateTime.MinValue) KeepOwn("mynet", PageKeep.Of(v), 30);
+                mnVer = MyNet.Version; dbaVer = AppBytes.Version; mynetCanvas.Invalidate();
+            }
         }
         static string ModeName(int secs) { return secs == MyNet.Live ? L.T("Live") : secs == 0 ? L.T("Snapshot") : secs == 30 ? L.T("30 s") : secs == 60 ? L.T("1 min") : L.T("2 min"); }
+        // a running time: 1:01, and 1:01:01 from the first hour on (QA-099: an hour and a minute read as a minute)
+        internal static string Clock3(double secs)
+        {
+            var d = TimeSpan.FromSeconds(double.IsNaN(secs) ? 0 : Math.Max(0, Math.Min(secs, 1e8)));
+            return (d.TotalHours >= 1 ? ((int)d.TotalHours).ToString(CultureInfo.InvariantCulture) + ":" : "") + d.ToString(d.TotalHours >= 1 ? @"mm\:ss" : @"m\:ss", CultureInfo.InvariantCulture);
+        }
+        // "now" only while it watches; a snapshot or a stopped watch says when it was (QA-016). "" = now
+        internal static string MyNetWas(MyNet.View v) { return v.Running && v.Old == DateTime.MinValue || v.State == MyNet.State.Idle ? "" : MyNetTime(v); }
+        static string MyNetTime(MyNet.View v) { var t = v.Old != DateTime.MinValue ? v.Old : v.Ended != DateTime.MinValue ? v.Ended : v.Started; return t.ToString(Draw.Loc(t.Date == DateTime.Today || t.Year < 2020 ? "HH:mm" : "d MMM HH:mm"), CultureInfo.CurrentCulture); }
         internal static string MyNetStatus(MyNet.View v)
         {
             if (v.State == MyNet.State.Failed) return L.T("Couldn't read the connection table") + (v.Error != "" ? " - " + v.Error : "");
             if (v.State == MyNet.State.Idle) return L.T("Nothing watched yet");
-            string t = TimeSpan.FromSeconds(Math.Max(0, v.Elapsed)).ToString(@"m\:ss", CultureInfo.InvariantCulture);
-            if (v.Running) return v.Secs == MyNet.Live ? L.T("Watching live") + " · " + t : v.Secs > 0 ? string.Format(L.T("Watching · {0} left"), TimeSpan.FromSeconds(Math.Max(0, Math.Ceiling(v.Secs - v.Elapsed))).ToString(@"m\:ss", CultureInfo.InvariantCulture)) : L.T("Taking a snapshot...");
-            return v.Secs == 0 ? string.Format(L.T("Snapshot at {0}"), v.Started.ToString(Draw.Loc("HH:mm"), CultureInfo.CurrentCulture)) : string.Format(L.T("Watched {0} · stopped"), t);
+            string t = Clock3(v.Elapsed);
+            if (v.Running) return v.Secs == MyNet.Live ? L.T("Watching live") + " · " + t : v.Secs > 0 ? string.Format(L.T("Watching · {0} left"), Clock3(Math.Ceiling(v.Secs - v.Elapsed))) : L.T("Taking a snapshot...");
+            return v.Secs == 0 ? string.Format(L.T("Snapshot at {0}"), v.Old != DateTime.MinValue ? MyNetTime(v) : v.Started.ToString(Draw.Loc("HH:mm"), CultureInfo.CurrentCulture)) : string.Format(L.T("Watched {0} · stopped"), t);
         }
 
         void PaintMyNet(Graphics g)
@@ -63,6 +85,8 @@ namespace AdeeboMeter
             float x = 18 * S, y = 16 * S, w = mynetCanvas.ClientSize.Width - 36 * S;
             var v = MyNet.Current; var ranks = AppRanks(v);
             y = Kit.Header(g, x, y, w, "world", "Internet traffic", MyNetStatus(v), "dest");
+
+            y = PaintDataByApp(g, x, y, w);   /* 1.1.9: what ate my internet, first (FullView.DataByApp.cs) */
 
             // ---- the controls: a snapshot, three timed watches, Live; Stop while it runs; the Explorer
             float bx = x, by = y;
@@ -73,12 +97,12 @@ namespace AdeeboMeter
                 Act(mynetCanvas, r, delegate { MyNet.Start(M, mm); mynetCanvas.Invalidate(); }, m == 0 ? L.T("Snapshot") : ModeName(m)); bx = r.Right + 8 * S;
                 if (bx > x + w - 120 * S) { bx = x; by += 40 * S; }
             }
-            if (v.Running && v.Secs != 0) { var r = MkPill(g, L.T("Stop"), bx, by, false); Act(mynetCanvas, r, delegate { MyNet.Stop(); }, L.T("Stop")); bx = r.Right + 8 * S; }
+            if (v.Running && v.Secs != 0) { var r = MkBtn(g, L.T("Stop"), bx, by, false); Act(mynetCanvas, r, delegate { MyNet.Stop(); }, L.T("Stop")); bx = r.Right + 8 * S; }
             {
                 string el = L.T("Open Explorer") + " ›"; var es = g.MeasureString(el, Draw.fBody);
                 var er = new RectangleF(Math.Max(bx, x + w - es.Width - 28 * S), by, es.Width + 28 * S, 32 * S);
                 if (er.Right > x + w + 1) { by += 40 * S; er = new RectangleF(x, by, es.Width + 28 * S, 32 * S); }
-                Theme.Fill(g, er, 16 * S, Theme.Blue); using (var wb = new SolidBrush(Theme.OnBlue)) using (var cf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center }) g.DrawString(el, Draw.fBody, wb, er, cf);
+                Kit.Btn(g, er, true); using (var wb = new SolidBrush(Theme.OnBlue)) using (var cf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center }) g.DrawString(el, Draw.fBody, wb, er, cf);
                 Act(mynetCanvas, er, OpenMyNetExplorer, L.T("Open Explorer"));
             }
             // a timed watch: a thin line that fills as it runs, so it's clear when it will stop
@@ -119,7 +143,7 @@ namespace AdeeboMeter
             }
             g.DrawImageUnscaled(mnMapBmp, (int)mr.X, (int)mr.Y);
             MyNetArcs(g, mr, v, 50, 0f, ranks);
-            PaintMyNetKey(g, x + 16 * S, box.Bottom - 54 * S, mapW - 32 * S);
+            PaintMyNetKey(g, x + 16 * S, box.Bottom - 54 * S, mapW - 32 * S, MyNetWas(v));
 
             // ---- under the map: what kind of traffic, and the busiest addresses
             float uy = box.Bottom + 14 * S;
@@ -132,6 +156,7 @@ namespace AdeeboMeter
             float sx = wide ? box.Right + 14 * S : x, sy = wide ? y : leftBottom + 14 * S;
             sy = MyNetSide(g, sx, sy, sideW, v, ranks);
             float bottom = Math.Max(leftBottom, sy) + 24 * S;
+            bottom = PaintToolGroups(g, mynetCanvas, x, bottom, w, NetToolGroups);   /* 1.1.9: the network tools, one click away */
             mynetCanvas.AutoScrollMinSize = new Size(0, (int)(bottom + 20 * S));
         }
 
@@ -146,7 +171,7 @@ namespace AdeeboMeter
         internal static string AppLabel(string app) { return app == "?" ? L.T("Unknown app") : app; }
 
         // the key: you, a line open now, a line from earlier; then what "country" means
-        void PaintMyNetKey(Graphics g, float x, float y, float w)
+        void PaintMyNetKey(Graphics g, float x, float y, float w, string was)
         {
             using (var mb = new SolidBrush(Theme.Muted))
             {
@@ -155,7 +180,7 @@ namespace AdeeboMeter
                 using (var bp = new Pen(Theme.Blue, 2 * S)) g.DrawEllipse(bp, kx, ky - 5 * S, 10 * S, 10 * S);
                 kx += 16 * S; string t = L.T("you"); g.DrawString(t, Draw.fSmall, mb, kx, y); kx += g.MeasureString(t, Draw.fSmall).Width + 16 * S;
                 using (var lp = new Pen(Theme.Sub, 2 * S)) g.DrawLine(lp, kx, ky, kx + 18 * S, ky);
-                kx += 24 * S; t = L.T("open now"); g.DrawString(t, Draw.fSmall, mb, kx, y); kx += g.MeasureString(t, Draw.fSmall).Width + 16 * S;
+                kx += 24 * S; t = was != "" ? string.Format(L.T("open at {0}"), was) : L.T("open now"); g.DrawString(t, Draw.fSmall, mb, kx, y); kx += g.MeasureString(t, Draw.fSmall).Width + 16 * S;
                 using (var lp = new Pen(Theme.Sub, 2 * S) { DashStyle = DashStyle.Dash }) g.DrawLine(lp, kx, ky, kx + 18 * S, ky);
                 kx += 24 * S; t = L.T("earlier"); g.DrawString(t, Draw.fSmall, mb, kx, y); kx += g.MeasureString(t, Draw.fSmall).Width + 16 * S;
                 t = L.T("darker = more connections"); if (kx + g.MeasureString(t, Draw.fSmall).Width < x + w) g.DrawString(t, Draw.fSmall, mb, kx, y);
@@ -172,9 +197,9 @@ namespace AdeeboMeter
             Kit.Icon(g, "world", new RectangleF(x + 16 * S, y + 16 * S, 20 * S, 20 * S), Theme.BlueText);
             using (var ib = new SolidBrush(Theme.Ink)) g.DrawString(t, Draw.fHead, ib, x + 44 * S, y + 14 * S);
             using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(b, Draw.fSmall, mb, new RectangleF(x + 16 * S, y + 42 * S, w - 32 * S, bh + 4));
-            var yes = MkPill(g, L.T("Yes, show countries"), x + 16 * S, card.Bottom - 46 * S, true);
+            var yes = MkBtn(g, L.T("Yes, show countries"), x + 16 * S, card.Bottom - 46 * S, true);
             Act(mynetCanvas, yes, delegate { Cfg.WorldCc = true; Cfg.Save(); RirCountry.Refresh(true); mnWaitLists = true; mynetCanvas.Invalidate(); }, L.T("Yes, show countries"));
-            var no = MkPill(g, L.T("Not now"), yes.Right + 8 * S, yes.Y, false);
+            var no = MkBtn(g, L.T("Not now"), yes.Right + 8 * S, yes.Y, false);
             Act(mynetCanvas, no, delegate { mnAskedNo = true; mynetCanvas.Invalidate(); }, L.T("Not now"));
             return card.Bottom + 20 * S;
         }
@@ -211,8 +236,9 @@ namespace AdeeboMeter
             var card = new RectangleF(x, y, w, 10); float py = y + 14 * S, px = x + 14 * S, pw = w - 28 * S;
             int kept = v.Secure + v.Web + v.OtherPort, fam = v.V4 + v.V6, placed = v.Places.Sum(p => p.Flows), unknown = v.Unplaced + v.NoList;
             Func<int, int, string> pct = (a, b) => b == 0 ? "-" : ((int)Math.Round(100.0 * a / b)).ToString(CultureInfo.CurrentCulture) + "%";
+            string was = MyNetWas(v);
             var tiles = new[] {
-                Tuple.Create("join", L.T("Open now"), v.Active.ToString("N0", CultureInfo.CurrentCulture), string.Format(L.T("of {0}"), v.Unique.ToString("N0", CultureInfo.CurrentCulture)), v.Unique == 0 ? 0f : v.Active / (float)v.Unique),
+                Tuple.Create("join", was != "" ? string.Format(L.T("Open at {0}"), was) : L.T("Open now"), v.Active.ToString("N0", CultureInfo.CurrentCulture), string.Format(L.T("of {0}"), v.Unique.ToString("N0", CultureInfo.CurrentCulture)), v.Unique == 0 ? 0f : v.Active / (float)v.Unique),
                 Tuple.Create("world", L.T("Countries"), v.Places.Count.ToString(CultureInfo.CurrentCulture), unknown > 0 ? string.Format(L.T("+{0} unknown"), unknown) : "", placed + unknown == 0 ? 0f : placed / (float)(placed + unknown)),
                 Tuple.Create("lock", L.T("Secure web"), pct(v.Secure, kept), "", kept == 0 ? 0f : v.Secure / (float)kept),
                 Tuple.Create("route", "IPv6", pct(v.V6, fam), "", fam == 0 ? 0f : v.V6 / (float)fam) };
@@ -226,7 +252,7 @@ namespace AdeeboMeter
                     Kit.Icon(g, t.Item1, new RectangleF(tr.X + 10 * S, tr.Y + 10 * S, 14 * S, 14 * S), Theme.Sub);
                     g.DrawString(t.Item2, Draw.fSmall, mut, new RectangleF(tr.X + 28 * S, tr.Y + 7 * S, tr.Width - 34 * S, 18 * S), nf);
                     var vs = g.MeasureString(t.Item3, Draw.fHead); g.DrawString(t.Item3, Draw.fHead, ink, tr.X + 10 * S, tr.Y + 27 * S);
-                    if (t.Item4 != "") g.DrawString(t.Item4, Draw.fSmall, mut, new RectangleF(tr.X + 12 * S + vs.Width, tr.Y + 32 * S, tr.Right - tr.X - 18 * S - vs.Width, 18 * S), nf);
+                    if (t.Item4 != "") g.DrawString(t.Item4, Draw.fSmall, mut, new RectangleF(tr.X + 12 * S + vs.Width, tr.Y + 27 * S + Kit.Drop(Draw.fHead, Draw.fSmall), tr.Right - tr.X - 18 * S - vs.Width, 18 * S), nf);
                     var br = new RectangleF(tr.X + 10 * S, tr.Bottom - 14 * S, tr.Width - 20 * S, 4 * S);
                     Theme.Fill(g, br, 2 * S, Theme.Track); if (t.Item5 > 0) Theme.Fill(g, new RectangleF(br.X, br.Y, Math.Max(3 * S, br.Width * t.Item5), br.Height), 2 * S, Theme.Blue);
                 }

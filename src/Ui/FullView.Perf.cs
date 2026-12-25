@@ -119,12 +119,12 @@ namespace AdeeboMeter
             log.AppendLine("      start/answer ms: " + string.Join(" · ", times));
             return string.Join("; ", bad);
         }
-        // block the window thread for 3.5 s: the card must appear (its own thread), then go once the window answers
+        // block the window thread for 5 s: the card must appear (its own thread), then go once the window answers
         internal static string FreezeCheck(StringBuilder log)
         {
             var until = DateTime.UtcNow.AddSeconds(2.5); while (DateTime.UtcNow < until) { Application.DoEvents(); System.Threading.Thread.Sleep(20); }   /* a pong, so the watchdog knows where the window is */
             int before = FreezeCard.Shown;
-            System.Threading.Thread.Sleep(3500);   /* the window thread is "stuck" */
+            System.Threading.Thread.Sleep(5000);   /* the window thread is "stuck" */
             bool shown = FreezeCard.Shown > before;
             until = DateTime.UtcNow.AddSeconds(2.5); while (DateTime.UtcNow < until && FreezeCard.Visible) { Application.DoEvents(); System.Threading.Thread.Sleep(20); }
             log.AppendLine("      freeze card: " + (shown ? "appeared" : "did NOT appear") + ", " + (FreezeCard.Visible ? "still showing" : "gone after the window answered"));

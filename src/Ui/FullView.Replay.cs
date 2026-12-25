@@ -45,7 +45,7 @@ namespace AdeeboMeter
             if (Clock.Mono < sparkUntil && sparkLabel != "")
             {
                 var ts = g.MeasureString(sparkLabel, Draw.fBodyB); var r = new RectangleF(sparkAt.X - ts.Width / 2 - 10 * S, sparkAt.Y - 46 * S, ts.Width + 20 * S, ts.Height + 8 * S);
-                Theme.Fill(g, r, r.Height / 2, Theme.Blue); g.DrawString(sparkLabel, Draw.fBodyB, Brushes.White, r.X + 10 * S, r.Y + 4 * S);
+                Theme.Fill(g, r, r.Height / 2, Theme.Blue); using (var wb = new SolidBrush(Theme.OnBlue)) g.DrawString(sparkLabel, Draw.fBodyB, wb, r.X + 10 * S, r.Y + 4 * S);
             }
         }
 
@@ -116,6 +116,30 @@ namespace AdeeboMeter
         }
         void ReplayStep(int by) { var d = replayData; if (d == null || d.M.Count == 0) return; double now = replayGap >= 0 ? replayGap : d.M[Math.Max(0, Math.Min(d.M.Count - 1, replayIdx))][0]; ReplayAt(Math.Max(0, Math.Min(86399, now + by * 60.0)) / 86400.0); }   /* T90-2: "+10 min" is ten minutes on the clock - a gap says "No recording at", it isn't skipped */
         void ReplayNextProblem(int dir) { int i = ProblemFrom(dir); if (i >= 0) { replayIdx = i; replayGap = -1; replayCanvas.Invalidate(); } }
+        internal static Situation.Kind ReplayWhy(string code, out double pct)
+        {
+            var p = (code ?? "").Split(':'); Situation.Kind k; if (p.Length < 2 || !double.TryParse(p[1], NumberStyles.Float, CultureInfo.InvariantCulture, out pct)) pct = double.NaN;
+            return p[0] != "" && !char.IsDigit(p[0][0]) && Enum.TryParse(p[0], out k) ? k : Situation.Kind.None;
+        }
+        // 22 Dec: the headline and the dots from one rule. The judge knows more than the readings kept by the minute (the processor's speed,
+        // the graphics card's memory), so the part it named takes the minute's colour; a red reading is never under "everything was fine".
+        // Answers the level the headline goes by: 0 fine, 1-2 something to say
+        internal static int ReplayDots(int lvAll, Situation.Kind why, ref int pc, ref int lan, ref int net)
+        {
+            if ((lvAll == 1 || lvAll == 2) && why != Situation.Kind.None)
+            {
+                Func<int, int> up = v => v == 3 ? lvAll : Math.Max(v, lvAll);
+                switch (why)
+                {
+                    case Situation.Kind.Cpu: case Situation.Kind.Memory: case Situation.Kind.Disk: case Situation.Kind.Driver: case Situation.Kind.Held: case Situation.Kind.Graphics: case Situation.Kind.PcBusy: case Situation.Kind.Space: pc = up(pc); break;
+                    case Situation.Kind.Offline: case Situation.Kind.NoAddress: case Situation.Kind.Near: case Situation.Kind.WifiWeak: case Situation.Kind.WifiLow: case Situation.Kind.LinkSlow: case Situation.Kind.LinkLoss: case Situation.Kind.LinkSwing: case Situation.Kind.RouterPing: lan = up(lan); break;
+                    case Situation.Kind.NamesDown: case Situation.Kind.NamesSlow: break;   /* no dot of its own here: the sentence says it */
+                    default: net = up(net); break;
+                }
+            }
+            if (lvAll == 1 || lvAll == 2) return lvAll;
+            int lv = 0; foreach (int v in new[] { pc, lan, net }) if (v == 1 || v == 2) lv = Math.Max(lv, v); return lv;
+        }
         // the next (dir 1) or previous (dir -1) minute where a problem starts, or -1 - the buttons show disabled at the ends (review ML-3)
         int ProblemFrom(int dir)
         {
@@ -147,8 +171,8 @@ namespace AdeeboMeter
                         g.DrawString(bk, Draw.fBodyB, tb, bkr.X + 8 * S, y + (36 * S - bs.Height) / 2); g.DrawString(xx, Draw.fBodyB, tb, xr.X + 7 * S, y + (36 * S - xs.Height) / 2);
                     }
                     string back = replayBack;
-                    Act(replayCanvas, bkr, delegate { replayFrom = ""; if (back != "" && back != "replay") { tab = back; ShowTab(); SyncNav(); } else replayCanvas.Invalidate(); });
-                    Act(replayCanvas, xr, delegate { replayFrom = ""; replayCanvas.Invalidate(); });
+                    ActNamed(replayCanvas, bkr, delegate { replayFrom = ""; if (back != "" && back != "replay") { tab = back; ShowTab(); SyncNav(); } else replayCanvas.Invalidate(); }, bk);
+                    ActNamed(replayCanvas, xr, delegate { replayFrom = ""; replayCanvas.Invalidate(); }, L.T("Close"));
                     y += 44 * S;
                 }
                 // day chips
@@ -162,10 +186,9 @@ namespace AdeeboMeter
                     var dd = ch.Item1; string t = ch.Item2;
                     var ts = g.MeasureString(t, Draw.fBody); if (cx > x && cx + ts.Width + 22 * S > x + w) { cx = x; y += 36 * S; }
                     var cr = new RectangleF(cx, y, ts.Width + 22 * S, 28 * S); bool on = replayDay == dd;
-                    Theme.Fill(g, cr, 14 * S, on ? Theme.Blue : Theme.Soft);
-                    using (var tb = new SolidBrush(on ? Theme.OnBlue : Theme.Ink)) g.DrawString(t, Draw.fBody, tb, cx + 11 * S, y + (28 * S - ts.Height) / 2);
-                    if (dd == DateTime.MinValue) Act(replayCanvas, cr, delegate { var pick = PickHistoryDay(days); if (pick != null) { replayDay = pick; replayData = null; replayExample = false; ReplayOpen(); } });
-                    else Act(replayCanvas, cr, delegate { replayDay = dd; replayData = null; replayExample = false; ReplayOpen(); });
+                    using (var tb = new SolidBrush(Kit.Pick(g, cr, on))) g.DrawString(t, Draw.fBody, tb, cx + 11 * S, y + (28 * S - ts.Height) / 2);
+                    if (dd == DateTime.MinValue) ActNamed(replayCanvas, cr, delegate { var pick = PickHistoryDay(days); if (pick != null) { replayDay = pick; replayData = null; replayExample = false; ReplayOpen(); } }, t);
+                    else ActNamed(replayCanvas, cr, delegate { replayDay = dd; replayData = null; replayExample = false; ReplayOpen(); }, t);
                     cx += cr.Width + 8 * S;
                 }
                 y += 42 * S;
@@ -176,7 +199,7 @@ namespace AdeeboMeter
                     y = PaintExampleBanner(g, x, y, w, null) - 4 * S;
                     string hk = L.T("Hide the example"); var hs = g.MeasureString(hk, Draw.fSmall);
                     using (var hb = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) g.DrawString(hk, Draw.fSmall, hb, x + w - hs.Width, y - 34 * S);
-                    Act(replayCanvas, new RectangleF(x + w - hs.Width, y - 34 * S, hs.Width, hs.Height), delegate { replayExample = false; replayData = null; replayKey = ""; ReplayOpen(); replayCanvas.Invalidate(); });
+                    ActNamed(replayCanvas, new RectangleF(x + w - hs.Width, y - 34 * S, hs.Width, hs.Height), delegate { replayExample = false; replayData = null; replayKey = ""; ReplayOpen(); replayCanvas.Invalidate(); }, hk);
                 }
                 if (data == null || data.M.Count == 0)
                 {
@@ -187,11 +210,11 @@ namespace AdeeboMeter
                         // nothing yet: show what a day looks like - made-up, under a banner
                         string ek = L.T("See an example day") + "  ›"; var es = g.MeasureString(ek, Draw.fBodyB); float ey = y + 50 * S;
                         using (var eb = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) g.DrawString(ek, Draw.fBodyB, eb, x, ey);
-                        Act(replayCanvas, new RectangleF(x, ey, es.Width, es.Height), delegate
+                        ActNamed(replayCanvas, new RectangleF(x, ey, es.Width, es.Height), delegate
                         {
                             var d = ExampleDay.Make(replayDay ?? DateTime.Today); var med = new double[History.Cols]; for (int c = 0; c < History.Cols; c++) med[c] = Median(d, c);
                             replayData = d; replayMed = med; replayIdx = 19 * 60 + 5; replayExample = true; replayKey = ""; replayCanvas.Invalidate();
-                        });
+                        }, ek);
                     }
                     replayTrack = RectangleF.Empty;
                     var n0 = new Size(0, (int)(y + 80 * S)); if (replayCanvas.AutoScrollMinSize != n0) replayCanvas.AutoScrollMinSize = n0;
@@ -241,9 +264,9 @@ namespace AdeeboMeter
                     Theme.Fill(g, br, 8 * S, off ? Theme.Soft : Theme.Card); if (!off) Theme.Stroke(g, br, 8 * S, Theme.Line, 1);
                     using (var tb = new SolidBrush(off ? Theme.Muted : Theme.Ink)) g.DrawString(t, Draw.fSmall, tb, cx + 10 * S, y + (30 * S - ts.Height) / 2);
                     if (off) { }
-                    else if (by == -999) Act(replayCanvas, br, delegate { ReplayNextProblem(-1); });
-                    else if (by == 999) Act(replayCanvas, br, delegate { ReplayNextProblem(1); });
-                    else Act(replayCanvas, br, delegate { ReplayStep(by); });
+                    else if (by == -999) ActNamed(replayCanvas, br, delegate { ReplayNextProblem(-1); }, (by == -999 ? L.T("Previous problem") : by == 999 ? L.T("Next problem") : t + (t.EndsWith(mn, StringComparison.Ordinal) ? "" : mn)));
+                    else if (by == 999) ActNamed(replayCanvas, br, delegate { ReplayNextProblem(1); }, (by == -999 ? L.T("Previous problem") : by == 999 ? L.T("Next problem") : t + (t.EndsWith(mn, StringComparison.Ordinal) ? "" : mn)));
+                    else ActNamed(replayCanvas, br, delegate { ReplayStep(by); }, (by == -999 ? L.T("Previous problem") : by == 999 ? L.T("Next problem") : t + (t.EndsWith(mn, StringComparison.Ordinal) ? "" : mn)));
                     cx += br.Width + 6 * S;
                 }
                 { string hm = at.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture); var hs = g.MeasureString(hm, Draw.fHead); g.DrawString(hm, Draw.fHead, ink, x + w - hs.Width, y + (30 * S - hs.Height) / 2); }
@@ -258,9 +281,10 @@ namespace AdeeboMeter
                 // "not measured" - grey, never a red outage
                 Func<double, string> ms = v => double.IsNaN(v) ? "not measured" : v.ToString("0", CultureInfo.CurrentCulture) + " ms";
                 double pd0 = replayIdx < data.Pc.Count ? data.Pc[replayIdx][0] : double.NaN, pf0 = replayIdx < data.Pc.Count ? data.Pc[replayIdx][1] : double.NaN;
-                int pcLv = (cpu > 90 || mem > 92 || pd0 > 50 || pf0 > 300) ? 2 : (cpu > 75 || mem > 85 || pd0 > 15 || pf0 > 60) ? 1 : double.IsNaN(cpu) || double.IsNaN(mem) ? 3 : 0;   /* 17 Dec: fine only when CPU and memory were both measured */
-                int lanLv = double.IsNaN(gw) ? 3 : gw > 50 ? 2 : gw > 15 ? 1 : (wifi >= 0 && wifi < 35) ? 1 : 0;
-                int netLv = double.IsNaN(net) ? 3 : (net > 150 || loss > 5) ? 2 : (net > 80 || loss > 1) ? 1 : double.IsNaN(loss) ? 3 : 0;   /* 17 Dec: loss not measured isn't fine */
+                int pcLv = (cpu > 90 || mem > 92 || pd0 > 50 || Limits.Short(mem, double.NaN, pf0)) ? 2 : (cpu > 75 || mem > 85 || pd0 > 15) ? 1 : /* 22 Dec: pages read back only count with a memory that is nearly full */ double.IsNaN(cpu) || double.IsNaN(mem) ? 3 : 0;   /* 17 Dec: fine only when CPU and memory were both measured */
+                int lanLv = double.IsNaN(gw) ? 3 : gw > Situation.RouterRed ? 2 : gw > Situation.RouterAmber ? 1 : (wifi >= 0 && wifi < 35) ? 1 : 0;
+                int netLv = double.IsNaN(net) ? 3 : (net > Situation.NetRed || loss > 5) ? 2 : (net > Situation.NetAmber || loss > 1) ? 1 : double.IsNaN(loss) ? 3 : 0;   /* 17 Dec: loss not measured isn't fine */
+                double whyPct; var why = ReplayWhy(replayIdx < data.Why.Count ? data.Why[replayIdx] : "", out whyPct); int lvSay = ReplayDots(lvAll, why, ref pcLv, ref lanLv, ref netLv);
                 var snapAt = new Snap { Level = lvAll };
                 snapAt.Path = new[] { pcLv, lanLv, netLv, 3, netLv };
                 snapAt.PathMain = new[] { double.IsNaN(cpu) ? "-" : cpu.ToString("0", CultureInfo.CurrentCulture) + "% CPU", ms(gw), double.IsNaN(loss) ? "-" : loss.ToString("0.#", CultureInfo.CurrentCulture) + "% lost", "not kept", ms(net) };
@@ -281,14 +305,16 @@ namespace AdeeboMeter
                 bool known = !double.IsNaN(gw) && !double.IsNaN(net);
                 string hh = at.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture);   /* QA 29 Nov CORE-L2: every verdict below goes through L.T */
                 string also = pcLv >= 1 && (netLv == 1 || netLv == 2) ? " " + string.Format(L.T("The internet was slow too ({0})."), ms(net)) : "";
-                string busyWhy = pd0 > 50 ? string.Format(L.T("the disk took {0} ms per request"), pd0.ToString("0", CultureInfo.CurrentCulture)) : pf0 > 300 ? L.T("memory was full") : string.Format(L.T("CPU {0}%"), cpu.ToString("0", CultureInfo.CurrentCulture));
+                string busyWhy = why == Situation.Kind.Held && !double.IsNaN(whyPct) ? string.Format(L.T("the processor was held back to {0}% of its speed"), whyPct.ToString("0", CultureInfo.CurrentCulture)) : why == Situation.Kind.Graphics && !double.IsNaN(whyPct) ? string.Format(L.T("the graphics card's memory was {0}% full"), whyPct.ToString("0", CultureInfo.CurrentCulture)) : why == Situation.Kind.Driver && !double.IsNaN(whyPct) ? string.Format(L.T("a driver kept the processor busy ({0}% on interrupts) - stutter, crackling sound, mouse lag"), whyPct.ToString("0", CultureInfo.CurrentCulture)) : pd0 > 50 ? string.Format(L.T("the disk took {0} ms per request"), pd0.ToString("0", CultureInfo.CurrentCulture)) : why == Situation.Kind.Memory && !double.IsNaN(mem) || mem > 92 || Limits.Short(mem, double.NaN, pf0) ? string.Format(L.T("memory was {0}% full"), mem.ToString("0", CultureInfo.CurrentCulture)) : string.Format(L.T("CPU {0}%"), cpu.ToString("0", CultureInfo.CurrentCulture));
                 string netDet = ms(net) + (double.IsNaN(loss) ? "" : ", " + string.Format(L.T("{0}% lost"), loss.ToString("0.#", CultureInfo.CurrentCulture)));
-                string plain = lvAll == 0 && known ? string.Format(L.T("Everything measured was fine at {0}: router {1}, internet {2}."), at.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture), ms(gw), ms(net))
-                    : lvAll == 0 ? string.Format(L.T("Nothing looked wrong at {0} in what was measured - router {1}, internet {2}."), at.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture), ms(gw), ms(net))
-                    : pcLv == 2 ? (also != "" ? string.Format(L.T("Your PC was the busy one at {0} ({1})."), hh, busyWhy) + also : string.Format(L.T("Your PC was the busy one at {0} ({1}) - it wasn't the network."), hh, busyWhy))
+                string plain = lvSay == 0 && lvAll == 0 && known ? string.Format(L.T("Everything measured was fine at {0}: router {1}, internet {2}."), at.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture), ms(gw), ms(net))
+                    : lvSay == 0 ? string.Format(L.T("Nothing looked wrong at {0} in what was measured - router {1}, internet {2}."), at.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture), ms(gw), ms(net))
+                    : pcLv == 2 ? (also != "" ? string.Format(L.T("Your PC was the busy one at {0} ({1})."), hh, busyWhy) + also : string.Format(L.T("Your PC was the busy one at {0} ({1})."), hh, busyWhy))
                     : (lanLv == 1 || lanLv == 2) && (netLv == 3 || lanLv >= netLv) ? (wifi >= 0 ? string.Format(L.T("The trouble at {0} was close to you - the router took {1} with Wi-Fi at {2}%."), hh, ms(gw), wifi.ToString("0", CultureInfo.CurrentCulture)) : string.Format(L.T("The trouble at {0} was close to you - the router took {1}."), hh, ms(gw)))
-                    : netLv == 1 || netLv == 2 ? (lanLv == 0 ? string.Format(L.T("Your side was fine at {0} (router {1}); the internet was slow or dropping ({2})."), hh, ms(gw), netDet) : lanLv == 3 ? string.Format(L.T("At {0} the internet was slow or dropping ({1}) - the router wasn't measured then, so your side can't be cleared."), hh, netDet) : string.Format(L.T("At {0} the internet was slow or dropping ({1})."), hh, netDet))
-                    : string.Format(L.T("Something needed attention at {0} - see what changed around then below."), at.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture));
+                    : netLv == 1 || netLv == 2 ? (lanLv == 0 ? string.Format(L.T("Your side was fine at {0} (router {1}); the internet was slow or dropping ({2})."), hh, ms(gw), netDet) : lanLv == 3 ? string.Format(L.T("At {0} the internet was slow or dropping ({1}). The router wasn't measured then, so it could have been on your side too."), hh, netDet) : string.Format(L.T("At {0} the internet was slow or dropping ({1})."), hh, netDet))
+                    : pcLv == 1 ? string.Format(L.T("Your PC was the busy one at {0} ({1})."), hh, busyWhy)
+                    : why == Situation.Kind.NamesDown || why == Situation.Kind.NamesSlow ? string.Format(L.T("Websites were slow to open at {0}, or didn't: finding their addresses (DNS) was the slow part."), hh)
+                    : string.Format(L.T("AdeeboMeter marked {0} as worth a look, but the readings kept from that minute don't show why."), hh);   /* 22 Dec: said over five green dots, so it says that they are */
                 if (replayGap >= 0) plain = string.Format(L.T("No recording at {0} - AdeeboMeter wasn't running or history was off. The nearest reading, {1}: {2}"), replayDay.Value.Date.AddSeconds(replayGap).ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture), hh, plain);
                 // AM-CG-269: the hour the clocks go back happens twice - the second one says so
                 if (replayIdx < data.Off.Count && data.Off[replayIdx] != int.MinValue) { int oi = data.Off[replayIdx]; if (Enumerable.Range(0, replayIdx).Any(j => j < data.Off.Count && data.Off[j] != int.MinValue && data.Off[j] != oi && Math.Abs(data.M[j][0] - sec) < 60)) plain = string.Format(L.T("({0} for the second time - the clocks went back) {1}"), hh, plain); }
@@ -326,7 +352,7 @@ namespace AdeeboMeter
                     new object[] { "Processor / memory", (double.IsNaN(cpu) ? "?" : cpu.ToString("0", CultureInfo.CurrentCulture)) + "% / " + (double.IsNaN(mem) ? "?" : mem.ToString("0", CultureInfo.CurrentCulture)) + "%", "w", replayMed[2], cpu, "%" } };
                 double pdisk = replayIdx < data.Pc.Count ? data.Pc[replayIdx][0] : double.NaN, pfault = replayIdx < data.Pc.Count ? data.Pc[replayIdx][1] : double.NaN;
                 if (!double.IsNaN(pdisk)) rows.Add(new object[] { "Disk latency", pdisk.ToString("0.0", CultureInfo.CurrentCulture) + " ms per request" + (pdisk > 15 ? " - slow" : ""), "w", double.NaN, double.NaN, "" });
-                if (!double.IsNaN(pfault)) rows.Add(new object[] { L.T("Memory read back from disk"), pfault.ToString("0", CultureInfo.CurrentCulture) + " pages/s" + (pfault > 60 ? " - memory was full" : ""), "w", double.NaN, double.NaN, "" });
+                if (!double.IsNaN(pfault)) rows.Add(new object[] { L.T("Memory read back from disk"), pfault.ToString("0", CultureInfo.CurrentCulture) + " pages/s" + (pfault > Limits.PagesAmber ? mem > Limits.MemShort ? " - memory was nearly full" : " - memory wasn't full: mostly files being opened" : ""), "w", double.NaN, double.NaN, "" });
                 if (Cfg.Details) { rows.Add(new object[] { L.T("Wi-Fi link rate"), double.IsNaN(rx) ? "-" : rx.ToString("0", CultureInfo.CurrentCulture) + " Mb/s", "w", replayMed[12], rx, " Mb/s" }); rows.Add(new object[] { L.T("Data that minute"), (double.IsNaN(mbD) ? "?" : mbD.ToString("0.0", CultureInfo.CurrentCulture)) + " MB down · " + (double.IsNaN(mbU) ? "?" : mbU.ToString("0.0", CultureInfo.CurrentCulture)) + " MB up", "w", double.NaN, double.NaN, "" }); }
                 float nameW = Math.Min(230 * S, w * 0.3f), cmpW = Math.Min(220 * S, w * 0.28f);
                 // the rows sit on a raised card
@@ -359,9 +385,9 @@ namespace AdeeboMeter
                     {
                         g.DrawString(e.T.ToString(AdeeboMeter.Draw.Loc("HH:mm:ss"), CultureInfo.CurrentCulture), Draw.fSmall, muted, x, y + 4 * S);
                         Draw.LvDot(g, e.Lv, x + 76 * S, y + 7 * S, 10 * S, 10 * S);
-                        g.DrawString(e.Text, Draw.fBody, ink, new RectangleF(x + 96 * S, y + 2 * S, w - 96 * S, 20 * S), nowrap);
+                        g.DrawString(EventShown(e.Text), Draw.fBody, ink, new RectangleF(x + 96 * S, y + 2 * S, w - 96 * S, 20 * S), nowrap);
                         Hint(replayCanvas, new RectangleF(x + 76 * S, y, w - 76 * S, 26 * S), "kind." + e.Kind);
-                        var te = e.T; Act(replayCanvas, new RectangleF(x, y, 70 * S, 26 * S), delegate { ReplayAt(te.TimeOfDay.TotalSeconds / 86400.0); });
+                        var te = e.T; ActNamed(replayCanvas, new RectangleF(x, y, 70 * S, 26 * S), delegate { ReplayAt(te.TimeOfDay.TotalSeconds / 86400.0); }, e.T.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) + " " + e.Text);
                         y += 26 * S; g.DrawLine(line, x, y, x + w, y);
                     }
                 x = ex0; w = ew0; y += 24 * S;

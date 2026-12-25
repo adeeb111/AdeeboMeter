@@ -34,20 +34,20 @@ namespace AdeeboMeter
                         g.DrawString(L.T(p.Title), Draw.fBodyB, ink, new RectangleF(x + 44 * S, cy + 2 * S, tcol, rh), nf);
                         Draw.LvDot(g, p.Lv, x + 44 * S + tcol, cy + 8 * S, 9 * S, 9 * S);
                         g.DrawString(gone ? L.T("Previous activity") + " · " + p.Line : p.Line, Draw.fBody, gone ? muted : sub, new RectangleF(x + 60 * S + tcol, cy + 2 * S, w - 80 * S - tcol, rh), nf);
-                        string id = p.Id; if (id != "net") Act(overviewCanvas, new RectangleF(x + 16 * S, cy, w - 32 * S, rh), delegate { tab = id == "game" ? "gamer" : id; ShowTab(); });
+                        string id = p.Id; if (id != "net") ActNamed(overviewCanvas, new RectangleF(x + 16 * S, cy, w - 32 * S, rh), delegate { tab = id == "game" ? "gamer" : id; ShowTab(); }, L.T(p.Title) + ": " + p.Line);
                         cy += rh;
                     }
                 cy += 8 * S;
                 string ct = L.T((DateTime.Now - weekCopied).TotalSeconds < 3 ? "Copied" : "Copy my week"); var cs = g.MeasureString(ct, Draw.fBodyB);
-                var cr = new RectangleF(x + 20 * S, cy, cs.Width + 30 * S, 34 * S); Theme.Fill(g, cr, 17 * S, Theme.Soft); g.DrawString(ct, Draw.fBodyB, ink, cr.X + 15 * S, cr.Y + (34 * S - cs.Height) / 2);
-                var rep = r; Act(overviewCanvas, cr, delegate { try { Clipboard.SetText(Weekly.Text(rep)); weekCopied = DateTime.Now; } catch (Exception e) { if (!(e is System.Runtime.InteropServices.ExternalException || e is System.Threading.ThreadStateException)) throw; } overviewCanvas.Invalidate(); });
+                var cr = new RectangleF(x + 20 * S, cy, cs.Width + 30 * S, 34 * S); Kit.Btn(g, cr, false); g.DrawString(ct, Draw.fBodyB, ink, cr.X + 15 * S, cr.Y + (34 * S - cs.Height) / 2);
+                var rep = r; ActNamed(overviewCanvas, cr, delegate { try { Clipboard.SetText(Weekly.Text(rep)); weekCopied = DateTime.Now; } catch (Exception e) { if (!(e is System.Runtime.InteropServices.ExternalException || e is System.Threading.ThreadStateException)) throw; } overviewCanvas.Invalidate(); }, ct);
                 string tb = Weekly.TopBlame(r); float lx = cr.Right + 16 * S;
                 if (tb == "provider")
                 {
                     // the provider's share is the big one: the complaint letter, with every dated moment, is one click away
-                    string pt = L.T("Report for my ISP ›"); var ps = g.MeasureString(pt, Draw.fBodyB); var pr = new RectangleF(lx, cy + 7 * S, ps.Width, 22 * S);
+                    string pt = L.T("Report for my provider ›"); var ps = g.MeasureString(pt, Draw.fBodyB); var pr = new RectangleF(lx, cy + 7 * S, ps.Width, 22 * S);
                     using (var pb = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) g.DrawString(pt, Draw.fBodyB, pb, pr.X, pr.Y);
-                    Act(overviewCanvas, pr, delegate { tab = "toolbox"; ShowTab(); EnsureToolbox(); OpenTool("ispreport"); });
+                    ActNamed(overviewCanvas, pr, delegate { tab = "toolbox"; ShowTab(); EnsureToolbox(); OpenTool("ispreport"); }, pt);
                     lx = pr.Right + 20 * S;
                 }
                 if (r.Lv == 1 || r.Lv == 2) lx = InvLink(g, overviewCanvas, lx, cy + 8 * S, tb == "wifi" ? "drops" : tb == "pc" ? "pc" : "slow", "week", L.T(r.Head), DateTime.Now.AddDays(-7), DateTime.Now);   /* a side door: the week's bad moments as a case */

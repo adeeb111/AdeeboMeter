@@ -93,7 +93,7 @@ namespace AdeeboMeter
         }
     }
 
-    sealed class AppStat { public string Name; public double Cpu; public long Mem; public int Count, Pid; }
+    sealed class AppStat { public string Name; public double Cpu; public long Mem; public int Count, Pid; public bool NoCpu; /* 21 Dec: no second reading yet - its CPU isn't known (0 until then), so it is shown as a dash and never named */ public string CpuText(string f) { return NoCpu ? "-" : Cpu.ToString(f, System.Globalization.CultureInfo.CurrentCulture) + "%"; } }
 
     sealed class Conn
     {
@@ -112,6 +112,7 @@ namespace AdeeboMeter
     {
         public sealed class Ev { public DateTime T; public int Lv; public string Kind, Text; public DateTime Mono; public int Part = -1; }   /* Part (19 Dec, T4-10): which part of the path a verdict was about, 0 PC .. 3 DNS - read from the levels, never from the words */   /* T for showing the time; Mono for "how long ago" */
         readonly List<Ev> list = new List<Ev>(); readonly object k = new object();
+        public void Clear() { lock (order) lock (k) list.Clear(); }   /* 22 Dec: "Delete all saved history" - recent events went on listing what was in memory */
         public void Add(int lv, string kind, string text) { Add(lv, kind, text, -1); }
         readonly object order = new object();   /* 19 Dec (T11-7): one event at a time from list to file to alert - two threads can't file them swapped; readers only wait on k */
         public void Add(int lv, string kind, string text, int part)
@@ -157,16 +158,17 @@ namespace AdeeboMeter
         public int Shown { get { return Waiting && Level == 0 ? Levels.Unknown : Level; } }
         public int[] Path = { 3, 3, 3, 3, 3 };
         public string[] PathLabel = { "PC", "LAN", "ISP", "DNS", "Internet" }, PathMain = new string[5], PathSub = new string[5];
-        public double Cpu = double.NaN, Mem = double.NaN, Disk = double.NaN, Down = double.NaN, Up = double.NaN, Ping = double.NaN, Jitter = double.NaN, LossPct = double.NaN, DnsMs = double.NaN;
+        public double Cpu = double.NaN, Mem = double.NaN, Disk = double.NaN, DiskWin = double.NaN, Down = double.NaN, Up = double.NaN, Ping = double.NaN, Jitter = double.NaN, LossPct = double.NaN, DnsMs = double.NaN;
         public double[] DownHist = Array.Empty<double>(), UpHist = Array.Empty<double>(), NetHist = Array.Empty<double>();   /* NetHist: the internet check, last 60 */
         public double GwMs = double.NaN;
         // hunt 19 H1-8: the middle of the last five samples (and loss over the last 30) - Ask judges these, so one spike is not "the slow part"
         public double GwSteady = double.NaN, PingSteady = double.NaN, DnsSteady = double.NaN, CpuSteady = double.NaN, LossSteady = double.NaN;
         public bool Call; public double TodayDown, TodayUp;   /* bytes since midnight (while AdeeboMeter ran) */
-        public string MemText = "", DiskText = "";
+        public bool OwnTraffic;   /* this PC's own download or upload fills the line */
+        public string MemText = "", DiskText = "", DiskName = "";   /* Disk: the busiest one, DiskName its letters; DiskWin: the one Windows runs from (what the verdicts judge) */
         public Dictionary<string, Detail> Details = new Dictionary<string, Detail>();
         public List<string[]> Health = new List<string[]>();
         public List<double[]> HealthHist = new List<double[]>();
-        public List<AppStat> TopMem = new List<AppStat>(), TopCpu = new List<AppStat>();
+        public List<AppStat> TopMem = new List<AppStat>(), TopCpu = new List<AppStat>(); public Culprit.Pick Busiest; internal Situation.Result Sit; public bool LinkWait;   /* Busiest: who keeps the processor busy (Culprit); Sit: the shared judgement behind the headline; LinkWait: cable or Wi-Fi isn't known yet */
     }
 }

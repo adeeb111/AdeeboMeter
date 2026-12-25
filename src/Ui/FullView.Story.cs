@@ -75,9 +75,9 @@ namespace AdeeboMeter
             {
                 string an = a.Length > 28 ? a.Substring(0, 27) + "…" : a; var ts = g.MeasureString(an, Draw.fBody); if (cx > x && cx + ts.Width + 24 * S > x + w) { cx = x; y += 40 * S; }   /* AM-CG-262: wraps, never silently drops an app */
                 var cr = new RectangleF(cx, y, ts.Width + 24 * S, 30 * S);
-                bool on = a == storyApp; Theme.Fill(g, cr, 15 * S, on ? Theme.Blue : Theme.Soft);
-                using (var tb = new SolidBrush(on ? Theme.OnBlue : Theme.Ink)) g.DrawString(an, Draw.fBody, tb, cx + 12 * S, y + (30 * S - ts.Height) / 2);
-                string aa = a; Act(travelCanvas, cr, delegate { StoryPick(aa); }); cx += cr.Width + 8 * S;
+                bool on = a == storyApp; 
+                using (var tb = new SolidBrush(Kit.Pick(g, cr, on))) g.DrawString(an, Draw.fBody, tb, cx + 12 * S, y + (30 * S - ts.Height) / 2);
+                string aa = a; ActNamed(travelCanvas, cr, delegate { StoryPick(aa); }, a); cx += cr.Width + 8 * S;
             }
             if (moreApps > 0 || storyAllApps)   /* every app, not only the busiest seven */
             {
@@ -85,7 +85,7 @@ namespace AdeeboMeter
                 if (cx > x && cx + ms0.Width + 24 * S > x + w) { cx = x; y += 40 * S; }
                 var mr = new RectangleF(cx, y, ms0.Width + 24 * S, 30 * S); Theme.Stroke(g, mr, 15 * S, Theme.Line, 1);
                 using (var tb = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) g.DrawString(mt, Draw.fBody, tb, cx + 12 * S, y + (30 * S - ms0.Height) / 2);
-                Act(travelCanvas, mr, delegate { storyAllApps = !storyAllApps; travelCanvas.Invalidate(); }); cx += mr.Width + 8 * S;
+                ActNamed(travelCanvas, mr, delegate { storyAllApps = !storyAllApps; travelCanvas.Invalidate(); }, mt); cx += mr.Width + 8 * S;
             }
             if (apps.Count == 0) using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(L.T("No app has an open TCP connection to the internet right now - type a site above."), Draw.fBody, mb, cx, y + 5 * S);
             y += 30 * S + 18 * S;
@@ -106,7 +106,7 @@ namespace AdeeboMeter
                         var kr = new RectangleF(kx, y, cs.Width + 20 * S, 28 * S); bool on = c.RemoteIp == storyIp && c.RemotePort == storyPort;
                         Theme.Fill(g, kr, 14 * S, on ? Theme.BlueSoft : Theme.Soft); if (on) Theme.Stroke(g, kr, 14 * S, Theme.Blue, 1);
                         using (var tb = new SolidBrush(on ? (Theme.Dark ? Theme.Ink : Theme.BlueDark) : Theme.Ink)) g.DrawString(ct, Draw.fSmall, tb, kx + 10 * S, y + (28 * S - cs.Height) / 2);
-                        var cc = c; Act(travelCanvas, kr, delegate { StoryFollow(cc); }); kx += kr.Width + 8 * S; shown++;
+                        var cc = c; ActNamed(travelCanvas, kr, delegate { StoryFollow(cc); }, ct); kx += kr.Width + 8 * S; shown++;
                     }
                     y += 28 * S + 18 * S;
                 }
@@ -116,7 +116,7 @@ namespace AdeeboMeter
             {
                 string seen = L.T("Shows apps with open TCP connections to internet addresses. UDP (calls, games), local devices and closed ones are in Connections") + "  ›"; float sh = Draw.Measure(seen, Draw.fSmall, (int)w).Height;
                 using (var lb = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) g.DrawString(seen, Draw.fSmall, lb, new RectangleF(x, y, w, sh + 2));
-                Act(travelCanvas, new RectangleF(x, y, w, sh), delegate { ShowPage("conn"); });
+                ActNamed(travelCanvas, new RectangleF(x, y, w, sh), delegate { ShowPage("conn"); }, seen);
                 y += sh + 16 * S;
             }
             Kit.Frame(g, new RectangleF(ox, cardTop, ow, y - cardTop), 14 * S);
@@ -139,7 +139,7 @@ namespace AdeeboMeter
                 new[] { storyApp ?? "Your app", storyApp != null ? open + " connection" + (open == 1 ? "" : "s") : "you asked for it", "3" },
                 new[] { conv != null ? conv.Proto.Split(' ')[0] : "a socket", conv != null ? "port " + conv.LocalPort + " → " + conv.RemotePort : "port " + (storyPort > 0 ? storyPort : 443), "3" },
                 new[] { kind == "Wi-Fi" ? (ch != "" ? "channel " + ch : "radio") : (nic != null && nic.Speed > 0 ? (nic.Speed / 1e6).ToString("0", CultureInfo.CurrentCulture) + " Mb/s" : kind), kind == "Wi-Fi" ? (sig >= 0 ? sig + "% signal" : rx > 0 ? rx + " Mb/s link" : "signal hidden") : "to the switch", kind == "Wi-Fi" && sig >= 0 && sig < 40 ? "1" : "0" },
-                new[] { ms(gms), gw != "" ? gw : "router", double.IsNaN(gms) ? "2" : gms > 50 ? "2" : gms > 15 ? "1" : "0" },
+                new[] { ms(gms), gw != "" ? gw : "router", double.IsNaN(gms) ? "2" : gms > Situation.RouterRed ? "2" : gms > Situation.RouterAmber ? "1" : "0" },
                 new[] { double.IsNaN(nms) || double.IsNaN(gms) ? "-" : "+" + Math.Max(0, nms - gms).ToString("0", CultureInfo.CurrentCulture) + " ms", vpn ? "VPN" : "router → internet gap", double.IsNaN(nms) ? "2" : double.IsNaN(gms) ? "3" : nms - gms > 120 ? "1" : "0" },   /* 19 Dec (T59-3): no router time = the gap is unknown, not green */
                 new[] { hops > 0 ? hops + " networks" : ms(nms), hops > 0 ? "on the way" : "to the internet", "3" },
                 new[] { ShortIp(conv != null && conv.Host != "" ? conv.Host : storyTarget, 22), role != "" ? Draw.Trunc(role, 24) : storyIp != "" ? ShortIp(storyIp, 24) : "", r != null && r.Level >= 0 ? r.Level.ToString(CultureInfo.InvariantCulture) : "3" } };
@@ -162,14 +162,14 @@ namespace AdeeboMeter
                     using (var sb = new SolidBrush(Theme.Sub)) g.DrawString(box[i][1], Draw.fSmall, sb, new RectangleF(br.X + 12 * S, br.Y + 60 * S, bw - 20 * S, 20 * S), nowrap);
                 }
                 if (i < 6 && (i + 1) % per != 0) using (var ap = new Pen(Theme.Rail, 2 * S)) { ap.CustomEndCap = Cap34; g.DrawLine(ap, br.Right + 2 * S, br.Y + bh / 2, br.Right + 12 * S, br.Y + bh / 2); }
-                int ii = i; Act(travelCanvas, br, delegate { storyBox = storyBox == ii ? -1 : ii; if (ii == 3 && routeTable == null) LoadRoutes(); if (ii == 0 && m365Rows == null) LoadApps(); travelCanvas.Invalidate(); });
+                int ii = i; ActNamed(travelCanvas, br, delegate { storyBox = storyBox == ii ? -1 : ii; if (ii == 3 && routeTable == null) LoadRoutes(); if (ii == 0 && m365Rows == null) LoadApps(); travelCanvas.Invalidate(); }, box[i][0] + "  " + box[i][1]);
                 // Review-1: the server's full address (an IPv6 one never fits) - Copy on the box once it's picked
                 string full = i == 6 ? (storyIp != "" ? storyIp : conv != null && conv.Host != "" ? conv.Host : storyTarget) : "";
                 if (on && full != "")
                 {
                     string cp = L.T("Copy"); var cz = g.MeasureString(cp, Draw.fTiny); var cr = new RectangleF(br.Right - cz.Width - 14 * S, br.Y + 6 * S, cz.Width + 8 * S, 18 * S);
                     using (var lb = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) g.DrawString(cp, Draw.fTiny, lb, cr.X + 4 * S, cr.Y + 2 * S);
-                    Act(travelCanvas, cr, delegate { try { System.Windows.Forms.Clipboard.SetText(full); storyNote = L.T("Copied") + " " + full; } catch (System.Runtime.InteropServices.ExternalException) { } travelCanvas.Invalidate(); });
+                    ActNamed(travelCanvas, cr, delegate { try { System.Windows.Forms.Clipboard.SetText(full); storyNote = L.T("Copied") + " " + full; } catch (System.Runtime.InteropServices.ExternalException) { } travelCanvas.Invalidate(); }, cp + " " + full);
                 }
             }
             y += bh + 12 * S + (per < 7 ? bh + 14 * S : 0);
@@ -207,7 +207,7 @@ namespace AdeeboMeter
                         if (storyApp != null && (storyApp.StartsWith("Teams", StringComparison.OrdinalIgnoreCase) || storyApp.StartsWith("ms-teams", StringComparison.OrdinalIgnoreCase) || storyApp.StartsWith("Outlook", StringComparison.OrdinalIgnoreCase) || storyApp.StartsWith("OneDrive", StringComparison.OrdinalIgnoreCase) || storyApp.StartsWith("olk", StringComparison.OrdinalIgnoreCase)))
                             y = PaintApps(g, x, y, w);
                         else if (mine.Count > 0)
-                            y = InfoCardOn(travelCanvas, g, "WHO " + storyApp.ToUpperInvariant() + " IS TALKING TO", mine.Where(c => c.RemoteIp != "").GroupBy(c => c.Host != "" ? c.Host : c.RemoteIp).OrderByDescending(gr => gr.Count()).Take(8).Select(gr => new[] { Draw.Trunc(gr.Key, 40), gr.Count() + " connection" + (gr.Count() == 1 ? "" : "s") + " · port" + (gr.Select(c => c.RemotePort).Distinct().Count() == 1 ? " " : "s ") + string.Join(", ", gr.Select(c => c.RemotePort).Distinct().OrderBy(z => z).Take(4).Select(z => z.ToString(CultureInfo.InvariantCulture))), "3" })   /* T61-3: every port, not the first */.ToList(), null, x, y, w);
+                            y = InfoCardOn(travelCanvas, g, L.F("WHO {0} IS TALKING TO", storyApp.ToUpperInvariant()), mine.Where(c => c.RemoteIp != "").GroupBy(c => c.Host != "" ? c.Host : c.RemoteIp).OrderByDescending(gr => gr.Count()).Take(8).Select(gr => new[] { Draw.Trunc(gr.Key, 40), gr.Count() + " connection" + (gr.Count() == 1 ? "" : "s") + " · port" + (gr.Select(c => c.RemotePort).Distinct().Count() == 1 ? " " : "s ") + string.Join(", ", gr.Select(c => c.RemotePort).Distinct().OrderBy(z => z).Take(4).Select(z => z.ToString(CultureInfo.InvariantCulture))), "3" })   /* T61-3: every port, not the first */.ToList(), null, x, y, w);
                         break;
                     case 1:
                         { var t = Knowledge.Topic("apps-internet"); if (t != null && t["ladder"] != "") y = DrawKnowledgeLadder(g, travelCanvas, t["ladder"], x, y, w); }
@@ -218,7 +218,7 @@ namespace AdeeboMeter
                         break;
                     case 3: y = PaintRoutes(g, x, y, w); break;
                     case 4: case 5:
-                        if (r != null && r.Story != null) y = InfoCardOn(travelCanvas, g, "THE WAY TO " + r.Target.ToUpperInvariant(), r.Story.Select(s => new[] { s[0], s.Length > 1 ? s[1] : "", "3" }).ToList(), "card.PATH STORY", x, y, w);
+                        if (r != null && r.Story != null) y = InfoCardOn(travelCanvas, g, L.F("THE WAY TO {0}", r.Target.ToUpperInvariant()), r.Story.Select(s => new[] { s[0], s.Length > 1 ? s[1] : "", "3" }).ToList(), "card.PATH STORY", x, y, w);
                         break;
                     case 6:
                         if (r != null && r.TlsProto != "") y = InfoCardOn(travelCanvas, g, "THE LOCK (TLS)", new List<string[]> { new[] { "Version", r.TlsProto, "3" }, new[] { "Certificate from", r.TlsIssuer, "3" }, new[] { "Inspected on the way?", r.Inspected != "" ? "yes - re-signed by " + r.Inspected : "no", r.Inspected != "" ? "1" : "0" } }, "travel.L6·5", x, y, w);
@@ -234,8 +234,8 @@ namespace AdeeboMeter
             if (r == null || (!r.Done && !travelBusy))
             {
                 string lab = (storyApp != null ? L.T("Time each step to") + " " + storyApp + L.T("'s server") : L.T("Time each step to") + " " + Draw.Trunc(storyTarget, 40)) + "  >"; var ls = g.MeasureString(lab, Draw.fBodyB); var lr = new RectangleF(x, y, ls.Width + 28 * S, 34 * S);
-                Theme.Fill(g, lr, 17 * S, Theme.Blue); using (var wb = new SolidBrush(Theme.OnBlue)) g.DrawString(lab, Draw.fBodyB, wb, x + 14 * S, y + (34 * S - ls.Height) / 2);
-                Act(travelCanvas, lr, delegate { travelBox.Box.Text = storyTarget; FollowPacket(); travelBox.Box.Text = ""; });
+                Kit.Btn(g, lr, true); using (var wb = new SolidBrush(Theme.OnBlue)) g.DrawString(lab, Draw.fBodyB, wb, x + 14 * S, y + (34 * S - ls.Height) / 2);
+                ActNamed(travelCanvas, lr, delegate { travelBox.Box.Text = storyTarget; FollowPacket(); travelBox.Box.Text = ""; }, lab);
                 y += 46 * S;
                 string why = L.T("This runs the same check as Check a destination: it looks up the name, connects, secures the connection and waits for the first reply. Nothing else is sent."); float wh = Draw.Measure(why, Draw.fSmall, (int)w).Height;
                 using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(why, Draw.fSmall, mb, new RectangleF(x, y, w, wh + 2));

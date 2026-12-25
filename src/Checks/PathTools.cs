@@ -285,16 +285,9 @@ namespace AdeeboMeter
         }
         public static double Connect(IPAddress a, int port, int timeout)
         {
-            try
-            {
-                using (var s = new Socket(a.AddressFamily, SocketType.Stream, ProtocolType.Tcp))
-                {
-                    var sw = Stopwatch.StartNew(); var ar = s.BeginConnect(a, port, null, null);
-                    if (!ar.AsyncWaitHandle.WaitOne(timeout)) return double.NaN;
-                    s.EndConnect(ar); return sw.Elapsed.TotalMilliseconds;
-                }
-            }
-            catch { return double.NaN; }
+            var sw = Stopwatch.StartNew();
+            try { using (var s = new Socket(a.AddressFamily, SocketType.Stream, ProtocolType.Tcp)) return Toolkit.ConnectWithin(s, a, port, timeout) ? sw.Elapsed.TotalMilliseconds : double.NaN; }
+            catch (SocketException) { return double.NaN; }
         }
     }
 }

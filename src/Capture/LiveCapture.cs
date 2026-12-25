@@ -59,6 +59,36 @@ namespace AdeeboMeter
         public static string Mergecap { get { return Path.Combine(WsDir, "mergecap.exe"); } }
         public static bool Npcap { get { return File.Exists(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "Npcap", "wpcap.dll")); } }
         public static bool Available { get { return Npcap && File.Exists(Tshark) && File.Exists(Dumpcap); } }
+        // Wireshark's packet readers get crash fixes every few weeks (wnpa-sec advisories): a crafted packet on the wire can stop
+        // an old one. Oldest safe release per series, as of 20 Dec 2026 (wnpa-sec-2026-150..166) - raise with each
+        // advisory. A series newer than the first listed counts as up to date; one older than all of them is out of support
+        static readonly int[][] WsSafe = { new[] { 5, 0, 1 }, new[] { 4, 6, 11 } };   /* 4.6.11 / 5.0.1, 16 Dec 2026; 4.4 is out of support */
+        static string wsVer; static bool wsRead;
+        public static string WiresharkVersion { get { if (!wsRead) { wsRead = true; try { var f = FileVersionInfo.GetVersionInfo(Tshark); wsVer = f.FileMajorPart > 0 ? f.FileMajorPart + "." + f.FileMinorPart + "." + f.FileBuildPart : null; } catch (IOException) { } catch (UnauthorizedAccessException) { } } return wsVer; } }
+        public static bool WiresharkOld { get { return WsOld(WiresharkVersion); } }
+        // a listening tshark's arguments split in two: what dumpcap records with (-i -f -a -c -p -s -B) and what tshark reads with
+        // (the rest). null when there's no -i (nothing to split)
+        internal static string[] SplitLive(string args)
+        {
+            var tok = new List<string>(); var cur = new StringBuilder(); bool q = false;
+            foreach (char ch in args ?? "") { if (ch == '"') q = !q; if (ch == ' ' && !q) { if (cur.Length > 0) { tok.Add(cur.ToString()); cur.Clear(); } } else cur.Append(ch); }
+            if (cur.Length > 0) tok.Add(cur.ToString());
+            var cap = new List<string>(); var read = new List<string>(); bool any = false;
+            for (int i = 0; i < tok.Count; i++)
+            {
+                string t = tok[i]; bool val = t == "-i" || t == "-f" || t == "-a" || t == "-c" || t == "-s" || t == "-B";
+                if (val || t == "-p") { if (t == "-i") any = true; cap.Add(t); if (val && i + 1 < tok.Count) cap.Add(tok[++i]); }
+                else read.Add(t);
+            }
+            return any ? new[] { string.Join(" ", cap), string.Join(" ", read) } : null;
+        }
+        internal static bool WsOld(string v)
+        {
+            if (string.IsNullOrEmpty(v)) return false; int[] p; try { p = v.Split('.').Take(3).Select(s => int.Parse(s, CultureInfo.InvariantCulture)).ToArray(); } catch (FormatException) { return false; } catch (OverflowException) { return false; }
+            if (p.Length < 3) return false;
+            foreach (var s in WsSafe) if (p[0] == s[0] && p[1] == s[1]) return p[2] < s[2];
+            var newest = WsSafe[0]; return p[0] < newest[0] || p[0] == newest[0] && p[1] < newest[1];
+        }
         public static string RingDir { get { return Path.Combine(Program.CaptureDir, "ring"); } }
 
         readonly object k = new object();
@@ -379,7 +409,7 @@ namespace AdeeboMeter
                 }
             }
             foreach (var c in v.Top) { string a = appByLocalPort != null ? appByLocalPort(c.LocalPort) : null; c.Proto = (a ?? "?") + " · " + (c.Proto != "" ? c.Proto : c.L4); }
-            try { if (ts != null && !ts.HasExited) { ts.Refresh(); v.TsharkMB = ts.PrivateMemorySize64 / 1048576; if (v.TsharkMB > 300) { Error = "tshark grew past 300 MB - restarted it."; string i = iface; Restart(i.Substring(i.IndexOf('{'))); } } } catch { }
+            try { if (ts != null && !ts.HasExited) { ts.Refresh(); v.TsharkMB = ts.PrivateMemorySize64 / 1048576; if (v.TsharkMB > 300) { Error = "tshark grew past 300 MB - restarted it."; string i = iface; restarting = true; Restart(i.Substring(i.IndexOf('{'))); } } } catch { }
             v.State = running ? "capturing " + ((int)Elapsed.TotalMinutes) + ":" + Elapsed.Seconds.ToString("00", CultureInfo.CurrentCulture) + " of " + MaxMinutes + ":00" : "stopped";
             long drop = Dropped; if (drop > 0) v.State += " · " + drop.ToString("N0", CultureInfo.CurrentCulture) + " packet line" + (drop == 1 ? "" : "s") + " from tshark couldn't be read (left out of the counts)";   /* bug-hunt ML-135 */
             return v;
@@ -432,7 +462,8 @@ namespace AdeeboMeter
         public void SniffWithHistory(Conn c, string filt, string dfilt, Action<string> status)
         {
             // the time plus a few random letters: two sniffs in one second each get their own folder
-            string dir = Program.SafeCapturePath("sniff_" + DateTime.Now.ToString("HHmmss", CultureInfo.InvariantCulture) + "_" + Guid.NewGuid().ToString("N").Substring(0, 6));
+            // 20 Dec: in LocalLow - tshark reads the ring at low integrity and may only write there (the history parts were lost)
+            string dir = Path.Combine(LowProc.LowTemp, "sniff_" + DateTime.Now.ToString("HHmmss", CultureInfo.InvariantCulture) + "_" + Guid.NewGuid().ToString("N").Substring(0, 6));
             var parts = new List<string>();
             try
             {

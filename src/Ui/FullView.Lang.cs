@@ -52,7 +52,7 @@ namespace AdeeboMeter
             if (runLang == null) runLang = L.Code;
             langBtn = new LangButton(); SyncLangBtn();
             langBtn.Click += delegate { LangMenu(); };
-            restartBtn = new PillButton("Restart", PillButton.K.Chip)   /* short: a long label pushed the search box out of the top bar (seen on Adeeb's PC) */ { Visible = false, Accent = "mine" };
+            restartBtn = new PillButton("Restart", PillButton.K.Quiet)   /* short: a long label pushed the search box out of the top bar (seen on Adeeb's PC) */ { Visible = false, Accent = "mine" };
             restartBtn.Click += delegate { RestartApp(); };
             header.Controls.Add(langBtn); header.Controls.Add(restartBtn);
             langBtn.Resize += delegate { PlaceTop(); }; restartBtn.Resize += delegate { PlaceTop(); };
@@ -104,11 +104,16 @@ namespace AdeeboMeter
         internal static string WindowTitle() { return "AdeeboMeter - " + L.T(Program.Tagline); }
         // every caption that was a translation goes to the new language now - buttons made while another language was on
         // (My PC's buttons, Back to corner) kept it until a restart, and going back to the language it started in offered none
+        sealed class RelabelKey { public string En = "", Shown = ""; }
+        static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Control, RelabelKey> relabelKeys = new System.Runtime.CompilerServices.ConditionalWeakTable<Control, RelabelKey>();
         internal static void Relabel(Control c, Dictionary<string, string> back)
         {
             // review 5 Dec (tester): from English there's no table to go back through (back is empty) - the caption itself is the
             // English key; before, English -> French left "Back to corner" and the tabs in English
-            string en = c.Text; if (!string.IsNullOrEmpty(en) && !(c is TextBoxBase) && (back.Count == 0 || back.TryGetValue(c.Text, out en))) c.Text = L.T(en);
+            // 22 Dec (R119 Mika): two English texts can share one translation ("Ask", "ask") - the English a caption had is kept with it
+            string en = c.Text, kept; RelabelKey rk; relabelKeys.TryGetValue(c, out rk); kept = rk != null && rk.Shown == c.Text ? rk.En : null;
+            if (!string.IsNullOrEmpty(en) && !(c is TextBoxBase) && (kept != null ? (en = kept) != "" : back.Count == 0 || back.TryGetValue(c.Text, out en)))
+            { c.Text = L.T(en); if (rk == null) { rk = new RelabelKey(); relabelKeys.Add(c, rk); } rk.En = en; rk.Shown = c.Text; }
             foreach (Control k in c.Controls) Relabel(k, back);
         }
 
@@ -354,7 +359,8 @@ namespace AdeeboMeter
     // the top-bar button: a globe in a rainbow circle and the language's own name
     sealed class LangButton : Control
     {
-        string code = "en", name = "English"; bool hot, sel;
+        protected override AccessibleObject CreateAccessibilityInstance() { return new PressAccess(this, () => OnClick(EventArgs.Empty)); }
+        string code = "en", name = "English"; bool hot, sel, down;
         public bool Selected { get { return sel; } set { if (sel != value) { sel = value; Invalidate(); } } }
         public LangButton()
         {
@@ -372,33 +378,33 @@ namespace AdeeboMeter
         bool sh; public int FullWidth, ShortWidth;
         public bool Short { get { return sh; } set { if (sh == value) return; sh = value; Width = sh ? ShortWidth : FullWidth; Invalidate(); } }
         internal static string ShortName(string c) { return (c ?? "").ToUpperInvariant(); }
-        internal static int WidthFor(string c, string n) { return (int)(Draw.Measure(n, FullView.LangFont(c, 14.5f * Draw.S, true), 0).Width + 64 * Draw.S); }
+        internal static int WidthFor(string c, string n) { return (int)(Draw.Measure(n, FullView.LangFont(c, 13f * Draw.S, true), 0).Width + 64 * Draw.S); }
+        protected override void OnMouseDown(MouseEventArgs e) { down = true; Invalidate(); base.OnMouseDown(e); }
+        protected override void OnMouseUp(MouseEventArgs e) { down = false; Invalidate(); base.OnMouseUp(e); }
         protected override void OnMouseEnter(EventArgs e) { hot = true; Invalidate(); base.OnMouseEnter(e); }
-        protected override void OnMouseLeave(EventArgs e) { hot = false; Invalidate(); base.OnMouseLeave(e); }
+        protected override void OnMouseLeave(EventArgs e) { hot = down = false; Invalidate(); base.OnMouseLeave(e); }
         protected override void OnKeyDown(KeyEventArgs e) { if (e.KeyCode == Keys.Enter || e.KeyCode == Keys.Space || e.KeyCode == Keys.Down) { OnClick(EventArgs.Empty); e.Handled = true; } base.OnKeyDown(e); }
         protected override void OnPaint(PaintEventArgs e)
         {
             var g = e.Graphics; g.SmoothingMode = SmoothingMode.AntiAlias; g.TextRenderingHint = Draw.WindowText; g.TextContrast = Draw.Contrast;
-            float S = Draw.S; var r = new RectangleF(1.5f, 1.5f, Width - 4, Height - 4);
+            float S = Draw.S;
             g.Clear(Parent != null ? Parent.BackColor : BackColor);   /* not FillRectangle: with anti-aliasing on, its top and left pixel rows were only half painted - a grey frame (5 Dec, "grid visible") */
             // 24 Nov (Adeeb: "it should be treated like the website's calm one"): the site bar's language button - a quiet outlined
             // button, a line globe, the name and a chevron; no gradient, no rainbow
-            float rad = 9 * S;
-            Theme.Fill(g, r, rad, hot || sel ? Theme.Soft : Theme.Card);
-            Theme.Stroke(g, r, rad, sel ? Theme.Blue : Theme.Line, sel ? 1.5f * S : 1f);
+            Kit.BarFrame(g, this, Theme.Card, hot, down, sel, false);
             var gr = new RectangleF(12 * S, (Height - 16 * S) / 2, 16 * S, 16 * S);
             using (var pen = new Pen(Theme.Ink, 1.5f * S) { StartCap = LineCap.Round, EndCap = LineCap.Round })
             {
                 g.DrawEllipse(pen, gr); g.DrawEllipse(pen, gr.X + 4.5f * S, gr.Y, 7 * S, 16 * S);
                 g.DrawLine(pen, gr.X + 0.5f * S, gr.Y + 8 * S, gr.Right - 0.5f * S, gr.Y + 8 * S);
             }
-            var f = FullView.LangFont(code, 14.5f * S, true); string shown = sh ? ShortName(code) : name;
+            var f = FullView.LangFont(code, 13f * S, true); string shown = sh ? ShortName(code) : name;
             var ts = g.MeasureString(shown, f);
             using (var nb = new SolidBrush(Theme.Ink)) g.DrawString(shown, f, nb, gr.Right + 8 * S, (Height - ts.Height) / 2);
             float cx = Width - 18 * S, cy = Height / 2f + (sel ? -1 : 1) * 1.5f * S, d = 4 * S;
-            using (var pen = new Pen(Theme.Muted, 1.6f * S) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round })
+            using (var pen = new Pen(Theme.Sub, 1.6f * S) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round })
                 g.DrawLines(pen, sel ? new[] { new PointF(cx - d, cy + d / 2), new PointF(cx, cy - d / 2), new PointF(cx + d, cy + d / 2) } : new[] { new PointF(cx - d, cy - d / 2), new PointF(cx, cy + d / 2), new PointF(cx + d, cy - d / 2) });
-            if (Focused && ShowFocusCues) Theme.Stroke(g, new RectangleF(1.5f, 1.5f, Width - 3, Height - 3), 9 * S, Theme.BlueDark, 2);
+            if (Focused && ShowFocusCues) Theme.Stroke(g, new RectangleF(1.5f, 1.5f, Width - 4, Height - 4), 9 * S, Theme.BlueDark, 2);
         }
     }
 }

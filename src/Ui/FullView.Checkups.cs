@@ -53,7 +53,7 @@ namespace AdeeboMeter
                 {
                     var card = new RectangleF(x, y, w, 70 * S); Kit.Box(g, card, 14 * S);
                     g.DrawString(ckBusy ? ckStatus : L.T("Stopped."), Draw.fBodyB, ink, new RectangleF(x + 20 * S, y + 24 * S, w - 140 * S, 24 * S), nowrap);
-                    if (ckBusy) { var sb = MkPill(g, L.T("Stop"), x + w - 90 * S, y + 19 * S, false); Act(guideCanvas, sb, delegate { ckStop = true; }); }
+                    if (ckBusy) { var sb = MkBtn(g, L.T("Stop"), x + w - 90 * S, y + 19 * S, false); Act(guideCanvas, sb, delegate { ckStop = true; }); }
                     SetNeed(guideCanvas, new Size(0, (int)(card.Bottom + 40 * S))); return;
                 }
                 // the sentence
@@ -107,7 +107,7 @@ namespace AdeeboMeter
                     float bw2 = 0;
                     if (dd.Value != "")
                     {
-                        string bt = dd.Value == "@again" ? L.T("Run again") : L.T("Open"); var bs = g.MeasureString(bt, Draw.fBtn); var br = new RectangleF(rx + rw - 16 * S - bs.Width - 24 * S, dy + 4 * S, bs.Width + 24 * S, 32 * S);
+                        string bt = dd.Value == "@again" ? L.T("Check again") : L.T("Open"); var bs = g.MeasureString(bt, Draw.fBtn); var br = new RectangleF(rx + rw - 16 * S - bs.Width - 24 * S, dy + 4 * S, bs.Width + 24 * S, 32 * S);
                         Theme.Fill(g, br, 10 * S, Theme.Card); Theme.Stroke(g, br, 10 * S, Theme.Line, 1); using (var bb = new SolidBrush(Theme.BlueText)) g.DrawString(bt, Draw.fBtn, bb, br.X + 12 * S, br.Y + (32 * S - bs.Height) / 2);
                         string go = dd.Value; string cid = d != null ? d.Id : ""; Act(guideCanvas, br, delegate { if (go == "@again") StartCheckup(cid); else FixGo(go); }); bw2 = br.Width + 8 * S;
                     }

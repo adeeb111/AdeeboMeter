@@ -19,14 +19,17 @@ rem 28 Nov: the switches go into a response file, one per line - 155 knowledge f
 rem characters, past cmd's 8,191 limit, and the build failed without a word
 set "RSP=obj\build.rsp"
 > "%RSP%" echo /nologo /target:winexe /platform:anycpu /optimize+ /win32icon:assets\AdeeboMeter.ico /out:AdeeboMeter.exe
->> "%RSP%" echo /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.Core.dll /r:System.Management.dll /r:System.Security.dll /r:System.Numerics.dll
+>> "%RSP%" echo /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.Core.dll /r:System.Management.dll /r:System.Security.dll /r:System.Numerics.dll /r:System.IO.Compression.dll
 >> "%RSP%" echo /recurse:src\*.cs
 for %%F in (knowledge\*.txt) do >> "%RSP%" echo /resource:obj\%%~nF.gz,AdeeboMeter.knowledge.%%~nF.gz
 rem the fonts (assets\fonts, SIL Open Font License) ride compressed the same way - without them the app falls back to Segoe UI
-powershell -NoProfile -ExecutionPolicy Bypass -Command "Get-ChildItem assets\fonts\*.ttf | ForEach-Object { $b=[IO.File]::ReadAllBytes($_.FullName); $o=[IO.File]::Create('obj\'+$_.BaseName+'.ttf.gz'); $z=New-Object IO.Compression.GZipStream($o,[IO.Compression.CompressionLevel]::Optimal); $z.Write($b,0,$b.Length); $z.Close(); $o.Close() }"
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference='Stop'; Get-ChildItem assets\fonts\*.ttf | ForEach-Object { $b=[IO.File]::ReadAllBytes($_.FullName); $o=[IO.File]::Create('obj\'+$_.BaseName+'.ttf.gz'); $z=New-Object IO.Compression.GZipStream($o,[IO.Compression.CompressionLevel]::Optimal); $z.Write($b,0,$b.Length); $z.Close(); $o.Close() }" || goto fail
 for %%F in (assets\fonts\*.ttf) do >> "%RSP%" echo /resource:obj\%%~nF.ttf.gz,AdeeboMeter.font.%%~nF.gz
 powershell -NoProfile -ExecutionPolicy Bypass -Command "$b=[IO.File]::ReadAllBytes('docs\lab.html'); $o=[IO.File]::Create('obj\lab.html.gz'); $z=New-Object IO.Compression.GZipStream($o,[IO.Compression.CompressionLevel]::Optimal); $z.Write($b,0,$b.Length); $z.Close(); $o.Close()" || goto fail
 >> "%RSP%" echo /resource:obj\lab.html.gz,AdeeboMeter.lab.html.gz
+rem the Ask page (ask\) rides in the exe too: an installed copy has no ask\ folder, so the window unpacks it once
+if exist ask\index.html ( powershell -NoProfile -ExecutionPolicy Bypass -File tools\ask\pack.ps1 || goto fail
+  >> "%RSP%" echo /resource:obj\ask.zip,AdeeboMeter.ask.zip )
 for %%F in (assets\emoji\*.png) do >> "%RSP%" echo /resource:assets\emoji\%%~nF.png,AdeeboMeter.emoji.%%~nF.png
 "%CSC%" @"%RSP%" || goto fail
 rem fingerprint of YOUR build (the compiler stamps a fresh id into every build, so it differs from the releases).

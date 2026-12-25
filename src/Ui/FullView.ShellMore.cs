@@ -51,6 +51,10 @@ namespace AdeeboMeter
                 case "[[": return DblTest(a, c);
                 case "alias": return Alias(a, c);
                 case "unalias": { if (a.Contains("-a")) { lock (shAliases) shAliases.Clear(); return 0; } int ex = 0; foreach (var n in a) lock (shAliases) if (!shAliases.Remove(n)) { Err(c, "unalias: " + n + ": not found"); ex = 1; } return ex; }
+                case "am": return AmCmd(a, c);
+                case "capture": return CaptureCmd(a, c);
+                case "replay": return ReplayCmd(a, c);
+                case "worldoutages": return WorldOutCmd(a, c);
                 case "tool": { if (a.Count == 0) { Err(c, "usage: tool <id> [inputs...]   - a Toolbox tool by its name (tools lists them)"); return 2; } var t = shTools.FirstOrDefault(x => string.Equals(x.Id, a[0], StringComparison.OrdinalIgnoreCase)); if (t == null) { Err(c, "tool: " + a[0] + ": no such tool - tools lists them"); return 127; } return RunTool(t, a.Skip(1).ToList(), c); }
                 case "cal": return Cal(a, c);
                 case "file": return FileType(a, c);
@@ -147,6 +151,7 @@ namespace AdeeboMeter
             if (a.Remove("--serial")) serial = true; d = Unesc(OptVal(a, "--delimiters", d ?? "\t")); if (d == "") d = "\t";
             var files = Files(a); if (files.Count == 0) files.Add("-");
             var cols = new List<List<string>>(); foreach (var f in files) { var t = f == "-" ? (NoInput(c) ? null : c.Stdin) : ReadAll(f, c); if (t == null) return 1; cols.Add(SplitLines(t).ToList()); }
+            { int dash = files.Count(z => z == "-"); if (dash > 1 && !serial) { int nth = 0; for (int k = 0; k < files.Count; k++) if (files[k] == "-") { int at = nth++; cols[k] = cols[k].Where((z, i) => i % dash == at).ToList(); } } }   /* paste - - -: the lines are dealt out in turn, three to a row (each column repeated them all) */
             if (serial) { foreach (var col in cols) { var sb = new StringBuilder(); for (int i = 0; i < col.Count; i++) { if (i > 0) sb.Append(d[(i - 1) % d.Length]); sb.Append(col[i]); } OL(c, sb.ToString()); } return 0; }
             int rows = cols.Max(z => z.Count);
             for (int r = 0; r < rows; r++) { var sb = new StringBuilder(); for (int k = 0; k < cols.Count; k++) { if (k > 0) sb.Append(d[(k - 1) % d.Length]); if (r < cols[k].Count) sb.Append(cols[k][r]); } OL(c, sb.ToString()); }
@@ -192,16 +197,31 @@ namespace AdeeboMeter
         // diff: the classic hunks (2c2 < ---) or -u unified with 3 lines of context; -q says only whether, -i / -w loosen the compare
         int Diff(List<string> a, ShCtx c)
         {
-            a = new List<string>(a); bool uni = a.Remove("-u") | a.Remove("--unified"), brief = a.Remove("-q") | a.Remove("--brief"), ic = a.Remove("-i"), ws = a.Remove("-w") | a.Remove("-b");
+            a = new List<string>(a); int cx = 3; { int ui = a.FindIndex(z => Regex.IsMatch(z, @"^(-U|--unified=)\d*$")); if (ui >= 0) { string v = Regex.Match(a[ui], @"\d+$").Value; if (v == "" && ui + 1 < a.Count) { v = a[ui + 1]; a.RemoveAt(ui + 1); } if (!int.TryParse(v, NumberStyles.None, CultureInfo.InvariantCulture, out cx)) { Err(c, "diff: -U needs a number of lines"); return 2; } a[ui] = "-u"; } }
+            bool uni = a.Remove("-u") | a.Remove("--unified"), brief = a.Remove("-q") | a.Remove("--brief"), ic = a.Remove("-i"), ws = a.Remove("-w") | a.Remove("-b"); a.Remove("-a"); a.Remove("--text");
+            { var odd = a.TakeWhile(z => z != "--").FirstOrDefault(z => z.Length > 1 && z[0] == '-'); if (odd != null) { Err(c, "diff: " + odd + ": not an option diff here knows (-u -U N -q -i -w -b)"); return 2; } }
             var files = Files(a); if (files.Count != 2) { Err(c, "usage: diff [-u -q -i -w] file1 file2   (- is the pipe)"); return 2; }
             var x = InLines(new List<string> { files[0] }, c); var y = InLines(new List<string> { files[1] }, c); if (x == null || y == null) return 2;
-            // QA 29 Nov: 4 bytes a cell - 6 M cells is 24 MB, inside the app's budget (25 M was 100 MB)
-            if ((long)x.Count * y.Count > 6000000) { Err(c, "diff: those files are too long to compare here (" + x.Count + " × " + y.Count + " lines) - narrow them first (grep, head)"); return 2; }
             Func<string, string> norm = s => { if (ws) s = Regex.Replace(s, @"\s+", " ").Trim(); return ic ? s.ToLowerInvariant() : s; };
-            var nx = x.Select(norm).ToArray(); var ny = y.Select(norm).ToArray(); int n = nx.Length, m = ny.Length;
+            var nx = x.Select(norm).ToArray(); var ny = y.Select(norm).ToArray();
+            // the lines that are the same at both ends need no table: two long files with a few changes compare (they were refused)
+            int p0 = 0, z0 = 0; while (p0 < nx.Length && p0 < ny.Length && nx[p0] == ny[p0]) p0++; while (z0 < nx.Length - p0 && z0 < ny.Length - p0 && nx[nx.Length - 1 - z0] == ny[ny.Length - 1 - z0]) z0++;
+            int n = nx.Length - p0 - z0, m = ny.Length - p0 - z0;
+            // QA 29 Nov: 4 bytes a cell - 6 M cells is 24 MB, inside the app's budget (25 M was 100 MB)
+            if ((long)n * m > 6000000) { Err(c, "diff: those files are too different to compare here (" + n + " × " + m + " lines) - narrow them first (grep, head)"); return 2; }
             var L = new int[n + 1, m + 1];
-            for (int i = n - 1; i >= 0; i--) for (int j = m - 1; j >= 0; j--) L[i, j] = nx[i] == ny[j] ? L[i + 1, j + 1] + 1 : Math.Max(L[i + 1, j], L[i, j + 1]);
-            var ops = new List<KeyValuePair<char, int[]>>(); { int i = 0, j = 0; while (i < n || j < m) { if (i < n && j < m && nx[i] == ny[j]) { ops.Add(new KeyValuePair<char, int[]>('=', new[] { i, j })); i++; j++; } else if (j < m && (i >= n || L[i, j + 1] >= L[i + 1, j])) { ops.Add(new KeyValuePair<char, int[]>('+', new[] { i, j })); j++; } else { ops.Add(new KeyValuePair<char, int[]>('-', new[] { i, j })); i++; } } }
+            for (int i = n - 1; i >= 0; i--) for (int j = m - 1; j >= 0; j--) L[i, j] = nx[p0 + i] == ny[p0 + j] ? L[i + 1, j + 1] + 1 : Math.Max(L[i + 1, j], L[i, j + 1]);
+            var ops = new List<KeyValuePair<char, int[]>>(); for (int i = 0; i < p0; i++) ops.Add(new KeyValuePair<char, int[]>('=', new[] { i, i }));
+            {
+                int i = 0, j = 0;
+                while (i < n || j < m)
+                {
+                    if (i < n && j < m && nx[p0 + i] == ny[p0 + j]) { ops.Add(new KeyValuePair<char, int[]>('=', new[] { p0 + i, p0 + j })); i++; j++; continue; }
+                    int i0 = i, j0 = j; while ((i < n || j < m) && !(i < n && j < m && nx[p0 + i] == ny[p0 + j])) { if (i < n && (j >= m || L[i + 1, j] >= L[i, j + 1])) i++; else j++; }
+                    for (int k = i0; k < i; k++) ops.Add(new KeyValuePair<char, int[]>('-', new[] { p0 + k, p0 + j0 })); for (int k = j0; k < j; k++) ops.Add(new KeyValuePair<char, int[]>('+', new[] { p0 + i, p0 + k }));   /* what went, then what came, as diff prints it */
+                }
+            }
+            for (int i = z0; i > 0; i--) ops.Add(new KeyValuePair<char, int[]>('=', new[] { nx.Length - i, ny.Length - i }));
             if (ops.All(o => o.Key == '=')) return 0;
             if (brief) { OL(c, "Files " + files[0] + " and " + files[1] + " differ"); return 1; }
             if (uni)
@@ -211,10 +231,11 @@ namespace AdeeboMeter
                 while (k < ops.Count)
                 {
                     while (k < ops.Count && ops[k].Key == '=') k++; if (k >= ops.Count) break;
-                    int s = Math.Max(0, k - 3), e = k;
-                    while (true) { while (e < ops.Count && ops[e].Key != '=') e++; int run = 0; while (e + run < ops.Count && ops[e + run].Key == '=') run++; if (e + run >= ops.Count || run > 6) { e = Math.Min(ops.Count, e + Math.Min(run, 3)); break; } e += run; }
-                    int xs = ops[s].Value[0], ys = ops[s].Value[1], xc = ops.Skip(s).Take(e - s).Count(o => o.Key != '+'), yc = ops.Skip(s).Take(e - s).Count(o => o.Key != '-');
-                    OL(c, "@@ -" + (xs + 1) + "," + xc + " +" + (ys + 1) + "," + yc + " @@", ShCyan);
+                    int s = Math.Max(0, k - cx), e = k;
+                    while (true) { while (e < ops.Count && ops[e].Key != '=') e++; int run = 0; while (e + run < ops.Count && ops[e + run].Key == '=') run++; if (e + run >= ops.Count || run > 2 * cx) { e = Math.Min(ops.Count, e + Math.Min(run, cx)); break; } e += run; }
+                    var part = ops.GetRange(s, e - s); int xs = ops[s].Value[0], ys = ops[s].Value[1], xc = part.Count(o => o.Key != '+'), yc = part.Count(o => o.Key != '-');
+                    Func<int, int, string> at = (from, cnt) => cnt == 1 ? (from + 1).ToString(CultureInfo.InvariantCulture) : (cnt == 0 ? from : from + 1) + "," + cnt;   /* one line is just its number; none starts at the line before */
+                    OL(c, "@@ -" + at(xs, xc) + " +" + at(ys, yc) + " @@", ShCyan);
                     for (int q = s; q < e; q++) { var o = ops[q]; if (o.Key == '=') OL(c, " " + x[o.Value[0]]); else if (o.Key == '-') OL(c, "-" + x[o.Value[0]], ShRed); else OL(c, "+" + y[o.Value[1]], ShGreen); }
                     k = e;
                 }
@@ -224,7 +245,7 @@ namespace AdeeboMeter
             {
                 if (ops[k].Key == '=') { k++; continue; }
                 int s = k; while (k < ops.Count && ops[k].Key != '=') k++;
-                var del = ops.Skip(s).Take(k - s).Where(o => o.Key == '-').Select(o => o.Value[0]).ToList(); var add = ops.Skip(s).Take(k - s).Where(o => o.Key == '+').Select(o => o.Value[1]).ToList();
+                var run = ops.GetRange(s, k - s); var del = run.Where(o => o.Key == '-').Select(o => o.Value[0]).ToList(); var add = run.Where(o => o.Key == '+').Select(o => o.Value[1]).ToList();
                 Func<List<int>, int, string> rng = (l, before) => l.Count == 0 ? before.ToString(CultureInfo.InvariantCulture) : l.Count == 1 ? (l[0] + 1).ToString(CultureInfo.InvariantCulture) : (l[0] + 1) + "," + (l[l.Count - 1] + 1);
                 int xb = ops[s].Value[0], yb = ops[s].Value[1];
                 string head = del.Count > 0 && add.Count > 0 ? rng(del, xb) + "c" + rng(add, yb) : del.Count > 0 ? rng(del, xb) + "d" + yb : xb + "a" + rng(add, yb);
@@ -235,6 +256,7 @@ namespace AdeeboMeter
         int SplitCmd(List<string> a, ShCtx c)
         {
             a = new List<string>(a); int lines; if (!int.TryParse(OptVal(a, "-l", "1000"), out lines) || lines < 1) { Err(c, "split: -l needs a number of lines"); return 2; }
+            { var odd = a.TakeWhile(z => z != "--").FirstOrDefault(z => z.Length > 1 && z[0] == '-'); if (odd != null) { Err(c, "split: " + odd + ": this split knows -l N (lines a piece)"); return 2; } }
             var files = Files(a); string src = files.Count > 0 ? files[0] : "-", prefix = files.Count > 1 ? files[1] : "x";
             var l = InLines(new List<string> { src }, c); if (l == null) return 1;
             int parts = (l.Count + lines - 1) / lines; if (parts > 676) { Err(c, "split: that's over 676 pieces - use a bigger -l"); return 1; }
@@ -242,7 +264,7 @@ namespace AdeeboMeter
             {
                 string name = prefix + (char)('a' + p / 26) + (char)('a' + p % 26); string r = Real(Abs(name)); if (r == null) { Err(c, "split: " + name + ": can't write there"); return 1; }
                 if (!Writable(r, name, "split", c)) return 1;
-                File.WriteAllText(r, string.Join("\n", l.Skip(p * lines).Take(lines)) + "\n");
+                File.WriteAllText(r, string.Join("\n", l.GetRange(p * lines, Math.Min(lines, l.Count - p * lines))) + "\n");
             }
             if (c.Out.Screen) OL(c, parts + " piece" + (parts == 1 ? "" : "s") + ": " + prefix + "aa" + (parts > 1 ? " ... " + prefix + (char)('a' + (parts - 1) / 26) + (char)('a' + (parts - 1) % 26) : ""), ShDim);
             return 0;
@@ -279,16 +301,16 @@ namespace AdeeboMeter
                 }
                 return v;
             };
-            addE = () => { string v = mulE(); while (i < a.Count && (a[i] == "+" || a[i] == "-")) { string op = a[i++]; long r = num(mulE()); v = (op == "+" ? num(v) + r : num(v) - r).ToString(CultureInfo.InvariantCulture); } return v; };
+            addE = () => { string v = mulE(); while (i < a.Count && (a[i] == "+" || a[i] == "-")) { string op = a[i++]; long r = num(mulE()); v = checked(op == "+" ? num(v) + r : num(v) - r).ToString(CultureInfo.InvariantCulture); } return v; };
             mulE = () =>
             {
                 string v = prim();
                 while (i < a.Count && (a[i] == "*" || a[i] == "/" || a[i] == "%" || a[i] == ":"))
                 {
                     string op = a[i++]; string rs = prim();
-                    if (op == ":") { var m = Regex.Match(v, "^(?:" + BreToNet(rs) + ")", RegexOptions.None, TimeSpan.FromSeconds(2)); v = !m.Success ? (Regex.IsMatch(rs, @"\\\(") ? "" : "0") : m.Groups.Count > 1 ? m.Groups[1].Value : m.Length.ToString(CultureInfo.InvariantCulture); continue; }
+                    if (op == ":") { var m = Regex.Match(v, "^(?:" + BreToNet(rs.StartsWith("^", StringComparison.Ordinal) ? rs.Substring(1) : rs) + ")", RegexOptions.None, TimeSpan.FromSeconds(2)); v = !m.Success ? (Regex.IsMatch(rs, @"\\\(") ? "" : "0") : m.Groups.Count > 1 ? m.Groups[1].Value : m.Length.ToString(CultureInfo.InvariantCulture); continue; }
                     long r = num(rs); if ((op == "/" || op == "%") && r == 0) throw new FormatException("division by zero");
-                    v = (op == "*" ? num(v) * r : op == "/" ? num(v) / r : num(v) % r).ToString(CultureInfo.InvariantCulture);
+                    v = checked(op == "*" ? num(v) * r : op == "/" ? num(v) / r : num(v) % r).ToString(CultureInfo.InvariantCulture);
                 }
                 return v;
             };
@@ -303,7 +325,7 @@ namespace AdeeboMeter
                 return t;
             };
             try { string v = orE(); if (i < a.Count) throw new FormatException("syntax error near '" + a[i] + "'"); OL(c, v); return truthy(v) ? 0 : 1; }
-            catch (FormatException e) { Err(c, "expr: " + e.Message); return 2; } catch (OverflowException) { Err(c, "expr: number too big"); return 2; }
+            catch (ArgumentException) { Err(c, "expr: not a pattern"); return 2; } catch (FormatException e) { Err(c, "expr: " + e.Message); return 2; } catch (OverflowException) { Err(c, "expr: number too big"); return 2; }
             catch (RegexMatchTimeoutException) { Err(c, "expr: the pattern took too long - stopped"); return 2; }
         }
         // bc: + - * / % ^, ( ), variables, scale=N (digits after the point - 0 by default, as bc), -l gives scale 20 and s c a l e sqrt
@@ -311,27 +333,40 @@ namespace AdeeboMeter
         {
             bool math = a.Contains("-l") || a.Contains("--mathlib"); var files = Files(a);
             string text = files.Count > 0 ? ReadAll(files[0], c) : (NoInput(c) ? null : c.Stdin); if (text == null) return 1;
-            var vars = new Dictionary<string, decimal>(StringComparer.Ordinal); int scale = math ? 20 : 0; int ex = 0;
+            var vars = new Dictionary<string, decimal>(StringComparer.Ordinal); int scale = math ? 20 : 0; vars["scale"] = scale; int ex = 0;
             foreach (var raw in text.Split('\n', ';'))
             {
                 string line = Regex.Replace(raw, @"/\*.*?\*/|#.*$", "").Trim(); if (line == "" || line == "quit") continue;
                 try
                 {
-                    var sm = Regex.Match(line, @"^scale\s*=\s*(\d+)$"); if (sm.Success) { scale = Math.Min(28, int.Parse(sm.Groups[1].Value, CultureInfo.InvariantCulture)); continue; }
-                    var am = Regex.Match(line, @"^([a-z][a-z0-9_]*)\s*=\s*(.+)$"); if (am.Success) { vars[am.Groups[1].Value] = BcEval(am.Groups[2].Value, vars, scale, math); continue; }
+                    var sm = Regex.Match(line, @"^scale\s*=\s*(\d+)$"); if (sm.Success) { scale = Math.Min(28, int.Parse(sm.Groups[1].Value, CultureInfo.InvariantCulture)); vars["scale"] = scale; continue; }
+                    var am = Regex.Match(line, @"^([a-z][a-z0-9_]*)\s*=(?!=)\s*(.+)$");
+                    if (am.Success && (am.Groups[1].Value == "obase" || am.Groups[1].Value == "ibase")) { if (am.Groups[2].Value.Trim() == "10") continue; throw new FormatException(am.Groups[1].Value + ": this bc works in base 10 only (printf '%x' 255 shows hexadecimal, $((16#ff)) or $((0xff)) reads it)"); }   /* it was taken for a variable and the answer stayed decimal */
+                    if (am.Success && am.Groups[1].Value == "scale") { decimal sv = BcEval(am.Groups[2].Value, vars, scale, math); if (sv < 0) throw new FormatException("scale can't be below 0"); scale = (int)Math.Min(28, sv); vars["scale"] = scale; continue; }
+                    if (am.Success) { vars[am.Groups[1].Value] = BcEval(am.Groups[2].Value, vars, scale, math); continue; }
                     decimal v = BcEval(line, vars, scale, math); vars["last"] = v;
-                    OL(c, BcFmt(v, scale));
+                    OL(c, BcFmt(v));
                 }
                 catch (Exception e) { if (!(e is FormatException || e is OverflowException || e is DivideByZeroException)) throw; Err(c, "bc: " + (e is DivideByZeroException ? "divide by zero" : e.Message)); ex = 1; }
             }
             return ex;
         }
         // bc cuts, it doesn't round: 2/3 with scale=2 is .66
-        static decimal BcTrunc(decimal v, int scale) { decimal f = 1; for (int k = 0; k < scale; k++) f *= 10; return decimal.Truncate(v * f) / f; }
-        static string BcFmt(decimal v, int scale)
+        static int BcScale(decimal v) { return (decimal.GetBits(v)[3] >> 16) & 0xFF; }   /* 21 Dec: a number keeps its digits, as bc's do: 1.50+1 is 2.50, .5+.25 is .75 (with scale 0 they came out 2 and 0) */
+        static decimal BcTrunc(decimal v, int scale)
         {
-            v = BcTrunc(v, scale);
-            string s = v.ToString("0." + new string('#', Math.Max(1, scale)), CultureInfo.InvariantCulture); if (scale == 0) s = v.ToString("0", CultureInfo.InvariantCulture);
+            if (BcScale(v) <= scale) return v; decimal r = decimal.Round(v, scale);
+            return Math.Abs(r) > Math.Abs(v) ? r - Math.Sign(v) * new decimal(1, 0, 0, false, (byte)scale) : r;
+        }
+        static decimal BcPad(decimal v, int scale) { return BcScale(v) >= scale ? v : v + new decimal(0, 0, 0, false, (byte)Math.Min(28, scale)); }
+        static decimal BcSqrt(decimal v, int scale)
+        {
+            if (v == 0) return 0; decimal x = (decimal)Math.Sqrt((double)v); if (x == 0) return 0; for (int k = 0; k < 4; k++) x = (x + v / x) / 2;
+            decimal t = BcTrunc(x, scale), up = t + new decimal(1, 0, 0, false, (byte)scale); return BcPad(up <= 7e13m && up * up <= v ? up : t, scale);   /* sqrt(4) is 2, never 1.999 */
+        }
+        static string BcFmt(decimal v)
+        {
+            if (v == 0) return "0"; string s = v.ToString(CultureInfo.InvariantCulture);
             if (s.StartsWith("0.", StringComparison.Ordinal)) s = s.Substring(1); else if (s.StartsWith("-0.", StringComparison.Ordinal)) s = "-" + s.Substring(2);
             return s;
         }
@@ -340,10 +375,10 @@ namespace AdeeboMeter
             int i = 0, depth = 0; Func<decimal> add = null, mul = null, pow = null, un = null, at = null;
             Action deeper = () => { if (++depth > 200) throw new FormatException("( - or ^ nested more than 200 deep"); };   /* QA 29 Nov: a StackOverflowException can't be caught, it ends the app */
             Action ws = () => { while (i < s.Length && s[i] == ' ') i++; };
-            Func<decimal, decimal> sc = v => BcTrunc(v, scale);
+            Func<decimal, decimal> sc = v => BcTrunc(v, scale); Func<decimal, decimal, decimal> div = (x, y) => BcPad(BcTrunc(x / y, scale), scale);
             add = () => { decimal v = mul(); ws(); while (i < s.Length && (s[i] == '+' || s[i] == '-')) { char o = s[i++]; decimal r = mul(); v = o == '+' ? v + r : v - r; ws(); } return v; };
-            mul = () => { decimal v = pow(); ws(); while (i < s.Length && (s[i] == '*' || s[i] == '/' || s[i] == '%')) { char o = s[i++]; decimal r = pow(); if ((o == '/' || o == '%') && r == 0) throw new DivideByZeroException(); v = o == '*' ? v * r : o == '/' ? sc(v / r) : v - r * decimal.Truncate(v / r); ws(); } return v; };
-            pow = () => { decimal v = un(); ws(); if (i < s.Length && s[i] == '^') { i++; deeper(); decimal e = pow(); depth--; if (e != decimal.Truncate(e)) throw new FormatException("the power must be a whole number"); decimal r = 1; int n = (int)Math.Abs(e); if (n > 1000) throw new OverflowException(); for (int k = 0; k < n; k++) r *= v; return e < 0 ? sc(1 / r) : r; } return v; };
+            mul = () => { decimal v = pow(); ws(); while (i < s.Length && (s[i] == '*' || s[i] == '/' || s[i] == '%')) { char o = s[i++]; decimal r = pow(); if ((o == '/' || o == '%') && r == 0) throw new DivideByZeroException(); v = o == '*' ? BcTrunc(v * r, Math.Min(BcScale(v) + BcScale(r), Math.Max(scale, Math.Max(BcScale(v), BcScale(r))))) : o == '/' ? div(v, r) : BcPad(v - div(v, r) * r, Math.Max(scale + BcScale(r), BcScale(v))); ws(); } return v; };
+            pow = () => { decimal v = un(); ws(); if (i < s.Length && s[i] == '^') { i++; deeper(); decimal e = pow(); depth--; if (e != decimal.Truncate(e)) throw new FormatException("the power must be a whole number"); decimal r = 1; int n = (int)Math.Abs(e); if (n > 1000) throw new OverflowException(); for (int k = 0; k < n; k++) r *= v; return e < 0 ? div(1, r) : BcTrunc(r, Math.Min(BcScale(v) * n, Math.Max(scale, BcScale(v)))); } return v; };
             un = () => { ws(); if (i < s.Length && (s[i] == '-' || s[i] == '+')) { bool neg = s[i++] == '-'; deeper(); decimal u = un(); depth--; return neg ? -u : u; } return at(); };
             at = () =>
             {
@@ -358,7 +393,7 @@ namespace AdeeboMeter
                         i++; deeper(); decimal arg = add(); depth--; ws(); if (i >= s.Length || s[i] != ')') throw new FormatException("a ( isn't closed"); i++; double d = (double)arg;
                         switch (name)
                         {
-                            case "sqrt": if (arg < 0) throw new FormatException("square root of a negative number"); return sc((decimal)Math.Sqrt(d));
+                            case "sqrt": if (arg < 0) throw new FormatException("square root of a negative number"); return BcSqrt(arg, Math.Max(scale, BcScale(arg)));
                             case "length": return arg.ToString(CultureInfo.InvariantCulture).Replace("-", "").Replace(".", "").TrimStart('0').Length;
                             case "s": if (math) return sc((decimal)Math.Sin(d)); break; case "c": if (math) return sc((decimal)Math.Cos(d)); break; case "a": if (math) return sc((decimal)Math.Atan(d)); break;
                             case "l": if (math) { if (arg <= 0) throw new FormatException("log of a number that isn't positive"); return sc((decimal)Math.Log(d)); } break; case "e": if (math) return sc((decimal)Math.Exp(d)); break;
@@ -618,6 +653,149 @@ namespace AdeeboMeter
             catch (FormatException e) { Err(c, "[[: " + e.Message); return 2; }
             catch (RegexMatchTimeoutException) { Err(c, "[[: the pattern took too long - stopped"); return 2; }
         }
+        // am <question> [name=value ...]: what AdeeboMeter remembers - the same answers an AI assistant gets (Memory.cs), as one
+        // JSON line, so "am events_since after=0 | jq" works (20 Dec, Adeeb: "that needs to be wired in cli as well")
+        int AmCmd(List<string> a, ShCtx c)
+        {
+            bool json = a.Contains("--json"); if (json) { a = a.Where(z => z != "--json").ToList(); if (a.Count == 0 || a[0] == "help") a = new List<string> { "catalog" }; }   /* every answer is JSON already; am help --json is the catalogue */
+            if (a.Count == 0 || a[0] == "help" || a[0] == "-h" || a[0] == "--help")
+            {
+                OL(c, "am <question> [name=value ...]   what AdeeboMeter remembers (kept a year), as JSON (--json is accepted and changes nothing)");
+                foreach (var t in Mcp.Look.Concat(Memory.Tools)) { string[] u; OL(c, "  " + t.PadRight(21) + (AgentCard.Use.TryGetValue(t, out u) ? u[0] : "")); }
+                OL(c, "  catalog   every question with its inputs and what it needs, as JSON");
+                OL(c, "start with:  am capabilities   (what can be asked, and whether it may be)   ·   am what_happened   (a past time in one call)");
+                OL(c, "examples:  am events_since after=0 severity=major   am incidents days=30   am incidents id=4812 seconds=true");
+                OL(c, "           am compare metric=internet a=today b=week   am differences hours=48   am daily_summary days=7");
+                OL(c, "           am networks   am parts   am sessions kind=game   am app_compare app=chrome   am storage_growth   am sites   am readiness mode=evidence   am agents   am agent_history   am ai_cost   am can_i_start work=tests workers=16   am activity   am snapshot   am verify id=s1   am ai_lab   am correlate id=4812   am anomalies   am coverage hours=24   am mark_timeline text=\"restarted router\"   am isp_passport months=6   am app_history app=chrome days=7   am note_incident id=4812 text=\"router rebooted\"   am security_events hours=48   am privacy_log days=7   am world_snapshot   am away_summary   am app_passport app=teams");
+                OL(c, "one question in full:  man incidents   ·   a long list:  limit=20, then skip=<next_skip>   ·   $? is 0 answered, 1 not allowed, 2 wrong question, 3 no answer now");
+                return 0;
+            }
+            if (a[0] == "catalog") { OL(c, AdeeboMeter.Json.Write(Memory.Catalog())); return 0; }   /* every question with its inputs and needs, as JSON - for a planner */
+            string tool = a[0].Replace('-', '_').ToLowerInvariant();
+            bool look = Mcp.Look.Contains(tool);
+            if (!look && !Memory.Tools.Contains(tool))
+            {
+                string here = tool == "whats_wrong" || tool == "where_is_the_break" ? "whatswrong --json" : tool == "diagnose" ? "diagnose <family> --json" : tool == "check_destination" ? "whatswrong site <site> --json" : tool == "run_check" ? "<check> <inputs> --json (tools lists them)" : tool == "pc_report" ? "checkup healthy --json" : tool == "flush_dns" || tool.EndsWith("pin_destination", StringComparison.Ordinal) ? "the window: it changes something" : "";
+                Err(c, "am: " + a[0] + (here != "" ? ": here that is " + here : ": not a question" + Mcp.NearTool(tool) + " - am help lists them")); return 2;
+            }
+            var args = new Dictionary<string, object>();
+            foreach (var kv in a.Skip(1).Where(z => z != "--json")) { int eq = kv.IndexOf('='); if (eq <= 0) { Err(c, "am: '" + kv + "' - give name=value, for example: am " + AgentInput.Example(tool)); return 2; } args[kv.Substring(0, eq).Trim()] = kv.Substring(eq + 1); }
+            var moved = new List<string>(); string wrong = Memory.BadText(args); if (wrong == "") wrong = AgentInput.Read(tool, args, moved); if (wrong != "") { Err(c, "am: " + wrong.Replace("For example: ", "For example: am ")); return 2; }   /* 22 Dec: the same reading of the inputs as an assistant's */
+            var r = look ? Mcp.AskLook(tool, args, M) : Memory.Answer(tool, args, "you", M);
+            if (!r.Item1) { Err(c, "am: " + r.Item2); return AgentInput.Exit(false, r.Item2); }
+            OL(c, AgentInput.Finish(tool, args, moved, r.Item2)); return 0;
+        }
+        // 21 Dec (the agent audit): the features that had no command. One implementation each - the page's own.
+        // capture start|stop|summary: the Live capture page's capture (Wireshark's tshark, this PC's own traffic, stops by itself
+        // after its minutes). Started here it keeps running when you change page; capture stop or its limit ends it.
+        volatile bool liveByShell;
+        int CaptureCmd(List<string> a, ShCtx c)
+        {
+            string sub = a.Count == 0 ? "" : a[0].ToLowerInvariant();
+            if (sub == "" || sub == "status")
+            {
+                OL(c, live.Running ? "capture: running " + (int)live.Elapsed.TotalMinutes + " min of " + Cfg.LiveMin + (liveByShell ? " (started here)" : " (the Live capture page)") : "capture: not running" + (LiveCapture.Available ? "" : " - needs Wireshark (tshark) and Npcap"));
+                OL(c, "usage: capture start | stop | summary   (summary is JSON: protocols, top conversations, apps, calls, expert notes)", ShDim);
+                return 0;
+            }
+            if (sub == "start")
+            {
+                if (Policy.NoCapture) { Err(c, "capture: your IT team turned capture off"); return 1; }
+                if (!LiveCapture.Available) { Err(c, "capture: needs Wireshark (tshark) and Npcap - the Live capture page says how to get them"); return 1; }
+                if (live.Running) { OL(c, "capture: already running"); return 0; }
+                string iface; lock (M.L) iface = M.IfaceId;
+                bool ok = false; try { ok = live.Start(iface); } catch (Exception e) { if (e is OutOfMemoryException) throw; Err(c, "capture: " + e.Message); return 1; }
+                if (!ok) { Err(c, "capture: didn't start" + (live.Error != "" ? " - " + live.Error : "")); return 1; }
+                liveByShell = true; OL(c, "capture: started - it stops by itself after " + Cfg.LiveMin + " minutes; capture summary reads it, capture stop ends it"); return 0;
+            }
+            if (sub == "stop") { bool was = live.Running; liveByShell = false; try { live.Stop(); } catch (Exception e) { if (e is OutOfMemoryException) throw; Err(c, "capture: " + e.Message); return 1; } OL(c, was ? "capture: stopped" : "capture: wasn't running"); return 0; }
+            if (sub == "summary")
+            {
+                if (!live.Running) { Err(c, "capture: not running - capture start first"); return 1; }
+                var v = liveView ?? live.Snapshot(delegate(int port) { return null; });
+                var d = new Dictionary<string, object> { { "state", v.State }, { "packets", (double)v.Pkts }, { "bytes", (double)v.Bytes }, { "packets_per_s", Math.Round(v.Pps, 1) },
+                    { "protocols", v.Phs.Take(20).Select(r => (object)new Dictionary<string, object> { { "depth", r[0] }, { "protocol", r[1] }, { "pct", r[2] }, { "bytes", r[3] } }).ToList() },
+                    { "top", v.Top.Take(15).Select(x => (object)new Dictionary<string, object> { { "app_host", x.Host }, { "remote", x.Remote }, { "remote_port", (double)x.RemotePort }, { "protocol", x.Proto }, { "bytes", (double)x.Bytes }, { "packets", (double)x.Pkts }, { "retransmits", (double)x.Retx } }).ToList() },
+                    { "by_app", v.ByApp.Take(15).Select(r => (object)new Dictionary<string, object> { { "app", r[0] }, { "bytes", r[1] }, { "mbps", r.Length > 2 ? r[2] : "" }, { "share_pct", r.Length > 3 ? r[3] : "" } }).ToList() },
+                    { "calls", v.Calls.Take(10).Select(r => (object)string.Join(" | ", r)).ToList() },
+                    { "expert", v.Expert.Take(15).Select(r => (object)new Dictionary<string, object> { { "level", r[0] }, { "text", r[1] }, { "count", r.Length > 2 ? r[2] : "" } }).ToList() },
+                    { "dropped", (double)live.Dropped } };
+                OL(c, AdeeboMeter.Json.Write(d)); return 0;
+            }
+            Err(c, "usage: capture start | stop | summary"); return 2;
+        }
+        // replay [incident]: an incident's recording - the seconds the flight recorder kept (as History's replay shows them);
+        // no id lists the incidents of the last 30 days that have one. The same answers as am incidents id=<id> seconds=true.
+        int ReplayCmd(List<string> a, ShCtx c)
+        {
+            long id; var args = new Dictionary<string, object>(); bool json = a.Contains("--json"); a = a.Where(z => z != "--json").ToList();
+            if (json && a.Count == 0) { args["days"] = "30"; var rj = Memory.Answer("incidents", args, "you", M); if (!rj.Item1) { Err(c, "replay: " + rj.Item2); return 1; } OL(c, AgentInput.Unmeasured(rj.Item2)); return 0; }
+            if (a.Count == 0) { args["days"] = "30"; var r0 = Memory.Answer("incidents", args, "you", M); if (!r0.Item1) { Err(c, "replay: " + r0.Item2); return 1; } if (c.Out.Screen) { foreach (var z in ReplayList(AdeeboMeter.Json.ParseWhole(r0.Item2) as Dictionary<string, object>)) OL(c, z); OL(c, "replay <id> opens one · replay --json for a program", ShDim); } else OL(c, AgentInput.Unmeasured(r0.Item2)); return 0; }   /* 22 Dec: into a pipe or a file only the JSON */
+            if (!long.TryParse(a[0], System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out id) || id <= 0) { Err(c, "replay: give an incident's id (replay alone lists them)"); return 2; }
+            args["id"] = id.ToString(System.Globalization.CultureInfo.InvariantCulture); args["seconds"] = "true";
+            foreach (var kv in a.Skip(1).Where(z => z != "--json")) { int eq = kv.IndexOf('='); if (eq > 0 && kv.Substring(0, eq) == "page") args["page"] = kv.Substring(eq + 1); }
+            var r = Memory.Answer("incidents", args, "you", M); if (!r.Item1) { Err(c, "replay: " + r.Item2); return 1; }
+            if (c.Out.Screen && !json) { foreach (var z in ReplayOne(AdeeboMeter.Json.ParseWhole(r.Item2) as Dictionary<string, object>, args.ContainsKey("page"))) OL(c, z); return 0; }
+            OL(c, r.Item2); return 0;
+        }
+        // 22 Dec: at the prompt a person reads lines, not JSON; into a pipe, a file or with --json it is the JSON as before
+        static string RpWhen(object o) { DateTime t; return DateTime.TryParse(Convert.ToString(o, CultureInfo.InvariantCulture), CultureInfo.InvariantCulture, DateTimeStyles.None, out t) ? t.ToString("ddd d MMM HH:mm", CultureInfo.InvariantCulture) : "?"; }
+        static string RpLong(Dictionary<string, object> i)
+        {
+            DateTime f, t; if (!DateTime.TryParse(RpS(i, "start"), CultureInfo.InvariantCulture, DateTimeStyles.None, out f) || !DateTime.TryParse(RpS(i, "last_event"), CultureInfo.InvariantCulture, DateTimeStyles.None, out t)) return "";
+            int m = (int)Math.Round((t - f).TotalMinutes); return RpS(i, "open") == "True" ? "still going" : m < 1 ? "under a minute" : m < 120 ? m + " min" : (m / 60) + " h " + (m % 60) + " min";
+        }
+        static string RpS(Dictionary<string, object> d, string k) { object v; return d != null && d.TryGetValue(k, out v) && v != null ? Convert.ToString(v, CultureInfo.InvariantCulture) : ""; }
+        internal static List<string> ReplayList(Dictionary<string, object> d)
+        {
+            var r = new List<string>(); object o; var l = d != null && d.TryGetValue("incidents", out o) ? o as List<object> : null;
+            string nk = RpS(d, "not_known"); if (l == null || l.Count == 0) { r.Add(nk == "" ? "No problems recorded in the last 30 days." : "Not known: " + nk + "."); return r; }   /* 22 Dec: days with no list are never "no problems" */
+            r.Add(l.Count == 1 ? "1 problem in the last 30 days:" : l.Count + " problems in the last 30 days, the newest first:");
+            foreach (var i in l.OfType<Dictionary<string, object>>()) r.Add("  " + RpS(i, "id").PadLeft(4) + "  " + RpWhen(RpS(i, "start")).PadRight(17) + RpLong(i).PadRight(16) + (RpS(i, "major") == "True" ? "major  " : "minor  ") + RpS(i, "title"));
+            if (nk != "") r.Add("  And " + nk + ".");
+            return r;
+        }
+        internal static List<string> ReplayOne(Dictionary<string, object> d, bool page)
+        {
+            var r = new List<string>(); if (d == null) { r.Add("This one can't be read."); return r; } object o;
+            r.Add(RpS(d, "title")); string ln = RpLong(d); r.Add("  " + RpWhen(RpS(d, "start")) + (ln == "" ? "" : ", " + ln) + (RpS(d, "major") == "True" ? ", major" : ", minor"));
+            if (d.TryGetValue("timeline", out o) && o is List<object>) foreach (var z in (List<object>)o) r.Add("  " + z);
+            if (RpS(d, "fix_tried") != "") r.Add("  Tried: " + RpS(d, "fix_tried") + (RpS(d, "after_the_fix") == "" ? "" : " - " + RpS(d, "after_the_fix")));
+            if (d.TryGetValue("notes", out o) && o is List<object>) foreach (var z in (List<object>)o) r.Add("  Note: " + z);
+            string csv = RpS(d, "seconds_csv"); if (csv == "") { if (RpS(d, "seconds") != "") r.Add("  " + RpS(d, "seconds")); return r; }
+            var rows = csv.Split('\n').Select(z => z.Split(',')).ToList(); var head = rows[0].ToList(); rows.RemoveAt(0); Func<string[], string, string> at = (z, n) => { int i = head.IndexOf(n); return i >= 0 && i < z.Length ? z[i] : ""; };
+            Func<string, List<double>> nums = n => rows.Select(z => { double v; return double.TryParse(at(z, n), NumberStyles.Float, CultureInfo.InvariantCulture, out v) ? v : double.NaN; }).Where(v => !double.IsNaN(v)).ToList();
+            double pg, pgs; double.TryParse(RpS(d, "page"), NumberStyles.Float, CultureInfo.InvariantCulture, out pg); double.TryParse(RpS(d, "pages"), NumberStyles.Float, CultureInfo.InvariantCulture, out pgs);
+            var cols = new[] { new[] { "router_ms", "router", " ms" }, new[] { "internet_ms", "internet", " ms" }, new[] { "wifi_signal_pct", "Wi-Fi", "%" }, new[] { "down_mbps", "down", " Mb/s" }, new[] { "up_mbps", "up", " Mb/s" }, new[] { "cpu_pct", "CPU", "%" }, new[] { "memory_pct", "memory", "%" }, new[] { "disk_ms", "disk", " ms" } };
+            if (page)
+            {
+                r.Add("  " + "time".PadRight(20) + string.Concat(cols.Select(k => k[1].PadLeft(9)))); foreach (var z in rows) r.Add("  " + at(z, "time").Replace('T', ' ').PadRight(20) + string.Concat(cols.Select(k => (at(z, k[0]) == "" ? "-" : at(z, k[0])).PadLeft(9))));
+            }
+            else
+            {
+                r.Add("  Recorded: " + RpS(d, "rows_total") + " readings. The first " + rows.Count + ":");
+                foreach (var k in cols) { var v = nums(k[0]); if (v.Count > 0) r.Add("    " + k[1].PadRight(10) + "usually " + v.OrderBy(z => z).ElementAt(v.Count / 2).ToString("0.#", CultureInfo.InvariantCulture) + k[2] + ", highest " + v.Max().ToString("0.#", CultureInfo.InvariantCulture) + k[2]); }
+                int lost = nums("internet_lost").Count(z => z > 0); if (lost > 0) r.Add("    no answer from the internet in " + lost + " of them");
+            }
+            string id = RpS(d, "id"); r.Add(page ? "  Page " + ((int)pg + 1) + " of " + (int)pgs + (pg + 1 < pgs ? " · replay " + id + " page=" + ((int)pg + 1) + " for the next" : "") : "  replay " + id + " page=0 shows them line by line · replay " + id + " --json for a program");
+            return r;
+        }
+        // worldoutages [refresh]: internet outages around the world (the Outages page): countries, networks and services, and
+        // whether this PC's provider or country is among them. Reads the kept list; refresh asks the Live service once.
+        int WorldOutCmd(List<string> a, ShCtx c)
+        {
+            if (!WorldOutages.Allowed) { Err(c, "worldoutages: off - the Outages map is turned off in Settings" + (Policy.NoOnline ? " (your IT team turned online lookups off)" : "")); return 1; }
+            string asn = WorldOutages.MyAsn(M), cc = WorldOutages.MyCountry(M);
+            if (a.Count > 0 && a[0] == "refresh" || WorldOutages.Last() == null) { string why = WorldOutages.Refresh(asn, cc); if (why != "") { Err(c, "worldoutages: " + why); if (WorldOutages.Last() == null) return 1; } }
+            var s = WorldOutages.Last(); if (s == null) { Err(c, "worldoutages: no list yet"); return 1; }
+            Func<WorldOutages.Ev, object> ev = e => new Dictionary<string, object> { { "code", e.Code }, { "name", e.Name }, { "start", e.Start.ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture) }, { "minutes", (double)e.Min }, { "score", (double)e.Score } };
+            var mine = WorldOutages.Mine(s.Nets, asn); var home = WorldOutages.Mine(s.Countries, cc);
+            var d = new Dictionary<string, object> { { "fetched", s.Fetched.ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture) }, { "my_provider_listed", mine != null }, { "my_country_listed", home != null },
+                { "countries", s.Countries.Take(40).Select(ev).ToList() }, { "networks", s.Nets.Take(40).Select(ev).ToList() },
+                { "services", s.Services.Take(40).Select(x => (object)new Dictionary<string, object> { { "service", x.Name }, { "state", x.Ind }, { "what", x.Desc } }).ToList() },
+                { "note", "From AdeeboMeter's Live service (public outage reports); a listed place is having trouble now - not a verdict on this PC's line (whatswrong is)." } };
+            OL(c, AdeeboMeter.Json.Write(d)); return 0;
+        }
         int Cal(List<string> a, ShCtx c)
         {
             var now = DateTime.Today; int m = now.Month, y = now.Year, v;
@@ -732,7 +910,7 @@ namespace AdeeboMeter
                 else if (w == "-t") continue;
                 else if (!w.StartsWith("-", StringComparison.Ordinal)) { if (name != null && type == "" && DnsTypes.Contains(name.ToUpperInvariant())) type = name.ToUpperInvariant(); else if (name != null) { Err(c, "dig: one name at a time - '" + name + "' and '" + w + "'"); return 2; } name = w; }   /* hunters17 shell L8: a third word never replaces the name silently */   /* QA 29 Nov: dig mx example.com - a type word first, then the name */
             }
-            if (name == null) { Err(c, "usage: dig [@server] name [type] [+short]   e.g.  dig github.com MX   ·   dig -x 1.1.1.1"); return 2; }
+            if (name == null) { Err(c, "usage: dig [@server] name [type] [+short]   e.g.  dig cloudflare.com MX   ·   dig -x 1.1.1.1"); return 2; }
             if (rev) type = "PTR";
             if (shortOut && server == "" && (type == "" || type == "A" || type == "AAAA"))
             {
@@ -768,7 +946,7 @@ namespace AdeeboMeter
             {
                 var ar = tc.BeginConnect(server, 43, null, null); if (!ar.AsyncWaitHandle.WaitOne(8000)) throw new TimeoutException("no answer in 8 s"); tc.EndConnect(ar);
                 tc.ReceiveTimeout = 8000; tc.SendTimeout = 8000;
-                using (var s = tc.GetStream()) { var b = Encoding.ASCII.GetBytes(q + "\r\n"); s.Write(b, 0, b.Length); var ms = new MemoryStream(); var buf = new byte[8192]; int n; while ((n = s.Read(buf, 0, buf.Length)) > 0 && ms.Length < 512 * 1024) ms.Write(buf, 0, n); return Encoding.UTF8.GetString(ms.ToArray()); }
+                using (var s = tc.GetStream()) { var b = Encoding.ASCII.GetBytes(q + "\r\n"); s.Write(b, 0, b.Length); var ms = new MemoryStream(); var buf = new byte[8192]; int n; var sw = Stopwatch.StartNew(); while ((n = s.Read(buf, 0, buf.Length)) > 0 && ms.Length < 512 * 1024) { ms.Write(buf, 0, n); if (sw.ElapsedMilliseconds > 20000) throw new TimeoutException("the answer took more than 20 s"); } return Encoding.UTF8.GetString(ms.ToArray()); }
             }
         }
         // is the port open: a TCP handshake, nothing sent (nc -z); at most 20 ports - it isn't a scanner
@@ -820,7 +998,7 @@ namespace AdeeboMeter
                     OL(c, "CONNECTED(" + host + ":" + port + ")");
                     using (var ssl = new SslStream(tc.GetStream(), false, (s0, cert, ch, e) => { errs = e; if (cert != null) leaf = new X509Certificate2(cert); if (ch != null) { chainSeen = new X509Chain(); chainSeen.ChainPolicy.RevocationMode = X509RevocationMode.NoCheck; if (leaf != null) chainSeen.Build(leaf); } return true; }))
                     {
-                        ssl.ReadTimeout = 8000; ssl.AuthenticateAsClient(sni ?? host);
+                        ssl.ReadTimeout = 8000; Protocols.Tls(ssl, sni ?? host, tc, 10000);   /* 10 s in all, not 8 s a byte */
                         if (chainSeen != null)
                         {
                             OL(c, "---"); OL(c, "Certificate chain");
@@ -837,7 +1015,7 @@ namespace AdeeboMeter
                     }
                 }
             }
-            catch (Exception e) { if (!(e is SocketException || e is IOException || e is System.Security.Authentication.AuthenticationException)) throw; Err(c, "handshake failed: " + e.Message); return 1; }
+            catch (Exception e) { if (!(e is SocketException || e is IOException || e is TimeoutException || e is System.Security.Authentication.AuthenticationException)) throw; Err(c, "handshake failed: " + e.Message); return 1; }
             bool ok = errs == SslPolicyErrors.None;
             OL(c, "Verify return code: " + (ok ? "0 (ok)" : (errs & SslPolicyErrors.RemoteCertificateNameMismatch) != 0 ? "62 (hostname mismatch)" : (errs & SslPolicyErrors.RemoteCertificateChainErrors) != 0 ? "20 (unable to get a trusted chain - Windows doesn't trust it)" : "1 (" + errs + ")"), ok ? ShGreen : ShRed);
             return ok ? 0 : 1;
@@ -940,7 +1118,7 @@ namespace AdeeboMeter
         }
         // Windows 11 still writes "Windows 10" in ProductName - the build says which (22000 and up is 11); .NET's own version is 6.2 without a manifest
         static string WinName() { string pn = WinReg("ProductName"); int b; return int.TryParse(WinReg("CurrentBuild"), out b) && b >= 22000 ? pn.Replace("Windows 10", "Windows 11") : pn; }
-        static string WinVer() { string maj = WinRegNum("CurrentMajorVersionNumber"), min = WinRegNum("CurrentMinorVersionNumber"); return (maj != "" ? maj + "." + min : "6.3") + "." + WinReg("CurrentBuild"); }
+        internal static string WinVer() { string maj = WinRegNum("CurrentMajorVersionNumber"), min = WinRegNum("CurrentMinorVersionNumber"); return (maj != "" ? maj + "." + min : "6.3") + "." + WinReg("CurrentBuild"); }
         static string WinRegNum(string v) { try { using (var k = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Windows NT\CurrentVersion")) { var o = k == null ? null : k.GetValue(v); return o == null ? "" : Convert.ToString(o, CultureInfo.InvariantCulture); } } catch (Exception e) { if (!(e is System.Security.SecurityException || e is UnauthorizedAccessException || e is IOException)) throw; return ""; } }
         static string WinReg(string v) { try { using (var k = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Windows NT\CurrentVersion")) return k == null ? "" : Convert.ToString(k.GetValue(v, ""), CultureInfo.InvariantCulture); } catch (Exception e) { if (!(e is System.Security.SecurityException || e is UnauthorizedAccessException || e is IOException)) throw; return ""; } }
 
@@ -950,7 +1128,7 @@ namespace AdeeboMeter
         {
             a = new List<string>(a); bool utc = a.Remove("-u") | a.Remove("--utc") | a.Remove("--universal"); string given = OptVal(a, "-d", OptVal(a, "--date", null));
             DateTimeOffset t = utc ? DateTimeOffset.UtcNow : DateTimeOffset.Now;
-            if (given != null) { DateTimeOffset g; long ep; if (given.StartsWith("@", StringComparison.Ordinal) && long.TryParse(given.Substring(1), out ep)) t = DateTimeOffset.FromUnixTimeSeconds(ep); else if (given == "yesterday") t = t.AddDays(-1); else if (given == "tomorrow") t = t.AddDays(1); else if (DateTimeOffset.TryParse(given, CultureInfo.InvariantCulture, DateTimeStyles.AssumeLocal, out g)) t = g; else { Err(c, "date: invalid date '" + given + "'"); return 1; } if (utc) t = t.ToUniversalTime(); else t = t.ToLocalTime(); }
+            if (given != null) { DateTimeOffset g; long ep; if (given.StartsWith("@", StringComparison.Ordinal) && long.TryParse(given.Substring(1), out ep)) { if (ep < -62135596800L || ep > 253402300799L) { Err(c, "date: '" + given + "' is outside years 1-9999"); return 1; } t = DateTimeOffset.FromUnixTimeSeconds(ep); }   /* 20 Dec: it threw */ else if (given == "yesterday") t = t.AddDays(-1); else if (given == "tomorrow") t = t.AddDays(1); else if (DateTimeOffset.TryParse(given, CultureInfo.InvariantCulture, DateTimeStyles.AssumeLocal, out g) && AgentInput.RealDay(given, g.DateTime)) t = g; else { Err(c, "date: invalid date '" + given + "'"); return 1; } if (utc) t = t.ToUniversalTime(); else t = t.ToLocalTime(); }
             string fmt = a.FirstOrDefault(z => z.StartsWith("+", StringComparison.Ordinal));
             if (a.Contains("-R")) fmt = "+%a, %d %b %Y %H:%M:%S %z"; else if (a.Contains("-I") || a.Contains("--iso-8601")) fmt = "+%F";
             OL(c, fmt == null ? t.ToString("ddd MMM d HH:mm:ss ", CultureInfo.InvariantCulture) + (utc ? "UTC" : Zone(t)) + t.ToString(" yyyy", CultureInfo.InvariantCulture) : Strftime(fmt.Substring(1), t, utc));
@@ -973,7 +1151,8 @@ namespace AdeeboMeter
                     case 'u': sb.Append(((int)t.DayOfWeek == 0 ? 7 : (int)t.DayOfWeek).ToString(ci)); break; case 'w': sb.Append(((int)t.DayOfWeek).ToString(ci)); break; case 's': sb.Append(t.ToUnixTimeSeconds().ToString(ci)); break;
                     case 'N': sb.Append((t.Ticks % TimeSpan.TicksPerSecond * 100).ToString("000000000", ci)); break; case 'z': sb.Append(t.ToString("zzz", ci).Replace(":", "")); break; case 'Z': sb.Append(utc ? "UTC" : Zone(t)); break;
                     case 'F': sb.Append(t.ToString("yyyy-MM-dd", ci)); break; case 'T': sb.Append(t.ToString("HH:mm:ss", ci)); break; case 'D': sb.Append(t.ToString("MM/dd/yy", ci)); break; case 'R': sb.Append(t.ToString("HH:mm", ci)); break;
-                    case 'c': sb.Append(t.ToString("ddd MMM d HH:mm:ss yyyy", ci)); break; case 'V': sb.Append(CultureInfo.InvariantCulture.Calendar.GetWeekOfYear(t.DateTime, CalendarWeekRule.FirstFourDayWeek, DayOfWeek.Monday).ToString("00", ci)); break;
+                    case 'c': sb.Append(t.ToString("ddd MMM d HH:mm:ss yyyy", ci)); break; case 'V': case 'G': { var th = t.DateTime.AddDays(3 - ((int)t.DayOfWeek + 6) % 7); sb.Append(k == 'G' ? th.Year.ToString("0000", ci) : ((th.DayOfYear - 1) / 7 + 1).ToString("00", ci)); break; }   /* the ISO week is its Thursday's: 31 Dec 2024 is week 1 of 2025 (it said 53) */
+                    case 'k': sb.Append(t.Hour.ToString(ci).PadLeft(2)); break; case 'l': sb.Append((t.Hour % 12 == 0 ? 12 : t.Hour % 12).ToString(ci).PadLeft(2)); break; case 'C': sb.Append((t.Year / 100).ToString("00", ci)); break;
                     case 'n': sb.Append('\n'); break; case 't': sb.Append('\t'); break; case '%': sb.Append('%'); break; default: sb.Append('%').Append(k); break;
                 }
             }
@@ -1024,7 +1203,7 @@ namespace AdeeboMeter
             string pr = OptVal(a, "-p", OptVal(a, "--priority", OptVal(a, "-l", OptVal(a, "--level", null)))), unit = OptVal(a, "-u", OptVal(a, "--unit", null)), since = OptVal(a, "--since", OptVal(a, "-S", null));
             bool rev = a.Remove("-r") | a.Remove("--reverse"), boot = a.Remove("-b") | a.Remove("--boot"), kern = a.Remove("-k") | a.Remove("--dmesg");
             double hours = 24 * 7;
-            if (boot) hours = (uint)Environment.TickCount / 3600000.0 + 0.05;   /* uint: the count wraps negative after 25 days */
+            if (boot) hours = Native.UpMs() / 3600000.0 + 0.05;
             if (since != null) { var sm = Regex.Match(since, @"^(\d+)\s*(h|hour|hours|d|day|days|m|min|minutes)?(\s+ago)?$"); if (since == "today") hours = (DateTime.Now - DateTime.Today).TotalHours; else if (since == "yesterday") hours = (DateTime.Now - DateTime.Today.AddDays(-1)).TotalHours; else if (sm.Success) { double v = double.Parse(sm.Groups[1].Value, CultureInfo.InvariantCulture); string u = sm.Groups[2].Value; hours = u.StartsWith("d", StringComparison.Ordinal) ? v * 24 : u.StartsWith("m", StringComparison.Ordinal) ? v / 60 : v; } else { Err(c, "journalctl: --since today, yesterday, 2h, 3d or 30m"); return 2; } }
             int maxLevel = 5; if (pr != null) { var pm = Regex.Match(pr.ToLowerInvariant(), @"^(emerg|alert|crit|err|error|warning|warn|notice|info|debug|[0-7])"); if (!pm.Success) { Err(c, "journalctl: -p err, warning, info (or 0-7)"); return 2; } string p = pm.Value; int lv = p.Length == 1 ? int.Parse(p, CultureInfo.InvariantCulture) : p.StartsWith("em", StringComparison.Ordinal) || p == "alert" || p == "crit" ? 2 : p.StartsWith("err", StringComparison.Ordinal) ? 3 : p.StartsWith("warn", StringComparison.Ordinal) ? 4 : 6; maxLevel = lv <= 2 ? 1 : lv == 3 ? 2 : lv == 4 ? 3 : 5; }
             string cond = maxLevel < 5 ? "(Level>=1 and Level<=" + maxLevel + ")" : "";
@@ -1127,13 +1306,13 @@ namespace AdeeboMeter
         {
             var cpu = CpuSplit(c) ?? new[] { 0, 0, 0 };
             OL(c, "avg-cpu:  %user   %system   %idle", ShDim); OL(c, string.Format(CultureInfo.InvariantCulture, "          {0,5:0.00}   {1,7:0.00}  {2,6:0.00}", cpu[0], cpu[1], cpu[2])); OL(c, "");
-            var d = Wmi("SELECT Name, DiskReadBytesPersec, DiskWriteBytesPersec, DiskTransfersPersec, PercentDiskTime FROM Win32_PerfFormattedData_PerfDisk_PhysicalDisk", "Name", "DiskReadBytesPersec", "DiskWriteBytesPersec", "DiskTransfersPersec", "PercentDiskTime");
+            var d = Wmi("SELECT Name, DiskReadBytesPersec, DiskWriteBytesPersec, DiskTransfersPersec, PercentIdleTime FROM Win32_PerfFormattedData_PerfDisk_PhysicalDisk", "Name", "DiskReadBytesPersec", "DiskWriteBytesPersec", "DiskTransfersPersec", "PercentIdleTime");   /* 21 Dec: %util = 100 - idle, as every other page */
             if (d == null || d.Count == 0) { OL(c, "(Windows' disk counters couldn't be read here)", ShDim); return 1; }
             OL(c, "Device            tps    kB_read/s    kB_wrtn/s   %util", ShDim);
             foreach (var x in d.Where(z => z["Name"] != "_Total"))
             {
                 Func<string, double> num = s => { double v; return double.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out v) ? v : 0; };
-                OL(c, string.Format(CultureInfo.InvariantCulture, "{0,-14}{1,7:0.00} {2,12:0.00} {3,12:0.00}  {4,6:0.0}", "disk" + x["Name"].Split(' ')[0], num(x["DiskTransfersPersec"]), num(x["DiskReadBytesPersec"]) / 1024, num(x["DiskWriteBytesPersec"]) / 1024, Math.Min(100, num(x["PercentDiskTime"]))));
+                OL(c, string.Format(CultureInfo.InvariantCulture, "{0,-14}{1,7:0.00} {2,12:0.00} {3,12:0.00}  {4,6:0.0}", "disk" + x["Name"].Split(' ')[0], num(x["DiskTransfersPersec"]), num(x["DiskReadBytesPersec"]) / 1024, num(x["DiskWriteBytesPersec"]) / 1024, Math.Max(0, Math.Min(100, 100 - num(x["PercentIdleTime"])))));
             }
             return 0;
         }

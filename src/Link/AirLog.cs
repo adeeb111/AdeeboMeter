@@ -32,7 +32,7 @@ namespace AdeeboMeter
             {
                 try
                 {
-                    var keep = new List<string>(); var cut = DateTime.Now.Date.AddDays(-(Days - 1));
+                    var keep = new List<string>(); var cut = ClockGuard.Cut(DateTime.Now.Date.AddDays(-(Days - 1)));
                     if (System.IO.File.Exists(File)) foreach (var l in System.IO.File.ReadAllLines(File).Take(20000)) { var r = Parse(l); if (r != null && r.T >= cut && r.T < hour) keep.Add(l); }
                     keep.AddRange(lines); string tmp = Program.TmpFor(File); System.IO.File.WriteAllLines(tmp, keep); Program.ReplaceFile(tmp, File); lastHour = hour;
                 }

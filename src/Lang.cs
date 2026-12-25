@@ -78,7 +78,8 @@ namespace AdeeboMeter
         public static Dictionary<string, string> Reverse()
         {
             var r = new Dictionary<string, string>(StringComparer.Ordinal); var m = map; if (m == null) return r;
-            foreach (var kv in m) if (kv.Value.Trim().Length > 0 && !r.ContainsKey(kv.Value)) r[kv.Value] = kv.Key;
+            string had;   /* two texts, one translation: captions start with a capital, so that one wins ("Ask", never "ask") */
+            foreach (var kv in m) if (kv.Value.Trim().Length > 0 && (!r.TryGetValue(kv.Value, out had) || (char.IsLower(had[0]) && char.IsUpper(kv.Key[0])))) r[kv.Value] = kv.Key;
             return r;
         }
         public static string T(string en)

@@ -62,7 +62,7 @@ namespace AdeeboMeter
             x.Health.Add(new[] { "Lost pings to the router", double.IsNaN(loss) ? "-" : loss.ToString("0.#", CultureInfo.CurrentCulture) + " %", double.IsNaN(loss) ? "3" : loss > 5 ? "2" : loss > 1 ? "1" : "0" });
             x.Health.Add(new[] { "Link speed (falls as signal weakens)", speed > 0 ? (speed / 1e6).ToString("0", CultureInfo.CurrentCulture) + " Mb/s" : "-", speed <= 0 ? "3" : speed < 50000000 ? "1" : "0" });
             x.Health.Add(new[] { "Adapter errors", double.IsNaN(errPerMin) ? "measuring..." : errPerMin.ToString("0", CultureInfo.CurrentCulture) + " a minute", double.IsNaN(errPerMin) ? "3" : errPerMin > 10 ? "1" : "0" });
-            x.Health.Add(new[] { "Drops in the last 24 hours", s.Drops.Count >= EvLog.DropsCap ? EvLog.DropsCap.ToString(CultureInfo.CurrentCulture) + "+" : s.Drops.Count.ToString(CultureInfo.CurrentCulture), s.Drops.Count >= 3 ? "2" : s.Drops.Count > 0 ? "1" : "0" });
+            x.Health.Add(new[] { "Drops in the last 24 hours", s.DropsErr != "" && s.Drops.Count == 0 ? "-" /* 21 Dec: Windows' log wasn't read - not known, never "0" in green */ : s.Drops.Count >= EvLog.DropsCap ? EvLog.DropsCap.ToString(CultureInfo.CurrentCulture) + "+" : s.Drops.Count.ToString(CultureInfo.CurrentCulture), s.Drops.Count >= 3 ? "2" : s.Drops.Count > 0 ? "1" : s.DropsErr != "" ? "3" : "0" });
 
             // ---- Windows' Wi-Fi power saving (a classic cause of laptop drops) - powercfg is read-only and needs no admin
             if ((DateTime.UtcNow - powerAt).TotalMinutes > 10)

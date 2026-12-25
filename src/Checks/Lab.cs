@@ -219,13 +219,13 @@ namespace AdeeboMeter
             var a = Addr(h); if (a == null) { rows.Add(R(2, "Target", "couldn't find " + h, "", "m")); return rows; } string notOne = NotOne(a); if (notOne != "") { rows.Add(R(2, "Target", notOne, "Traffic Lab sends to one device only - never to a whole network.", "")); return rows; }
             var data = Payload(payload); if (data == null) { rows.Add(R(2, "Payload", "hex: needs pairs of 0-9 a-f", "e.g. hex:0a0b0c or plain text", "u")); return rows; }
             int n = Count(count, 1); Log("udp " + n + " x " + data.Length + " B to " + a + ":" + port);
-            var answers = new List<string>(); int sent = 0, refused = 0, got = 0;
+            var answers = new List<string>(); int sent = 0, refused = 0, got = 0; string cant = "";
             using (var u = new UdpClient(a.AddressFamily))
             {
-                u.Client.ReceiveTimeout = 200; u.Connect(a, port);
+                u.Client.ReceiveTimeout = 200; try { u.Connect(a, port); } catch (SocketException e) { rows.Add(R(2, a + ":" + port, "couldn't send - " + Draw.Trunc(e.Message, 90), "Nothing left this PC.", "m")); return rows; }
                 for (int i = 0; i < n && !run.Stop; i++)
                 {
-                    try { u.Send(data, data.Length); sent++; } catch (SocketException) { refused++; }
+                    try { u.Send(data, data.Length); sent++; } catch (SocketException e) { if (e.SocketErrorCode == SocketError.ConnectionReset) refused++; else cant = Draw.Trunc(e.Message, 90); }   /* only a reset is the host saying "closed" */
                     run.Status = string.Format(L.T("Sent {0} of {1}..."), sent, n);
                     var until = DateTime.UtcNow.AddMilliseconds(i == n - 1 ? 1000 : MinGapMs);
                     while (DateTime.UtcNow < until && !run.Stop)
@@ -237,8 +237,8 @@ namespace AdeeboMeter
                     var left = until - DateTime.UtcNow; if (left > TimeSpan.Zero && !run.Stop) Thread.Sleep(left);
                 }
             }
-            rows.Add(R(answers.Count > 0 ? 0 : refused > 0 ? 1 : 3, "Sent to " + a + ":" + port + " (UDP)", I(sent) + " × " + I(data.Length) + " bytes · " + (got > 0 ? I(got) + " answers" + (got > answers.Count ? " (the first " + answers.Count + " below)" : "") : refused > 0 ? "port closed (the host said so)" : "no answer"),
-                (answers.Count == 0 && refused == 0 ? "UDP has no handshake: silence means delivered and ignored, or dropped on the way - the two look the same. " : "") + Caps, "m"));
+            rows.Add(R(answers.Count > 0 ? 0 : refused > 0 ? 1 : cant != "" ? 2 : 3, "Sent to " + a + ":" + port + " (UDP)", I(sent) + " × " + I(data.Length) + " bytes · " + (got > 0 ? I(got) + " answers" + (got > answers.Count ? " (the first " + answers.Count + " below)" : "") : refused > 0 ? "port closed (the host said so)" : cant != "" ? "couldn't send: " + cant : "no answer"),
+                (answers.Count == 0 && refused == 0 && cant == "" ? "UDP has no handshake: silence means delivered and ignored, or dropped on the way - the two look the same. " : "") + Caps, "m"));
             foreach (var s in answers) rows.Add(R(3, "Answer", s, "", "m"));
             return rows;
         }
@@ -257,17 +257,17 @@ namespace AdeeboMeter
                 try { if (!c.ConnectAsync(a, port).Wait(3000)) { rows.Add(R(2, a + ":" + port, "no answer to connect in 3 s", "Filtered by a firewall, or nothing there.", "m")); return rows; } }
                 catch (AggregateException e) { rows.Add(R(2, a + ":" + port, e.InnerException is SocketException && ((SocketException)e.InnerException).SocketErrorCode == SocketError.ConnectionRefused ? "refused - the host is there, nothing listens on this port" : Draw.Trunc(e.InnerException != null ? e.InnerException.Message : e.Message, 90), "", "m")); return rows; }
                 rows.Add(R(0, a + ":" + port, "connected in " + sw.ElapsedMilliseconds + " ms", Caps, "m"));
-                var s = c.GetStream(); s.ReadTimeout = 3000; var got = new List<byte>(); string broke = null;
+                var s = c.GetStream(); s.ReadTimeout = 3000; var got = new List<byte>(); string broke = null; bool closed = false;
                 try
                 {
                     if (data.Length > 0) s.Write(data, 0, data.Length);
                     var buf = new byte[4096]; var until = DateTime.UtcNow.AddSeconds(3);
-                    while (got.Count < 4096 && DateTime.UtcNow < until && !run.Stop) { if (!s.DataAvailable) { if (c.Client.Poll(0, SelectMode.SelectRead) && c.Client.Available == 0) break; Thread.Sleep(50); continue; }   /* closed by the far side: done */ int k = s.Read(buf, 0, Math.Min(buf.Length, 4096 - got.Count)); if (k <= 0) break; got.AddRange(buf.Take(k)); }
+                    while (got.Count < 4096 && DateTime.UtcNow < until && !run.Stop) { if (!s.DataAvailable) { if (c.Client.Poll(0, SelectMode.SelectRead) && c.Client.Available == 0) { closed = true; break; } Thread.Sleep(50); continue; }   /* closed by the far side: done */ int k = s.Read(buf, 0, Math.Min(buf.Length, 4096 - got.Count)); if (k <= 0) { closed = true; break; } got.AddRange(buf.Take(k)); }
                 }
                 catch (System.IO.IOException e) { broke = e.Message; }
                 string ended = broke != null ? "the connection broke: " + Draw.Trunc(broke, 50) : run.Stop ? "stopped by you" : got.Count >= 4096 ? "first 4 KB" : "";   /* 19 Dec (T155-2): why reading ended */
                 if (ended != "" && got.Count > 0) rows.Add(R(broke != null ? 1 : 3, "Reply", "partial - " + ended, "", "m"));
-                rows.Add(R(3, data.Length > 0 ? "Sent " + data.Length + " bytes, got back" : "Got (without sending)", got.Count == 0 ? "nothing in 3 s" : I(got.Count) + " B: " + Show(got.ToArray(), 1500), got.Count == 0 && data.Length > 0 ? "Many protocols wait for a full request - end text lines with \\r\\n." : "", "m"));
+                rows.Add(R(3, data.Length > 0 ? "Sent " + data.Length + " bytes, got back" : "Got (without sending)", got.Count == 0 ? (broke != null ? "nothing - " + ended : closed ? "nothing - the far side closed the connection" : run.Stop ? "nothing - stopped by you" : "nothing in 3 s") : I(got.Count) + " B: " + Show(got.ToArray(), 1500), got.Count == 0 && data.Length > 0 ? "Many protocols wait for a full request - end text lines with \\r\\n." : "", "m"));
             }
             return rows;
         }
@@ -364,12 +364,12 @@ namespace AdeeboMeter
         static byte[] Tlv(byte t, byte[] v) { return Snmp.Tlv(t, v); }
         static byte[] Cat(params byte[][] p) { return p.SelectMany(x => x).ToArray(); }
         static byte[] Int(long v) { var b = new List<byte>(); do { b.Insert(0, (byte)v); v >>= 8; } while (v != 0 && v != -1); if (v == 0 && (b[0] & 0x80) != 0) b.Insert(0, 0); return Tlv(2, b.ToArray()); }
-        static byte[] Vb(string oid, byte[] val) { return Tlv(0x30, Cat(Tlv(6, Snmp.OidBytes(oid)), val)); }
+        static byte[] Vb(string oid, byte[] val) { return Tlv(0x30, Cat(Snmp.OidBytes(oid), val)); }   /* 20 Dec: OidBytes is already the whole OID (06 len ...) - wrapped twice, receivers dropped the trap */
         public static byte[] TrapPacket(string community, uint ticks, int reqId, string text)
         {
             var up = BitConverter.GetBytes(ticks).Reverse().SkipWhile((x, i) => x == 0 && i < 3).ToList();
             if ((up[0] & 0x80) != 0) up.Insert(0, 0);   /* TimeTicks is encoded like an INTEGER: a top bit set would read as negative */
-            var vbs = Tlv(0x30, Cat(Vb("1.3.6.1.2.1.1.3.0", Tlv(0x43, up.ToArray())), Vb("1.3.6.1.6.3.1.1.4.1.0", Tlv(6, Snmp.OidBytes("1.3.6.1.4.1.8072.2.3.0.1"))), Vb("1.3.6.1.2.1.1.1.0", Tlv(4, Encoding.UTF8.GetBytes(text)))));
+            var vbs = Tlv(0x30, Cat(Vb("1.3.6.1.2.1.1.3.0", Tlv(0x43, up.ToArray())), Vb("1.3.6.1.6.3.1.1.4.1.0", Snmp.OidBytes("1.3.6.1.4.1.8072.2.3.0.1")), Vb("1.3.6.1.2.1.1.1.0", Tlv(4, Encoding.UTF8.GetBytes(text)))));
             var pdu = Tlv(0xA7, Cat(Int(reqId), Int(0), Int(0), vbs));
             return Tlv(0x30, Cat(Int(1), Tlv(4, Encoding.UTF8.GetBytes(community)), pdu));
         }

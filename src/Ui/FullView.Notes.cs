@@ -15,32 +15,54 @@ namespace AdeeboMeter
     sealed partial class FullView
     {
         readonly HashSet<Notes.N> noteOpen = new HashSet<Notes.N>(); DateTime noteClearAsk = DateTime.MinValue; int noteShow = 60;   /* rows drawn; Show more adds 60 */
+        string noteFilter = "all";   /* 20 Dec: All / Major / Minor / Patterns / Changes - filters on this page, no new tabs */
+        static readonly string[] NoteFilters = { "all", "major", "minor", "patterns", "changes" }, NoteFilterNames = { "All", "Major", "Minor", "Patterns", "Changes" };
+        static readonly string[] NoteChangeKinds = { "change", "net", "wifi", "update", "power", "fix", "startup", "security", "disk", "app" };
+        // Patterns: the same thing (numbers aside) 3 or more times in the 7 days - its newest line, with the count over all of them
+        internal static List<Notes.N> NotePatterns(List<Notes.N> every)
+        {
+            return every.Where(n => n.Lv == 1 || n.Lv == 2).GroupBy(n => Notes.Fold(n)).Where(gr => gr.Sum(n => n.Count) >= 3).Select(gr => gr.OrderByDescending(n => n.T).First()).OrderByDescending(n => n.T).ToList();
+        }
+        internal static List<Notes.N> NoteFilter(List<Notes.N> every, string f)
+        {
+            return f == "major" ? every.Where(n => n.Sev == "M").ToList() : f == "minor" ? every.Where(n => n.Sev != "M").ToList() : f == "patterns" ? NotePatterns(every) : f == "changes" ? every.Where(n => NoteChangeKinds.Contains(n.Kind) && n.Lv != 2).ToList() : every;
+        }
 
+        // the time's column fits the widest one as it's written here ("12:29 AM" needs more than "00:29")
+        internal static float NoteTimeW(Graphics g, IEnumerable<Notes.N> list)
+        {
+            return Math.Max(58 * S, list.Select(n => g.MeasureString(n.T.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture), Draw.fMonoS).Width).DefaultIfEmpty(0).Max() + 6 * S);
+        }
         float PaintNotes(Graphics g, float x, float y, float w)
         {
-            var every = Notes.Recent(); var list = every.Take(noteShow).ToList();
-            float pad = 18 * S, timeW = 58 * S, dotW = 24 * S, btnW = 92 * S;
+            var all7 = Notes.Recent();
+            /* 22 Dec: the days before 1.1.9 kept this list (an upgrade from 1.1.8) come from the history folder's own lines */
+            var was = Ledger.OldNotes(delegate { try { if (!IsDisposed && IsHandleCreated) BeginInvoke((Action)delegate { if (changesCanvas != null && !changesCanvas.IsDisposed) changesCanvas.Invalidate(); }); } catch (InvalidOperationException) { } });
+            if (was.Count > 0) all7 = all7.Concat(was).OrderByDescending(n => n.T).ToList();
+            var every = NoteFilter(all7, noteFilter); var list = every.Take(noteShow).ToList();
+            float fy = 50 * S;   /* the filter pills' row under the title */
+            float pad = 18 * S, timeW = NoteTimeW(g, list), dotW = 24 * S, btnW = 92 * S;
             float tx = x + pad + timeW + dotW, tw = Math.Max(120 * S, w - (tx - x) - pad - btnW - 12 * S);
             // the layout first (heights), then the card, then the rows
             var hs = new List<float>(); var heads = new List<bool>(); DateTime? day = null;
             foreach (var n in list)
             {
                 bool head = day == null || n.T.Date != day.Value; day = n.T.Date; heads.Add(head);
-                float h = Draw.Measure(n.Title, Draw.fBodyB, (int)tw).Height;
+                float h = Draw.Measure(EventShown(n.Title), Draw.fBodyB, (int)tw).Height;
                 if (n.Text != "") h += Draw.Measure(n.Text, Draw.fBody, (int)tw).Height + 2 * S;
                 if (n.Held != "") h += 20 * S;
                 if (n.Count > 1) h += Draw.Measure(Times(n), Draw.fSmall, (int)tw).Height + 4 * S;
-                if (n.More != "" && noteOpen.Contains(n)) h += Draw.Measure(n.More, Draw.fSmall, (int)tw).Height + 8 * S;
+                if (n.More != "" && noteOpen.Contains(n.Of ?? n)) h += Draw.Measure(n.More, Draw.fSmall, (int)tw).Height + 8 * S;
                 hs.Add(Math.Max(30 * S, h) + 14 * S);
             }
             float body = list.Count == 0 ? 34 * S : hs.Sum() + heads.Count(b => b) * 30 * S + (every.Count > list.Count ? 44 * S : 0);
-            var card = new RectangleF(x, y, w, 58 * S + body + 10 * S);
+            var card = new RectangleF(x, y, w, 58 * S + fy + body + 10 * S);
             Kit.Box(g, card, 14 * S);
             using (var ink = new SolidBrush(Theme.Ink)) using (var muted = new SolidBrush(Theme.Muted)) using (var sub = new SolidBrush(Theme.Sub)) using (var line = new Pen(Theme.Line2))
             {
                 string title = L.T("What's happened"); g.DrawString(title, Draw.fHead, ink, x + pad, y + 16 * S);
                 float ttw = g.MeasureString(title, Draw.fHead).Width;
-                g.DrawString(string.Format(CultureInfo.CurrentCulture, L.T("Everything on this PC and network in the last 7 days · {0}"), every.Count), Draw.fSmall, muted, x + pad + ttw + 10 * S, y + 22 * S);
+                g.DrawString(string.Format(CultureInfo.CurrentCulture, L.T("Everything on this PC and network in the last 7 days · {0}"), every.Count), Draw.fSmall, muted, x + pad + ttw + 10 * S, y + 16 * S + Kit.Drop(Draw.fHead, Draw.fSmall));
                 if (list.Count > 0)
                 {
                     bool asking = (DateTime.UtcNow - noteClearAsk).TotalSeconds < 5;
@@ -48,13 +70,22 @@ namespace AdeeboMeter
                     var cr = Pill(g, ct, x + w - pad, y + 14 * S, asking);
                     Act(changesCanvas, cr, delegate
                     {
-                        if ((DateTime.UtcNow - noteClearAsk).TotalSeconds < 5) { noteClearAsk = DateTime.MinValue; noteOpen.Clear(); Notes.Clear(); }
+                        if ((DateTime.UtcNow - noteClearAsk).TotalSeconds < 5) { noteClearAsk = DateTime.MinValue; noteOpen.Clear(); Notes.Clear(); Ledger.Clear(); Daily.Forget(); }   /* 20 Dec: the year's log and summaries go too */
                         else noteClearAsk = DateTime.UtcNow;   /* a second press within 5 s clears: one stray click never empties 7 days */
                         changesCanvas.Invalidate();
                     }, ct);
                 }
-                float ry = y + 58 * S;
-                if (list.Count == 0) { g.DrawString(L.T("Nothing yet. What happens on this PC and network in the next 7 days shows here."), Draw.fBody, muted, x + pad, ry + 4 * S); return y + card.Height + 20 * S; }
+                // the filters, left to right, each with its count
+                float px = x + pad;
+                for (int fi = 0; fi < NoteFilters.Length; fi++)
+                {
+                    string fid = NoteFilters[fi]; int cnt = NoteFilter(all7, fid).Count;
+                    string ft = L.T(NoteFilterNames[fi]) + (fid == "all" ? "" : " " + cnt.ToString(CultureInfo.CurrentCulture));
+                    float pw2 = g.MeasureString(ft, Draw.fSmall).Width + 20 * S; var pr = Pill(g, ft, px + pw2, y + 54 * S, noteFilter == fid, true); px = pr.Right + 8 * S;
+                    Act(changesCanvas, pr, delegate { noteFilter = fid; noteShow = 60; changesCanvas.Invalidate(); }, ft);
+                }
+                float ry = y + 58 * S + fy;
+                if (list.Count == 0) { g.DrawString(all7.Count == 0 ? L.T("Nothing yet. What happens on this PC and network in the next 7 days shows here.") : L.T("Nothing here in the last 7 days."), Draw.fBody, muted, x + pad, ry + 4 * S); return y + card.Height + 20 * S; }
                 for (int i = 0; i < list.Count; i++)
                 {
                     var n = list[i];
@@ -68,8 +99,8 @@ namespace AdeeboMeter
                     g.DrawString(n.T.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture), Draw.fMonoS, muted, x + pad, top + 1 * S);
                     NoteDot(g, n, x + pad + timeW, top + 3 * S, 12 * S);
                     float ty = top;
-                    var th = Draw.Measure(n.Title, Draw.fBodyB, (int)tw).Height;
-                    using (var tb = new SolidBrush(n.Lv == 2 && n.Held == "" ? Theme.LvText(2) : Theme.Ink)) g.DrawString(n.Title, Draw.fBodyB, tb, new RectangleF(tx, ty, tw, th + 2 * S));
+                    var th = Draw.Measure(EventShown(n.Title), Draw.fBodyB, (int)tw).Height;
+                    using (var tb = new SolidBrush(n.Lv == 2 && n.Held == "" ? Theme.LvText(2) : Theme.Ink)) g.DrawString(EventShown(n.Title), Draw.fBodyB, tb, new RectangleF(tx, ty, tw, th + 2 * S));
                     ty += th;
                     if (n.Count > 1)
                     {
@@ -79,7 +110,7 @@ namespace AdeeboMeter
                     }
                     if (n.Text != "") { var h2 = Draw.Measure(n.Text, Draw.fBody, (int)tw).Height; g.DrawString(n.Text, Draw.fBody, sub, new RectangleF(tx, ty + 2 * S, tw, h2 + 2 * S)); ty += h2 + 2 * S; }
                     if (n.Held != "") { g.DrawString(n.Held, Draw.fSmall, muted, tx, ty + 3 * S); ty += 20 * S; }
-                    if (n.More != "" && noteOpen.Contains(n))
+                    if (n.More != "" && noteOpen.Contains(n.Of ?? n))
                     {
                         var h3 = Draw.Measure(n.More, Draw.fSmall, (int)tw).Height; var mr = new RectangleF(tx - 8 * S, ty + 4 * S, tw + 16 * S, h3 + 6 * S);
                         Theme.Fill(g, mr, 8 * S, Theme.Soft); g.DrawString(n.More, Draw.fSmall, sub, new RectangleF(tx, ty + 7 * S, tw, h3 + 2 * S));
@@ -93,7 +124,7 @@ namespace AdeeboMeter
                     }
                     if (n.More != "")
                     {
-                        var nn = n; bool open = noteOpen.Contains(n);
+                        var nn = n.Of ?? n; bool open = noteOpen.Contains(nn);   /* 19 Dec PC review: Recent hands out copies - "open" is kept by the live line */
                         var r = Pill(g, open ? L.T("Hide") : L.T("Details"), bx, by, open);
                         Act(changesCanvas, r, delegate { if (!noteOpen.Remove(nn)) noteOpen.Add(nn); changesCanvas.Invalidate(); }, L.T("Details") + ": " + n.Title);
                     }
@@ -106,7 +137,7 @@ namespace AdeeboMeter
                     var mr = Pill(g, more, x + pad + g.MeasureString(more, Draw.fSmall).Width + 20 * S, ry + 8 * S, false);
                     Act(changesCanvas, mr, delegate { noteShow += 60; changesCanvas.Invalidate(); }, more);
                 }
-                noteOpen.RemoveWhere(o => !every.Contains(o));   /* cleared or rolled off */
+                var live = new HashSet<Notes.N>(every.Select(e => e.Of ?? e)); noteOpen.RemoveWhere(o => !live.Contains(o));   /* cleared or rolled off */
             }
             return y + card.Height + 20 * S;
         }
@@ -118,11 +149,11 @@ namespace AdeeboMeter
             return string.Format(CultureInfo.CurrentCulture, L.T("{0} times: {1}"), n.Count, ts);
         }
         // a small rounded button drawn right-aligned at (right, y); returns where it is
-        RectangleF Pill(Graphics g, string text, float right, float y, bool on)
+        // pick: a filter (a pill); without it an action (a small button)
+        RectangleF Pill(Graphics g, string text, float right, float y, bool on, bool pick = false)
         {
             float tw = g.MeasureString(text, Draw.fSmall).Width + 20 * S; var r = new RectangleF(right - tw, y, tw, 26 * S);
-            Theme.Fill(g, r, 13 * S, on ? Theme.Blue : Theme.Soft); if (!on) Theme.Stroke(g, r, 13 * S, Theme.Line, 1);
-            using (var b = new SolidBrush(on ? Theme.OnBlue : Theme.Sub)) using (var c = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center }) g.DrawString(text, Draw.fSmall, b, r, c);
+            using (var b = new SolidBrush(pick ? Kit.Pick(g, r, on) : Kit.Btn(g, r, false))) using (var c = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center }) g.DrawString(text, Draw.fSmall, b, r, c);
             return r;
         }
         // red with a bar = a problem, amber with a tick = worth a look, green = fine, blue = your phone; hollow = not shown

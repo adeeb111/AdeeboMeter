@@ -70,7 +70,7 @@ namespace AdeeboMeter
             } finally { __bz.End(); } });
         }
         static readonly List<Conn> ConnUnread = new List<Conn>();
-        static readonly string[] ConnReading = { "Connections", "reading..." }, ConnNone = { "Connections", "none right now - it isn't using the network" }, ConnMore = { "", "... and more - Monitor › Connections shows them all" };
+        static readonly string[] ConnReading = { "Connections", "reading..." }, ConnNone = { "Connections", "none right now - it isn't using the network" }, ConnMore = { "", "... and more. My Security › Connections shows them all" };
         static List<string[]> ConnRows(List<Conn> l)
         {
             var rows = new List<string[]>();
@@ -147,11 +147,11 @@ namespace AdeeboMeter
                         float tx = x + 20 * S, tw = w - 20 * S - 150 * S;
                         g.DrawString(title + (i.E != null && !string.Equals(i.E.Friendly, a.Name, StringComparison.OrdinalIgnoreCase) ? "  (" + a.Name + ")" : ""), Draw.fBodyB, ink, new RectangleF(tx, y + 4 * S, tw, 18 * S), nowrap);
                         g.DrawString(subl, Draw.fSmall, muted, new RectangleF(tx, y + 22 * S, tw, 16 * S), nowrap);
-                        string mem = Draw.MemStr(a.Mem), cpu = a.Cpu.ToString("0.0", CultureInfo.CurrentCulture) + "%";
+                        string mem = Draw.MemStr(a.Mem), cpu = a.CpuText("0.0");
                         var ms = g.MeasureString(mem, Draw.fBodyB); g.DrawString(mem, Draw.fBodyB, ink, x + w - 64 * S - ms.Width, y + 12 * S);
                         var cs = g.MeasureString(cpu, Draw.fBodyB); g.DrawString(cpu, Draw.fBodyB, sub, x + w - cs.Width, y + 12 * S);
                         g.DrawLine(line, x, y + rh - 1, x + w, y + rh - 1);
-                        var captured = a; Act(procList, rr, delegate { SelectProc(captured); });
+                        var captured = a; ActNamed(procList, rr, delegate { SelectProc(captured); }, a.Name + "  " + mem + "  " + cpu);
                         y += rh;
                     }
                 }
@@ -171,8 +171,8 @@ namespace AdeeboMeter
                 var mz = g.MeasureString(mh, Draw.fTiny); var cz = g.MeasureString(ch, Draw.fTiny);
                 float mx = x + w - 64 * S - mz.Width, cx = x + w - cz.Width;
                 g.DrawString(mh, Draw.fTiny, procByCpu ? muted : on, mx, 9 * S); g.DrawString(ch, Draw.fTiny, procByCpu ? on : muted, cx, 9 * S);
-                Act(procHead, new RectangleF(mx - 6 * S, 0, mz.Width + 12 * S, hh), delegate { procByCpu = false; procHead.Invalidate(); procList.Invalidate(); });
-                Act(procHead, new RectangleF(cx - 6 * S, 0, cz.Width + 12 * S, hh), delegate { procByCpu = true; procHead.Invalidate(); procList.Invalidate(); });
+                ActNamed(procHead, new RectangleF(mx - 6 * S, 0, mz.Width + 12 * S, hh), delegate { procByCpu = false; procHead.Invalidate(); procList.Invalidate(); }, mh);
+                ActNamed(procHead, new RectangleF(cx - 6 * S, 0, cz.Width + 12 * S, hh), delegate { procByCpu = true; procHead.Invalidate(); procList.Invalidate(); }, ch);
             }
         }
         void PaintProcInfo(Graphics g)
@@ -189,7 +189,7 @@ namespace AdeeboMeter
                 var intro = new Explain.Entry
                 {
                     Friendly = Voice.P("Meet the crew running your PC.", "What's running on this PC"), Close = -1,
-                    Tag = total + " processes, grouped into " + procs.Count + " programs. I know " + known + " of them by heart.",
+                    Tag = L.F("{0} processes, grouped into {1} programs. I know {2} of them by heart.", total, procs.Count, known),
                     What = L.T("Every program on your PC is one or more 'processes' - a running copy with its own memory. Windows itself is dozens of them, each with one job."),
                     How = L.T("Click a row on the left to see what it does and whether it's safe to close."),
                     Why = L.T("Once you know who's who, Task Manager stops being scary - and you'll know exactly what to close when the PC is struggling."),
@@ -200,8 +200,9 @@ namespace AdeeboMeter
             else
             {
                 var e = ProcEntry(a.Name, procFacts, procPathSel);
-                string facts = a.Count + (a.Count == 1 ? " copy" : " copies") + "   ·   " + Draw.MemStr(a.Mem) + " memory   ·   " + a.Cpu.ToString("0.0", CultureInfo.CurrentCulture) + "% CPU";
+                string facts = a.Count + (a.Count == 1 ? " copy" : " copies") + "   ·   " + Draw.MemStr(a.Mem) + " memory   ·   " + a.CpuText("0.0") + " CPU";
                 using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(facts, Draw.fMonoS, mb, x, y); y += 22 * S;
+                { string pn = a.Name; MsLink(g, procInfo, L.T("Passport") + (L.IsRtl ? " ‹" : " ›"), x, y, delegate { OpenPassportByName(pn); }); y += 24 * S; }   /* 21 Dec: My Apps › Passport */
                 y = ExplainPaint.Paint(g, e, x, y, w, false);
                 y += 10 * S;
                 var rows = new List<string[]>();

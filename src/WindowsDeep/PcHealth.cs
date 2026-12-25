@@ -26,7 +26,8 @@ namespace AdeeboMeter
             new[] { "faults", "Memory", "Pages Input/sec", "" }, new[] { "commit", "Memory", "Committed Bytes", "" }, new[] { "limit", "Memory", "Commit Limit", "" },
             new[] { "diskms", "PhysicalDisk", "Avg. Disk sec/Transfer", "_Total" }, new[] { "queue", "PhysicalDisk", "Current Disk Queue Length", "_Total" },
             new[] { "perf", "Processor Information", "% Processor Performance", "_Total" }, new[] { "intr", "Processor", "% Interrupt Time", "_Total" }, new[] { "dpc", "Processor", "% DPC Time", "_Total" },
-            new[] { "idle", "PhysicalDisk", "% Idle Time", "_Total" }, new[] { "dbytes", "PhysicalDisk", "Disk Bytes/sec", "_Total" } };
+            new[] { "idle", "PhysicalDisk", "% Idle Time", "_Total" }, new[] { "dbytes", "PhysicalDisk", "Disk Bytes/sec", "_Total" },
+            new[] { "plimit", "Processor Information", "% Performance Limit", "_Total" } };   /* 21 Dec (diagnosis): the firmware holding the processor back, in the felt-slow record */
         public static Dictionary<string, double> Sample()
         {
             var v = new Dictionary<string, double>();
@@ -69,11 +70,12 @@ namespace AdeeboMeter
         {
             var rows = new List<string[]>(); var v = Sample(); Thread.Sleep(1000); v = Sample();
             double f = v["faults"], cm = v["commit"], lim = v["limit"], dms = v["diskms"], q = v["queue"], perf = v["perf"], intr = v["intr"], dpc = v["dpc"];
-            rows.Add(double.IsNaN(f) ? R(3, "Memory pressure", "Windows didn't give this counter", "", "u") : R(f > 300 ? 2 : f > 60 ? 1 : 0, "Memory read back from disk", f.ToString("0", CultureInfo.CurrentCulture) + " pages/s", f > 60 ? "Memory is full, so Windows keeps reading parts of programs back from the disk - that's what feels slow. Close a heavy app (What's running shows who)." : "Memory isn't under pressure.", "w"));
-            if (!double.IsNaN(cm) && !double.IsNaN(lim) && lim > 0) rows.Add(R(cm / lim > 0.9 ? 2 : cm / lim > 0.8 ? 1 : 0, "Committed memory", Gb(cm) + " of " + Gb(lim) + " (" + (100 * cm / lim).ToString("0", CultureInfo.CurrentCulture) + "%)", cm / lim > 0.9 ? "Near the limit: programs may fail to start or crash. Close apps, or let Windows grow the page file." : "", "w"));
-            rows.Add(double.IsNaN(dms) ? R(3, "Disk latency", "not available", "", "u") : R(dms > 50 ? 2 : dms > 15 ? 1 : 0, "Disk latency", dms.ToString("0.0", CultureInfo.CurrentCulture) + " ms per request" + (double.IsNaN(q) ? "" : " · queue " + q.ToString("0", CultureInfo.CurrentCulture)), dms > 15 ? "Normal is under 10 ms (SSD under 2). Slow disk = slow everything. See 'Disk' for who's using it and the disk's health." : "", "w"));
-            rows.Add(double.IsNaN(perf) ? R(3, "Processor speed", "not available", "", "u") : R(perf < 60 ? 1 : 0, "Processor speed", perf.ToString("0", CultureInfo.CurrentCulture) + "% of its rated speed", perf < 60 ? "It's being held back - heat, battery saver or the power plan. Plug in, check vents, Settings > Power > Best performance." : "", "w"));
-            if (!double.IsNaN(intr) && !double.IsNaN(dpc)) rows.Add(R(intr + dpc > 15 ? 2 : intr + dpc > 6 ? 1 : 0, "Driver interrupts", (intr + dpc).ToString("0.0", CultureInfo.CurrentCulture) + "% of the processor", intr + dpc > 6 ? "A driver is keeping the processor busy - the usual cause of crackling audio and stuttering mice. Update Wi-Fi, audio and graphics drivers." : "", "w"));
+            double mUse = m == null ? double.NaN : m.Mem.Avg(3), cUse = lim > 0 ? 100 * cm / lim : double.NaN; bool tight = double.IsNaN(mUse) && double.IsNaN(cUse) || mUse > Limits.MemShort || cUse > Limits.MemShort;   /* 22 Dec: pages alone don't mean memory is full */
+            rows.Add(double.IsNaN(f) ? R(3, "Memory pressure", "Windows didn't give this counter", "", "u") : R(!(f > Limits.PagesAmber) || !tight ? 0 : f > Limits.PagesRed ? 2 : 1, "Memory read back from disk", f.ToString("0", CultureInfo.CurrentCulture) + " pages/s", f > Limits.PagesAmber && !tight ? "Memory isn't full, so these are mostly files and programs being opened - not a shortage." : f > Limits.PagesAmber ? "Memory is full, so Windows keeps reading parts of programs back from the disk - that's what feels slow. Close a heavy app (What's running shows who)." : "Memory isn't under pressure.", "w"));
+            if (!double.IsNaN(cm) && !double.IsNaN(lim) && lim > 0) rows.Add(R(cm / lim > Limits.CommitRed ? 2 : cm / lim > Limits.CommitAmber ? 1 : 0, "Committed memory", Gb(cm) + " of " + Gb(lim) + " (" + (100 * cm / lim).ToString("0", CultureInfo.CurrentCulture) + "%)", cm / lim > 0.9 ? "Near the limit: programs may fail to start or crash. Close apps, or let Windows grow the page file." : "", "w"));
+            rows.Add(double.IsNaN(dms) ? R(3, "Disk latency", "not available", "", "u") : R(dms > Limits.DiskMsRed && !(q < 0.5) ? 2 : /* 22 Dec: one slow request with nothing waiting is not a slow disk (443 ms at queue 0 led over a full line) */ dms > Limits.DiskMsRed || dms > Limits.DiskMsAmber && !(q < 0.5) ? 1 : 0, "Disk latency", dms.ToString("0.0", CultureInfo.CurrentCulture) + " ms per request" + (double.IsNaN(q) ? "" : " · queue " + q.ToString("0", CultureInfo.CurrentCulture)), dms > 15 ? "Normal is under 10 ms (SSD under 2). Slow disk = slow everything. See 'Disk' for who's using it and the disk's health." : "", "w"));
+            rows.Add(double.IsNaN(perf) ? R(3, "Processor speed", "not available", "", "u") : R(perf < Limits.PerfLow ? 1 : 0, "Processor speed", perf.ToString("0", CultureInfo.CurrentCulture) + "% of its rated speed", perf < 60 ? "It's being held back (" + HwLive.HeldWhyNow() + "). Plug in, check vents, Settings > Power > Best performance." : "", "w"));
+            if (!double.IsNaN(intr) && !double.IsNaN(dpc)) rows.Add(R(intr + dpc > Limits.DriverRed ? 2 : intr + dpc > Limits.DriverAmber ? 1 : 0, "Driver interrupts", (intr + dpc).ToString("0.0", CultureInfo.CurrentCulture) + "% of the processor", intr + dpc > 6 ? "A driver is keeping the processor busy - the usual cause of crackling audio and stuttering mice. Update Wi-Fi, audio and graphics drivers." : "", "w"));
             var ps = System.Windows.Forms.SystemInformation.PowerStatus;
             // a desktop or VM says "unknown" (255): no battery talk then
             bool noBat = (ps.BatteryChargeStatus & (System.Windows.Forms.BatteryChargeStatus.NoSystemBattery | System.Windows.Forms.BatteryChargeStatus.Unknown)) != 0 || ps.BatteryLifePercent > 1f;
@@ -82,32 +84,19 @@ namespace AdeeboMeter
         }
 
         // ---------- graphics card per app (GPU engine counters, sampled twice on press)
+        // a program crash or hang, as Windows' own Application Error / Application Hang record it (other programs use 1000 and 1002 too, PC-048) - every reader uses this
+        internal const string CrashProviders = "((EventID=1000 and Provider[@Name='Application Error']) or (EventID=1002 and Provider[@Name='Application Hang']))";
+        // 21 Dec (duplicate reads): the per-program view of the one GPU reader (GpuNow) - every card, each program's busiest engine,
+        // as Task Manager; the row format "N% of the graphics card" stays (the tool's picture reads it)
         public static List<string[]> Gpu()
         {
             var rows = new List<string[]>();
-            try
-            {
-                // the whole category in one read, twice a second apart - not hundreds of separate counters
-                var cat = new PerformanceCounterCategory("GPU Engine");
-                Func<string, bool> wanted = n => n.Contains("engtype_3D") || n.Contains("engtype_VideoDecode") || n.Contains("engtype_VideoEncode");
-                var d1 = cat.ReadCategory()["Utilization Percentage"]; Thread.Sleep(1000); var d2 = cat.ReadCategory()["Utilization Percentage"];
-                var by = new Dictionary<int, double>(); int seen = 0, measured = 0;
-                if (d1 != null && d2 != null)
-                    foreach (InstanceData i2 in d2.Values)
-                    {
-                        if (!wanted(i2.InstanceName) || !d1.Contains(i2.InstanceName)) continue;
-                        seen++;
-                        var mm = Regex.Match(i2.InstanceName, @"pid_(\d+)_"); int pid; if (!mm.Success || !int.TryParse(mm.Groups[1].Value, out pid)) continue;
-                        double x; try { x = CounterSample.Calculate(d1[i2.InstanceName].Sample, i2.Sample); } catch (InvalidOperationException) { continue; }
-                        measured++; double o; by.TryGetValue(pid, out o); by[pid] = Math.Min(100, o + x);   /* bug-hunt ML-161: never over 100% of the card */
-                    }
-                foreach (var kv in by.Where(x => x.Value >= 0.5).OrderByDescending(x => x.Value).Take(8))
-                { string name = "pid " + kv.Key; try { using (var p = Process.GetProcessById(kv.Key)) name = p.ProcessName; } catch { } rows.Add(R(kv.Value > 60 ? 1 : 0, name, kv.Value.ToString("0", CultureInfo.CurrentCulture) + "% of the graphics card", "", "w")); }
-                if (rows.Count == 0 && seen > 0 && measured == 0) rows.Add(R(3, "Graphics card", "Windows listed its counters but none could be read - can't tell what uses it", "", "u"));   /* 19 Dec (T34-3) */
-                else if (rows.Count == 0 && seen == 0) rows.Add(R(3, "Graphics card", "Windows gave no graphics counters here - can't tell what uses it", "", "u"));   /* 17 Dec: no counter isn't "nothing uses it" */
-                else if (rows.Count == 0) rows.Add(R(0, "Graphics card", "nothing is using it noticeably right now", "", "w"));
-            }
-            catch (Exception e) { rows.Add(R(3, "Graphics card", "Windows didn't give GPU counters here (" + Draw.Trunc(e.Message, 50) + ")", "", "u")); }
+            GpuNow.Snap s = null; try { s = GpuNow.Get(2); } catch (Exception e) { if (e is OutOfMemoryException) throw; rows.Add(R(3, "Graphics card", "Windows didn't give GPU counters here (" + Draw.Trunc(e.Message, 50) + ")", "", "u")); return rows; }
+            if (s == null || !s.Real) { rows.Add(R(3, "Graphics card", "Windows gave no graphics counters here - can't tell what uses it", "", "u")); return rows; }
+            var by = new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase);
+            foreach (var kv in s.PidBusy) { string n = GpuNow.NameOf(kv.Key); double o; by.TryGetValue(n, out o); by[n] = Math.Min(100, o + kv.Value); }
+            foreach (var kv in by.Where(x => x.Value >= 0.5).OrderByDescending(x => x.Value).Take(8)) rows.Add(R(kv.Value > 60 ? 1 : 0, kv.Key, kv.Value.ToString("0", CultureInfo.CurrentCulture) + "% of the graphics card", "", "w"));
+            if (rows.Count == 0) rows.Add(R(0, "Graphics card", "nothing is using it noticeably right now", "", "w"));
             return rows;
         }
 
@@ -184,12 +173,24 @@ namespace AdeeboMeter
             return rows;
         }
 
+        // what a program's crashes say about a culprit. 22 Dec (numbers): one crash in a Windows file read "the same add-in each time -
+        // disable it". A file is named only when it was there in 3 crashes or more; Windows' own files are never the advice
+        internal static string CrashAdvice(string app, List<string[]> mods)
+        {
+            const string plain = "Update the app; if it keeps happening, repair or reinstall it.";
+            var top = mods.GroupBy(m => m[0], StringComparer.OrdinalIgnoreCase).Where(g => g.Count() >= 3 && !g.Key.Equals("unknown", StringComparison.OrdinalIgnoreCase) && !g.Key.Equals(app, StringComparison.OrdinalIgnoreCase)).OrderByDescending(g => g.Count()).FirstOrDefault(); if (top == null) return plain;
+            string path = top.Select(m => m[1] ?? "").FirstOrDefault(p => p != "") ?? "", n = top.Key + " was the file in " + top.Count() + " of these crashes";
+            if (path.IndexOf("\\DriverStore\\", StringComparison.OrdinalIgnoreCase) >= 0) return n + " - it belongs to a device driver: update that driver from the maker's site.";
+            if (path == "" || WindowsFile(path)) return plain;   /* no path: whose file it is isn't known */
+            string dir = Path.GetDirectoryName(path) ?? ""; return n + " (" + Draw.Trunc(dir, 70) + "). Update the app it belongs to; if it's an add-in, try without it.";
+        }
+        static bool WindowsFile(string path) { string w = Environment.GetFolderPath(Environment.SpecialFolder.Windows); return (w != "" && path.StartsWith(w.TrimEnd('\\') + "\\", StringComparison.OrdinalIgnoreCase)) || Regex.IsMatch(path, @"^([A-Za-z]:)?\\Windows\\", RegexOptions.IgnoreCase); }
         // ---------- crashes and hangs from the Application log
         public static List<string[]> Crashes()
         {
             var rows = new List<string[]>(); string err;
             // PC-048: the crash and hang reporters only - other programs use IDs 1000 and 1002 too. PC-047: enough to cover a week, and said when it doesn't
-            const int Cap = 300; var evs = EvLog.Recent("Application", "(EventID=1000 and Provider[@Name='Application Error']) or (EventID=1002 and Provider[@Name='Application Hang'])", 24 * 7, Cap, out err);
+            const int Cap = 300; var evs = EvLog.Recent("Application", CrashProviders, 24 * 7, Cap, out err);
             if (err != "") { rows.Add(R(3, "Crashes", err, "", "u")); return rows; }
             var g = evs.Select(e =>
             {
@@ -197,14 +198,14 @@ namespace AdeeboMeter
                 var mod = Regex.Match(e.Text, @"Faulting module name\s*:\s*([^\s,]+)", RegexOptions.IgnoreCase);
                 // the event's own data (the same in every language): 1000 and 1002 carry the program first, 1000 the module 4th
                 var data = Regex.Matches(e.Xml ?? "", @"<Data(?: Name=['""][^'""]*['""])?>([^<]*)</Data>").Cast<Match>().Select(z => System.Net.WebUtility.HtmlDecode(z.Groups[1].Value).Trim()).ToList();
-                string appX = data.Count > 0 && data[0].EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ? data[0] : "", modX = e.Id == 1000 && data.Count > 3 && data[3] != "" ? data[3] : "";
-                return new { e, App = appX != "" ? appX : app.Success ? app.Groups[1].Value : "a program", Mod = modX != "" ? modX : mod.Success ? mod.Groups[1].Value : "", Hang = e.Id == 1002 };
+                string appX = data.Count > 0 && data[0].EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ? data[0] : "", modX = e.Id == 1000 && data.Count > 3 && data[3] != "" ? data[3] : "", modP = e.Id == 1000 && data.Count > 11 && data[11].IndexOf('\\') > 0 ? data[11] : "";
+                return new { e, ModPath = modP, App = appX != "" ? appX : app.Success ? app.Groups[1].Value : "a program", Mod = modX != "" ? modX : mod.Success ? mod.Groups[1].Value : "", Hang = e.Id == 1002 };
             }).GroupBy(x => x.App + (x.Hang ? " (hang)" : "")).OrderByDescending(x => x.Count()).ToList(); int moreProgs = Math.Max(0, g.Count - 8);
             foreach (var x in g.Take(8))
             {
                 var mods = x.Where(y => y.Mod != "").GroupBy(y => y.Mod).OrderByDescending(y => y.Count()).Select(y => y.Key).Take(2).ToList();
                 rows.Add(R(x.Count() >= 3 ? 2 : 1, x.Key, x.Count() + (x.Count() == 1 ? " time" : " times") + (evs.Capped ? " (at least)" : "") + " this week · last " + x.First().e.T.ToString(AdeeboMeter.Draw.Loc("ddd HH:mm"), CultureInfo.CurrentCulture) + (mods.Count > 0 ? " · in " + string.Join(", ", mods) : ""),
-                    mods.Any(mm => !mm.StartsWith("ntdll", StringComparison.OrdinalIgnoreCase) && !mm.StartsWith("KERNEL", StringComparison.OrdinalIgnoreCase) && !mm.Equals(x.First().App, StringComparison.OrdinalIgnoreCase)) ? "The same add-in or driver DLL each time is the likely culprit - disable or update it." : "Update the app; if it keeps happening, repair or reinstall it.", "w"));
+                    CrashAdvice(x.First().App, x.Where(y => y.Mod != "").Select(y => new[] { y.Mod, y.ModPath }).ToList()), "w"));
             }
             if (moreProgs > 0) rows.Add(R(1, "More programs", "+" + moreProgs + " more crashed or hung this week: " + string.Join(", ", g.Skip(8).Take(4).Select(z => z.Key)) + (moreProgs > 4 ? ", ..." : ""), "", "w"));   /* T99-5 */
             if (rows.Count == 0) rows.Add(R(0, "Crashes", "no program crashed or hung in the last 7 days", "", "w"));
@@ -233,7 +234,8 @@ namespace AdeeboMeter
                     using (var p = Process.GetProcessById(kv.Key))
                     {
                         double cpu = (p.TotalProcessorTime - kv.Value.Item3).TotalSeconds / 1.5 / Environment.ProcessorCount * 100;
-                        var io = ProcIo.Of(kv.Key); double mbs = io == null ? 0 : (io[0] + io[1] - kv.Value.Item4) / 1.5 / 1048576.0;
+                        if (!string.Equals(p.ProcessName, kv.Value.Item1, StringComparison.OrdinalIgnoreCase)) continue;   /* 20 Dec: the number went to another program in those 1.5 s */
+                        var io = ProcIo.Of(kv.Key); ulong now = io == null ? 0UL : io[0] + io[1]; double mbs = io == null || now < kv.Value.Item4 ? 0 : (now - kv.Value.Item4) / 1.5 / 1048576.0;   /* never below zero (an unsigned wrap read as trillions of MB/s) */
                         if (cpu < 2 && mbs < 1) continue;
                         rows.Add(R(cpu > 25 || mbs > 30 ? 1 : 0, kv.Value.Item2, cpu.ToString("0", CultureInfo.CurrentCulture) + "% processor · " + mbs.ToString("0.0", CultureInfo.CurrentCulture) + " MB/s disk", "It finishes on its own. If it's every day at a bad time, the schedule can usually be changed in its settings.", "w"));
                     }
@@ -245,6 +247,8 @@ namespace AdeeboMeter
             return rows;
         }
 
+        // Windows' install date is the last install OR update: "updated" when the app was seen here before that day, else both words
+        internal static string InstallWord(DateTime day, DateTime firstSeen) { return firstSeen != DateTime.MinValue && firstSeen.Date < day.Date ? "Updated" : "Installed or updated"; }
         // ---------- what changed in the last 7 days
         public static List<string[]> Changes()
         {
@@ -257,19 +261,19 @@ namespace AdeeboMeter
                                     using (var a = k2.OpenSubKey(s))
                                     {
                                         if (a == null) continue; string d = Convert.ToString(a.GetValue("InstallDate", ""), CultureInfo.InvariantCulture), n = Convert.ToString(a.GetValue("DisplayName", ""), CultureInfo.InvariantCulture); DateTime t;
-                                        if (n != "" && DateTime.TryParseExact(d, "yyyyMMdd", CultureInfo.InvariantCulture, DateTimeStyles.None, out t) && t >= since && t <= DateTime.Today.AddDays(1) && !rows.Any(r => r[2] == n)) rows.Add(R(3, "Installed " + t.ToString(AdeeboMeter.Draw.Loc("ddd d MMM"), CultureInfo.CurrentCulture), n, "", "w"));
+                                        if (n != "" && DateTime.TryParseExact(d, "yyyyMMdd", CultureInfo.InvariantCulture, DateTimeStyles.None, out t) && t >= since && t <= DateTime.Today.AddDays(1) && !rows.Any(r => r[2] == n)) { var first = Storage.OwnFolder(Convert.ToString(a.GetValue("InstallLocation", ""), CultureInfo.InvariantCulture).Trim().Trim('"')) ? Watch.FirstSeen(Convert.ToString(a.GetValue("InstallLocation", ""), CultureInfo.InvariantCulture).Trim().Trim('"'), "") : DateTime.MinValue; rows.Add(R(3, InstallWord(t, first) + " " + PcKnows.Fmt(t, "ddd d MMM"), n + (InstallWord(t, first) == "Updated" ? " (here since " + first.ToString(AdeeboMeter.Draw.Loc("d MMM yyyy"), CultureInfo.CurrentCulture) + " or earlier)" : ""), "", "w")); }
                                     }
                     }
                     catch (Exception e) { Program.Log("uninstall reg: " + e.Message); if (!notRead.Contains("the list of installed programs")) notRead.Add("the list of installed programs"); }
             string err;
             var wu = EvLog.Recent("System", "EventID=19", 24 * 7, 200, out err); bool capped = wu.Capped;   /* T99-4: room for a Patch Tuesday week, and said when even that isn't all */
             foreach (var e in wu.Where(x => x.Text.IndexOf("Installation Successful", StringComparison.OrdinalIgnoreCase) >= 0 || x.Xml.Contains("WindowsUpdateClient")))
-            { string t = EvLog.Field(e.Xml, "updateTitle"); rows.Add(R(3, "Windows Update " + e.T.ToString(AdeeboMeter.Draw.Loc("ddd d MMM"), CultureInfo.CurrentCulture), t != "" ? t : Draw.Trunc(e.Text, 120), "", "w")); }
+            { string t = EvLog.Field(e.Xml, "updateTitle"); rows.Add(R(3, "Windows Update " + PcKnows.Fmt(e.T, "ddd d MMM"), t != "" ? t : Draw.Trunc(e.Text, 120), "", "w")); }
             if (!string.IsNullOrEmpty(err)) notRead.Add("Windows' System log");
             string err2;
             var drv = EvLog.Recent("System", "EventID=20001", 24 * 7, 100, out err2); capped |= drv.Capped;
             foreach (var e in drv)
-                rows.Add(R(3, "Driver " + e.T.ToString(AdeeboMeter.Draw.Loc("ddd d MMM"), CultureInfo.CurrentCulture), Draw.Trunc(Regex.Replace(e.Text, @"\s+", " "), 140), "", "w"));
+                rows.Add(R(3, "Driver " + PcKnows.Fmt(e.T, "ddd d MMM"), Draw.Trunc(Regex.Replace(e.Text, @"\s+", " "), 140), "", "w"));
             if (!string.IsNullOrEmpty(err2) && string.IsNullOrEmpty(err)) notRead.Add("Windows' System log");
             // 17 Dec (T34-2): "nothing installed or updated" only when what's read was read
             if (rows.Count == 0 && notRead.Count > 0) rows.Add(R(3, "What changed", "nothing found - but " + string.Join(" and ", notRead) + " couldn't be read", "", "u"));
@@ -298,7 +302,7 @@ namespace AdeeboMeter
                     double des = num("DesignCapacity"), full = num("FullChargeCapacity"), cyc = num("CycleCount");
                     if (double.IsNaN(des) || double.IsNaN(full) || des <= 0) { rows.Add(R(3, "Battery" + tag, "Windows didn't report its capacity here", "", "u")); continue; }
                     double h = 100 * full / des;
-                    rows.Add(R(h < 60 ? 2 : h < 80 ? 1 : 0, "Battery health" + tag, h.ToString("0", CultureInfo.CurrentCulture) + "% of its design capacity (" + (full / 1000).ToString("0.#", CultureInfo.CurrentCulture) + " of " + (des / 1000).ToString("0.#", CultureInfo.CurrentCulture) + " Wh)", h < 80 ? "Worn - it lasts noticeably less than when new. Below about 60% a replacement makes sense." : "", "w"));
+                    rows.Add(R(h < Limits.BatteryRed ? 2 : h < Limits.BatteryAmber ? 1 : 0, "Battery health" + tag, h.ToString("0", CultureInfo.CurrentCulture) + "% of its design capacity (" + (full / 1000).ToString("0.#", CultureInfo.CurrentCulture) + " of " + (des / 1000).ToString("0.#", CultureInfo.CurrentCulture) + " Wh)", h < 80 ? "Worn - it lasts noticeably less than when new. Below about 60% a replacement makes sense." : "", "w"));
                     if (!double.IsNaN(cyc) && cyc > 0) rows.Add(R(3, "Charge cycles" + tag, cyc.ToString("0", CultureInfo.CurrentCulture), "", "w"));
                 }
                 rows.AddRange(PcInside.WearRows(PcInside.CapacityHistory(x)));   /* 1.1.7 (D6): the report's own weekly record */
@@ -328,13 +332,18 @@ namespace AdeeboMeter
         }
         // the program that moved the most disk data in the last minute ("" when nothing moved 5 MB)
         internal static long IoLastMinute(string name) { lock (ioMin) { if (ioMin.Count == 0) return 0; long b; return ioMin[ioMin.Count - 1].TryGetValue(name, out b) ? b : 0; } }
-        internal static string TopIo() { lock (ioMin) { if (ioMin.Count == 0) return ""; var d = ioMin[ioMin.Count - 1]; var top = d.OrderByDescending(x => x.Value).FirstOrDefault(); return top.Value > 5L << 20 ? top.Key : ""; } }
+        internal static string TopIo() { lock (ioMin) { if (ioMin.Count == 0) return ""; var d = ioMin[ioMin.Count - 1]; return Mover(d, 5L << 20); } }
+        // who moved the most: only when it is a fair part of the whole, else nobody is named
+        internal static string Mover(Dictionary<string, long> d, long atLeast) { var top = d.OrderByDescending(x => x.Value).FirstOrDefault(); return top.Key != null && top.Value > atLeast && top.Value >= d.Values.Sum() * 0.3 ? top.Key : ""; }
+        // the bytes each program has moved so far, and who moved the most between two looks
+        internal static Dictionary<string, long> IoNow() { var all = ProcSnap.Take(); if (all == null) return null; var cur = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase); foreach (var q in all) { if (q.Pid == 0 || q.Name == "") continue; long o; cur.TryGetValue(q.Name, out o); cur[q.Name] = o + q.ReadBytes + q.WriteBytes; } return cur; }
+        internal static string MoverSince(Dictionary<string, long> was, Dictionary<string, long> now) { if (was == null || now == null) return ""; var d = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase); foreach (var kv in now) { long o; if (was.TryGetValue(kv.Key, out o) && kv.Value > o) d[kv.Key] = kv.Value - o; } return Mover(d, 3L << 20); }
         public static List<string[]> Disk(Monitor m)
         {
             var rows = new List<string[]>();
             var v = Sample(); Thread.Sleep(800); v = Sample();
             double dms = v["diskms"], q = v["queue"];
-            if (!double.IsNaN(dms)) rows.Add(R(dms > 50 ? 2 : dms > 15 ? 1 : 0, "Latency now", dms.ToString("0.0", CultureInfo.CurrentCulture) + " ms per request · queue " + (double.IsNaN(q) ? "-" : q.ToString("0", CultureInfo.CurrentCulture)), dms > 15 ? "Busy or slow - under 10 ms is normal." : "", "w"));
+            if (!double.IsNaN(dms)) rows.Add(R(q < 0.5 ? (dms > 50 ? 1 : 0) : dms > 50 ? 2 : dms > 15 ? 1 : 0, "Latency now", dms.ToString("0.0", CultureInfo.CurrentCulture) + " ms per request · queue " + (double.IsNaN(q) ? "-" : q.ToString("0", CultureInfo.CurrentCulture)), dms > 15 ? "Busy or slow - under 10 ms is normal." : "", "w"));
             List<Dictionary<string, long>> mins; lock (ioMin) mins = ioMin.ToList();
             var tot = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase); foreach (var d in mins) foreach (var kv in d) { long o; tot.TryGetValue(kv.Key, out o); tot[kv.Key] = o + kv.Value; }
             foreach (var kv in tot.OrderByDescending(x => x.Value).Take(6).Where(x => x.Value > 10L << 20))
@@ -345,35 +354,45 @@ namespace AdeeboMeter
             {
                 var scope = new System.Management.ManagementScope(@"\\.\root\Microsoft\Windows\Storage", new System.Management.ConnectionOptions { Timeout = TimeSpan.FromSeconds(8) });
                 using (var s = new System.Management.ManagementObjectSearcher(scope, new System.Management.ObjectQuery("SELECT FriendlyName, MediaType, HealthStatus, Size FROM MSFT_PhysicalDisk"), new System.Management.EnumerationOptions { Timeout = TimeSpan.FromSeconds(10), ReturnImmediately = true, Rewindable = false }))   /* a sleeping USB disk or a broken WMI can't hang it forever */
-                    foreach (System.Management.ManagementObject d in s.Get())
+                    using (var wmiSet1 = s.Get()) foreach (System.Management.ManagementObject d in wmiSet1)
                         using (d)
                         {
                             int hs = Convert.ToInt32(d["HealthStatus"] ?? 5, CultureInfo.InvariantCulture), mt = Convert.ToInt32(d["MediaType"] ?? 0, CultureInfo.InvariantCulture);
-                            rows.Add(R(hs == 0 ? 0 : hs == 1 ? 1 : hs == 2 ? 2 : 3, Convert.ToString(d["FriendlyName"], CultureInfo.InvariantCulture), (mt == 4 ? "SSD" : mt == 3 ? "hard disk" : "disk") + " · " + Gb(Convert.ToDouble(d["Size"] ?? 0, CultureInfo.InvariantCulture)) + " · Windows says: " + (hs == 0 ? "healthy" : hs == 1 ? "warning" : hs == 2 ? "unhealthy" : "unknown"), hs == 1 || hs == 2 ? "Back up now - Windows sees the disk failing." : "", "w"));
+                            rows.Add(R(hs == 0 ? 0 : hs == 1 ? 1 : hs == 2 ? 2 : 3, Convert.ToString(d["FriendlyName"], CultureInfo.InvariantCulture), (mt == 4 ? "SSD" : mt == 3 ? "hard disk" : "disk") + " · " + Math.Round(Convert.ToDouble(d["Size"] ?? 0, CultureInfo.InvariantCulture) / 1073741824.0).ToString("#,0", CultureInfo.CurrentCulture) + " GB · Windows says: " + HwSpecs.HealthWord(hs), hs == 1 || hs == 2 ? "Back up now - Windows sees the disk failing." : "", "w"));
                         }
             }
             catch (Exception e) { bool denied = e is UnauthorizedAccessException || (e is System.Management.ManagementException && ((System.Management.ManagementException)e).ErrorCode == System.Management.ManagementStatus.AccessDenied);   /* PC-066 */
                 rows.Add(R(3, "Disk health", denied ? "Windows keeps this to admins here" : "Windows' storage service didn't answer (" + Draw.Trunc(e.Message, 40) + ") - try again in a minute", "", "u")); }
-            string sys = ""; try { sys = Path.GetPathRoot(Environment.SystemDirectory) ?? ""; } catch (ArgumentException) { }
-            foreach (var d in DriveInfo.GetDrives().Where(x => x.DriveType == DriveType.Fixed && x.IsReady))
+            rows.AddRange(SpaceRows()); return rows;
+        }
+        // 22 Dec: free space, read now - a kept drive check gets these in place of its own ("0.9 GB free" was said two minutes after the file was gone)
+        internal static List<string[]> SpaceRows()
+        {
+            var rows = new List<string[]>(); string sys = ""; try { sys = Path.GetPathRoot(Environment.SystemDirectory) ?? ""; } catch (ArgumentException) { }
+            foreach (var d in DriveInfo.GetDrives().Where(x => x.DriveType == DriveType.Fixed && x.IsReady && !Storage.CloudDrive(x)))
             {
                 double free = d.AvailableFreeSpace, size = d.TotalSize; if (size <= 0) continue; string trend = SpaceTrend(d.Name);
-                bool win = string.Equals(d.Name.TrimEnd('\\'), sys.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase); int lv = SpaceLevel(free / size);
+                bool win = string.Equals(d.Name.TrimEnd('\\'), sys.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase); int lv = Limits.Drive(free, size);
                 /* review: only the Windows drive slows Windows down - another drive's space is information */
+                if (!win && OtherFull(d)) { rows.Add(R(1, "Space on " + d.Name.TrimEnd('\\'), (free / 1073741824).ToString("0.00", CultureInfo.CurrentCulture) + " GB free of " + Gb(size) + trend, "Almost no room: saving to this drive may fail.", "w")); continue; }
                 rows.Add(R(win ? lv : 3, "Space on " + d.Name.TrimEnd('\\'), Gb(free) + " free of " + Gb(size) + trend, win && lv > 0 ? "Windows slows down and can't update when the system disk is nearly full. 'Where did my space go?' shows the usual suspects." : !win && lv > 0 ? "Not the Windows drive - only matters for what you save there." : "", "w"));
             }
             return rows;
         }
-        // free space on the Windows drive judged: under 10% a problem, under 20% worth a look - Disk, Tidy and PC Care's bar agree
-        internal static int SpaceLevel(double fracFree) { return double.IsNaN(fracFree) ? 3 : fracFree < 0.1 ? 2 : fracFree < 0.2 ? 1 : 0; }
+        // another drive with next to nothing left (a maker's recovery partition is full by design)
+        internal static bool OtherFull(DriveInfo d)
+        {
+            try { return d.DriveType == DriveType.Fixed && d.IsReady && !string.Equals(d.Name.TrimEnd('\\'), (Path.GetPathRoot(Environment.SystemDirectory) ?? "C:\\").TrimEnd('\\'), StringComparison.OrdinalIgnoreCase) && Situation.RoomGone(d.AvailableFreeSpace / 1073741824.0, d.TotalSize / 1073741824.0) && !Monitor.MakersOwn(d.VolumeLabel) && !Storage.CloudDrive(d); }
+            catch (IOException) { return false; } catch (UnauthorizedAccessException) { return false; }
+        }
         // one line a day per drive in space.txt (30 days)
         public static void SpaceTick()
         {
             try
             {
                 string day = DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-                var rows = Store.Read("space.txt").Where(r => r.Length >= 3 && string.CompareOrdinal(r[0], DateTime.Today.AddDays(-30).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)) >= 0 && r[0] != day).ToList();
-                foreach (var d in DriveInfo.GetDrives().Where(x => x.DriveType == DriveType.Fixed && x.IsReady)) rows.Add(new[] { day, d.Name, Store.S(d.AvailableFreeSpace / 1073741824.0), VolId(d.Name) });   /* PC-068: which volume, not only its letter */
+                var rows = Store.Read("space.txt").Where(r => r.Length >= 3 && string.CompareOrdinal(r[0], ClockGuard.Cut(DateTime.Today.AddDays(-30)).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)) >= 0 && r[0] != day).ToList();
+                foreach (var d in DriveInfo.GetDrives().Where(x => x.DriveType == DriveType.Fixed && x.IsReady && !Storage.CloudDrive(x))) rows.Add(new[] { day, d.Name, Store.S(d.AvailableFreeSpace / 1073741824.0), VolId(d.Name) });   /* PC-068: which volume, not only its letter */
                 Store.Write("space.txt", rows);
             }
             catch (Exception e) { Program.Log("space: " + e.Message); }
@@ -446,8 +465,10 @@ namespace AdeeboMeter
                 try
                 {
                     var di = new DirectoryInfo(d);
-                    if ((di.Attributes & FileAttributes.ReparsePoint) != 0 && d != dir) continue;
-                    foreach (var f in di.EnumerateFiles()) try { if ((f.Attributes & (FileAttributes)0x400000) == 0) t += f.Length; } catch { }   /* skip cloud-only files (RECALL_ON_DATA_ACCESS) */
+                    /* 20 Dec: a link (junction, symlink) isn't followed, but a cloud folder (OneDrive Files On-Demand marks its folders as
+                       reparse points too, with cloud flags) is walked - listing never downloads anything */
+                    if ((di.Attributes & FileAttributes.ReparsePoint) != 0 && d != dir && ((int)di.Attributes & (0x400000 | 0x40000 | 0x80000 | 0x100000)) == 0) continue;
+                    foreach (var f in di.EnumerateFiles()) try { if (((int)f.Attributes & (0x400000 | 0x40000 | 0x1000)) == 0) t += f.Length; } catch { }   /* not on this PC: cloud-only (RECALL_ON_DATA_ACCESS, RECALL_ON_OPEN) or Offline */
                     foreach (var s in di.EnumerateDirectories()) if (onlySub == null || d != dir || s.Name.StartsWith(onlySub, StringComparison.OrdinalIgnoreCase)) stack.Add(s.FullName);
                 }
                 catch (Exception e) { if (e is OutOfMemoryException) throw; unread = true; }

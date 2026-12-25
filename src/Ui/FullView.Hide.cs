@@ -26,16 +26,24 @@ namespace AdeeboMeter
             int min = h.Any(c => c >= 0x3000 && c <= 0x9FFF) ? 2 : 8;
             foreach (var cut in new[] { " - ", ". ", "; ", " (", ", ", ": ", "\u3002", "\uFF0C", "\uFF08", "\uFF1B", "\uFF1A", "\u0964", "\u060C ", "\u061B " }) { int i = h.IndexOf(cut, StringComparison.Ordinal); if (i > min) h = h.Substring(0, i); }
             h = h.TrimEnd('.', ' ', '\u3002', '\u0964');
-            return h == "" ? L.T("Problem - see Investigate") : Draw.Trunc(h, 44);
+            return h == "" ? L.T("Problem - see What's wrong?") : Draw.Trunc(h, 44);
         }
         // the problem Home leads with, as a kind and the number that measures it (NaN when there's no single number)
-        static string ProblemKind(Snap s, out double val)
+        internal static string ProblemKind(Snap s, out double val)
         {
             val = double.NaN;
             if (s == null || s.Level < 1 || s.Level > 2) return null;
             bool netOk = true; for (int i = 1; i < s.Path.Length; i++) if (s.Path[i] == 1 || s.Path[i] == 2) netOk = false;
             if (s.Path.Length > 0 && (s.Path[0] == 1 || s.Path[0] == 2) && netOk)
             {
+                /* 22 Dec: the judge's own finding - "never show processor warnings" was offered for a full drive */
+                var pf = s.Sit == null ? null : s.Sit.Worst(Situation.Part.Pc);
+                if (pf != null) switch (pf.K)
+                {
+                    case Situation.Kind.Space: return "pc.space";   /* no number: it comes back when the level rises */
+                    case Situation.Kind.Disk: val = pf.Pct; return "pc.disk"; case Situation.Kind.Driver: val = pf.Pct; return "pc.driver";
+                    case Situation.Kind.Held: return "pc.held"; case Situation.Kind.Graphics: val = pf.Pct; return "pc.gpu";
+                }
                 bool mem = !double.IsNaN(s.Mem) && s.Mem >= 85 && (double.IsNaN(s.Cpu) || s.Mem - 85 >= s.Cpu - 85);
                 val = mem ? s.Mem : s.Cpu; return mem ? "pc.mem" : "pc.cpu";
             }
@@ -52,6 +60,8 @@ namespace AdeeboMeter
             switch (kind)
             {
                 case "pc.mem": return L.T("memory warnings"); case "pc.cpu": return L.T("processor warnings");
+                case "pc.space": return L.T("full drive warnings"); case "pc.disk": return L.T("slow disk warnings"); case "pc.driver": return L.T("driver warnings");
+                case "pc.held": return L.T("processor speed warnings"); case "pc.gpu": return L.T("graphics card warnings");
                 case "net.1": return L.T("router and Wi-Fi warnings"); case "net.2": return L.T("VPN and provider warnings");
                 case "net.3": return L.T("DNS warnings"); case "net.4": return L.T("internet warnings");
                 default: return L.T("this kind of warning");
@@ -111,13 +121,13 @@ namespace AdeeboMeter
                     if (prim) Theme.Fill(g, r, 10 * Draw.S, Theme.Blue); else { Theme.Fill(g, r, 10 * Draw.S, Theme.Card); Theme.Stroke(g, r, 10 * Draw.S, Theme.Line, 1); }
                     using (var b = new SolidBrush(prim ? Theme.OnBlue : it.Item2 == 1 ? Theme.BlueText : Theme.Sub)) g.DrawString(it.Item1, Draw.fBtn, b, r.X + 13 * Draw.S, r.Y + (h - Draw.fBtn.GetHeight(g)) / 2);
                     int kind = it.Item2; var rr = r;
-                    Act(overviewCanvas, r, delegate
+                    ActNamed(overviewCanvas, r, delegate
                     {
                         if (kind == 0) ShowHideMenu(overviewCanvas, new Point((int)rr.X, (int)(rr.Bottom + 4 * Draw.S) + overviewCanvas.AutoScrollPosition.Y));
                         else if (kind == 1) { tab = "procs"; ShowTab(); }
                         else if (kind == 3) UnhideProblem();
                         else { string fl = snap.Flow; tab = "guide"; ShowTab(); if (fl != "") StartGuide(fl, false); }
-                    });
+                    }, it.Item1.Replace("  ▾", ""));
                 }
                 x -= 8 * Draw.S;
             }

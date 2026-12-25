@@ -96,7 +96,7 @@ namespace AdeeboMeter
                 Theme.Fill(g, br, 20 * S, busy ? Theme.Soft : Theme.Blue);
                 if (!busy) Kit.Icon(g, "speed", new RectangleF(br.X + 16 * S, br.Y + 11 * S, 18 * S, 18 * S), Theme.OnBlue);
                 using (var tb = new SolidBrush(busy ? Theme.Ink : Theme.OnBlue)) g.DrawString(bt, Draw.fBtn, tb, busy ? br.X + (br.Width - bsz.Width) / 2 : br.X + 40 * S, br.Y + (br.Height - bsz.Height) / 2);
-                Act(overviewCanvas, br, delegate { if (SpeedTest.Busy) speedRun.Stop = true; else StartSpeed(); });
+                ActNamed(overviewCanvas, br, delegate { if (SpeedTest.Busy) speedRun.Stop = true; else StartSpeed(); }, bt);
 
                 var sv = SpeedTest.Pick(Cfg.SpeedServer) ?? SpeedTest.Pick("auto");
                 string ct = speedFinding ? L.T("Finding the closest...") : sv.Id == "cloudflare" ? L.T("Automatic") + " · Cloudflare" : sv.Where != "" ? sv.Where + " · " + sv.Provider : sv.Label;
@@ -109,7 +109,7 @@ namespace AdeeboMeter
                 using (var cp = new Pen(Theme.Muted, 1.6f * S) { StartCap = LineCap.Round, EndCap = LineCap.Round })
                 { float ax = chip.Right - 22 * S, ay = chip.Y + 18 * S; g.DrawLines(cp, new[] { new PointF(ax - 4 * S, ay), new PointF(ax, ay + 4 * S), new PointF(ax + 4 * S, ay) }); }
                 var chipScreen = chip;
-                Act(overviewCanvas, chip, delegate { if (!SpeedTest.Busy && !speedFinding) OpenSpeedPicker(chipScreen); });
+                ActNamed(overviewCanvas, chip, delegate { if (!SpeedTest.Busy && !speedFinding) OpenSpeedPicker(chipScreen); }, ct);
                 ry += 40 * S + 12 * S;
 
                 // one line: what it's doing, what went wrong, or what it costs
@@ -194,7 +194,7 @@ namespace AdeeboMeter
             SpeedPicker.Show(this, at, Cfg.SpeedServer, id =>
             {
                 if (id == "find") { FindClosestSpeed(); return; }
-                if (id == "add") { tab = "toolbox"; ShowTab(); EnsureToolbox(); if (tbBusy) { BusyNote(); return; } OpenTool("speedtest"); if (tbSel == "speedtest" && tbBoxes.Count > 0) tbBoxes[0].Box.Text = L.T("list"); return; }   /* never into a running tool's boxes */
+                if (id == "add") { tab = "toolbox"; ShowTab(); EnsureToolbox(); if (tbBusy) { BusyNote(); return; } OpenTool("speedtest"); if (tbSel == "speedtest" && tbBoxes.Count > 0) tbBoxes[0].Box.Text = "list"; return; }   /* never into a running tool's boxes */
                 Cfg.SpeedServer = id == "cloudflare" ? "auto" : id; Cfg.Save(); speedErr = ""; speedNote = ""; overviewCanvas.Invalidate();
             });
         }
@@ -226,6 +226,7 @@ namespace AdeeboMeter
         {
             cur = current == "auto" ? "cloudflare" : current; this.pick = pick;
             FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; StartPosition = FormStartPosition.Manual; KeyPreview = true; TopMost = false;
+            if (SelfTest.Running) Opacity = 0;   /* 21 Dec: a test run in the background put its pop-ups on the screen of the person at the PC */
             BackColor = Theme.Card; Font = Draw.fBody; Text = L.T("Speed test server"); DoubleBuffered = true;
             fullH = Measure(); ClientSize = new Size((int)(460 * S), (int)Math.Ceiling(fullH));
             using (var pth = Theme.Round(new RectangleF(0, 0, ClientSize.Width, ClientSize.Height), 14 * S)) Region = new Region(pth);
@@ -292,7 +293,7 @@ namespace AdeeboMeter
                     var fr = new RectangleF(x, y, fs.Width + 48 * S, 34 * S);
                     if (draw)
                     {
-                        Theme.Fill(g, fr, 17 * S, hot == "find" ? Theme.BlueSoft : Theme.Card); Theme.Stroke(g, Kit.Edge(fr), 17 * S, hot == "find" ? acc : Theme.Line, 1);
+                        Theme.Fill(g, fr, Kit.RBtn * S, hot == "find" ? Theme.BlueSoft : Theme.Card); Theme.Stroke(g, Kit.Edge(fr), Kit.RBtn * S, hot == "find" ? acc : Theme.Line, 1);
                         Kit.Icon(g, "search", new RectangleF(fr.X + 12 * S, fr.Y + 9 * S, 16 * S, 16 * S), acc);
                         using (var ab = new SolidBrush(Kit.Ink("home"))) g.DrawString(ft, Draw.fBody, ab, fr.X + 34 * S, fr.Y + (fr.Height - fs.Height) / 2);
                     }

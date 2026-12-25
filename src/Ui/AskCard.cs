@@ -43,6 +43,7 @@ namespace AdeeboMeter
         {
             msg = text ?? ""; cap = string.IsNullOrEmpty(caption) || caption == "AdeeboMeter" ? "" : caption; icon = i;
             FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; StartPosition = FormStartPosition.CenterParent; KeyPreview = true;
+            if (SelfTest.Running) Opacity = 0;   /* 21 Dec: a test run in the background put its pop-ups on the screen of the person at the PC */
             BackColor = Theme.Card; Font = Draw.fBody; Text = string.IsNullOrEmpty(caption) ? "AdeeboMeter" : caption; DoubleBuffered = true;
             var answers = b == MessageBoxButtons.YesNo ? new[] { DialogResult.Yes, DialogResult.No } : b == MessageBoxButtons.YesNoCancel ? new[] { DialogResult.Yes, DialogResult.No, DialogResult.Cancel }
                         : b == MessageBoxButtons.OKCancel ? new[] { DialogResult.OK, DialogResult.Cancel } : b == MessageBoxButtons.RetryCancel ? new[] { DialogResult.Retry, DialogResult.Cancel }
@@ -51,7 +52,7 @@ namespace AdeeboMeter
             int def = d == MessageBoxDefaultButton.Button2 ? 1 : d == MessageBoxDefaultButton.Button3 ? 2 : 0; if (def >= answers.Length) def = 0;
             for (int k = 0; k < answers.Length; k++)
             {
-                var r = answers[k]; var pb = new PillButton(L.T(r == DialogResult.OK ? "OK" : r.ToString()), k == def ? PillButton.K.Primary : PillButton.K.Chip);
+                var r = answers[k]; var pb = new PillButton(L.T(r == DialogResult.OK ? "OK" : r.ToString()), k == def ? PillButton.K.Primary : PillButton.K.Quiet);
                 pb.Click += delegate { DialogResult = r; Close(); }; pb.Tag = r; btns.Add(pb); Controls.Add(pb);
             }
             // size: the message wraps at about 440 px; the card fits it

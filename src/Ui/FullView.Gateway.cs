@@ -23,7 +23,7 @@ namespace AdeeboMeter
         // the link under an event: "See 14:05 in History", or why it can't
         float TimeLink(Graphics g, Control c, DateTime t, string from, float x, float y)
         {
-            string s = Cfg.History ? L.T("See") + " " + t.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) + " " + L.T("in History") + "  ›" : L.T("History is off, so there's no replay of this minute (Settings › General › History).");
+            string s = Cfg.History ? L.T("See") + " " + t.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) + " " + L.T("in History") + "  ›" : L.T("History is off, so this minute can't be replayed. Turn it on in Settings › History & data.");
             var sz = g.MeasureString(s, Draw.fSmall);
             using (var b = new SolidBrush(Cfg.History ? Theme.Blue : Theme.Sub)) g.DrawString(s, Draw.fSmall, b, x, y);
             if (Cfg.History) Act(c, new RectangleF(x, y - 2 * S, sz.Width, sz.Height + 4 * S), delegate { OpenTimeAt(t, from); });
@@ -33,21 +33,30 @@ namespace AdeeboMeter
         // ---------- the path, as big icons: this PC · Wi-Fi or cable · your router · the internet · name lookups
         static int LvMs(double v, double amber, double red) { return double.IsNaN(v) ? 2 : v > red ? 2 : v > amber ? 1 : 0; }
         // R2-076: nothing measured yet is grey, not red - only pings that went out and came back with nothing are "no answer"
+        // 22 Dec (outside test): a router that never answers ping, while the internet works, isn't a red "no answer" (as Home already says)
+        bool GwMute(double gw) { return double.IsNaN(gw) && M.Sit != null && M.Sit.RouterQuiet; }
+        // 22 Dec: the judge's own lines (Situation.SlowLv), so a tile is never amber under "All quiet": what is usual on this network and a VPN count
+        int LvGw(double v) { var s = M.Sit; return M.GwPing.Values(6).Length == 0 ? 3 : double.IsNaN(v) ? 2 : Situation.SlowLv(v, s == null ? double.NaN : s.UsualGw, Situation.RouterAmber, Situation.RouterRed, Situation.RouterAmber); }
+        int LvNet(double v)
+        {
+            var s = M.Sit; bool vpn = s != null && s.Vpn; double amber = vpn ? Situation.NetAmberVpn : Situation.NetAmber;
+            return M.NetPing.Values(6).Length == 0 ? 3 : double.IsNaN(v) ? 2 : Situation.SlowLv(v, s == null ? double.NaN : s.UsualNet, amber, vpn ? Situation.NetRedVpn : Situation.NetRed, amber);
+        }
         static int LvMs(Ring r, double v, double amber, double red) { return r.Values(6).Length == 0 ? 3 : LvMs(v, amber, red); }
         float PathStrip(Graphics g, float x, float y, float w)
         {
             string kind, link; int sig; lock (M.L) { kind = M.Adapter == "" ? "" : M.AdapterKind; sig = M.WifiSignal; link = M.LinkSpeed ?? ""; }   /* 19 Dec (T14-5): no adapter found is "not yet", never the default "Cable" */
             bool wifi = kind == "Wi-Fi", cell = kind == "Cellular" || kind == "Mobile";
-            double gw = M.GwPing.Avg(6), net = M.NetPing.Avg(6), dns = M.Dns.Avg(6);
+            double gw = M.GwPing.Avg(6), net = M.NetPing.Avg(6), dns = M.NamesMs(6);
             var stops = new[] {
                 new object[] { "pc", L.T("This PC"), 0 },
                 new object[] { wifi ? "wifi" : cell ? "tower" : "switch", wifi ? (sig >= 0 ? sig + "%" : "Wi-Fi") : cell ? "4G/5G" : string.IsNullOrEmpty(kind) ? L.T("not yet") : L.T("Cable"), string.IsNullOrEmpty(kind) ? Levels.Unknown : wifi && sig >= 0 && sig < 40 ? 1 : 0 },   /* 17 Dec: no adapter known isn't a green "Cable" */
-                new object[] { "cpe", L.T("Router"), LvMs(M.GwPing, gw, 15, 50) },
-                new object[] { "internet", L.T("Internet"), LvMs(M.NetPing, net, 80, 150) },
+                new object[] { "cpe", L.T("Router"), GwMute(gw) ? 3 : LvGw(gw) },
+                new object[] { "internet", L.T("Internet"), LvNet(net) },
                 new object[] { "dns", L.T("Names"), double.IsNaN(dns) ? 3 : dns > 300 ? 1 : 0 } };
             Func<double, string> msT = v => double.IsNaN(v) ? L.T("no answer") : v.ToString("0", CultureInfo.CurrentCulture) + " ms";   /* the stops below say "not yet" while nothing was measured (U1 #3) */
             double cpu = snap.Cpu;
-            var vals = new[] { double.IsNaN(cpu) ? "" : "CPU " + (Math.Round(cpu / 10) * 10).ToString("0", CultureInfo.CurrentCulture) + "%", link, M.GwPing.Values(6).Length == 0 ? L.T("not yet") : msT(gw), M.NetPing.Values(6).Length == 0 ? L.T("not yet") : msT(net), double.IsNaN(dns) ? "" : msT(dns) };
+            var vals = new[] { double.IsNaN(cpu) ? "" : "CPU " + (Math.Round(cpu / 10) * 10).ToString("0", CultureInfo.CurrentCulture) + "%", link, M.GwPing.Values(6).Length == 0 ? L.T("not yet") : GwMute(gw) ? L.T("not measured") : msT(gw), M.NetPing.Values(6).Length == 0 ? L.T("not yet") : msT(net), double.IsNaN(dns) ? "" : msT(dns) };
             float ic = 34 * S, gap = Math.Min(110 * S, (w - stops.Length * ic) / (stops.Length - 1));
             for (int i = 0; i < stops.Length; i++)
             {
@@ -97,7 +106,7 @@ namespace AdeeboMeter
                     using (var bl = new SolidBrush(Theme.BlueText))
                     {
                         string ob = L.T("Service board") + "  ›"; g.DrawString(ob, Draw.fSmall, bl, lx, ly);
-                        Act(overviewCanvas, new RectangleF(lx, ly - 2 * S, g.MeasureString(ob, Draw.fSmall).Width, 22 * S), delegate { OpenToolFromHome("board"); });
+                        ActNamed(overviewCanvas, new RectangleF(lx, ly - 2 * S, g.MeasureString(ob, Draw.fSmall).Width, 22 * S), delegate { OpenToolFromHome("board"); }, ob);
                     }
                     y += rr.Height + 8 * S;
                 }
@@ -111,7 +120,7 @@ namespace AdeeboMeter
                     g.DrawString(t, Draw.fBodyB, ink, new RectangleF(x + 58 * S, y + 8 * S, w - 68 * S, 20 * S), nowrap);
                     string when = L.T("Certificate calendar, last looked") + " " + certAt.ToString(AdeeboMeter.Draw.Loc("d MMM HH:mm"), CultureInfo.CurrentCulture) + "  ·  " + L.T("open") + "  ›";
                     g.DrawString(when, Draw.fSmall, sub, new RectangleF(x + 58 * S, y + 30 * S, w - 68 * S, 18 * S), nowrap);
-                    Act(overviewCanvas, rr, delegate { OpenToolFromHome("certcal"); });
+                    ActNamed(overviewCanvas, rr, delegate { OpenToolFromHome("certcal"); }, t);
                     y += rr.Height + 8 * S;
                 }
                 if (count > Math.Min(3, down.Count) + Math.Min(3, certs.Count)) { g.DrawString(L.T("and more on the Service board and in the Certificate calendar"), Draw.fSmall, sub, x, y); y += 22 * S; }
@@ -137,7 +146,7 @@ namespace AdeeboMeter
             add("time", "clock", "time", "History", Cfg.History ? "Replay any minute, what changed, the week." : "History is off - turn it on to replay.", delegate { OpenNav("time"); });
             add("board", "board", "q.reach", "Service board", down.Count > 0 ? down.Count + " " + (down.Count == 1 ? "host is" : "hosts are") + " down now" : "Your hosts and ports, watched.", delegate { OpenToolFromHome("board"); });
             add("certcal", "cert", "q.padlock", "Certificates", certs.Count > 0 ? certs.Count + " ending within 30 days" : certAt == DateTime.MinValue ? "When your sites' certificates end." : "None ending within 30 days.", delegate { OpenToolFromHome("certcal"); });
-            add("security", "shield", "security", "Security", "This PC's locks, your network and sites.", delegate { OpenNav("security"); });
+            add("security", "shield", "security", "My Security", "This PC's locks, what changed, privacy and the world.", delegate { OpenNav("sec"); });
             add("story", "route", "story", "Network story", "Your traffic layer by layer, real packets.", delegate { OpenNav("story"); });
             add("learn", "book", "learn", "Learn", "Protocols, Windows inside, every term.", delegate { OpenNav("learn"); });
             add("netlab", "lab", "learn", "Network Lab", "Draw a network, break one thing. " + done + " of " + LabLink.Faults.Length + " faults seen.", delegate { OpenNav("lab"); });
@@ -199,8 +208,8 @@ namespace AdeeboMeter
             double gw = M.GwPing.Avg(6), net = M.NetPing.Avg(6), cpu = M.Cpu.Avg(3);
             Func<double, string> ms = v => double.IsNaN(v) ? L.T("no answer") : v.ToString("0", CultureInfo.CurrentCulture) + " ms";
             var items = new List<object[]> {
-                new object[] { "cpe", L.T("Router") + " " + (M.GwPing.Values(6).Length == 0 ? L.T("not yet") : ms(gw)), Levels.Combine(new[] { LvMs(M.GwPing, gw, 15, 50), PathLv(1, 1) }) },   /* hunters10: "not yet" like Home's DNS tile */
-                new object[] { "internet", L.T("Internet") + " " + (M.NetPing.Values(6).Length == 0 ? L.T("not yet") : ms(net)), Levels.Combine(new[] { LvMs(M.NetPing, net, 80, 150), PathLv(2, 4) }) } };   /* 17 Dec: Max(3 unknown, 2) hid the problem */   /* 2 Dec UX fix: a fast ping with failing DNS (or a slow provider) isn't green - the verdict's path counts too */
+                new object[] { "cpe", L.T("Router") + " " + (M.GwPing.Values(6).Length == 0 ? L.T("not yet") : GwMute(gw) ? L.T("not measured") : ms(gw)), GwMute(gw) ? 3 : Levels.Combine(new[] { LvGw(gw), PathLv(1, 1) }) },   /* hunters10: "not yet" like Home's DNS tile */
+                new object[] { "internet", L.T("Internet") + " " + (M.NetPing.Values(6).Length == 0 ? L.T("not yet") : ms(net)), Levels.Combine(new[] { LvNet(net), PathLv(2, 4) }) } };   /* 17 Dec: Max(3 unknown, 2) hid the problem */   /* 2 Dec UX fix: a fast ping with failing DNS (or a slow provider) isn't green - the verdict's path counts too */
             if (kind == "Wi-Fi") items.Add(new object[] { "wifi", "Wi-Fi " + (sig >= 0 ? sig + "%" : L.T("on")), sig < 0 ? Levels.Unknown : sig < 40 ? 1 : 0 });   /* T14-5: a signal Windows hides isn't green */
             else if (string.IsNullOrEmpty(kind)) items.Add(new object[] { "switch", L.T("not yet"), Levels.Unknown });   /* 17 Dec: no adapter known isn't a green "Cable" */
             else items.Add(new object[] { "switch", L.T("Cable"), 0 });
@@ -230,7 +239,7 @@ namespace AdeeboMeter
         static readonly Dictionary<string, string> BigGlyph = new Dictionary<string, string>(StringComparer.Ordinal) {
             { "q:reach", "internet" }, { "q:slow", "bolt" }, { "q:path", "route" }, { "q:lan", "switch" }, { "q:join", "wifi" }, { "q:keys", "key" },
             { "q:cert", "cert" }, { "q:hw", "pc" }, { "q:win", "win" }, { "q:lab", "pkt" }, { "q:calc", "calc" }, { "q:report", "book" }, { "q:pc", "pc" }, { "q:game", "game" }, { "q:time", "clock" }, { "q:fun", "star" },
-            { "l:basics", "star" }, { "l:protocol", "pkt" }, { "l:provider", "olt" }, { "l:mobile", "tower" }, { "l:crypto", "encrypt" }, { "l:windows", "win" },
+            { "l:using", "house" }, { "l:basics", "star" }, { "l:protocol", "pkt" }, { "l:provider", "olt" }, { "l:mobile", "tower" }, { "l:crypto", "encrypt" }, { "l:windows", "win" },
             { "l:apps", "laptop" }, { "l:streaming", "play" }, { "l:investing", "chart" }, { "l:labs", "lab" }, { "l:games", "game" }, { "l:check", "shield" }, { "l:paths", "route" } };
         // true when it drew the big tile; false: the caller draws its old small icon
         static bool BigIcon(Graphics g, string key, RectangleF r, Color c)

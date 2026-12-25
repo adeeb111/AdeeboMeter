@@ -231,7 +231,7 @@ namespace AdeeboMeter
                 bool big = (r.Proto == 1 && r.IcmpType == 3 && r.IcmpCode == 4) || (r.Proto == 58 && r.IcmpType == 2);
                 bool unreach = (r.Proto == 1 && r.IcmpType == 3) || (r.Proto == 58 && r.IcmpType == 1);
                 if (big) findings.Add(N(2, "A packet was too large for a link on the way", "A router said the most it can carry is " + (r.IcmpMtu > 0 ? r.IcmpMtu + " bytes" : "less than we sent") + ". That's an MTU problem - usually a VPN or PPPoE link. Big packets vanish while small ones work, so pages hang half-loaded or calls freeze on screen shares.", r.T));
-                else if (unreach) findings.Add(N(2, "Something refused delivery", (r.FromRouter ? "A router on the way" : "The server") + " said it " + IcmpWords(r) + ".", r.T));
+                else if (unreach) findings.Add(N(r.Out ? 1 : 2, "Something refused delivery", (r.Out ? "This PC" : r.FromRouter ? "A router on the way" : "The server") + " said it " + IcmpWords(r) + ".", r.T));
             }
             var ttls = inb.Select(x => x.Ttl).Where(t => t > 0).ToList();
             if (ttls.Count >= 20)
@@ -447,7 +447,7 @@ namespace AdeeboMeter
                     if (Recs.Count == 0) { string e2 = ""; try { e2 = err.Wait(1000) ? err.Result : ""; } catch (AggregateException) { } Error = Before > 0 ? "" : e2.IndexOf("rror", StringComparison.Ordinal) >= 0 ? Draw.Trunc(e2.Trim(), 140) : "No packets of this conversation went by - is it still active? Start the call, the match or the download, then capture."; }
                 }
                 catch (Exception e) { if (e is OutOfMemoryException) throw; Error = Draw.Trunc(e.Message, 120); Program.Log("journey capture: " + e); }
-                finally { Done = true; if (changed != null) changed(); }
+                finally { var pp = p; p = null; if (pp != null) pp.Dispose(); Done = true; if (changed != null) changed(); }   /* 20 Dec: dumpcap's process handle is freed */
             }
             void Read(List<Pcap.Pkt> before)
             {

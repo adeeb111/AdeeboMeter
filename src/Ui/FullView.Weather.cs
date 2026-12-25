@@ -46,7 +46,7 @@ namespace AdeeboMeter
                     note.Text = WeatherPrivacy(); return "";
                 };
                 var ok = new PillButton(L.T("Use this place"), PillButton.K.Primary) { Enabled = false };
-                var no = new PillButton(L.T("Cancel"), PillButton.K.Chip);
+                var no = new PillButton(L.T("Cancel"), PillButton.K.Quiet);
                 Weather.Place picked = null;
                 // the list draws itself: empty / looking / failed as one calm line, places as rows with a pin
                 list.DrawItem += delegate(object s, DrawItemEventArgs e)

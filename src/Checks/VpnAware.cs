@@ -39,7 +39,7 @@ namespace AdeeboMeter
             { "azurevpn", new[] { "Azure VPN Client", "VPN" } }, { "f5fpclientw", new[] { "F5 BIG-IP Edge Client", "VPN" } } };
         static string[] R(int lv, string name, string val, string adv, string ev) { return new[] { lv.ToString(CultureInfo.InvariantCulture), name, val, adv, ev }; }
 
-        public sealed class Info { public List<string> Products = new List<string>(); public string Kind = "", Adapter = "", Proxy = "", Pac = ""; public bool RoutesUnread; public bool AdapterUp, FullTunnel, Zero, AutoDetect, Unread, WinHttp, FarIsDns; public IPAddress FarSide; }
+        public sealed class Info { public List<string> Products = new List<string>(); public string Kind = "", Adapter = "", Proxy = "", Pac = ""; public bool RoutesUnread; public bool AdapterUp, FullTunnel, Zero, AutoDetect, Unread, FarIsDns; public IPAddress FarSide; }
         public static Info Detect()
         {
             var i = new Info();
@@ -107,7 +107,7 @@ namespace AdeeboMeter
                 /* 19 Dec (T12-7): a median of the few that answered isn't the tunnel's time - under half answering is said, not timed */
                 int asked = 0, got = 0; var farL = new List<double>();
                 for (int k2 = 0; k2 < 7 && !run.Stop; k2++) { asked++; double v = Ms(i.FarSide); if (!double.IsNaN(v)) { got++; farL.Add(v); } System.Threading.Thread.Sleep(200); }
-                farL.Sort(); double far = got * 2 > asked && got > 0 ? farL[farL.Count / 2] : double.NaN;
+                farL.Sort(); double far = got * 2 > asked && got > 0 ? Ring.Middle(farL.ToArray()) : double.NaN;   /* QA 21 Dec (BUG-14): a median - an even count gives the mean of the two middles */
                 string farName = i.FarIsDns ? "the VPN's DNS server" : "the VPN's gateway";
                 rows.Add(R(3, "-", "", "", "m"));
                 rows.Add(R(double.IsNaN(gw) ? 3 : gw > 20 ? 1 : 0, "Your router", double.IsNaN(gw) ? "-" : Math.Round(gw) + " ms", "", "m"));

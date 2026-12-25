@@ -42,6 +42,7 @@ namespace AdeeboMeter
         // QA 29 Nov: 200 steps, and at most 2 million lines held across them all (16 MB of references) - a long file keeps fewer steps
         long undoLines;
         void Snap() { var s = buf.ToArray().Concat(new[] { r + "," + c }).ToArray(); undo.Add(s); undoLines += s.Length; while (undo.Count > 1 && (undo.Count > 200 || undoLines > 2000000)) { undoLines -= undo[0].Length; undo.RemoveAt(0); } }
+        void DropSnap() { if (undo.Count == 0) return; undoLines -= undo[undo.Count - 1].Length; undo.RemoveAt(undo.Count - 1); }   /* a change that was rolled back leaves no undo step (20 Dec) */
         void Undo() { if (undo.Count == 0) { msg = "Already at oldest change"; return; } var u = undo[undo.Count - 1]; undo.RemoveAt(undo.Count - 1); undoLines -= u.Length; buf = u.Take(u.Length - 1).ToList(); var rc = u[u.Length - 1].Split(','); r = Math.Min(buf.Count - 1, int.Parse(rc[0])); c = int.Parse(rc[1]); dirty = Text != saved; Clamp(); msg = "undone"; }
         void Clamp() { if (buf.Count == 0) buf.Add(""); r = Math.Max(0, Math.Min(buf.Count - 1, r)); int max = Ln.Length - (Vim && mode == "NORMAL" && Ln.Length > 0 ? 1 : 0); c = Math.Max(0, Math.Min(max, c)); }
         void Move(int dr) { if (want < 0) want = c; r += dr; Clamp(); c = Math.Min(want, Math.Max(0, Ln.Length - (Vim && mode == "NORMAL" && Ln.Length > 0 ? 1 : 0))); }
@@ -99,7 +100,7 @@ namespace AdeeboMeter
                 case Keys.Left: if (c > 0) Hz(c - 1); else if (!Vim && r > 0) { r--; Hz(Ln.Length); } break;
                 case Keys.Right: if (c < Ln.Length) Hz(c + 1); else if (!Vim && r < buf.Count - 1) { r++; Hz(0); } break;
                 case Keys.Home: Hz(0); break; case Keys.End: Hz(Ln.Length); break;
-                case Keys.PageUp: Move(-Page + 1); break; case Keys.PageDown: Move(Page - 1); break;
+                case Keys.PageUp: Move(-Math.Max(1, Page - 1)); break; case Keys.PageDown: Move(Math.Max(1, Page - 1)); break;   /* 20 Dec: a one-row window moved 0 */
                 default: return false;
             }
             e.Handled = true; return true;
@@ -111,14 +112,15 @@ namespace AdeeboMeter
             {
                 e.Handled = true;
                 if (k == Keys.Enter) { if (askName) { askName = false; string nm = cmdLine.Trim(); if (DoSave(nm == "" ? null : nm) && closeAfter) Close(); } else { mode = "EDIT"; if (cmdLine != "") search = cmdLine; Find(search, 1); } cmdLine = ""; closeAfter = false; }
-                else if (k == Keys.Escape || (e.Control && k == Keys.C)) { askName = false; mode = "EDIT"; cmdLine = ""; msg = "[ Cancelled ]"; closeAfter = false; }
+                else if (k == Keys.Escape || ((e.Control && !e.Alt) && k == Keys.C)) { askName = false; mode = "EDIT"; cmdLine = ""; msg = "[ Cancelled ]"; closeAfter = false; }
                 else if (k == Keys.Back) { if (cmdLine.Length > 0) cmdLine = cmdLine.Substring(0, cmdLine.Length - 1); }
                 else e.Handled = false;
                 return;
             }
-            if (askSave) { if (e.Control && k == Keys.C) { askSave = false; msg = "[ Cancelled ]"; e.Handled = true; } return; }
+            /* Ctrl+Alt is AltGr: it types a character (the euro sign, @ or { on many keyboards), it is no shortcut */
+            if (askSave) { if ((e.Control && !e.Alt) && k == Keys.C) { askSave = false; msg = "[ Cancelled ]"; e.Handled = true; } return; }
             if (k != Keys.K) cutChain = false;   /* 19 Dec (H7-21): any other key, control ones too, ends a run of ^K cuts - as in nano */
-            if (e.Control)
+            if (e.Control && !e.Alt)
             {
                 e.Handled = true;
                 switch (k)
@@ -126,7 +128,7 @@ namespace AdeeboMeter
                     case Keys.S: case Keys.O: if (Path == null) { askName = true; cmdLine = ""; } else DoSave(Path); return;
                     case Keys.X: if (dirty) { askSave = true; msg = ""; } else Close(); return;
                     case Keys.K: Snap(); if (cutChain) cut += "\n" + Ln; else cut = Ln; cutChain = true; if (buf.Count > 1) buf.RemoveAt(r); else buf[0] = ""; dirty = true; Clamp(); return;
-                    case Keys.U: if (cut == "") return; Snap(); foreach (var l in cut.Split('\n').Reverse()) buf.Insert(r, l); dirty = true; c = 0; return;
+                    case Keys.U: if (cut == "") return; if ((long)cut.Length + buf.Sum(z => (long)z.Length + 1) > EdMax) { msg = "the file would pass 5 MB - not pasted"; return; } Snap();   /* 20 Dec: the same cap as every other paste */ foreach (var l in cut.Split('\n').Reverse()) buf.Insert(r, l); dirty = true; c = 0; return;
                     case Keys.W: mode = "FIND"; cmdLine = ""; return;
                     case Keys.V: PasteClip(); return;
                     case Keys.Z: Undo(); return;
@@ -160,9 +162,9 @@ namespace AdeeboMeter
             var k = e.KeyCode;
             if (mode == "INSERT")
             {
-                if (k == Keys.Escape || (e.Control && (k == Keys.C || k == Keys.OemOpenBrackets))) { mode = "NORMAL"; if (c > 0) c--; Clamp(); msg = ""; e.Handled = true; return; }
-                if (e.Control && k == Keys.V) { PasteClip(); e.Handled = true; return; }
-                if (e.Control && k == Keys.W) { int a = c; while (a > 0 && Ln[a - 1] == ' ') a--; while (a > 0 && char.IsLetterOrDigit(Ln[a - 1])) a--; Ln = Ln.Remove(a, c - a); c = a; dirty = true; e.Handled = true; return; }
+                if (k == Keys.Escape || ((e.Control && !e.Alt) && (k == Keys.C || k == Keys.OemOpenBrackets))) { mode = "NORMAL"; if (c > 0) c--; Clamp(); msg = ""; e.Handled = true; return; }
+                if ((e.Control && !e.Alt) && k == Keys.V) { PasteClip(); e.Handled = true; return; }
+                if ((e.Control && !e.Alt) && k == Keys.W) { int a = c; while (a > 0 && Ln[a - 1] == ' ') a--; if (a > 0 && !char.IsLetterOrDigit(Ln[a - 1])) { char p0 = Ln[a - 1]; while (a > 0 && Ln[a - 1] == p0) a--; } else while (a > 0 && char.IsLetterOrDigit(Ln[a - 1])) a--; if (a == c) { e.Handled = true; return; } Snap(); Ln = Ln.Remove(a, c - a);   /* 20 Dec: punctuation goes too (it stopped there), and it can be undone */ c = a; dirty = true; e.Handled = true; return; }
                 if (Common(e)) return;
                 e.Handled = true;
                 switch (k) { case Keys.Enter: Enter(); return; case Keys.Back: Back(); return; case Keys.Delete: Del(); return; case Keys.Tab: Ins(UsesTabs ? "\t" : "    "); return; }
@@ -171,15 +173,15 @@ namespace AdeeboMeter
             if (mode == "COMMAND" || mode == "SEARCH" || mode == "SEARCHB")
             {
                 e.Handled = true;
-                if (k == Keys.Escape || (e.Control && k == Keys.C)) { mode = "NORMAL"; cmdLine = ""; return; }
+                if (k == Keys.Escape || ((e.Control && !e.Alt) && k == Keys.C)) { mode = "NORMAL"; cmdLine = ""; return; }
                 if (k == Keys.Back) { if (cmdLine == "") mode = "NORMAL"; else cmdLine = cmdLine.Substring(0, cmdLine.Length - 1); return; }
                 if (k == Keys.Enter) { string line = cmdLine; string m = mode; mode = "NORMAL"; cmdLine = ""; if (m == "COMMAND") ExCmd(line.Trim()); else { if (line != "") search = line; Find(search, m == "SEARCH" ? 1 : -1); } Clamp(); return; }
-                if (e.Control && k == Keys.V) { try { cmdLine += (Clipboard.GetText() ?? "").Split('\n')[0].TrimEnd('\r'); } catch (System.Runtime.InteropServices.ExternalException) { } return; }
+                if ((e.Control && !e.Alt) && k == Keys.V) { try { cmdLine += (Clipboard.GetText() ?? "").Split('\n')[0].TrimEnd('\r'); } catch (System.Runtime.InteropServices.ExternalException) { } return; }
                 e.Handled = false; return;
             }
             // NORMAL: the special keys (letters come as characters)
             if (k == Keys.Escape) { pending = ""; count = ""; e.Handled = true; return; }
-            if (e.Control)
+            if (e.Control && !e.Alt)
             {
                 e.Handled = true;
                 switch (k)
@@ -283,7 +285,7 @@ namespace AdeeboMeter
                 case "w": case "write": case "w!": DoSave(m.Groups[3].Value.Trim() != "" ? m.Groups[3].Value.Trim() : Path); return;
                 case "wq": case "x": case "wq!": if (!dirty && cmd == "x") { Close(); return; } if (DoSave(m.Groups[3].Value.Trim() != "" ? m.Groups[3].Value.Trim() : Path)) Close(); return;
                 case "q": case "quit": if (dirty) { msg = "E37: No write since last change (add ! to override)"; return; } Close(); return;
-                case "q!": Close(); return;
+                case "q!": case "quit!": Close(); return;
                 case "set": { string o = m.Groups[3].Value.Trim(); if (o == "nu" || o == "number") numbers = true; else if (o == "nonu" || o == "nonumber") numbers = false; else msg = "E518: Unknown option: " + o; return; }
                 case "noh": return;
                 case "e!": { Snap(); buf = (saved.EndsWith("\n", StringComparison.Ordinal) ? saved.Substring(0, saved.Length - 1) : saved).Split('\n').ToList();   /* hunters17 shell L16: only the one newline Text adds - blank lines at the end stay */ if (buf.Count == 0) buf.Add(""); dirty = false; Clamp(); msg = "\"" + (Shown ?? "[No Name]") + "\" reverted to the saved text"; return; }
@@ -293,7 +295,7 @@ namespace AdeeboMeter
         static string[] SplitSubst(string s)
         {
             var parts = new List<string>(); var sb = new StringBuilder();
-            for (int i = 0; i < s.Length; i++) { if (s[i] == '\\' && i + 1 < s.Length && s[i + 1] == '/') { sb.Append('/'); i++; } else if (s[i] == '/') { parts.Add(sb.ToString()); sb.Clear(); } else sb.Append(s[i]); }
+            for (int i = 0; i < s.Length; i++) { if (s[i] == '\\' && i + 1 < s.Length && s[i + 1] == '\\') { sb.Append(parts.Count == 0 ? "\\\\" : "\\"); i++; } else if (s[i] == '\\' && i + 1 < s.Length && s[i + 1] == '/') { sb.Append('/'); i++; }   /* 20 Dec: \\ is one escaped backslash first - :%s/\\\\//g works */ else if (s[i] == '/') { parts.Add(sb.ToString()); sb.Clear(); } else sb.Append(s[i]); }
             parts.Add(sb.ToString()); return parts.ToArray();
         }
         void Subst(string cmd)
@@ -303,9 +305,9 @@ namespace AdeeboMeter
             bool g = p.Length > 3 && p[3].Contains("g"); Regex rx; try { rx = new Regex(p[1], p.Length > 3 && p[3].Contains("i") ? RegexOptions.IgnoreCase : RegexOptions.None, TimeSpan.FromSeconds(1)); } catch (ArgumentException) { msg = "E486: bad pattern"; return; }
             Snap(); int n = 0; var keep = buf.ToList();
             try { for (int i = all ? 0 : r; i <= (all ? buf.Count - 1 : r); i++) buf[i] = g ? rx.Replace(buf[i], z => { n++; return p[2]; }) : rx.Replace(buf[i], z => { n++; return p[2]; }, 1); }
-            catch (RegexMatchTimeoutException) { buf = keep; msg = "E363: pattern took too long - nothing changed"; return; }   /* shell scrutiny #50: never freezes the window */
+            catch (RegexMatchTimeoutException) { buf = keep; DropSnap(); msg = "E363: pattern took too long - nothing changed"; return; }   /* shell scrutiny #50: never freezes the window */
             long size = 0; foreach (var l in buf) size += l.Length + 1;
-            if (size > EdMax) { buf = keep; msg = "the result would be over 5 MB - nothing changed"; return; }   /* 19 Dec (T107-4): the same cap as paste and yank */
+            if (size > EdMax) { buf = keep; DropSnap(); msg = "the result would be over 5 MB - nothing changed"; return; }   /* 19 Dec (T107-4): the same cap as paste and yank */
             if (n > 0) dirty = true; msg = n + " substitution" + (n == 1 ? "" : "s"); Clamp();
         }
 
@@ -319,7 +321,7 @@ namespace AdeeboMeter
             {
                 case Keys.Escape: Close(); return;
                 case Keys.Down: case Keys.Enter: r++; break; case Keys.Up: r--; break;
-                case Keys.PageDown: case Keys.Space: r += Page - 1; break; case Keys.PageUp: r -= Page - 1; break;
+                case Keys.PageDown: case Keys.Space: r += Math.Max(1, Page - 1); break; case Keys.PageUp: r -= Math.Max(1, Page - 1); break;
                 case Keys.Home: r = 0; break; case Keys.End: r = buf.Count; break;
                 default: e.Handled = false; return;
             }
@@ -331,7 +333,7 @@ namespace AdeeboMeter
             switch (ch)
             {
                 case 'q': case 'Q': Close(); return;
-                case 'j': r++; break; case 'k': r--; break; case 'f': case ' ': r += Page - 1; break; case 'b': r -= Page - 1; break;
+                case 'j': r++; break; case 'k': r--; break; case 'f': case ' ': r += Math.Max(1, Page - 1); break; case 'b': r -= Math.Max(1, Page - 1); break;
                 case 'd': r += Page / 2; break; case 'u': r -= Page / 2; break;
                 case 'g': case '<': r = 0; break; case 'G': case '>': r = buf.Count; break;
                 case '/': mode = "SEARCH"; cmdLine = ""; return;

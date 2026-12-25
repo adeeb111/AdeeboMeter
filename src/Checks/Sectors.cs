@@ -53,7 +53,7 @@ namespace AdeeboMeter
             double gw = m.GwPing.Avg(10); bool gwSlow = !double.IsNaN(gw) && gw > 15; if (gwSlow) warn++;
             rows.Add(R(double.IsNaN(gw) ? 3 : gwSlow ? 1 : 0, "Your router", double.IsNaN(gw) ? "not measured" : Ms(gw), gwSlow ? "Slow for a home network - something on it is busy, or the Wi-Fi is." : "", "m"));   /* AM-CG-132: unknown stays unknown */
             if (double.IsNaN(s.Cpu)) rows.Add(R(3, "CPU", "not measured", "", "m"));
-            else if (s.Cpu > 70) { warn++; var top = s.TopCpu.FirstOrDefault(); rows.Add(R(1, "CPU", Math.Round(s.Cpu) + "% busy" + (top != null ? " - most: " + top.Name : ""), "", "m")); }
+            else if (s.Cpu > 70) { warn++; rows.Add(R(1, "CPU", Math.Round(s.Cpu) + "% busy" + Culprit.Row(Culprit.Of(s)), "", "m")); }
             foreach (var u in GamerTools.Updaters)
             {
                 Process[] ps; try { ps = Process.GetProcessesByName(u[0]); } catch (InvalidOperationException) { continue; } catch (System.ComponentModel.Win32Exception) { continue; }
@@ -77,8 +77,8 @@ namespace AdeeboMeter
                 bad ? "The broker doesn't answer from here right now - check its status page, or your connection." : slow ? "Unsteady right now - orders may fill late. Close downloads and streams before the open." : "", "m"));
             run.Status = L.T("Checking the clock (time.windows.com)...");
             var clock = Protocols.Ntp("time.windows.com").FirstOrDefault(r => r.Length > 2 && r[1].StartsWith("Your clock", StringComparison.Ordinal));   /* review 1.1.6 P3 #4: the row is "Your clock vs this server ..." */
-            if (clock != null) { int lv; if (!int.TryParse(clock[0], out lv)) lv = 3; if (lv >= 1) warn++; rows.Add(R(lv, "Clock", clock[2], lv >= 1 ? "Order and fill times are stamped by this clock - fix it in Settings > Time > Sync now." : "", "m")); }
-            else { warn++; rows.Add(R(1, "Clock", "couldn't ask the time server - unchecked", "Order times are stamped by this clock; check it once (Settings > Time > Sync now).", "m")); }
+            if (clock != null) { int lv; if (!int.TryParse(clock[0], out lv)) lv = 3; if (lv >= 1) warn++; rows.Add(R(lv, "Clock", clock[2], lv >= 1 ? "Order and fill times are stamped by this clock - fix it in Windows Settings › Time & language › Date & time › Sync now." : "", "m")); }
+            else { warn++; rows.Add(R(1, "Clock", "couldn't ask the time server - unchecked", "Order times are stamped by this clock; check it once (Windows Settings › Time & language › Date & time › Sync now).", "m")); }
             var s = m.Latest; bool busy = !double.IsNaN(s.Down) && s.Down > 20 || !double.IsNaN(s.Up) && s.Up > 5, noTraffic = double.IsNaN(s.Down) && double.IsNaN(s.Up); if (busy) warn++;
             rows.Add(R(noTraffic ? 3 : busy ? 1 : 0, "This PC's traffic", noTraffic ? "not measured" : SpeedTest.Mbps(s.Down) + " down · " + SpeedTest.Mbps(s.Up) + " up (Mbps)", busy ? "Something is downloading or uploading - it adds delay to every order." : noTraffic ? "" : "Quiet.", "w"));
             // AM-CG-128: this checks the connection, not the market - the session is reported on its own line
@@ -103,7 +103,7 @@ namespace AdeeboMeter
             if (ev != "" && ev != "off" && ev != "stop" && nothing) { rows.Add(R(1, "Watching", "nothing to watch - type hosts and ports first, then the minutes", "", "u")); return rows; }
             if (ev != "") { if (int.TryParse(ev, NumberStyles.None, CultureInfo.InvariantCulture, out mins) && mins >= 1) { if (!SetWatch(Math.Min(1440, mins), list ?? "")) rows.Add(R(2, "Watching", "couldn't save the schedule - the data folder can't be written", "", "i")); } else rows.Add(R(1, "Watching", "didn't understand \"" + every + "\" - type minutes (1-1440) or off; watching is unchanged", "", "u")); } var items = (list ?? "").Split(ListSep, StringSplitOptions.RemoveEmptyEntries).ToList();
             if (items.Count == 0) { string[] pins; lock (Cfg.Pins) pins = Cfg.Pins.ToArray(); items = pins.Select(Security.HostOf).Where(x => x != null).Distinct().ToList(); }
-            if (items.Count == 0) { rows.Add(R(3, "Service board", "type hosts and ports, e.g. nas.local:445, mail.example.com:587, 192.0.2.10:22", "Or pin sites in Investigate › Check a destination - they show here.", "u")); return rows; }
+            if (items.Count == 0) { rows.Add(R(3, "Service board", "type hosts and ports, e.g. nas.local:445, mail.example.com:587, 192.0.2.10:22", "Or pin sites in My Internet › Check a destination. They show here.", "u")); return rows; }
             int up = 0, n = 0;
             if (items.Count > 16) rows.Add(R(1, "Too many", (items.Count - 16) + " more not checked - the board takes 16 at a time", "", "u"));
             foreach (var it in items.Take(16))
@@ -147,7 +147,7 @@ namespace AdeeboMeter
             {
                 run.Status = string.Format(L.T("Timing {0}'s ingest server..."), name);
                 var k = Knock(host, 1935, 5, run); bool bad = k.Ms.Count == 0, slow = k.Avg > 80 || k.Lost > 0; if (bad || slow) warn++;
-                rows.Add(R(bad ? 2 : slow ? 1 : 0, name + " ingest", bad ? (k.Why != "" ? k.Why : "no answer on RTMP 1935") : Ms(k.Avg) + " · jitter " + Ms(k.Jit) + (k.Lost > 0 ? " · " + k.Lost + " of " + k.Tried + " lost" : "") + (k.Tried < 5 ? " (stopped after " + k.Tried + ")" : ""), bad ? "Blocked or down - try another ingest server in OBS (Settings > Stream > Server)." : "", "m"));
+                rows.Add(R(bad ? 2 : slow ? 1 : 0, name + " ingest", bad ? (k.Why != "" ? k.Why : "no answer on RTMP 1935") : Ms(k.Avg) + " · jitter " + Ms(k.Jit) + (k.Lost > 0 ? " · " + k.Lost + " of " + k.Tried + " lost" : "") + (k.Tried < 5 ? " (stopped after " + k.Tried + ")" : ""), bad ? "Blocked or down. Pick another server in OBS: Settings › Stream › Server." : "", "m"));
             }
             int worstLv = rows.Where(r => r.Length > 0 && r[0] == "2").Any() ? 2 : 1;   /* bug-hunt L-206: red when something is red (an upload below the bitrate), not always amber */
             int unk = Unmeasured(rows) + (run.Stop ? 1 : 0);

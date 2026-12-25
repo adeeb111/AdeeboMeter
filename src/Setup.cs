@@ -64,26 +64,10 @@ namespace AdeeboMeter
         // a Run value that starts some AdeeboMeter*.exe (installed, downloaded or renamed)
         public static bool OurRunValue(string v) { try { string f = Path.GetFileName((v ?? "").Trim().Trim('"')); return f.StartsWith("AdeeboMeter", StringComparison.OrdinalIgnoreCase) && f.EndsWith(".exe", StringComparison.OrdinalIgnoreCase); } catch (ArgumentException) { return false; } }
 
-        // the settings file of the copy that's installed now: the folder the Run key starts, else the newest version folder
-        public static string InstalledSettings()
-        {
-            string from = null;
-            try
-            {
-                using (var k = Registry.CurrentUser.OpenSubKey(RunKey))
-                {
-                    var v = k == null ? null : k.GetValue("AdeeboMeter") as string;
-                    if (v != null) { string d = Path.GetDirectoryName(v.Trim('"')); if (File.Exists(Path.Combine(d, "AdeeboMeter.settings"))) from = Path.Combine(d, "AdeeboMeter.settings"); }
-                }
-            }
-            catch { }
-            if (from == null && Directory.Exists(Base))
-                // bug-hunt L-309: the settings of the newest VERSION folder (by its exe's version), not whichever file was touched last
-                from = Directory.GetDirectories(Base).Where(d => File.Exists(Path.Combine(d, "AdeeboMeter.settings")))
-                    .OrderByDescending(d => { var exe0 = Path.Combine(d, "AdeeboMeter.exe"); Version pv; string v0 = File.Exists(exe0) ? FileVersionInfo.GetVersionInfo(exe0).ProductVersion ?? "" : ""; return Version.TryParse(Regex.Match(v0, @"^\d+(\.\d+){1,3}").Value, out pv) ? pv : new Version(0, 0); })
-                    .ThenByDescending(d => File.GetLastWriteTimeUtc(Path.Combine(d, "AdeeboMeter.settings"))).Select(d => Path.Combine(d, "AdeeboMeter.settings")).FirstOrDefault();
-            return from;
-        }
+        static string RunExe() { try { using (var k = Registry.CurrentUser.OpenSubKey(RunKey)) { var v = k == null ? null : k.GetValue("AdeeboMeter") as string; return OurRunValue(v) ? v.Trim().Trim('"') : null; } } catch (Exception e) { if (e is OutOfMemoryException) throw; return null; } }
+        static string RunSettings() { string x = RunExe(); return x == null ? null : Path.Combine(Path.GetDirectoryName(x), SetupFiles.Settings); }
+        // the settings of the copy in use now: the newest whole ones, of the installed versions and the copy that starts with Windows
+        public static string InstalledSettings() { var f = SetupFiles.Newest(Base, RunSettings()); return f == null ? null : f.File; }
         // Offer to install only on a first start of a copy that isn't installed and was never used from where it is.
         public static bool ShouldOffer()
         {
@@ -159,58 +143,61 @@ namespace AdeeboMeter
                 var lt = lnk.GetType();
                 Action<string, object> set = delegate(string n, object v) { lt.InvokeMember(n, System.Reflection.BindingFlags.SetProperty, null, lnk, new[] { v }, CultureInfo.InvariantCulture); };
                 set("TargetPath", exe); set("WorkingDirectory", Path.GetDirectoryName(exe));
-                set("Description", "AdeeboMeter - know what's wrong. Show anyone."); set("IconLocation", exe + ",0");
+                set("Description", "AdeeboMeter - " + Program.Tagline); set("IconLocation", exe + ",0");
                 lt.InvokeMember("Save", System.Reflection.BindingFlags.InvokeMethod, null, lnk, null, CultureInfo.InvariantCulture);
             }
             finally { if (lnk != null) Marshal.FinalReleaseComObject(lnk); Marshal.FinalReleaseComObject(sh); }
         }
 
-        // The install itself. step(text, 0..1) reports progress. Returns the installed exe.
-        public static string Install(bool autoStart, Action<string, float> step)
+        // 21 Dec: the same version installed again while an assistant's helper runs from it: a running exe can't be written over,
+        // but it can be renamed. It waits as agent\old-*.exe, which Mcp.LinkIn clears once the helper has ended.
+        // 22 Dec: written under another name first, so a cut-off copy or a full disk never leaves half a program under the real one
+        internal static void CopyOver(string from, string to, string asideDir, Action<string> at = null)
         {
-            step("Making room...", 0.1f);
-            StopOthers();
-            string dst = Path.Combine(Base, Program.Version), exe = Path.Combine(dst, "AdeeboMeter.exe");
-            Directory.CreateDirectory(dst);
-
-            step("Copying AdeeboMeter...", 0.3f);
-            string self = Application.ExecutablePath;
-            if (!string.Equals(Path.GetFullPath(self), Path.GetFullPath(exe), StringComparison.OrdinalIgnoreCase))
+            string part = to + ".part"; at = at ?? (z => { });
+            try
             {
-                File.Copy(self, exe, true);
+                File.Copy(from, part, true); File.SetAttributes(part, FileAttributes.Normal);
+                if (new FileInfo(part).Length != new FileInfo(from).Length) throw new IOException("the copy isn't whole");
                 // the installed copy is the one you chose to keep: it doesn't need the downloaded copy's "from the internet" mark
                 // (Mark-of-the-Web) - that would warn again at every start from the new place
-                if (!DeleteFileW(exe + ":Zone.Identifier")) Program.Log("install: no download mark to clear");
+                DeleteFileW(part + ":Zone.Identifier"); at("part");
+                if (!File.Exists(to)) { File.Move(part, to); return; }
+                if (!InUse(to)) { File.Replace(part, to, null, true); return; }
+                Directory.CreateDirectory(asideDir); string aside = Path.Combine(asideDir, "old-" + DateTime.UtcNow.Ticks.ToString(CultureInfo.InvariantCulture) + ".exe");
+                File.Move(to, aside);
+                try { File.Move(part, to); } catch (Exception e) { if (e is IOException || e is UnauthorizedAccessException) File.Move(aside, to); throw; }
             }
+            catch (Exception e) { if (e is IOException || e is UnauthorizedAccessException) try { File.Delete(part); } catch (IOException) { } catch (UnauthorizedAccessException) { } throw; }
+        }
+        // a running program refuses to be opened for writing
+        internal static bool InUse(string exe) { try { using (new FileStream(exe, FileMode.Open, FileAccess.ReadWrite, FileShare.ReadWrite | FileShare.Delete)) return false; } catch (IOException) { return true; } catch (UnauthorizedAccessException) { return true; } }
+        // 21 Dec: path recordings (mtr\*.csv, PathTools.SaveCsv) are kept beside the exe - they move to the new version's folder,
+        // or removing the old one deleted them
+        internal static void KeepRecordings(string oldDir, string newDir)
+        {
+            string a = Path.Combine(oldDir, "mtr"), b = Path.Combine(newDir, "mtr"); if (!Directory.Exists(a)) return;
+            Directory.CreateDirectory(b);
+            foreach (var f in Directory.GetFiles(a, "*.csv")) { string t = Path.Combine(b, Path.GetFileName(f)); if (!File.Exists(t)) File.Move(f, t); }
+        }
 
-            step("Bringing your settings along...", 0.5f);
-            string settings = Path.Combine(dst, "AdeeboMeter.settings");
-            if (!File.Exists(settings))
-            {
-                // review 1.1.6 P1 #8: also the settings a "run from here" copy kept (they live in %LOCALAPPDATA%\AdeeboMeter)
-                string from = InstalledSettings(); string local = Path.Combine(Program.LocalDir, "AdeeboMeter.settings");
-                if (from == null && File.Exists(local) && !string.Equals(Path.GetFullPath(local), Path.GetFullPath(settings), StringComparison.OrdinalIgnoreCase)) from = local;
-                if (from != null) File.Copy(from, settings, false);
-            }
-            SetLine(settings, "autostart", autoStart ? "1" : "0");
-
-            step("Adding it to Start and to Settings > Apps...", 0.7f);
+        // where Windows finds it: the Start menu, Settings > Apps, a double-click on a locked file
+        static void Point(string exe, string version)
+        {
             try { MakeShortcut(exe); } catch (Exception e) { Program.Log("shortcut: " + e.Message); }
             using (var k = Registry.CurrentUser.CreateSubKey(UninstallKey))
             {
                 k.SetValue("DisplayName", "AdeeboMeter");
-                k.SetValue("DisplayVersion", Program.Version);
+                k.SetValue("DisplayVersion", version);
                 k.SetValue("Publisher", "Adeeb Khan");
                 k.SetValue("DisplayIcon", exe + ",0");
-                k.SetValue("InstallLocation", dst);
+                k.SetValue("InstallLocation", Path.GetDirectoryName(exe));
                 k.SetValue("UninstallString", "\"" + exe + "\" --uninstall");
                 k.SetValue("URLInfoAbout", "https://adeebometer.com");
                 k.SetValue("InstallDate", DateTime.Now.ToString("yyyyMMdd", CultureInfo.InvariantCulture));
                 k.SetValue("EstimatedSize", (int)(new FileInfo(exe).Length / 1024 + 1), RegistryValueKind.DWord);
                 k.SetValue("NoModify", 1, RegistryValueKind.DWord); k.SetValue("NoRepair", 1, RegistryValueKind.DWord);
             }
-            if (!autoStart)
-                try { using (var k = Registry.CurrentUser.OpenSubKey(RunKey, true)) if (k != null && k.GetValue("AdeeboMeter") != null) k.DeleteValue("AdeeboMeter"); } catch { }
             // bug-hunt ML-127: a locked .adeebo file opens in AdeeboMeter with a double-click (your account only, no admin)
             try
             {
@@ -219,22 +206,84 @@ namespace AdeeboMeter
                 SHChangeNotify(0x08000000, 0, IntPtr.Zero, IntPtr.Zero);   /* SHCNE_ASSOCCHANGED: Explorer picks it up now */
             }
             catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("file type: " + e.Message); }
-
-            step("Tidying up older versions...", 0.9f);
-            // carry-over (100-bug:178): only AdeeboMeter's own version folders (a version number for a name, with AdeeboMeter.exe or
-            // nothing in it) - any other folder someone put under the install folder is left alone
-            foreach (var d in Directory.GetDirectories(Base).Where(x => System.Text.RegularExpressions.Regex.IsMatch(Path.GetFileName(x), @"^\d+(\.\d+){1,3}$") && (File.Exists(Path.Combine(x, "AdeeboMeter.exe")) || !Directory.EnumerateFileSystemEntries(x).Any())))
-                if (!string.Equals(Path.GetFullPath(d).TrimEnd('\\'), Path.GetFullPath(dst).TrimEnd('\\'), StringComparison.OrdinalIgnoreCase))
-                    try { Directory.Delete(d, true); } catch (Exception e) { Program.Log("old version left: " + d + " (" + e.Message + ")"); }
-            Program.Log("installed " + Program.Version + " to " + dst);
+        }
+        static string wasExe, wasVer, wasRunning;   /* what was installed, and what ran, before this update */
+        // The install itself. step(text, 0..1) reports progress. Returns the installed exe. The files are SetupFiles.Update; the
+        // older version stays until the new one has run a while (Tidy), so there is always a program to go back to
+        public static string Install(bool autoStart, Action<string, float> step)
+        {
+            step("Making room...", 0.1f);
+            wasRunning = null; Installed(out wasVer, out wasExe); string self = Application.ExecutablePath;
+            foreach (var p in Single.Others()) using (p) try { if (wasRunning == null) wasRunning = p.MainModule.FileName; } catch (Exception e) { if (e is OutOfMemoryException) throw; }
+            Directory.CreateDirectory(Base); long need = new FileInfo(self).Length + (10 << 20);
+            if (new DriveInfo(Path.GetPathRoot(Path.GetFullPath(Base))).AvailableFreeSpace < need) { wasRunning = null; throw new IOException("disk full", unchecked((int)0x80070070)); }   /* before anything is stopped */
+            // 22 Dec (outside test): the settings were read after the old version was stopped. Held by another program then, the update
+            // gave up and started 1.1.8 again, which couldn't read them either: a first start, and history older than its 3 days gone
+            try { InstalledSettings(); } catch (IOException) { wasRunning = null; throw; }
+            StopOthers();
+            step("Copying AdeeboMeter...", 0.3f);
+            // review 1.1.6 P1 #8: also the settings a "run from here" copy kept (they live in %LOCALAPPDATA%\AdeeboMeter)
+            string exe = SetupFiles.Update(Base, Program.Version, self, wasExe == null ? null : Path.GetDirectoryName(wasExe), RunSettings(), Path.Combine(Program.LocalDir, SetupFiles.Settings), autoStart,
+                x => { step("Adding it to Start and to Settings > Apps...", 0.7f); Point(x, Program.Version); }, z => { if (z == "exe") step("Bringing your settings along...", 0.5f); });
+            if (!autoStart)
+                try { using (var k = Registry.CurrentUser.OpenSubKey(RunKey, true)) if (k != null && k.GetValue("AdeeboMeter") != null) k.DeleteValue("AdeeboMeter"); } catch { }
+            Program.Log("installed " + Program.Version + " to " + Path.GetDirectoryName(exe));
             step("Done", 1f);
             return exe;
+        }
+        // the update failed, or the new version didn't start: Windows is pointed at the earlier one again, and it runs again if it did before
+        public static bool Back()
+        {
+            try
+            {
+                string me = Path.Combine(Base, Program.Version, SetupFiles.Exe);
+                if (wasExe != null && File.Exists(wasExe) && !string.Equals(wasExe, me, StringComparison.OrdinalIgnoreCase)) { string v, x; Installed(out v, out x); if (!string.Equals(x, wasExe, StringComparison.OrdinalIgnoreCase)) Point(wasExe, wasVer ?? ""); }
+            }
+            catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("earlier version, its entries: " + e.Message); }
+            try
+            {
+                if (wasRunning == null || !File.Exists(wasRunning)) return false;
+                var o = Single.Others(); bool on = o.Count > 0; foreach (var p in o) p.Dispose();
+                if (!on && !SetupFiles.Free(Path.Combine(Path.GetDirectoryName(wasRunning), SetupFiles.Settings), 20000)) { Program.Log("earlier version not started: its settings are held by another program"); return false; }
+                if (!on) using (Process.Start(new ProcessStartInfo(wasRunning) { UseShellExecute = false, WorkingDirectory = Path.GetDirectoryName(wasRunning) })) { }
+                return true;
+            }
+            catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("earlier version: " + e.Message); return false; }
+        }
+        // 3 minutes after the installed app started (it lived): the older versions go. Only when Windows points at this copy
+        static System.Threading.Timer tidy;
+        public static void TidySoon()
+        {
+            if (!RunningInstalled || Program.Packaged || Program.Portable || SelfTest.Running) return;
+            tidy = new System.Threading.Timer(delegate
+            {
+                try
+                {
+                    tidy.Dispose(); string v, exe, me = Application.ExecutablePath; Installed(out v, out exe);
+                    if (!string.Equals(exe, me, StringComparison.OrdinalIgnoreCase) || !SetupFiles.Versions(Base).Any(d => !Under(Program.Dir, d))) return;
+                    if (File.Exists(Shortcut)) MakeShortcut(me);   /* it may still name the older one; if that can't be changed, nothing is removed */
+                    string run = RunExe(); SetupFiles.Tidy(Base, Program.Version, d => run != null && Under(run, d), Cfg.McpLevel > 0, null);
+                }
+                catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("older versions left for now: " + e.Message); }
+            }, null, 180000, Timeout.Infinite);
+        }
+        // an older version's folder kept for an AI assistant (SetupFiles.Tidy): started any other way - an old pinned icon - it opens the installed one
+        public static bool PassOn(string[] args)
+        {
+            try
+            {
+                if (!File.Exists(Path.Combine(Program.Dir, SetupFiles.Door))) return false;
+                string v, exe; Installed(out v, out exe); if (exe == null || Under(exe, Program.Dir)) return false;
+                using (Process.Start(new ProcessStartInfo(exe, string.Join(" ", args.Select(a => "\"" + a.Replace("\"", "") + "\""))) { UseShellExecute = false, WorkingDirectory = Path.GetDirectoryName(exe) })) { }
+                return true;
+            }
+            catch (Exception e) { if (e is OutOfMemoryException) throw; return false; }
         }
 
         public static void Uninstall(Action<string, float> step)
         {
             step("Closing AdeeboMeter...", 0.2f);
-            StopOthers();
+            StopOthers(); Single.StopHelpers(Base);
             step("Removing it from Start and Settings > Apps...", 0.5f);
             try
             {
@@ -310,6 +359,27 @@ namespace AdeeboMeter
         readonly Font fTitle, fTag, fBody, fBtn, fSmall;
         readonly Dictionary<string, RectangleF> hot = new Dictionary<string, RectangleF>();
         readonly List<string> hotOrder = new List<string>();   /* the order they were painted - a Dictionary doesn't promise one (QA 29 Nov CORE-ML4) */
+        readonly Dictionary<string, string> hotSay = new Dictionary<string, string>();   /* 22 Dec: each painted button's words, for a screen reader */
+        protected override AccessibleObject CreateAccessibilityInstance() { return new CardAcc(this); }
+        sealed class CardAcc : ControlAccessibleObject
+        {
+            readonly SetupWindow o; public CardAcc(SetupWindow w) : base(w) { o = w; }
+            public override AccessibleRole Role { get { return AccessibleRole.Dialog; } }
+            public override int GetChildCount() { return o.hotOrder.Count; }
+            public override AccessibleObject GetChild(int i) { return i >= 0 && i < o.hotOrder.Count ? new HotAcc(o, o.hotOrder[i], this) : null; }
+        }
+        sealed class HotAcc : AccessibleObject
+        {
+            readonly SetupWindow o; readonly string key; readonly AccessibleObject parent;
+            public HotAcc(SetupWindow w, string k, AccessibleObject p) { o = w; key = k; parent = p; }
+            public override AccessibleObject Parent { get { return parent; } }
+            public override string Name { get { string s; return key == "close" ? L.T("Close") : key == "auto" ? L.T("Start with Windows") : o.hotSay.TryGetValue(key, out s) ? s : ""; } set { } }
+            public override AccessibleRole Role { get { return key == "auto" ? AccessibleRole.CheckButton : AccessibleRole.PushButton; } }
+            public override AccessibleStates State { get { return AccessibleStates.Focusable | (key == "auto" && o.autoStart ? AccessibleStates.Checked : AccessibleStates.None) | (o.st == St.Working ? AccessibleStates.Unavailable : AccessibleStates.None); } }
+            public override Rectangle Bounds { get { RectangleF r; return o.hot.TryGetValue(key, out r) ? o.RectangleToScreen(Rectangle.Round(r)) : Rectangle.Empty; } }
+            public override string DefaultAction { get { return key == "auto" ? L.T("Change") : L.T("Open"); } }
+            public override void DoDefaultAction() { string k = key; if (o.IsHandleCreated && !o.IsDisposed) o.BeginInvoke((Action)delegate { if (o.hot.ContainsKey(k)) o.Press(k); }); }
+        }
         void Hot(string key, RectangleF r) { if (!hot.ContainsKey(key)) hotOrder.Add(key); hot[key] = r; }
         string hover = "";
         string focus; bool kbd, autoTouched;   /* hunters10 M-1: Tab/arrows move a focus ring over the painted buttons, Enter/Space press it */
@@ -344,7 +414,7 @@ namespace AdeeboMeter
             st = remove ? St.AskRemove : St.Offer;
             Text = remove ? "Remove AdeeboMeter" : "AdeeboMeter";
             FormBorderStyle = FormBorderStyle.None; StartPosition = FormStartPosition.CenterScreen;
-            ClientSize = new Size((int)(460 * S), (int)((remove ? 400 : 540) * S));
+            ClientSize = new Size((int)(460 * S), (int)((remove ? 400 : 572) * S));
             BackColor = Theme.Card; ShowInTaskbar = true; KeyPreview = true;
             try { Icon = Theme.MakeIcon(32); } catch { }
             SetStyle(ControlStyles.OptimizedDoubleBuffer | ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
@@ -394,16 +464,18 @@ namespace AdeeboMeter
 
         void Btn(Graphics g, string key, RectangleF r, string label, Color bg, Color fg, bool filled)
         {
-            Hot(key, r);
+            Hot(key, r); hotSay[key] = L.T(label);
             bool h = hover == key;
             if (filled) Theme.Fill(g, r, 10 * S, h ? ControlPaint.Dark(bg, 0.08f) : bg);
             else if (h) Theme.Fill(g, r, 10 * S, Theme.Soft);
-            TextRenderer.DrawText(g, L.T(label), filled ? fBtn : fBody,   /* 19 Dec (T29-1): in your language */ Rectangle.Round(r), fg, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
+            TextRenderer.DrawText(g, L.T(label), filled ? fBtn : fBody,   /* 19 Dec (T29-1): in your language */ Rectangle.Round(r), fg, Dir(L.T(label)) | TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
         }
+        // 22 Dec: an Arabic sentence is drawn right to left (its full stop stood on the wrong side, and "Windows" in the wrong place)
+        static TextFormatFlags Dir(string t) { return L.RunsRtl(t) ? TextFormatFlags.RightToLeft : 0; }
         static void Center(Graphics g, string s, Font f, Color c, float y, float w)
         {
             int m = (int)(w * 0.08f);   /* a margin each side: long lines wrap inside the card, never against its edge */
-            TextRenderer.DrawText(g, L.T(s), f, new Rectangle(m, (int)y, (int)w - 2 * m, (int)(f.Height * 3)), c, TextFormatFlags.HorizontalCenter | TextFormatFlags.WordBreak | TextFormatFlags.NoPadding);
+            TextRenderer.DrawText(g, L.T(s), f, new Rectangle(m, (int)y, (int)w - 2 * m, (int)(f.Height * 3)), c, Dir(L.T(s)) | TextFormatFlags.HorizontalCenter | TextFormatFlags.WordBreak | TextFormatFlags.NoPadding);
         }
 
         protected override void OnPaint(PaintEventArgs e)
@@ -431,23 +503,28 @@ namespace AdeeboMeter
 
             if (st == St.Offer)
             {
-                Center(g, "Know what's wrong. Show anyone.", fTag, Theme.Blue, y, W); y += fTag.Height + 26 * S;
+                Center(g, Program.Tagline, fTag, Theme.Blue, y, W); y += fTag.Height + 26 * S;
                 string[] lines = {
                     "Lives quietly in the corner of your screen.",
-                    "No account. No telemetry. Never listens.",
+                    "No account. No tracking. Accepts no connections from the network.",
                     "Installs just for you — no administrator rights." };
                 Color[] dots = { Theme.Green, Theme.Blue, Theme.Amber };
                 float bx = 58 * S;
                 for (int i = 0; i < 3; i++)
                 {
-                    using (var b = new SolidBrush(dots[i])) g.FillEllipse(b, bx, y + 5 * S, 9 * S, 9 * S);
-                    TextRenderer.DrawText(g, L.T(lines[i]), fBody, new Point((int)(bx + 22 * S), (int)y), Theme.Sub, TextFormatFlags.NoPadding);
-                    y += 28 * S;
+                    using (var b = new SolidBrush(dots[i])) g.FillEllipse(b, L.IsRtl ? W - bx - 9 * S : bx, y + 5 * S, 9 * S, 9 * S);
+                    // 22 Dec: a line longer than the window ran out of its right edge
+                    string line = L.T(lines[i]); int tall = (int)(28 * S); var side = L.IsRtl ? Dir(line) | TextFormatFlags.Right : 0; int lx = (int)(bx + 22 * S), room = (int)(W - 20 * S) - lx;
+                    int tx = L.IsRtl ? (int)W - lx - room : lx;
+                    // it goes on under itself: it ran out of the window, and shrinking it still cut its end
+                    var fl = side | TextFormatFlags.WordBreak | TextFormatFlags.NoPadding; int high = TextRenderer.MeasureText(g, line, fBody, new Size(room - (int)(6 * S), 9999), fl).Height;
+                    TextRenderer.DrawText(g, line, fBody, new Rectangle(tx, (int)y, room, high + (int)(4 * S)), Theme.Sub, fl); tall = Math.Max(tall, high + (int)(8 * S));
+                    y += tall;
                 }
-                y += 14 * S;
+                y += 6 * S;
                 // Start with Windows - a switch
-                var sw = new RectangleF(W - 58 * S - 42 * S, y, 42 * S, 24 * S); Hot("auto", new RectangleF(bx, y - 4 * S, W - 2 * bx, 32 * S));
-                TextRenderer.DrawText(g, L.T("Start with Windows"), fBody, new Point((int)bx, (int)(y + 2 * S)), Theme.Ink, TextFormatFlags.NoPadding);
+                var sw = new RectangleF(L.IsRtl ? bx : W - 58 * S - 42 * S, y, 42 * S, 24 * S); Hot("auto", new RectangleF(bx, y - 4 * S, W - 2 * bx, 32 * S));
+                TextRenderer.DrawText(g, L.T("Start with Windows"), fBody, new Rectangle((int)bx, (int)(y + 2 * S), (int)(W - 2 * bx), (int)(26 * S)), Theme.Ink, (L.IsRtl ? Dir(L.T("Start with Windows")) | TextFormatFlags.Right : 0) | TextFormatFlags.NoPadding);
                 Theme.Fill(g, sw, 12 * S, autoStart ? Theme.Green : Theme.Rail);
                 using (var kb = new SolidBrush(Color.White)) g.FillEllipse(kb, autoStart ? sw.Right - 21 * S : sw.X + 3 * S, sw.Y + 3 * S, 18 * S, 18 * S);
                 y += 52 * S;
@@ -480,7 +557,7 @@ namespace AdeeboMeter
             else if (st == St.Error)
             {
                 Center(g, "That didn't work.", fTag, Theme.Red, y, W); y += fTag.Height + 18 * S;
-                TextRenderer.DrawText(g, err, fBody, new Rectangle((int)(50 * S), (int)y, (int)(W - 100 * S), (int)(120 * S)), Theme.Sub, TextFormatFlags.HorizontalCenter | TextFormatFlags.WordBreak);
+                TextRenderer.DrawText(g, err, fBody, new Rectangle((int)(50 * S), (int)y, (int)(W - 100 * S), (int)(120 * S)), Theme.Sub, Dir(err) | TextFormatFlags.HorizontalCenter | TextFormatFlags.WordBreak);
                 Btn(g, "main", new RectangleF(58 * S, H - 86 * S, W - 116 * S, 46 * S), "Close", Theme.Blue, Color.White, true);
             }
             else if (st == St.AskRemove)
@@ -558,14 +635,19 @@ namespace AdeeboMeter
             {
                 string exe = null, fail = null;
                 try { if (remove) Setup.Uninstall(step); else exe = Setup.Install(autoStart, step); }
-                catch (Exception ex) { fail = ex.Message; Program.Log("setup: " + ex); }
+                catch (Exception ex) { fail = remove ? ex.Message : SetupFiles.Why(ex); Program.Log("setup: " + ex); }
+                if (!remove)
+                {
+                    if (fail == null) { string why = StartExe(exe, 4000); if (why != null) fail = string.Format(L.T("Installed, but it didn't start: {0}."), why); }
+                    if (fail != null && Setup.Back()) fail += "\n\n" + L.T("Your earlier version is running again, with your settings.");
+                }
                 try
                 {
                     BeginInvoke((Action)delegate
                     {
                         if (fail != null) { st = St.Error; err = fail; }
                         else if (remove) st = St.Removed;
-                        else { st = St.Done; string why = StartExe(exe); if (why != null) { st = St.Error; err = "Installed, but it didn't start - " + why + ". Start it from the Start menu."; } }
+                        else st = St.Done;
                         Invalidate();
                     });
                 }
@@ -574,10 +656,11 @@ namespace AdeeboMeter
         }
 
         // bug-hunt L-312: says whether it started - the window shows why when it didn't, instead of just closing
-        static string StartExe(string exe)
+        // watch: how long it is looked at - a program that ends by itself with an error in that time didn't start
+        static string StartExe(string exe, int watch = 0)
         {
             if (exe == null || !File.Exists(exe)) return "the installed copy wasn't found" + (exe != null ? " (" + exe + ")" : "");
-            try { using (Process.Start(new ProcessStartInfo(exe) { UseShellExecute = false, WorkingDirectory = Path.GetDirectoryName(exe) })) { } return null; }
+            try { using (var p = Process.Start(new ProcessStartInfo(exe) { UseShellExecute = false, WorkingDirectory = Path.GetDirectoryName(exe) })) if (watch > 0 && p != null && p.WaitForExit(watch) && p.ExitCode != 0) return L.T("it closed again at once"); return null; }
             catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("start installed: " + e.Message); return "Windows wouldn't start it: " + e.Message; }
         }
     }

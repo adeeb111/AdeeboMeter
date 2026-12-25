@@ -13,7 +13,8 @@ namespace AdeeboMeter
     sealed class PalItem
     {
         public string Group, Title, Sub = "", Icon = "star", Acc = "toolbox", Pin, Words; public Action Go;
-        public bool Header; public int Rank;
+        public bool Sure;   /* Ask knows where this sentence leads: no guess is put above it */
+        public bool Header; public int Rank; internal string Low;   /* the title in lower case, made once */
         public Ask.Reply Answer;   /* Ask's card: drawn taller, with the numbers behind the answer */
         public override string ToString() { return (Title ?? "") + (string.IsNullOrEmpty(Sub) ? "" : " - " + Sub); }   /* 19 Dec (H6-11): what a screen reader says for the row */
     }
@@ -33,7 +34,7 @@ namespace AdeeboMeter
             { "live", "capture packets wireshark pcap sniff traffic" },
             { "security", "firewall antivirus defender locks safe vpn exposed" },
             { "outages", "outage outages down map world provider ioda compare connections wifi cable hotspot" },
-            { "mynet", "my internet internet traffic who talks connections countries map apps world atlas explorer live" },
+            { "mynet", "data by app data usage used my data eating ate internet gb per app new apps my internet internet traffic who talks connections countries map apps world atlas explorer live" },
             { "storage", "my storage disk space drive full free space c: big files large files old files folders size cleanup clean up recycle bin downloads treemap games virtual machines old files age" },
             { "apps", "my apps applications programs installed software uninstall app size cache data logs appdata running signed publisher crashes startup" },
             { "break", "where's the break where is the break no internet down layer layers tcp ip osi link router provider dns path mtu transport full check" },
@@ -87,7 +88,8 @@ namespace AdeeboMeter
         {
             HidePopups();
             var items = SearchItems(); var tools = Tools2();
-            Func<string, List<PalItem>> toolHits = q => Matches(q).Take(8).Select(t =>
+            Func<string, List<PalItem>> toolHits = q => MatchesScored(q).Take(8)   /* not Matches: this runs beside the window, and its kept answer is the Toolbox's */
+                .Select(t =>
             {
                 string id = t.Id, qq = QuestionOf(t);
                 return new PalItem { Group = "Tools", Title = t.Id == "snmp" ? L.T("SNMP - ask a switch or router") : L.T(t.Title), Sub = qq != "" ? L.T(Questions.First(z => z[0] == qq)[1]) : "", Icon = QIcon(qq), Acc = QAccent(qq), Pin = "tool:" + id, Go = delegate { tab = "toolbox"; ShowTab(); EnsureToolbox(); SyncNav(); OpenTool(id); } };
@@ -101,8 +103,8 @@ namespace AdeeboMeter
             Func<string, List<PalItem>> hits = q =>
             {
                 var l = toolHits(q); var ask = AskRows(q);
-                if (ask != null) { l.InsertRange(0, ask); if (ask[0].Answer != null) return l; }   /* a sure answer replaces the case guess below: its first step is that case */
-                var sym = Cases.Match(q);
+                if (ask != null) { l.InsertRange(0, ask); if (ask[0].Answer != null || ask[0].Sure) return l; }   /* a sure answer replaces the case guess below: its first step is that case */
+                var sym = CaseOf(q);
                 if (sym != null) { string sid = sym[0]; l.Insert(0, new PalItem { Group = "Investigate", Title = L.T("Investigate") + ": " + L.T(sym[1]), Sub = L.T("Runs the checks that fit, then a report you can keep"), Icon = "question", Acc = "home", Pin = "", Words = sym[3], Go = delegate { OpenCase(sid, "search", "", null, null); } }); }
                 else { var fm = FixMatch(q); if (fm != null) { string fg = fm[1]; l.Insert(0, new PalItem { Group = "Investigate", Title = L.T("Sounds like") + " " + L.T(fm[2]), Sub = L.T("I'll check") + " " + L.T(fm[3]), Icon = "question", Acc = "home", Pin = "", Words = q, Go = delegate { FixGo(fg); } }); } }   /* the words Home's old describe box knew ("laptop is hot", "disk is full") */
                 return l;
@@ -118,28 +120,83 @@ namespace AdeeboMeter
             pal.Show(this);
         }
         Palette openPal;
+        // Rosa 4: "the internet is broken", "no internet" went to "The internet is slow" on the word internet alone
+        internal static string[] CaseOf(string q)
+        {
+            var s = Cases.Match(q); if (s == null || s[0] != "slow") return s;
+            var f = FixMatch(q); return f != null && f[1] == "guide:whats" ? null : s;
+        }
 
         // Ask (8 Dec): a question - three words or more, or ending in "?" - answered from the live numbers, above the results.
         // English only: in another language (or another script) one plain line says so, and the search below works as always
         internal List<PalItem> AskRows(string q)
         {
             q = (q ?? "").Trim(); int n = q.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries).Length;
+            /* a check by its own name, or something to be done: that, never a diagnosis (22 Dec, round 3) */
+            if (n >= 2) { var byName = ToolNamed(q); if (byName != null) return byName; if (n < 3 && !q.EndsWith("?", StringComparison.Ordinal) && AskDo.Request(q.ToLowerInvariant())) { var done = Command(AskDo.Leads(q, M, null), q); if (done != null) return done; } }
             if (n < 3 && !(n >= 2 && q.EndsWith("?", StringComparison.Ordinal))) return null;
-            var g = AdeeboMeter.Ask.Understand(q);
-            if (!g.English)
+            if (AskDo.Foreign(q))   /* 22 Dec: it was "few of these words are in ask.txt", and plain English questions were told they weren't English */
                 return L.Code == "en" && !q.Any(c => char.IsLetter(c) && c >= 128) && !q.EndsWith("?", StringComparison.Ordinal) ? null :   /* 19 Dec (H1-21): a question mark says it's a question - the note shows in English too */ new List<PalItem> { new PalItem { Group = "Ask", Title = L.T("I only understand questions in English"), Sub = L.T("Search still works below"), Icon = "mood", Acc = "q.keys" } };
-            if (!g.Sure) return null;
-            double ug, un; Baseline.Usual(Brain.NetKey, out ug, out un);
-            bool yd = System.Text.RegularExpressions.Regex.IsMatch(q, @"\byesterday\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase); var day = yd ? DateTime.Today.AddDays(-1) : DateTime.Today;   /* 19 Dec (26ca817f): "yesterday" is asked of yesterday */
-            int drops = Outages.Last(M, 2).Count(o => (!yd && o.Ongoing) || o.From.Date == day || o.To.Date == day);   /* hunt 19 H1-2: the outage log (kept files, real outages only), not the last 2 hours in memory */
-            var r = AdeeboMeter.Ask.Answer(g.Intent, M.Latest, ug, un, drops, yd);
-            var rows = new List<PalItem>();
-            string go0 = r.Acts.Count > 0 ? r.Acts[0][1] : "case:full";
-            rows.Add(new PalItem { Group = "Ask", Title = r.Title, Sub = r.Acts.Count > 0 ? r.Acts[0][0] : "", Icon = "question", Acc = "home", Answer = r, Words = q, Go = delegate { FixGo(go0); } });
-            foreach (var a in r.Acts.Skip(1)) { string go = a[1]; rows.Add(new PalItem { Group = "Ask", Title = a[0], Icon = "go", Acc = "home", Words = q, Go = delegate { FixGo(go); } }); }
-            // hunt 19 H9-5: the answer is in English - in another language, one plain line says so, whatever the question's language
-            if (L.Code != "en") rows.Add(new PalItem { Group = "Ask", Title = L.T("Answers are in English for now"), Sub = L.T("Search still works below"), Icon = "mood", Acc = "home", Words = q });
-            return rows;
+            var g = AdeeboMeter.Ask.Understand(q); string lead = AskDo.Leads(q, M, null);
+            /* a page, a setting or a check by what it does, in a whole sentence: straight there */
+            if (lead.StartsWith("page:", StringComparison.Ordinal)) { string pg = lead.Substring(5); string[] nm; return new List<PalItem> { new PalItem { Group = "Ask", Title = pg == "settings" || !tabNames.TryGetValue(pg, out nm) ? L.T("Settings") : L.T(nm[0]), Icon = "go", Acc = "home", Words = q, Sure = true, Go = delegate { FixGo(pg); } } }; }
+            if (lead.StartsWith("set:", StringComparison.Ordinal))
+            {
+                string lb = lead.Substring(4); var all = SetItems(); var si = all.FirstOrDefault(i => i.Label == lb) ?? all.FirstOrDefault(i => i.Label.StartsWith(lb, StringComparison.OrdinalIgnoreCase));
+                if (si != null) return new List<PalItem> { new PalItem { Group = "Ask", Title = L.T(si.Label), Sub = L.T("Settings"), Icon = "settings", Acc = "reports", Words = q, Sure = true, Go = delegate { OpenSettingsAt(si.Sec); if (settingsSearch != null) settingsSearch.Box.Text = si.Label; } } };
+            }
+            if (lead.StartsWith("check:", StringComparison.Ordinal))
+            {
+                string cid = lead.Substring(6); var tl = Tools2().FirstOrDefault(x => x.Id == cid);
+                if (tl != null) return new List<PalItem> { new PalItem { Group = "Ask", Title = L.T(tl.Title), Icon = "go", Acc = "home", Words = q, Sure = true, Go = delegate { FixGo("tool:" + cid); } } };
+            }
+            var act = Command(lead, q); if (act != null) return act;
+            bool own = lead == "ask:now" || lead.StartsWith("ask:no:", StringComparison.Ordinal);   /* another time, one program, or something that can't be done: AskGate's answer, never the numbers of now */
+            /* Ask off: no answers here, only where it is - the page that shows it (22 Dec, round 3) */
+            if (!Cfg.AskOn && lead.StartsWith("ask:", StringComparison.Ordinal)) { string at = lead == "ask:now" ? "changes" : AskDo.PageOf(lead.Substring(4)); return at == "" ? new List<PalItem> { AskOnRow(q) } : new List<PalItem> { PageRow(at, q), AskOnRow(q) }; }
+            if (Cfg.AskOn && (own || lead.StartsWith("ask:", StringComparison.Ordinal))) { string q2 = q; return new List<PalItem> { new PalItem { Group = "Ask", Title = L.T("Ask about this"), Sub = q, Icon = "question", Acc = "home", Words = q, Sure = true, Go = delegate { AskWindow.AskNow(M, q2); } } }; }
+            if (!g.Sure || (!Cfg.AskOn && AdeeboMeter.Ask.IsTopic(g.Intent))) return !Cfg.AskOn && (g.Sure || q.EndsWith("?", StringComparison.Ordinal)) ? new List<PalItem> { AskOnRow(q) } : null;   /* a question about the app (flows, a page, connecting an assistant) is Ask's; with Ask off the search has it */
+            /* option A (15 Dec): the search only knows it is a problem; Ask reads it with MindBot (which problem, the live
+               numbers, the check to offer), so there is one reader, and the search stays light (no browser until chosen) */
+            string q1 = q;
+            if (Cfg.AskOn) return new List<PalItem> { new PalItem { Group = "Ask", Title = L.T("Ask about this"), Sub = q, Icon = "question", Acc = "home", Words = q, Go = delegate { AskWindow.AskNow(M, q1); } } };
+            /* with Ask off (Settings > General): the checks and pages for that problem, no answer */
+            double ug, un; Baseline.Usual(Brain.NetKey, out ug, out un); var r = AdeeboMeter.Ask.Answer(g.Intent, M.Latest, ug, un, 0, false);
+            var rows = new List<PalItem>(); foreach (var a in r.Acts) { string go = a[1]; rows.Add(new PalItem { Group = "Ask", Title = L.T(a[0]), Icon = "go", Acc = "home", Words = q, Go = delegate { FixGo(go); } }); }
+            if (rows.Count == 0) rows.Add(PageRow("guide", q)); rows.Add(AskOnRow(q)); return rows;
+        }
+        // Ask is off from the start (22 Dec): a question typed here is where it is missed, so one press turns it on and asks it
+        PalItem AskOnRow(string q) { return new PalItem { Group = "Ask", Title = L.T("Turn on Ask (pilot)"), Sub = L.T("It answers in words, on this PC. Nothing is sent."), Icon = "question", Acc = "home", Words = q, Go = delegate { Cfg.AskOn = true; Cfg.Save(); AskSwitched(); AskWindow.AskNow(M, q); } }; }
+        internal void AskSwitched() { PlaceTop(); }
+        PalItem PageRow(string pg, string q) { string[] nm; return new PalItem { Group = "Ask", Title = pg == "settings" || !tabNames.TryGetValue(pg, out nm) ? L.T("Settings") : L.T(nm[0]), Icon = "go", Acc = "home", Words = q, Sure = true, Go = delegate { FixGo(pg); } }; }
+        // "flush my dns", "check example.com": the thing itself. What changes something goes to Ask, where its card waits for your Yes
+        List<PalItem> Command(string lead, string q)
+        {
+            if (!lead.StartsWith("act:", StringComparison.Ordinal)) return null; string call = lead.Substring(4), title, page, host = AskDo.HostIn(q.ToLowerInvariant()); string[] nm; bool ask = Cfg.AskOn; Action go = null;
+            switch (call)
+            {
+                case "flush_dns": title = L.T("Empty Windows' name cache (flush DNS)"); page = "care"; break;
+                case "whats_wrong": title = L.T("What's wrong?"); page = "guide:whats"; ask = false; break;
+                case "where_is_the_break": title = L.T("Where's the break?"); page = "break"; ask = false; break;
+                case "pc_report": title = L.T("Check this PC"); page = "care"; break;
+                case "check_destination": title = tabNames.TryGetValue("dest", out nm) ? L.T(nm[0]) : host; page = "dest"; ask = false; if (host != "") go = delegate { CheckSite(host); }; break;
+                case "pin_destination": case "unpin_destination": title = tabNames.TryGetValue("dest", out nm) ? L.T(nm[0]) : host; page = "dest"; break;
+                case "mark_timeline": title = L.T("Put a note on the timeline"); page = "changes"; break;
+                default: return null;
+            }
+            if (go == null) go = ask ? (Action)delegate { AskWindow.AskNow(M, q); } : delegate { FixGo(page); };
+            return new List<PalItem> { new PalItem { Group = "Ask", Title = title, Sub = host, Icon = "go", Acc = "home", Words = q, Sure = true, Go = go } };
+        }
+        // a check's own name, with or without "run", "tool", "test": that check
+        static string BareName(string s)
+        {
+            s = System.Text.RegularExpressions.Regex.Replace(s.ToLowerInvariant(), @"\([^)]*\)|[?!.,]", " ").Trim(); s = System.Text.RegularExpressions.Regex.Replace(s, @"^(?:(?:please|can you|run|start|do|open|launch|show|me|a|an|the|my) )+|(?: (?:tool|now|please|for me))+$", "").Trim(); return System.Text.RegularExpressions.Regex.Replace(s, @"\s+", " ");
+        }
+        List<PalItem> ToolNamed(string q)
+        {
+            string want = BareName(q); if (want.Length < 3) return null; Func<string, string> less = x => System.Text.RegularExpressions.Regex.Replace(x, @" (?:check|test|tool)$", ""); var all = Tools2();
+            var t = all.FirstOrDefault(x => BareName(x.Title) == want || BareName(L.T(x.Title)) == want) ?? all.FirstOrDefault(x => x.Id == want.Replace(" ", "") || x.Id == less(want)); if (t == null && less(want).Contains(' ')) t = all.FirstOrDefault(x => less(BareName(x.Title)) == less(want)); if (t == null) return null; string id = t.Id;
+            return new List<PalItem> { new PalItem { Group = "Ask", Title = L.T(t.Title), Icon = "go", Acc = "home", Words = q, Sure = true, Go = delegate { FixGo("tool:" + id); } } };
         }
         internal void CheckSite(string site) { tab = "dest"; ShowTab(); SyncNav(); destBox.Box.Text = site; StartDest(); }
 
@@ -179,14 +236,14 @@ namespace AdeeboMeter
         // how well one item matches the words: 0 = not at all
         internal static int Score(PalItem it, string[] words)
         {
-            string title = it.Title.ToLowerInvariant(); int total = 0;
+            string title = it.Low ?? (it.Low = it.Title.ToLowerInvariant()); int total = 0;
             foreach (var w in words)
             {
                 int best = 0;
                 if (title.StartsWith(w, StringComparison.Ordinal)) best = 30;
-                else if (System.Text.RegularExpressions.Regex.IsMatch(title, @"(^|[^\p{L}0-9])" + System.Text.RegularExpressions.Regex.Escape(w))) best = 20;
+                else if (HasWord(title, w, false)) best = 20;
                 else if (title.Contains(w)) best = 8;
-                else if (System.Text.RegularExpressions.Regex.IsMatch(it.Words, @"(^|[^\p{L}0-9])" + System.Text.RegularExpressions.Regex.Escape(w))) best = 4;
+                else if (HasWord(it.Words, w, false)) best = 4;
                 if (best == 0) return 0;
                 total += best;
             }
@@ -209,6 +266,7 @@ namespace AdeeboMeter
         {
             all = items; this.toolHits = toolHits; this.vocab = vocab; this.pin = pin;
             FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; KeyPreview = true; BackColor = Theme.Card;
+            if (SelfTest.Running) Opacity = 0;   /* 21 Dec: a test run in the background put its pop-ups on the screen of the person at the PC */
             Size = new Size((int)(680 * S), (int)(500 * S)); Padding = new Padding((int)(14 * S));
             string ex = FullView.SearchExamples[DateTime.Now.Minute % FullView.SearchExamples.Length];
             box = new RoundBox((int)(650 * S), Draw.fInput, L.T("Search anything... try") + " \"" + ex + "\"") { Dock = DockStyle.Top };
@@ -218,21 +276,22 @@ namespace AdeeboMeter
             foot = new Label { Dock = DockStyle.Bottom, Height = (int)(26 * S), ForeColor = Theme.Muted, Font = Draw.fSmall, TextAlign = ContentAlignment.MiddleLeft, Text = L.T("↑↓ move · Enter open · Ctrl+P pin to your tab · Esc close") };
             var gap = new Panel { Dock = DockStyle.Top, Height = (int)(8 * S), BackColor = Theme.Card };
             Controls.Add(list); Controls.Add(foot); Controls.Add(gap); Controls.Add(box);
-            box.Box.TextChanged += delegate { Fill(); };
+            box.Box.TextChanged += delegate { Typed(); }; pause.Tick += delegate { pause.Stop(); Search(); };
+            Disposed += delegate { pause.Dispose(); };
             list.MouseDown += delegate(object s, MouseEventArgs e) { pressRow = e.Button == MouseButtons.Left ? list.IndexFromPoint(e.Location) : -1; };
             list.MouseUp += delegate(object s, MouseEventArgs e) { int i = list.IndexFromPoint(e.Location), p = pressRow; pressRow = -1; if (Opens(e.Button, p, i) && !((PalItem)list.Items[i]).Header) { list.SelectedIndex = i; Pick(); } };
             list.SelectedIndexChanged += delegate { if (list.SelectedIndex >= 0 && ((PalItem)list.Items[list.SelectedIndex]).Header) Step(1); };
             KeyDown += delegate(object s, KeyEventArgs e)
             {
                 if (e.KeyCode == Keys.Escape) Close();
-                else if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; Pick(); }
+                else if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; if (shown == Said()) Pick(); else { enter = true; pause.Stop(); Search(); } }   /* Enter before the answer: it opens what these words find, never the list of the words before */
                 else if (e.KeyCode == Keys.P && e.Control) { e.SuppressKeyPress = true; PinSel(); }
                 else if (e.KeyCode == Keys.Down) { e.SuppressKeyPress = true; Step(1); }   /* hunters10 L-4: suppressed, so a focused list doesn't move a second time */
                 else if (e.KeyCode == Keys.Up) { e.SuppressKeyPress = true; Step(-1); }
             };
             Deactivate += delegate { Close(); };
             Shown += delegate { box.Box.Focus(); };
-            Fill();
+            Typed();
         }
         protected override CreateParams CreateParams { get { var cp = base.CreateParams; cp.ClassStyle |= 0x20000; return cp; } }
         protected override void OnPaint(PaintEventArgs e) { base.OnPaint(e); using (var p = new Pen(Theme.Line)) e.Graphics.DrawRectangle(p, 0, 0, Width - 1, Height - 1); }
@@ -302,9 +361,42 @@ namespace AdeeboMeter
             }
         }
 
-        void Fill()
+        // Rosa 2: typing never waits for the search. A letter only restarts a short pause; then one search runs beside the window
+        // (never two at once), and its answer is shown only if the box still says the same
+        readonly System.Windows.Forms.Timer pause = new System.Windows.Forms.Timer { Interval = 140 };
+        string shown, looking; bool enter;   /* what the list answers; what is being searched (null: nothing); Enter pressed while it was */
+        string Said() { return box.Box.Text.Trim().ToLowerInvariant(); }
+        void Typed()
         {
-            string q = box.Box.Text.Trim().ToLowerInvariant();
+            enter = false; pause.Stop(); string q = Said(); if (q == shown) return;
+            if (q == "") { fixedNote = ""; Show(Rows(q)); shown = q; return; }   /* the pages: ready at once */
+            pause.Start();
+        }
+        void Search()
+        {
+            string q = Said(); if (looking != null || q == shown || IsDisposed) return;   /* one is running: its end starts the next */
+            looking = q;
+            System.Threading.Tasks.Task.Factory.StartNew(delegate
+            {
+                List<PalItem> rows = null;
+                try { rows = Rows(q); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("search \"" + q.Length + " letters\": " + e); }
+                try { BeginInvoke((Action)delegate { Found(q, rows); }); } catch (InvalidOperationException) { }   /* closed meanwhile */
+            });
+        }
+        void Found(string q, List<PalItem> rows)
+        {
+            looking = null; if (IsDisposed) return;
+            if (q != Said()) { if (Said() != "" && !pause.Enabled) Search(); return; }   /* stale: dropped */
+            if (rows != null) Show(rows); shown = q;
+            if (enter) { enter = false; if (rows != null) Pick(); }
+        }
+        // what the self-test reads: typing, then the answer
+        internal string TestShown { get { return shown; } }
+        internal void TestType(string s) { box.Box.Text = s; }
+        internal void TestEnter() { OnKeyDown(new KeyEventArgs(Keys.Enter)); }
+        internal List<string> TestRows() { return list.Items.Cast<PalItem>().Select(i => i.Title).ToList(); }
+        List<PalItem> Rows(string q)
+        {
             var words = q.Split(Space, StringSplitOptions.RemoveEmptyEntries);
             var rows = new List<PalItem>(); fixedNote = "";
             if (words.Length == 0)
@@ -317,7 +409,7 @@ namespace AdeeboMeter
                 }
                 rows.Add(new PalItem { Header = true, Title = L.T("Pages"), Acc = "" });
                 rows.AddRange(all.Where(i => i.Group == "Pages").Take(12));
-                Show(rows); return;
+                return rows;
             }
             var hits = Find(words);
             if (hits.Count == 0)
@@ -329,14 +421,14 @@ namespace AdeeboMeter
             // looks like a site name: offer to check it
             if (words.Length == 1 && q.Contains('.') && !q.EndsWith(".", StringComparison.Ordinal) && q.Length < 120)
             {
-                string site = q; var fv = FindForm<FullView>();
-                if (fv != null) hits.Add(new PalItem { Group = "Sites", Title = L.T("Check") + " " + site, Sub = L.T("Check a destination"), Icon = "dest", Acc = "dest", Pin = "site:" + site, Go = delegate { fv.CheckSite(site); } });
+                string site = q;
+                hits.Add(new PalItem { Group = "Sites", Title = L.T("Check") + " " + site, Sub = L.T("Check a destination"), Icon = "dest", Acc = "dest", Pin = "site:" + site, Go = delegate { var fv = FindForm<FullView>(); if (fv != null) fv.CheckSite(site); } });
             }
             if (fixedNote != "") rows.Add(new PalItem { Header = true, Title = L.T("Showing results for") + " \"" + fixedNote + "\"", Acc = "q.keys" });
             foreach (var grp in FullView.SearchGroups)
             {
                 var gl = hits.Where(h => h.Group == grp).ToList(); if (gl.Count == 0) continue;
-                int cap = grp == "Tools" ? 8 : 5;   /* bug-hunt L-156: "5 of 12" when more matched than are shown */
+                int cap = grp == "Tools" ? 8 : grp == "Ask" ? 10 : 5;   /* bug-hunt L-156: "5 of 12" when more matched than are shown */
                 rows.Add(new PalItem { Header = true, Title = L.T(grp) + "  ·  " + (gl.Count > cap ? cap + " " + L.T("of") + " " + gl.Count : gl.Count.ToString(CultureInfo.CurrentCulture)), Acc = "" });
                 rows.AddRange(gl.Take(cap));
             }
@@ -346,7 +438,7 @@ namespace AdeeboMeter
                 rows.Add(new PalItem { Title = Buddy.NotFound(), Icon = "mood", Acc = "q.keys" });
                 rows.Add(new PalItem { Title = L.T("Browse every tool"), Icon = "tool", Acc = "toolbox", Go = delegate { var fv = FindForm<FullView>(); if (fv != null) fv.OpenNav("toolbox"); } });
             }
-            Show(rows);
+            return rows;
         }
         List<PalItem> Find(string[] words)
         {
@@ -383,7 +475,7 @@ namespace AdeeboMeter
     // the few plain words when a search finds nothing (the moods take these over in the companion wave)
     static class Buddy
     {
-        static readonly string[] Lines = { "Nothing here by that name. Fewer words usually find it.", "Came up empty. Try the thing, not the symptom: \"dns\", \"wifi\", \"port\".", "Not a thing I have. Yet. Try another word?", "Searched every drawer. Try a shorter word." };
+        static readonly string[] Lines = { "Nothing here by that name. Fewer words usually find it.", "Nothing found. Say what is wrong in a few words, like \"my internet is slow\".", "Not a thing I have. Yet. Try another word?", "Searched every drawer. Try a shorter word." };
         static int last = -1; static readonly Random rnd = new Random();
         public static string NotFound() { int i; do i = rnd.Next(Lines.Length); while (i == last && Lines.Length > 1); last = i; return L.T(Lines[i]); }
     }

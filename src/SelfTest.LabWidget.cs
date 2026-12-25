@@ -111,13 +111,13 @@ namespace AdeeboMeter
             });
             T("decide: every rule in knowledge/decide.txt reads and names known facts; a provider outage leads the finding", () =>
             {
-                var known = new HashSet<string> { "out_now", "out_today", "out_week_many", "world_stale", "provider_reported", "country_reported", "service_reported", "route_changed", "vpn_on", "on_wifi", "wifi_weak", "dns_failing", "gw_moved", "roams_many", "history_off", "evening_worse", "bufferbloat", "fixes_missing", "pc_risky", "link_dead" };
+                var known = new HashSet<string> { "uploading_now", "out_now", "out_today", "out_week_many", "world_stale", "provider_reported", "country_reported", "service_reported", "route_changed", "vpn_on", "on_wifi", "wifi_weak", "dns_failing", "gw_moved", "roams_many", "history_off", "evening_worse", "bufferbloat", "fixes_missing", "pc_risky", "link_dead", "gpu_mem_full", "gpu_holder", "gpu_hot", "gpu_maxed", "gpu_reset_recent", "driver_time", "fw_limit", "ram_slow", "mem_grower", "hw_errors", "uploader", "ai_on_cpu", "ai_slower", "single_channel", "screen_slow", "wifi_after_driver", "vpn_after_wifi", "net_fault" };
                 var raw = Knowledge.RawText("decide").Split('\n').Where(l => l.Trim() != "" && !l.StartsWith("#", StringComparison.Ordinal)).ToList();
                 if (raw.Count < 15 || Decide.Rules().Count != raw.Count) throw new InvalidOperationException("rules read: " + Decide.Rules().Count + " of " + raw.Count);
                 var toolIds = Checkups.All().SelectMany(d => d.Steps).Select(s => s.Id).Concat(ToolMemory.Sections).Distinct().ToList();   /* 2 Dec: a kept answer is a fact too */ var areas = Checkups.All().SelectMany(d => d.Steps).Select(s => "area." + s.Area.ToLowerInvariant().Replace(' ', '_')).Distinct().ToList();
-                foreach (var r in Decide.Rules()) foreach (var w in r.When) { string n = w.TrimStart('!'); int c = n.LastIndexOf(':'); bool tf = c > 0 && (n.Substring(c) == ":1" || n.Substring(c) == ":2") && (toolIds.Contains(n.Substring(0, c)) || areas.Contains(n.Substring(0, c))); if (!known.Contains(n) && !tf) throw new InvalidOperationException(r.Id + ": unknown fact " + w); }
+                foreach (var r in Decide.Rules()) foreach (var w in r.When) { string n = System.Text.RegularExpressions.Regex.Replace(w.TrimStart('!'), @"\[[^\]]+\]", ""); int c = n.LastIndexOf(':'); bool tf = c > 0 && (n.Substring(c) == ":1" || n.Substring(c) == ":2") && (toolIds.Contains(n.Substring(0, c)) || areas.Contains(n.Substring(0, c))); if (!known.Contains(n) && !tf) throw new InvalidOperationException(r.Id + ": unknown fact " + w); }
                 foreach (var r in Decide.Rules()) foreach (var fl in r.Flows) if (fl != "*" && !new[] { "whats", "slow", "site", "calls", "drops", "vpn", "pc", "full" }.Contains(fl) && Checkups.Find(fl) == null) throw new InvalidOperationException(r.Id + ": unknown checkup " + fl);
-                foreach (var r in Decide.Rules()) foreach (System.Text.RegularExpressions.Match mm in System.Text.RegularExpressions.Regex.Matches(r.Finding + r.Next, @"\{([\w.:-]+)\}")) if (!r.When.Contains(mm.Groups[1].Value)) throw new InvalidOperationException(r.Id + ": {" + mm.Groups[1].Value + "} isn't one of its own facts");
+                foreach (var r in Decide.Rules()) foreach (System.Text.RegularExpressions.Match mm in System.Text.RegularExpressions.Regex.Matches(r.Finding + r.Next, @"\{([^{}\s]+)\}")) if (!r.When.Contains(mm.Groups[1].Value)) throw new InvalidOperationException(r.Id + ": {" + mm.Groups[1].Value + "} isn't one of its own facts");
                 var g = new GuideRun(); g.Conclude(2, "The internet is down.");
                 Decide.Apply("whats", new Dictionary<string, string> { { "out_now", "01:12" }, { "provider_reported", "Example Cable · 01:05" } }, g);
                 if (!g.Finding.StartsWith("Your provider has a reported outage (Example Cable", StringComparison.Ordinal) || !g.Finding.EndsWith("The internet is down.", StringComparison.Ordinal) || g.Next.Count == 0) throw new InvalidOperationException(g.Finding);
@@ -366,15 +366,31 @@ namespace AdeeboMeter
                     if (over || b != "{\"ok\":1}") throw new InvalidOperationException("the next message: " + b);
                     if (Mcp.ReadBounded(rd, 1000000, out over) != null) throw new InvalidOperationException("no end");
                 }
+                if (Environment.OSVersion.Platform == PlatformID.Win32NT)
+                {
+                    string pn = "am-selftest-" + Guid.NewGuid().ToString("N");
+                    using (var sv = new System.IO.Pipes.NamedPipeServerStream(pn, System.IO.Pipes.PipeDirection.InOut, 1, System.IO.Pipes.PipeTransmissionMode.Byte, System.IO.Pipes.PipeOptions.Asynchronous))
+                    {
+                        var cl = new System.IO.Pipes.NamedPipeClientStream(".", pn, System.IO.Pipes.PipeDirection.InOut); var ar = sv.BeginWaitForConnection(null, null); cl.Connect(3000); sv.EndWaitForConnection(ar);
+                        if (!Native.PipeAlive(sv.SafePipeHandle.DangerousGetHandle())) throw new InvalidOperationException("someone is there and it says nobody");
+                        cl.Dispose(); if (Native.PipeAlive(sv.SafePipeHandle.DangerousGetHandle())) throw new InvalidOperationException("the other end closed and it wasn't noticed");
+                    }
+                }
                 int lv = Cfg.McpLevel; var gate = new System.Threading.ManualResetEventSlim(false); var cr0 = Mcp.CheckRun; var ca0 = Mcp.CheckAllowed; Mcp.CheckAllowed = null;
-                Mcp.CheckRun = (id, ins, run, done) => System.Threading.ThreadPool.QueueUserWorkItem(_ => { gate.Wait(20000); done(id, new List<string[]>()); });
+                var began = new System.Threading.ManualResetEventSlim(false); Mcp.CheckRun = (id, ins, run, done) => System.Threading.ThreadPool.QueueUserWorkItem(_ => { began.Set(); gate.Wait(20000); done(id, new List<string[]>()); });
                 try
                 {
                     Cfg.McpLevel = 2; Tuple<bool, string> res = null;
                     var th = new System.Threading.Thread(() => { res = Mcp.Run("run_check", new Dictionary<string, object> { { "id", "ping" } }, M); }); th.Start();
-                    System.Threading.Thread.Sleep(300); Cfg.McpLevel = 0;
+                    if (!began.Wait(30000)) throw new InvalidOperationException("(the stand-in check never began)"); Cfg.McpLevel = 0;
                     if (!th.Join(5000)) throw new InvalidOperationException("the check kept running after assistants were turned off");
                     if (res == null || res.Item1 || res.Item2.IndexOf("turned off", StringComparison.Ordinal) < 0) throw new InvalidOperationException("answer: " + (res == null ? "none" : res.Item2));
+                    // 22 Dec: the assistant was killed in the middle of a check - the next one waited over a minute for its turn
+                    began.Reset(); Cfg.McpLevel = 2; res = null; bool here = true;
+                    var th2 = new System.Threading.Thread(() => { res = Mcp.Run("run_check", new Dictionary<string, object> { { "id", "ping" } }, M, () => System.Threading.Volatile.Read(ref here)); }); th2.Start();
+                    if (!began.Wait(30000)) throw new InvalidOperationException("(the second stand-in check never began)"); System.Threading.Volatile.Write(ref here, false);
+                    if (!th2.Join(8000)) throw new InvalidOperationException("a check went on for an assistant that is gone");
+                    if (res == null || res.Item1 || res.Item2.IndexOf("hung up", StringComparison.Ordinal) < 0) throw new InvalidOperationException("answer for one that is gone: " + (res == null ? "none" : res.Item2));
                 }
                 finally { Cfg.McpLevel = lv; gate.Set(); Mcp.CheckRun = cr0; Mcp.CheckAllowed = ca0; }
             });
@@ -401,7 +417,7 @@ namespace AdeeboMeter
                 if (!mixedBad.Known || mixedBad.Lv != 2 || mixedBad.From != "endurance") throw new InvalidOperationException("a couldn't-check answer must not hide another tool's problem");
                 var stale = SectionSay.PcTiles(id => id == "disk" ? uOnly : id == "endurance" ? new ToolMemory.Res { Id = "endurance", At = DateTime.Now.AddDays(-3), Rows = new List<string[]> { new[] { "1", "Verdict", "slow reads", "", "w" } } } : null).First(t => t.Id == "storage");
                 if (stale.Known || !stale.Failed) throw new InvalidOperationException("a failed re-check must not bring back a days-old answer");
-                if (PcHealth.SpaceLevel(0.05) != 2 || PcHealth.SpaceLevel(0.15) != 1 || PcHealth.SpaceLevel(0.5) != 0 || PcHealth.SpaceLevel(double.NaN) != 3) throw new InvalidOperationException("space level");
+                if (Limits.Drive(40e9, 1000e9) != 2 || Limits.Drive(90e9, 1000e9) != 1 || Limits.Drive(150e9, 1000e9) != 0 || Limits.Drive(4e9, 60e9) != 2 || Limits.Drive(4e9, 16e9) != 0 || Limits.Drive(double.NaN, 1e9) != 3) throw new InvalidOperationException("space level");
                 if (UpdateBreak.NothingLevel(2) != 0 || UpdateBreak.NothingLevel(3) != 0 || UpdateBreak.NothingLevel(4) != 3 || UpdateBreak.NothingLevel(-1) != 3) throw new InvalidOperationException("updates nothing installed");
                 if (!PcMore.IsUnc(@"\\srv\apps\x.exe") || PcMore.IsUnc(@"C:\x.exe") || PcMore.IsUnc(null)) throw new InvalidOperationException("unc");
             });
@@ -422,7 +438,7 @@ namespace AdeeboMeter
                 var t0 = new DateTime(2026, 12, 1, 14, 2, 0); Func<Outages.O> o = () => new Outages.O { From = t0, To = t0.AddMinutes(8) };
                 var noWlan = new List<DateTime>(); var noMine = new HashSet<string>();
                 if (Outages.CauseOf(o(), new List<Timeline.Ev> { new Timeline.Ev { T = t0.AddSeconds(-1), Lv = 2, Kind = "gw", Text = "x" } }, noWlan, noMine) != "router") throw new InvalidOperationException("router silent at the start");
-                if (Outages.CauseOf(o(), new List<Timeline.Ev> { new Timeline.Ev { T = t0.AddSeconds(5), Lv = 1, Kind = "gw", Text = "Gateway latency jumped to 80 ms (normally 3 ms)" } }, noWlan, noMine) != "") throw new InvalidOperationException("a latency note isn't a silent router");
+                if (Outages.CauseOf(o(), new List<Timeline.Ev> { new Timeline.Ev { T = t0.AddSeconds(5), Lv = 1, Kind = "gw", Text = "Your router got slow: 80 ms (normally 3 ms)" } }, noWlan, noMine) != "") throw new InvalidOperationException("a latency note isn't a silent router");
                 if (new Outages.O { Cause = "router" }.Counts || Outages.CauseText("router") == "") throw new InvalidOperationException("router: listed, not counted");
                 if (!Outages.ByUser("The network is disconnected by the user.") || !Outages.ByUser("Le réseau a été déconnecté par l'utilisateur.") || Outages.ByUser("The driver reset the adapter.") || Outages.ByUser(null)) throw new InvalidOperationException("Wi-Fi off by the user");
                 if (!Outages.ByUser("\u7f51\u7edc\u88ab\u7528\u6237\u65ad\u5f00\u3002") || Outages.ByUser("\u7528\u6237\u672a\u54cd\u5e94") || Outages.ByUser("\u0644\u0645 \u064a\u0633\u062a\u062c\u0628 \u0627\u0644\u0645\u0633\u062a\u062e\u062f\u0645") || !Outages.ByUser("\u062a\u0645 \u0642\u0637\u0639 \u0627\u0644\u0634\u0628\u0643\u0629 \u0628\u0648\u0627\u0633\u0637\u0629 \u0627\u0644\u0645\u0633\u062a\u062e\u062f\u0645")) throw new InvalidOperationException("by the user, not just the word user (zh/ar)");
@@ -436,7 +452,7 @@ namespace AdeeboMeter
                 var g = new GuideRun(); g.LinkDead = true; g.Conclude(2, "Your router doesn't answer.");
                 Decide.Apply("whats", new Dictionary<string, string> { { "out_now", "01:12" }, { "provider_reported", "Example Cable · 01:05" } }, g);
                 if (g.Finding != "Your router doesn't answer." || !g.ObservedCopy().Any(x => x[3].Contains("start there"))) throw new InvalidOperationException("a dead router must lead, not the provider: " + g.Finding);
-                if (!Decide.IsGwMoved("The gateway 192.168.1.1 moved to another device (a → b)") || Decide.IsGwMoved("Gateway latency jumped to 80 ms (normally 3 ms)")) throw new InvalidOperationException("gw moved");
+                if (!Decide.IsGwMoved("The gateway 192.168.1.1 moved to another device (a → b)") || Decide.IsGwMoved("Your router got slow: 80 ms (normally 3 ms)")) throw new InvalidOperationException("gw moved");
                 var rows = new List<string[]> { new[] { "0", "Last 24 hours", "3 roams · 1 drop", "", "w" }, new[] { "6", "", "time      event", "", "" },
                     new[] { "6", "", "10:00:00  Wi-Fi roamed to another access point (ch 36, signal 70%, from aa:bb:cc:00:00:01 to aa:bb:cc:00:00:02) (and 4 more like it in the last minutes)", "", "" },
                     new[] { "6", "", "10:05:00  Le Wi-Fi a changé de point d'accès (ch 36, signal 70%, from aa:bb:cc:00:00:02 to aa:bb:cc:00:00:01)", "", "" },
@@ -540,7 +556,7 @@ namespace AdeeboMeter
                 var h2 = fresh("203.0.113.1"); gw(h2, 3, 3); net(h2, 3, 20, 7); gw(h2, 3, X); net(h2, 3, X, 7);
                 if (quiets(h2) != 1 || counted(h2) != 1 || h2.Events.Recent(300).Any(e => e.Kind == "gw" && e.Lv == 2)) bad.Add("a silent public first hop was blamed as your router");
                 gw(h2, 3, X); lv = h2.JudgeForTest(out head);
-                if (head == string.Format(L.T("Your router isn't answering, and nothing past it does - the {0} or the router itself. The PC is not the cause."), L.T("local network"))) bad.Add("headline: a provider's first hop blamed as your router");
+                if (head == string.Format(L.T("Your router isn't answering, and neither is anything past it. Check the {0}, then restart the router."), L.T("local network"))) bad.Add("headline: a provider's first hop blamed as your router");
                 var t0 = DateTime.Now;
                 if (!Alerts.RouterNoted(t0, t0.AddSeconds(1)) || Alerts.RouterNoted(t0, t0.AddMinutes(5)) || Alerts.RouterNoted(DateTime.MinValue, t0) || Alerts.RouterNoted(t0.AddSeconds(2), t0)) bad.Add("alert: the router note");
                 if (Alerts.InetDownText(true).IndexOf("router isn't answering", StringComparison.Ordinal) < 0 || Alerts.InetDownText(false).IndexOf("provider", StringComparison.Ordinal) < 0) bad.Add("alert: wording");
@@ -567,7 +583,7 @@ namespace AdeeboMeter
                 // 7. plain words first: the internet answers but names don't
                 var d = fresh("192.168.1.1"); gw(d, 3, 3); lock (d.L) d.NetIcmpEver = true; net(d, 3, 20, 7); lock (d.L) { d.DnsFailedLast = true; d.Dns.Add(X); }
                 lv = d.JudgeForTest(out head);
-                if (lv != 2 || head != L.T("Sites won't open by name - DNS isn't answering.")) bad.Add("DNS headline: " + lv + ": " + head);
+                if (lv != 2 || head != L.T("Websites may not open: the service that finds their addresses (DNS) isn't answering.")) bad.Add("DNS headline: " + lv + ": " + head);
                 if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
             });
             T("outages: the Live service's list reads, your provider and country match, the world outline loads", () =>
@@ -817,7 +833,7 @@ namespace AdeeboMeter
                     foreach (var t in all)
                     {
                         bool acts = Mcp.Tools.First(d => d[0] == (string)t["name"])[3] == "3";
-                        if ((bool)(t["annotations"] as Dictionary<string, object>)["readOnlyHint"] == acts) throw new InvalidOperationException(t["name"] + ": its read-only mark is wrong");
+                        if ((bool)(t["annotations"] as Dictionary<string, object>)["readOnlyHint"] == (acts || Memory.Changes.ContainsKey((string)t["name"]))) throw new InvalidOperationException(t["name"] + ": its read-only mark is wrong");
                         if (acts != ((string)t["description"]).StartsWith("ACTS", StringComparison.Ordinal)) throw new InvalidOperationException(t["name"] + ": a tool that changes things must say ACTS first");
                     }
                     string[] mayChange = { "kill", "end", "set", "fix", "delete", "write", "run_command", "change", "install", "flush", "pin" };
@@ -832,6 +848,12 @@ namespace AdeeboMeter
                     if (!rpc("{\"jsonrpc\":\"2.0\",\"id\":4,\"method\":\"tools/call\",\"params\":{\"name\":\"end_process\",\"arguments\":{}}}").ContainsKey("error")) throw new InvalidOperationException("an unknown tool was run");
                     if (!rpc("{\"jsonrpc\":\"2.0\",\"id\":5,\"method\":\"resources/list\"}").ContainsKey("error")) throw new InvalidOperationException("an unknown method got a result");
                     if (!rpc("{not json").ContainsKey("error")) throw new InvalidOperationException("bad JSON got no error");
+                    /* 21 Dec: one polling assistant gets its share (20 a minute), another still gets answers */
+                    lock (Mcp.askedAt) { Mcp.askedAt.Clear(); Mcp.askedBy.Clear(); }
+                    { int okA = 0; for (int i = 0; i <= Mcp.PerCaller; i++) if (Mcp.Run("status", new Dictionary<string, object>(), M, null, "pid 1").Item1) okA++;
+                      if (okA != Mcp.PerCaller) throw new InvalidOperationException("one assistant got " + okA + " answers a minute, not " + Mcp.PerCaller);
+                      if (!Mcp.Run("status", new Dictionary<string, object>(), M, null, "pid 2").Item1) throw new InvalidOperationException("a second assistant was starved by the first"); }
+                    lock (Mcp.askedAt) { Mcp.askedAt.Clear(); Mcp.askedBy.Clear(); }
                     // the app's side: each level refuses what's above it
                     if (Mcp.Run("whats_wrong", new Dictionary<string, object>(), M).Item1) throw new InvalidOperationException("Look ran a check");
                     if (Mcp.Run("flush_dns", new Dictionary<string, object>(), M).Item1) throw new InvalidOperationException("Look flushed DNS");
@@ -865,6 +887,7 @@ namespace AdeeboMeter
                     // Act: the user's No stops it; Yes lets it; "Don't ask" doesn't ask
                     Cfg.McpLevel = 3; Cfg.McpAsk = "popup"; string question = null; bool yes = false;
                     Mcp.AskHook = (what, mode) => { question = what + " / " + mode; return yes; };
+                    var resPrev = Mcp.Resolve; Mcp.Resolve = h => h == "selftest.example" ? new[] { System.Net.IPAddress.Parse("203.0.113.9") } : resPrev(h);   /* 19 Dec PC review: a name that doesn't resolve is refused before asking now - the made-up name gets a public test address */
                     lock (Cfg.Pins) Cfg.Pins.RemoveAll(x => x == "selftest.example");
                     if (Mcp.Run("pin_destination", new Dictionary<string, object> { { "target", "selftest.example" } }, M).Item1 || question == null || Cfg.Pins.Contains("selftest.example")) throw new InvalidOperationException("No didn't stop the pin (asked: " + question + ")");
                     // 13 Dec: after a No nothing is asked for a minute
@@ -875,6 +898,7 @@ namespace AdeeboMeter
                     if (!Mcp.Run("pin_destination", new Dictionary<string, object> { { "target", "selftest.example" } }, M).Item1 || !Cfg.Pins.Contains("selftest.example") || !question.EndsWith("popup", StringComparison.Ordinal)) throw new InvalidOperationException("Yes didn't pin");
                     Cfg.McpAsk = "none"; question = null;
                     if (!Mcp.Run("unpin_destination", new Dictionary<string, object> { { "target", "selftest.example" } }, M).Item1 || question != null || Cfg.Pins.Contains("selftest.example")) throw new InvalidOperationException("Don't ask: still asked, or didn't unpin");
+                    Mcp.Resolve = resPrev;
                 }
                 finally { Mcp.AskHook = null; Mcp.refusedUntil = DateTime.MinValue; Cfg.McpLevel = lvWas; Cfg.McpAsk = askWas; lock (Cfg.Pins) { Cfg.Pins.Clear(); Cfg.Pins.AddRange(pinsWas); } }
             });
@@ -885,7 +909,7 @@ namespace AdeeboMeter
                 var bad = new List<string>(); bool homeWas = Cfg.McpHome; int lvWas = Cfg.McpLevel; string askWas = Cfg.McpAsk; var resWas = Mcp.Resolve; List<string> pinsWas; lock (Cfg.Pins) pinsWas = Cfg.Pins.ToList();
                 try
                 {
-                    Cfg.McpHome = false; lock (Mcp.askedAt) Mcp.askedAt.Clear();
+                    Cfg.McpHome = false; lock (Mcp.askedAt) { Mcp.askedAt.Clear(); Mcp.askedBy.Clear(); }
                     Mcp.Resolve = h => h == "nas.example.com" ? new[] { System.Net.IPAddress.Parse("192.168.1.20") } : h == "rebind.example.com" ? new[] { System.Net.IPAddress.Parse("8.8.8.8"), System.Net.IPAddress.Parse("127.0.0.1") } : new[] { System.Net.IPAddress.Parse("93.184.216.34") };
                     foreach (var t in new[] { "192.168.1.1", "10.0.0.5:22", "127.0.0.1", "[::1]:80", "[fe80::1%12]", "169.254.1.1", "100.64.0.1", "0.0.0.0", "224.0.0.1", "[::ffff:192.168.0.1]", "router", "nas.local", "localhost", "printer.lan", "nas.example.com", "rebind.example.com", "http://192.168.0.1/admin" })
                     { string h0, e0; int p0; bool s0; if (DestCheck.Parse(t, out h0, out p0, out s0, out e0) && Mcp.HomeBlocked(t) == null) bad.Add("not blocked: " + t); }
@@ -1131,7 +1155,12 @@ namespace AdeeboMeter
                     Notes.LogAt(t0, "sys:selftest1", "power", 2, "The PC went down without shutting down", "", ""); Notes.LogAt(t0, "sys:selftest1", "power", 2, "The PC went down without shutting down", "", "");
                     Notes.LogAt(DateTime.Now.AddDays(-8), "sys:selftest2", "power", 3, "Windows started", "", "");
                     Alerts.Show = delegate { shown++; }; Cfg.Alerts = false;
-                    Alerts.Raise("selftest-held", "net", 2, "The internet went quiet", "Self-test", "", "", 0);
+                    Alerts.Raise("broker", "trade", 1, "Slow connection to your broker", "Self-test", "", "", 0);   /* 20 Dec: one of the two kinds that still are balloons */
+                    var heldWhyWas = Alerts.HeldWhy; Cfg.Alerts = true; Alerts.HeldWhy = null;
+                    Alerts.Raise("selftest-quiet", "net", 2, "The internet went quiet", "Self-test 2", "", "", 0);   /* every other alert: recorded, never a balloon */
+                    Cfg.Alerts = false; Alerts.HeldWhy = heldWhyWas;
+                    var quietLine = Notes.Recent().FirstOrDefault(n => n.Text == "Self-test 2");
+                    if (quietLine == null || quietLine.Held != "") bad.Add("an alert that isn't a balloon wasn't recorded plainly (no 'held' reason)");
                     var r = Notes.Recent();
                     var wifi = r.Where(n => n.Kind == "wifi").ToList();
                     if (wifi.Count != 1 || wifi[0].Count != 3 || wifi[0].Times.Count != 3) bad.Add("three Wi-Fi drops weren't one line of 3 (" + wifi.Count + " lines" + (wifi.Count > 0 ? ", " + wifi[0].Count : "") + ")");
@@ -1139,12 +1168,13 @@ namespace AdeeboMeter
                     if (r.Any(n => n.Title == "Windows started")) bad.Add("an 8-day-old entry was kept");
                     var held = r.FirstOrDefault(n => n.Text == "Self-test");
                     if (held == null || held.Held == "") bad.Add("a balloon held back (notifications off) wasn't kept with its reason");
-                    if (shown != 0) bad.Add("a balloon popped up with notifications off");
+                    if (shown != 0) bad.Add("a balloon popped up (notifications off, or an alert that is never a balloon)");
                     Notes.SaveNow(); Notes.Reload(); var back = Notes.Recent();
                     if (back.Count != r.Count || back.First(n => n.Kind == "wifi").Count != 3 || back.First(n => n.Kind == "wifi").Times.Count != 3 || !back.Any(n => n.Held != "")) bad.Add("read back from the file differently: " + back.Count + " lines, not " + r.Count);
                     Notes.LogAt(t0, "sys:selftest1", "power", 2, "The PC went down without shutting down", "", "");
                     if (Notes.Recent().Count(n => n.Kind == "power" && n.Lv == 2) != 1) bad.Add("after reading back, the same Windows-log entry was added again");
                     if (PcEvents.Who(@"C:\Windows\servicing\TrustedInstaller.exe") != "Windows Update" || PcEvents.Who(@"C:\Windows\System32\shutdown.exe") != "a shutdown command") bad.Add("the restart reader didn't name who asked");
+                    if (PcEvents.Who(@"C:\Program Files\Acme Tools\acmeupd.exe (DESKTOP-1)").IndexOf("acmeupd", StringComparison.OrdinalIgnoreCase) < 0 || PcEvents.Who(@"C:\Windows\system32\winlogon.exe (DESKTOP-1)") != "you (Start menu)") bad.Add("the restart reader cut a path at its first space: " + PcEvents.Who(@"C:\Program Files\Acme Tools\acmeupd.exe (DESKTOP-1)"));   /* 19 Dec PC review */
                     Notes.Clear(); PcEvents.ReadLog();   /* Windows' System log, no admin: it reads, or says nothing - never throws */
                 }
                 finally
@@ -1254,6 +1284,23 @@ namespace AdeeboMeter
                         if (s2.Root.Kids.Count != full.Root.Kids.Count || s2.Root.Kids.Sum(k => k.Bytes) != full.Root.Kids.Sum(k => k.Bytes)) bad.Add("the kept folders differ after going on");
                         if (File.Exists(part)) bad.Add("the saved point stayed after the walk finished");
                     }
+                    // 22 Dec: stopped twice inside the same folder - the finished folders beside it are not read again
+                    string two = Path.Combine(box, "two"), part2 = box + "-2.partial"; Directory.CreateDirectory(Path.Combine(two, "a"));
+                    try
+                    {
+                        for (int j = 0; j < 300; j++) File.WriteAllBytes(Path.Combine(two, "a", "v" + j + ".mp4"), new byte[100]);
+                        for (int i = 0; i < 40; i++) { string d = Path.Combine(two, "b", "s" + i.ToString("00", CultureInfo.InvariantCulture)); Directory.CreateDirectory(d); for (int j = 0; j < 20; j++) File.WriteAllBytes(Path.Combine(d, "t" + j + ".txt"), new byte[10]); }
+                        var one = Storage.Run(two, new Storage.Progress(), null, TimeSpan.Zero, null);
+                        foreach (int at in new[] { 2, 1 })
+                        {
+                            int c = 0, stopAt = at; var pr = new Storage.Progress(); pr.Hold = () => { if (++c == stopAt) pr.Stop = true; return 0; };
+                            if (!Storage.Run(two, pr, null, TimeSpan.Zero, part2).Partial || !File.Exists(part2)) bad.Add("the walk to stop twice didn't stop");
+                            else if (!File.ReadAllText(part2).Contains("\ta\n")) bad.Add("a saved point forgot the finished folder beside it");
+                        }
+                        var end = Storage.Run(two, new Storage.Progress(), null, TimeSpan.Zero, part2);
+                        if (end.Partial || end.Files != one.Files || end.Root.Bytes != one.Root.Bytes || !end.TypeBytes.SequenceEqual(one.TypeBytes) || end.TypeBytes.Sum() != end.Root.Bytes) bad.Add("stopped twice: " + end.Files + " files, kinds " + end.TypeBytes.Sum() + ", total " + end.Root.Bytes + "; one walk: " + one.Files + ", " + one.TypeBytes.Sum() + ", " + one.Root.Bytes);
+                    }
+                    finally { try { File.Delete(part2); } catch (IOException) { } Directory.Delete(two, true); }
                     // what a walk keeps: the same with 6 times the files (only folders are kept, and few of them)
                     var small = Storage.Save(full).Length;
                     for (int i = 0; i < 40; i++) for (int j = 20; j < 120; j++) File.WriteAllBytes(Path.Combine(box, "f" + i.ToString("00", CultureInfo.InvariantCulture), "c" + j + ".txt"), new byte[10]);
@@ -1419,6 +1466,10 @@ namespace AdeeboMeter
                 foreach (var w in want) { var g = Ask.Understand(w[0]); if (!g.Sure || g.Intent != w[1]) bad.Add("\"" + w[0] + "\" -> " + g.Intent + " " + g.Score.ToString("0.00", CultureInfo.InvariantCulture) + (g.Sure ? "" : " (not sure)")); }
                 foreach (var q in new[] { "pourquoi mon internet est lent", "mi internet es muy lento", "الإنترنت بطيء جدا" }) if (Ask.Understand(q).English) bad.Add("taken for English: " + q);
                 foreach (var q in new[] { "weather tomorrow please", "how do i change my password" }) if (Ask.Understand(q).Sure) bad.Add("off-topic answered: " + q);
+                /* MindBot issue #5: the problems sent to MindBot as data, and the problem MindBot read taken as read */
+                var probs = Ask.Problems();
+                if (probs.Count < 10 || probs.Sum(p => p.Value.Count) != Ask.Examples) bad.Add("problems for MindBot: " + probs.Count + " problems, " + probs.Sum(p => p.Value.Count) + " examples");
+                if (Ask.Given("buffer", true).Intent != "buffer" || !Ask.Given("buffer", true).Sure || Ask.Given("nonsense", true).Intent != "" || Ask.Given("slow", false).Sure) bad.Add("a problem MindBot read");
                 Func<double, double, double, double, double, Snap> snap = (gw, net, dns, loss, cpu) => new Snap { Waiting = false, GwMs = gw, Ping = net, DnsMs = dns, LossPct = loss, Jitter = 4, Cpu = cpu, Mem = 50, Disk = 5, Path = new[] { 0, 0, 0, 0, 0 } };
                 var a = Ask.Answer("slow", snap(3, 25, 842, 0, 10), 4, 22, 0);
                 if (a.Lv < 1 || !a.Title.StartsWith("Names", StringComparison.Ordinal) || !a.Acts.Any(x => x[1] == "tool:dnsrace")) bad.Add("slow DNS: " + a.Title);
@@ -1440,6 +1491,16 @@ namespace AdeeboMeter
                 if (wait.Lv != 3 || wait.Facts.Any(f => f.Lv != 3)) bad.Add("nothing measured yet must not judge");
                 a = Ask.Answer("slow", snap(3, 25, double.NaN, 0, 10), double.NaN, double.NaN, 0);
                 if (a.Facts.Any(f => f.Value.IndexOf("NaN", StringComparison.Ordinal) >= 0)) bad.Add("a missing number shows NaN");
+                /* the Ask window's voice line names only the cause the answer found (13 Dec: a busy PC got "thy provider doth dawdle") */
+                Func<string, Ask.Reply, string> vk = (i, x) => AskWindow.VoiceKey(i, x, 0, false);
+                if (vk("slow", Ask.Answer("slow", snap(3, 25, 30, 0, 99), 4, 22, 0)) != "pc.busy") bad.Add("voice: a busy PC on 'slow' isn't pc.busy");
+                if (vk("game", Ask.Answer("game", snap(3, 25, 30, 0, 98), 4, 22, 0)) != "pc.busy") bad.Add("voice: a busy PC in a game isn't pc.busy");
+                if (vk("slow", Ask.Answer("slow", snap(4, 200, 30, 0, 10), 4, 22, 0)) != "inet.slow") bad.Add("voice: slow past the router isn't inet.slow");
+                if (vk("slow", Ask.Answer("slow", snap(90, 120, 30, 0, 10), 4, 22, 0)) != null) bad.Add("voice: a slow router got a provider line");
+                if (vk("slow", Ask.Answer("slow", snap(3, 25, 30, 0, 10), 4, 22, 0)) != "all.good") bad.Add("voice: all fine isn't all.good");
+                if (vk("pc", Ask.Answer("pc", snap(3, 25, 30, 0, 49), 4, 22, 0)) == "pc.busy") bad.Add("voice: a PC at 49% got the busy line (21 Dec bench)");
+                if (vk("pc", Ask.Answer("pc", snap(3, 25, 30, 0, 99), 4, 22, 0)) != "pc.busy") bad.Add("voice: a PC at 99% isn't pc.busy");
+                if (AskWindow.VoiceKey("slow", Ask.Answer("slow", snap(3, 25, 30, 0, 10), 4, 22, 0), 0, true) != "net.none") bad.Add("voice: offline isn't net.none");
                 if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
             });
         }

@@ -92,10 +92,10 @@ namespace AdeeboMeter
         public static DateTime PatchTuesday(int y, int m) { var d = new DateTime(y, m, 1); while (d.DayOfWeek != DayOfWeek.Tuesday) d = d.AddDays(1); return d.AddDays(7); }
         public static DateTime LatestPatchTuesday(DateTime today) { var p = PatchTuesday(today.Year, today.Month); if (p > today.Date) { var b = today.AddMonths(-1); p = PatchTuesday(b.Year, b.Month); } return p; }
         static bool IsWindowsKev(Kev k) { return k.Vendor.Equals("Microsoft", StringComparison.OrdinalIgnoreCase) && Regex.IsMatch(k.Product, @"^(Windows|Win32k|Microsoft Windows|Internet Explorer|MSHTML|Common Log File System|Kernel|SmartScreen|Mark of the Web)", RegexOptions.IgnoreCase); }
-        public static string[] PatchRow(DateTime today, DateTime lastInstalled, List<Kev> kev, bool haveList)
+        public static string[] PatchRow(DateTime today, DateTime lastInstalled, List<Kev> kev, bool haveList, bool late = false)
         {
             var pt = LatestPatchTuesday(today); string month = pt.ToString("MMMM", CultureInfo.InvariantCulture);
-            if (lastInstalled == DateTime.MinValue) return R(3, "Windows security fixes", "Windows didn't say when it last installed an update", "Settings › Windows Update shows it.", "i", "fix:ms-settings:windowsupdate");
+            if (lastInstalled == DateTime.MinValue) return R(3, "Windows security fixes", Security.NoAnswer(late, "Windows didn't say when it last installed an update"), "Settings › Windows Update shows it.", "i", "fix:ms-settings:windowsupdate");
             if (lastInstalled.Date >= pt) return R(0, "Windows security fixes", "has " + month + "'s update (out " + pt.ToString("d MMM", CultureInfo.InvariantCulture) + ")", "", "i", "fix:ms-settings:windowsupdate");
             if ((today.Date - pt).TotalDays <= 7) return R(3, "Windows security fixes", month + "'s update came out " + pt.ToString("d MMM", CultureInfo.InvariantCulture) + " - Windows usually installs it within a week", "", "i", "fix:ms-settings:windowsupdate");
             // which months are missing: every Patch Tuesday after the last install
@@ -142,7 +142,7 @@ namespace AdeeboMeter
             for (int i = 0; i < Math.Max(pa.Count, pb.Count); i++) { long x = i < pa.Count ? pa[i] : 0, y = i < pb.Count ? pb[i] : 0; if (x != y) return x.CompareTo(y); }
             return 0;
         }
-        static bool Names(App a, Kev k)
+        internal static bool Names(App a, Kev k)
         {
             string n = a.Name.ToLowerInvariant(), p = k.Product.ToLowerInvariant().Trim();
             string[] al; if (Alias.TryGetValue(p.StartsWith("chromium", StringComparison.Ordinal) ? "chromium" : p, out al)) return al.Any(x => n.StartsWith(x, StringComparison.Ordinal));   /* every "Chromium ..." part (V8, Mojo, Skia, ANGLE) is Chrome's and Edge's too */
@@ -159,7 +159,7 @@ namespace AdeeboMeter
             var rows = new List<string[]>();
             foreach (var f in Fixed)
             {
-                var a = apps.FirstOrDefault(x => x.Name.ToLowerInvariant().StartsWith(f[0], StringComparison.Ordinal) && x.Version != "");
+                var a = apps.Where(x => x.Name.ToLowerInvariant().StartsWith(f[0], StringComparison.Ordinal) && x.Version != "").Aggregate((App)null, (p, q) => p == null || VerCmp(q.Version, p.Version) < 0 ? q : p);   /* 20 Dec: the oldest copy - with two installed, the new one hid the old one's flaw */
                 if (a != null && VerCmp(a.Version, f[1]) < 0 && !rows.Any(r => r[1] == a.Name))
                     rows.Add(R(2, a.Name, "version " + a.Version + " has " + f[2] + ", a flaw used in real attacks - fixed in " + f[1], "Update it from the maker's website (it doesn't update itself).", "i", ""));
             }
@@ -178,6 +178,7 @@ namespace AdeeboMeter
             var ordered = found.OrderBy(r => r[0] == "1" ? 0 : 1).ToList(); int room = Math.Max(0, 12 - rows.Count);
             rows.AddRange(ordered.Take(room));
             if (ordered.Count > room) rows.Add(R(ordered.Skip(room).Any(r => r[0] == "1") ? 1 : 3, "More apps", "+" + (ordered.Count - room) + " more on CISA's list this year", "", "i", ""));
+            if (apps.Count == 0) { rows.Add(R(3, "Apps with attacked flaws", "your installed apps couldn't be read - nothing was compared", "", "u", "")); return rows; }   /* gaps4: "none of your 0 apps" was green */
             if (rows.Count == 0) rows.Add(R(0, "Apps with attacked flaws", "none of your " + apps.Count + " apps is on CISA's list this year", "", "i", ""));
             return rows;
         }
@@ -199,8 +200,8 @@ namespace AdeeboMeter
             DateTime at; var kev = Load(out at); bool have = kev.Count > 0 && Clock.Age(at).TotalDays <= 45;   /* hunt 19 T4-1: a list over six weeks old vouches for nothing this year */
             if (run != null) run.Status = L.T("Checking this month's Windows fixes...");
             rows.Add(R(-1, "WINDOWS FIXES", "", "", "", ""));
-            rows.Add(PatchRow(DateTime.Now, Security.LastHotfix(), kev, have));
-            if (run != null && !run.Stop) { run.Status = L.T("Comparing your apps with CISA's list..."); rows.Add(R(-1, "APPS", "", "", "", "")); rows.AddRange(AppRows(Installed(), kev, DateTime.Now, have)); }
+            bool late; var fix = Security.LastHotfix(out late); rows.Add(PatchRow(DateTime.Now, fix, kev, have, late));
+            if (run == null || !run.Stop) { if (run != null) run.Status = L.T("Comparing your apps with CISA's list..."); rows.Add(R(-1, "APPS", "", "", "", "")); rows.AddRange(AppRows(Installed(), kev, DateTime.Now, have)); }
             rows.Add(R(3, "CISA's list", kev.Count > 0 ? kev.Count + " flaws, fetched " + at.ToString("d MMM yyyy", CultureInfo.InvariantCulture) + (have ? "" : " - too old to compare") : Applies ? "on its way - it comes with the next hourly look" : "off - nothing is downloaded", "", "i", "settings"));
             return Verdict(rows, run != null && run.Stop);
         }
@@ -209,9 +210,13 @@ namespace AdeeboMeter
             var bad = rows.Where(r => Lv(r) == 1 || Lv(r) == 2).OrderByDescending(Lv).ToList();
             // review 2 Dec: three answers, never "secure" - nothing risky found, some of it not checked, or things to fix. A check
             // finds known risks; it can't prove a PC is safe.
-            int unk = rows.Count(r => Lv(r) == 3 && r.Length > 2 && ((r.Length > 4 && r[4] == "u") || r[2].StartsWith("off", StringComparison.Ordinal) || r[2].IndexOf("too old", StringComparison.Ordinal) >= 0 || r[2].StartsWith("no list", StringComparison.Ordinal) || r[2].IndexOf("couldn't", StringComparison.OrdinalIgnoreCase) >= 0 || r[2].IndexOf("didn't say", StringComparison.Ordinal) >= 0));
+            // 19 Dec PC review: a list turned off is a choice, not a part that couldn't be checked; the "CISA's list" row only
+            // describes the list - the apps row already counts a missing or too-old one (it was counted twice)
+            bool listOff = rows.Any(r => r.Length > 2 && r[1] == "CISA's list" && r[2].StartsWith("off", StringComparison.Ordinal));
+            int unk = rows.Count(r => Lv(r) == 3 && r.Length > 2 && r[1] != "CISA's list" && !r[2].StartsWith("off", StringComparison.Ordinal) && !(listOff && r[2].StartsWith("no list yet", StringComparison.Ordinal))
+                && ((r.Length > 4 && r[4] == "u") || r[2].IndexOf("too old", StringComparison.Ordinal) >= 0 || r[2].StartsWith("no list", StringComparison.Ordinal) || r[2].IndexOf("couldn't", StringComparison.OrdinalIgnoreCase) >= 0 || r[2].IndexOf("didn't say", StringComparison.Ordinal) >= 0 || r[2].IndexOf("didn't answer", StringComparison.Ordinal) >= 0));
             string v = bad.Count == 0 && stopped ? "Stopped early - nothing risky in what was checked, but not every part ran"   /* 19 Dec (T15-12) */
-                : bad.Count == 0 ? "Nothing risky found in its settings, its Windows fixes or your apps" + (unk > 0 ? " - but " + unk + (unk == 1 ? " part couldn't be checked" : " parts couldn't be checked") : "")
+                : bad.Count == 0 ? (listOff ? "Nothing risky found in its settings or its Windows fixes - your apps aren't compared with CISA's list (Security lists is off)" : "Nothing risky found in its settings, its Windows fixes or your apps") + (unk > 0 ? " - but " + unk + (unk == 1 ? " part couldn't be checked" : " parts couldn't be checked") : "")
                 : Lv(bad[0]) == 2 ? bad.Count + (bad.Count == 1 ? " thing to fix" : " things to fix") + " - the most important: " + bad[0][1] + ": " + bad[0][2]
                 : bad.Count + (bad.Count == 1 ? " small thing" : " small things") + " to look at - first: " + bad[0][1] + ": " + bad[0][2];
             var top = new List<string[]>();

@@ -69,7 +69,8 @@ namespace AdeeboMeter
             float x = 18 * S, y = 16 * S, w = gamerCanvas.ClientSize.Width - 36 * S;
             y = Kit.Header(g, x, y, w, NavIcon("gamer"), "Gamer Zone", "Your games, their servers, and your ping", "home");   /* design 3 */
             y = PaintGamerHud(g, x, y, w); y = TryThis(g, gamerCanvas, "gamer", x, y, w, false);
-            y = PaintReady(g, gamerCanvas, "gamer", x, y, w);   /* 2 Dec: Ready to play? above the game list (review: it split "Pick a game") */   /* 24 Nov: no NOW line - the status chips at the top already say it */
+            y = PaintReady(g, gamerCanvas, "gamer", x, y, w);
+            y = PaintGamerGpu(g, x, y, w);   /* 21 Dec (Adeeb, the GPU view): is it the graphics card? */   /* 2 Dec: Ready to play? above the game list (review: it split "Pick a game") */   /* 24 Nov: no NOW line - the status chips at the top already say it */
             var games = Games.All; var mon = Games.Monitored(); var inst = GameFinder.Installed(games, delegate { try { if (IsHandleCreated && !IsDisposed) BeginInvoke((Action)delegate { gamerCanvas.Invalidate(); }); } catch (InvalidOperationException) { } });
             string playing = GamePing.Me.Playing;
             using (var ink = new SolidBrush(Theme.Ink)) using (var sub = new SolidBrush(Theme.Sub)) using (var muted = new SolidBrush(Theme.Muted))
@@ -163,7 +164,7 @@ namespace AdeeboMeter
                         {
                             var sk = s; string tl = L.T("See") + " " + s.T.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) + " ›"; var tsz = g.MeasureString(tl, Draw.fSmall);
                             var tlr = new RectangleF(x + w - tsz.Width, y + 2 * S, tsz.Width, 20 * S); g.DrawString(tl, Draw.fSmall, blue, tlr.X, tlr.Y);
-                            Act(gamerCanvas, tlr, delegate { OpenTimeAt(sk.T, L.T("Gamer") + " - " + gname + " " + L.T("spike")); });
+                            ActNamed(gamerCanvas, tlr, delegate { OpenTimeAt(sk.T, L.T("Gamer") + " - " + gname + " " + L.T("spike")); }, tl);
                         }
                         y += 24 * S;
                     }
@@ -231,8 +232,7 @@ namespace AdeeboMeter
                     var sz = g.MeasureString(t, Draw.fBodyB);
                     if (bx > x && bx + sz.Width + 28 * S > x + w) { bx = x; y += 44 * S; }   /* bug-hunt ML-80: a narrow window wraps the buttons onto another line */
                     var r = new RectangleF(bx, y, sz.Width + 28 * S, 34 * S);
-                    Theme.Fill(g, r, 17 * S, primary ? Theme.Blue : Theme.Soft); if (!primary) Kit.Frame(g, r);
-                    using (var tb = new SolidBrush(primary ? Theme.OnBlue : Theme.Ink)) g.DrawString(t, Draw.fBodyB, tb, r.X + 14 * S, r.Y + (34 * S - sz.Height) / 2);
+                    using (var tb = new SolidBrush(Kit.Btn(g, r, primary))) g.DrawString(t, Draw.fBodyB, tb, r.X + 14 * S, r.Y + (34 * S - sz.Height) / 2);
                     Act(gamerCanvas, r, a, t); bx += r.Width + 10 * S; return r.Width;
                 };
                 if (open)
@@ -256,11 +256,11 @@ namespace AdeeboMeter
                 var rg = ss != null ? games.FirstOrDefault(z => z.Id == ss.GameId) : target;
                 btn(L.T("Lag graph for streaming"), false, delegate { StreamOverlay.Toggle(M); });
                 btn(L.T("Wi-Fi vs cable..."), false, delegate { tab = "toolbox"; ShowTab(); EnsureToolbox(); OpenTool("gamecompare"); if (rg != null) Prefill("gamecompare", "Game", rg.Id); });
-                btn(L.T("Report for my ISP..."), false, delegate { tab = "toolbox"; ShowTab(); EnsureToolbox(); OpenTool("ispreport"); if (rg != null) { Prefill("ispreport", "A game", rg.Id); Prefill("ispreport", "How long", "2"); } });
+                btn(L.T("Report for my provider..."), false, delegate { tab = "toolbox"; ShowTab(); EnsureToolbox(); OpenTool("ispreport"); if (rg != null) { Prefill("ispreport", "Website, game", rg.Id); Prefill("ispreport", "How long", "2"); } });
                 y += 44 * S;
                 if (ss == null) return y + 6 * S;
 
-                if (!ReferenceEquals(ss, sessFor) || ss.Ver != sessVer) { sessFor = ss; sessVer = ss.Ver; sessRows = ss.All(); sessGv = sessRows.Select(r => r.Game).ToArray(); }   /* bug-hunt ML-136: copied once a second at most, not on every paint */
+                if (!ReferenceEquals(ss, sessFor) || ss.Ver != sessVer) { sessFor = ss; sessVer = ss.Ver; sessRows = ss.All(); sessGv = sessRows.Where(r => !r.NoGame).Select(r => r.Game).ToArray();   /* a second with no probe isn't a lost one */ }   /* bug-hunt ML-136: copied once a second at most, not on every paint */
                 var rows = sessRows; var gv = sessGv;
                 DateTime end = ss.Open ? DateTime.Now : ss.End;
                 List<Spike> sp; lock (gp.Spikes) sp = gp.Spikes.Where(z => z.Game == ss.GameId && z.T >= ss.Start && z.T <= end).ToList();
@@ -289,11 +289,11 @@ namespace AdeeboMeter
                 }
                 var cp = new RectangleF(x, y, 360 * S, 22 * S);
                 g.DrawString((DateTime.Now - gzCopied).TotalSeconds < 3 ? L.T("Copied - internal addresses removed") : L.T("Copy match report (internal addresses removed)"), Draw.fBodyB, blue, cp.X, cp.Y);
-                var ss2 = ss; Act(gamerCanvas, cp, delegate
+                var ss2 = ss; ActNamed(gamerCanvas, cp, delegate
                 {
                     try { string ssid; lock (M.L) ssid = M.Ssid; Clipboard.SetText(ss2.Report(sp, ssid)); gzCopied = DateTime.Now; } catch (Exception e) { CopyFailed(e); }
                     gamerCanvas.Invalidate();
-                });
+                }, L.T("Copy match report (internal addresses removed)"));
                 y += 34 * S;
             }
             return y;
@@ -336,7 +336,7 @@ namespace AdeeboMeter
                 {
                     var rf = new RectangleF(stop.X - 150 * S, cy, 140 * S, 22 * S);
                     g.DrawString(valveBusy ? "Refreshing..." : L.T("Refresh Valve list"), Draw.fSmall, blue, rf, right);
-                    if (!valveBusy) Act(gamerCanvas, rf, delegate { RefreshValve(gm2); });
+                    if (!valveBusy) ActNamed(gamerCanvas, rf, delegate { RefreshValve(gm2); }, L.T("Refresh Valve list"));
                 }
                 cy += 28 * S;
                 g.DrawString(bt, Draw.fSmall, sub, new RectangleF(cx, cy, cw, 18 * S), nowrap); cy += 22 * S;

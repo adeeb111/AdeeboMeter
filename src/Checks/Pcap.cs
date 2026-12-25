@@ -162,8 +162,9 @@ namespace AdeeboMeter
         static Pkt V6(byte[] b, int o, int end)
         {
             if (o + 40 > end || (b[o] >> 4) != 6) return null;
-            int stop = Math.Min(end, o + 40 + (b[o + 4] << 8 | b[o + 5])); int nh = b[o + 6], p = o + 40;
-            var k = new Pkt { V6 = true, Ttl = b[o + 7], Src = new IPAddress(Sub(b, o + 8, 16)), Dst = new IPAddress(Sub(b, o + 24, 16)), IpLen = 40 + (b[o + 4] << 8 | b[o + 5]), Dscp = ((b[o] & 15) << 4 | b[o + 1] >> 4) >> 2 };
+            int plen = b[o + 4] << 8 | b[o + 5]; if (plen == 0) plen = end - o - 40;   /* 20 Dec: 0 is what send offload leaves (as V4 above) - the frame's own end is used */
+            int stop = Math.Min(end, o + 40 + plen); int nh = b[o + 6], p = o + 40;
+            var k = new Pkt { V6 = true, Ttl = b[o + 7], Src = new IPAddress(Sub(b, o + 8, 16)), Dst = new IPAddress(Sub(b, o + 24, 16)), IpLen = 40 + plen, Dscp = ((b[o] & 15) << 4 | b[o + 1] >> 4) >> 2 };
             for (int guard = 0; guard < 8 && (nh == 0 || nh == 43 || nh == 60 || nh == 44); guard++)
             {
                 if (p + 8 > stop) return k;

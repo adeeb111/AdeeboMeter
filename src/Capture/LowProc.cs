@@ -18,16 +18,12 @@ namespace AdeeboMeter
     sealed class LowProc
     {
         public Process P; public StreamReader Out, Err; public Stream In; public bool Low;
-        public static volatile bool Off;   /* the self-test turns it off to compare */
         static volatile bool warned;
 
         public static LowProc Start(string exe, string args, string dir, bool stdin, Encoding enc)
         {
-            if (!Off)
-            {
-                try { var lp = StartLow(exe, args, dir, stdin, enc); if (lp != null) return lp; }
-                catch (Exception e) { if (e is OutOfMemoryException) throw; if (!warned) { warned = true; Program.Log("low integrity: " + e.Message + " - helpers start normally"); } }
-            }
+            try { var lp = StartLow(exe, args, dir, stdin, enc); if (lp != null) return lp; }
+            catch (Exception e) { if (e is OutOfMemoryException) throw; if (!warned) { warned = true; Program.Log("low integrity: " + e.Message + " - helpers start normally"); } }
             var psi = new ProcessStartInfo(exe, args) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true, RedirectStandardInput = stdin, WorkingDirectory = dir, StandardOutputEncoding = enc, StandardErrorEncoding = enc };
             var p = Process.Start(psi); Job.Add(p);
             return new LowProc { P = p, Out = p.StandardOutput, Err = p.StandardError, In = stdin ? p.StandardInput.BaseStream : null, Low = false };
@@ -55,6 +51,10 @@ namespace AdeeboMeter
             return new object();
         }
 
+        internal static readonly System.Collections.Generic.HashSet<string> EnvKeep = new System.Collections.Generic.HashSet<string>(StringComparer.OrdinalIgnoreCase) {
+            "SystemRoot", "windir", "SystemDrive", "Path", "PATHEXT", "ComSpec", "ProgramFiles", "ProgramFiles(x86)", "ProgramW6432", "CommonProgramFiles",
+            "CommonProgramFiles(x86)", "CommonProgramW6432", "ProgramData", "ALLUSERSPROFILE", "APPDATA", "LOCALAPPDATA", "USERPROFILE", "HOMEDRIVE", "HOMEPATH",
+            "USERNAME", "OS", "PROCESSOR_ARCHITECTURE", "NUMBER_OF_PROCESSORS" };   /* APPDATA: Wireshark reads its settings there */
         static LowProc StartLow(string exe, string args, string dir, bool stdin, Encoding enc)
         {
             lock (startLock) return StartLow2(exe, args, dir, stdin, enc);
@@ -78,11 +78,12 @@ namespace AdeeboMeter
                 if (!CreatePipe(out inR, out inW, ref sa, 0) || !CreatePipe(out outR, out outW, ref sa, 0) || !CreatePipe(out errR, out errW, ref sa, 0)) throw Fail("CreatePipe");
                 SetHandleInformation(inW, 1, 0); SetHandleInformation(outR, 1, 0); SetHandleInformation(errR, 1, 0);   /* only the child's ends are inherited */
 
-                // the environment, with Temp pointed where a low process may write
+                // the environment: only what Windows and Wireshark need to start (20 Dec) - a low process can still read, so tokens or
+                // keys a user keeps in variables don't go along - with Temp pointed where a low process may write
                 var sb = new StringBuilder(); string tmp = LowTemp;
                 foreach (DictionaryEntry kv in Environment.GetEnvironmentVariables())
                 {
-                    string k = (string)kv.Key; if (string.Equals(k, "TMP", StringComparison.OrdinalIgnoreCase) || string.Equals(k, "TEMP", StringComparison.OrdinalIgnoreCase)) continue;
+                    string k = (string)kv.Key; if (!EnvKeep.Contains(k)) continue;
                     sb.Append(k).Append('=').Append((string)kv.Value).Append('\0');
                 }
                 sb.Append("TMP=").Append(tmp).Append('\0').Append("TEMP=").Append(tmp).Append('\0').Append('\0');

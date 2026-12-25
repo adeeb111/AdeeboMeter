@@ -53,7 +53,7 @@ namespace AdeeboMeter
         {
             var rows = new List<string[]>(); string gw, wait; lock (m.L) { gw = m.Gateway; wait = m.LinkWait; }
             if (gw == "") { rows.Add(R(2, "Gateway", "this PC has no default gateway right now", "", "m")); return rows; }
-            PathTools.Connect(IPAddress.Parse(gw), 1, 300);   /* a refused connect is enough to make sure the ARP entry is fresh */
+            try { using (var p = new Ping()) p.Send(IPAddress.Parse(gw), 300); } catch (PingException) { }   /* asking is enough to make the ARP entry fresh, answered or not. A ping, no connection: an assistant may run this one too */
             string mac = Arp.MacOf(gw), g = "", kind = Virtual(mac, out g);
             rows.Add(R(3, "Your gateway", gw + (mac != "" ? "  ·  " + mac + " " + Toolkit.Vendor(mac) : ""), "", "m"));
             if (kind != "") rows.Add(R(0, "Redundant gateway", kind + (g != "" ? " group " + g : "") + " - a virtual address shared by two or more routers", "If one router fails the other takes over in about 1-3 s (seconds of loss, then fine). AdeeboMeter watches the MAC address and notes a takeover on the timeline.", "m"));
@@ -137,6 +137,8 @@ namespace AdeeboMeter
         // the "who announces itself" preset: mDNS, SSDP / UPnP, LLMNR and NetBIOS - names and devices, not routing
         const string DiscFilter = "udp port 5353 or udp port 1900 or udp port 5355 or udp port 137 or udp port 138";
         static readonly string[] DiscFields = { "frame.protocols", "eth.src", "ip.src", "ipv6.src", "dns.qry.name", "nbns.name", "http.server", "dns.resp.name" };
+        // gaps4: a capture that never started (or was killed) prints nothing, the same as a quiet network - told apart by how long it ran
+        internal static string CaptureMiss(double tookSec, int asked, bool timedOut) { return timedOut ? "ERR the capture didn't finish in time" : tookSec < asked * 0.5 ? "ERR the capture couldn't start - it ended after " + tookSec.ToString("0.0", CultureInfo.InvariantCulture) + " s" : ""; }
         public static List<string[]> Listen(Monitor m, string secsIn, Toolkit.Run run) { return Listen(m, secsIn, run, false); }
         public static List<string[]> Listen(Monitor m, string secsIn, Toolkit.Run run, bool discovery)
         {
@@ -156,7 +158,7 @@ namespace AdeeboMeter
                 var sb = new StringBuilder(); int left = secs; listened = 0; cutShort = "";   /* 19 Dec (T12-16): what was really listened to */
                 while (left > 0 && !run.Stop)
                 {
-                    int n = Math.Min(15, left); string part = go1(f, n); left -= n;
+                    int n = Math.Min(15, left); var psw = System.Diagnostics.Stopwatch.StartNew(); string part = go1(f, n); left -= n; if (part == "") part = CaptureMiss(psw.Elapsed.TotalSeconds, n, Job.LastTimedOut);
                     if (part.StartsWith("ERR ", StringComparison.Ordinal) || part.IndexOf("aren't valid", StringComparison.OrdinalIgnoreCase) >= 0) { if (sb.Length > 0) cutShort = part.StartsWith("ERR ", StringComparison.Ordinal) ? part.Substring(4) : part; return sb.Length == 0 ? part : sb.ToString(); }
                     listened += n;
                     sb.Append(part); if (!part.EndsWith("\n", StringComparison.Ordinal) && part != "") sb.Append('\n');
@@ -223,8 +225,8 @@ namespace AdeeboMeter
             new[] { "_spotify-connect", "Spotify Connect speaker", "Pick it in Spotify's device list." },
             new[] { "_sonos", "Sonos speaker", "The Sonos app." },
             new[] { "_amzn-wplay", "Fire TV", "The Fire TV remote or app." },
-            new[] { "_ipp", "Printer", "Windows finds it in Settings > Printers; its own page is usually its address in a browser." },
-            new[] { "_printer", "Printer", "Windows finds it in Settings > Printers." },
+            new[] { "_ipp", "Printer", "Add it in Windows Settings › Bluetooth & devices › Printers & scanners. Its own page usually opens at its address in a browser." },
+            new[] { "_printer", "Printer", "Add it in Windows Settings › Bluetooth & devices › Printers & scanners." },
             new[] { "_home-assistant", "Home Assistant", "Your smart-home hub - its own web page and app." },
             new[] { "_esphomelib", "ESPHome gadget", "Managed from Home Assistant or ESPHome." },
             new[] { "_companion-link", "Apple device (iPhone, iPad or Mac)", "Just announcing itself to other Apple devices." },
@@ -298,7 +300,7 @@ namespace AdeeboMeter
                 case "IPv6 router advertisement": lv = sources > 1 ? 1 : 3; return sources > 1 ? "More than one device announces itself as the IPv6 router - one may be rogue." : "The IPv6 router announcing the network.";
                 case "DHCP": lv = sources > 1 ? 1 : 3; return sources > 1 ? "More than one DHCP server answers on this network - a second router or a misconfigured device can hand out wrong addresses." : "";
                 case "Spanning tree": return "The switch protects against loops. Topology changes make switches flush their tables - a few are normal, many mean a port somewhere is flapping.";
-                case "LLDP": case "CDP": return "The switch announces itself - Monitor > Link shows which switch and port you're plugged into.";
+                case "LLDP": case "CDP": return "The switch announces itself. My PC › Your Wi-Fi shows which switch and port you're plugged into.";
                 case "IGMP": return "A multicast querier (usually the router or switch) checks who wants multicast.";
                 default: return "";
             }

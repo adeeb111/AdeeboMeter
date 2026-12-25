@@ -19,7 +19,7 @@ namespace AdeeboMeter
         {
             { "everyday", new[] { "home", "", "home" } }, { "gamer", new[] { "gamer", "", "game" } }, { "streamer", new[] { "stream", "", "app" } },
             { "trader", new[] { "trade", "", "traffic" } }, { "engineer", new[] { "toolbox", "", "settings" } }, { "everything", new[] { "learn", "", "layout" } },
-            { "play-watch", new[] { "gamer", "stream", "game" } }, { "play-trade", new[] { "gamer", "trade", "game" } }, { "watch-trade", new[] { "stream", "trade", "app" } }, { "sports", new[] { "sports", "", "star" } }   /* T94-2: the Sports view's own colour and icon (as its page) */
+            { "play-watch", new[] { "gamer", "stream", "game" } }, { "play-trade", new[] { "gamer", "trade", "game" } }, { "watch-trade", new[] { "stream", "trade", "app" } }, { "ai", new[] { "ai", "", "ai" } }, { "sports", new[] { "sports", "", "star" } }   /* T94-2: the Sports view's own colour and icon (as its page) */
         };
         static string[] LookOf(string id) { string[] l; return ViewLook.TryGetValue(id, out l) ? l : new[] { "mine", "", "mood" }; }
         void SyncViewBtn() { var l = LookOf(Cfg.View); viewBtn.Set(Cfg.View == "" ? L.T("My setup") : Views.NameOf(Cfg.View), l[0], l[1] == "" ? l[0] : l[1], l[2]); }
@@ -55,7 +55,7 @@ namespace AdeeboMeter
                 g.DrawString(L.T("Choose your view"), Draw.fTitle, ink, x, y);
                 if (viewNote != "") using (var nb = new SolidBrush(Theme.LvText(1))) g.DrawString(viewNote, Draw.fSmall, nb, x + g.MeasureString(L.T("Choose your view"), Draw.fTitle).Width + 16 * S, y + 10 * S);
                 string cl = L.T("Close"); var cs = g.MeasureString(cl, Draw.fBodyB); var cr = new RectangleF(x + w - cs.Width, y + 4 * S, cs.Width, cs.Height);
-                g.DrawString(cl, Draw.fBodyB, sub, cr.X, cr.Y); Act(viewSheet, cr, HideViewSheet);
+                g.DrawString(cl, Draw.fBodyB, sub, cr.X, cr.Y); ActNamed(viewSheet, cr, HideViewSheet, cl);
                 y += 36 * S;
                 g.DrawString(L.T("One click changes the pages, how hard it watches and what sits in the corner. Each view keeps your own changes. Learn is in every view."), Draw.fBody, sub, new RectangleF(x, y, w, 40 * S)); y += 40 * S;
                 var all = Views.All(); all = all.Where(v => !Views.IsBuiltIn(v[0])).Concat(all.Where(v => Views.IsBuiltIn(v[0]))).ToList(); int cols = w > 980 * S ? 3 : w > 640 * S ? 2 : 1; float gap = 14 * S, cw = (w - (cols - 1) * gap) / cols, ch = 250 * S;
@@ -63,7 +63,7 @@ namespace AdeeboMeter
                 {
                     var v = all[i]; var r = new RectangleF(x + (i % cols) * (cw + gap), y + (i / cols) * (ch + gap), cw, ch);
                     PaintViewCard(g, v, r);
-                    string id = v[0]; Act(viewSheet, r, delegate { StartSwitch(id); });
+                    string id = v[0]; ActNamed(viewSheet, r, delegate { StartSwitch(id); }, Views.NameOf(id));
                 }
                 y += ((all.Count + cols - 1) / cols) * (ch + gap) + 6 * S;
                 // make one / put back / remove / pages one by one
@@ -71,9 +71,9 @@ namespace AdeeboMeter
                 Action<string, string, Action> pill = (t, acc, a) =>
                 {
                     var ts = g.MeasureString(t, Draw.fBodyB); var pr = new RectangleF(bx, y, ts.Width + 32 * S, 38 * S);
-                    Theme.Fill(g, pr, 19 * S, acc == null ? Theme.Card : Kit.Soft(acc)); Theme.Stroke(g, pr, 19 * S, acc == null ? Theme.Line : Kit.Accent(acc), 1);
+                    Theme.Fill(g, pr, Kit.RBtn * S, acc == null ? Theme.Card : Kit.Soft(acc)); Theme.Stroke(g, pr, Kit.RBtn * S, acc == null ? Theme.Line : Kit.Accent(acc), 1);
                     using (var b = new SolidBrush(acc == null ? Theme.Ink : Kit.Ink(acc))) g.DrawString(t, Draw.fBodyB, b, pr.X + 16 * S, pr.Y + (38 * S - ts.Height) / 2);
-                    Act(viewSheet, pr, a); bx = pr.Right + 10 * S;
+                    ActNamed(viewSheet, pr, a, t); bx = pr.Right + 10 * S;
                 };
                 pill(L.T("+ Make a view from what I have now"), "mine", MakeView);
                 string cur = Cfg.View;
@@ -231,7 +231,8 @@ namespace AdeeboMeter
     // the View button: the view's colours (both for a combination), its icon, "VIEW" over its name, and a chevron
     sealed class ViewButton : Control
     {
-        string name = "", a1 = "home", a2 = "home", icon = "home"; bool hot, sel;
+        protected override AccessibleObject CreateAccessibilityInstance() { return new PressAccess(this, () => OnClick(EventArgs.Empty)); }
+        string name = "", a1 = "home", a2 = "home", icon = "home"; bool hot, sel, down;
         public bool Selected { get { return sel; } set { if (sel != value) { sel = value; Invalidate(); } } }
         public ViewButton()
         {
@@ -241,38 +242,43 @@ namespace AdeeboMeter
         public void Set(string n, string acc1, string acc2, string ic)
         {
             name = n ?? ""; a1 = acc1; a2 = acc2; icon = ic; AccessibleName = L.T("View: ") + name;
-            NaturalWidth = WidthFor(name, Font); Width = NaturalWidth; Height = (int)(38 * Draw.S);
+            NaturalWidth = WidthFor(name, Font); Width = NaturalWidth; Height = (int)(36 * Draw.S);
             Invalidate();
         }
         // the width its name wants; the top line may give it less (2 Dec) - then the name ends in "…" (the full name is in the View sheet)
         public int NaturalWidth;
-        internal static int WidthFor(string n, Font fallback) { return (int)(Math.Max(Draw.Measure(n, Draw.fBodyB ?? fallback, 0).Width, Draw.Measure(Kit.Sent("VIEW"), Draw.fTiny ?? fallback, 0).Width) + 74 * Draw.S); }
+        internal static int WidthFor(string n, Font fallback) { return (int)(Draw.Measure(n, Draw.fBtn ?? fallback, 0).Width + Draw.Measure(Kit.Sent("VIEW"), Draw.fBtn ?? fallback, 0).Width + 66 * Draw.S); }
+        internal int NameWidth { get { return NaturalWidth - (int)Math.Ceiling(Draw.Measure(Kit.Sent("VIEW"), Draw.fBtn ?? Font, 0).Width); } }   /* without the word "View" */
         internal static int MinWidth() { return (int)(150 * Draw.S); }
+        protected override void OnMouseDown(MouseEventArgs e) { down = true; Invalidate(); base.OnMouseDown(e); }
+        protected override void OnMouseUp(MouseEventArgs e) { down = false; Invalidate(); base.OnMouseUp(e); }
         protected override void OnMouseEnter(EventArgs e) { hot = true; Invalidate(); base.OnMouseEnter(e); }
-        protected override void OnMouseLeave(EventArgs e) { hot = false; Invalidate(); base.OnMouseLeave(e); }
+        protected override void OnMouseLeave(EventArgs e) { hot = down = false; Invalidate(); base.OnMouseLeave(e); }
         protected override void OnKeyDown(KeyEventArgs e) { if (e.KeyCode == Keys.Enter || e.KeyCode == Keys.Space || e.KeyCode == Keys.Down) { OnClick(EventArgs.Empty); e.Handled = true; } base.OnKeyDown(e); }
         protected override void OnPaint(PaintEventArgs e)
         {
             var g = e.Graphics; g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias; g.TextRenderingHint = Draw.WindowText; g.TextContrast = Draw.Contrast;
-            float S = Draw.S; var r = new RectangleF(0.5f, 0.5f, Width - 2, Height - 2);
+            float S = Draw.S;
             g.Clear(Parent != null ? Parent.BackColor : BackColor);   /* not FillRectangle: with anti-aliasing on, its top and left pixel rows were only half painted - a grey frame (5 Dec, "grid visible") */
             // 24 Nov (Adeeb: "the View is all pink - shouldn't it follow our theme?"): the theme's own blue, the same in every view -
             // not the current view's section colour
-            Theme.Fill(g, r, r.Height / 2, hot || sel ? Kit.Mix(Theme.BlueSoft, Theme.Blue, 0.10f) : Theme.BlueSoft);
-            Theme.Stroke(g, r, r.Height / 2, sel ? Theme.Blue : Kit.Mix(Theme.BlueSoft, Theme.Blue, 0.25f), sel ? 2 * S : 1);
-            // the icon in a filled circle
-            var ic = new RectangleF(6 * S, (Height - 26 * S) / 2, 26 * S, 26 * S);
-            using (var cb = new SolidBrush(Theme.Blue)) g.FillEllipse(cb, ic);
-            Kit.Icon(g, icon, new RectangleF(ic.X + 6 * S, ic.Y + 6 * S, 14 * S, 14 * S), Theme.OnBlue);
-            float tx = ic.Right + 8 * S;
-            using (var mb = new SolidBrush(Theme.BlueText)) g.DrawString(Kit.Sent("VIEW"), Draw.fTiny, mb, tx, 3 * S);
-            using (var nb = new SolidBrush(Theme.Ink)) using (var sf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter })
-                g.DrawString(name, Draw.fBodyB, nb, new RectangleF(tx - 1 * S, 14 * S, Math.Max(10 * S, Width - 30 * S - (tx - 1 * S)), Height - 14 * S), sf);   /* a narrow top line: "…" before the chevron, never under it */
+            // 21 Dec (Adeeb: Ask and View didn't match): the bar's one frame, height and text size - the icon plain, as the language's
+            // globe, and "View  My setup" on one line. Too narrow for both: the name alone (the word is in its accessible name)
+            Kit.BarFrame(g, this, Theme.BlueSoft, hot, down, sel, false);
+            Kit.Icon(g, icon, new RectangleF(12 * S, (Height - 16 * S) / 2, 16 * S, 16 * S), Theme.BlueText);
+            float tx = 34 * S, end = Width - 28 * S; string vw = Kit.Sent("VIEW"); float ww = Draw.Measure(vw, Draw.fBtn, 0).Width, nw = Draw.Measure(name, Draw.fBtn, 0).Width;
+            using (var sf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter, LineAlignment = StringAlignment.Center })
+            {
+                if (tx + ww + nw <= end + 6 * S) { using (var mb = new SolidBrush(Theme.BlueText)) g.DrawString(vw, Draw.fBtn, mb, new RectangleF(tx, 0, ww + 2, Height), sf); tx += ww; }
+                if (Width >= 80 * S) using (var nb = new SolidBrush(Theme.Ink)) g.DrawString(name, Draw.fBtn, nb, new RectangleF(tx, 0, Math.Max(10 * S, end - tx + 6 * S), Height), sf);   /* a narrow top line: "…" before the chevron, never under it */
+            }
             // the chevron, drawn (no font glyph needed)
+            if (Width >= 56 * S) {   /* down to its icon: no chevron over it */
             float cx = Width - 18 * S, cy = Height / 2f + (sel ? -1 : 1) * 1.5f * S, d = 4 * S;
-            using (var p = new Pen(Theme.Sub, 1.8f * S) { StartCap = System.Drawing.Drawing2D.LineCap.Round, EndCap = System.Drawing.Drawing2D.LineCap.Round, LineJoin = System.Drawing.Drawing2D.LineJoin.Round })
+            using (var p = new Pen(Theme.Sub, 1.6f * S) { StartCap = System.Drawing.Drawing2D.LineCap.Round, EndCap = System.Drawing.Drawing2D.LineCap.Round, LineJoin = System.Drawing.Drawing2D.LineJoin.Round })
                 g.DrawLines(p, sel ? new[] { new PointF(cx - d, cy + d / 2), new PointF(cx, cy - d / 2), new PointF(cx + d, cy + d / 2) } : new[] { new PointF(cx - d, cy - d / 2), new PointF(cx, cy + d / 2), new PointF(cx + d, cy - d / 2) });
-            if (Focused && ShowFocusCues) Theme.Stroke(g, new RectangleF(1.5f, 1.5f, Width - 3, Height - 3), (Height - 3) / 2f, Theme.BlueDark, 2);
+            }
+            if (Focused && ShowFocusCues) Theme.Stroke(g, new RectangleF(1.5f, 1.5f, Width - 4, Height - 4), 9 * S, Theme.BlueDark, 2);
         }
     }
 }

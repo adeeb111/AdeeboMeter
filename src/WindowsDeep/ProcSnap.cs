@@ -12,7 +12,7 @@ namespace AdeeboMeter
     // once more first. null when Windows won't give the list (Mono, Wine): the callers fall back to Process.
     static class ProcSnap
     {
-        internal sealed class P { public int Pid; public string Name = ""; public long WorkingSet, Private; public int Handles; public TimeSpan Cpu; public long ReadBytes, WriteBytes; }
+        internal sealed class P { public int Pid, Parent; public string Name = ""; public long WorkingSet, Own, Private, Born; public long Mem { get { return Own > 0 ? Own : WorkingSet; } } /* 21 Dec (Ines): Own = the memory only this program holds (Task Manager's figure). The working set counts shared pages once per copy: all programs added up to 23 GB on a 16 GB PC */ public int Handles; public TimeSpan Cpu; public long ReadBytes, WriteBytes; }   /* 21 Dec: Parent and Born (start time, 100 ns) for Agents - one list, no second enumeration */
         // SYSTEM_PROCESS_INFORMATION (winternl.h; the same fields .NET's own reader uses), without the threads that follow each entry
         [StructLayout(LayoutKind.Sequential)]
         struct Spi
@@ -78,7 +78,7 @@ namespace AdeeboMeter
                     nm = ShortName(raw);
                 }
                 namesNext[pid] = new KeyValuePair<long, string>(s.CreateTime, nm);
-                l.Add(new P { Pid = pid, Name = nm, WorkingSet = (long)s.WorkingSetSize.ToUInt64(), Private = (long)s.PrivatePageCount.ToUInt64(), Handles = (int)s.HandleCount,
+                l.Add(new P { Pid = pid, Parent = (int)s.InheritedFromUniqueProcessId.ToInt64(), Born = s.CreateTime, Name = nm, WorkingSet = (long)s.WorkingSetSize.ToUInt64(), Own = s.WorkingSetPrivateSize, Private = (long)s.PrivatePageCount.ToUInt64(), Handles = (int)s.HandleCount,
                               Cpu = new TimeSpan(s.UserTime + s.KernelTime), ReadBytes = s.ReadTransferCount, WriteBytes = s.WriteTransferCount });
                 if (s.NextEntryOffset == 0) break;
                 off0 += s.NextEntryOffset;

@@ -26,6 +26,14 @@ namespace AdeeboMeter
     // follow the Linux tools, so scripts that parse them keep working.
     sealed partial class FullView
     {
+        // 21 Dec (a timeout everywhere): a disconnected network drive makes IsReady wait for Windows' own timeout (20 s and more) -
+        // df, lsblk and mount ask it on a thread of their own, 2 s at most; local drives answer at once and are asked directly
+        static bool DriveReady(DriveInfo d)
+        {
+            if (d.DriveType != DriveType.Network) return d.IsReady;
+            var t = System.Threading.Tasks.Task.Factory.StartNew(() => { try { return d.IsReady; } catch (IOException) { return false; } catch (UnauthorizedAccessException) { return false; } });
+            return t.Wait(2000) && t.Result;
+        }
         int SysCmd(string cmd, List<string> a, ShCtx c)
         {
             switch (cmd)
@@ -37,12 +45,14 @@ namespace AdeeboMeter
                 case "ps": return Ps(a, c);
                 case "top": case "htop": return ShTop(a, c);
                 case "ip": return Ip(a, c);
-                case "ifconfig": case "ipconfig": return IpAddr(c, null, a.Contains("-s") || cmd == "ifconfig");
-                case "route": { var dest = a.FirstOrDefault(z => !z.StartsWith("-", StringComparison.Ordinal) && z != "print"); if (dest != null) return ToolAs("route", new List<string> { dest }, c, null); return IpRoute(c); }   /* route 8.8.8.8: the Toolbox's "which route does this take?" */
+                case "ifconfig": case "ipconfig": return IpAddr(c, null, a.Contains("-s") || cmd == "ifconfig", false, "");
+                case "route": { var dest = a.FirstOrDefault(z => !z.StartsWith("-", StringComparison.Ordinal) && z != "print"); if (dest != null) return ToolAs("route", new List<string> { dest }, c, null); return IpRoute(c, false); }   /* route 8.8.8.8: the Toolbox's "which route does this take?" */
                 case "ss": return Ss(a, c, false);
                 case "netstat": return Ss(a, c, true);
                 case "lsblk": return Lsblk(c);
                 case "lscpu": return Lscpu(c);
+                case "gpustat": return GpuStat(a, c);   /* 21 Dec: the GPU page as a command */
+                case "hwinfo": return HwInfo(a, c);   /* 21 Dec: the Hardware page as a command */
                 case "nproc": OL(c, (a.Contains("--all") ? Environment.ProcessorCount : UsableCpus()).ToString(CultureInfo.InvariantCulture)); return 0;   /* #85 */
                 case "id": return Id(c);
                 case "who": case "w": return Who(cmd == "w", c);
@@ -160,7 +170,7 @@ namespace AdeeboMeter
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern bool GetVolumeInformationW(string root, IntPtr name, int nameLen, out uint serial, out uint maxLen, out uint flags, IntPtr fs, int fsLen);
         // SH-S11: a volume Windows marks read-only (FILE_READ_ONLY_VOLUME) - a locked SD card, a write-protected stick, a mounted ISO
         static bool ReadOnlyVol(string root) { uint sn, ml, fl; try { return GetVolumeInformationW(root, IntPtr.Zero, 0, out sn, out ml, out fl, IntPtr.Zero, 0) && (fl & 0x00080000) != 0; } catch (EntryPointNotFoundException) { return false; } }
-        static string LoadText(string sep) { var l = LoadAvg(); return string.Join(sep, l.Select(v => double.IsNaN(v) ? "0.00" : v.ToString("0.00", CultureInfo.InvariantCulture))); }
+        static string LoadText(string sep) { var l = LoadAvg(); return string.Join(sep, l.Select(v => double.IsNaN(v) ? "-" : v.ToString("0.00", CultureInfo.InvariantCulture))); }
         static DateTime BootTime() { try { return DateTime.Now - TimeSpan.FromMilliseconds(Native.GetTickCount64()); } catch (EntryPointNotFoundException) { return DateTime.Now; } }
 
         // ---------- sessions (who, w, uptime's user count) - #17: real sessions and real logon times, from Windows' own list
@@ -201,7 +211,7 @@ namespace AdeeboMeter
         string UptimeLine()
         {
             var up = DateTime.Now - BootTime(); int users = Math.Max(1, Sessions().Count);
-            return " " + DateTime.Now.ToString("HH:mm:ss", CultureInfo.InvariantCulture) + " up " + (up.Days > 0 ? up.Days + " day" + (up.Days == 1 ? "" : "s") + ", " : "") + up.Hours.ToString("00", CultureInfo.InvariantCulture) + ":" + up.Minutes.ToString("00", CultureInfo.InvariantCulture) + ",  " + users + " user" + (users == 1 ? "" : "s") + ",  load average: " + LoadText(", ");
+            return " " + DateTime.Now.ToString("HH:mm:ss", CultureInfo.InvariantCulture) + " up " + (up.Days > 0 ? up.Days + " day" + (up.Days == 1 ? "" : "s") + ", " : "") + up.Hours.ToString("00", CultureInfo.InvariantCulture) + ":" + up.Minutes.ToString("00", CultureInfo.InvariantCulture) + ",  " + users + " user" + (users == 1 ? "" : "s") + ",  load average: " + (LoadAvg().All(double.IsNaN) ? "not measured yet (counting starts now - ask again in 5 s)" : LoadText(", "));   /* 22 Dec: it said 0.00 under a busy processor */
         }
         int Who(bool w, ShCtx c)
         {
@@ -241,7 +251,7 @@ namespace AdeeboMeter
             {
                 if (only != null && !only.Contains(d.Name.TrimEnd('\\'))) continue;
                 long tot, avail, free; string fs;
-                try { if (!d.IsReady) continue; tot = d.TotalSize; avail = d.AvailableFreeSpace; free = d.TotalFreeSpace; fs = d.DriveFormat; } catch (IOException) { continue; } catch (UnauthorizedAccessException) { continue; }
+                try { if (!DriveReady(d)) continue; tot = d.TotalSize; avail = d.AvailableFreeSpace; free = d.TotalFreeSpace; fs = d.DriveFormat; } catch (IOException) { continue; } catch (UnauthorizedAccessException) { continue; }
                 long used = tot - free; Func<long, string> f = v => h ? Human(v) : m ? (v / 1048576).ToString(CultureInfo.InvariantCulture) : (v / 1024).ToString(CultureInfo.InvariantCulture);
                 string pct = used + avail > 0 ? Math.Ceiling(100.0 * used / (used + avail)).ToString("0", CultureInfo.InvariantCulture) + "%" : "-";
                 string name = d.Name.TrimEnd('\\');
@@ -258,7 +268,7 @@ namespace AdeeboMeter
             try
             {
                 using (var q = Native.Searcher("SELECT DeviceID, Index, Model, Size FROM Win32_DiskDrive"))
-                    foreach (var disk in q.Get().Cast<System.Management.ManagementObject>().OrderBy(o => Convert.ToInt32(o["Index"], CultureInfo.InvariantCulture)))
+                    using (var wmiSet1 = q.Get()) foreach (var disk in wmiSet1.Cast<System.Management.ManagementObject>().OrderBy(o => Convert.ToInt32(o["Index"], CultureInfo.InvariantCulture)))
                         using (disk)
                         {
                             ulong sz = 0; try { sz = Convert.ToUInt64(disk["Size"] ?? 0UL, CultureInfo.InvariantCulture); } catch (FormatException) { }
@@ -276,7 +286,7 @@ namespace AdeeboMeter
                                         bool last = i == parts.Count - 1; ulong psz = 0; try { psz = Convert.ToUInt64(part["Size"] ?? 0UL, CultureInfo.InvariantCulture); } catch (FormatException) { }
                                         string letter = "", fs = "", label = "";
                                         using (var lq = Native.Searcher("ASSOCIATORS OF {Win32_DiskPartition.DeviceID='" + Convert.ToString(part["DeviceID"], CultureInfo.InvariantCulture) + "'} WHERE AssocClass = Win32_LogicalDiskToPartition"))
-                                            foreach (System.Management.ManagementObject ld in lq.Get()) using (ld) { letter = Convert.ToString(ld["DeviceID"], CultureInfo.InvariantCulture); fs = Convert.ToString(ld["FileSystem"], CultureInfo.InvariantCulture).ToLowerInvariant(); label = Convert.ToString(ld["VolumeName"], CultureInfo.InvariantCulture); }
+                                            using (var wmiSet2 = lq.Get()) foreach (System.Management.ManagementObject ld in wmiSet2) using (ld) { letter = Convert.ToString(ld["DeviceID"], CultureInfo.InvariantCulture); fs = Convert.ToString(ld["FileSystem"], CultureInfo.InvariantCulture).ToLowerInvariant(); label = Convert.ToString(ld["VolumeName"], CultureInfo.InvariantCulture); }
                                         if (letter != "") placed.Add(letter);
                                         rows.Add(new[] { (last ? "└─" : "├─") + dn + "p" + (i + 1), Human(psz), "part", fs, label, letter != "" ? "/mnt/" + letter.Substring(0, 1).ToLowerInvariant() : "", "" });
                                     }
@@ -291,11 +301,11 @@ namespace AdeeboMeter
                                 try
                                 {
                                     using (var sq = Native.Searcher(@"\\.\root\Microsoft\Windows\Storage", "SELECT PartitionNumber, Size, DriveLetter FROM MSFT_Partition WHERE DiskNumber = " + n))
-                                        foreach (System.Management.ManagementObject o in sq.Get()) using (o)
+                                        using (var wmiSet3 = sq.Get()) foreach (System.Management.ManagementObject o in wmiSet3) using (o)
                                         {
                                             ulong psz = 0; try { psz = Convert.ToUInt64(o["Size"] ?? 0UL, CultureInfo.InvariantCulture); } catch (FormatException) { }
                                             string dl = Convert.ToString(o["DriveLetter"], CultureInfo.InvariantCulture).Trim('\0', ' '), fs = "", lab = "";
-                                            if (dl != "") { placed.Add(dl + ":"); try { var di = new DriveInfo(dl); if (di.IsReady) { fs = di.DriveFormat.ToLowerInvariant(); lab = di.VolumeLabel; } } catch (IOException) { } catch (ArgumentException) { } }
+                                            if (dl != "") { placed.Add(dl + ":"); try { var di = new DriveInfo(dl); if (DriveReady(di)) { fs = di.DriveFormat.ToLowerInvariant(); lab = di.VolumeLabel; } } catch (IOException) { } catch (ArgumentException) { } }
                                             sp.Add(new[] { Convert.ToString(o["PartitionNumber"], CultureInfo.InvariantCulture), Human(psz), fs, lab, dl == "" ? "" : "/mnt/" + dl.ToLowerInvariant() });
                                         }
                                 }
@@ -310,7 +320,7 @@ namespace AdeeboMeter
             foreach (var d in DriveInfo.GetDrives().Where(d => !placed.Contains(d.Name.Substring(0, 2))))
             {
                 string fs = "", lab = ""; long sz = 0; bool ready = false;
-                try { ready = d.IsReady; if (ready) { fs = d.DriveFormat.ToLowerInvariant(); lab = d.VolumeLabel; sz = d.TotalSize; } } catch (IOException) { }
+                try { ready = DriveReady(d); if (ready) { fs = d.DriveFormat.ToLowerInvariant(); lab = d.VolumeLabel; sz = d.TotalSize; } } catch (IOException) { }
                 string type = d.DriveType == DriveType.CDRom ? "rom" : d.DriveType == DriveType.Network ? "net" : d.DriveType == DriveType.Removable ? "removable" : d.DriveType == DriveType.Ram ? "ram" : "volume";
                 rows.Add(new[] { d.Name.Substring(0, 2).ToLowerInvariant(), ready ? Human(sz) : "-", type, fs, lab, ready ? MntOf(d) : "(not ready)", "" });
             }
@@ -424,7 +434,10 @@ namespace AdeeboMeter
             string arch = (Environment.GetEnvironmentVariable("PROCESSOR_ARCHITEW6432") ?? Environment.GetEnvironmentVariable("PROCESSOR_ARCHITECTURE") ?? "").ToUpperInvariant();
             kv("Architecture", arch == "AMD64" ? "x86_64" : arch == "ARM64" ? "aarch64" : arch == "X86" ? "i686" : arch.ToLowerInvariant());   /* #79 */
             kv("CPU(s)", Environment.ProcessorCount.ToString(CultureInfo.InvariantCulture)); kv("On-line CPU(s) usable", UsableCpus().ToString(CultureInfo.InvariantCulture));
+            var hs = HwLive.Specs();   /* 21 Dec (duplicate reads): the same processor facts as My PC › Hardware */
+            { int bm = HwLive.BaseMhz(hs, HwLive.Get(600)); if (bm > 0) mhz = bm.ToString(CultureInfo.InvariantCulture); }   /* 22 Dec: the one base speed, as My PC › Hardware */
             kv("Model name", name == "" ? "-" : name); if (mhz != "") kv("CPU rated MHz", mhz + "  (the rated speed - it boosts and throttles around it)");
+            if (hs != null) { if (hs.Cores > 0) kv("Core(s)", hs.Cores.ToString(CultureInfo.InvariantCulture)); if (hs.L2Kb > 0) kv("L2 cache", hs.L2Kb + " KiB"); if (hs.L3Kb > 0) kv("L3 cache", hs.L3Kb + " KiB"); if (hs.Virt >= 0) kv("Virtualization", hs.Virt == 1 ? "enabled" : "disabled"); }
             kv("Identifier", Environment.GetEnvironmentVariable("PROCESSOR_IDENTIFIER") ?? "-");
             return 0;
         }
@@ -533,14 +546,17 @@ namespace AdeeboMeter
         // ---------- network: addresses, routes, sockets
         int Ip(List<string> a, ShCtx c)
         {
+            /* 22 Dec: an option it doesn't have is said; it was passed over and -j gave text */
+            bool json = a.Remove("-j") | a.Remove("-json") | a.Remove("--json"); string fam = a.Remove("-4") ? "inet" : a.Remove("-6") ? "inet6" : ""; string bad = a.FirstOrDefault(z => z.StartsWith("-", StringComparison.Ordinal) && z != "-s" && z != "-c" && z != "-color");
+            if (bad != null) { Err(c, "ip: " + bad + " isn't here - this ip knows -s, -4, -6 and -j (JSON)"); return 2; }
             bool stats = a.Contains("-s"); string sub = a.FirstOrDefault(z => !z.StartsWith("-", StringComparison.Ordinal)) ?? "addr";
-            switch (sub) { case "a": case "addr": case "address": return IpAddr(c, null, stats); case "l": case "link": return IpAddr(c, "link", stats); case "r": case "route": case "ro": return IpRoute(c); case "n": case "neigh": case "neighbour": case "neighbor": return ToolAs("arp", new List<string>(), c, null); }
+            switch (sub) { case "a": case "addr": case "address": return IpAddr(c, null, stats, json, fam); case "l": case "link": return IpAddr(c, "link", stats, json, fam); case "r": case "route": case "ro": if (fam == "inet6") { Err(c, "ip route: only IPv4 routes are read here"); return 3; } return IpRoute(c, json); case "n": case "neigh": case "neighbour": case "neighbor": if (json || fam != "") { Err(c, "ip neigh: no -j, -4 or -6 here - arp --json gives the same list as JSON"); return 2; } return ToolAs("arp", new List<string>(), c, null); }
             Err(c, "ip: try  ip a · ip -s link · ip route · ip neigh"); return 2;
         }
         // #80: the MTU from IPv6 when there's no IPv4, link/none for an interface with no hardware address, counters only with -s
-        int IpAddr(ShCtx c, string mode, bool stats)
+        int IpAddr(ShCtx c, string mode, bool stats, bool json, string fam)
         {
-            int n = 0;
+            int n = 0; var all = new List<object>();
             foreach (var ni in NetworkInterface.GetAllNetworkInterfaces())
             {
                 IPInterfaceProperties ip; try { ip = ni.GetIPProperties(); } catch (NetworkInformationException) { continue; }
@@ -548,23 +564,31 @@ namespace AdeeboMeter
                 try { var v4 = ip.GetIPv4Properties(); if (v4 != null) { idx = v4.Index; mtu = v4.Mtu; } } catch (NetworkInformationException) { }
                 if (mtu <= 0) try { var v6 = ip.GetIPv6Properties(); if (v6 != null) { if (idx < 0) idx = v6.Index; mtu = v6.Mtu; } } catch (NetworkInformationException) { }
                 bool up = ni.OperationalStatus == OperationalStatus.Up; var hw = ni.GetPhysicalAddress().GetAddressBytes(); string mac = string.Join(":", hw.Select(b => b.ToString("x2")));
+                if (json)
+                {
+                    bool lo = ni.NetworkInterfaceType == NetworkInterfaceType.Loopback; var d = new Dictionary<string, object> { { "ifindex", idx >= 0 ? (object)(double)idx : null }, { "ifname", ni.Name }, { "flags", (up ? new[] { "UP", "LOWER_UP" } : new string[0]).Cast<object>().ToList() }, { "mtu", mtu > 0 ? (object)(double)mtu : null }, { "operstate", up ? "UP" : "DOWN" }, { "link_type", lo ? "loopback" : hw.Length == 0 ? "none" : "ether" }, { "address", lo ? "00:00:00:00:00:00" : mac }, { "description", ni.Description } };
+                    if (mode != "link") d["addr_info"] = ip.UnicastAddresses.Where(ua => fam == "" || (ua.Address.AddressFamily == AddressFamily.InterNetworkV6) == (fam == "inet6")).Select(ua => (object)new Dictionary<string, object> { { "family", ua.Address.AddressFamily == AddressFamily.InterNetworkV6 ? "inet6" : "inet" }, { "local", ua.Address.ToString().Split('%')[0] }, { "prefixlen", (double)PrefixOf(ua) }, { "scope", ua.Address.IsIPv6LinkLocal ? "link" : IPAddress.IsLoopback(ua.Address) ? "host" : "global" } }).ToList();
+                    if (stats) try { var st = ni.GetIPStatistics(); d["stats64"] = new Dictionary<string, object> { { "rx", new Dictionary<string, object> { { "bytes", (double)st.BytesReceived }, { "packets", (double)st.UnicastPacketsReceived }, { "errors", (double)st.IncomingPacketsWithErrors }, { "dropped", (double)st.IncomingPacketsDiscarded } } }, { "tx", new Dictionary<string, object> { { "bytes", (double)st.BytesSent }, { "packets", (double)st.UnicastPacketsSent }, { "errors", (double)st.OutgoingPacketsWithErrors }, { "dropped", (double)st.OutgoingPacketsDiscarded } } } }; } catch (NetworkInformationException) { d["stats64"] = null; }
+                    all.Add(d); continue;
+                }
                 O(c, (++n) + ": ", ShFg); O(c, ni.Name, ShCyan); OL(c, ": <" + (up ? "UP,LOWER_UP" : "DOWN") + ">" + (mtu > 0 ? " mtu " + mtu : "") + " state " + (up ? "UP" : "DOWN") + "  (" + ni.NetworkInterfaceType + (idx >= 0 ? ", if " + idx : "") + ")", up ? ShFg : ShDim);
                 OL(c, "    " + (ni.NetworkInterfaceType == NetworkInterfaceType.Loopback ? "link/loopback 00:00:00:00:00:00" : hw.Length == 0 ? "link/none" : "link/ether " + mac) + "  " + ni.Description, ShDim);
                 if (mode != "link")
                     foreach (var ua in ip.UnicastAddresses)
                     {
-                        bool v6 = ua.Address.AddressFamily == AddressFamily.InterNetworkV6; int pl = 0;
-                        try { pl = ua.PrefixLength; } catch (NotImplementedException) { if (ua.IPv4Mask != null) pl = ua.IPv4Mask.GetAddressBytes().Sum(b => Convert.ToString(b, 2).Count(ch => ch == '1')); }
+                        bool v6 = ua.Address.AddressFamily == AddressFamily.InterNetworkV6; int pl = PrefixOf(ua); if (fam != "" && v6 != (fam == "inet6")) continue;
                         O(c, "    " + (v6 ? "inet6 " : "inet "), ShFg); OL(c, ua.Address.ToString().Split('%')[0] + "/" + pl + (ua.Address.IsIPv6LinkLocal ? " scope link" : IPAddress.IsLoopback(ua.Address) ? " scope host" : " scope global"), v6 ? ShFg : ShGreen);
                     }
                 if (stats) { try { var st = ni.GetIPStatistics(); OL(c, "    RX: " + st.BytesReceived + " bytes  " + st.UnicastPacketsReceived + " packets  " + st.IncomingPacketsDiscarded + " dropped  " + st.IncomingPacketsWithErrors + " errors", ShDim); OL(c, "    TX: " + st.BytesSent + " bytes  " + st.UnicastPacketsSent + " packets  " + st.OutgoingPacketsDiscarded + " dropped  " + st.OutgoingPacketsWithErrors + " errors", ShDim); } catch (Exception e) { if (!(e is NetworkInformationException || e is PlatformNotSupportedException)) throw; } }
             }
-            return 0;
+            if (json) OL(c, AdeeboMeter.Json.Write(all)); return 0;
         }
+        static int PrefixOf(UnicastIPAddressInformation ua) { try { return ua.PrefixLength; } catch (NotImplementedException) { return ua.IPv4Mask != null ? ua.IPv4Mask.GetAddressBytes().Sum(b => Convert.ToString(b, 2).Count(ch => ch == '1')) : 0; } }
         [StructLayout(LayoutKind.Sequential)] struct ShFwdRow { public uint Dest, Mask, Policy, NextHop, IfIndex, Type, Proto, Age, NextHopAs, M1, M2, M3, M4, M5; }
         [DllImport("iphlpapi.dll")] static extern int GetIpForwardTable(IntPtr table, ref int size, bool sort);
-        int IpRoute(ShCtx c)
+        int IpRoute(ShCtx c, bool json)
         {
+            var all = new List<object>();
             var names = new Dictionary<uint, string>();
             foreach (var ni in NetworkInterface.GetAllNetworkInterfaces()) try { var v4 = ni.GetIPProperties().GetIPv4Properties(); if (v4 != null) names[(uint)v4.Index] = ni.Name; } catch (NetworkInformationException) { }
             int size = 0; GetIpForwardTable(IntPtr.Zero, ref size, true); if (size <= 0) { Err(c, "ip route: Windows didn't hand over the routing table"); return 1; }
@@ -579,11 +603,12 @@ namespace AdeeboMeter
                     int pl = Convert.ToString(r.Mask, 2).Count(ch => ch == '1'); string dest = r.Dest == 0 && r.Mask == 0 ? "default" : new IPAddress(r.Dest) + "/" + pl;
                     if (pl == 32 && (new IPAddress(r.Dest).ToString().EndsWith(".255", StringComparison.Ordinal))) continue;   /* the broadcast host routes Windows adds - noise */
                     string dev; names.TryGetValue(r.IfIndex, out dev);
+                    if (json) { var d = new Dictionary<string, object> { { "dst", dest } }; if (r.NextHop != 0 && r.NextHop != r.Dest) d["gateway"] = new IPAddress(r.NextHop).ToString(); d["dev"] = dev ?? "if" + r.IfIndex; d["metric"] = (double)r.M1; if (r.Type == 3) d["scope"] = "link"; all.Add(d); continue; }
                     OL(c, dest + (r.NextHop != 0 && r.NextHop != r.Dest ? " via " + new IPAddress(r.NextHop) : "") + " dev " + (dev ?? "if" + r.IfIndex) + " metric " + r.M1 + (r.Type == 3 ? " scope link" : ""), dest == "default" ? ShGreen : ShFg);
                 }
             }
             finally { Marshal.FreeHGlobal(b); }
-            return 0;
+            if (json) OL(c, AdeeboMeter.Json.Write(all)); return 0;
         }
         // #43: ss spells states the way ss does (ESTAB, TIME-WAIT...); netstat keeps netstat's (ESTABLISHED, TIME_WAIT)
         static string SsState(string s)
@@ -596,7 +621,7 @@ namespace AdeeboMeter
         int Ss(List<string> a, ShCtx c, bool netstat)
         {
             string fl = Flags(a);
-            if (netstat && fl.Contains('r')) return IpRoute(c);   /* 29 Nov: netstat -r is the route table, not the connections */
+            if (netstat && fl.Contains('r')) return IpRoute(c, false);   /* 29 Nov: netstat -r is the route table, not the connections */
             bool listen = fl.Contains('l'), all = fl.Contains('a'), udpF = fl.Contains('u'), tcpF = fl.Contains('t'), proc = fl.Contains('p');
             bool tcp = tcpF || !udpF, udp = udpF || (!tcpF && (all || listen));
             var names = new Dictionary<int, string>(); foreach (var p in Process.GetProcesses()) using (p) try { names[p.Id] = p.ProcessName; } catch (InvalidOperationException) { }
@@ -657,7 +682,7 @@ namespace AdeeboMeter
                         sb.AppendLine(LoadText(" ") + " " + runnable + "/" + count + " " + newest); break;
                     }
                 case "mounts":
-                    foreach (var d in DriveInfo.GetDrives()) { string fs = "-"; try { if (d.IsReady) fs = d.DriveFormat.ToLowerInvariant(); } catch (IOException) { } sb.AppendLine(d.Name.TrimEnd('\\') + " " + MntOf(d) + " " + fs + " " + (d.DriveType == DriveType.CDRom || ReadOnlyVol(d.Name) ? "ro" : "rw") + " 0 0"); }
+                    foreach (var d in DriveInfo.GetDrives()) { string fs = "-"; try { if (DriveReady(d)) fs = d.DriveFormat.ToLowerInvariant(); } catch (IOException) { } sb.AppendLine(d.Name.TrimEnd('\\') + " " + MntOf(d) + " " + fs + " " + (d.DriveType == DriveType.CDRom || ReadOnlyVol(d.Name) ? "ro" : "rw") + " 0 0"); }
                     break;
                 case "cpuinfo":
                     {
@@ -674,15 +699,19 @@ namespace AdeeboMeter
         // #60: fields come out in the line's own order, each once
         int Cut(List<string> a, ShCtx c)
         {
-            string d = "\t", f = null, ch = null; bool onlyDelim = false; var files = new List<string>();
+            string d = "\t", f = null, ch = null, od = null; bool onlyDelim = false, comp = false, opts = true; var files = new List<string>();
             for (int i = 0; i < a.Count; i++)
             {
-                string w = a[i];
+                string w = a[i]; if (!opts || w.Length < 2 || w[0] != '-') { files.Add(w); continue; }
+                if (w == "--") { opts = false; continue; }
+                if (w == "--complement") { comp = true; continue; } if (w == "--only-delimited") { onlyDelim = true; continue; }
+                var lo = Regex.Match(w, "^--(delimiter|fields|characters|bytes|output-delimiter)=(.*)$", RegexOptions.Singleline);
+                if (lo.Success) { string v = lo.Groups[2].Value; switch (lo.Groups[1].Value) { case "delimiter": d = v; break; case "fields": f = v; break; case "output-delimiter": od = v; break; default: ch = v; break; } continue; }
                 if (w == "-d" && i + 1 < a.Count) { d = a[++i]; continue; } if (w.StartsWith("-d", StringComparison.Ordinal)) { d = w.Substring(2); continue; }
                 if (w == "-f" && i + 1 < a.Count) { f = a[++i]; continue; } if (w.StartsWith("-f", StringComparison.Ordinal)) { f = w.Substring(2); continue; }
                 if ((w == "-c" || w == "-b") && i + 1 < a.Count) { ch = a[++i]; continue; } if (w.StartsWith("-c", StringComparison.Ordinal) || w.StartsWith("-b", StringComparison.Ordinal)) { ch = w.Substring(2); continue; }
                 if (w == "-s") { onlyDelim = true; continue; }
-                files.Add(w);
+                Err(c, "cut: " + w + ": not an option cut here knows (-d -f -c -b -s --complement --output-delimiter=)"); return 2;
             }
             if (f == null && ch == null) { Err(c, "usage: cut -d ',' -f 1,3   or   cut -c 1-10"); return 2; }
             if (d.Length != 1) { Err(c, "cut: the delimiter must be one character"); return 2; }
@@ -690,17 +719,18 @@ namespace AdeeboMeter
             foreach (var part in (f ?? ch).Split(','))
             {
                 var mm = Regex.Match(part, @"^([0-9]*)-?([0-9]*)$"); int x0, y0;
+                if (!mm.Success || part == "" || part == "-") { Err(c, "cut: '" + part + "' isn't a field or character number (1, 2-4, 3-)"); return 2; }
                 if (part == "0" || part.StartsWith("0-", StringComparison.Ordinal)) { Err(c, "cut: fields and characters are numbered from 1"); return 2; }
                 if (mm.Success && ((mm.Groups[1].Value != "" && !int.TryParse(mm.Groups[1].Value, out x0)) || (mm.Groups[2].Value != "" && !int.TryParse(mm.Groups[2].Value, out y0)))) { Err(c, "cut: " + part + ": a field or character number too large"); return 2; }   /* QA 29 Nov: never an overflow, never skipped in silence */
                 if (mm.Success && int.TryParse(mm.Groups[1].Value, out x0) && int.TryParse(mm.Groups[2].Value, out y0) && part.Contains("-") && y0 < x0) { Err(c, "cut: invalid decreasing range " + part); return 2; }
             }
-            var l = InStream(files, c); if (l == null) return 1;
-            Func<string, int, List<int>> pick = (spec, max) => { var r = new SortedSet<int>(); foreach (var part in spec.Split(',')) { var m = Regex.Match(part, @"^(\d*)-(\d*)$"); int x, y; if (m.Success) { x = m.Groups[1].Value == "" ? 1 : int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture); y = m.Groups[2].Value == "" ? max : int.Parse(m.Groups[2].Value, CultureInfo.InvariantCulture); for (int k = x; k <= Math.Min(y, max); k++) r.Add(k); } else if (int.TryParse(part, out x)) r.Add(x); } return r.ToList(); };
+            var l = InStream(files, c); if (l == null) return 1; var kept = new Dictionary<int, List<int>>();   /* the same number of fields: the same picks, worked out once */
+            Func<string, int, List<int>> pick = (spec, max) => { List<int> got; if (kept.TryGetValue(max, out got)) return got; if (kept.Count > 2000) kept.Clear(); var r = new SortedSet<int>(); foreach (var part in spec.Split(',')) { var m = Regex.Match(part, @"^(\d*)-(\d*)$"); int x, y; if (m.Success) { x = m.Groups[1].Value == "" ? 1 : int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture); y = m.Groups[2].Value == "" ? max : int.Parse(m.Groups[2].Value, CultureInfo.InvariantCulture); for (int k = x; k <= Math.Min(y, max); k++) r.Add(k); } else if (int.TryParse(part, out x)) r.Add(x); } return kept[max] = comp ? Enumerable.Range(1, max).Where(k => !r.Contains(k)).ToList() : r.ToList(); };
             foreach (var x in l)
             {
                 if (ch != null) { OL(c, string.Concat(pick(ch, x.Length).Where(k => k >= 1 && k <= x.Length).Select(k => x[k - 1]))); continue; }
                 var parts = x.Split(d[0]); if (parts.Length == 1) { if (!onlyDelim) OL(c, x); continue; }
-                OL(c, string.Join(d, pick(f, parts.Length).Where(k => k >= 1 && k <= parts.Length).Select(k => parts[k - 1])));
+                OL(c, string.Join(od ?? d, pick(f, parts.Length).Where(k => k >= 1 && k <= parts.Length).Select(k => parts[k - 1])));
             }
             return 0;
         }
@@ -726,6 +756,7 @@ namespace AdeeboMeter
         static string TrSet(string s)
         {
             s = s.Replace("[:upper:]", "A-Z").Replace("[:lower:]", "a-z").Replace("[:digit:]", "0-9").Replace("[:alpha:]", "A-Za-z").Replace("[:alnum:]", "A-Za-z0-9").Replace("[:space:]", " \t\n\r\f\v").Replace("[:punct:]", "!-/:-@[-`{-~").Replace("[:blank:]", " \t").Replace("[:xdigit:]", "0-9A-Fa-f").Replace("[:graph:]", "!-~").Replace("[:print:]", " -~").Replace("[:cntrl:]", "\u0000-\u001F\u007F");   /* round 6 D2-20: all of POSIX's classes */
+            s = Regex.Replace(s, @"\\(?:([0-3]?[0-7]{1,2})|(.))", m => m.Groups[1].Success ? (Convert.ToInt32(m.Groups[1].Value, 8) == 92 ? "\\\\" : ((char)Convert.ToInt32(m.Groups[1].Value, 8)).ToString()) : m.Value == "\\a" ? "\a" : m.Value == "\\b" ? "\b" : m.Value, RegexOptions.Singleline);   /* \012 is a new line */
             s = ShUnesc(s, true);   /* 19 Dec (T110-2): read left to right - '\\n' is backslash and n */
             var sb = new StringBuilder(); for (int i = 0; i < s.Length; i++) { if (i + 2 < s.Length && s[i + 1] == '-' && s[i] <= s[i + 2]) { for (char x = s[i]; x <= s[i + 2]; x++) sb.Append(x); i += 2; } else sb.Append(s[i]); }
             return sb.ToString();
@@ -733,8 +764,9 @@ namespace AdeeboMeter
         // #30: -c (complement), -d, -s and their mixes (-cd, -ds); a third word is refused - tr reads only from a pipe
         int Tr(List<string> a, ShCtx c)
         {
+            a = a.Select(z => z == "--delete" ? "-d" : z == "--squeeze-repeats" ? "-s" : z == "--complement" ? "-c" : z).ToList();
             string fl = string.Concat(a.Where(z => Regex.IsMatch(z, "^-[cCds]+$")).Select(z => z.Substring(1))); bool comp = fl.IndexOf('c') >= 0 || fl.IndexOf('C') >= 0, del = fl.Contains('d'), sq = fl.Contains('s');
-            var sets = a.Where(z => !Regex.IsMatch(z, "^-[cCds]+$")).ToList();
+            var sets = a.Where((z, i) => !Regex.IsMatch(z, "^-[cCds]+$") && !(z == "--" && a.IndexOf("--") == i)).ToList();
             int want = del && !sq ? 1 : sq && !del && sets.Count == 1 ? 1 : 2;
             if (sets.Count == 0) { Err(c, "usage: tr 'a-z' 'A-Z'  ·  tr -d '\\r'  ·  tr -s ' '  ·  tr -cd '0-9'"); return 2; }
             if (sets.Count > 2 || (sets.Count > want && del && !sq)) { Err(c, "tr: extra operand '" + sets[want] + "' - " + (del && !sq ? "-d takes one set" : "tr takes two sets at most") + "; tr reads only what's piped in (cat file | tr ...)"); return 2; }   /* hunters11 L-9: an extra set isn't a file */
@@ -764,7 +796,7 @@ namespace AdeeboMeter
             {
                 char ch = prog[i];
                 if (ch == ';' || ch == '\n') { yield return sb.ToString(); sb.Clear(); i++; continue; }
-                if (ch == 's' && Regex.IsMatch(sb.ToString().Trim(), @"^((\d+|\$|/(?:[^/\\]|\\.)*/I?)(,(\d+|\$|/(?:[^/\\]|\\.)*/I?))?)?$") && i + 1 < prog.Length) { char d = prog[i + 1]; sb.Append(ch).Append(d); i += 2; delimited(d); delimited(d); continue; }
+                if (ch == 's' && Regex.IsMatch(sb.ToString().Trim(), @"^((\d+|\$|/(?:[^/\\]|\\.)*/I?)(,(\d+|\$|/(?:[^/\\]|\\.)*/I?))?)?\s*!?$") && i + 1 < prog.Length) { char d = prog[i + 1]; sb.Append(ch).Append(d); i += 2; delimited(d); delimited(d); continue; }
                 if (ch == '/' && (sb.ToString().Trim() == "" || sb.ToString().TrimEnd().EndsWith(",", StringComparison.Ordinal))) { sb.Append(ch); i++; delimited('/'); continue; }   /* an address pattern, first or after the comma */
                 sb.Append(ch); i++;
             }
@@ -779,7 +811,8 @@ namespace AdeeboMeter
             len = m.Length;
             if (m.Groups[1].Success) { int v; if (!int.TryParse(m.Groups[1].Value, NumberStyles.None, CultureInfo.InvariantCulture, out v) || v < 1) { err = "line numbers start at 1"; return null; } num = v; return (x, n, tot) => n == v; }
             if (m.Groups[2].Success) { num = -1; return (x, n, tot) => n == tot; }
-            Regex rx; try { rx = new Regex(ere ? m.Groups[3].Value : BreToNet(m.Groups[3].Value), m.Groups[4].Value == "I" ? RegexOptions.IgnoreCase : RegexOptions.None, TimeSpan.FromSeconds(2)); }
+            if (m.Groups[3].Value == "") { err = "an empty // (the last pattern again) isn't here - write the pattern out"; return null; }
+            Regex rx; try { rx = new Regex(ReToNet(m.Groups[3].Value.Replace("\\/", "/"), ere, true), m.Groups[4].Value == "I" ? RegexOptions.IgnoreCase : RegexOptions.None, TimeSpan.FromSeconds(2)); }
             catch (ArgumentException) { err = m.Groups[3].Value + ": not a pattern"; return null; }
             return (x, n, tot) => rx.IsMatch(x);
         }
@@ -810,9 +843,9 @@ namespace AdeeboMeter
         int Sed(List<string> a, ShCtx c)
         {
             var progs = new List<string>(); var files = new List<string>(); bool quiet = false, ere = false, inPlace = false; string backup = null;
-            for (int i = 0; i < a.Count; i++) { string w = a[i]; if (w == "-e" && i + 1 < a.Count) { progs.Add(a[++i]); continue; } if (Regex.IsMatch(w, "^-[nEri]+$")) { quiet |= w.Contains("n"); ere |= w.Contains("E") || w.Contains("r"); inPlace |= w.Contains("i"); continue; } var bk = Regex.Match(w, @"^-([nEr]*)i([.~_\-A-Za-z0-9]{1,12})$"); if (bk.Success) { quiet |= bk.Groups[1].Value.Contains("n"); ere |= bk.Groups[1].Value.Contains("E") || bk.Groups[1].Value.Contains("r"); inPlace = true; backup = bk.Groups[2].Value; continue; }   /* hunters11 L-6: -i.bak keeps a copy */ if (progs.Count == 0) progs.Add(w); else files.Add(w); }
+            for (int i = 0; i < a.Count; i++) { string w = a[i]; if (w == "--quiet" || w == "--silent") w = "-n"; else if (w == "--regexp-extended") w = "-E"; else if (w == "--in-place") w = "-i"; else if (w == "-s" || w == "--separate" || w == "-u" || w == "--") continue; if ((w == "-e" || w == "--expression") && i + 1 < a.Count) { progs.Add(a[++i]); continue; } if (w.StartsWith("--expression=", StringComparison.Ordinal)) { progs.Add(w.Substring(13)); continue; } if (Regex.IsMatch(w, "^-[nEri]+$")) { quiet |= w.Contains("n"); ere |= w.Contains("E") || w.Contains("r"); inPlace |= w.Contains("i"); continue; } var bk = Regex.Match(w, @"^-([nEr]*)i([.~_\-A-Za-z0-9]{1,12})$"); if (bk.Success) { quiet |= bk.Groups[1].Value.Contains("n"); ere |= bk.Groups[1].Value.Contains("E") || bk.Groups[1].Value.Contains("r"); inPlace = true; backup = bk.Groups[2].Value; continue; }   /* hunters11 L-6: -i.bak keeps a copy */ if (w.Length > 1 && w[0] == '-') { Err(c, "sed: " + w + ": not an option sed here knows (-n -E -r -e -i -i.bak)"); return 2; } if (progs.Count == 0) progs.Add(w); else files.Add(w); }
             if (progs.Count == 0) { Err(c, "usage: sed 's/old/new/g' [file]   ·   sed -n '2,5p'   ·   sed '/re/d'   ·   sed -i 's/a/b/' file"); return 2; }
-            var steps = new List<Func<string, int, int, string>>();   /* (line, number, total) -> the line, null = deleted, "\u0000p" in front = print it too */
+            var steps = new List<Func<string, int, int, string>>();   /* (line, number, total) -> the line, null = deleted, "\u0000p" in front = print it too, "\u0000q" = the last one */ int quitAt = -1, quitCode = 0;
             foreach (var pr0 in progs.SelectMany(z => SedSplit(z)).Select(z => z.Trim()).Where(z => z != ""))
             {
                 string pr = pr0;
@@ -821,19 +854,24 @@ namespace AdeeboMeter
                 // before the start line makes it that one line
                 string aerr; var inAddr = SedRange(ref pr, ere, out aerr);
                 if (aerr != null) { Err(c, "sed: " + aerr); return 2; }
-                var sm = Regex.Match(pr, @"^s(.)(.*?)(?<!\\)\1(.*?)(?<!\\)\1([gipI0-9]*)$");
+                if (pr.StartsWith("!", StringComparison.Ordinal)) { var was = inAddr; pr = pr.TrimStart('!', ' '); inAddr = (x, n, tot) => !was(x, n, tot); }   /* 2!d: every line but that one */
+                var sm = Regex.Match(pr, @"^s(.)((?:\\.|(?!\1).)*)\1((?:\\.|(?!\1).)*)\1([gipI0-9]*)$");   /* 20 Dec: a \ pair is one escaped char - s/\\/x/ was read wrong */
                 if (sm.Success)
                 {
                     string sep = sm.Groups[1].Value, flags = sm.Groups[4].Value, pat = sm.Groups[2].Value.Replace("\\" + sep, sep);
-                    Regex rx; try { rx = new Regex(ere ? pat : BreToNet(pat), flags.IndexOf('i') >= 0 || flags.IndexOf('I') >= 0 ? RegexOptions.IgnoreCase : RegexOptions.None, TimeSpan.FromSeconds(2)); } catch (ArgumentException) { Err(c, "sed: " + pat + ": not a pattern"); return 2; }
+                    if (pat == "") { Err(c, "sed: an empty pattern (the last one again) isn't here - write the pattern out"); return 2; }
+                    Regex rx; try { rx = new Regex(ReToNet(pat, ere, true), flags.IndexOf('i') >= 0 || flags.IndexOf('I') >= 0 ? RegexOptions.IgnoreCase : RegexOptions.None, TimeSpan.FromSeconds(2)); } catch (ArgumentException) { Err(c, "sed: " + pat + ": not a pattern"); return 2; }
                     string rep = SedRep(sm.Groups[3].Value.Replace("\\" + sep, sep));   /* 19 Dec (T110-3): read left to right, as GNU sed does */
+                    foreach (Match gm in Regex.Matches(rep, @"(?<!\$)(?:\$\$)*\$\{(\d)\}")) if (int.Parse(gm.Groups[1].Value, CultureInfo.InvariantCulture) >= rx.GetGroupNumbers().Length) { Err(c, "sed: \\" + gm.Groups[1].Value + " in the replacement, but the pattern has no group " + gm.Groups[1].Value); return 2; }
                     bool g = flags.Contains("g"), p = flags.Contains("p"); int nth = 0; string nd = Regex.Match(flags, @"\d+").Value;
                     if (nd != "" && (!int.TryParse(nd, out nth) || nth < 1)) { Err(c, "sed: s///" + nd + ": the number picks which match - 1 or more, and not that big"); return 2; }   /* hunters17 shell L12: as GNU sed (0 is refused) */
-                    var only = inAddr; steps.Add((x, n, tot) => { if (!only(x, n, tot)) return x; string y; if (g) y = rx.Replace(x, rep); else if (nth > 1) { int k = 0; y = rx.Replace(x, m => ++k == nth ? m.Result(rep) : m.Value); } else y = rx.Replace(x, rep, 1); return p && y != x ? "\u0000p" + y : y; });
+                    var only = inAddr; steps.Add((x, n, tot) => { if (!only(x, n, tot)) return x; string y; if (nth > 1) { int k = 0; y = rx.Replace(x, m => ++k == nth || (g && k > nth) ? m.Result(rep) : m.Value); if (k < nth) return x; } else y = rx.Replace(x, rep, g ? -1 : 1); return p && (y != x || (nth < 2 && rx.IsMatch(x))) ? "\u0000p" + y : y; });   /* 2g: the second and every one after */
                     continue;
                 }
+                var qm = Regex.Match(pr, @"^([qQ])\s*(\d{0,3})$");   /* 22 Dec: 2q, /re/q, q5 - stop here (q prints this line, Q doesn't) */
+                if (qm.Success) { bool cap = qm.Groups[1].Value == "Q"; int qc = qm.Groups[2].Value == "" ? 0 : int.Parse(qm.Groups[2].Value, CultureInfo.InvariantCulture) & 255; var only = inAddr; steps.Add((x, n, tot) => { if (!only(x, n, tot)) return x; quitAt = n; quitCode = qc; return cap ? null : "\u0000q" + x; }); continue; }
                 if (pr == "d" || pr == "p") { bool del = pr == "d"; var only = inAddr; steps.Add((x, n, tot) => only(x, n, tot) ? (del ? null : "\u0000p" + x) : x); continue; }
-                Err(c, "sed: this sed knows s/old/new/[g i p N], d and p, after an address N, $, /re/ or a range of two (2,/re/) - not '" + pr0 + "'"); return 2;
+                Err(c, "sed: this sed knows s/old/new/[g i p N], d, p and q, after an address N, $, /re/ or a range of two (2,/re/) - not '" + pr0 + "'"); return 2;
             }
             if (inPlace && files.Count == 0) { Err(c, "sed -i: which file?"); return 2; }
             foreach (var target in inPlace ? files : new List<string> { null })
@@ -855,9 +893,10 @@ namespace AdeeboMeter
                         while (more)
                         {
                             string x = en.Current; more = en.MoveNext(); n++; int tot = more ? int.MaxValue : n; bool print = false;
-                            foreach (var st in steps) { x = st(x, n, tot); if (x == null) break; if (x.StartsWith("\u0000p", StringComparison.Ordinal)) { print = true; x = x.Substring(2); } }
-                            if (x == null) continue;
+                            foreach (var st in steps) { x = st(x, n, tot); if (x == null) break; if (x.StartsWith("\u0000p", StringComparison.Ordinal)) { print = true; x = x.Substring(2); } else if (x.StartsWith("\u0000q", StringComparison.Ordinal)) { x = x.Substring(2); break; } }
+                            if (x == null) { if (quitAt == n) break; continue; }
                             if (!quiet) outp.Append(x).Append('\n'); if (print) outp.Append(x).Append('\n');
+                            if (quitAt == n) break;
                             if (written + outp.Length > ShMaxCap) throw new ShTooBig();
                             if (target == null && outp.Length > 65536) { written += outp.Length; O(c, outp.ToString(), ShFg); outp.Clear(); }
                         }
@@ -869,7 +908,7 @@ namespace AdeeboMeter
                 if (backup != null) { string bp = Real(Abs(target + backup)); if (bp == null || !Writable(bp, target + backup, "sed -i", c)) return 1; try { File.Copy(r, bp, true); } catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; Err(c, "sed -i: " + target + backup + ": " + e.Message); return 1; } }
                 try { WriteShaped(r, outp.ToString(), shape); } catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; Err(c, "sed -i: " + target + ": " + e.Message); return 1; }
             }
-            return 0;
+            return quitCode;
         }
         int Xargs(List<string> a, ShCtx c)
         {
@@ -878,11 +917,12 @@ namespace AdeeboMeter
             while (a.Count > 0 && a[0].Length > 1 && a[0].StartsWith("-", StringComparison.Ordinal))
             {
                 string o = a[0]; string v = null;
-                if ((o == "-n" || o == "-I" || o == "-d") && a.Count > 1) { v = a[1]; a.RemoveRange(0, 2); }
-                else if (o.Length > 2 && (o.StartsWith("-n", StringComparison.Ordinal) || o.StartsWith("-I", StringComparison.Ordinal) || o.StartsWith("-d", StringComparison.Ordinal))) { v = o.Substring(2); o = o.Substring(0, 2); a.RemoveAt(0); }
+                if ((o == "-n" || o == "-I" || o == "-d" || o == "-P") && a.Count > 1) { v = a[1]; a.RemoveRange(0, 2); }
+                else if (o.Length > 2 && (o.StartsWith("-n", StringComparison.Ordinal) || o.StartsWith("-P", StringComparison.Ordinal) || o.StartsWith("-I", StringComparison.Ordinal) || o.StartsWith("-d", StringComparison.Ordinal))) { v = o.Substring(2); o = o.Substring(0, 2); a.RemoveAt(0); }
                 else if (o == "-i" || o == "-0" || o == "--null" || o == "-t" || o == "--verbose" || o == "-r" || o == "--no-run-if-empty") { if (o == "-r" || o == "--no-run-if-empty") noRun = true; a.RemoveAt(0); }
                 else break;
                 if (o == "-n") { if (!int.TryParse(v, NumberStyles.None, CultureInfo.InvariantCulture, out per) || per < 1) { Err(c, "xargs: -n needs a number"); return 2; } }
+                else if (o == "-P") { }   /* how many at once: here one after another (parallel runs several) */
                 else if (o == "-I") repl = v; else if (o == "-i") repl = "{}"; else if (o == "-d") delim = v == "\\n" ? "\n" : v; else if (o == "-0" || o == "--null") delim = "\0"; else if (o == "-t" || o == "--verbose") trace = true;
             }
             // round 6 D2-21: GNU's input rules - "a b" and 'a b' are one item, \ escapes the next character
@@ -927,7 +967,8 @@ namespace AdeeboMeter
         int HashSum(string cmd, List<string> a, ShCtx c)
         {
             Func<System.Security.Cryptography.HashAlgorithm> mk = () => cmd == "md5sum" ? (System.Security.Cryptography.HashAlgorithm)System.Security.Cryptography.MD5.Create() : cmd == "sha1sum" ? (System.Security.Cryptography.HashAlgorithm)System.Security.Cryptography.SHA1.Create() : cmd == "sha512sum" ? (System.Security.Cryptography.HashAlgorithm)System.Security.Cryptography.SHA512.Create() : System.Security.Cryptography.SHA256.Create();
-            Func<string, string> ofFile = r => { using (var h = mk()) using (var fs = new FileStream(r, FileMode.Open, FileAccess.Read, FileShare.ReadWrite)) return BitConverter.ToString(h.ComputeHash(fs)).Replace("-", "").ToLowerInvariant(); };
+            Func<string, string> ofFile0 = r => { using (var h = mk()) using (var fs = new FileStream(r, FileMode.Open, FileAccess.Read, FileShare.ReadWrite)) return BitConverter.ToString(h.ComputeHash(fs)).Replace("-", "").ToLowerInvariant(); };
+            Func<string, string> ofFile = r => { try { return ofFile0(r); } catch (IOException) { return null; } catch (UnauthorizedAccessException) { return null; } };   /* 20 Dec: a file another program holds locked is "can't read", not the end of the command */
             var files = Files(a); bool check = Flags(a).Contains('c') || a.Contains("--check"), quiet = a.Contains("--quiet");
             if (check)
             {
@@ -943,7 +984,8 @@ namespace AdeeboMeter
                     var m = Regex.Match(line.Trim(), @"^([0-9a-fA-F]{32,128})\s+\*?(.+)$"); if (!m.Success) { Err(c, cmd + ": a line that isn't 'hash  name': " + line); bad++; continue; }
                     string name = m.Groups[2].Value.Trim(), r = Real(Abs(name.StartsWith("/", StringComparison.Ordinal) ? name : baseDir + name));
                     if (r == null || !File.Exists(r)) { OL(c, name + ": FAILED open or read", ShRed); missing++; continue; }
-                    bool same = string.Equals(ofFile(r), m.Groups[1].Value, StringComparison.OrdinalIgnoreCase);
+                    string got = ofFile(r); if (got == null) { OL(c, name + ": FAILED open or read", ShRed); missing++; continue; }
+                    bool same = string.Equals(got, m.Groups[1].Value, StringComparison.OrdinalIgnoreCase);
                     if (same) { ok++; if (!quiet) OL(c, name + ": OK", ShGreen); } else { bad++; OL(c, name + ": FAILED", ShRed); }
                 }
                 }
@@ -955,7 +997,7 @@ namespace AdeeboMeter
             }
             if (files.Count == 0 || (files.Count == 1 && files[0] == "-")) { using (var h = mk()) OL(c, BitConverter.ToString(h.ComputeHash(Encoding.UTF8.GetBytes(c.Stdin ?? ""))).Replace("-", "").ToLowerInvariant() + "  -"); return 0; }
             int ex = 0;
-            foreach (var f in files) { string r = Real(Abs(f)); if (r == null || !File.Exists(r)) { Err(c, cmd + ": " + f + ": no such file"); ex = 1; continue; } OL(c, ofFile(r) + "  " + f); }
+            foreach (var f in files) { string r = Real(Abs(f)); if (r == null || !File.Exists(r)) { Err(c, cmd + ": " + f + ": no such file"); ex = 1; continue; } string hv = ofFile(r); if (hv == null) { Err(c, cmd + ": " + f + ": can't read it (another program has it open?)"); ex = 1; continue; } OL(c, hv + "  " + f); }
             return ex;
         }
     }

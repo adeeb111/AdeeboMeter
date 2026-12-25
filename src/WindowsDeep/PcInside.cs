@@ -37,6 +37,7 @@ namespace AdeeboMeter
                     int lfa = BitConverter.ToInt32(dos, 0x3C); var nt = ReadAt(fs, lfa, 24); if (nt == null || nt[0] != 'P' || nt[1] != 'E' || nt[2] != 0 || nt[3] != 0) { pe.Error = "not a Windows program or DLL (no PE header)"; return pe; }
                     int nsec = BitConverter.ToUInt16(nt, 6), optSize = BitConverter.ToUInt16(nt, 20); var opt = ReadAt(fs, lfa + 24, optSize); if (opt == null || optSize < 96) { pe.Error = "the header is damaged"; return pe; }
                     int magic = BitConverter.ToUInt16(opt, 0); pe.Is64 = magic == 0x20b; if (magic != 0x10b && magic != 0x20b) { pe.Error = "unknown header type"; return pe; }
+                    if (pe.Is64 && optSize < 112) { pe.Error = "the header is damaged"; return pe; }   /* 20 Dec: a 64-bit header shorter than its fields threw */
                     pe.ImageBase = pe.Is64 ? BitConverter.ToUInt64(opt, 24) : BitConverter.ToUInt32(opt, 28);
                     int dd = pe.Is64 ? 112 : 96, ndd = BitConverter.ToInt32(opt, dd - 4);
                     Func<int, uint[]> dir = i => i < ndd && dd + i * 8 + 8 <= optSize ? new[] { BitConverter.ToUInt32(opt, dd + i * 8), BitConverter.ToUInt32(opt, dd + i * 8 + 4) } : new uint[] { 0, 0 };
@@ -157,6 +158,15 @@ namespace AdeeboMeter
             if (!DeviceIoControl(h, code, inb, port > 0 ? inb.Length : 0, outb, outb.Length, out got, IntPtr.Zero) || got <= skip) return null;
             return Encoding.Unicode.GetString(outb, skip, got - skip).TrimEnd('\0');
         }
+        // 1.1.9: can this device do USB 3 while its port or cable gives it less? Windows answers per port (the _V2 question, Windows 8 and
+        // later). Hubs are left out: a USB 3 hub always shows up a second time as a slow one
+        public const string SlowPort = "can do USB 3, but this port or cable gives it less";
+        static bool CouldBeFaster(Microsoft.Win32.SafeHandles.SafeFileHandle h, int port)
+        {
+            var b = new byte[16]; BitConverter.GetBytes(port).CopyTo(b, 0); BitConverter.GetBytes(16).CopyTo(b, 4); BitConverter.GetBytes(7 /* USB 1.1, 2.0, 3.0 */).CopyTo(b, 8); int got;
+            if (!DeviceIoControl(h, 0x22045C, b, b.Length, b, b.Length, out got, IntPtr.Zero) || got < 16) return false;
+            int f = BitConverter.ToInt32(b, 12); return (f & 2) != 0 && (f & 1) == 0;   /* able to run at SuperSpeed, not running at it */
+        }
         sealed class UsbPort { public int Port, Speed, Ma = -1; public bool Hub, Self; public string Name = "", Vid = ""; }
         static readonly string[] SpeedName = { "USB 1 low speed (1.5 Mb/s)", "USB 1 full speed (12 Mb/s)", "USB 2 (480 Mb/s)", "USB 3 (5 Gb/s or more)", "USB 3 SuperSpeed Plus (10 Gb/s or more)" };   /* 1.1.7 data L-8: speed 4 (UsbSuperSpeedPlus) said just "USB" */
         static void Hub(string hubName, int depth, Dictionary<string, string> names, List<string[]> rows, bool root, ref int over, int guard)
@@ -181,7 +191,8 @@ namespace AdeeboMeter
                     int budget = root || !bus ? (u.Speed >= 3 ? 900 : 500) : 100, ma = u.Self ? 0 : u.Ma;
                     bool hot = ma > budget; if (hot) over++;
                     string val = (u.Speed < SpeedName.Length ? SpeedName[u.Speed] : "USB") + (u.Ma < 0 ? " · power not reported" : u.Self ? " · brings its own power" : " · asks for up to " + u.Ma + " mA of the port's " + budget + " mA");
-                    rows.Add(R(hot ? 2 : 3, new string(' ', depth * 2 + 2) + "Port " + p + ": " + u.Name, val, hot ? "More than this port can give - plug it straight into the PC or use a hub with its own power supply." : "", "w"));
+                    bool slow = !u.Hub && u.Speed < 3 && CouldBeFaster(h, p); if (slow) val += " · " + SlowPort;
+                    rows.Add(R(hot ? 2 : slow ? 1 : 3, new string(' ', depth * 2 + 2) + "Port " + p + ": " + u.Name, val, slow && !hot ? "Use a blue or SS-marked port, plugged straight into the PC, with the device's own cable." : hot ? "More than this port can give - plug it straight into the PC or use a hub with its own power supply." : "", "w"));
                     if (u.Hub) { string child = NameIoctl(h, GetConnName, p, 8); if (child != null) Hub(child, depth + 2, names, rows, false, ref over, guard + 1); }
                 }
                 if (!root) rows.Add(R(bus ? 1 : 3, new string(' ', depth * 2 + 2) + "This hub", bus ? "takes its power from the USB cable - 100 mA per port, 500 mA for all of them" : "has its own power supply - 500 mA per port (900 on USB 3)", "", "w"));
@@ -205,7 +216,7 @@ namespace AdeeboMeter
             }
             catch (Exception e) { if (e is OutOfMemoryException) throw; rows.Add(R(3, "USB", "couldn't read: " + Draw.Trunc(e.Message, 80), "", "u")); }
             /* 19 Dec (T9-5): "every device fits" only for what was read - hubs that couldn't be read and power not reported are said */
-            int read = rows.Count(r => r.Length > 2 && (r[2].Contains(" · asks for up to ") || r[2].Contains(" · brings its own power"))), unread = rows.Count(r => r[0] == "3") + rows.Count(r => r.Length > 2 && r[2].Contains("power not reported"));
+            int read = rows.Count(r => r.Length > 2 && (r[2].Contains(" · asks for up to ") || r[2].Contains(" · brings its own power"))), unread = rows.Count(r => r.Length > 4 && r[4] == "u") + rows.Count(r => r.Length > 2 && r[2].Contains("power not reported"));
             int plv = over > 0 ? 2 : read == 0 ? 3 : 0;
             string pval = over > 0 ? over + " device" + (over == 1 ? " asks" : "s ask") + " for more power than its port gives" : read == 0 ? "no device's power request could be read" : unread > 0 ? "every device read fits its port's power (" + unread + " not read)" : "every device fits its port's power";
             rows.Insert(0, R(plv, "Power budget", pval, "Each device's own request (its descriptor), against what its port can give. A drive or webcam that keeps disconnecting on an unpowered hub is the classic case.", "w"));
@@ -451,7 +462,7 @@ namespace AdeeboMeter
         public static List<string[]> Edids()
         {
             var rows = new List<string[]>(); var live = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            try { using (var s = Native.Searcher("SELECT PNPDeviceID FROM Win32_DesktopMonitor")) foreach (var o in s.Get()) using (o) { string id = Convert.ToString(o["PNPDeviceID"]); if (!string.IsNullOrEmpty(id)) live.Add(id); } }
+            try { using (var s = Native.Searcher("SELECT PNPDeviceID FROM Win32_DesktopMonitor")) using (var wmiSet1 = s.Get()) foreach (var o in wmiSet1) using (o) { string id = Convert.ToString(o["PNPDeviceID"]); if (!string.IsNullOrEmpty(id)) live.Add(id); } }
             catch (Exception e) { if (e is OutOfMemoryException) throw; }
             try
             {

@@ -45,7 +45,7 @@ namespace AdeeboMeter
         static string Ago(DateTime t)
         {
             var s = DateTime.Now - t; if (t == DateTime.MinValue) return "";
-            return s.TotalMinutes < 2 ? "just now" : s.TotalHours < 1 ? (int)s.TotalMinutes + " min ago" : s.TotalDays < 1 ? (int)s.TotalHours + " h ago" : (int)s.TotalDays + (s.TotalDays < 2 ? " day ago" : " days ago");
+            return s.TotalMinutes < 2 ? "just now" : s.TotalHours < 1 ? (int)s.TotalMinutes + " min ago" : s.TotalDays < 1 ? (int)s.TotalHours + " h ago" : PcMore.DaysText(t, DateTime.Now);
         }
         internal static bool Laptop() { try { return System.Windows.Forms.SystemInformation.PowerStatus.BatteryChargeStatus != System.Windows.Forms.BatteryChargeStatus.NoSystemBattery; } catch (Exception) { return false; } }
         public static object TestPc() { return new N { Id = "pc", K = "laptop", Name = "This PC", Sub = "192.168.1.50", Ms = "Wi-Fi" }; }
@@ -183,7 +183,7 @@ namespace AdeeboMeter
                 var h = hops[i]; int row = (i + 1) / per, col = (i + 1) % per; bool rev = row % 2 == 1;
                 int x = 100 + (rev ? per - 1 - col : col) * 200, y = 140 + row * 170;
                 double ls = loss(h), mv = ms(h); bool silent = h.Ip == "";
-                double eff = double.IsNaN(ls) || double.IsNaN(endLoss) ? 0 : Math.Min(ls, endLoss);   /* only the part of a hop's loss that carries on to the end is real */
+                double eff = double.IsNaN(ls) || double.IsNaN(endLoss) ? 0 : hops.Skip(i).Select(loss).Where(z => !double.IsNaN(z)).Min();   /* only the part of a hop's loss that every later hop keeps is real */
                 string st = silent ? "typ" : eff >= 2 ? (eff >= 10 ? "bad" : "warn") : !double.IsNaN(mv) && mv - prevMs > 50 && i > 0 ? "warn" : "";
                 string id = "h" + h.N;
                 d.Nodes.Add(new N { Id = id, K = h.Reached ? "server" : "router", Name = h.Reached ? r.Target : "Hop " + h.N,   /* hunters17 LAB17-L11: the last hop that answered is a router unless it is the destination */ Sub = silent ? "no answer" : h.Ip, St = st,

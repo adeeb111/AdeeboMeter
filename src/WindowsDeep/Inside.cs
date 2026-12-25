@@ -164,6 +164,60 @@ namespace AdeeboMeter
     static class Startup
     {
         public sealed class Item { public string Name = "", Command = "", Where = "", Exe = "", Bucket = ""; public bool User, Off; public string Key { get { return (User ? "U" : "M") + "|" + Bucket + "|" + Name; } } }   /* PC-055: scope, list and name */
+        // what every "N start with Windows" counts, said in one place
+        internal const string Counts = "The Run lists, the Startup folders and Microsoft Store apps' start-up tasks that are switched on. Windows' services and scheduled tasks aren't in it.";
+        // 22 Dec (numbers): Microsoft Store apps start through their own tasks (nine more on a PC that said 13). Windows keeps each
+        // one's switch for you: State 2 on, 4 on by policy; 0, 1 and 3 off. Read-only; a removed app's or an old version's task is left out
+        const string AppModel = @"Software\Classes\Local Settings\Software\Microsoft\Windows\CurrentVersion\AppModel";
+        [DllImport("shlwapi.dll", CharSet = CharSet.Unicode)] static extern int SHLoadIndirectString(string source, System.Text.StringBuilder text, int size, IntPtr reserved);
+        // "Name_1.2.3.0_x64__hash" -> "Name_hash" ("" when it isn't a package's full name)
+        internal static string FamilyOf(string full) { var p = (full ?? "").Split('_'); return p.Length < 5 ? "" : p[0] + "_" + p[p.Length - 1]; }
+        internal static bool StoreOn(int state) { return state == 2 || state == 4; }
+        // is the task still the app's? null: its description couldn't be read
+        internal static bool? TaskIn(List<string> manifests, string id) { if (manifests.Count == 0) return null; return manifests.Any(t => t.IndexOf("TaskId=\"" + id + "\"", StringComparison.OrdinalIgnoreCase) >= 0); }
+        static string StoreName(string full, string shown)
+        {
+            string name = full.Split('_')[0];
+            if (!string.IsNullOrWhiteSpace(shown) && !shown.StartsWith("ms-resource:", StringComparison.OrdinalIgnoreCase)) return Program.Plain(shown).Trim();
+            if (!string.IsNullOrEmpty(shown))
+            {
+                string key = shown.Substring(12), uri = key.StartsWith("//", StringComparison.Ordinal) ? shown : "ms-resource://" + name + (key.IndexOf('/') >= 0 ? "/" + key.TrimStart('/') : "/Resources/" + key);
+                var sb = new System.Text.StringBuilder(260); try { if (SHLoadIndirectString("@{" + full + "?" + uri + "}", sb, sb.Capacity, IntPtr.Zero) == 0 && sb.Length > 0 && sb[0] != '@') return Program.Plain(sb.ToString()).Trim(); } catch (DllNotFoundException) { } catch (EntryPointNotFoundException) { }
+            }
+            return PcKnows.AppOf(name, false);
+        }
+        internal static List<Item> StoreTasks()
+        {
+            var r = new List<Item>();
+            try
+            {
+                var packs = new Dictionary<string, List<string[]>>(StringComparer.OrdinalIgnoreCase);   /* family -> its installed packages: full name, folder, shown name */
+                using (var k = Registry.CurrentUser.OpenSubKey(AppModel + @"\Repository\Packages"))
+                    if (k != null) foreach (var full in k.GetSubKeyNames()) { string fam = FamilyOf(full); if (fam == "") continue; List<string[]> l; if (!packs.TryGetValue(fam, out l)) packs[fam] = l = new List<string[]>(); l.Add(new[] { full, null, null }); }
+                using (var root = Registry.CurrentUser.OpenSubKey(AppModel + @"\SystemAppData"))
+                    if (root != null) foreach (var fam in root.GetSubKeyNames())
+                    {
+                        List<string[]> mine; if (!packs.TryGetValue(fam, out mine)) continue;
+                        using (var f = root.OpenSubKey(fam))
+                        {
+                            var tasks = new List<KeyValuePair<string, int>>(); if (f == null) continue;
+                            foreach (var id in f.GetSubKeyNames()) using (var t = f.OpenSubKey(id)) { object v = t == null ? null : t.GetValue("State"); if (v is int) tasks.Add(new KeyValuePair<string, int>(id, (int)v)); }
+                            if (tasks.Count == 0) continue;
+                            var manifests = new List<string>();
+                            foreach (var p in mine)
+                            {
+                                using (var pk = Registry.CurrentUser.OpenSubKey(AppModel + @"\Repository\Packages\" + p[0])) if (pk != null) { p[1] = pk.GetValue("PackageRootFolder") as string; p[2] = pk.GetValue("DisplayName") as string; }
+                                try { string mf = string.IsNullOrEmpty(p[1]) ? "" : Path.Combine(p[1], "AppxManifest.xml"); if (mf != "" && File.Exists(mf) && new FileInfo(mf).Length < 4 << 20) manifests.Add(File.ReadAllText(mf)); } catch (IOException) { } catch (UnauthorizedAccessException) { } catch (ArgumentException) { }
+                            }
+                            tasks.RemoveAll(t => TaskIn(manifests, t.Key) == false); if (tasks.Count == 0) continue;
+                            string name = StoreName(mine[0][0], mine.Select(p => p[2]).FirstOrDefault(s => !string.IsNullOrWhiteSpace(s)) ?? "");
+                            foreach (var t in tasks) r.Add(new Item { Name = tasks.Count == 1 ? name : name + " (" + t.Key + ")", Bucket = "Store", User = true, Off = !StoreOn(t.Value), Where = "a Microsoft Store app's start-up task" + (StoreOn(t.Value) ? "" : " · switched off") });
+                        }
+                    }
+            }
+            catch (System.Security.SecurityException) { } catch (IOException) { } catch (UnauthorizedAccessException) { }
+            return r;
+        }
         public static List<Item> List()
         {
             var r = new List<Item>();
@@ -201,17 +255,27 @@ namespace AdeeboMeter
                 catch (System.Security.SecurityException) { } catch (IOException) { } catch (UnauthorizedAccessException) { }
                 if (it.Off) it.Where += " · switched off in Task Manager";
             }
+            r.AddRange(StoreTasks());
             return r;
         }
         internal static string ExeOf(string cmd)
         {
+            string exe = PathOf(cmd); int cut = Math.Max(exe.LastIndexOf('\\'), exe.LastIndexOf('/'));
+            return cut >= 0 ? exe.Substring(cut + 1) : exe;
+        }
+        // the program's full path, as the command names it (env variables expanded) - 21 Dec PC test: the Start-up page checked
+        // the bare file name for a signature, so every program there said "file not found"
+        internal static string PathOf(string cmd)
+        {
             if (string.IsNullOrEmpty(cmd)) return "";
             // PC-064: unquoted, the program ends at ".exe" followed by a space or the end - not at a folder called "x.exe.backup"
-            cmd = cmd.Trim(); var me = System.Text.RegularExpressions.Regex.Match(cmd, @"^(.*?\.exe)(?=\s|$)", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+            // 21 Dec PC test: ASUS pads its Run value with NULs - Trim() leaves them, and the name came out as "Program"
+            cmd = cmd.Replace('\0', ' ').Trim(); var me = System.Text.RegularExpressions.Regex.Match(cmd, @"^(.*?\.exe)(?=\s|$)", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
             string exe = cmd.StartsWith("\"", StringComparison.Ordinal) ? cmd.Substring(1, Math.Max(0, cmd.IndexOf('"', 1) - 1)) : me.Success ? me.Groups[1].Value : cmd.Split(' ')[0];   /* unquoted "C:\Program Files\...\x.exe -s": up to the .exe */
-            // a stray quote or tab in a Run value must not hide it (and every entry after it): take the last part by hand
-            exe = exe.Trim('"', ' ', '\t'); int cut = Math.Max(exe.LastIndexOf('\\'), exe.LastIndexOf('/'));
-            return cut >= 0 ? exe.Substring(cut + 1) : exe;
+            // a stray quote or tab in a Run value must not hide it (and every entry after it)
+            exe = exe.Trim('"', ' ', '\t');
+            try { exe = Environment.ExpandEnvironmentVariables(exe); } catch (ArgumentException) { }
+            return exe;
         }
         // exe name (lower case) → where it's started from, for "why did it start?"
         public static Dictionary<string, string> ByExe()

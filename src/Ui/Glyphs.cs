@@ -14,12 +14,22 @@ namespace AdeeboMeter
     {
         static readonly Dictionary<string, string> D = new Dictionary<string, string>(StringComparer.Ordinal)
         {
+            { "gpu", "M3 6h18v12H3zM18 12a3 3 0 1 1-6 0a3 3 0 1 1 6 0M6 10h3M6 14h3M6 18v2.5M10 18v2.5" },   /* 21 Dec: My PC › GPU */
+            { "chip", "M6 6h12v12H6zM9.5 9.5h5v5h-5zM9 3v3M15 3v3M9 18v3M15 18v3M3 9h3M3 15h3M18 9h3M18 15h3" },
+            { "ram", "M3 7h18v10H3zM7 17v3M11 17v3M15 17v3M7 10v4M11 10v4M15 10v4" },
+            { "thermo", "M14 14.8V5a2 2 0 1 0-4 0v9.8a4 4 0 1 0 4 0z" },
+            { "warn", "M12 3L2 20h20zM12 10v4M12 17h.01" },
+            { "disk", "M3 6h18v12H3zM7 12h6M17 12h.01" },
+            { "settings", "M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0M14 4v4M8 10v4M16 16v4" },
             { "board", "M3 4h18v6H3zM3 14h18v6H3zM7 7h.01M7 17h.01M11 7h7M11 17h4" },
             { "bolt", "M13 2L4 14h7l-1 8 9-12h-7z" },
             { "book", "M2 4h7a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H2zM22 4h-7a3 3 0 0 0-3 3v13a2 2 0 0 1 2-2h8z" },   /* arc flags written out: the path reader does not split "013" into 0 1 3 - the Learn tile drew blank (PC test 21 Nov) */
             { "building", "M4 21V3.5h11V21M15 8.5h5V21M2.5 21h19M7 7h1M11 7h1M7 10.5h1M11 10.5h1M7 14h1M11 14h1M17.5 12h.5M17.5 15.5h.5M8.5 21v-3.5h2V21" },
             { "cabinet", "M6 2.5h12a1 1 0 0 1 1 1v17a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-17a1 1 0 0 1 1-1zM5 8.5h14M5 14.5h14M9 5.5h3M9 11.5h3M9 17.5h3M16 11v1" },
             { "calc", "M6 3h12v18H6zM9 7h6M9 11h.01M12 11h.01M15 11h.01M9 15h.01M12 15h.01M15 15h.01" },
+            { "mic", "M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM6 11a6 6 0 0 0 12 0M12 17v4" },
+            { "pin", "M12 21c-4-5-6-8-6-11a6 6 0 0 1 12 0c0 3-2 6-6 11zM14 10a2 2 0 1 1-4 0a2 2 0 1 1 4 0" },
+            { "bulb", "M9 18h6M10 21h4M9.5 15.5c0-1-.5-1.7-1.2-2.4A5.5 5.5 0 1 1 15.700 13.100c-.7.7-1.2 1.4-1.2 2.400z" },
             { "camera", "M3 8.5l12-4 2.5 6-12 4zM17.5 10.5l3-1M9 13l1.5 4h-6M4.5 17v4" },
             { "cert", "M5 3h14v12H5zM9 7h6M9 10h4M10 15l-1 6 3-2 3 2-1-6" },
             { "chart", "M3 20h18M6 16l4-5 4 3 5-7" },
@@ -84,6 +94,7 @@ namespace AdeeboMeter
         public static void Draw(Graphics g, string key, RectangleF r, Color c, float weight = 1.6f)
         {
             var p = PathOf(key); if (p == null || r.Width <= 0) return;
+            c = Kit.IconInk(c);
             float s = Math.Min(r.Width, r.Height) / 24f;
             var keep = g.Transform; var sm = g.SmoothingMode;
             try

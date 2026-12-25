@@ -81,7 +81,7 @@ namespace AdeeboMeter
         // hunters13 display ML-5: the download colour as a line or a bar - itself where it shows at 3:1 on the card, the graph's panel
         // and the empty track, otherwise moved toward the text colour until it does (raw blue was 2.3-2.8:1 in the dark theme)
         public static Color BlueLine { get { var c = Blue; for (int i = 1; i <= 10 && (Ratio(c, Card) < 3 || Ratio(c, Soft) < 3 || Ratio(c, Track) < 3); i++) c = Kit.Mix(Blue, Ink, i * 0.1f); return c; } }
-        public static Color BlueText { get { var c = Blue; for (int i = 1; i <= 10 && Ratio(c, Card) < 4.5; i++) c = Kit.Mix(Blue, Ink, i * 0.1f); return c; } }
+        public static Color BlueText { get { var c = Blue; for (int i = 1; i <= 10 && (Ratio(c, Card) < 4.5 || Ratio(c, BlueSoft) < 4.5); i++) c = Kit.Mix(Blue, Ink, i * 0.1f); return c; } }
         public static Color OnColor(Color bg)
         {
             Func<double, double> lin = c => { c /= 255; return c <= 0.03928 ? c / 12.92 : Math.Pow((c + 0.055) / 1.055, 2.4); };
@@ -110,7 +110,7 @@ namespace AdeeboMeter
             else
             {
                 // graphite, not navy (23 Nov): the website's dark
-                Ink = C("#EEF1F5"); Muted = C("#7E8794"); Sub = C("#A9B1BD"); Line = C("#262A31"); Line2 = C("#202329"); Track = C("#262A31"); Soft = C("#1F2329");
+                Ink = C("#EEF1F5"); Muted = C("#858E9B");   /* a touch lighter than the website's #7E8794: that was 4.3:1 on a soft tile */ Sub = C("#A9B1BD"); Line = C("#262A31"); Line2 = C("#202329"); Track = C("#262A31"); Soft = C("#1F2329");
                 // review 24 Nov (design ML-4 / L-10), kept on purpose: dark link text is #9CB9FA here, #5B91F7 on the website. Windows
                 // draws text thinner than a browser, so the app's links take the lighter blue (8.8:1 on the card); the website's
                 // value also serves as a button fill, where a lighter blue would fail under white text.
@@ -202,11 +202,17 @@ namespace AdeeboMeter
         }
         // one copy of the logo for every window that can show in the taskbar - a window without it showed Windows' plain default icon (1.1.6 test)
         static Icon appIcon; public static Icon AppIcon { get { if (appIcon == null) appIcon = MakeIcon(32); return appIcon; } }
-        public static Icon MakeIcon(int size)
+        public static Icon MakeIcon(int size) { return MakeIcon(size, false); }
+        // mark: a small red dot in the corner - something major happened and History hasn't been opened since (20 Dec)
+        public static Icon MakeIcon(int size, bool mark)
         {
             using (var bmp = new Bitmap(size, size, PixelFormat.Format32bppArgb))
             {
-                using (var g = Graphics.FromImage(bmp)) { g.SmoothingMode = SmoothingMode.AntiAlias; g.Clear(Color.Transparent); Logo(g, new RectangleF(0, 0, size, size), false); }
+                using (var g = Graphics.FromImage(bmp))
+                {
+                    g.SmoothingMode = SmoothingMode.AntiAlias; g.Clear(Color.Transparent); Logo(g, new RectangleF(0, 0, size, size), false);
+                    if (mark) { float d = Math.Max(6, size * 0.42f); var r = new RectangleF(size - d, size - d, d, d); using (var w = new SolidBrush(Color.White)) g.FillEllipse(w, r); r.Inflate(-Math.Max(1, size / 16f), -Math.Max(1, size / 16f)); using (var red = new SolidBrush(Color.FromArgb(214, 48, 49))) g.FillEllipse(red, r); }
+                }
                 IntPtr h = bmp.GetHicon();
                 try { using (var tmp = Icon.FromHandle(h)) return (Icon)tmp.Clone(); }
                 finally { Native.DestroyIcon(h); }
@@ -495,13 +501,24 @@ namespace AdeeboMeter
             string fam = null; FontStyle st = FontStyle.Regular;
             if (id == "reading") { LoadReading(); fam = readingFam; }
             else if (id == "brand" && brandFams != null) { fam = (string)brandFams[0]; st = (FontStyle)brandFams[1]; }
-            return new Font(fam != null ? UiFamily(fam) : new FontFamily("Segoe UI"), Px(px), st, GraphicsUnit.Pixel);
+            return new Font(UiFamily(fam ?? "Segoe UI"), Px(px), st, GraphicsUnit.Pixel);
         }
+        // 19 Dec PC review: an installed family is made once and kept - it was a new FontFamily (never disposed) for every font
+        // made, up to three per paint (language sheet, Text chips, welcome card). A Font doesn't dispose the family it was given.
+        static readonly Dictionary<string, FontFamily> famCache = new Dictionary<string, FontFamily>(StringComparer.OrdinalIgnoreCase);
+        internal static int FamCacheCount { get { lock (famCache) return famCache.Count; } }
         static FontFamily UiFamily(string name)
         {
-            if (brand != null) foreach (var f in brand.Families) if (f.Name == name) return f;
-            if (reading != null) foreach (var f in reading.Families) if (f.Name == name) return f;
-            return new FontFamily(name);
+            lock (famCache)
+            {
+                FontFamily c; if (famCache.TryGetValue(name ?? "", out c)) return c;
+                /* the bundled ones too: .Families hands out a new array of new FontFamily objects on every call */
+                if (brand != null) foreach (var f in brand.Families) if (f.Name == name) { c = f; break; }
+                if (c == null && reading != null) foreach (var f in reading.Families) if (f.Name == name) { c = f; break; }
+                if (c == null) c = new FontFamily(name);
+                if (famCache.Count < 16) famCache[name] = c;   /* a handful of names in practice */
+                return c;
+            }
         }
         static string bengaliFontFamily;
         static string chineseFontFamily;
@@ -574,7 +591,7 @@ namespace AdeeboMeter
             fontKey = FontKey();
             lock (measureBmp)   /* 28 Nov: the old one leaked a GDI+ object on every scale change - swapped under the same lock Measure uses */
             {
-                var ng = Graphics.FromImage(measureBmp); ng.TextRenderingHint = TextRenderingHint.ClearTypeGridFit; ng.TextContrast = Contrast;   /* measured as the windows draw */
+                var ng = Graphics.FromImage(measureBmp); ng.TextRenderingHint = WindowText; ng.TextContrast = Contrast;   /* measured as the windows draw */
                 var old = measureG; measureG = ng; if (old != null) old.Dispose();
             }
         }
@@ -588,6 +605,7 @@ namespace AdeeboMeter
             lock (measureBmp)
             {
                 SizeF sz; if (measured.TryGetValue(key, out sz)) return sz;
+                measureG.TextRenderingHint = WindowText;   /* 19 Dec PC review: measured as drawn - the Easy to read face is drawn without grid-fitting */
                 sz = width > 0 ? measureG.MeasureString(t, f, width) : measureG.MeasureString(t, f);
                 // bug-hunt L-262: the oldest thousand go when it's full - the rest of the page's text stays measured
                 if (measured.Count >= 1000) for (int i = 0; i < 300 && measuredOrder.Count > 0; i++) measured.Remove(measuredOrder.Dequeue());   /* memory hunt 13 Dec: at most 1000 kept (was 3000 - whole paragraphs as keys), the oldest 300 go */
@@ -601,6 +619,21 @@ namespace AdeeboMeter
         /* 19 Dec (T1-11): one decimal under 10, chosen after rounding - 9.96 is "10", never "10.0" (the widget's rule, ea74d78b) */
         public static string D1(double v, IFormatProvider c) { return v.ToString(Math.Round(v, 1, MidpointRounding.AwayFromZero) < 10 ? "0.0" : "0", c); }
         public static string Fmt(double v, string f, string unit) { return double.IsNaN(v) ? "-" : v.ToString(f, CultureInfo.CurrentCulture) + unit; }
+        // the app's own font has no emoji (an empty box): a text with one is drawn in Windows' emoji font, in one colour (EmojiF), and
+        // Plain leaves out skin tones and joined parts, which would be drawn as extra signs. No such font: "(emoji)"
+        static readonly System.Text.RegularExpressions.Regex EmojiExtra = new System.Text.RegularExpressions.Regex("\uFE0F|\uD83C[\uDFFB-\uDFFF]|\u200D(?:\uD83C[\uDC00-\uDFFF]|\uD83D[\uDC00-\uDFFF]|\uD83E[\uDC00-\uDFFF]|[\u2600-\u27BF])");
+        static FontFamily emojiFam; static bool emojiLooked; static readonly Dictionary<string, Font> emojiFonts = new Dictionary<string, Font>();
+        static FontFamily EmojiFam() { if (!emojiLooked) { emojiLooked = true; try { emojiFam = new FontFamily("Segoe UI Emoji"); } catch (ArgumentException) { } } return emojiFam; }
+        static bool HasEmoji(string s) { return s != null && (s.IndexOf('\uD83C') >= 0 || s.IndexOf('\uD83D') >= 0 || s.IndexOf('\uD83E') >= 0); }
+        public static Font EmojiF(string s, Font f)
+        {
+            if (!HasEmoji(s) || EmojiFam() == null) return f;
+            string key = f.Size.ToString(CultureInfo.InvariantCulture) + "|" + f.Unit + "|" + f.Bold; Font e;
+            if (!emojiFonts.TryGetValue(key, out e)) { if (emojiFonts.Count > 12) return f; emojiFonts[key] = e = new Font(EmojiFam(), f.Size, f.Bold ? FontStyle.Bold : FontStyle.Regular, f.Unit); }
+            return e;
+        }
+        static readonly System.Text.RegularExpressions.Regex EmojiRun = new System.Text.RegularExpressions.Regex("(?:\uD83C[\uDC00-\uDFFF]|\uD83D[\uDC00-\uDFFF]|\uD83E[\uDC00-\uDFFF])(?:[\uFE0F\u200D]|\uD83C[\uDC00-\uDFFF]|\uD83D[\uDC00-\uDFFF]|\uD83E[\uDC00-\uDFFF])*");
+        public static string Plain(string s) { return s == null ? "" : !HasEmoji(s) ? s : EmojiFam() == null ? EmojiRun.Replace(s, "(emoji)") : EmojiExtra.Replace(s, ""); }
         public static string Trunc(string s, int n)
         {
             if (s == null) return ""; if (s.Length <= n) return s;
@@ -694,7 +727,10 @@ namespace AdeeboMeter
         // Windows' own text). Anything drawn on see-through pixels or saved as a picture - the corner widget, cards, exports -
         // can't use ClearType: plain grey smoothing at 4 (his pick C) - see Draw.ImageText.
         public const int Contrast = 4;
-        public static TextRenderingHint WindowText { get { return TextRenderingHint.ClearTypeGridFit; } }
+        // 19 Dec PC review: Easy to read (Atkinson Hyperlegible) bold came out letter-spaced with narrow word gaps - grid-fitting
+        // rounds each of its glyphs' advances to whole pixels. That face alone is drawn with plain grey smoothing (fractional
+        // advances); Barlow and Segoe UI keep ClearType + grid-fit. Read on every paint, so a font change applies at once.
+        public static TextRenderingHint WindowText { get { return UiFam == ReadingName || UiSemi == ReadingName ? TextRenderingHint.AntiAlias : TextRenderingHint.ClearTypeGridFit; } }
         public static TextRenderingHint ImageText { get { return TextRenderingHint.AntiAlias; } }
         // the calm face of a mood (the buddy sheet's chips)
         public static string MoodEmoji(string mood) { switch (mood) { case "roast": return "1f60f"; case "hype": return "1f929"; case "support": return "1f60a"; case "bossy": return "1f624"; case "emo": return "1f614"; case "plain": return "1f610"; default: return "1f60c"; } }
@@ -1090,10 +1126,10 @@ namespace AdeeboMeter
                 // 24 Nov (widget mockup): the same four readings as Home, in the same order - this PC, the router, the internet,
                 // your traffic - a dot in each one's level, the number on the right
                 {
-                    bool memHot = !double.IsNaN(s.Mem) && s.Mem >= 85 && (double.IsNaN(s.Cpu) || s.Mem - 85 >= s.Cpu - 85);
                     int pcLv = s.Path.Length > 0 ? s.Path[0] : 3, gwLv = s.Path.Length > 1 ? s.Path[1] : 3, netLv = s.Path.Length > 4 ? s.Path[4] : 3;
+                    bool pcA, pcB, pcC; string pcNow = FullView.PcReading(pcLv, s.Sit == null ? null : s.Sit.Worst(Situation.Part.Pc), s, out pcA, out pcB, out pcC);   /* 22 Dec: the number Home shows, never a CPU figure beside a full drive's dot */
                     var rows = new[] {
-                        Tuple.Create("cpu", L.T("This PC"), memHot ? Fmt(s.Mem, "0", "% ") + L.T("memory") : double.IsNaN(s.Cpu) ? "-" : Fmt(s.Cpu, "0", "% ") + Kit.Sent("CPU"), pcLv),   /* test4 pictures: "-CPU" while checking */
+                        Tuple.Create("cpu", L.T("This PC"), double.IsNaN(s.Cpu) && double.IsNaN(s.Mem) ? "-" : pcNow, pcLv),   /* test4 pictures: "-CPU" while checking */
                         Tuple.Create("path", L.T("Router"), Fmt(s.GwMs, "0", " ms"), gwLv),
                         Tuple.Create("inet", L.T("Internet"), Fmt(s.Ping, "0", " ms"), netLv),
                         Tuple.Create("net", L.T("Traffic"), "↓ " + Rate(s.Down, true) + "  ↑ " + Rate(s.Up, true), 3) };

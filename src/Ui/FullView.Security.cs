@@ -9,13 +9,18 @@ using System.Windows.Forms;
 
 namespace AdeeboMeter
 {
-    // Security: one "Security checkup" button -> a scorecard, every check also runnable on its own.
+    // Security: what needs you, what happened, what protects you - every check also runnable on its own.
+    // 1.1.9 (Adeeb, 19 Dec: "it just gives you run a security check and after you run you see something, just doesn't feel natural"):
+    // the page opens with its answers. Each check's last one is kept (ToolMemory, "sec:<id>") with its time; the daily soft run
+    // refreshes this PC's; Check again runs them in front of you, the older answer staying until the new one is in.
     // Defensive only; every fix opens the Windows screen (or your router's page) where you change it yourself.
     sealed partial class FullView
     {
         Panel securityPage; DB secCanvas; RoundBox secSite; PillButton secRun;
         readonly Dictionary<string, List<string[]>> secRes = new Dictionary<string, List<string[]>>();
-        volatile bool secBusy; volatile string secNow = ""; DateTime secAt; volatile bool secStop; DateTime secCopied;
+        volatile bool secBusy; int secOf, secDone;   /* how many checks this run has, and has finished */
+        readonly Dictionary<string, DateTime> secWhen = new Dictionary<string, DateTime>(StringComparer.Ordinal);   /* when each shown answer was found (under secRes' lock) */
+        volatile string secNow = ""; DateTime secAt; volatile bool secStop; DateTime secCopied;
         readonly HashSet<string> secOpen = new HashSet<string>(StringComparer.Ordinal);   /* the groups opened to show every check */
         static readonly string[][] SecGroups = { new[] { "pc", "THIS PC" }, new[] { "net", "YOUR NETWORK" }, new[] { "sites", "YOUR SITES" } };
 
@@ -23,13 +28,13 @@ namespace AdeeboMeter
         {
             securityPage = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Card, Visible = false };
             var bar = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, MinimumSize = new Size(0, Sc(64)), BackColor = Theme.Card, Padding = new Padding(Sc(14), Sc(14), Sc(8), Sc(6)), WrapContents = true };
-            secRun = new PillButton(L.T("Run security checkup"), PillButton.K.Primary); secRun.Click += delegate { if (secBusy) secStop = true; else SecRun(null); };
+            secRun = new PillButton(L.T("Check again"), PillButton.K.Primary); secRun.Click += delegate { if (secBusy) secStop = true; else SecRun(null); };
             secSite = new RoundBox(Sc(320), Draw.fInput, L.T("Your website or mail domain (optional)")) { Margin = new Padding(Sc(10), 0, 0, 0) };
             secSite.Box.KeyDown += delegate(object s, KeyEventArgs e) { if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; if (!secBusy) SecRun(null); } };
             bar.Controls.Add(secRun); bar.Controls.Add(secSite);
             secCanvas = new DB { Name = "secCanvas", Dock = DockStyle.Fill, BackColor = Theme.Card, AutoScroll = true };
             secCanvas.Paint += delegate(object s, PaintEventArgs e) { Prep(e.Graphics); PaintSecurity(e.Graphics); }; Wire(secCanvas);
-            securityPage.Controls.Add(secCanvas); securityPage.Controls.Add(bar);
+            securityPage.Controls.Add(secCanvas); securityPage.Controls.Add(bar); securityPage.Controls.Add(HeadStrip("shield", "Checkup"));
             return securityPage;
         }
         static readonly char[] SiteSep = { ' ', ',', ';' };
@@ -38,33 +43,73 @@ namespace AdeeboMeter
             var l = new List<string>(); string t = secSite.Box.Text.Trim(); if (t != "") l.AddRange(t.Split(SiteSep, StringSplitOptions.RemoveEmptyEntries));
             l.AddRange(Cfg.Pins); return l;
         }
-        // one check (id) or all of them (null); results land as they come, the page repaints after each
-        void SecRun(string only)
+        static bool SecPcOnly(Security.Check c) { return c.Group == "pc"; }
+        // the kept answers into the page: the newer one wins; a site's answer only while the same sites are asked about
+        void SecLoad()
+        {
+            string key = string.Join("|", SecSites().Select(s => (s ?? "").Trim())).TrimEnd('|');
+            lock (secRes) foreach (var c in Security.All)
+            {
+                var r = ToolMemory.Latest(SoftRun.SecPrefix + c.Id, ToolMemory.View); DateTime was; if (r == null || c.Group == "sites" && r.Key != key) continue;
+                if (secWhen.TryGetValue(c.Id, out was) && was >= r.At) continue; secRes[c.Id] = r.Rows; secWhen[c.Id] = r.At;
+            }
+        }
+        volatile bool secVisBusy; DateTime secVisAt = DateTime.MinValue;
+        // the page opens: kept answers at once; this PC's checks run by themselves only when there is nothing to show yet
+        void SecShown()
+        {
+            if (secBusy) return; if (!ToolMemory.Ready) { ToolMemory.Warm(); return; }
+            SecFromKept(); int have; lock (secRes) have = Security.All.Count(c => SecPcOnly(c) && secRes.ContainsKey(c.Id));
+            if (have == 0) { SecRun(null, true); return; }
+            if (secVisBusy || secVis == null || !secVis.Waiting || PageKeep.Testing) return;
+            secVisBusy = true;   /* no picture was ever kept: read once, off the window's thread, the locks showing meanwhile */
+            Task.Factory.StartNew(() =>
+            {
+                try { var d = SecVisual(SecRowsOf); SecPicKeep(d); secVis = d; } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("security picture: " + e.Message); }
+                secVisBusy = false; try { BeginInvoke((Action)delegate { if (IsDisposed) return; if (tab == "security") secCanvas.Invalidate(); }); } catch (InvalidOperationException) { }
+            }, TaskCreationOptions.LongRunning);
+        }
+        // when the oldest of this PC's shown answers was found
+        DateTime SecOldest() { lock (secRes) { var l = Security.All.Where(SecPcOnly).Where(c => secWhen.ContainsKey(c.Id)).Select(c => secWhen[c.Id]).ToList(); return l.Count == 0 ? DateTime.MinValue : l.Min(); } }
+        void SecRun(string only) { SecRun(only, false); }
+        // one check (id) or all of them (null); results land as they come, the page repaints after each. pcOnly: just this PC's
+        void SecRun(string only, bool pcOnly)
         {
             if (secBusy) return; secBusy = true; secStop = false; secRun.Text = AdeeboMeter.L.T("Stop");
-            var sites = SecSites(); var list = Security.All.Where(c => only == null || c.Id == only).ToList();
-            if (only == null) { lock (secRes) secRes.Clear(); secVis = null; Program.Log("security checkup started"); }
+            var sites = SecSites(); var list = Security.All.Where(c => (only == null || c.Id == only) && (!pcOnly || SecPcOnly(c))).ToList(); secOf = list.Count; secDone = 0;
+            if (only == null) Program.Log("security checkup started");
             secCanvas.Invalidate();
             Task.Factory.StartNew(() =>
             { var __bz = Busy.Begin(L.T("Running the security checkup")); try { 
                 foreach (var c in list)
                 {
                     if (secStop) break; secNow = L.T(c.Title);   /* hunt 19 H9-1: the checks' names in the app's language */
-                    try { BeginInvoke((Action)delegate { secCanvas.Invalidate(); }); } catch (InvalidOperationException) { }
-                    var r = Security.RunOne(c, M, sites); lock (secRes) secRes[c.Id] = r;
+                    try { BeginInvoke((Action)delegate { if (IsDisposed) return; secCanvas.Invalidate(); }); } catch (InvalidOperationException) { }
+                    var r = Security.RunOne(c, M, sites); lock (secRes) { secRes[c.Id] = r; secWhen[c.Id] = DateTime.Now; } secDone++;
+                    ToolMemory.Put(SoftRun.SecPrefix + c.Id, c.Group == "sites" ? sites.ToArray() : null, r);
                 }
                 // the picture (FullView.SecVisual.cs): the locks from these answers, plus this month's Windows fixes and the apps -
                 // after a whole run, or a single check again once there is a picture to update
                 if (!secStop && (only == null || secVis != null))
                 {
                     secNow = L.T("Windows fixes and apps");
-                    try { BeginInvoke((Action)delegate { secCanvas.Invalidate(); }); } catch (InvalidOperationException) { }
-                    try { secVis = SecVisual(id => { List<string[]> r0; lock (secRes) return secRes.TryGetValue(id, out r0) ? r0 : null; }); }
+                    try { BeginInvoke((Action)delegate { if (IsDisposed) return; secCanvas.Invalidate(); }); } catch (InvalidOperationException) { }
+                    try { var d = SecVisual(SecRowsOf); SecPicKeep(d); secVis = d; }
                     catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("security picture: " + e.Message); }
                 }
-                secNow = ""; secAt = DateTime.Now;
-                try { BeginInvoke((Action)delegate { secBusy = false; secRun.Text = AdeeboMeter.L.T("Run security checkup"); secCanvas.Invalidate(); }); } catch (InvalidOperationException) { secBusy = false; }
+                secNow = ""; secAt = secVisAt = DateTime.Now;
+                try { BeginInvoke((Action)delegate { if (IsDisposed) return; secBusy = false; secRun.Text = AdeeboMeter.L.T("Check again"); secCanvas.Invalidate(); if (secviewCanvas != null && tab == "secview") secviewCanvas.Invalidate(); }); } catch (InvalidOperationException) { secBusy = false; }
             } finally { __bz.End(); } }, TaskCreationOptions.LongRunning);
+        }
+        // 21 Dec PC test: the headline said "3 things to fix", the ring "2 to fix · 11 worth a look" and My Security's Overview
+        // "Nothing to look at", all at once - each counted something else. These are the headline's own count, one per check
+        // that found something (a problem or worth a look - the headline calls both "to fix"); look stays 0
+        internal bool SecCounts(out int fix, out int look)
+        {
+            fix = 0; look = 0; Dictionary<string, List<string[]>> res; lock (secRes) res = new Dictionary<string, List<string[]>>(secRes);
+            if (res.Count == 0) return false;
+            foreach (var kv in res) { int l = SecLevel(Security.Judge(kv.Key, kv.Value, Cfg.SecStrict)); if (l == 2 || l == 1) fix++; }
+            return true;
         }
         static int SecLevel(List<string[]> r) { var l = r.Select(x => int.Parse(x[0], CultureInfo.InvariantCulture)).ToList(); return l.Contains(2) ? 2 : l.Contains(1) ? 1 : l.Contains(0) ? 0 : 3; }
         static readonly HashSet<string> SecTools = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "UserAccountControlSettings.exe", "SystemPropertiesRemote.exe", "optionalfeatures.exe", "ncpa.cpl", "certmgr.msc", "certlm.msc", "taskschd.msc", "netplwiz.exe", "taskmgr.exe" };
@@ -91,14 +136,19 @@ namespace AdeeboMeter
             {
                 // 24 Nov (the approved mockup): one summary card with the counts, the things to fix first with their button, then
                 // the three groups as one line each with their checks as small chips (open a group for all of them)
+                foreach (var id in res.Keys.ToList()) res[id] = Security.Judge(id, res[id], Cfg.SecStrict);   /* the kept answers stay as found */
+                if (res.Count > 0) y = PaintSecLevel(g, x, y, w, muted);
                 int[] n = new int[4]; foreach (var r in res.Values) n[SecLevel(r)]++;
-                int toFix = n[1] + n[2];
+                int toFix = n[1] + n[2]; secToFix = toFix;
                 {
                     /* 19 Dec (T60-1): a stopped or single-check run is never headlined as the whole checkup */
-                    bool partial = !secBusy && res.Count > 0 && res.Count < Security.All.Count;
-                    string head = secBusy ? L.T("Checking") + ": " + secNow + "..." : res.Count == 0 ? L.T("Security checkup") : toFix == 0 ? L.T(partial ? "Nothing to fix in the checks that ran." : "Nothing to fix on this PC.") : string.Format(L.T(toFix == 1 ? "{0} thing to fix on this PC." : "{0} things to fix on this PC."), toFix);
-                    string sub = secBusy ? res.Count + " " + L.T("of") + " " + Security.All.Count : res.Count == 0 ? Security.All.Count + " " + L.T("checks of this PC, your network and your sites. Nothing is changed - each fix opens the Windows screen where you change it.") : partial ? string.Format(L.T("{0} of {1} checks ran - press Run security checkup for all of them."), res.Count, Security.All.Count) : res.Count + " " + L.T("checks") + " · " + L.T("nothing was changed - each fix opens the Windows screen where you change it.");
-                    float numW = res.Count > 0 ? 260 * S : 0, tw = w - 40 * S - numW;
+                    /* 1.1.9: this PC's checks are the page's own answer; the network's and the sites' join when Check again runs them.
+                       An answer over two days old never says "nothing to fix" - it says how old it is */
+                    int pcAll = Security.All.Count(SecPcOnly), pcHave = Security.All.Count(c => SecPcOnly(c) && res.ContainsKey(c.Id)); bool partial = !secBusy && pcHave < pcAll;
+                    DateTime oldest = SecOldest(); bool old = !secBusy && oldest > DateTime.MinValue && Clock.Age(oldest).TotalDays > 2; string ago = oldest > DateTime.MinValue ? Checkups.Ago(oldest) : "";
+                    string head = secBusy ? L.T("Checking") + ": " + secNow + "..." : res.Count == 0 ? L.T("Security checkup") : toFix == 0 && old ? string.Format(L.T("Last checked {0}. Check again to be sure."), ago) : toFix == 0 ? L.T(partial ? "Nothing to fix in the checks that ran." : "Nothing to fix on this PC.") : string.Format(L.T(toFix == 1 ? "{0} thing to fix on this PC." : "{0} things to fix on this PC."), toFix);
+                    string sub = secBusy ? Math.Min(secOf, secDone + 1) + " " + L.T("of") + " " + secOf : res.Count == 0 ? Security.All.Count + " " + L.T("checks of this PC, your network and your sites. Nothing is changed - each fix opens the Windows screen where you change it.") : partial ? string.Format(L.T("{0} of {1} checks of this PC ran - press Check again for all of them."), pcHave, pcAll) : res.Count + " " + L.T("checks") + " · " + string.Format(L.T("checked {0}"), ago) + " · " + L.T("nothing was changed - each fix opens the Windows screen where you change it.");
+                    float numW = res.Count > 0 ? 340 * S : 0, tw = w - 40 * S - numW;
                     float hh = Draw.Measure(head, Draw.fBig, (int)tw).Height, sh = Draw.Measure(sub, Draw.fSmall, (int)tw).Height;
                     var card = new RectangleF(x, y, w, Math.Max(76 * S, 18 * S + hh + 4 * S + sh + 18 * S)); Kit.Box(g, card, 14 * S);
                     g.DrawString(head, Draw.fBig, ink, new RectangleF(x + 20 * S, y + 18 * S, tw, hh + 4));
@@ -110,7 +160,7 @@ namespace AdeeboMeter
                         {
                             string ct = secCopied > DateTime.Now.AddSeconds(-3) ? L.T("Copied") : L.T("Copy as text"); var cs = g.MeasureString(ct, Draw.fSmall);
                             var cr = new RectangleF(nx - cs.Width, y + (card.Height - cs.Height) / 2, cs.Width, cs.Height); g.DrawString(ct, Draw.fSmall, link, cr.X, cr.Y);
-                            Act(secCanvas, cr, delegate { try { Clipboard.SetText(SecurityText()); secCopied = DateTime.Now; } catch (Exception ce) { CopyFailed(ce); } secCanvas.Invalidate(); });
+                            ActNamed(secCanvas, cr, delegate { try { Clipboard.SetText(SecurityText()); secCopied = DateTime.Now; } catch (Exception ce) { CopyFailed(ce); } secCanvas.Invalidate(); }, L.T("Copy as text"));
                             nx = cr.X - 24 * S;
                         }
                         foreach (var it in new[] { Tuple.Create(n[3], L.T("couldn't check"), Theme.Sub), Tuple.Create(n[0], L.T("fine"), Theme.LvText(0)), Tuple.Create(toFix, L.T("to fix"), toFix > 0 ? Theme.LvText(2) : Theme.Sub) })
@@ -123,8 +173,9 @@ namespace AdeeboMeter
                     }
                     y += card.Height + 14 * S;
                 }
+                var vis = secVis;   /* the page opens looking as it does after a run (Adeeb, 19 Dec): the circle first, from the kept answers */
                 // the picture: ring, Windows' locks, Windows fixes and apps (merged in from PC Care, 2 Dec)
-                var vis = secVis; if (vis != null) using (var subB = new SolidBrush(Theme.Sub)) y = PaintSecVisual(g, x, y, w, vis, ink, subB, muted);
+                if (vis != null) using (var subB = new SolidBrush(Theme.Sub)) y = PaintSecVisual(g, x, y, w, vis, ink, subB, muted);
                 // the things to fix first: every risky or worth-a-look row, with the button that opens its Windows setting
                 var fix = new List<Tuple<string, string[]>>();
                 foreach (var c in Security.All) { List<string[]> rr; if (!res.TryGetValue(c.Id, out rr)) continue; foreach (var o in rr.Where(o => o[0] == "2").Concat(rr.Where(o => o[0] == "1"))) fix.Add(Tuple.Create(c.Id, o)); }
@@ -145,7 +196,7 @@ namespace AdeeboMeter
                                 var br = new RectangleF(x + w - 16 * S - bs.Width - 28 * S, ry + (rowH - 36 * S) / 2, bs.Width + 28 * S, 36 * S); bw = br.Width + 16 * S;
                                 Theme.Fill(g, br, 10 * S, Theme.Card); Theme.Stroke(g, br, 10 * S, Theme.Line, 1);
                                 using (var bb = new SolidBrush(Theme.BlueText)) g.DrawString(bt, Draw.fBtn, bb, br.X + 14 * S, br.Y + (36 * S - bs.Height) / 2);
-                                string f2 = fx; Act(secCanvas, br, delegate { SecFix(f2); });
+                                string f2 = fx; ActNamed(secCanvas, br, delegate { SecFix(f2); }, bt + ": " + L.T(o[1]));
                             }
                             Draw.LvDot(g, lv, x + 18 * S, ry + 16 * S, 8 * S, 8 * S);
                             using (var nf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter })
@@ -154,51 +205,51 @@ namespace AdeeboMeter
                                 g.DrawString(L.T(o[1]) + (o[2] != "" ? " - " + o[2] : ""), Draw.fBodyB, ink, new RectangleF(tx, ry + 11 * S, tw2, 20 * S), nf);
                                 g.DrawString(o[3] != "" ? o[3] : o[2], Draw.fSmall, muted, new RectangleF(tx, ry + 33 * S, tw2, 18 * S), nf);
                             }
-                            Act(secCanvas, new RectangleF(x, ry, w - bw, rowH), delegate { SecRun(id); });
+                            if (id != "") ActNamed(secCanvas, new RectangleF(x, ry, w - bw, rowH), delegate { SecRun(id); }, L.T(o[1]) + (o[2] != "" ? " - " + o[2] : ""));   /* 20 Dec: missing Windows fixes and attacked apps aren't a check to run again */
                             ry += rowH; if (i + 1 < fix.Count) g.DrawLine(lp, x + 16 * S, ry, x + w - 16 * S, ry);
                         }
                     y = fc.Bottom + 14 * S;
                 }
+                // what happened: who used the camera, microphone and location (1.1.9)
+                y = PaintSecUse(g, x, y, w);
                 // the groups: one line each, the checks as chips with their dot; open a group to see every chip
                 {
-                    var rowsH = new List<float>();
-                    // measure first, so the card can be drawn under them
-                    Func<string, bool, float> groupH = (gid, open) => { int cnt = Security.All.Count(c => c.Group == gid); int shown = open ? cnt : Math.Min(cnt, 6); float rowsOf = 1 + (open ? (float)Math.Ceiling(cnt / Math.Max(1f, (float)Math.Floor((w - 80 * S) / (170 * S)))) - 1 : 0); return 58 * S + rowsOf * 32 * S + 12 * S; };
-                    float total = SecGroups.Sum(gr => groupH(gr[0], secOpen.Contains(gr[0])));
+                    // laid out first by the texts' own widths, so the card and each group are exactly as high as their chips: the height was
+                    // guessed from a chip's usual width, and an open group's last rows ran over the next group's line (R119 pages)
+                    var chips = SecGroups.Select(gr => SecChips(g, Security.All.Where(c => c.Group == gr[0]).Select(c => L.T(c.Title)).ToList(), secOpen.Contains(gr[0]), x + 62 * S, x + w - 20 * S)).ToList();
+                    Func<int, float> groupH = i => 58 * S + (chips[i].Max(r => r.Y) + 1) * 32 * S + 12 * S;   /* Y = the row a chip is on */
+                    float total = Enumerable.Range(0, SecGroups.Length).Sum(groupH);
                     Kit.Box(g, new RectangleF(x, y, w, total), 14 * S);
                     using (var lp = new Pen(Theme.Line2))
                         for (int gi = 0; gi < SecGroups.Length; gi++)
                         {
-                            var grp = SecGroups[gi]; bool open = secOpen.Contains(grp[0]); float gh = groupH(grp[0], open);
+                            var grp = SecGroups[gi]; bool open = secOpen.Contains(grp[0]); float gh = groupH(gi);
                             var checks = Security.All.Where(c => c.Group == grp[0]).ToList();
                             int fine = checks.Count(c => { List<string[]> r0; return res.TryGetValue(c.Id, out r0) && SecLevel(r0) == 0; }), cant = checks.Count(c => { List<string[]> r0; return res.TryGetValue(c.Id, out r0) && SecLevel(r0) == 3; });
                             Glyphs.Tile(g, grp[0] == "pc" ? "pc" : grp[0] == "net" ? "cpe" : "lock", new RectangleF(x + 16 * S, y + 14 * S, 34 * S, 34 * S), Kit.Accent("security"), 9 * S);
                             string gname = Kit.Sent(grp[1]); var gs = g.MeasureString(gname, Draw.fBodyB); g.DrawString(gname, Draw.fBodyB, ink, x + 62 * S, y + 21 * S);
-                            string gsub = checks.Count + " " + L.T("checks") + (res.Count > 0 ? " · " + fine + " " + L.T("fine") + (cant > 0 ? ", " + cant + " " + L.T("couldn't check") : "") : "");
+                            string gsub = checks.Count + " " + L.T("checks") + (!checks.Any(c => res.ContainsKey(c.Id)) ? " · " + L.T("Not checked yet") : res.Count > 0 ? " · " + fine + " " + L.T("fine") + (cant > 0 ? ", " + cant + " " + L.T("couldn't check") : "") : "");
                             g.DrawString(gsub, Draw.fSmall, muted, x + 62 * S + gs.Width + 6 * S, y + 23 * S);
                             // the chevron: open or close the group
                             using (var cp = new Pen(Theme.Sub, 1.6f * S) { StartCap = System.Drawing.Drawing2D.LineCap.Round, EndCap = System.Drawing.Drawing2D.LineCap.Round })
                             { float ax = x + w - 28 * S, ay = y + 31 * S, d = open ? -1 : 1; g.DrawLines(cp, new[] { new PointF(ax - 5 * S, ay - 2.5f * S * d), new PointF(ax, ay + 2.5f * S * d), new PointF(ax + 5 * S, ay - 2.5f * S * d) }); }
-                            string gid = grp[0]; Act(secCanvas, new RectangleF(x, y, w, 58 * S), delegate { if (!secOpen.Remove(gid)) secOpen.Add(gid); secCanvas.Invalidate(); });
-                            float cx0 = x + 62 * S, cy = y + 56 * S, cmax = x + w - 20 * S; int shownN = 0;
-                            foreach (var c in checks)
+                            string gid = grp[0]; Act(secCanvas, new RectangleF(x, y, w, 58 * S), delegate { if (!secOpen.Remove(gid)) secOpen.Add(gid); secCanvas.Invalidate(); }, gname);
+                            int shownN = Math.Min(checks.Count, chips[gi].Count - (open ? 0 : 1));   /* closed: the last place is "+N more"'s */
+                            for (int ci = 0; ci < shownN; ci++)
                             {
-                                if (!open && shownN >= 5 && checks.Count > 6) break;
+                                var c = checks[ci]; var at = chips[gi][ci];
                                 List<string[]> r0; bool done = res.TryGetValue(c.Id, out r0); int lv = done ? SecLevel(r0) : -1;
-                                string t = L.T(c.Title); float tw3 = g.MeasureString(t, Draw.fSmall).Width + 30 * S;
-                                if (cx0 + tw3 > cmax && cx0 > x + 62 * S) { if (!open) break; cx0 = x + 62 * S; cy += 32 * S; }
-                                var chr = new RectangleF(cx0, cy, tw3, 26 * S); Theme.Fill(g, chr, 7 * S, Theme.Soft);
+                                string t = L.T(c.Title);
+                                var chr = new RectangleF(at.X, y + (58 + 32 * at.Y) * S, at.Width, 26 * S); Theme.Fill(g, chr, 7 * S, Theme.Soft);
                                 if (lv >= 0) Draw.LvDot(g, lv, chr.X + 10 * S, chr.Y + 9 * S, 8 * S, 8 * S); else using (var ob = new Pen(Theme.Line, 1.4f * S)) g.DrawEllipse(ob, chr.X + 10 * S, chr.Y + 9 * S, 8 * S, 8 * S);
                                 using (var cb = new SolidBrush(Theme.Sub)) g.DrawString(t, Draw.fSmall, cb, chr.X + 22 * S, chr.Y + (26 * S - Draw.fSmall.GetHeight(g)) / 2);
-                                string cid = c.Id; Act(secCanvas, chr, delegate { SecRun(cid); }); Hint(secCanvas, chr, "sec." + cid);
-                                cx0 = chr.Right + 6 * S; shownN++;
+                                string cid = c.Id; ActNamed(secCanvas, chr, delegate { SecRun(cid); }, t); Hint(secCanvas, chr, "sec." + cid);
                             }
                             if (!open && shownN < checks.Count)
                             {
-                                string more = "+" + (checks.Count - shownN) + " " + L.T("more"); float mw = g.MeasureString(more, Draw.fSmall).Width + 20 * S;
-                                if (cx0 + mw > cmax) { cx0 = cmax - mw; }
-                                var mr = new RectangleF(cx0, cy, mw, 26 * S); Theme.Fill(g, mr, 7 * S, Theme.Soft); using (var mb = new SolidBrush(Theme.BlueText)) g.DrawString(more, Draw.fSmall, mb, mr.X + 10 * S, mr.Y + (26 * S - Draw.fSmall.GetHeight(g)) / 2);
-                                Act(secCanvas, mr, delegate { secOpen.Add(gid); secCanvas.Invalidate(); });
+                                string more = "+" + (checks.Count - shownN) + " " + L.T("more"); var at = chips[gi][shownN];
+                                var mr = new RectangleF(at.X, y + (58 + 32 * at.Y) * S, at.Width, 26 * S); Theme.Fill(g, mr, 7 * S, Theme.Soft); using (var mb = new SolidBrush(Theme.BlueText)) g.DrawString(more, Draw.fSmall, mb, mr.X + 10 * S, mr.Y + (26 * S - Draw.fSmall.GetHeight(g)) / 2);
+                                Act(secCanvas, mr, delegate { secOpen.Add(gid); secCanvas.Invalidate(); }, gname + " " + more);
                             }
                             y += gh; if (gi + 1 < SecGroups.Length) g.DrawLine(lp, x, y, x + w, y);
                         }
@@ -209,14 +260,32 @@ namespace AdeeboMeter
             }
             Need(secCanvas, y);
         }
+        // where a group's check chips go: X and Width in the page's units, Y the row number. Open: every check, wrapped. Closed: what fits
+        // on one row (5 at most when there are over 6), then the place of "+N more" as the last one
+        internal List<RectangleF> SecChips(Graphics g, List<string> titles, bool open, float left, float right)
+        {
+            var l = new List<RectangleF>(); float cx = left; int row = 0; Func<string, float> wide = t => g.MeasureString(t, Draw.fSmall).Width;
+            float more = open ? 0 : wide("+" + titles.Count + " " + L.T("more")) + 20 * S;
+            foreach (var t in titles)
+            {
+                if (!open && l.Count >= 5 && titles.Count > 6) break;
+                float w = Math.Min(wide(t) + 30 * S, right - left - (open ? 0 : more + 6 * S));
+                if (cx + w + (open || l.Count + 1 == titles.Count ? 0 : more + 6 * S) > right && cx > left) { if (!open) break; cx = left; row++; }
+                l.Add(new RectangleF(cx, row, w, 26 * S)); cx += w + 6 * S;
+            }
+            if (!open) l.Add(new RectangleF(cx, row, more, 26 * S));
+            return l;
+        }
         // Copy as text for the scorecard (Ctrl+C on the page)
         public string SecurityText()
         {
-            var sb = new System.Text.StringBuilder(); sb.AppendLine("AdeeboMeter " + Program.Version + " security checkup · " + secAt.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture));
+            DateTime when = secAt; if (when == DateTime.MinValue) lock (secRes) if (secWhen.Count > 0) when = secWhen.Values.Max();   /* 20 Dec: answers kept from the daily run - not 0001-01-01 */
+            var sb = new System.Text.StringBuilder(); sb.AppendLine("AdeeboMeter " + Program.Version + " security checkup · " + (when == DateTime.MinValue ? "not run yet" : when.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)));
             int ran; lock (secRes) ran = secRes.Count;
             if (ran < Security.All.Count) sb.AppendLine("Partial: " + ran + " of " + Security.All.Count + " checks ran.");   /* T60-1 */
+            if (Cfg.SecStrict) sb.AppendLine("Judged at the Strict level.");
             string[] lab = { "good", "worth a look", "risky", "can't tell" };
-            lock (secRes) foreach (var c in Security.All) { List<string[]> r; if (!secRes.TryGetValue(c.Id, out r)) continue; foreach (var o in r) sb.AppendLine("[" + lab[int.Parse(o[0], CultureInfo.InvariantCulture)] + "] " + o[1] + ": " + o[2] + (o[3] != "" ? "  - " + o[3] : "")); }
+            lock (secRes) foreach (var c in Security.All) { List<string[]> r; if (!secRes.TryGetValue(c.Id, out r)) continue; foreach (var o in Security.Judge(c.Id, r, Cfg.SecStrict)) sb.AppendLine("[" + lab[int.Parse(o[0], CultureInfo.InvariantCulture)] + "] " + o[1] + ": " + o[2] + (o[3] != "" ? "  - " + o[3] : "")); }
             return sb.ToString();
         }
     }

@@ -15,8 +15,8 @@ in: example.com
 
 == udpmtu
 in: example.com|443
-0|Biggest UDP packet through|about 1452 bytes (UDP payload 1424)|Full size for a tunnel-free line - nothing on the way shrinks UDP.|m
-3|How|QUIC version check to 203.0.113.10:443 · don't-fragment · 7 packets|Accurate to about 8 bytes.|m
+0|Biggest UDP packet through|about 1500 bytes (UDP payload 1472)|Full size - nothing on the way shrinks UDP.|m
+3|How|QUIC version check to 203.0.113.10:443 · don't-fragment · 7 packets|Accurate to about 8 bytes. A size that gets no answer is counted as too big - on a lossy line run it twice.|m
 
 == mtr
 in: example.com|1
@@ -55,9 +55,8 @@ in: 198.51.100.40
 
 == rlisten
 in: 60
-0|Heard in 60 s|2 protocols on this cable or Wi-Fi||p
-3|OSPF hello|from 192.168.1.1 · area 0 · every 10 s|A router is offering OSPF to anything on this segment - usually only routers should be here.|p
-3|VRRP|virtual 192.168.1.254 · master 192.168.1.2 · priority 120||p
+1|OSPF|6 packets from 192.168.1.1 · area 0.0.0.0|A router speaks OSPF on the segment your PC is on. On user networks that interface should be passive - otherwise any device here could form a neighbourship or inject routes. Worth telling the network team.|m
+3|VRRP|60 packets from 192.168.1.2 · group 1|Redundant gateway routers keeping each other alive - this is normal and good.|m
 
 == discover
 in: 60
@@ -95,8 +94,10 @@ in: smtp.example.com:587
 3|What answered|220 smtp.example.com ESMTP ready||m
 
 == hairpin
-2|Your own address from inside|203.0.113.50:443 doesn't answer from this network|The router doesn't loop traffic back (no NAT hairpin / loopback). From outside it may work - inside, use the local name or 192.168.1.40.|m
-3|Same service locally|192.168.1.40:443 answers in 2 ms||m
+3|Your public address|203.0.113.50||m
+3|Ping your own public address|1 ms - answered by your router itself||m
+1|Hairpin (NAT loopback)|doesn't loop back|Using your public address or dynamic-DNS name from inside your home won't work - use the local address at home, or turn on 'NAT loopback' / 'NAT reflection' in the router.|m
+3|Port kept?|51820 inside → 51820 outside (kept)||m
 
 == gateway
 0|Your gateway|192.168.1.1 · answers in 2 ms · Example router||m
@@ -235,8 +236,8 @@ in: 192.0.2.1
 0|Time comes from|time.windows.com (NTP) · last sync 2 h ago||w
 
 == mysites
-0|example.com|up · 120 ms||m
-2|intranet.example.net|doesn't answer from here|Only reachable on the company network or VPN.|m
+0|example.com|reachable · 203.0.113.10 · certificate 61 days left||m
+2|intranet.example.net|HTTPS port no answer||m
 
 == allips
 in: example.com:443
@@ -247,10 +248,10 @@ in: example.com:443
 
 == manyports
 in: mail.example.com|mail
-0|Mail ports|4 of 6 open||m
+1|203.0.113.25 (mail.example.com)|4 of 7 ports open|One TCP connection per port, closed at once - no data sent.|m
+2|25 SMTP|no answer|Dropped on the way - usually a firewall.|m
 0|587 submission|open · 22 ms||m
 0|993 IMAPS|open · 21 ms||m
-2|25 SMTP|blocked|Most home providers block port 25 out - use 587.|m
 
 # ---------------------------------------------------------------- protocols and remote
 == mail
@@ -335,14 +336,14 @@ in: tcp ipv4 wireguard pppoe ethernet||1400
 3|Stack|TCP > IPv4 > WireGuard (outer IPv4) > PPPoE > Ethernet||i
 0|Biggest segment (MSS)|1,392 bytes||i
 1|Set the inner MTU to|1,432||i
-0|1,400 bytes of data|TCP sends it as 2 segments - normal||i
+3|1,400 bytes of data|TCP sends it as 2 segments - normal||i
 
 == vlsm
 in: 10.0.0.0/22|200, 60, 12, 2
-0|Subnet 1 (200 hosts)|10.0.0.0/24 · 10.0.0.1 - 10.0.0.254 · gateway 10.0.0.1 · broadcast 10.0.0.255||i
-0|Subnet 2 (60 hosts)|10.0.1.0/26 · 10.0.1.1 - 10.0.1.62 · gateway 10.0.1.1 · broadcast 10.0.1.63||i
-0|Subnet 3 (12 hosts)|10.0.1.64/28 · 10.0.1.65 - 10.0.1.78 · gateway 10.0.1.65 · broadcast 10.0.1.79||i
-0|Subnet 4 (2 hosts)|10.0.1.80/30 · 10.0.1.81 - 10.0.1.82 · gateway 10.0.1.81 · broadcast 10.0.1.83||i
+0|Subnet 1 (200 hosts)|10.0.0.0/24  ·  10.0.0.1 - 10.0.0.254  ·  gateway 10.0.0.1  ·  broadcast 10.0.0.255||i
+0|Subnet 2 (60 hosts)|10.0.1.0/26  ·  10.0.1.1 - 10.0.1.62  ·  gateway 10.0.1.1  ·  broadcast 10.0.1.63||i
+0|Subnet 3 (12 hosts)|10.0.1.64/28  ·  10.0.1.65 - 10.0.1.78  ·  gateway 10.0.1.65  ·  broadcast 10.0.1.79||i
+0|Subnet 4 (2 hosts)|10.0.1.80/30  ·  10.0.1.81 - 10.0.1.82  ·  gateway 10.0.1.81  ·  broadcast 10.0.1.83||i
 3|Used|340 of 1,024 addresses · free from 10.0.1.84||i
 
 == bandwidth
@@ -457,9 +458,7 @@ in: 192.0.2.2|public
 
 == snmpif
 in: 192.0.2.2|public
-0|Ports up|18 of 26||m
-2|Port 7|1 Gb/s · 1,204 CRC errors in 10 min|A bad cable or dirty optic - swap the patch lead first.|m
-3|Port 24|10 Gb/s uplink · clean||m
+1|192.0.2.2:161|26 interfaces · 18 up · 0 admin up but down · 1 with new errors|Errors and discards are counted since the device or interface started - run it again in a few minutes to see which are still growing.|m
 
 == snmptraffic
 in: 192.0.2.2|public
@@ -540,11 +539,10 @@ in: temperature
 
 # ---------------------------------------------------------------- engineer: joining, 802.1X, replays
 == join
-2|Verdict|Stops at the network sign-in (802.1X): the server refused this PC's certificate.|Next: open 802.1X failure decoder for the full timeline.|i
-0|1. Link|Wi-Fi connected · Example-Corp||w
-2|2. Network sign-in (802.1X)|failed at 09:14 · reason 0x50005 (certificate not trusted)||w
-3|3. Address (DHCP)|not reached||w
-3|4. Router|not reached||w
+2|Verdict|It stops at the network sign-in (802.1X) - see 802.1X failure decoder. The steps after it can't work until that one does.||i
+0|1. Link|cable connected · Example Ethernet Adapter||w
+2|2. Network sign-in (802.1X)|FAILED at 09:14|the PC doesn't trust the sign-in server's certificate, or has no valid certificate of its own - an IT setting.|w
+2|3. Address (DHCP)|no IPv4 address||w
 
 == dot1x
 2|Category|Certificate - the server doesn't trust the PC's certificate (or the PC the server's)||i
@@ -565,15 +563,17 @@ in: C:\captures\dhcp.pcapng
 
 == rareplay
 in: C:\captures\ra.pcapng
-3|Read|3 router announcements||p
-0|fe80::1|prefix 2001:db8:1200:5a00::/64 · lifetime 1800 s · same router Windows uses||p
-2|fe80::bad|announces itself as a router too - a second (possibly rogue) router|Windows may send IPv6 traffic to it. Find the device with this address and turn off its router announcements.|p
+3|Read|3 packets||p
+-1|WHAT IT SHOWS|||p
+2|More than one router|2 routers announce themselves: fe80::1, fe80::bad|If you have one router, the others are rogue - a phone hotspot, a VM host or a misconfigured device; PCs may send IPv6 traffic to it. RA Guard on the switch stops them.|p
+3|Router fe80::1 · this PC uses it now|2 RA(s) · default router for 1800 s · prefix 2001:db8:1200:5a00::/64 (addresses made from it)||p
+3|Router fe80::bad|1 RA(s) · default router for 9000 s · no prefix||p
 
 == eapreplay
 in: C:\captures\eap.pcapng
 3|Read|9 packets||p
-3|EAP|identity → PEAP → TLS hello · server certificate sent||p
-2|Result|EAP-Failure after the TLS handshake|The server refused - usually a certificate one side doesn't trust.|p
+-1|WHAT IT SHOWS|||p
+2|Verdict|The server refused after starting PEAP - usually a certificate the other side doesn't trust (the PC's, or the server's), or the account / policy for host/laptop01.example.net.||i
 
 == icmpexplain
 in: 3/4
@@ -624,8 +624,7 @@ in: 192.0.2.31
 
 # ---------------------------------------------------------------- Windows: certificates, files, firewall, events
 == certs
-1|Expire soon|1 certificate within 30 days||w
-1|LAPTOP01.example.net|machine certificate · expires in 12 days|Renews by itself on the company network - connect once before then.|w
+1|This PC · LAPTOP01.example.net|expires 24 Nov 2026 (12 days) · Client Authentication|Wi-Fi / VPN sign-in with a certificate stops working when it expires - your IT renews it, often by connecting to the company network.|w
 
 == certfile
 in: -----BEGIN CERTIFICATE-----MIIB6DCCAY2gAwIBAgICMAMwCgYIKoZIzj0EAwIwQDEoMCYGA1UEAwwfQWRlZWJvTWV0ZXIgU2FtcGxlIEludGVybWVkaWF0ZTEUMBIGA1UECgwLRXhhbXBsZSBPcmcwHhcNMjYxMTEzMDMyMjQ5WhcNMjgxMTEyMDMyMjQ5WjAaMRgwFgYDVQQDDA93d3cuZXhhbXBsZS5jb20wWTATBgcqhkjOPQIBBggqhkjOPQMBBwNCAATy7I8sNF/h201jSxV7ZvVqJWFlDf0TLcLle8eUzp8fGWmvOnCcQ2iLNNakAjbxx/AW59g3E9kXGVcRkOC2fQpqo4GcMIGZMAkGA1UdEwQCMAAwDgYDVR0PAQH/BAQDAgeAMBMGA1UdJQQMMAoGCCsGAQUFBwMBMCcGA1UdEQQgMB6CD3d3dy5leGFtcGxlLmNvbYILZXhhbXBsZS5jb20wHQYDVR0OBBYEFLsutWw+dZGsegHTFwpPHKh07A20MB8GA1UdIwQYMBaAFKaGxbpE81z8lxwuAQOwUMyZgWLyMAoGCCqGSM49BAMCA0kAMEYCIQDMoH11ylwwYl76EA1By240WRBL76GzIm8cOGrPIcZt1QIhALTVNDy+Di0mN3WfTmRUOlGbtgb+HzmnJru6IwioQ6gb-----END CERTIFICATE-----
@@ -657,7 +656,7 @@ in: www.example.com
 3|Hash|SHA-384|Mixes the keys and checks the handshake wasn't tampered with.|m
 0|Name matches|yes - valid for www.example.com||m
 0|Expires|in 214 days (14 Jun 2027)||m
-1|In plain words|Your certificate is fine, but the server forgot to send the middle certificate.||i
+1|In plain words|The site's certificate is in date, but the server didn't send the one that signed it (Example CA R3).||i
 -1|THE CHAIN OF TRUST, ROOT AT THE TOP|||m
 2|✗  missing|the certificate that signed the one below (Example CA R3)|The server should send it with its own certificate.|m
 0|✓  your certificate|www.example.com · until 14 Jun 2027|Signed by the one above.|m
@@ -739,8 +738,8 @@ in: C:\certs\vpn.crt|
 
 == certlive
 in: C:\certs\vpn.crt|vpn.example.com
-2|Different|the server still shows the old certificate (expires 2 Dec 2026)|The new one isn't deployed yet, or the service wasn't restarted.|m
-3|File|vpn.example.com · expires 9 Jun 2027||m
+2|The server presents|a DIFFERENT certificate: vpn.example.com · from Example CA · expires 2 Dec 2026|Same key, different certificate - an older or newer copy is still loaded (restart the service, or check which certificate the binding uses).|m
+0|Windows trusts it|yes||m
 
 == recipients
 in: |Munif
@@ -804,7 +803,7 @@ in: C:\Results\laptop.txt|C:\Results\desktop.txt
 3|Hangs|none||w
 
 == leaks
-1|Growing|Example Chat: 410 MB → 1.6 GB over 9 hours without restarting|Restart it once a day until an update fixes it.|m
+2|Example Chat|+1.2 GB in 9 h|It keeps growing and never gives it back - restarting it frees the memory. If it happens every day, update the app.|w
 
 == gpu
 3|Example Game|62% GPU · 3.1 GB video memory||m
@@ -838,13 +837,13 @@ in: C:\Results\laptop.txt|C:\Results\desktop.txt
 3|Not real printers|2 (PDF, XPS, OneNote) - left out||w
 
 == mypc
-1|Verdict|Mostly fine: the disk is nearly full - everything else is healthy|Click a row to open the tool that digs deeper.|i
+1|Verdict|1 small thing to look at - first: Free space on C: 9% free|Click a row to open the tool that digs deeper.|i
 -1|WHAT'S INSIDE|||
 3|This PC|Example Laptop 14 · 8-core CPU · 16 GB memory · 512 GB SSD||w
 -1|SPEED - IS ANYTHING HOLDING IT BACK?|||
 0|Held back|nothing in the last hour||m
 -1|STORAGE|||
-1|Disk C:|41 GB free of 476 GB (9%)|Under 10% free, Windows updates and the swap file run short.|w
+1|Free space on C:|9% free|An SSD slows down when nearly full, and Windows can't update. Toolbox > Where did my space go?|w
 -1|BATTERY|||
 0|Battery health|86% of its design capacity||w
 -1|STABILITY|||
@@ -922,7 +921,7 @@ in: 600
 -1|VALORANT · WATCHED IN THE BACKGROUND|every 30 s · NA Central and US East||
 0|NA Central|38 ms now · 95% of the time under 41 ms · loss 0%||m
 1|US East|61 ms · 23 ms further away - pick NA Central in the game||m
-2|Tonight 21:14|a lag spike to 180 ms for 9 s - past your router, your home network was fine|Marked as lag. Report for my ISP collects the proof.|m
+2|Tonight 21:14|a lag spike to 180 ms for 9 s - past your router, your router answered quickly|Marked as lag. Report for my provider collects the numbers.|m
 3|This week|best 18:00-20:00 · worst 21:00-22:00 (the evening rush)||i
 
 # ---------------------------------------------------------------- 1.1.5: gaming, over time, privacy, sharing
@@ -948,13 +947,13 @@ in: 600
 3|Best server now|Valorant · NA Central · 31 ms||m
 
 == besttime
-3|Server|NA Central · 34 ms on average|Valorant's best server over 14 days.|m
+3|Server|NA Central · 34 ms on average|Valorant's lowest average over 14 days, among servers with enough hours recorded.|m
 -1|BEST HOURS|||m
-0|Tuesday 10:00|29 ms||m
-0|Sunday 08:00|30 ms||m
+0|Tuesday 10:00|29 ms · spikes to 36 ms||m
+0|Sunday 08:00|30 ms · spikes to 38 ms||m
 -1|WORST HOURS|||m
-1|Friday 21:00|58 ms · loss 1.2%||m
-1|Evenings|worse than the rest of the day|Peak time on your provider's network.|i
+1|Friday 21:00|58 ms · spikes to 140 ms · loss 1.2%||m
+1|Evenings|worse than the rest of the day|Peak time on your provider's network. Not much a player can do - except avoid big downloads at home then.|i
 
 == tonight
 0|★ Rocket League|NA East · 22 ms · jitter 2 ms|Smoothest right now.|m
@@ -1035,8 +1034,9 @@ in: 50 GB
 0|DNS|the VPN sets its own DNS server (192.0.2.53)||w
 
 == qr
-0|QR code|ready - click to show it, then point your phone's camera at it|The code holds only this text: no link, no address, nothing to download.|i
-3|What it says|AdeeboMeter 2026-11-12 17:30 · Problem: Wi-Fi signal is weak · Why: 31% · PC OK · LAN Problem · ISP OK|Names, Wi-Fi name and addresses are left out.|i
+0|Scan it with your phone|point the camera at the code above - one tap opens your result with charts|It opens adeebometer.com/r. The numbers ride in the link after the # and stay on your phone - the site never sees them.|i
+3|On the phone|the verdict, the path, the numbers in plain words, two charts, what to do - and Send to my provider, Share, Save as PDF|Names, the Wi-Fi name and addresses are left out.|i
+3|Bigger code|click to open it full size||i
 
 == roast
 0|Grade|A · the last 7 days||m
@@ -1065,16 +1065,55 @@ in: 30
 1|Your case|3 outages · 41 min · smooth 98.7%||m
 3|The letter|Subject: My connection over the last 30 days, measured ¶ Hello, ¶ I've been measuring my connection from my PC for the last 30 days. In that time it dropped completely 3 times, for 41 min in total. It was smooth 98.7% of the time. That sounds high until you work it out: it's roughly 9.4 h of trouble a month. ¶ My own network isn't the problem: my router answered in 2.1 ms on average the whole time, so the trouble is past my router. ¶ I'm not angry. I'm just measuring. Could you check my line and tell me what you find?|Read it before you send it - it's your name on it.|m
 3|Saved|Letter-20261112-1730.txt||m
-3|Want proof too?|Toolbox › Report for my ISP|Traces the route and shows the hop where the loss starts - attach it to the letter.|i
+3|Want proof too?|Toolbox › Report for my provider|Traces the route and shows the hop where the loss starts - attach it to the letter.|i
 
 == friend
-0|Encrypted|AdeeboMeter-diagnosis-20261112-1730.txt.adeebo - next to the original||m
-1|The code|7KQF-2MZD-9TXR-WC4H-PB6N-3YJA|Tell it by phone - never in the same message as the file.|m
-3|For your friend|send the .adeebo file; tell them the code another way|Nothing goes through any server - you carry the file.|i
-0|Plain copy|deleted - only the encrypted file is left||m
+0|Encrypted|AdeeboMeter-diagnosis-20261112-1730.txt.adeebo - in Documents||m
+1|The code|7KQF-2MZD-9TXR-WC4H-PB6N-3YJA|Give it another way than the file - read it out on the phone, or send it by text. AdeeboMeter doesn't keep it: if it's lost, nobody can open the file, you included.|m
+3|For your friend|send the .adeebo file; tell them the code another way (a call, a text). They open it in AdeeboMeter > Toolbox > Decrypt.|Nothing goes through any server - you carry the file.|i
+
+== fullspeed
+1|Verdict|2 parts are running slower than they could|The amber rows say which, and what to do.|i
+1|Network cable|linked at 100 Mb/s - most do 1 Gb/s|Usually the cable: one damaged pair is enough. Try another cable (Cat 5e or better), then another port on the router.|w
+1|Screen|at 60 Hz, but it can do 144 Hz|Settings > Display > Advanced display > Choose a refresh rate.|w
+0|USB port|every device has the speed it can use||w
+0|Memory|2 channels||w
+0|Battery saver|off||w
+3|Heat|not judged - this PC is resting|Run this again while it's busy: an idle PC is always cool.|i
+
+== charger
+1|Verdict|the charger or its cable can't keep up|Use the charger that came with this PC, or one with at least the same watts. On USB-C the cable matters too: many carry only 60 W.|i
+1|While plugged in|the battery fell from 62% to 49% in 95 min on 12 Dec||m
+0|Right now|plugged in, and the battery isn't draining||m
+
+== woke
+1|Verdict|woke 4 times at night by itself - mostly HID-compliant mouse|Device Manager > that device > Power Management: untick "Allow this device to wake the computer".|w
+1|Fri 18 Dec 03:12|HID-compliant mouse|asleep for 4 h 2 min|w
+3|Thu 17 Dec 08:05|the power button or lid|asleep for 9 h 10 min|w
+
+== headset
+1|Verdict|your headset is at phone quality right now - Teams has its microphone open|In the call app's audio settings, keep the headset as the speaker but pick the laptop's own microphone. The sound comes back at once.|w
+3|Microphone for calls|Headset (WH-1000XM5 Hands-Free) - 16 kHz||w
+
+== camuse
+3|Camera, microphone, location|the last time each app used them|Don't know an app? Turn it off in Settings > Privacy & security.|w
+-1|CAMERA|2 apps||w
+3|Teams|last used today 09:14||w
+3|Windows Camera|last used 2 Dec||w
+-1|MICROPHONE|1 app||w
+3|Chrome|using it now||w
+-1|LOCATION|no app on record||w
+
+== browserext
+3|Verdict|3 extensions, 2 can read every page you open|Ad blockers and password managers need that. Remove any you don't use or don't remember adding.|w
+-1|CHROME|3 extensions||w
+3|Example Ad Blocker|can read every page||w
+3|Example Coupon Finder|can read every page||w
+3|Example Notes|only some sites, or none||w
 
 == bluetooth
 0|Radio|Intel(R) Wireless Bluetooth(R)||w
+1|Shares the air with Wi-Fi?|yes - your Wi-Fi is on 2.4 GHz too|If the sound cuts out, use your Wi-Fi's 5 GHz band, or a cable.|w
 -1|PAIRED WITH THIS PC|3 devices||w
 0|WH-1000XM5|available||w
 3|Pixel 8|paired, not around right now||w
@@ -1114,18 +1153,18 @@ in: 100 Mbps
 in: NR|100 MHz|4x4 256QAM|30
 0|Peak (downlink)|2337 Mbps||i
 3|Carrier|100 MHz · 273 resource blocks at 30 kHz · 4 layers · 256QAM||i
-3|What you'll see|about 701-1402 Mbps on a good day||i
+3|What you'll see|about 701-1402 Mbps on a good day - the cell is shared and the signal is rarely perfect||i
 
 == wifirate
 in: 6|80|2
 0|Link rate|1201 Mbps||i
-3|Real downloads|about 661-841 Mbps close to the router||i
+3|Real downloads|about 661-841 Mbps close to the router - airtime, ACKs and sharing take the rest||i
 
 == linkbudget
 in: 20 dBm|23 and 23|5 km at 5.8 GHz|-80
 0|Received|-55.7 dBm||i
 0|Margin|24.3 dB - comfortable||i
-3|Keep clear|8 m around the line at the middle (first Fresnel zone)||i
+3|Keep clear|8 m around the line at the middle (first Fresnel zone) - 60% of it at least||i
 
 == raid
 in: 6|6|4 TB
@@ -1165,8 +1204,8 @@ in: 3 h HD|1|2
 
 == plan
 in: 300 Mbps|20 Mbps|2 4k, 1 call, 1 game
-0|Download|57 Mbps needed of your 300 - plenty||i
-0|Upload|5.4 Mbps needed of your 20||i
+0|Download|57 Mbps needed of your 300 Mbps - plenty||i
+0|Upload|5.4 Mbps needed of your 20 Mbps||i
 
 == tdm
 in: E1|30
@@ -1185,7 +1224,7 @@ in: 1000|USD|CAD|2.5
 1|What a bank usually gives|1,362.47 CAD  (2.5% markup)||i
 == pnl
 in: 150|165|20|9.99
-0|Profit|$279.99  (+9.31%)||i
+0|Profit|$280.02  (+9.3%)||i
 0|Break-even sell price|$151.00  (+0.67% just to cover the fees)||i
 == possize
 in: 20000|1%|50|47
@@ -1196,7 +1235,7 @@ in: 50, 45, 40|10, 10, 20
 0|Average cost|$43.75 a share||i
 == compound
 in: 5000|300|6|20
-0|After 20 years|$155,239||i
+0|After 20 years|$152,067||i
 3|Doubles about every|12 years (rule of 72)||i
 == pctback
 in: -30%
@@ -1207,17 +1246,18 @@ in: 40 ms|150|2
 == comunits
 in: 1|barrel|wheat
 0|1.00 barrel|volume||i
-3|litre|158.99||i
+3|litre|159||i
 3|US gallon|42.00||i
 == futures
 in: WTI crude oil|75|1|2
 0|One contract controls|1,000 barrels = $75,000||i
 1|A +2% move|$1,500||i
+3|Price read as|$75.00 a barrel|Quote pages show WTI crude oil in US dollars a barrel.|i
 3|Smallest move (one tick)|$0.01 a barrel = $10.00||i
 == perunit
 in: 75|barrel|litre|CAD
-0|In CA$|0.66 a litre||i
-0|In US$|0.47 a litre||i
+0|In CA$|0.6592 a litre||i
+0|In US$|0.4717 a litre||i
 == tickrate
 in: 64|40 ms|2
 0|You see the game|51 ms late = 3.3 ticks behind||i
@@ -1270,26 +1310,26 @@ in: mail.example.com
 
 == tradetape
 in: today
-1|Session|mybroker.example.com · Mon 16 Nov 09:20 - 16:05 · 405 min||m
-1|Slow moments|3 · 2 your provider, 1 your Wi-Fi||m
+1|Session|Your broker · Mon 16 Nov 09:20 - 16:05 · 405 min||m
+1|Slow moments|3 · 2 Your provider, 1 Your Wi-Fi||m
 3|Broker|26 ms on average · worst minute 140 ms · normal 24 ms||m
 -1|EVERY SLOW MOMENT|||m
-2|09:31:12|14 s · your provider · router 2 ms, broker 140 ms||m
-1|11:02:40|6 s · your Wi-Fi · signal 38%||m
-2|15:58:05|9 s · your provider · router 3 ms, broker 96 ms||m
-1|Most of it|your provider|Your home network was fine each time - note the times and send the Report for my ISP.|i
+2|09:31:12|14 s · Your provider · router 2 ms, broker 140 ms||m
+1|11:02:40|6 s · Your Wi-Fi · signal 38%||m
+2|15:58:05|9 s · Your provider · router 3 ms, broker 96 ms||m
+1|Most of it|your provider|Your home network was fine each time - note the times and send Report for my provider.|i
 
 == afterstream
 in: last
 1|Stream|Twitch · Sun 15 Nov 19:40 - 22:10 · 150 min||m
-1|Drops|4 · 3 your Wi-Fi, 1 this PC||m
+1|Drops|4 · 3 Your Wi-Fi, 1 This PC||m
 3|The service|31 ms on average · worst minute 88 ms||m
 3|Download|8.4 Mb/s on average · lowest minute 1.2||m
 -1|EVERY DROP|||m
-1|20:05:31|8 s · your Wi-Fi · signal 41%||m
-1|20:47:02|12 s · your Wi-Fi · signal 35%||m
-1|21:30:44|5 s · this PC · CPU 97%||m
-1|21:58:10|6 s · your Wi-Fi · signal 39%||m
+1|20:05:31|8 s · Your Wi-Fi · signal 41%||m
+1|20:47:02|12 s · Your Wi-Fi · signal 35%||m
+1|21:30:44|5 s · This PC · CPU 97%||m
+1|21:58:10|6 s · Your Wi-Fi · signal 39%||m
 1|Most of it|your Wi-Fi|A cable, or the 5 GHz band closer to the router, ends most of these.|i
 
 == uptime
@@ -1371,16 +1411,23 @@ in: |yes
 3|How graphics work|A graphics chip has thousands of small cores doing the same maths on many pixels at once.||i
 
 == cpuheld
-1|Verdict|Held back to 68% of its speed under load ≈ 1.9 GHz - it slowed as it heated up: heat.||m
+1|Verdict|Held back: it averaged 68% of its rated speed under full load ≈ 1.43 GHz - it slowed within seconds - heat, or the end of its short boost (a power limit).||m
 3|Processor|AMD Ryzen 5 5500U with Radeon Graphics · 6 cores / 12 threads · rated 2.1 GHz||w
 1|Speed under full load|68% of its rated speed ≈ 1.43 GHz||m
-1|Slowed while running|104% → 61% within 3 seconds|It slowed down as it warmed up - heat. Clean the vents and fan.|m
+1|Slowed while running|104% → 61% within 3 seconds|It slowed within seconds: heat, or the processor dropping from its short boost to the power it can hold (normal on laptops). If it keeps dropping further, clean the vents and fan and don't run it on a bed or lap.|m
 3|Work done|412 million steps/s on all threads · 61 on one||m
 0|Power|plugged in · plan: Balanced||w
 3|How cores work|6 cores = 6 workers that each run their own job at the same moment.||i
 
+== aiwhy
+1|Verdict|35% of the model runs on the processor - that's why it's slow.||m
+1|llama3.1:8b|5.4 GB · 35% on the processor|Part of the model didn't fit the graphics card - that part runs many times slower. Close what holds the card, or use a smaller model.|m
+1|Graphics card memory|7.6 GB of 8 GB used||m
+1|Also on the card|Cyberpunk2077 holds 3.1 GB|Closing it gives the model that room.|m
+1|Last speed test|llama3.1:8b 9.2 tok/s (usually 41), 35% of the model on the processor|AI & Agents › Speed test runs it again after a fix.|m
+
 == netcap
-2|Verdict|Your internet does 940 Mbps, but your disk can only take 95 MB/s (760 Mbps). Big downloads are limited by the disk, not your ISP.||m
+2|Verdict|Your internet does 940 Mbps, but your disk can only take 95 MB/s (760 Mbps). Big downloads are limited by the disk, not your provider.||m
 3|Internet (last speed test)|940 Mbps = 117.5 MB/s||m
 0|This PC's link|Cable · 1,000 Mbps (Realtek PCIe GbE Family Controller)||w
 2|Disk write speed|95 MB/s = 760 Mbps|Downloads can't land faster than the disk writes: your disk, not your internet, is the limit.|m
@@ -1446,7 +1493,7 @@ in: i7, 16GB, 512GB SSD
 3|Fix 3|Restart (it's been 23 days) - clears leaks and half-finished updates||i
 
 == phonevs
-2|Verdict|This PC is slower than your phone|Your phone on mobile data is faster than the home connection right now - the home line or Wi-Fi is the slow part.|i
+1|Verdict|This PC is slower than your phone|Your phone on mobile data is faster than the home connection right now - the home line or Wi-Fi is the slow part.|i
 3|This PC|180 ms to Cloudflare, spread 240 ms|7 small web requests, like the phone's.|i
 3|Your phone|42 ms to Cloudflare, spread 18 ms|On mobile data · Example Mobile|i
 0|Phone - Delay to the internet|42 ms to Cloudflare YYZ||i
@@ -1476,10 +1523,12 @@ in: example.com
 0|IPv6|yes||i
 
 == phspeed
-3|On your phone|Download 142 Mb/s · upload 18 Mb/s|Run on the phone itself - its network, its view of the internet. Shown here, not saved.|i
-0|Download|142 Mb/s||i
-0|Upload|18 Mb/s||i
-1|Delay under load|96 ms|a little bufferbloat while busy|i
+3|On your phone|Speed test|Run on the phone itself - its network, its view of the internet. Shown here, not saved.|i
+3|Download|142 Mbps||i
+3|Upload|18 Mbps||i
+3|Delay|28 ms||i
+1|Lag when busy (bufferbloat) · C|+68 ms while downloading (28 → 96 ms)|Some lag when the line is busy - noticeable in games.|i
+0|Streaming|4K is fine||i
 
 == phregions
 3|On your phone|Toronto 14 ms · nearest|Run on the phone itself - its network, its view of the internet. Shown here, not saved.|i
@@ -1489,10 +1538,10 @@ in: example.com
 2|Singapore|248 ms||i
 
 == phwifisafe
-3|On your phone|Looks safe enough|Run on the phone itself - its network, its view of the internet. Shown here, not saved.|i
-0|Web pages|encrypted (HTTPS works)||i
-0|DNS|answers match a trusted resolver||i
-1|Network|shared - others on it can see you're here|use a VPN for banking on public Wi-Fi|i
+3|On your phone|Looks fine for everyday use|Run on the phone itself - its network, its view of the internet. Shown here, not saved.|i
+0|Secure connections (HTTPS)|4 of 4 big sites opened normally|No sign of faked certificates here (a company certificate on this phone would hide it).|i
+0|Private DNS|allowed - you can turn it on|Android: Settings › Private DNS. iPhone: a DNS profile, or a VPN.|i
+3|Can other guests see your phone?|a browser can't test this|Turn off AirDrop for Everyone and file sharing while on public Wi-Fi.|i
 
 == phvpn
 3|On your phone|No leak seen|Run on the phone itself - its network, its view of the internet. Shown here, not saved.|i
@@ -1508,14 +1557,16 @@ in: example.com
 == phport
 in: 25565
 3|On your phone|Port 25565 isn't reachable|Run on the phone itself - its network, its view of the internet. Shown here, not saved.|i
-2|Port 25565|no answer from the internet|forward it on the router to the PC that runs the server|i
+3|What to check|Nothing answered on TCP 25565|The device is on and the app is running, the router forwards 25565 to that device, and its firewall allows it. If the router's WAN address starts with 100.64-100.127, your provider uses carrier NAT - ask for a public address.|i
 
 == phsite
 in: example.com
-3|On your phone|Up · 200 OK in 180 ms|Run on the phone itself - its network, its view of the internet. Shown here, not saved.|i
-0|Status|200 OK||i
-3|Redirects|none||i
-0|Certificate|valid for 64 more days||i
+3|On your phone|Up and answering|Run on the phone itself - its network, its view of the internet. Shown here, not saved.|i
+3|Total|180 ms||i
+3|Steps|1||i
+3|Status|200||i
+3|Moves you to HTTPS|you started on HTTPS and stayed there||i
+0|HSTS|on - browsers will refuse plain HTTP||i
 
 == phspam
 3|On your phone|Listed on 0 of 5|Run on the phone itself - its network, its view of the internet. Shown here, not saved.|i

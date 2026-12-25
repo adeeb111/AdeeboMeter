@@ -63,6 +63,18 @@ namespace AdeeboMeter
         /* 19 Dec (simplification pass): a read stops at `max` - Capped says whether there were more, so a caller says "at least"
            instead of each one guessing from Count >= max (a dozen findings were that guess missing) */
         public sealed class EvList : List<Ev> { public bool Capped; }
+        // the next event, or false: the end (err 0) or why not. 21 Dec: one wait is a second, and a rare event in a big log takes longer
+        // to find - Windows then says 1460 (timeout) and goes on from there when asked again. It used to read as "no events"
+        internal static double NextTotal = 20; internal static int NextWait = 1000;
+        static bool Next(IntPtr res, IntPtr[] evs, DateTime until, out int err)
+        {
+            while (true)
+            {
+                int got; if (EvtNext(res, 1, evs, NextWait, 0, out got)) { err = 0; return got == 1; }
+                err = Marshal.GetLastWin32Error(); if (err == 259 /*ERROR_NO_MORE_ITEMS*/) { err = 0; return false; }
+                if (err != 1460 /*ERROR_TIMEOUT*/ || Clock.Mono >= until) return false;
+            }
+        }
         public static EvList Recent(string log, string ids, double hours, int max, out string err)
         {
             var list = new EvList(); err = "";
@@ -72,8 +84,9 @@ namespace AdeeboMeter
             {
                 res = EvtQuery(IntPtr.Zero, log, q, 1 /*channel path*/ | 0x200 /*newest first*/);
                 if (res == IntPtr.Zero) { int e = Marshal.GetLastWin32Error(); err = e == 5 ? "Windows doesn't let normal users read this log on this PC." : e == 15007 ? "This log doesn't exist on this PC." : "Couldn't read the log (" + e + ")."; return list; }
-                var evs = new IntPtr[1]; int got;
-                while (list.Count < max && EvtNext(res, 1, evs, 1000, 0, out got) && got == 1)
+                var evs = new IntPtr[1];
+                var until = Clock.Mono.AddSeconds(NextTotal); int nerr = 0;
+                while (list.Count < max && Next(res, evs, until, out nerr))
                 {
                     try
                     {
@@ -95,7 +108,9 @@ namespace AdeeboMeter
                     }
                     finally { EvtClose(evs[0]); }
                 }
-                if (list.Count >= max && EvtNext(res, 1, evs, 1000, 0, out got) && got == 1) { list.Capped = true; EvtClose(evs[0]); }   /* one more there: the read was cut */
+                if (list.Count >= max && Next(res, evs, until, out nerr)) { list.Capped = true; EvtClose(evs[0]); }   /* one more there: the read was cut */
+                /* 21 Dec: a search Windows gave up on is never "nothing happened" - what was found stays, and it isn't called all of it */
+                else if (nerr != 0) { if (list.Count == 0) err = "Couldn't read the log (" + nerr.ToString(CultureInfo.InvariantCulture) + ")."; else list.Capped = true; }
             }
             catch (Exception e) { err = Draw.Trunc(e.Message, 80); }
             finally { if (res != IntPtr.Zero) EvtClose(res); foreach (var ph in pubs.Values) if (ph != IntPtr.Zero) EvtClose(ph); }
@@ -250,6 +265,7 @@ namespace AdeeboMeter
 
         public sealed class Bss { public string Bssid = "", Ssid = "", Sec = ""; public int Rssi, FreqMHz, Channel, Width = 20; public bool K, V, R; public string Band = ""; }
         static DateTime lastScan = DateTime.MinValue;
+        public static void ScanSoon() { lastScan = DateTime.MinValue; }   /* 1.1.9: the next List(true) asks for a fresh scan even within the minute (Walk my home, once a room) */
 
         public static volatile bool LastCapped;   /* T136-2: the last List stopped at 400 - there were more */
         public static List<Bss> List(bool scan, out string err)
@@ -514,11 +530,64 @@ namespace AdeeboMeter
         public List<Ap> Aps = new List<Ap>(); public int MyChannel = -1; public string MyBand = "", MyBssid = "";
         public List<string[]> Drops = new List<string[]>(), Dhcp = new List<string[]>(), Lan = new List<string[]>(); public string DropsErr = "", DhcpErr = "";
         public DateTime At = DateTime.Now;
+        public LinkInfo.Air Air;   /* 1.1.9: the slow part this reading used - kept (the soft run's, or the page's last Refresh) or read now */
     }
 
     static class LinkInfo
     {
+        // 21 Dec (Ines): a driver of 3.7 years was "4 years old"
+        internal static string Years(double age) { string y = age.ToString("0.#", CultureInfo.CurrentCulture); return y + (y == "1" ? " year old" : " years old"); }
+        // ---------- 1.1.9 (Adeeb, 21 Dec: the same treatment for Wi-Fi info): the slow part of Your Wi-Fi - the nearby networks
+        // (netsh and a Wi-Fi scan), the driver, and Windows' diary of drops and DHCP trouble - read once and kept (PageKeep,
+        // "page:wifi"). The page's 10 s readings reuse it; only the signal, rates, addresses, traffic and router pings are read live
+        internal sealed class Air
+        {
+            public DateTime At; public string Nic = ""; public bool Wifi; public string Nets = "";
+            public List<WlanApi.Bss> Bss = new List<WlanApi.Bss>(); public string[] Drv;
+            public List<string[]> Drops = new List<string[]>(), Dhcp = new List<string[]>(); public string DropsErr = "", DhcpErr = "";
+        }
+        static NetworkInterface NicOf(Monitor m, out string kind, out string gw, out bool noGw)
+        {
+            NetworkInterface nic; lock (m.L) { nic = m.Primary; kind = m.AdapterKind; gw = m.Gateway; }
+            noGw = false;
+            if (nic == null)
+            {
+                try
+                {
+                    nic = NetworkInterface.GetAllNetworkInterfaces().Where(n => n.OperationalStatus == OperationalStatus.Up && n.NetworkInterfaceType != NetworkInterfaceType.Loopback && n.NetworkInterfaceType != NetworkInterfaceType.Tunnel && !Monitor.IsVpn(n))
+                        .OrderByDescending(n => n.NetworkInterfaceType == NetworkInterfaceType.Wireless80211).FirstOrDefault();
+                    if (nic != null) { noGw = true; kind = nic.NetworkInterfaceType == NetworkInterfaceType.Wireless80211 ? "Wi-Fi" : "LAN"; }
+                }
+                catch { nic = null; }
+            }
+            return nic;
+        }
+        // the slow part, for the adapter in use now (null: no network at all). Reads this PC only - no ping, no lookup
+        public static Air ReadAir(Monitor m)
+        {
+            string kind, gw; bool noGw; var nic = NicOf(m, out kind, out gw, out noGw);
+            return nic == null ? null : ReadAir(nic.Id, kind == "Wi-Fi");
+        }
+        static Air ReadAir(string nicId, bool wifi)
+        {
+            var a = new Air { At = DateTime.Now, Nic = nicId ?? "", Wifi = wifi }; string de;
+            if (wifi)
+            {
+                try { a.Nets = Job.Run(Job.Netsh, "wlan show networks mode=bssid", 6000); } catch { }
+                string werr; try { a.Bss = WlanApi.List(true, out werr) ?? new List<WlanApi.Bss>(); } catch (Exception e) { if (e is OutOfMemoryException) throw; }
+                a.Drops = EvLog.WifiDrops(24, out de); a.DropsErr = de ?? "";
+            }
+            a.Drv = DriverInfo.Of(nicId);
+            a.Dhcp = EvLog.DhcpProblems(24, out de); a.DhcpErr = de ?? "";
+            return a;
+        }
         static string[] Row(params string[] v) { return v; }
+        // 19 Dec PC review: jitter is judged from 10 answered pings or more - what Home and the call verdict use (Jitter(10));
+        // fewer is "still measuring", grey, and says nothing about calls
+        internal const int JitterMinPings = 10;
+        internal static bool JitterJudged(double jit, int answered) { return !double.IsNaN(jit) && answered >= JitterMinPings; }
+        // loss too: from 10 pings sent - fewer is "still measuring" (none answered at all is still said: the router row is red)
+        internal static bool LossJudged(int sent, int answered) { return sent >= JitterMinPings || (sent > 0 && answered == 0); }
         static readonly Regex kv = new Regex(@"^\s*([^:]+?)\s*:\s*(.*?)\s*$");
         public static Dictionary<string, string> Fields(string text)
         {
@@ -639,31 +708,22 @@ namespace AdeeboMeter
         static string Count(long v) { return v.ToString("N0", CultureInfo.CurrentCulture); }
 
         static readonly Dictionary<string, string> lanNames = new Dictionary<string, string>(); static DateTime lanAt = DateTime.MinValue;
-        public static LinkSnap Collect(Monitor m)
+        public static LinkSnap Collect(Monitor m) { return Collect(m, null); }
+        // air: the kept slow part - used when it is this adapter's, else read now (LinkSnap.Air says which)
+        public static LinkSnap Collect(Monitor m, Air air)
         {
-            var s = new LinkSnap(); NetworkInterface nic; string kind, gw;
-            lock (m.L) { nic = m.Primary; kind = m.AdapterKind; gw = m.Gateway; }
-            bool noGw = false;
-            if (nic == null)
-            {
-                try
-                {
-                    nic = NetworkInterface.GetAllNetworkInterfaces().Where(n => n.OperationalStatus == OperationalStatus.Up && n.NetworkInterfaceType != NetworkInterfaceType.Loopback && n.NetworkInterfaceType != NetworkInterfaceType.Tunnel && !Monitor.IsVpn(n))
-                        .OrderByDescending(n => n.NetworkInterfaceType == NetworkInterfaceType.Wireless80211).FirstOrDefault();
-                    if (nic != null) { noGw = true; kind = nic.NetworkInterfaceType == NetworkInterfaceType.Wireless80211 ? "Wi-Fi" : "LAN"; }
-                }
-                catch { nic = null; }
-            }
+            var s = new LinkSnap(); string kind, gw; bool noGw; var nic = NicOf(m, out kind, out gw, out noGw);
             if (nic == null) { s.Verdict = Voice.P("No network connection at all, boss. Plug in a cable or pick a Wi-Fi network.", "Not connected."); s.Level = 2; return s; }
             s.Wifi = kind == "Wi-Fi"; s.Adapter = nic.Description;
             int lv = 0; var notes = new List<string>(); bool unknownAir = false;
+            var a0 = air != null && air.Nic == nic.Id && air.Wifi == s.Wifi ? air : ReadAir(nic.Id, s.Wifi); s.Air = a0;
 
             // ---- radio (Wi-Fi) or cable
             if (s.Wifi)
             {
                 string iface = "", nets = "";
                 try { iface = Job.Run(Job.Netsh, "wlan show interfaces", 4000); } catch { }
-                try { nets = Job.Run(Job.Netsh, "wlan show networks mode=bssid", 6000); } catch { }
+                nets = a0.Nets ?? "";
                 if (Blocked(iface) || Blocked(nets) || m.WifiBlocked) s.LocationBlocked = true;   /* m.WifiBlocked: Windows' Wi-Fi service said so - in any language */
                 iface = ActiveBlock(iface);   /* two Wi-Fi adapters: the connected one's lines only, never a mix of both */
                 var f = Fields(iface); string v; int ch = -1, sig = -1;
@@ -701,7 +761,7 @@ namespace AdeeboMeter
                 if (ch > 0)
                 {
                     // Windows' Native Wifi API first: channel widths (the overlap below needs them), roaming helpers, exact dBm
-                    string werr; var bss = WlanApi.List(true, out werr);
+                    var bss = a0.Bss ?? new List<WlanApi.Bss>();
                     foreach (var a in s.Aps) { var m2 = bss.FirstOrDefault(x => string.Equals(x.Bssid, a.Bssid, StringComparison.OrdinalIgnoreCase)); if (m2 != null) { a.Rssi = m2.Rssi; a.Width = m2.Width; a.Sec = m2.Sec; } }
                     var me = bss.FirstOrDefault(x => string.Equals(x.Bssid, bssid, StringComparison.OrdinalIgnoreCase));
                     int myW = me != null ? me.Width : 20;   /* carry-over (100-bug #26): a wide neighbour covers more than its own channel number */
@@ -746,7 +806,7 @@ namespace AdeeboMeter
                 s.Address.Add(new[] { "Packet size (MTU)", p4 != null ? p4.Mtu + " bytes" : "-" });
                 string mac = string.Join(":", nic.GetPhysicalAddress().GetAddressBytes().Select(b => b.ToString("X2", CultureInfo.InvariantCulture)));
                 s.Address.Add(new[] { "Hardware address (MAC)", mac == "" ? "-" : mac });
-                if (v4 != null && v4.Address.ToString().StartsWith("169.254.", StringComparison.Ordinal)) { lv = 2; notes.Insert(0, Voice.P("Windows gave itself a 169.254 address - nobody handed you a real one. The router's DHCP isn't answering.", "No DHCP address (169.254.x.x).")); }
+                if (v4 != null && v4.Address.ToString().StartsWith("169.254.", StringComparison.Ordinal)) { lv = 2; notes.Insert(0, Voice.P("The router gave this PC no address, so Windows made one up (169.254). Reconnect; if that doesn't help, restart the router.", "No address from the router (169.254.x.x).")); }
             }
             catch (Exception e) { Program.Log("link addr: " + e.Message); }
 
@@ -760,24 +820,23 @@ namespace AdeeboMeter
                 long err = st.IncomingPacketsWithErrors + st.OutgoingPacketsWithErrors, disc = st.IncomingPacketsDiscarded + st.OutgoingPacketsDiscarded;
                 s.Traffic.Add(new[] { "Damaged packets (errors)", Count(err), err > 100 ? "1" : "0" });
                 s.Traffic.Add(new[] { "Dropped packets (discards)", Count(disc), disc > 1000 ? "1" : "0" });
-                if (err > 100) { lv = Math.Max(lv, 1); notes.Add(s.Wifi ? "The adapter has counted " + Count(err) + " damaged packets - radio interference or a driver issue." : "The adapter has counted " + Count(err) + " damaged packets - try another cable or dock port."); }
+                if (err > 100) { lv = Math.Max(lv, 1); notes.Add(s.Wifi ? "The adapter has counted " + Count(err) + " damaged packets. Interference or the driver can cause that." : "The adapter has counted " + Count(err) + " damaged packets - try another cable or dock port."); }
             }
             catch (Exception e) { Program.Log("link stats: " + e.Message); statsUnread = true; }
 
             // ---- driver age
-            var drv = DriverInfo.Of(nic.Id);
+            var drv = a0.Drv;
             if (drv != null && drv[0] != "")
             {
-                double age = DriverInfo.AgeYears(drv[1]);
-                s.Radio.Add(new[] { "Driver", drv[0] + (drv[1] != "" ? " · " + drv[1] : "") + (age >= 0 ? " (" + (age < 1 ? "this year" : age.ToString("0", CultureInfo.CurrentCulture) + (age < 1.5 ? " year old" : " years old")) + ")" : ""), age >= 3 ? "1" : "0" });
+                double age = DriverInfo.AgeYears(drv[1]); DateTime made; if (DateTime.TryParse(drv[1], CultureInfo.InvariantCulture, DateTimeStyles.None, out made) && DevInfo.Inbox(made)) age = -1;   /* 22 Dec (outside test): "20.5 years old" - the one date on every driver that comes with Windows */
+                s.Radio.Add(new[] { "Driver", drv[0] + (drv[1] != "" ? " · " + drv[1] : "") + (age >= 0 ? " (" + (age < 1 ? "under a year old" : Years(age)) + ")" : ""), age >= 3 ? "1" : "0" });
                 // Review-1: advice, not a measured problem - the banner turns amber but the PC's level stays as measured
                 if (age >= 3) s.Advice = true;
-                if (age >= 3) notes.Add("Driver update suggested: " + Voice.P("Your " + (s.Wifi ? "Wi-Fi" : "network") + " driver is " + age.ToString("0", CultureInfo.CurrentCulture) + (Math.Round(age) == 1 ? " year old" : " years old") + ". Old drivers are a top cause of random drops - worth an update from the laptop maker.", "Network driver is " + age.ToString("0", CultureInfo.CurrentCulture) + (Math.Round(age) == 1 ? " year old." : " years old.")));
+                if (age >= 3) notes.Add("Driver update suggested: " + Voice.P("Your " + (s.Wifi ? "Wi-Fi" : "network") + " driver is " + Years(age) + ". An old driver can cause random drops. Look for an update on the PC maker's site.", "Network driver is " + Years(age) + "."));
             }
             // ---- Windows' own diary: drops and DHCP trouble in the last 24 h
-            string de;
-            if (s.Wifi) { s.Drops = EvLog.WifiDrops(24, out de); s.DropsErr = de; }
-            s.Dhcp = EvLog.DhcpProblems(24, out de); s.DhcpErr = de;
+            if (s.Wifi) { s.Drops = a0.Drops ?? new List<string[]>(); s.DropsErr = a0.DropsErr ?? ""; }
+            s.Dhcp = a0.Dhcp ?? new List<string[]>(); s.DhcpErr = a0.DhcpErr ?? "";
             int realDrops = s.Drops.Count(d => !EvLog.ByUser(d[1]));
             if (realDrops >= 3) { lv = Math.Max(lv, 1); notes.Add(Voice.P("Your Wi-Fi dropped " + realDrops + " times in the last day - the reasons are below.", realDrops + " Wi-Fi drops in 24 h.")); }
             // ---- devices on your network (the ARP table - nothing is scanned), names from your router's DNS
@@ -814,20 +873,26 @@ namespace AdeeboMeter
             {
                 double loss = 100.0 * (pings.Length - good.Length) / pings.Length;
                 double jit = GameStat.Jitter(pings);   /* 19 Dec (T16-5): replies that really followed each other; none at all is "not measured", never 0 */
-                s.Quality.Add(new[] { "Router answers in", good.Length > 0 ? good.Min().ToString("0", CultureInfo.CurrentCulture) + " / " + good.Average().ToString("0", CultureInfo.CurrentCulture) + " / " + good.Max().ToString("0", CultureInfo.CurrentCulture) + " ms (best / typical / worst)" : "no answer", good.Length == 0 ? "2" : good.Average() > 30 ? "1" : "0" });
-                s.Quality.Add(new[] { "Jitter", double.IsNaN(jit) ? "not measured" : jit.ToString("0.0", CultureInfo.CurrentCulture) + " ms", double.IsNaN(jit) ? "3" : jit > 20 ? "2" : jit > 8 ? "1" : "0" });
-                s.Quality.Add(new[] { "Loss", loss.ToString("0", CultureInfo.CurrentCulture) + "%", loss >= 5 ? "2" : loss > 0 ? "1" : "0" });
+                // 22 Dec (outside test): a router that never answers ping while the internet works was "100% lost", in red
+                bool gwEver, netUp; lock (m.L) { gwEver = m.GwEverReplied; netUp = m.NetPing.Values(6).Any(v => !double.IsNaN(v)); }
+                bool mute = good.Length == 0 && !gwEver && netUp;
+                s.Quality.Add(mute ? new[] { "Router answers in", "it doesn't answer ping - many routers don't, that's normal", "3" } : new[] { "Router answers in", good.Length > 0 ? good.Min().ToString("0", CultureInfo.CurrentCulture) + " / " + good.Average().ToString("0", CultureInfo.CurrentCulture) + " / " + good.Max().ToString("0", CultureInfo.CurrentCulture) + " ms (best / typical / worst)" : "no answer", good.Length == 0 ? "2" : good.Average() > 30 ? "1" : "0" });
+                bool jitSure = JitterJudged(jit, good.Length);   /* 19 Dec PC review: "high (40 ms) - calls will feel choppy" from 3 pings just after opening, Home said 2-7 ms */
+                s.Quality.Add(new[] { "Jitter", double.IsNaN(jit) ? "not measured" : jit.ToString("0.0", CultureInfo.CurrentCulture) + " ms" + (jitSure || mute ? "" : " (still measuring)"), !jitSure ? "3" : jit > 20 ? "2" : jit > 8 ? "1" : "0" });
+                bool lossSure = !mute && LossJudged(pings.Length, good.Length);   /* 19 Dec PC review: one lost ping of 3 just after opening was "33% - in the room" */
+                s.Quality.Add(new[] { "Loss", mute ? "not measured" : loss.ToString("0", CultureInfo.CurrentCulture) + "%" + (lossSure || mute ? "" : " (still measuring)"), !lossSure ? "3" : loss >= 5 ? "2" : loss > 0 ? "1" : "0" });
                 s.Quality.Add(new[] { "Based on", good.Length + " of the last " + pings.Length + " router pings" });
-                if (loss >= 5) { lv = 2; notes.Insert(0, Voice.P("Packets are getting lost between you and the router (" + loss.ToString("0", CultureInfo.CurrentCulture) + "%). The problem is in the room, not on the internet.", "Loss to the router: " + loss.ToString("0", CultureInfo.CurrentCulture) + "%.")); }
-                else if (jit > 20) { lv = Math.Max(lv, 1); notes.Add("Jitter to the router is high (" + jit.ToString("0", CultureInfo.CurrentCulture) + " ms) - calls will feel choppy."); }
+                if (lossSure && loss >= 5) { lv = 2; notes.Insert(0, Voice.P("Packets are getting lost between you and the router (" + loss.ToString("0", CultureInfo.CurrentCulture) + "%). The trouble is between this PC and the router.", "Loss to the router: " + loss.ToString("0", CultureInfo.CurrentCulture) + "%.")); }
+                else if (jitSure && jit > 20) { lv = Math.Max(lv, 1); notes.Add("Jitter to the router is high (" + jit.ToString("0", CultureInfo.CurrentCulture) + " ms) - calls will feel choppy."); }
+                if (!jitSure || !lossSure) statsUnread = true;   /* not "great shape" from a handful of pings either */
             }
             else { s.Quality.Add(Row("Router answers in", "router ping is off (Settings)")); statsUnread = true; }
 
-            if (noGw) { lv = 2; notes.Insert(0, Voice.P("You're connected to the network, but there's no router (gateway) to reach anything beyond it. Usually DHCP failed, or the network is local-only.", "Connected, but no default gateway.")); }
+            if (noGw) { lv = 2; notes.Insert(0, Voice.P("You're connected to the network, but it gave this PC no router, so nothing beyond it can be reached. Reconnect; some networks are local only.", "Connected, but no router found.")); }
             s.Level = lv;
             /* 19 Dec (T15-11): "great shape" only when every row is clean and was read - an amber row or one not measured gets plainer words */
             bool amber = s.Quality.Concat(s.Traffic).Any(r => r.Length > 2 && (r[2] == "1" || r[2] == "2"));
-            s.Verdict = notes.Count > 0 ? string.Join("\n", notes.Take(3)) : amber ? "No real problem - but a few readings above are amber; keep an eye on them." : statsUnread ? "No problem in what could be read - some readings weren't available (see above)." : unknownAir ? "Windows didn't say the signal or channel, so the air can't be judged - only the router's answers above are measured." : s.Wifi ? Voice.P("Your Wi-Fi is in great shape - strong signal, clean air, quick router.", "Wi-Fi link looks healthy.") : Voice.P("Cable, full speed, no errors. The steadiest link there is.", "Wired link looks healthy.");
+            s.Verdict = notes.Count > 0 ? string.Join("\n", notes.Take(3)) : amber ? L.T("No real problem - but a few readings are amber; keep an eye on them.") : statsUnread ? L.T("No problem in what could be read - some readings weren't available.") : unknownAir ? L.T("Windows didn't say the signal or channel, so the air can't be judged - only the router's answers above are measured.") : s.Wifi ? Voice.P("Your Wi-Fi is in great shape - strong signal, clean air, quick router.", "Wi-Fi link looks healthy.") : Voice.P("Cable, full speed, no errors. The steadiest link there is.", "Wired link looks healthy.");
             if (s.LocationBlocked) { s.Level = Math.Max(s.Level, 1); s.Verdict = Voice.P("Windows is hiding the Wi-Fi details until you allow location for desktop apps (Settings > Privacy & security > Location > Let desktop apps access your location). Annoying, but that's how Windows 11 protects where you are.", "Wi-Fi details need location access: Settings > Privacy & security > Location > Let desktop apps access your location.") + (notes.Count > 0 ? "\n" + notes[0] : ""); }
             return s;
         }

@@ -85,8 +85,9 @@ namespace AdeeboMeter
             string verdict, why; int lv;
             if (home > spikes.Count / 2 && home > 0) { lv = 2; verdict = "No - the trouble is at home"; why = "Most spikes started on your own Wi-Fi or network. A GPN starts after your router, so it can't fix this. A cable, a better Wi-Fi spot or stopping a download will."; }
             else if (jump < 0 && double.IsNaN(endAvg)) { lv = 3; verdict = "Can't tell - the far end never answered"; why = "No hop showed a delay that carries on, but the last hop didn't answer, so the whole way wasn't timed. Try again, or another server of the game."; }   /* 19 Dec (T12-9) */
+            else if (jump < 0 && !EndSeen(stats[stats.Count - 1].Item1.Reached, endAvg, GameStat.Avg(GamePing.Me.Stat(g.Id, srv).Window(60, 3600)))) { lv = 3; verdict = "Can't tell - the trace stopped short of the server"; why = "No hop showed a delay that carries on, but hop " + stats[stats.Count - 1].Item1.N + " was the last one to answer, so the rest of the way wasn't timed. Try another server of the game."; }
             else if (jump < 0) { lv = 0; verdict = "No - your path is clean"; why = "No hop adds delay or loss that carries on to the server. A GPN can't beat the speed of light; " + Ms(endAvg) + " is about what the distance costs."; }
-            else if (jump <= ispEnd) { lv = 1; verdict = "Probably not - it's inside your provider"; why = "The delay starts at hop " + stats[jump].Item1.N + ", still your provider's network. A GPN still rides those first hops; call your provider (Report for my ISP builds the evidence)."; }
+            else if (jump <= ispEnd) { lv = 1; verdict = "Probably not - it's inside your provider"; why = "The delay starts at hop " + stats[jump].Item1.N + ", still your provider's network. A GPN still rides those first hops; call your provider (Report for my provider puts the numbers together)."; }
             else if (jump == stats.Count - 1 && stats[jump].Item1.Reached) { lv = 1; verdict = "No - it's the game's own server"; why = "The delay only appears at the last hop: the server or its network is busy. A GPN arrives at the same server."; }
             else { lv = 0; verdict = "Maybe - this is what a GPN is for"; why = "The delay starts at hop " + stats[jump].Item1.N + " (" + stats[jump].Item1.Ip + "), between your provider and the game. A GPN takes another road around it. Try one on a free trial and compare with AdeeboMeter running."; }
             rows.Insert(0, R(lv, "Would a GPN help?", verdict, why, "i"));
@@ -94,15 +95,18 @@ namespace AdeeboMeter
             return rows;
         }
 
+        // 21 Dec: "clean" needs the whole way: the server answered the trace, or its own ping is about the last hop's (nothing hides after it)
+        internal static bool EndSeen(bool reached, double lastHop, double server) { return reached || (!double.IsNaN(lastHop) && !double.IsNaN(server) && server <= lastHop + 30); }
+
         // ---------- before you queue: what could spoil the match right now. Suggestions only - nothing is closed for you.
         // bug-hunt L-89: Steam's helper isn't listed - it runs whenever Steam does (games included), so it would warn every time
         internal static readonly string[][] Updaters = { new[] { "TiWorker", "Windows Update is installing" }, new[] { "MoUsoCoreWorker", "Windows Update is working" }, new[] { "OneDrive", "OneDrive is running (it syncs in the background)" }, new[] { "EpicGamesLauncher", "Epic Games Launcher is open (it downloads updates)" }, new[] { "Battle.net", "Battle.net is open (it downloads updates)" }, new[] { "Dropbox", "Dropbox is running" }, new[] { "GoogleDriveFS", "Google Drive is syncing" }, new[] { "qbittorrent", "a torrent program is open" }, new[] { "utorrent", "a torrent program is open" } };
         public static List<string[]> PreMatch(Monitor m, Toolkit.Run run)
         {
             var rows = new List<string[]>(); var s = m.Latest; int warn = 0;
-            string kind; int sig; lock (m.L) { kind = m.AdapterKind; sig = m.WifiSignal; }
-            if (kind == "Wi-Fi") { bool weak = sig >= 0 && sig < 60; if (weak) warn++; rows.Add(R(weak ? 1 : 0, "Connection", "Wi-Fi · signal " + (sig < 0 ? "-" : sig + "%"), weak ? "Weak. A cable is the single best fix for lag; or move closer to the router." : "A cable is still steadier for games.", "w")); }
-            else rows.Add(R(0, "Connection", kind == "LAN" ? "cable - the best there is" : kind, "", "w"));
+            string kind; int sig; lock (m.L) { kind = m.Adapter == "" ? "" : m.AdapterKind;   /* 21 Dec: no network - not "cable" */ sig = m.WifiSignal; }
+            if (kind == "Wi-Fi") { bool weak = sig >= 0 && sig < 60; if (weak) warn++; rows.Add(R(weak ? 1 : sig < 0 ? 3 : 0, "Connection", "Wi-Fi · signal " + (sig < 0 ? "hidden by Windows" : sig + "%"), weak ? "Weak. A cable is the single best fix for lag; or move closer to the router." : "A cable is still steadier for games.", "w")); }
+            else rows.Add(R(kind == "" ? 3 : 0, "Connection", kind == "" ? "no network connection found" : "cable - the best there is", "", "w"));
             double gw = m.GwPing.Avg(10), net = m.NetPing.Avg(10);
             bool gwSlow = !double.IsNaN(gw) && gw > 15; if (gwSlow) warn++;
             rows.Add(R(double.IsNaN(gw) ? 3 : gwSlow ? 1 : 0, "Router right now", Ms(gw), double.IsNaN(gw) ? "Not measured yet (or the router doesn't answer pings) - give it a minute." : gwSlow ? "Slow for a home network - something on it is busy, or the Wi-Fi is." : "", "m"));   /* bug-hunt ML-51: never green for "-" */
@@ -118,12 +122,13 @@ namespace AdeeboMeter
                 foreach (var p in ps) p.Dispose(); if (ps.Length == 0 || u[1] == "") continue;
                 warn++; rows.Add(R(1, "Background", u[1], "Pause it before you play - it can start a download any second.", "w"));
             }
-            if (!double.IsNaN(s.Cpu) && s.Cpu > 60) { warn++; var top = s.TopCpu.FirstOrDefault(); rows.Add(R(1, "CPU", Math.Round(s.Cpu) + "% busy" + (top != null ? " - most: " + top.Name + " (" + top.Cpu.ToString("0", CultureInfo.CurrentCulture) + "%)" : ""), "A busy CPU adds input lag and stutter that looks like network lag.", "w")); }
+            if (!double.IsNaN(s.Cpu) && s.Cpu > 60) { warn++; rows.Add(R(1, "CPU", Math.Round(s.Cpu) + "% busy" + Culprit.Row(Culprit.Of(s)), "A busy CPU adds input lag and stutter that looks like network lag.", "w")); }
+            else if (double.IsNaN(s.Cpu)) rows.Add(R(3, "CPU", "-", "Not measured yet.", "w"));
             if (!double.IsNaN(s.Mem) && s.Mem > 85) { warn++; var top = s.TopMem.FirstOrDefault(); rows.Add(R(1, "Memory", Math.Round(s.Mem) + "% used" + (top != null ? " - most: " + top.Name : ""), "Close a browser with many tabs before you play.", "w")); }
             string e; var g = Pick("", out e);
-            if (g != null) { var b = Best(g); if (b != null) { var v = GamePing.Me.Stat(g.Id, b).Recent(30); rows.Add(R(3, "Best server now", g.Name + " · " + b.Name + " · " + Ms(GameStat.Avg(v)) + (GameStat.Loss(v) > 0 ? " · loss " + Pc(GameStat.Loss(v)) : ""), b.Kind == "estimate" ? "A region estimate - the game picks the real server." : "", "m")); } }
+            if (g != null) { var b = Best(g); if (b != null) { var v = GamePing.Me.Stat(g.Id, b).Window(30, 3600); rows.Add(R(3, "Best server now", g.Name + " · " + b.Name + " · " + Ms(GameStat.Avg(v)) + (GameStat.Loss(v) > 0 ? " · loss " + Pc(GameStat.Loss(v)) : ""), b.Kind == "estimate" ? "A region estimate - the game picks the real server." : "", "m")); } }
             /* 19 Dec (T91-2): "nothing in the way" needs the router and this PC's traffic measured too (and the signal, on Wi-Fi) */
-            bool unknown = double.IsNaN(net) || double.IsNaN(gw) || noTraffic || (kind == "Wi-Fi" && sig < 0);
+            bool unknown = double.IsNaN(net) || double.IsNaN(gw) || noTraffic || double.IsNaN(s.Cpu) || kind == "" || (kind == "Wi-Fi" && sig < 0);
             rows.Insert(0, R(warn == 0 ? (unknown ? 3 : 0) : 1, "Ready to play?", warn == 0 ? (unknown ? (double.IsNaN(net) ? "not checked yet - the internet check has no reading" : "nothing in the way so far - some parts weren't measured yet (grey below)") : "yes - nothing in the way") : warn + " thing" + (warn == 1 ? "" : "s") + " could spoil the match", "AdeeboMeter only suggests - it never closes a program for you.", "i"));
             return rows;
         }
@@ -139,6 +144,8 @@ namespace AdeeboMeter
             public double P95 { get { return np == 0 ? double.NaN : sp / np; } }
             public double Loss { get { return nl == 0 ? double.NaN : sl / nl; } }
         }
+        // 21 Dec: the lowest average among the servers with enough hours to rank (3 half-recorded hours); else the lowest of all
+        internal static string PickServer(IEnumerable<Tuple<string, double, int>> servers) { return servers.Where(x => !double.IsNaN(x.Item2)).OrderBy(x => x.Item3 >= 3 ? 0 : 1).ThenBy(x => x.Item2).Select(x => x.Item1).FirstOrDefault(); }
         public static List<string[]> BestTime(string which)
         {
             var rows = new List<string[]>(); string err; var g = Pick(which, out err);
@@ -154,7 +161,7 @@ namespace AdeeboMeter
                     int key = (int)x.T.DayOfWeek * 24 + x.T.Hour; if (!sl.TryGetValue(key, out a)) sl[key] = a = new Acc(); a.Add(x);
                 }
             if (total < 60) { rows.Add(R(1, "Not enough yet", total + " minutes recorded for " + g.Name, "Leave the Gamer Zone watching it for a few days (background game ping in Settings).", "u")); return rows; }
-            var server = perServer.Where(x => !double.IsNaN(x.Value.Avg)).OrderBy(x => x.Value.Avg).Select(x => x.Key).FirstOrDefault();
+            var server = PickServer(perServer.Select(x => Tuple.Create(x.Key, x.Value.Avg, perSlot[x.Key].Count(z => z.Value.N >= 30))));
             if (server == null) { rows.Add(R(1, "No answers", "none of " + g.Name + "'s servers answered in the recorded days", "", "m")); return rows; }
             var slots = perSlot[server].Where(x => x.Value.N >= 30)   /* bug-hunt ML-52: half an hour of minutes, at least, before an hour can be "the best time" */
                 .Select(x => new { D = x.Key / 24, H = x.Key % 24, Avg = x.Value.Avg, P95 = x.Value.P95, Loss = x.Value.Loss })
@@ -163,7 +170,7 @@ namespace AdeeboMeter
             if (slots.Count < 3) { rows.Add(R(1, "Not enough yet", "need a few different hours recorded", "", "u")); return rows; }
             var c = CultureInfo.CurrentCulture; var dn = c.DateTimeFormat.DayNames;
             Func<int, string> hr = h => h.ToString("00", c) + ":00";
-            rows.Add(R(3, "Server", server + " · " + Ms(perServer[server].Avg) + " on average", g.Name + "'s best server over " + Cfg.GameDays + " days.", "m"));
+            rows.Add(R(3, "Server", server + " · " + Ms(perServer[server].Avg) + " on average", g.Name + "'s lowest average over " + Cfg.GameDays + " days, among servers with enough hours recorded.", "m"));
             rows.Add(R(-1, "BEST HOURS", "", "", "m"));
             /* 19 Dec (T95-1): hours are ranked by their spikes (95th percentile) - that number is shown beside the average */
             foreach (var x in slots.OrderBy(x => x.Score).Take(3)) rows.Add(R(0, dn[x.D] + " " + hr(x.H), Ms(x.Avg) + " · spikes to " + Ms(x.P95) + (x.Loss > 0 ? " · loss " + Pc(x.Loss) : ""), "", "m"));
@@ -218,7 +225,7 @@ namespace AdeeboMeter
         public static List<string[]> ConsoleCheck(Monitor m, string ipText, string which, string secsText, Toolkit.Run run)
         {
             var rows = new List<string[]>(); IPAddress ip; string mine; lock (m.L) mine = m.LocalIp;
-            if (!IPAddress.TryParse((ipText ?? "").Trim(), out ip) || ip.AddressFamily != AddressFamily.InterNetwork || !IspReport.Private(ip) || (mine != "" && !OnMyNet(ip)))
+            if (!IPAddress.TryParse((ipText ?? "").Trim(), out ip) || ip.AddressFamily != AddressFamily.InterNetwork || !IspReport.Private(ip) || (mine != "" && mine.IndexOf(':') < 0 && !OnMyNet(ip)))
             { rows.Add(R(2, "Console", "type the console's address on your network - e.g. 192.168.1.40", "PlayStation: Settings > Network > Connection status. Xbox: Settings > General > Network settings > Advanced. Switch: System Settings > Internet.", "u")); return rows; }
             int secs; if (!int.TryParse((secsText ?? "").Trim(), out secs)) secs = 30; secs = Math.Max(10, Math.Min(120, secs));
             string err; var g = Pick(which, out err); var srv = g != null ? Best(g) : null; var sip = srv != null ? Resolve(srv) : null;

@@ -92,7 +92,7 @@ namespace AdeeboMeter
                 new CalcSpec { Id = "pctback", F = new[] { Txt(0, "A price falls or rises by", "-30%", 110, "-10%", "-20%", "-50%", "+50%", "+100%") } },
                 new CalcSpec { Id = "tradelat", F = new[] { Num(0, "Your ping to the broker", "40", "ms"), Num(1, "Share price", "150").Bare("$"), Num(2, "How much it moves in a day", "2").Bare("%") } },
                 new CalcSpec { Id = "comunits", F = new[] { Num(0, "Amount", "1"), Pick(1, "Unit", "barrel", "barrel", "US gallon", "litre", "troy oz", "gram", "kg", "lb", "tonne", "bushel", "MMBtu", "GJ", "therm"), Pick(2, "Crop (bushels)", "wheat", "wheat", "corn", "soybeans") } },
-                new CalcSpec { Id = "futures", F = new[] { Pick(0, "Contract", "WTI crude oil", Calc.Futures.Select(z => z[0]).ToArray()), Num(1, "Price", "75").Bare("$ a unit"), Steps(2, "Contracts", 1, 50, 1), Num(3, "Price move (optional)", "2").Bare("%") } },
+                new CalcSpec { Id = "futures", F = new[] { Pick(0, "Contract", "WTI crude oil", Calc.Futures.Select(z => z[0]).ToArray()), Num(1, "Price", "75").Bare("$ - grains in cents"), Steps(2, "Contracts", 1, 50, 1), Num(3, "Price move (optional)", "2").Bare("%") } },
                 new CalcSpec { Id = "perunit", F = new[] { Num(0, "Price in US$", "75"), Pick(1, "Per", "barrel", "barrel", "US gallon", "troy oz", "lb", "tonne", "MMBtu"), Pick(2, "Show per", "litre", "litre", "US gallon", "gram", "kg", "kWh", "GJ"), Pick(3, "In", "CAD", "CAD", "USD") } },
                 new CalcSpec { Id = "tickrate", F = new[] { Pick(0, "Server tick rate (Hz)", "64", "20", "30", "60", "64", "128"), Num(1, "Your ping", "40", "ms"), Num(2, "Smoothing (optional)", "2").Bare("ticks") } },
             };
@@ -210,7 +210,7 @@ namespace AdeeboMeter
         static FlowLayoutPanel Stepper(Func<int> get, Action<int> set)
         {
             var p = new FlowLayoutPanel { AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, WrapContents = false, BackColor = Theme.Card, Margin = new Padding(0, Sc(3), 0, 0) };
-            var minus = new PillButton("–", PillButton.K.Chip) { Margin = new Padding(0) }; var plus = new PillButton("+", PillButton.K.Chip) { Margin = new Padding(0) };
+            var minus = new PillButton("–", PillButton.K.Chip) { Action = true, Margin = new Padding(0) }; var plus = new PillButton("+", PillButton.K.Chip) { Action = true, Margin = new Padding(0) };
             var val = new Label { Text = get().ToString(CultureInfo.CurrentCulture), Font = Draw.fBodyB, ForeColor = Theme.Ink, BackColor = Theme.Card, AutoSize = false, Size = new Size(Sc(34), Sc(30)), TextAlign = ContentAlignment.MiddleCenter };
             minus.Click += delegate { set(get() - 1); val.Text = get().ToString(CultureInfo.CurrentCulture); };
             plus.Click += delegate { set(get() + 1); val.Text = get().ToString(CultureInfo.CurrentCulture); };
@@ -228,8 +228,8 @@ namespace AdeeboMeter
                 rb.Box.TextChanged += delegate { if (k < f.Items.Count) { f.Items[k] = rb.Box.Text; Changed(); } };
                 row.Controls.Add(rb);
             }
-            if (f.Items.Count < 12) { var add = new PillButton("+ " + L.T("add"), PillButton.K.Chip) { Margin = new Padding(Sc(2), Sc(3), Sc(4), 0) }; add.Click += delegate { f.Items.Add(""); ListUi(row, f); Changed(); var last = row.Controls.OfType<RoundBox>().LastOrDefault(); if (last != null) last.Box.Focus(); }; row.Controls.Add(add); }
-            if (f.Items.Count > 1) { var rem = new PillButton("– " + L.T("last"), PillButton.K.Chip) { Margin = new Padding(0, Sc(3), 0, 0) }; rem.Click += delegate { f.Items.RemoveAt(f.Items.Count - 1); ListUi(row, f); Changed(); }; row.Controls.Add(rem); }
+            if (f.Items.Count < 12) { var add = new PillButton("+ " + L.T("add"), PillButton.K.Chip) { Action = true, Margin = new Padding(Sc(2), Sc(3), Sc(4), 0) }; add.Click += delegate { f.Items.Add(""); ListUi(row, f); Changed(); var last = row.Controls.OfType<RoundBox>().LastOrDefault(); if (last != null) last.Box.Focus(); }; row.Controls.Add(add); }
+            if (f.Items.Count > 1) { var rem = new PillButton("– " + L.T("last"), PillButton.K.Chip) { Action = true, Margin = new Padding(0, Sc(3), 0, 0) }; rem.Click += delegate { f.Items.RemoveAt(f.Items.Count - 1); ListUi(row, f); Changed(); }; row.Controls.Add(rem); }
             row.ResumeLayout(true);
         }
         void Changed() { if (calcSyncing) return; calcTouched = true; WriteBoxes(); calcTimer.Stop(); calcTimer.Start(); }

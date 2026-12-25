@@ -239,14 +239,22 @@ namespace AdeeboMeter
             return sb.ToString().Split('\n').Length <= 2 ? 1 : 0;   /* R2-193: a walk that gave nothing is a failure, for any script that checks */
         }
         internal static bool Running;   /* pages that would start heavy work on opening (My storage's walk) don't, during the self-test */
+        // the filter: names holding any part of "a|b"; "!a|b" is every check but those (so the slow ones can run in a copy of their own)
+        static bool Wanted(string filter, string name)
+        {
+            bool not = filter[0] == '!';
+            return not != (not ? filter.Substring(1) : filter).Split('|').Any(p => p.Length > 0 && name.IndexOf(p, StringComparison.OrdinalIgnoreCase) >= 0);
+        }
         public static int Run()
         {
             Running = true;
             var sb = new StringBuilder(); int fails = 0, skips = 0;
             // the checks simulate Wi-Fi drops, VPNs and roams: none of it may land in your real history, or raise a pop-up
             Cfg.History = false; Cfg.Alerts = false; Cfg.Portal = false;   /* and no sign-in-page request: the self-test stays off the internet */
+            string only = Environment.GetEnvironmentVariable("ADEEBOMETER_SELFTEST_ONLY");   /* 21 Dec: run the checks whose name has this in it (and the set-up ones), while working on one */
             Action<string, Action> T = delegate(string name, Action a)
             {
+                if (!string.IsNullOrEmpty(only) && !Wanted(only, name) && name != "fonts / drawing init" && name != "interfaces" && name != "counters x3") return;
                 var sw = Stopwatch.StartNew();
                 try { a(); sb.AppendLine("PASS  " + name.PadRight(40) + sw.ElapsedMilliseconds + " ms"); }
                 catch (SkipCheck e) { skips++; sb.AppendLine("SKIP  " + name.PadRight(40) + e.Message); }
@@ -353,7 +361,7 @@ namespace AdeeboMeter
                 var cx = MarketData.CrossSeries(sa, sb2, "USD/MXN");
                 if (cx == null || cx.Count != 2 || Math.Abs(cx.V[0] - 1.41 / 0.0935) > 1e-9 || Math.Abs(cx.V[1] - 1.41 / 0.0940) > 1e-9) throw new InvalidOperationException("cross series");
                 if (MyMarket.Japan(new DateTime(2026, 9, 22)) == "" || MyMarket.Japan(new DateTime(2027, 5, 4)) == "" || MyMarket.Japan(new DateTime(2026, 11, 24)) != "" || MyMarket.Japan(new DateTime(2025, 5, 6)) != "Substitute holiday") throw new InvalidOperationException("Japan holidays");
-                if (MyMarket.Holiday("London", new DateTime(2026, 12, 28)) != "Boxing Day" || MyMarket.Holiday("Riyadh", new DateTime(2027, 3, 9)) != "Eid al-Fitr" || MyMarket.Holiday("Shanghai", new DateTime(2027, 2, 8)) != null || MyMarket.Holiday("Mumbai", DateTime.Today) != null || MyMarket.Holiday("Mexico City", new DateTime(2026, 11, 16)) != "Revolution Day") throw new InvalidOperationException("exchange holidays");
+                if (MyMarket.Holiday("London", new DateTime(2026, 12, 28)) != "Boxing Day" || MyMarket.Holiday("Riyadh", new DateTime(2027, 3, 9)) != "Eid al-Fitr" || MyMarket.Holiday("Shanghai", new DateTime(2027, 2, 8)) != "Spring Festival" || MyMarket.Holiday("Shanghai", new DateTime(2028, 2, 8)) != null || MyMarket.Holiday("Mumbai", DateTime.Today) != null || MyMarket.Holiday("Mexico City", new DateTime(2026, 11, 16)) != "Revolution Day") throw new InvalidOperationException("exchange holidays");
                 /* 29 Nov: the new markets - Carnival from Easter, a weekend Australia Day moved, Midsummer Eve on its Friday, Lagos unknown */
                 if (MyMarket.Holiday("São Paulo", new DateTime(2027, 2, 9)) != "Carnival" || MyMarket.Holiday("São Paulo", new DateTime(2026, 11, 20)) != "Black Consciousness Day" || MyMarket.Holiday("São Paulo", new DateTime(2026, 11, 30)) != ""
                     || MyMarket.Holiday("Sydney", new DateTime(2025, 1, 27)) != "Australia Day" || MyMarket.Holiday("Sydney", new DateTime(2026, 12, 28)) != "Boxing Day" || MyMarket.Holiday("Stockholm", new DateTime(2026, 6, 19)) != "Midsummer Eve"
@@ -452,7 +460,7 @@ namespace AdeeboMeter
                     var pcSlow = PcRecord.Judge(Enumerable.Range(0, 20).Select(i => pt(30, 99, 14, 2, false)).ToList(), DateTime.Now);
                     var netSlow = PcRecord.Judge(Enumerable.Range(0, 20).Select(i => pt(10, 5, 400, 2, i % 3 == 0)).ToList(), DateTime.Now);
                     var appSlow = PcRecord.Judge(Enumerable.Range(0, 20).Select(i => pt(10, 5, 14, 2, false)).ToList(), DateTime.Now);
-                    if (pcSlow.Who != "pc" || !pcSlow.Text.Contains("MsMpEng") || netSlow.Who != "internet" || appSlow.Who != "app" || PcRecord.Judge(new List<PcRecord.Pt>(), DateTime.Now).Who != "unknown")
+                    if (pcSlow.Who != "pc" || !pcSlow.Text.Contains("MsMpEng") || netSlow.Who != "internet" || appSlow.Who != "notpc" /* 22 Dec: no web page was tried, so the site isn't blamed */ || PcRecord.Judge(new List<PcRecord.Pt>(), DateTime.Now).Who != "unknown")
                         throw new InvalidOperationException("felt-slow verdicts wrong: " + pcSlow.Who + "/" + netSlow.Who + "/" + appSlow.Who);
                     if (!PcRecord.Series(Enumerable.Range(0, 3).Select(i => pt(50, 60, 20, 2, i == 1)).ToList()).Contains("Ping 20 x 20")) throw new InvalidOperationException("felt-slow series wrong");
                     // PC-001..005: no internet readings isn't "fine"; blind counters don't clear the PC; a lone page spike isn't memory; router and internet each count against their own readings; all lost is loss
@@ -461,7 +469,7 @@ namespace AdeeboMeter
                     var page = PcRecord.Judge(Enumerable.Range(0, 5).Select(i => new PcRecord.Pt { T = DateTime.Now, Cpu = 10, Busy = 5, DiskMs = 2, Faults = i == 0 ? 900 : 5, Perf = 100, Dpc = 1, Mem = 20, Net = 14, Gw = 2 }).ToList(), DateTime.Now);
                     var gw1 = PcRecord.Judge(Enumerable.Range(0, 5).Select(i => new PcRecord.Pt { T = DateTime.Now, Cpu = 10, Busy = 5, DiskMs = 2, Faults = 5, Perf = 100, Dpc = 1, Mem = 20, Net = i == 0 ? 14 : double.NaN, Gw = i == 2 ? 90 : 2 }).ToList(), DateTime.Now);
                     var allLost = PcRecord.Judge(Enumerable.Range(0, 6).Select(i => pt(10, 5, double.NaN, 2, true)).ToList(), DateTime.Now);
-                    if (noNet.Who != "notpc" || blind.Text.Contains("was fine") || page.Who == "pc" || gw1.Who == "internet" || allLost.Who != "internet" || allLost.Text.Contains("?"))
+                    if (noNet.Who != "notpc" || blind.Text.Contains("itself was fine") || !blind.Text.Contains("can't say whether") || page.Who == "pc" || gw1.Who == "internet" || allLost.Who != "internet" || allLost.Text.Contains("?"))
                         throw new InvalidOperationException("felt-slow edge verdicts wrong: " + noNet.Who + "/" + blind.Text + "/" + page.Who + "/" + gw1.Who + "/" + allLost.Text);
                     // PC-064: a folder named x.exe.backup isn't the program; PC-037/038: A1 + A2 is one channel, nothing listed is unknown
                     string ex1 = Startup.ExeOf(@"C:\Apps\archive.exe.backup\launcher.exe --start"), ex2 = Startup.ExeOf(@"C:\Program Files\X\x.exe -s");
@@ -867,10 +875,10 @@ namespace AdeeboMeter
                 if (FullView.BoxLabel("Target - e.g. github.com") != "Target") throw new InvalidOperationException(FullView.BoxLabel("Target - e.g. github.com"));
                 if (FullView.BoxLabel("Wi-Fi name") != "Wi-Fi name") throw new InvalidOperationException("Wi-Fi");
             });
-            T("Security: 47 checks, end-of-support dates and site names read right", () =>
+            T("Security: 49 checks, end-of-support dates and site names read right", () =>
             {
                 var bad = new List<string>();
-                if (Security.All.Count != 47 || Security.All.Select(c => c.Id).Distinct().Count() != 47) bad.Add("count " + Security.All.Count);
+                if (Security.All.Count != 49 || Security.All.Select(c => c.Id).Distinct().Count() != 49) bad.Add("count " + Security.All.Count);
                 var d = new DateTime(2026, 11, 9);
                 if (Security.VersionVerdict("19045", "Professional", "22H2", d)[0][0] != "2") bad.Add("win10 should be ended");
                 if (Security.VersionVerdict("22631", "Enterprise", "23H2", d)[0][0] != "1") bad.Add("23H2 enterprise ends tomorrow");
@@ -1794,6 +1802,12 @@ namespace AdeeboMeter
                                 new[] { "cat /etc/hostname | wc -l", "1" },
                                 new[] { "systemctl stop Dhcp 2>/dev/null; echo $?; pkill x 2>/dev/null; echo $?", "1\n1" },
                                 new[] { "tool subnet 10.1.2.3/22 | grep -c 10.1.0.0", "~1" },
+                                /* 21 Dec (the agent audit): the features that had no command, and the questions' catalog */
+                                new[] { "am catalog | jq length", Memory.Tools.Length.ToString(System.Globalization.CultureInfo.InvariantCulture) },   /* 21 Dec: every question in the catalog - My Security added three */
+                                new[] { "am catalog | grep -o 'keeps the measures in AdeeboMeter'", "keeps the measures in AdeeboMeter" },
+                                new[] { "capture | head -1", "~capture:" },
+                                new[] { "capture summary 2>&1; echo rc=$?", "~rc=1" },
+                                new[] { "replay x 2>&1; echo rc=$?", "rc=2" },
                             };
                             foreach (var cs0 in cases)
                             {
@@ -1827,7 +1841,7 @@ namespace AdeeboMeter
                             string shapeFile = System.IO.Path.Combine(Program.DataDir, "selftest-shape.txt");
                             try { if (!fv.TestShapeRoundTrip(shapeFile)) bad.Add("editor: saving changed the file's BOM, line endings, tabs or last line"); } finally { try { System.IO.File.Delete(shapeFile); } catch (System.IO.IOException) { } }
                         }
-                        var pages = new[] { "care", "overview", "toolbox", "gamer", "stream", "trade", "replay", "learn", "security", "travel", "dest", "procs", "health", "link", "changes", "outlook", "conn", "windows", "phone", "live", "guide", "sports", "settings", "about", "points", "shell", "lab" };   /* bug-hunt R2-020: every page, settings/about/points/shell included */
+                        var pages = new[] { "care", "overview", "toolbox", "gamer", "stream", "trade", "replay", "learn", "security", "travel", "dest", "procs", "health", "link", "changes", "outlook", "conn", "windows", "phone", "live", "guide", "sports", "settings", "about", "points", "shell", "lab", "ai", "secview", "privacy", "world", "passport", "startup" };   /* bug-hunt R2-020: every page, settings/about/points/shell included */
                         foreach (var dark in new[] { false, true })
                         {
                             Theme.Apply(dark); fv.Invalidate(true);
@@ -1898,8 +1912,8 @@ namespace AdeeboMeter
                         }
                         // a real freeze shows the card, and it goes when the window answers
                         fv.TestShow("overview"); pump(500); int shown0 = FreezeCard.Shown;
-                        System.Threading.Thread.Sleep(3300); pump(2500);
-                        if (FreezeCard.Shown == shown0) bad.Add("freeze card: a 3 s freeze didn't show it");
+                        System.Threading.Thread.Sleep(5300); pump(2500);   /* 22 Dec: the card is due after 3 s and looked for once a second - 3.3 s was luck on a busy PC */
+                        if (FreezeCard.Shown == shown0) bad.Add("freeze card: a 5 s freeze didn't show it");
                         if (FreezeCard.Visible) bad.Add("freeze card: still up after the window answered");
                         // waking from sleep isn't a freeze
                         int shown1 = FreezeCard.Shown; fv.TestSlept(); pump(2500);
@@ -2197,9 +2211,9 @@ namespace AdeeboMeter
                     Views.Load(""); Cfg.View = "";
                     if (!Views.Switch("gamer") || Cfg.View != "gamer" || Cfg.Off("gamer") || !Cfg.Off("trade") || Cfg.Preset != "gamer" || Cfg.GameBgSec != 10) throw new InvalidOperationException("gamer view: " + Views.Current().Line());
                     Cfg.SetOff("trade", false); Views.Remember();   /* the gamer wants to learn trading: Trading on, in the Gamer view */
-                    if (!Cfg.Nav.StartsWith("home,check,pc,gamer", StringComparison.Ordinal)) throw new InvalidOperationException("the Gamer view puts the Gamer Zone in the bar (after Home and the two groups, 28 Nov): " + Cfg.Nav);
+                    if (!Cfg.Nav.StartsWith("home,check,pc,myapps,sec,gamer", StringComparison.Ordinal)) throw new InvalidOperationException("the Gamer view puts the Gamer Zone in the bar (after Home and the four groups, 21 Dec): " + Cfg.Nav);
                     foreach (var b in Views.BuiltIn) foreach (var sec in Cfg.Hideable) if (!Views.Default(b[0]).Hidden.Contains(sec) && Views.Default(b[0]).Nav.IndexOf(sec, StringComparison.Ordinal) < 0 && b[0] != "engineer") throw new InvalidOperationException(b[0] + " shows " + sec + " but not in its bar");
-                    Views.Switch("engineer"); if (Cfg.Mode != "pro" || !Cfg.Details || Cfg.HiddenSecs != "") throw new InvalidOperationException("engineer view");
+                    Views.Switch("engineer"); if (Cfg.Mode != "pro" || !Cfg.Details || Cfg.HiddenSecs != "ai") throw new InvalidOperationException("engineer view");
                     Views.Switch("gamer"); if (Cfg.Off("trade")) throw new InvalidOperationException("the Gamer view forgot Trading was turned on");
                     Views.Reset("gamer"); if (!Cfg.Off("trade")) throw new InvalidOperationException("reset the Gamer view");
                     Views.Switch("everyday"); if (Cfg.Preset != "penny" || !Cfg.Off("gamer") || Cfg.Mode != "simple") throw new InvalidOperationException("everyday view");
@@ -2705,9 +2719,23 @@ namespace AdeeboMeter
                 /* 19 Dec: the large-object heap is compacted once before measuring. Note: on the GitHub Windows runner the same code read
                    76 MB on one run and 121 MB on the next with only 6 MB of .NET memory - the swing is native (drivers, the runner's
                    image), not this app's objects */
+                /* 19 Dec PC test (Adeeb: "fix the memory check"): on his PC the same build read 122, 76, 122 and 120 MB private -
+                   a coin toss at the old 120 MB line. Private bytes hold whatever native memory Windows hasn't taken back yet. What
+                   this app's own code can leak is its .NET objects (and handles - checked in "GDI / user handles"), so that is the
+                   gate now; private bytes stay as a backstop for a gross jump, after the native heaps hand back their free space */
                 System.Runtime.GCSettings.LargeObjectHeapCompactionMode = System.Runtime.GCLargeObjectHeapCompactionMode.CompactOnce;
                 GC.Collect(); GC.WaitForPendingFinalizers(); GC.Collect();
-                using (var p = Process.GetCurrentProcess()) { long mb = p.PrivateMemorySize64 / 1048576; sb.AppendLine("      private " + mb + " MB (99 MB in normal use; up to 120 here, where every page and tool has just been opened at once)"); if (mb > 120) throw new InvalidOperationException(mb + " MB"); }
+                long managed = GC.GetTotalMemory(true) / 1048576;
+                long before; using (var p0 = Process.GetCurrentProcess()) before = p0.PrivateMemorySize64 / 1048576;
+                try { var heaps = new IntPtr[256]; uint n = GetProcessHeaps((uint)heaps.Length, heaps); for (int i = 0; i < n && i < heaps.Length; i++) HeapCompact(heaps[i], 0); }
+                catch (EntryPointNotFoundException) { }
+                using (var p = Process.GetCurrentProcess())
+                {
+                    long mb = p.PrivateMemorySize64 / 1048576;
+                    sb.AppendLine("      .NET objects " + managed + " MB (limit 40) · private " + mb + " MB (" + before + " before the native heaps were compacted; backstop 160 - every page and tool has just been opened at once; widget alone is ~40)");
+                    if (managed > 40) throw new InvalidOperationException(".NET objects " + managed + " MB - something this app made is being kept");
+                    if (mb > 160) throw new InvalidOperationException("private " + mb + " MB");
+                }
             });
             AreaTests(T, sb, M);   /* the QA-round checks, one file per area (SelfTest.Areas.cs) */
             T("install: paths, settings line, icon", () =>

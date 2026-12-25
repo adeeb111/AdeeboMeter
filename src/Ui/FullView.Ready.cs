@@ -32,9 +32,15 @@ namespace AdeeboMeter
             int ws = WorldOutages.Seen; if (ws != worldSeen) { worldSeen = ws; if (tab == "outages" && outCanvas != null) outCanvas.Invalidate(); }
             int v = ToolMemory.Version; if (v == keptSeen) return; keptSeen = v;
             /* PC Care left out: CareTick redraws only the tile that changed (review: this redrew the whole page 10 times a run) */
-            Control c = tab == "overview" ? (Control)overviewCanvas : tab == "care" && !careBusy ? careCanvas : tab == "gamer" ? gamerCanvas : tab == "stream" ? streamCanvas : tab == "trade" ? tradeCanvas : tab == "sports" ? sportsCanvas : null;
+            Control c = tab == "overview" ? (Control)overviewCanvas : tab == "care" && !careBusy ? careCanvas : tab == "security" && !secBusy ? secCanvas : tab == "mynet" ? mynetCanvas : tab == "gamer" ? gamerCanvas : tab == "stream" ? streamCanvas : tab == "trade" ? tradeCanvas : tab == "sports" ? sportsCanvas : null;
+            if (c == careCanvas) CareShown(); if (c == secCanvas) SecShown();   /* 1.1.9: the kept answers were just read in, or the soft run added one */
             if (c != null) c.Invalidate();
+            /* 22 Dec: and the pages that open on their own kept view - the soft run just made a newer one, or the file was just read in */
+            if (tab == "doctor") DoctorShown(); else if (tab == "health") HealthShown(); else if (tab == "outages") OutCompareOpen(); else if (tab == "world") WorldFlawsSoon(); else if (tab == "passport") PassOpen(); else if (tab == "mynet") MyNetShown(); else if (tab == "secview") { MsLocks(); secviewCanvas.Invalidate(); }
+            var kc = KeptShow(tab); if (kc != null) kc.Invalidate();
+            if (tab == "doctor") doctorCanvas.Invalidate(); if (tab == "health") healthCanvas.Invalidate(); if (tab == "world") worldCanvas.Invalidate(); if (tab == "outages") outCanvas.Invalidate();
         }
+        void OutCompareOpen() { if (outTab == "compare") OutCompare(false); }
         float PaintReady(Graphics g, DB canvas, string page, float x, float y, float w)
         {
             string[][] def; if (!ReadyCards.TryGetValue(page, out def)) return y;
@@ -72,7 +78,7 @@ namespace AdeeboMeter
             {
                 string title = L.T(t.Title); float ttw = Math.Min(tw, g.MeasureString(title, Draw.fHead).Width + 2);
                 g.DrawString(title, Draw.fHead, ink, new RectangleF(tx, r.Y + 16 * S, ttw, 26 * S), nw);
-                if (tw - ttw > 40 * S) g.DrawString(state, Draw.fSmall, sb, new RectangleF(tx + ttw + 10 * S, r.Y + 22 * S, tw - ttw - 10 * S, 20 * S), nw);
+                if (tw - ttw > 40 * S) g.DrawString(state, Draw.fSmall, sb, new RectangleF(tx + ttw + 10 * S, r.Y + 16 * S + Kit.Drop(Draw.fHead, Draw.fSmall), tw - ttw - 10 * S, 20 * S), nw);
                 g.DrawString(line, Draw.fSmall, sub, new RectangleF(tx, r.Y + 46 * S, tw, 20 * S), nw);   /* the state word carries the colour */
                 if (chips.Count > 0)
                 {
@@ -94,8 +100,7 @@ namespace AdeeboMeter
                     }
                 }
             }
-            Theme.Fill(g, br, 18 * S, t.Known ? Theme.Soft : Theme.Blue);
-            using (var bb = new SolidBrush(t.Known ? Theme.Ink : Theme.OnBlue)) g.DrawString(bt, Draw.fBtn, bb, br.X + 14 * S, br.Y + (36 * S - bs.Height) / 2);
+            using (var bb = new SolidBrush(Kit.Btn(g, br, true))) g.DrawString(bt, Draw.fBtn, bb, br.X + 14 * S, br.Y + (36 * S - bs.Height) / 2);
             string run = "run:" + t.Run; Act(canvas, br, delegate { FixGo(run); }); canvas.Acc.Add(Tuple.Create(L.T(t.Title) + ": " + bt, Rectangle.Round(br), (Action)delegate { FixGo(run); }));
             return r.Bottom + 14 * S;
         }

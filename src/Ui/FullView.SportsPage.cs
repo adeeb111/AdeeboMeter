@@ -37,7 +37,7 @@ namespace AdeeboMeter
                 case "teams": y = SpTeams(g, x, y, w); break;
                 case "live": y = SpScores(g, x, y, w, true); break;
                 case "fixtures": y = SpScores(g, x, y, w, false); break;
-                case "headlines": y = SpNeedsOn(g, x, y, w) ? PaintSportsHeadlines(g, x, y, w) : y + 140 * S; break;
+                case "headlines": y = SpNeedsOn(g, x, y, w) ? PaintSportsHeadlines(g, x, y, w) : y + spOffH + 20 * S; break;
                 case "stream": y = SpStream(g, x, y, w); linkShown = true; break;
                 default: y = PaintReady(g, sportsCanvas, "sports", x, y, w); y = SpOverview(g, x, y, w); linkShown = true; break;   /* 2 Dec: will the match play smoothly? from the last speed test */
             }
@@ -49,12 +49,15 @@ namespace AdeeboMeter
         bool SpNeedsOn(Graphics g, float x, float y, float w)
         {
             if (Cfg.Sports && !Policy.NoOnline) return true;
-            var r = new RectangleF(x, y, w, 120 * S); Paper.Desk(g, r);
+            string say = Policy.NoOnline ? L.T("Off - your IT team turned online lookups off.") : L.T("Off until you turn it on. Then, while this page is open: hockey scores from the NHL, football from ESPN's public scoreboards (or football-data.org with your own free key), cricket with your own free key, and BBC Sport's headlines - every 5 minutes at most.");
+            float sayH = g.MeasureString(say, Paper.Body, (int)(w - 220 * S)).Height;   /* 22 Dec (outside test): the last line was cut in half in a narrow window */
+            var r = new RectangleF(x, y, w, Math.Max(120 * S, 64 * S + sayH)); Paper.Desk(g, r);
             Paper.DeskTitle(g, x + 18 * S, y + 14 * S, L.T("Scores and headlines"), null);
-            using (var ib = new SolidBrush(Paper.Ink)) g.DrawString(Policy.NoOnline ? L.T("Off - your IT team turned online lookups off.") : L.T("Off until you turn it on. Then, while this page is open: hockey scores from the NHL, football from ESPN's public scoreboards (or football-data.org with your own free key), cricket with your own free key, and BBC Sport's headlines - every 5 minutes at most."), Paper.Body, ib, new RectangleF(x + 18 * S, y + 50 * S, w - 220 * S, 60 * S));
-            if (!Policy.NoOnline) { var br = Paper.Pill(g, L.T("Turn on"), x + w - 90 * S, y + 46 * S, Paper.Act); Act(sportsCanvas, br, delegate { Cfg.Sports = true; Cfg.Save(); sportsCanvas.Invalidate(); }, L.T("Turn on")); }
-            return false;
+            using (var ib = new SolidBrush(Paper.Ink)) g.DrawString(say, Paper.Body, ib, new RectangleF(x + 18 * S, y + 50 * S, w - 220 * S, sayH + 4 * S));
+            if (!Policy.NoOnline) { var br = Paper.Pill(g, L.T("Turn on"), x + w - 90 * S, y + 46 * S, Paper.Act, true); Act(sportsCanvas, br, delegate { Cfg.Sports = true; Cfg.Save(); sportsCanvas.Invalidate(); }, L.T("Turn on")); }
+            spOffH = r.Height; return false;
         }
+        float spOffH;
         Action SpRepaint() { return () => { try { if (!IsDisposed) BeginInvoke((Action)delegate { if (sportsCanvas != null) sportsCanvas.Invalidate(); }); } catch (Exception e) { if (!(e is InvalidOperationException || e is ObjectDisposedException)) throw; } }; }
 
         // ---------- the Stream Check strip (every tab but its own)
@@ -208,7 +211,7 @@ namespace AdeeboMeter
         RectangleF MkSpButton(Graphics g, string t, float x, float y, bool primary)
         {
             var s = g.MeasureString(t, Draw.fBtn); var r = new RectangleF(x, y, s.Width + 28 * S, 38 * S);
-            if (primary) Theme.Fill(g, r, 6 * S, Paper.Navy); else { Theme.Fill(g, r, 6 * S, Paper.DeskBg); Theme.Stroke(g, r, 6 * S, Paper.Line, 1); }
+            if (primary) Theme.Fill(g, r, Kit.RBtn * S, Paper.Navy); else { Theme.Fill(g, r, Kit.RBtn * S, Paper.DeskBg); Theme.Stroke(g, r, Kit.RBtn * S, Paper.Line, 1); }
             MkSpText(g, t, Draw.fBtn, primary ? Color.White : Paper.Ink, r.X + 14 * S, r.Y + (r.Height - s.Height) / 2); return r;
         }
         // match: a game is known. Without one it's the weather now, never "at kick-off" (QA AM-CG-117-014: scores off, no game,
@@ -287,7 +290,7 @@ namespace AdeeboMeter
                 MkSpText(g, s.Day.ToString(AdeeboMeter.Draw.Loc("MMM d"), CultureInfo.CurrentCulture), Draw.fTiny, Paper.Muted, bx - 4 * S, ch.Bottom + 4 * S);
             }
             // the outlook beside it: from those weeks only
-            double med = ok.Select(s => s.Ms).OrderBy(v => v).ElementAt(ok.Count / 2); bool lossy = slots.Any(s => !double.IsNaN(s.Loss) && s.Loss >= 2) || slots.Any(s => double.IsNaN(s.Ms) && !double.IsNaN(s.Loss));   /* 19 Dec (T114-2): a week the line was down at this hour (no answers, loss recorded) counts as a drop */
+            double med = Ring.Middle(ok.Select(s => s.Ms).ToArray());   /* QA 21 Dec (BUG-14): even count - mean of the two middles */ bool lossy = slots.Any(s => !double.IsNaN(s.Loss) && s.Loss >= 2) || slots.Any(s => double.IsNaN(s.Ms) && !double.IsNaN(s.Loss));   /* 19 Dec (T114-2): a week the line was down at this hour (no answers, loss recorded) counts as a drop */
             float ox = x + w * 0.66f; MkSpText(g, L.T("Outlook for kick-off"), Paper.Head3, Paper.Head, ox, y + 58 * S);
             Paper.Pill(g, ok.Count < 3 ? L.T("Too little history") : lossy ? L.T("Watch out") : med < 50 ? L.T("Good") : L.T("Fair"), ox + 80 * S, y + 88 * S, ok.Count < 3 ? Paper.Muted : lossy ? Paper.Amber : med < 50 ? Paper.Green : Paper.Amber);
             float ty = y + 128 * S;
@@ -400,7 +403,7 @@ namespace AdeeboMeter
         // ---------- Live Scores / Fixtures
         float SpScores(Graphics g, float x, float y, float w, bool liveTab)
         {
-            if (!SpNeedsOn(g, x, y, w)) return y + 140 * S;
+            if (!SpNeedsOn(g, x, y, w)) return y + spOffH + 20 * S;
             List<Sports.Game> games; DateTime at; lock (Sports.k) { games = Sports.Games.ToList(); at = Sports.FeedAt.Count == 0 ? DateTime.MinValue : Sports.FeedAt.Values.Max(); }
             // filter chips
             float cx = x; foreach (var f in new[] { new[] { "all", "All" }, new[] { "hockey", "Hockey" }, new[] { "football", "Football" }, new[] { "cricket", "Cricket" } })

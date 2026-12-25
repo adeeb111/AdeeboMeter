@@ -40,10 +40,10 @@ namespace AdeeboMeter
             { "afterstream", "media reports" }, { "allips", "dns" }, { "arp", "dhcp" }, { "arpwho", "lab dhcp" }, { "auth", "auth windows" },
             { "avgcost", "calc media" }, { "b64", "keys calc" }, { "backup", "calc" }, { "bandwidth", "calc" }, { "battery", "hw" }, { "startup", "windows" }, { "bsod", "windows hw" }, { "printer", "windows" }, { "mypc", "hw windows reports" }, { "pcsecure", "windows reports" }, { "dlls", "windows" }, { "handles", "windows" }, { "envvars", "windows" }, { "usbtree", "hw" }, { "pcie", "hw calc" }, { "endurance", "hw calc" }, { "disklat", "hw" }, { "edid", "hw" }, { "bdp", "calc speed" },
             { "beforeafter", "reports" }, { "besttime", "media reports" }, { "bg", "windows" }, { "binhex", "calc" }, { "bloat", "speed" },
-            { "bluetooth", "windows hw" }, { "board", "ports reports" }, { "capfc", "reports" }, { "cellular", "calc" }, { "certcal", "web reports" },
+            { "bluetooth", "windows hw" }, { "fullspeed", "hw windows" }, { "charger", "hw" }, { "woke", "windows hw" }, { "headset", "hw media" }, { "camuse", "windows vpn" }, { "browserext", "windows vpn" }, { "board", "ports reports" }, { "capfc", "reports" }, { "cellular", "calc" }, { "certcal", "web reports" },
             { "certcmds", "web keys" }, { "certcmp", "web" }, { "certconv", "web keys" }, { "certfile", "web keys" }, { "certlive", "keys web" },
             { "certmatch", "keys web" }, { "certs", "web windows" }, { "chain", "web" }, { "changed", "windows reports" }, { "clock", "time" },
-            { "cloud", "speed" }, { "compound", "calc" }, { "comunits", "calc" }, { "console", "media" }, { "cpuheld", "hw" }, { "crash", "windows" },
+            { "cloud", "speed" }, { "compound", "calc" }, { "comunits", "calc" }, { "console", "media" }, { "cpuheld", "hw" }, { "aiwhy", "hw" }, { "crash", "windows" },
             { "csr", "web keys" }, { "csrmake", "keys web" }, { "datause", "calc" }, { "dc", "auth dns windows" }, { "decrypt", "keys" }, { "dhcp", "dhcp" },
             { "dhcpopt", "lab dhcp" }, { "dhcpreplay", "dhcp packets" }, { "dig", "dns" }, { "discover", "dns packets" }, { "disk", "hw" },
             { "diskspeed", "hw" }, { "dltime", "calc speed" }, { "dnscmp", "dns" }, { "dnsrace", "dns speed" }, { "dnsrules", "dns vpn" },
@@ -132,7 +132,7 @@ namespace AdeeboMeter
                         g.DrawString(L.T(tp[1]), Draw.fPill, ink, new RectangleF(r.X + 4 * S, r.Y + 54 * S, r.Width - 8 * S, 32 * S), center);
                         g.DrawString(TopicCount(tp[0]) + " " + L.T("tools"), Draw.fTiny, muted, new RectangleF(r.X, r.Y + 84 * S, r.Width, 16 * S), center);
                     }
-                    string id = tp[0]; Act(tbCanvas, r, delegate { tbTopic = id; tbCanvas.Invalidate(); });
+                    string id = tp[0]; ActNamed(tbCanvas, r, delegate { tbTopic = id; tbCanvas.Invalidate(); }, L.T(tp[1]));
                 }
                 float leftEnd = y + ((Topics.Length + cols - 1) / cols) * (th + gap);
                 // the picked topic
@@ -152,9 +152,9 @@ namespace AdeeboMeter
                     var os = g.MeasureString(L.T("Open"), Draw.fPill); var orr = new RectangleF(r.Right - os.Width - 34 * S, r.Y + 12 * S, os.Width + 20 * S, 28 * S);
                     bool hasEx = Examples.Get(t.Id) != null; var es = hasEx ? g.MeasureString(L.T("Example"), Draw.fPill) : SizeF.Empty;
                     var er = new RectangleF(orr.X - 10 * S - es.Width - 8 * S, r.Y + 16 * S, es.Width + 8 * S, 22 * S); float ex = hasEx ? er.X - 8 * S : orr.X - 10 * S;
-                    Act(tbCanvas, r, delegate { tbSearch.Box.Text = ""; OpenTool(tid); });
-                    Act(tbCanvas, orr, delegate { tbSearch.Box.Text = ""; OpenTool(tid); });
-                    if (hasEx) Act(tbCanvas, er, delegate { tbSearch.Box.Text = ""; OpenTool(tid); ShowExample(); });
+                    ActNamed(tbCanvas, r, delegate { tbSearch.Box.Text = ""; OpenTool(tid); }, L.T(t.Title));
+                    ActNamed(tbCanvas, orr, delegate { tbSearch.Box.Text = ""; OpenTool(tid); }, L.T("Open") + " " + L.T(t.Title));
+                    if (hasEx) ActNamed(tbCanvas, er, delegate { tbSearch.Box.Text = ""; OpenTool(tid); ShowExample(); }, L.T("Example") + " " + L.T(t.Title));
                     Hint(tbCanvas, r, "tb." + tid);
                     if (!Kit.Off(g, r))
                     {

@@ -291,7 +291,7 @@ namespace AdeeboMeter
                 if (stop()) break;
                 var hs = Place(t.Hops, vpnOn || orbit != "" ? null : me, online, rdns); if (first == null) first = hs;
                 if (double.IsNaN(firstPublic)) { var fp = hs.FirstOrDefault(x => !x.Private && x.Ip != "" && !double.IsNaN(x.Best)); var lp = hs.LastOrDefault(x => x.Ip != "" && !double.IsNaN(x.Best)); if (fp != null) { firstPublic = fp.Best; endBest = lp.Best; } }
-                endMs.Add(hs.Where(x => x.Ip != "" && !double.IsNaN(x.Best)).Select(x => x.Best).DefaultIfEmpty(double.NaN).Last()); netsOf.Add(hs.Where(x => x.Asn != "").Select(x => x.Asn).Distinct().ToList());
+                endMs.Add(t.Hops == null || !t.Hops.Any(h => h.Reached) ? double.NaN /* 21 Dec: a trace that stopped short has no time to the place */ : hs.Where(x => x.Ip != "" && !double.IsNaN(x.Best)).Select(x => x.Best).DefaultIfEmpty(double.NaN).Last()); netsOf.Add(hs.Where(x => x.Asn != "").Select(x => x.Asn).Distinct().ToList());
                 string netId = vpnOn ? "vpn" : myNet.Asn; List<double[]> oldPts; string oldAt; string change = Compare(t.Target, hs, out oldPts, out oldAt, netId);
                 if (change != "" && m != null) m.Events.Add(1, "route", change);   /* the route change sits on the History graph, next to the delay and loss around it */
                 var runs = Timeline(t.Target, netId); runs = runs.Skip(Math.Max(0, runs.Count - 20)).ToList();

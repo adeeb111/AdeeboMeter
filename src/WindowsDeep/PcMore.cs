@@ -31,12 +31,13 @@ namespace AdeeboMeter
             rows.Add(R(lv, "Verdict", StartupVerdict(on.Count, boot, gone.Count), lv > 0 ? "Turn off what you don't need right away: Task Manager › Startup apps. Nothing here is changed for you." : "", "w"));
             rows.Add(R(3, "Start-up took", !double.IsNaN(boot) ? Secs(boot) + (!double.IsNaN(main) && main > 0 ? " · " + Secs(main) + " before the desktop" : "") : "not readable without admin on this PC",
                        double.IsNaN(boot) ? "Windows keeps start-up timing in a log only admins can read here." : "", "w"));
-            if (last > DateTime.MinValue) rows.Add(R(3, "Last start", last.ToString(Draw.Loc("ddd d MMM HH:mm"), CultureInfo.CurrentCulture) + " · " + Math.Max(0, (int)(DateTime.Now - last).TotalDays) + " days ago", "", "w"));
+            if (last > DateTime.MinValue) rows.Add(R(3, "Last start", PcKnows.Fmt(last, "ddd d MMM HH:mm") + " · " + DaysText(last, DateTime.Now), "", "w"));
+            rows.Add(R(3, "What is counted", on.Count(i => i.Bucket != "Store") + " from the Run lists and Startup folders · " + on.Count(i => i.Bucket == "Store") + " from Microsoft Store apps", AdeeboMeter.Startup.Counts, "i"));
             rows.Add(R(-1, "STARTS WITH WINDOWS (" + on.Count + ")", "", "", ""));
             foreach (var i in on.OrderBy(x => x.User ? 0 : 1).ThenBy(x => x.Name, StringComparer.OrdinalIgnoreCase).Take(40))
             {
                 bool miss = gone.Contains(i);
-                rows.Add(R(miss ? 1 : 3, i.Name, miss ? "points at a file that's gone" : Publisher(PathOf(i)), miss ? "Left behind by an app that was removed - safe to turn off." : i.Where, "w"));
+                rows.Add(R(miss ? 1 : 3, i.Name, miss ? "points at a file that's gone" : i.Bucket == "Store" ? "Microsoft Store app" : PublisherSaid(Publisher(PathOf(i))), miss ? "Left behind by an app that was removed - safe to turn off." : i.Where, "w"));
             }
             var off = items.Where(i => i.Off).ToList();
             if (off.Count > 0) rows.Add(R(3, "Switched off", off.Count + ": " + string.Join(", ", off.Select(x => x.Name).Take(8)) + (off.Count > 8 ? "…" : ""), "", "w"));
@@ -46,7 +47,7 @@ namespace AdeeboMeter
         // a full path (rundll32 x.dll, a shortcut in the Start-up folder) - those are never called missing
         internal static string PathOf(AdeeboMeter.Startup.Item i)
         {
-            if (i == null || i.Bucket == "StartupFolder") return "";
+            if (i == null || i.Bucket == "StartupFolder" || i.Bucket == "Store") return "";
             string cmd = (i.Command ?? "").Trim(); try { cmd = Environment.ExpandEnvironmentVariables(cmd); } catch (ArgumentException) { }
             string exe;
             if (cmd.StartsWith("\"", StringComparison.Ordinal)) { int e = cmd.IndexOf('"', 1); exe = e > 1 ? cmd.Substring(1, e - 1) : ""; }
@@ -76,9 +77,15 @@ namespace AdeeboMeter
             try { if (string.IsNullOrEmpty(exe)) return ""; if (OnNetwork(exe)) return "on a network drive - not checked"; if (!File.Exists(exe)) return ""; var v = FileVersionInfo.GetVersionInfo(exe); return (v.CompanyName ?? "").Trim() != "" ? v.CompanyName.Trim() : "no publisher named"; }
             catch (Exception e) { if (e is OutOfMemoryException) throw; return ""; }
         }
+        // 22 Dec: a shortcut or a program with no publisher to read is a reading, not a sensor that is missing (Trust calls an empty value that)
+        internal static string PublisherSaid(string who) { return string.IsNullOrEmpty(who) ? "publisher not given" : who; }
         static double Ms(string s) { double v; return double.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out v) ? v : double.NaN; }
         static string Secs(double s) { return s >= 90 ? (int)(s / 60) + " min " + (int)(s % 60) + " s" : Math.Round(s) + " s"; }
         // 1 = worth a look: many apps, a slow start (over 90 s), or an entry left behind. A slow start is never "a problem" alone.
+        // 22 Dec (numbers): "today", "yesterday" and "N days ago" are days of the calendar - counted in 24-hour spans, last night's
+        // update was "today" and one from 20 Dec still "yesterday" on 22 Dec
+        internal static int DaysAgo(DateTime at, DateTime now) { return Math.Max(0, (int)Math.Round((now.Date - at.Date).TotalDays)); }
+        internal static string DaysText(DateTime at, DateTime now) { int d = DaysAgo(at, now); return d == 0 ? "today" : d == 1 ? "yesterday" : d.ToString(CultureInfo.CurrentCulture) + " days ago"; }
         internal static int StartupLevel(int on, double bootSec, int gone) { return on > 15 || (!double.IsNaN(bootSec) && bootSec > 90) || gone > 0 ? 1 : 0; }
         internal static string StartupVerdict(int on, double bootSec, int gone)
         {
@@ -93,12 +100,9 @@ namespace AdeeboMeter
         // 1001 BugCheck (the blue screen and its code), 41 Kernel-Power (restarted without shutting down cleanly)
         public static List<string[]> BlueScreens()
         {
-            string err;
-            var evs = EvLog.Recent("System", "(EventID=1001 and Provider[@Name='Microsoft-Windows-WER-SystemErrorReporting']) or (EventID=41 and Provider[@Name='Microsoft-Windows-Kernel-Power'])", 24 * 30, 200, out err);
-            if (err != "") return new List<string[]> { R(3, "System log", err, "", "w") };
-            var list = new List<Tuple<DateTime, int, string>>();
-            foreach (var e in evs) list.Add(Tuple.Create(e.T, e.Id, e.Id == 1001 ? EvLog.Field(e.Xml, "param1") : EvLog.Field(e.Xml, "BugcheckCode")));
-            return BsodRows(list, evs.Capped);
+            var he = HwErrors.Get();   /* 21 Dec: the one hardware-error reader - the same counts as My PC › Hardware */
+            if (he == null || !he.Read) return new List<string[]> { R(3, "System log", he == null ? "couldn't be read" : he.Err, "", "w") };
+            return BsodRows(he.Bsod.OrderByDescending(e => e.Item1).ToList(), he.Capped);
         }
         // pure, for the self-test: (when, event id, code text) newest first -> rows
         internal static List<string[]> BsodRows(List<Tuple<DateTime, int, string>> evs, bool capped = false)
@@ -116,12 +120,12 @@ namespace AdeeboMeter
             string v = blue.Count == 0 && cut.Count == 0 ? "No blue screens and no sudden restarts in 30 days"
                      : (blue.Count > 0 ? blue.Count + (blue.Count == 1 ? " blue screen" : " blue screens") : "no blue screens") + (cut.Count > 0 ? " · " + cut.Count + " sudden " + (cut.Count == 1 ? "restart" : "restarts") + " (power lost or held power button)" : "") + " in 30 days"
                        + (same != null ? " - the same code " + same.Count() + " times: " + Name(same.Key) : "");
-            if (capped) v = "at least " + v + " (the newest 200 events were read)";   /* T96-3: the log read stops at 200 */
+            if (capped) v = "at least " + v + " (the newest 500 hardware records were read)";   /* T96-3: the log read stops at 500 (HwErrors) */
             rows.Add(R(lv, "Verdict", v, same != null ? Hint(same.Key) : blue.Count > 0 ? Hint(blue[0].Item2) : cut.Count > 0 ? "Restarts without a blue screen: power cut, a loose cable, or a battery or power supply that gives up under load." : "", "w"));
-            foreach (var b in blue.Take(12)) rows.Add(R(2, b.Item1.ToString(Draw.Loc("ddd d MMM HH:mm"), CultureInfo.CurrentCulture), Name(b.Item2), Hint(b.Item2), "w"));
-            if (blue.Count > 12) rows.Add(R(3, "Earlier blue screens", "+" + (blue.Count - 12).ToString(CultureInfo.InvariantCulture) + " more, the oldest on " + blue[blue.Count - 1].Item1.ToString(Draw.Loc("ddd d MMM"), CultureInfo.CurrentCulture), "", "w"));   /* T95-5: the rest are said, with the first one */
-            foreach (var c in cut.Take(6)) rows.Add(R(1, c.ToString(Draw.Loc("ddd d MMM HH:mm"), CultureInfo.CurrentCulture), "restarted without shutting down", "", "w"));
-            if (cut.Count > 6) rows.Add(R(3, "Earlier sudden restarts", "+" + (cut.Count - 6).ToString(CultureInfo.InvariantCulture) + " more, the oldest on " + cut[cut.Count - 1].ToString(Draw.Loc("ddd d MMM"), CultureInfo.CurrentCulture), "", "w"));
+            foreach (var b in blue.Take(12)) rows.Add(R(2, PcKnows.Fmt(b.Item1, "ddd d MMM HH:mm"), Name(b.Item2), Hint(b.Item2), "w"));
+            if (blue.Count > 12) rows.Add(R(3, "Earlier blue screens", "+" + (blue.Count - 12).ToString(CultureInfo.InvariantCulture) + " more, the oldest on " + PcKnows.Fmt(blue[blue.Count - 1].Item1, "ddd d MMM"), "", "w"));   /* T95-5: the rest are said, with the first one */
+            foreach (var c in cut.Take(6)) rows.Add(R(1, PcKnows.Fmt(c, "ddd d MMM HH:mm"), "restarted without shutting down", "", "w"));
+            if (cut.Count > 6) rows.Add(R(3, "Earlier sudden restarts", "+" + (cut.Count - 6).ToString(CultureInfo.InvariantCulture) + " more, the oldest on " + PcKnows.Fmt(cut[cut.Count - 1], "ddd d MMM"), "", "w"));
             return rows;
         }
         // "0x0000009f (0x0000000000000003, ...)" or a decimal "159" -> 0x9F

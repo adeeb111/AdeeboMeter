@@ -52,6 +52,7 @@ namespace AdeeboMeter
                     {
                         // bug-hunt M-29: Protocols.EncryptedDns names its rows "DNS over HTTPS · host" / "DNS over TLS · ip:853", value "works - ..."
                         var tries = Res().Where(o => o.Length > 2 && o[1].StartsWith("DNS over", StringComparison.Ordinal)).ToList(); var ok = tries.FirstOrDefault(o => o[2].StartsWith("works", StringComparison.Ordinal));
+                        if (tries.Count == 0 && st == "YOUR RESULT") return y;
                         bool on = ok != null; string br = "", enc = tries.Count == 0 ? "" : string.Join(" · ", tries.Select(o => o[1].Split('·')[0].Trim().Replace("DNS over ", "") + " " + (o[2].StartsWith("works", StringComparison.Ordinal) ? L.T("works") : L.T("blocked"))));
                         string srv = ok != null ? ok[1].Substring(ok[1].IndexOf('·') + 1).Trim() : L.T("DNS server"); string how = ok != null && ok[1].Contains("TLS") ? "DNS over TLS · TCP 853" : "DNS over HTTPS · TCP 443";
                         who = new[] { L.T("This PC"), L.T("Wi-Fi, provider - on the way"), srv };
@@ -192,6 +193,7 @@ namespace AdeeboMeter
                     {
                         // bug-hunt ML-210: Toolkit.ReturnPath's rows are "hop N" = "ip · out N hops, back ~M", and "Reading the reply TTLs" (level 1 = a different road)
                         var last = res.LastOrDefault(o => o.Length > 2 && o[1].StartsWith("hop ", StringComparison.Ordinal) && o[2].Contains(" · out ")); var rd = RRow("Reading the reply TTLs");
+                        if (last == null && st == "YOUR RESULT") return y;   /* no hop was read: no made-up 9 there and 11 back */
                         int ho = last != null ? (int)VNum(last[2], @"out (\d+) hops") : 9, hb = last != null ? (int)VNum(last[2], @"back ~(\d+)") : 11; if (hb <= 0) hb = ho;
                         bool differ = ran ? rd != null && Lv(rd) >= 1 : true;
                         return TwoWays(g, x, y, w, st, ho > 0 ? ho : 9, hb > 0 ? hb : 11, last != null ? Cut(P(last[2], 0), 30) : L.T("leaves through your provider"), differ ? L.T("comes back another way") : L.T("comes back the same way"), differ,
@@ -219,6 +221,7 @@ namespace AdeeboMeter
                 case "join": case "ipv6score":
                     {
                         var steps = tbSel == "join" ? res.Where(o => Regex.IsMatch(o[1], @"^\d\.")).ToList() : res.Skip(1).ToList();
+                        if (steps.Count == 0 && st == "YOUR RESULT") return y;
                         string head = tbSel == "join" ? RV("Verdict") : RV("IPv6 readiness");
                         return Stairs(g, x, y, w, st, tbSel == "join" ? "HOW FAR THIS PC GOT JOINING THE NETWORK" : "IPV6, STEP BY STEP - " + Or(P(head, 0), "").ToUpperInvariant(), steps, Or(head, tbSel == "join" ? "Each step needs the one before: link, sign-in, address, router." : "Each step needs the one before it."));
                     }
@@ -230,7 +233,7 @@ namespace AdeeboMeter
                         if (tbSel == "manyports") foreach (var o in res.Skip(1)) tiles.Add(new[] { o[1], o[2], Lv(o).ToString(CultureInfo.InvariantCulture), "" });
                         else if (tbSel == "mysites") foreach (var o in res) tiles.Add(new[] { o[1], o[2], Lv(o).ToString(CultureInfo.InvariantCulture), "" });
                         else if (tbSel == "listen") foreach (var o in res.Where(o => o.Length > 2 && o[2].StartsWith("TCP ", StringComparison.Ordinal))) { bool all = o[2].Contains("every network"); tiles.Add(new[] { o[1], o[2], all ? "1" : "0", all ? L.T("open to the network") : L.T("one address only") }); }   /* T162-2: a one-address door still answers on that address */   /* bug-hunt ML-214: SysTools.Listening names rows by program, "TCP 445, 139 · every network" */
-                        else if (tbSel == "shares") foreach (var o in res.SkipWhile(o => !o[1].StartsWith("\\\\", StringComparison.Ordinal)).Skip(1).Where(o => o.Length > 2 && o[1] != "Shown")) tiles.Add(new[] { o[1], o[2], o[1].EndsWith("$", StringComparison.Ordinal) ? "-1" : "0", (o[2] ?? "").Split(' ')[0] });   /* T160-1: grouped by the producer's type (folder, printer, IPC) */   /* bug-hunt ML-215: one tile per share (the rows after the \\host summary) */
+                        else if (tbSel == "shares") foreach (var o in res.SkipWhile(o => !o[1].StartsWith("\\\\", StringComparison.Ordinal)).Skip(1).Where(o => o.Length > 2 && o[1] != "Shown")) tiles.Add(new[] { o[1], o[2], Lv(o) >= 1 ? Lv(o).ToString(CultureInfo.InvariantCulture) : o[1].EndsWith("$", StringComparison.Ordinal) ? "-1" : "0", (o[2] ?? "").Split(' ')[0] });   /* T160-1: grouped by the producer's type (folder, printer, IPC) */   /* bug-hunt ML-215: one tile per share (the rows after the \\host summary) */
                         else foreach (var o in res.Where(o => o[1] == "Computer" || o[1] == "User" || o[1] == "Applied")) foreach (var p in o[2].Split(Dot,   /* 19 Dec (T122-3): the producer's "Applied" rows too */ StringSplitOptions.RemoveEmptyEntries)) tiles.Add(new[] { p.Trim(), "", "-1", o[1] == "Computer" ? L.T("for the computer (at start-up)") : L.T("for you (at sign-in)") });
                         string tc = tbSel == "manyports" ? Or(P(RV("Mail ports") + RV(res.Count > 0 ? res[0][1] : "x"), 0), "PORTS, ONE BY ONE") : tbSel == "mysites" ? "YOUR SITES, RIGHT NOW" : tbSel == "listen" ? "TCP DOORS THE NETWORK CAN REACH" : tbSel == "shares" ? "SHARES ON " + Or(VisIn()[0], "THE DEVICE") : "GROUP POLICIES THAT APPLIED - " + Or(RV("Policies applied"), "");
                         string tf = tbSel == "listen" ? "Orange doors answer anyone on the network (firewall permitting); green ones answer on one address only. Doors only this PC can use aren't drawn. A door you don't recognise: look up the program." : tbSel == "shares" ? "Shares ending in $ are hidden admin shares. You see the names even without access - opening them needs permission." : tbSel == "gpo" ? "Computer policies apply at start-up, user policies at sign-in - gpupdate /force applies both now." : tbSel == "manyports" ? Or(res.Where(o => Lv(o) == 2 && o.Length > 3).Select(o => o[3]).FirstOrDefault(), "Green answers, red is blocked somewhere on the way.") : "Red: doesn't answer from here - check the reason beside it.";
@@ -283,6 +286,7 @@ namespace AdeeboMeter
                     {
                         string code = Or(VisIn()[0], "3/4"); var row = res.FirstOrDefault(); string text = row != null ? row[2] : "";
                         who = new[] { L.T("This PC"), L.T("a router on the way"), L.T("destination") };
+                        if (row == null && st == "YOUR RESULT") return y;
                         s.Add(X(0, 1, L.T("your packet"), "", double.NaN));
                         s.Add(Rd(X(1, 0, "ICMP " + code + " - " + Cut(Regex.Replace(text, @"\s*-.*$", ""), 34), Cut(Regex.Match(text, @"-\s*(.*?)(\.|$)").Groups[1].Value, 70), double.NaN), row != null ? Lv(row) : 1));
                         if (code.StartsWith("3/4", StringComparison.Ordinal)) { s.Add(X(0, 2, L.T("the same, smaller"), L.T("fits the size the router named"), double.NaN)); s.Add(X(2, 0, L.T("answer"), "", double.NaN)); }
@@ -294,12 +298,13 @@ namespace AdeeboMeter
                         // bug-hunt ML-218: SysTools.DomainControllers' rows - "Domain", "Windows found" = "dc01.corp.x (10.0.0.5) · site HQ", "DNS record for domain controllers"
                         string dom = RV("Domain"), found = RV("Windows found"), srvRec = RV("DNS record for domain controllers"); bool none = dom.StartsWith("this PC isn't joined", StringComparison.Ordinal);
                         string dname = none || dom == "" ? "example.net" : dom, dc = Or(Regex.Match(found, @"^[\w.-]+").Value, "dc01." + dname), site = Regex.Match(found, @"site ([^\s·]+)").Groups[1].Value;
+                        if (dom == "" && found == "" && st == "YOUR RESULT") return y;
                         who = new[] { L.T("This PC"), Kit.Sent("DNS"), dc };
                         if (none) { s.Add(X(0, 0, L.T("(not joined to a domain)"), Cut(dom, 60), double.NaN)); cap = "NO DOMAIN TO FIND"; foot = "Home and cloud-only PCs have no domain controller."; break; }
                         s.Add(X(0, 1, "_ldap._tcp." + (site != "" ? site + "._sites." : "") + "dc._msdcs." + dname + "?", L.T("DCs in my site first"), double.NaN));
                         s.Add(Rd(X(1, 0, Cut(Or(srvRec, dc), 50), "", double.NaN), RLv("DNS record for domain controllers")));
                         s.Add(X(0, 2, L.T("LDAP ping - are you there, which site am I in?"), "UDP 389", double.NaN));
-                        s.Add(Rd(X(2, 0, found.StartsWith("no domain", StringComparison.Ordinal) ? L.T("(no answer)") : L.T("yes -") + " " + Or(site, L.T("your site")), Cut(found, 60), double.NaN), RLv("Windows found")));
+                        s.Add(Rd(X(2, 0, found.StartsWith("no domain", StringComparison.Ordinal) || (ran && found == "") ? L.T("(no answer)") : L.T("yes -") + " " + Or(site, L.T("your site")), Cut(found, 60), double.NaN), RLv("Windows found")));
                         cap = "HOW THIS PC FINDS ITS DOMAIN CONTROLLER - " + dname.ToUpperInvariant(); foot = "A DC in another site works but is slower; a PC that can't find one signs in with cached credentials only.";
                     }
                     break;

@@ -43,7 +43,7 @@ namespace AdeeboMeter
                 var lab = (paper ? "" : L.T("Try this") + ":  ") + L.T(tip[1]); float tx = ir.Right + 12 * S;
                 g.DrawString(lab, f, tb, new RectangleF(tx, y + (h - f.GetHeight(g)) / 2, br.X - tx - 12 * S, f.GetHeight(g) + 4), one);
             }
-            string go = tip[3]; Act(c, r, delegate { if (go.Contains(":")) FixGo(go); else OpenNav(go); });
+            string go = tip[3]; ActNamed(c, r, delegate { if (go.Contains(":")) FixGo(go); else OpenNav(go); }, L.T(tip[1]));
             return y + h + 14 * S;
         }
     }

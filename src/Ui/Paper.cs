@@ -235,10 +235,10 @@ namespace AdeeboMeter
                 return y + ts.Height + 4 * S;
             }
         }
-        public static RectangleF Pill(Graphics g, string text, float cx, float y, Color c)
+        public static RectangleF Pill(Graphics g, string text, float cx, float y, Color c, bool button = false)   /* button: something to press, with a button's corner */
         {
             var f = Draw.fBtn; var s = g.MeasureString(text, f); var r = new RectangleF(cx - s.Width / 2 - 14 * S, y, s.Width + 28 * S, s.Height + 6 * S);
-            Theme.Fill(g, r, r.Height / 2, FillOf(c)); using (var w = new SolidBrush(OnFill(c))) g.DrawString(text, f, w, r.X + 14 * S, r.Y + 3 * S);
+            Theme.Fill(g, r, button ? Kit.RSm * S : r.Height / 2, FillOf(c)); using (var w = new SolidBrush(OnFill(c))) g.DrawString(text, f, w, r.X + 14 * S, r.Y + 3 * S);
             return r;
         }
         public static float Ribbon(Graphics g, string text, float x, float y)

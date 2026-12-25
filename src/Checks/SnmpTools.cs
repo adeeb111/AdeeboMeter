@@ -134,6 +134,7 @@ namespace AdeeboMeter
             Table(rows, new[] { "Interface", "Admin", "Oper", "Speed", "In err", "Out err", "CRC", "In disc", "Out disc", "Description" },
                 list.Take(400).Select(r => new[] { r.Name, r.a, r.o, sps(r.sp), Nc(r.e1), Nc(r.e2), Nc(r.cr), Nc(r.d1), Nc(r.d2), r.Alias }).ToList(),
                 list.Take(400).Select(r => r.down || (prev == null ? r.errs : grown.Contains(r.i))).ToList());
+            More(rows, list.Count, 400, "interfaces");
             return rows;
         }
         static void Changes(List<string[]> rows, IfSnap old, IfSnap now)
@@ -230,7 +231,7 @@ namespace AdeeboMeter
             }
             if (cpu.Count > 0) { var loads = cpu.Values.Select(v => (double)Snmp.Num(v)).ToList(); rows.Add(R(loads.Max() > 85 ? 2 : loads.Average() > 60 ? 1 : 0, "Processor", loads.Count + " cores · average " + loads.Average().ToString("0", CultureInfo.CurrentCulture) + "% · busiest " + loads.Max().ToString("0", CultureInfo.CurrentCulture) + "%", "Averaged over the last minute by the device itself.", "m")); }
             var descr = Col(ep, c, st + "3", run, out err); var unit = Col(ep, c, st + "4", run, out err); var size = Col(ep, c, st + "5", run, out err); var used = Col(ep, c, st + "6", run, out err);
-            foreach (var i in type.Keys.OrderBy(k => k, Comparer<string>.Create(IdxCmp)).Take(20))
+            foreach (var i in type.Keys.OrderBy(k => k, Comparer<string>.Create(IdxCmp)).Take(100))   /* r119: 20 before, so a full 21st disk was left out without a word */
             {
                 string ty = Snmp.Text(type[i], "", null); string kind = ty.EndsWith(".2", StringComparison.Ordinal) ? "Memory" : ty.EndsWith(".3", StringComparison.Ordinal) ? "Virtual memory" : ty.EndsWith(".4", StringComparison.Ordinal) ? "Disk" : ty.EndsWith(".9", StringComparison.Ordinal) ? "Flash" : "Storage";
                 double u = Snmp.Num(V(unit, i)), s = Snmp.Num(V(size, i)) * u, us = Snmp.Num(V(used, i)) * u;
@@ -248,6 +249,7 @@ namespace AdeeboMeter
                 int lvS = kind == "Memory" ? (pct > 97 ? 2 : pct > 90 ? 1 : 3) : kind == "Disk" || kind == "Flash" ? (pct > 95 ? 2 : pct > 85 ? 1 : 3) : 3;
                 rows.Add(R(lvS, kind + " · " + S(descr, i, "", null), (us / 1048576).ToString("0", CultureInfo.CurrentCulture) + " of " + (s / 1048576).ToString("0", CultureInfo.CurrentCulture) + " MB used (" + pct.ToString("0", CultureInfo.CurrentCulture) + "%)", "", "m"));
             }
+            More(rows, type.Count, 100, "storage entries");
             return rows;
         }
 
@@ -265,6 +267,7 @@ namespace AdeeboMeter
                 .OrderBy(a => a[0]).ToList();
             rows.Add(R(0, ep.ToString(), list.Count + " neighbours", "From what the neighbours announce over LLDP.", "m"));
             Table(rows, new[] { "Our port", "Neighbour", "Their port", "Their port description", "Chassis ID" }, list.Take(300).ToList(), list.Take(300).Select(a => false).ToList());
+            More(rows, list.Count, 300, "neighbours");
             return rows;
         }
 
@@ -293,6 +296,7 @@ namespace AdeeboMeter
             rows.Add(R(list.Any(r => r.bad) ? 1 : list.All(r => r.State == "n/a") ? 3 : 0, ep.ToString(), list.Count + " sensors" + (list.All(r => r.State == "n/a") ? " - their state wasn't read" : ""), "Temperatures over 75 °C and sensors that aren't 'ok' come first. Optical power is in dBm.", "m"));
             Missing(rows);
             Table(rows, new[] { "Sensor", "Value", "State" }, list.Take(300).Select(r => new[] { r.nm, r.Text, r.State }).ToList(), list.Take(300).Select(r => r.bad).ToList());
+            More(rows, list.Count, 300, "sensors");
             return rows;
         }
 
@@ -336,6 +340,7 @@ namespace AdeeboMeter
                 if (cols.Count > 9) foreach (var i in ord) rows.Add(new[] { "8", "", i + "  " + string.Join("  ·  ", cols.Select(n => { string v; return n + "=" + (t.Rows[i].TryGetValue(n, out v) ? v : ""); })), "", "" });   /* every column - for Copy as text only */
             }
             foreach (var s in scalars.Take(300)) rows.Add(R(3, s[0], s[1], "", "m"));
+            More(rows, scalars.Count, 300, "single values");
         }
 
         // --mibtest <walk.txt>: a Net-SNMP walk saved to a file, read through your MIB folder offline - nothing is sent

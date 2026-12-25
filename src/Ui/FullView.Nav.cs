@@ -20,9 +20,9 @@ namespace AdeeboMeter
         static readonly Dictionary<string, string[]> NavInfo = new Dictionary<string, string[]>(StringComparer.Ordinal)
         {
             { "home", new[] { "Home", "home", "home" } }, { "outlook", new[] { "Outlook", "outlook", "outlook" } }, { "toolbox", new[] { "Toolbox", "tool", "toolbox" } },
-            { "gamer", new[] { "Gamer", "game", "gamer" } }, { "stream", new[] { "Streaming", "app", "stream" } }, { "sports", new[] { "Sports", "star", "sports" } }, { "trade", new[] { "Markets", "traffic", "trade" } }, { "time", new[] { "History", "time", "time" } },
+            { "gamer", new[] { "Gamer", "game", "gamer" } }, { "stream", new[] { "Streaming", "app", "stream" } }, { "sports", new[] { "Sports", "star", "sports" } }, { "trade", new[] { "Markets", "traffic", "trade" } }, { "ai", new[] { "AI & Agents", "ai", "ai" } }, { "time", new[] { "History", "time", "time" } },
             { "learn", new[] { "Learn", "learn", "learn" } },
-            { "check", new[] { "My Internet", "world", "dest" } }, { "pc", new[] { "My PC", "cpu", "security" } }, { "shell", new[] { "Terminal", "shell", "toolbox" } }, { "lab", new[] { "Lab", "lab", "learn" } },
+            { "check", new[] { "My Internet", "world", "dest" } }, { "pc", new[] { "My PC", "cpu", "care" } }, { "myapps", new[] { "My Apps", "app", "apps" } }, { "sec", new[] { "My Security", "shield", "secview" } }, { "shell", new[] { "Terminal", "shell", "toolbox" } }, { "lab", new[] { "Lab", "lab", "learn" } },
             { "calc", new[] { "Calculators", "calc", "calc" } }, { "reports", new[] { "Reports", "report", "reports" } }
         };
         static string NavName(string id) { string[] i; if (NavInfo.TryGetValue(id, out i)) return i[0]; var t = MyTab(id); return t != null ? t.Name : id; }
@@ -31,21 +31,25 @@ namespace AdeeboMeter
             { "overviewCanvas", "overview" }, { "doctorCanvas", "doctor" }, { "careCanvas", "care" }, { "appsCanvas", "apps" }, { "flowCanvas", "shell" }, { "gamerCanvas", "gamer" }, { "guideCanvas", "guide" },
             { "insideList", "windows" }, { "insideInfo", "windows" }, { "labCanvas", "lab" }, { "learnList", "learn" }, { "learnInfo", "learn" },
             { "outlookCanvas", "outlook" }, { "phoneCanvas", "phone" }, { "pointsCanvas", "points" }, { "replayCanvas", "replay" }, { "secCanvas", "security" }, { "outCanvas", "outages" }, { "mynetCanvas", "mynet" }, { "breakCanvas", "break" }, { "storageCanvas", "storage" },
-            { "sportsCanvas", "sports" }, { "streamCanvas", "stream" }, { "tbList", "toolbox" }, { "tbCanvas", "toolbox" }, { "tbHead", "toolbox" },
-            { "tradeCanvas", "trade" }, { "travelCanvas", "travel" }, { "destCanvas", "dest" }, { "deeperCanvas", "dest" }, { "healthCanvas", "health" },
+            { "sportsCanvas", "sports" }, { "aiCanvas", "ai" }, { "secviewCanvas", "secview" }, { "privacyCanvas", "privacy" }, { "worldCanvas", "world" }, { "streamCanvas", "stream" }, { "tbList", "toolbox" }, { "tbCanvas", "toolbox" }, { "tbHead", "toolbox" },
+            { "gpuCanvas", "gpu" }, { "hwCanvas", "hw" }, { "tradeCanvas", "trade" }, { "travelCanvas", "travel" }, { "destCanvas", "dest" }, { "healthCanvas", "health" },
             { "liveCanvas", "live" }, { "changesCanvas", "changes" }, { "linkCanvas", "link" }, { "procList", "procs" }, { "procInfo", "procs" },
-            { "settingsCanvas", "settings" }, { "connStatus", "conn" }, { "connSum", "conn" } };
+            { "settingsCanvas", "settings" }, { "connStatus", "conn" }, { "connSum", "conn" },
+            { "passportCanvas", "passport" }, { "startupCanvas", "startup" }, { "flowList", "flows" }, { "aboutCanvas", "about" } };
+        // every page there is, for the self-test's rule about slow checks (SoftPages)
+        internal static List<string> AllPages() { return Secs.SelectMany(s => s.Skip(2)).Concat(tabNames.Keys).Concat(PanelPage.Values).Distinct().ToList(); }
         static string PanelName(string n)
         {
             if (n == "sideNav") return L.T("Sections");
+            if (n == "deeperCanvas") return Kit.Sent("LOOK DEEPER");   /* QA-010: its own heading, not Check a destination */
             string id; string[] t; if (!PanelPage.TryGetValue(n, out id)) return null;
             if (tabNames.TryGetValue(id, out t)) return L.T(t[0]);
-            return id == "settings" ? L.T("Settings") : id == "points" ? L.T("Points") : null;
+            return id == "settings" ? L.T("Settings") : id == "points" ? L.T("Points") : id == "about" ? L.T("About") : null;
         }
         static string NavIcon(string id) { string[] i; return NavInfo.TryGetValue(id, out i) ? i[1] : "star"; }
         static string NavAccent(string id) { string[] i; return NavInfo.TryGetValue(id, out i) ? i[2] : "mine"; }
-        static List<string> NavBar() { return Cfg.NavClean(Cfg.Nav).Split(',').Where(z => !Cfg.Off(z) && (z.StartsWith("mine", StringComparison.Ordinal) ? MyTab(z) != null : true)).ToList(); }
-        static List<string> NavMore()
+        internal static List<string> NavBar() { return Cfg.NavClean(Cfg.Nav).Split(',').Where(z => !Cfg.Off(z) && (z.StartsWith("mine", StringComparison.Ordinal) ? MyTab(z) != null : true)).ToList(); }
+        internal static List<string> NavMore()
         {
             var bar = NavBar(); var l = Cfg.NavIds.Where(z => !bar.Contains(z) && !Cfg.Off(z)).ToList();
             foreach (var t in MyTabs()) if (!bar.Contains(t.Id)) l.Add(t.Id);
@@ -92,19 +96,21 @@ namespace AdeeboMeter
                 foreach (Control c in tabs.Controls.Cast<Control>().ToList()) { tabs.Controls.Remove(c); c.Dispose(); }   /* search lives in the top line now */
                 navStrip = new NavStrip();
                 navStrip.Pick = it => { if (it.Id == "more") { var r = navStrip.BoundsOf(it); ShowMoreMenu(navStrip, new Point(r.X, r.Bottom)); } else OpenNav(it.Id); };
-                tabs.Controls.Add(navStrip);
+                tabs.Controls.Add(navStrip); tabs.SizeChanged += delegate { NavRoom(); };
             }
             navStrip.Items.Clear();
             foreach (var id in NavBar()) navStrip.Add(id, NavName(id), NavAccent(id));
             moreItem = navStrip.Add("more", L.T("More") + "  ▾", null);
             NavShown(); tabs.ResumeLayout(true); SyncNav();
         }
+        // 22 Dec (1.1.9): the row folds into More where it was cut off (History, Learn and More itself were gone at 1600 px)
+        void NavRoom() { if (navStrip != null && tabs.ClientSize.Width > tabs.Padding.Left * 4) navStrip.Room = tabs.ClientSize.Width - tabs.Padding.Left * 2; }
         // Simple mode shows only its sections on the bar (More stays)
         void NavShown()
         {
             if (navStrip == null) return;
             foreach (var it in navStrip.Items) it.Shown = !Cfg.Simple || SimpleSecs.Contains(it.Id) || it.Id == "more";
-            navStrip.Relayout();
+            NavRoom(); navStrip.Relayout();
         }
         void SyncNav()
         {
@@ -122,7 +128,7 @@ namespace AdeeboMeter
         void ShowMoreMenu(Control at, Point p)
         {
             var m = Menus.Make();
-            foreach (var id in NavMore())
+            foreach (var id in (at == sideNav ? navHidden : navStrip != null ? navStrip.Items.Where(z => z.Shown && z.Folded).Select(z => z.Id).ToList() : new List<string>()).Concat(NavMore()).Distinct())
             {
                 string nid = id; var it = new ToolStripMenuItem(L.T(NavName(id)), NavBitmap(NavIcon(id), Kit.Accent(NavAccent(id))));
                 it.Click += delegate { OpenNav(nid); }; it.Padding = new Padding(0, Sc(3), 0, Sc(3)); m.Items.Add(it);
@@ -164,6 +170,19 @@ namespace AdeeboMeter
             if (ToolMemory.Version != careLvVer || (DateTime.UtcNow - careLvAt).TotalMinutes >= 1) { careLvVer = ToolMemory.Version; careLvAt = DateTime.UtcNow; careLvVal = SectionSay.HomePc(id => ToolMemory.Latest(id, 7 * 1440), 0).Lv; }
             return careLvVal;
         }
+        List<string> navHidden = new List<string>();   /* tabs a very short window has no row for: in the More... menu */
+        // Rosa 7: the rows for a side bar h high (at 100 %): the tabs, the "More" caption, the small rows, then Your phone and Settings,
+        // which always have their place. Rows shrink first (40/34 down to 30/28); then the small ones go behind "More...", with the
+        // tabs down to 26; what still has no room goes there too. At 980 x 640 Settings was pushed below the window's edge
+        internal static void NavFit(int bar, int more, float h, out float bigH, out float smallH, out int fitBar, out int fitMore)
+        {
+            const float Top = 14, Caption = 24, MoreRow = 38, Foot = 88; float mid = h - Top - Foot; bigH = 40; smallH = 34; fitBar = bar; fitMore = more;
+            while (bar * (bigH + 1) + Caption + more * (smallH + 1) > mid && bigH > 30) { bigH -= 1; smallH = Math.Max(28, smallH - 1); }
+            float left = mid - Caption - bar * (bigH + 1); if (more * (smallH + 1) <= left) return;
+            fitMore = Math.Max(0, Math.Min(more - 1, (int)((left - MoreRow) / (smallH + 1)))); if (left >= MoreRow) return;
+            while (bar * (bigH + 1) + Caption + MoreRow > mid && bigH > 26) bigH -= 1;
+            fitBar = Math.Max(1, Math.Min(bar, (int)((mid - Caption - MoreRow) / (bigH + 1))));
+        }
         void PaintSideNav(Graphics g, Rectangle r)
         {
             Begin(sideNav); bool hc = Theme.HighContrast; sideNav.Acc.Clear();
@@ -174,13 +193,10 @@ namespace AdeeboMeter
             // 23 Nov: no search box here - the top bar's search (Ctrl K) is the one way to search everything
             // too many tabs for the height (short screen, 150-200 % scaling): rows get compact, and what still doesn't fit
             // goes behind a "More..." row that opens the same menu as the top bar's More - nothing is ever cut off unreachable
-            var bar = NavBar().ToList(); var more = NavMore().ToList(); float room = r.Height - y - 6 * S - 18 * S - 4 * S - 44 * S - 40 * S;   /* 44: Settings always has its row at the bottom; 40: Your phone above it */
+            var bar = NavBar().ToList(); var more = NavMore().ToList();
             // 22 Nov (Adeeb: "make it tighter when all is enabled"): tighter rows to start with, and they shrink until everything fits
             // (40/34 px down to 30/28); only past that does the rest go behind "More..."
-            float bigH = 40, smallH = 34;
-            while ((bar.Count * (bigH + 1) + more.Count * (smallH + 1)) * S > room && bigH > 30) { bigH -= 1; smallH = Math.Max(28, smallH - 1); }
-            bool compact = (bar.Count * (bigH + 1) + more.Count * (smallH + 1)) * S > room;
-            int fitMore = more.Count; if (compact) { float left = room - bar.Count * (bigH + 1) * S; fitMore = Math.Max(0, (int)(left / ((smallH + 1) * S))); if (fitMore < more.Count) fitMore = Math.Max(0, fitMore - 1); }
+            float bigH, smallH; int fitBar, fitMore; NavFit(bar.Count, more.Count, r.Height / S, out bigH, out smallH, out fitBar, out fitMore); navHidden = bar.Skip(fitBar).ToList();
             Action<string, bool> row = (id, small) =>
             {
                 float h = (small ? smallH : bigH) * S; var rr = new RectangleF(x, y, w, h); bool sel = cur == id;
@@ -193,15 +209,15 @@ namespace AdeeboMeter
                 string nid = id; Act(sideNav, rr, delegate { OpenNav(nid); }); Hint(sideNav, rr, "nav." + id); sideNav.Acc.Add(Tuple.Create(L.T(NavName(id)), Rectangle.Round(rr), (Action)delegate { OpenNav(nid); }));
                 y += h + 1 * S;
             };
-            foreach (var id in bar) row(id, false);
+            foreach (var id in bar.Take(fitBar)) row(id, false);
             y += 6 * S;
             using (var b = new SolidBrush(Kit.Mix(sub, bg, 0.3f))) { string mo = L.T("More"); float mw = g.MeasureString(mo, Draw.fTiny).Width; g.DrawString(mo, Draw.fTiny, b, L.IsRtl ? x + w - 14 * S - mw : x + 14 * S, y); } y += 18 * S;
             foreach (var id in more.Take(fitMore)) row(id, true);
-            if (fitMore < more.Count)
+            if (fitMore < more.Count || fitBar < bar.Count)
             {
-                var rr = new RectangleF(x, y, w, 36 * S); Kit.Icon(g, "more", new RectangleF(x + 14 * S, y + 9 * S, 18 * S, 18 * S), sub);
-                using (var b = new SolidBrush(sub)) g.DrawString(L.T("More...") + "  (" + (more.Count - fitMore).ToString(CultureInfo.CurrentCulture) + ")", Draw.fBody, b, x + 42 * S, y + (36 * S - Draw.fBody.GetHeight(g)) / 2);
-                Act(sideNav, rr, delegate { ShowMoreMenu(sideNav, new Point((int)rr.X, (int)rr.Bottom)); }); y += 38 * S;
+                var rr = new RectangleF(x, y, w, 36 * S); bool mrtl = L.IsRtl; Kit.Icon(g, "more", new RectangleF(mrtl ? x + w - 32 * S : x + 14 * S, y + 9 * S, 18 * S, 18 * S), sub);   /* 22 Dec (Arabic): mirrored like the rows above it - "(1" and ")" stood apart */
+                using (var b = new SolidBrush(sub)) using (var tf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap | (mrtl ? StringFormatFlags.DirectionRightToLeft : 0), Trimming = StringTrimming.EllipsisCharacter }) g.DrawString(L.T("More...") + "  (" + (more.Count - fitMore + bar.Count - fitBar).ToString(CultureInfo.CurrentCulture) + ")", Draw.fBody, b, new RectangleF(mrtl ? x + 8 * S : x + 42 * S, y + (36 * S - Draw.fBody.GetHeight(g)) / 2, w - 50 * S, Draw.fBody.GetHeight(g) + 2), tf);
+                ActNamed(sideNav, rr, delegate { ShowMoreMenu(sideNav, new Point((int)rr.X, (int)rr.Bottom)); }, L.T("More...")); y += 38 * S;
             }
             // Settings at the bottom, always (AM-CG-102: it went missing when the list filled the sidebar); the live meter sits
             // under it when there's room - the gear at the top right is the other way in
@@ -250,7 +266,7 @@ namespace AdeeboMeter
                         g.DrawString(kv[0], Draw.fBody, b, kr.X, ly); g.DrawString(kv[1], Draw.fBody, b, vr.X, ly); ly += 19 * S;
                     }
                 }
-                Act(sideNav, mr, delegate { tab = "procs"; ShowTab(); SyncNav(); });
+                ActNamed(sideNav, mr, delegate { tab = "procs"; ShowTab(); SyncNav(); }, mt);
             }
         }
 
@@ -328,8 +344,8 @@ namespace AdeeboMeter
             string lan = snap.PathLabel.Length > 1 ? snap.PathLabel[1] : "Wi-Fi";
             var items = new[] {
                 lvPc == 0 && (lvCare == 1 || lvCare == 2) ? new object[] { "cpu", "PC", 1, "worth a look", "care" } : new object[] { "cpu", "PC", lvPc, lvPc == 0 ? "fine" : lvPc == 1 ? "busy" : lvPc == 2 ? "struggling" : "?", "procs" },   /* review r2: CPU and memory fine, but PC Care's kept answers found a problem - never "fine" beside it */
-                new object[] { lan == "Wi-Fi" ? "wifi" : "devices", lan, lvLan, lvLan == 0 ? "fine" : lvLan == 1 ? "shaky" : lvLan == 2 ? "problem" : (lan == "Wi-Fi" && snap.PathMain.Length > 1 && (snap.PathMain[1] ?? "").IndexOf("hidden", StringComparison.OrdinalIgnoreCase) >= 0 ? "hidden by Windows" : "?"), "link" },
-                new object[] { "dest", "Internet", lvNet, lvNet == 0 ? "fine" : lvNet == 1 ? "slow" : lvNet == 2 ? "problem" : "checking...", "dest" } };   /* 2 Dec: "fine", not "OK" - "OK" is the button's word in the tables (Aceptar, موافق, 确定) */
+                new object[] { lan == "Wi-Fi" ? "wifi" : "devices", lan, lvLan, lvLan == 3 && Cfg.GwSec == 0 ? "off" : lvLan == 0 ? "fine" : lvLan == 1 ? "shaky" : lvLan == 2 ? "problem" : (lan == "Wi-Fi" && snap.PathMain.Length > 1 && (snap.PathMain[1] ?? "").IndexOf("hidden", StringComparison.OrdinalIgnoreCase) >= 0 ? "hidden by Windows" : snap.LinkWait ? "checking..." : "?"), "link" },
+                new object[] { "dest", "Internet", lvNet, lvNet == 3 && Cfg.NetSec == 0 ? "off" : lvNet == 0 ? "fine" : lvNet == 1 ? "slow" : lvNet == 2 ? "problem" : "checking...", "dest" } };   /* 2 Dec: "fine", not "OK" - "OK" is the button's word in the tables (Aceptar, موافق, 确定) */
             foreach (var it in items)
             {
                 int lv = (int)it[2]; string t = L.T((string)it[1]) + "  ·  " + L.T((string)it[3]); var ts = g.MeasureString(t, Draw.fBtn);
@@ -404,10 +420,10 @@ namespace AdeeboMeter
             {
                 string title, icon, acc; Action go = MineTarget(it, out title, out icon, out acc); if (go == null) continue;
                 var r = new RectangleF(x + (i % cols) * (cw + 12 * S), y + (i / cols) * (ch + 12 * S), cw, ch);
-                Kit.Tile(g, r, icon, title, null, acc, false, -1); Act(mineCanvas, r, go);
+                Kit.Tile(g, r, icon, title, null, acc, false, -1); ActNamed(mineCanvas, r, go, title);
                 var xr = new RectangleF(r.Right - 26 * S, r.Y + 8 * S, 18 * S, 18 * S);   /* unpin */
                 using (var m = new SolidBrush(Theme.Muted)) g.DrawString("×", Draw.fHead, m, xr.X + 3 * S, xr.Y - 3 * S);
-                string item = it; Act(mineCanvas, xr, delegate { var l = MyTabs(); var tt = l.FirstOrDefault(z => z.Id == curMine); if (tt != null) { tt.Items.Remove(item); SaveMyTabs(l); } mineCanvas.Invalidate(); });
+                string item = it; ActNamed(mineCanvas, xr, delegate { var l = MyTabs(); var tt = l.FirstOrDefault(z => z.Id == curMine); if (tt != null) { tt.Items.Remove(item); SaveMyTabs(l); } mineCanvas.Invalidate(); }, L.T("Unpin") + " " + title);
                 i++;
             }
             mineCanvas.AutoScrollMinSize = new Size(0, (int)(y + ((i + cols - 1) / cols) * (ch + 12 * S) + 30 * S));

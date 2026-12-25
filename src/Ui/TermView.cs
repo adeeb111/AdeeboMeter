@@ -193,13 +193,13 @@ namespace AdeeboMeter
 
         protected override void OnPaint(PaintEventArgs e)
         {
-            var g = e.Graphics; g.SmoothingMode = SmoothingMode.AntiAlias; g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
+            var g = e.Graphics; g.SmoothingMode = SmoothingMode.None; g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;   /* 21 Dec (Adeeb: "in terminal there is a straight line"): the background is filled without anti-aliasing - with it, the caret blink's repaint (the input row only) left its top edge half-filled, a grey line across the whole terminal */
             if (bgBrush == null || bgFor != ClientSize || bgCol != Bg.ToArgb())   /* hunters17 perf L5: made once per size or colour, not on every paint */
             {
                 if (bgBrush != null) bgBrush.Dispose();
                 bgBrush = new LinearGradientBrush(ClientRectangle.Width > 0 && ClientRectangle.Height > 0 ? ClientRectangle : new Rectangle(0, 0, 1, 1), Bg, Color.FromArgb(Math.Min(255, Bg.R + 4), Math.Min(255, Bg.G + 6), Math.Min(255, Bg.B + 12)), 90f); bgFor = ClientSize; bgCol = Bg.ToArgb();
             }
-            g.FillRectangle(bgBrush, e.ClipRectangle);
+            g.FillRectangle(bgBrush, e.ClipRectangle); g.SmoothingMode = SmoothingMode.AntiAlias;
             float S = Draw.S;
             // the window bar: three dots and the title
             if (e.ClipRectangle.Top <= 31 * S)   /* Hunt3: the window bar only when the repaint reaches it */
@@ -208,7 +208,7 @@ namespace AdeeboMeter
             using (var line = new Pen(Color.FromArgb(40, 48, 58))) g.DrawLine(line, 0, 30 * S, Width, 30 * S);
             var dots = new[] { Color.FromArgb(255, 95, 86), Color.FromArgb(255, 189, 46), Color.FromArgb(39, 201, 63) };
             for (int i = 0; i < 3; i++) using (var b = new SolidBrush(dots[i])) g.FillEllipse(b, 14 * S + i * 18 * S, 10 * S, 11 * S, 11 * S);
-            using (var tb = new SolidBrush(Color.FromArgb(139, 148, 158))) using (var cf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center }) g.DrawString(Title, Draw.fSmall, tb, new RectangleF(0, 0, Width, 30 * S), cf);
+            using (var tb = new SolidBrush(Color.FromArgb(139, 148, 158))) using (var cf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center }) if (TitleShown) /* a notice takes the title's place, never on top of it */ g.DrawString(Title, Draw.fSmall, tb, new RectangleF(0, 0, Width, 30 * S), cf);
             PaintBarButtons(g);
             }
             if (Editor != null) { Editor.Bg = Bg; Editor.Fg = Fg; Editor.Paint(g, mono, cw, chh, Pad, TopY, ClientSize, caretOn, Focused); return; }
@@ -261,7 +261,7 @@ namespace AdeeboMeter
                     }
                 }
             }
-            g.Clip = keep;
+            g.Clip = keep; keep.Dispose();
             var th = Thumb(count, vis);
             if (th.Height > 0) { using (var tb = new SolidBrush(Color.FromArgb(28, 255, 255, 255))) g.FillRectangle(tb, Track()); using (var tb = new SolidBrush(Color.FromArgb(dragging || scroll > 0 ? 150 : 90, 139, 148, 158))) g.FillRectangle(tb, th); }
             if (scroll > 0)
@@ -278,7 +278,7 @@ namespace AdeeboMeter
             if (!ShowInput || scroll > 0) return;
             int count = Relayout(), vis = VisibleRows, first = Math.Max(0, count - vis);
             // RG-9: every row of the input, however many it wraps to (walked back from the end while they're input rows)
-            for (int r = count - 1; r >= first; r--) { if (!RowAt(r).IsInput) { if (r < count - 1) break; continue; } Invalidate(new Rectangle(0, (int)(TopY + (r - first) * chh), Width, (int)chh + 2)); }   /* 14 Dec: from the row's own top - a strip 2 px higher cut through the row above */
+            for (int r = count - 1; r >= first; r--) { if (!RowAt(r).IsInput) { if (r < count - 1) break; continue; } Invalidate(new Rectangle(0, (int)(TopY + (r - first) * chh - 2 * Draw.S), Width, (int)(chh + 4 * Draw.S) + 2)); }   /* 20 Dec: the focused caret's glow reaches 1 px above and below its row - repainting only the row left that strip behind, the "--------" marks while typing (PLAN-1.1.9) */
         }
 
         // ---------- scrolling and selection
@@ -295,6 +295,7 @@ namespace AdeeboMeter
         // ---------- two buttons in the window bar: Copy (the whole session, or the selection) and Save log (Adeeb, 1.1.6 test day)
         public Action CopyAll, SaveLog; string barFlash = ""; DateTime barFlashAt;
         readonly RectangleF[] barBtns = new RectangleF[2];
+        internal bool TitleShown { get { return barFlash == "" || (DateTime.UtcNow - barFlashAt).TotalSeconds >= 2.5; } }   /* the one rule for both: the title or the notice */
         public void Flash(string s) { barFlash = s ?? ""; barFlashAt = DateTime.UtcNow; Invalidate(new Rectangle(0, 0, Width, (int)(31 * Draw.S))); var t = new Timer { Interval = 2600 }; t.Tick += delegate { t.Stop(); t.Dispose(); if (!IsDisposed) Invalidate(new Rectangle(0, 0, Width, (int)(31 * Draw.S))); }; t.Start(); }
         void PaintBarButtons(Graphics g)
         {
@@ -306,7 +307,7 @@ namespace AdeeboMeter
                 using (var pn = new Pen(Color.FromArgb(55, 65, 78))) g.DrawRectangle(pn, r.X, r.Y, r.Width, r.Height);
                 using (var tb = new SolidBrush(Color.FromArgb(201, 209, 217))) using (var cf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center }) g.DrawString(labels[i], Draw.fSmall, tb, r, cf);
             }
-            if (barFlash != "" && (DateTime.UtcNow - barFlashAt).TotalSeconds < 2.5)
+            if (!TitleShown)
                 using (var fb = new SolidBrush(Color.FromArgb(63, 185, 80))) using (var cf = new StringFormat { Alignment = StringAlignment.Far, LineAlignment = StringAlignment.Center, FormatFlags = StringFormatFlags.NoWrap })
                     g.DrawString(barFlash, Draw.fSmall, fb, new RectangleF(70 * S, 0, Math.Max(1, x - 70 * S), 30 * S), cf);
         }

@@ -40,7 +40,7 @@ Check a destination	检查目标
 Check for updates  >	检查更新  >
 Checks you start	由你启动的检查
 Companion	助手
-Computer feels slow	电脑感觉很慢
+My PC feels slow	我的电脑感觉很慢
 Connections	连接
 Corner widget size	角落小组件大小
 Dark	Dark
@@ -130,7 +130,7 @@ Refresh  ↻	刷新  ↻
 Remove	删除
 Rename	重命名
 Replay	重播
-Report for my ISP...	生成运营商报告...
+Report for my provider...	给网络运营商的报告...
 Reset to defaults	恢复默认设置
 Router ping	路由器 ping
 Run	运行
@@ -207,8 +207,8 @@ what changed since then?	从那以后有什么变化？
 works, then doesn't, then works	一会儿正常，一会儿断开
 Test my speed	测试我的网速
 Stop	停止
-Just tell me what's wrong. The dots, What's wrong?, a speed test, history and the Gamer Zone.	只告诉我哪里有问题。包括状态点、问题排查、测速、历史记录和游戏专区。
-All the engineer tools too: Monitor, Security, Toolbox, Network story and Learn.	也包含全部工程师工具：监测、安全、工具箱、网络解析和学习。
+The everyday pages: Home, My Internet, My PC, the Toolbox and Learn.	日常页面：主页、我的互联网、我的电脑、工具箱和学习。
+Every page: also History, My Apps, My Security and AI & Agents.	所有页面：还包括历史记录、我的应用、我的安全以及 AI 与智能体。
 Network	网络
 Devices	设备
 Traffic Lab	流量实验室
@@ -217,7 +217,7 @@ DNS is not kept in history (the grey dot). Every number is AdeeboMeter's own one
 HOP	跳数
 HOP   ROUTER                                     BIGGEST PACKET THAT GETS THERE  ·  CLICK A HOP TO MEASURE IT	跳数   路由器                                     可到达的最大数据包 · 点击某一跳测量
 Needs a newer Wireshark (3.0 or later).	需要较新版本的 Wireshark（3.0 或更高版本）。
-Sends only public IP addresses to RIPEstat and PeeringDB, then switches itself off. Settings > Online lookups has the timer.	仅将公网 IP 发送到 RIPEstat 和 PeeringDB，之后自动关闭。计时器位于设置 > 在线查询。
+Sends only public IP addresses to RIPEstat and PeeringDB, then switches itself off. The timer is in Settings › Privacy & online lookups.	只向 RIPEstat 和 PeeringDB 发送公网 IP 地址，然后自动关闭。定时器在“设置 › 隐私与在线查询”。
 THAT MINUTE  ·  COMPARED WITH THE DAY'S MIDDLE VALUE	这一分钟 · 与当天中位数比较
 THE DAY AT A GLANCE  ·  BAND = VERDICT, BLUE = ROUTER DELAY (MS), GREEN = WI-FI SIGNAL (%)	当天概览 · 色带 = 结论，蓝色 = 路由器延迟（MS），绿色 = WI-FI 信号（%）
 TOP CONVERSATIONS · NAMED FROM TLS SERVER NAME / DNS IN THE TRAFFIC	主要通信 · 根据流量中的 TLS 服务器名称 / DNS 识别
@@ -268,7 +268,7 @@ done	完成
 to	至
 Pages	页面
 Nothing matches - try another word.	没有匹配项，请换个词。
-Earning is off (Settings › Points) - your points are kept.	积分获取已关闭（设置 › 积分），现有积分会保留。
+Earning is off (Settings › General). Your points are kept.	积分获取已关闭（设置 › 常规）。已有积分会保留。
 Community and support	社区与支持
 Ask a question or share an idea	提问或分享想法
 Report a bug	报告问题
@@ -340,7 +340,7 @@ UDP sender	发送 UDP
 TCP sender (send, see the reply)	发送 TCP 并查看响应
 ARP who-has	ARP who-has
 DHCP options from the server	服务器提供的 DHCP 选项
-SNMP test trap (send only)	SNMP 测试陷阱（仅发送）
+SNMP test trap (send only)	SNMP 测试 trap（仅发送）
 NetFlow test record	NetFlow 测试记录
 HTTP request builder	HTTP 请求构建器
 STUN - my public address and port	STUN：我的公网地址和端口
@@ -368,7 +368,7 @@ Certificate chain compare	比较证书链
 RADIUS client lab (test account)	RADIUS 客户端实验（测试账号）
 SMTP delivery path (MX, STARTTLS)	SMTP 邮件投递路径（MX、STARTTLS）
 Sample captures - good and broken	抓包示例：正常与异常
-Report for my ISP	给网络运营商的报告
+Report for my provider	给网络运营商的报告
 Quick tidy (you do it, I show where)	快速清理（我指路，你操作）
 My keys	我的密钥
 New key	新建密钥
@@ -856,7 +856,7 @@ IMAP over TLS	通过 TLS 连接 IMAP
 NTP (the clock)	NTP（时间同步）
 a DHCP server	DHCP 服务器
 SNMP queries	SNMP 查询
-SNMP traps	SNMP 陷阱
+SNMP traps	SNMP trap
 Windows file sharing (SMB)	Windows 文件共享（SMB）
 RADIUS sign-in	RADIUS 登录
 an iperf3 server	iperf3 服务器
@@ -986,14 +986,14 @@ DONE	完成
 By question	按问题
 All tools (list)	所有工具（列表）
 Filter by app, host, IP or port	按应用、主机、IP 或端口筛选
-host, IP or URL - e.g. github.com:443	主机、IP 或网址，例如 github.com:443
+host, IP or URL - e.g. cloudflare.com:443	主机、IP 或网址，例如 cloudflare.com:443
 Find a process or app	查找进程或应用
 Site, app or server - e.g. outlook.office.com	网站、应用或服务器，例如 outlook.office.com
 Find a process	查找进程
 Search: DNS, TCP, svchost, jitter...	搜索：DNS、TCP、svchost、抖动……
 Find a feature... mtr, dns, wifi, certificate	查找功能……mtr、dns、wifi、证书
 Your website or mail domain (optional)	你的网站或邮件域名（可选）
-Or type a site - e.g. github.com	或输入网站，例如 github.com
+Or type a site - e.g. cloudflare.com	或输入网站，例如 cloudflare.com
 Room name - e.g. Kitchen	房间名称，例如厨房
 Pre-call check	通话前检查
 DNS speed test	DNS 速度测试
@@ -1194,7 +1194,7 @@ Pick an app above, or type a site, and I'll walk its traffic from this PC out to
 The app and the port it uses	应用及其使用的端口
 Your Wi-Fi or cable, the router and your provider	你的 Wi-Fi 或网线、路由器和运营商
 How many networks it crosses and who answers at the end	经过多少个网络，以及最终由谁应答
-Know what's wrong. Show anyone.	找出问题，分享结果。
+Your PC. Your network. Human-readable. Agent-ready.	你的电脑。你的网络。人看得懂，AI 智能体用得上。
 Preview: some text is still in English. Restart AdeeboMeter to apply the language everywhere.	预览版：部分内容仍为英文。请重启 AdeeboMeter 以在整个应用中应用此语言。
 A few seconds.	只需几秒。
 CERTIFICATE	证书
@@ -1528,7 +1528,7 @@ No answer in	未收到应答，等待时间为
 No app has an open TCP connection to the internet right now - type a site above.	目前没有应用建立对外 TCP 连接，请在上方输入网站。
 No checks yet today.	今天尚未检查。
 No dips in the last 30 days.	最近 30 天没有降速。
-No games today.	今天没有游戏记录。
+No games today.	今天没有比赛。
 No history yet - it builds up while AdeeboMeter runs (History on).	尚无历史记录。开启历史后，AdeeboMeter 运行时会逐步积累。
 No internet - the card goes the next time AdeeboMeter starts online.	当前无法联网，AdeeboMeter 下次联网启动时会发送奖卡。
 No internet right now - it goes the next time AdeeboMeter starts online, with names, folders and addresses taken out of the saved copy.	现在没有网络 - 下次 AdeeboMeter 联网启动时发送，保存的副本会去掉名称、文件夹和地址。
@@ -1623,7 +1623,7 @@ Remember it	记住它
 Remember this phone?	记住这部手机？
 Remote Desktop, please	请求连接远程桌面
 Remove 	移除 
-Report for my ISP ›	给运营商的报告 ›
+Report for my provider ›	给网络运营商的报告 ›
 Request: yes please,	Request：好的，我选择
 Router Advertisement	路由器通告
 Router Solicitation: any routers here?	路由器请求：这里有路由器吗？
@@ -1636,7 +1636,7 @@ SHARE A DIAGNOSIS	分享诊断结果
 SINCE	开始于
 SNMP	SNMP
 SNMP - switches & routers	SNMP：交换机与路由器
-SNMP test trap	SNMP 测试陷阱
+SNMP test trap	SNMP 测试 trap
 Safe bitrate	稳妥码率
 Save a picture of this window	保存此窗口的图片
 Saved	已保存
@@ -1710,7 +1710,7 @@ The 4K check runs a speed test: it downloads and uploads up to 1 GB for 20-30 se
 The app's own connection:	应用自身的连接：
 The biggest share is	占比最大的是
 The busy number is the one games feel when someone else is downloading.	有人下载时，游戏实际感受到的是负载下的延迟。
-The cause was this PC, not the internet.	原因在本机，网络正常。
+The worst thing logged in this hour, on this PC:	这一小时内这台电脑上记录的最严重情况：
 The chart fills while the market is open.	市场开放期间会逐步生成图表。
 The clipboard has no text.	剪贴板中没有文字。
 The code	解锁码
@@ -2495,16 +2495,15 @@ Off: the widget never changes by itself.	关闭：小组件不会自动变化。
 One line a minute per server, on this PC only, with the rest of the history	每台服务器每分钟一行，与其他历史记录一起仅保存在本机
  - history is off in History & data, so nothing is kept.	 ；“历史与数据”中已关闭历史，因此不保存。
 A Windows notification only when there's something to do (Wi-Fi keeps dropping, internet gone, slower than usual, a suspicious new program...). Silent while you present.	仅在需要处理时显示 Windows 通知，例如 Wi-Fi 频繁断线、断网、比平常慢或可疑新程序。演示期间保持静默。
-Off: AdeeboMeter never pops up; everything still lands in What changed.	关闭：AdeeboMeter 不弹出通知，所有事件仍记录在“发生了什么变化”中。
 No alerts between 22:00 and 07:00.	22:00 到 07:00 之间不提醒。
 Alerts any time of day.	全天均可提醒。
 Notices programs talking to the internet for the first time, from odd folders or at night, and big uploads - and suggests what to look at. It never blocks anything. (First 24 hours: learning what's normal.)	留意首次联网、从异常文件夹运行或夜间联网的程序，以及大量上传，并提示检查方向。不会阻止任何内容。最初 24 小时用于学习正常模式。
 Warns at 80% of 	用量达到以下额度的 80% 时提醒： 
  GB (hotspots, metered plans). Counted on this PC from Windows' own counters.	 GB（热点或按流量计费套餐）。根据 Windows 自带计数器统计本机用量。
-Off - usage is still counted in What changed.	关闭：仍在“发生了什么变化”中统计用量。
+Off. Usage is still counted in What's happened.	已关闭。用量仍会记录在“发生了什么”中。
 One small line a minute plus every change, on this PC only (	每分钟及每次变化记录一小行，仅保存在本机（
  now; about 15 KB a day once compressed). Powers past days, the week heatmap and 'slower than usual', and Neighbour wars (the Wi-Fi networks Windows lists, once an hour, 7 days).	 当前大小；压缩后每天约 15 KB）。用于往日记录、一周热力图、“比平常慢”及邻居信道大战（每小时记录一次 Windows 检测到的 Wi-Fi，保留 7 天）。
-Off: nothing is written to disk (the Neighbour wars log is deleted too) - What changed only remembers the last 2 hours, in memory.	关闭：不写入磁盘，也删除邻居信道大战日志。“发生了什么变化”仅在内存保留最近 2 小时。
+Off: nothing is written to disk, and the Neighbour wars log is deleted. What's happened only keeps the last 2 hours, in memory.	已关闭：不向磁盘写入任何内容，邻居大战日志也会删除。“发生了什么”只在内存中保留最近 2 小时。
  Your IT team keeps it to 	 你的 IT 团队将上限设为 
  days at most.	 天。
 history tidy: 	历史清理： 
@@ -2549,7 +2548,7 @@ Checks use TLS with Windows' own certificate validation (Windows picks TLS 1.2 o
 Light as a feather	轻巧运行
 Around 70 small checks a minute on Balanced (about 8 on Penny) in the background. The heavy tools only run while this window is open, and always stop by themselves.	均衡模式下后台每分钟约 70 次轻量检查，Penny 约 8 次。重型工具仅在此窗口打开时运行，并会自行停止。
 Leaves no trace	干净退出
-Settings and a small log live next to the exe (an installed copy keeps them in your AppData folder). Captures are deleted on exit. Window titles and traffic content are never logged. History (a few days, on this PC only) is on unless you switch it off - and one click deletes it.	设置和小日志保存在 exe 旁边，安装版则保存在 AppData。退出时删除抓包，绝不记录窗口标题或流量内容。默认开启仅本机保存的数天历史，随时可关闭或一键删除。
+Settings and a small log live next to the exe (an installed copy keeps them in your AppData folder). Captures are deleted on exit. Window titles and traffic content are never logged. History (30 days unless you change it, on this PC only) is on unless you switch it off - and one click deletes it.	设置和小日志保存在 exe 旁边，安装版则保存在 AppData。退出时删除抓包，绝不记录窗口标题或流量内容。默认开启仅本机保存的 30 天历史（可更改），随时可关闭或一键删除。
 Every conversation your PC is having right now - which app, with whom, on which port, in what state. New ones flash in, closed ones fade out. Hover a state to learn what it means; press Sniff on a row to record just that conversation for Wireshark.	查看电脑当前的每条通信：哪个应用、与谁、哪个端口、什么状态。新连接闪现，关闭的逐渐淡出。悬停状态可看解释；点击某行的 Sniff 只抓取该连接，供 Wireshark 分析。
 Your Wi-Fi / cable	你的 Wi-Fi / 网线
 Health check	健康检查
@@ -2724,7 +2723,7 @@ Finds the IP address for that name	查找该域名的 IP 地址
 Encrypts the page	加密网页
 Picks the fastest Wi-Fi channel	选择最快的 Wi-Fi 信道
 Gives your PC its own address	给电脑分配自己的地址
-Turns a name like github.com into the number computers use.	将 github.com 这样的域名转换成电脑使用的数字地址。
+Turns a name like github.com into the number PCs and phones use.	将 github.com 这样的域名转换成电脑使用的数字地址。
 Slow DNS makes every new site slow; broken DNS looks like 'no internet'.	DNS 慢会让新网站打开慢；DNS 故障则像是断网。
 Where is github.com?	github.com 在哪里？
 140.82.112.3 (good for 60 s)	140.82.112.3（有效期 60 s）
@@ -2883,7 +2882,7 @@ Asks DNS for permission	向 DNS 请求许可
 Opens a TCP connection to the router	与路由器建立 TCP 连接
 Runs a speed test	运行测速
 Radio between your PC and the access point - band, channel and signal decide how good it is.	电脑与接入点之间的无线通信，频段、信道和信号决定连接质量。
-Weak signal or a crowded channel: move closer, or use 5 GHz.	信号弱或信道拥挤时，靠近路由器或使用 5 GHz。
+Weak signal: move closer or use a cable. Crowded channel: use 5 GHz.	信号弱：靠近路由器或改用网线。信道拥挤：使用 5 GHz。
 Access point	接入点
 radio frame	无线帧
 got it (ACK)	收到了（ACK）
@@ -2972,7 +2971,7 @@ Windows stops - it's essential to the session	Windows 停止，因为它是会�
 Only the sound stops	只有声音停止
 Nothing, it's optional	没影响，它是可选组件
 The taskbar restarts	任务栏重新启动
-Draws console windows and helps start and shut down every program.	绘制控制台窗口，并协助各程序启动和关闭。
+Helps start and shut down every program in your session.	协助启动和关闭会话中的每个程序。
 Can't be ended; if it dies, Windows stops. Two copies is normal.	不能结束它，否则 Windows 会停止。存在两个实例很正常。
 csrss	csrss
 start for the session	为会话启动
@@ -3036,8 +3035,8 @@ The shell: desktop, taskbar, Start and folders	系统外壳：桌面、任务栏
 Internet Explorer	Internet Explorer
 A virus scanner	病毒扫描器
 The Wi-Fi driver	Wi-Fi 驱动
-Your desktop, taskbar, Start menu and File Explorer - all one process.	桌面、任务栏、开始菜单和文件资源管理器，都在同一进程中。
-Taskbar frozen? Restart 'Windows Explorer' in Task Manager - nothing is lost.	任务栏卡住？在任务管理器中重启“Windows 资源管理器”，不会丢失内容。
+Your desktop, taskbar and File Explorer. The Start menu is a program of its own.	桌面、任务栏和文件资源管理器。开始菜单是单独的程序。
+Taskbar frozen? Restart 'Windows Explorer' in Task Manager - open folder windows close, your programs and files stay.	任务栏卡住？在任务管理器中重启“Windows 资源管理器”。打开的文件夹窗口会关闭，程序和文件不受影响。
 start the desktop	启动桌面
 Your apps	你的应用
 start them from Start	从开始菜单启动它们
@@ -3229,7 +3228,7 @@ The flat - which app gets the packet	房间，也就是接收数据包的应用
 The street	街道
 The country	国家
 The postman	邮递员
-The address finds the computer; the port finds the program on it.	地址找到电脑，端口找到电脑上的程序。
+The address finds the PC; the port finds the program on it.	地址找到电脑，端口找到电脑上的程序。
 'Door refused' means a firewall or a stopped service on that port.	“连接被拒绝”意味着该端口服务已停止，或被防火墙拒绝。
 Your PC (port 51834)	你的电脑（端口 51834）
 Server (port 443)	服务器（端口 443）
@@ -3258,7 +3257,7 @@ It can download ahead and wait; a conversation can't	它能提前下载并等待
 It uses better cables	它使用更好的网线
 It doesn't use the internet	它不使用互联网
 Calls use no buffer at all	通话完全不使用缓冲
-Video downloads ahead and buffers; calls play every packet the moment it arrives.	视频能提前下载并缓冲，通话则需要及时播放到达的数据包。
+Video downloads ahead and buffers; calls keep only a tiny buffer, so a late packet is a gap.	视频会提前下载并缓冲；通话只有很小的缓冲，数据包晚到就会出现断音。
 YouTube fine but Teams breaking up is normal on a jittery network.	网络抖动时，YouTube 正常而 Teams 断音并不奇怪。
 Video server	视频服务器
 10 s of video ahead (TCP)	提前下载 10 s 视频（TCP）
@@ -3323,8 +3322,8 @@ Cogent	Cogent
 Run a trace.	运行路由追踪。
 Why a PC feels slow	电脑为什么感觉慢
 It's rarely the processor - it's memory and the disk.	通常不是处理器，而是内存和磁盘。
-What usually makes a PC feel slow?	什么通常会让电脑感觉慢？
-Running out of memory, so it waits on the disk	内存不足，导致等待磁盘读取
+Why is a PC slow when its memory is full?	内存占满时，电脑为什么会变慢？
+It has to read parked parts of programs back from the disk	它必须从磁盘重新读回程序的部分内容
 A slow processor clock	处理器时钟慢
 A small screen	屏幕小
 Too many desktop icons	桌面图标太多
@@ -4161,7 +4160,7 @@ Headlines · BBC Sport	新闻 · BBC Sport
 Healthy	健康
 High	高
 History is off	历史已关闭
-History is off, so there's no replay of this minute (Settings › General › History).	历史已关闭，无法回放这一分钟（设置 › 常规 › 历史）。
+History is off, so this minute can't be replayed. Turn it on in Settings › History & data.	历史记录已关闭，无法回放这一分钟。请在“设置 › 历史与数据”中开启。
 History off	历史关闭
 Hockey · the NHL's public feed	冰球 · NHL 公开信息源
 Holidays are known for New York and Toronto; other exchanges' holidays aren't checked.	已包含纽约和多伦多休市日，其他交易所的节假日未检查。
@@ -4392,7 +4391,6 @@ each square is a core; split ones run two threads, whole ones one - lit = workin
 every row	每一行
 feels like	体感温度
 fetched only while a Sports page is open, every 5 minutes at most	仅体育页面打开时获取，最多每 5 分钟一次
-free	免费
 from the	来自
 futures, from your quote key · delayed while open	期货数据，来自你的行情密钥，开市期间有延迟
 growth	增长
@@ -4573,7 +4571,7 @@ I can't name it	无法识别名称
 pages take ages	网页打开特别慢
 ping spikes, rubber-banding	ping 突增，角色来回拉扯
 Running out of space	空间快用完了
-the disk is full, Windows nags	磁盘已满，Windows 不断提醒
+the drive is full or Windows warns about it	磁盘已满，或 Windows 发出提醒
 the VPN may be the slow part	VPN 可能是变慢的原因
 how much of the delay is the VPN tunnel, and whether everything goes through it	多少延迟来自 VPN 隧道，以及是否所有流量都经过它
 it works at home but not on VPN or at work	家里能用，但连接 VPN 或在公司时不能用
@@ -4586,15 +4584,15 @@ calls are choppy	通话断断续续
 jitter, loss, your upload and the VPN	检查抖动、丢包、上传和 VPN
 the connection keeps dropping	连接频繁中断
 today's drops, roams and what the signal was doing	查看今日断线、漫游和信号变化
-the computer itself is slow	电脑本身很慢
+the PC itself is slow	电脑本身很慢
 processor, memory, disk, heat and frozen apps	处理器、内存、磁盘、温度和无响应应用
 you're running out of storage	存储空间快用完了
 temp files, the Recycle Bin and what takes the space	临时文件、回收站和占用空间的内容
 a website or app won't open	网站或应用打不开
-the name, the route, the door, the lock and the answer	域名、路由、端口、安全握手和应答
+each step on the way to the site	到达网站的每一步
 the internet is slow	网络很慢
 where the delay starts: your PC, Wi-Fi, router, provider or DNS	延迟从哪里开始：电脑、Wi-Fi、路由器、运营商或 DNS
-names aren't turning into addresses (DNS)	域名无法转换为地址（DNS）
+website addresses can't be found (DNS)	找不到网站地址（DNS）
 the DNS servers, how fast they answer and whether a site's name resolves	DNS 服务器、响应速度和网站解析结果
 every layer, from this PC to the internet	从本机到互联网的每一层
 something changed	有内容发生了变化
@@ -4903,7 +4901,6 @@ Hide while it stays like this	情况不变时隐藏
 Never show	永不显示
 Only once a phone is remembered: a waiting room at AdeeboMeter's relay so the phone can find this PC (sealed - the relay can't read it), and once an hour one request to the relay for the time, so both sides pick the same room.	仅在已记住手机后：在 AdeeboMeter 中继中建立等待室，供手机找到本机，内容已加密，中继无法读取；每小时向中继校时一次，让双方选择同一等待室。
 See what's running	查看正在运行的内容
-Send to my ISP	发送给运营商
 Step {0} of 4	第 {0} 步，共 4 步
 The network is fine.	网络正常。
 a waiting room for your phone, and a clock check once an hour	手机等待室，以及每小时一次的时间检查
@@ -4922,7 +4919,7 @@ UDP port	UDP 端口
 VPN and provider warnings	VPN 与运营商警告
 internet warnings	互联网警告
 router and Wi-Fi warnings	路由器与 Wi-Fi 警告
-{0} hidden. Everything else looks fine.	已隐藏 {0}，其他项目均正常。
+{0} hidden. No other problem seen.	{0}已隐藏。没有发现其他问题。
 Next problem	下一个问题
 Previous problem	上一个问题
 Router, internet and names measured by AdeeboMeter; traffic as Windows reports it.	路由器、互联网和域名解析由 AdeeboMeter 测量，流量由 Windows 报告。
@@ -5007,7 +5004,7 @@ dashed = 100 ms, the "wait" line	虚线 = 100 ms，等待参考线
 functions with local and return; arrays: ${a[1]} "${a[@]}" ${#a[@]}	支持 local、return 的函数，以及数组：${a[1]} "${a[@]}" ${#a[@]}
 Wi-Fi says "No internet"	Wi-Fi 显示“无互联网”
 says "too big"	提示“过大”
-Came up empty. Try the thing, not the symptom: "dns", "wifi", "port".	没有结果，试试具体对象而非症状，例如 dns、wifi、port。
+Nothing found. Say what is wrong in a few words, like "my internet is slow".	没有结果。用几个词说说哪里不对，例如 my internet is slow。
 Your own path: in Packet journey, Gamer, Trading, Streaming or the Service board, press "Show my path" - the stops AdeeboMeter measured are drawn white, the provider's equipment it can't see is grey and dashed.	你的实际路径：在数据包旅程、玩家、交易、流媒体或服务看板中点击“显示我的路径”。实测节点绘为白色，无法观测的运营商设备用灰色虚线表示。
 FOLLOW	跟踪
 Find it	查找
@@ -5035,7 +5032,7 @@ Everything AdeeboMeter observed	AdeeboMeter 观察到的全部情况
 The whole session · download (green) · stream server delay (purple) · dips shaded	整轮运行 · 下载（绿色）· 播放服务器延迟（紫色）· 阴影表示降速
 tool	工具
 No account, no telemetry, no automatic updates, no ads, no crash reports. It never listens for connections - and checks that about itself while it runs.	无需账号，无遥测、自动更新、广告和崩溃上报。从不等待外来连接，运行期间还会自检这一点。
-No account. No telemetry. Never listens. Every packet it sends is listed below - and you can switch each one off.	无需账号，无遥测，不监听端口。下方列出发送的每种数据包，每项都可关闭。
+No account. No tracking. Accepts no connections from the network. Everything it sends is listed below, and you can switch each one off.	无需账号。不跟踪。不接受来自网络的连接。它发送的所有内容都列在下面，每一项都可以关闭。
 Open as script	作为脚本打开
 Open in Network Lab	在 网络实验室 中打开
 Monitor, diagnose, automate, visualize, learn.	监测、诊断、自动化、可视化、学习。
@@ -5052,7 +5049,7 @@ Coloured dots: green = safe to close, amber = leave it (OK to restart), red = Wi
 Copy match report (internal addresses removed)	复制对局报告（已移除内网地址）
 Couldn't tell which server the match uses.	无法确定对局使用哪台服务器。
 Currencies, commodities and Canada's rates	汇率、商品和加拿大利率
-Pages are slow to start - DNS takes {0} ms.	页面开始加载很慢 - DNS 需要 {0} 毫秒。
+Websites are slow to start: finding their addresses (DNS) takes {0} ms.	网站打开得慢：查找网址（DNS）需要 {0} 毫秒。
 Data that minute	该分钟的数据
 Each Group in Detail	各分组详情
 Energy and the Loonie	能源与加元
@@ -5074,7 +5071,7 @@ Listing this program's connections	正在列出此程序的连接
 Looking up where programs live	正在查找程序所在位置
 Marked - the 30 seconds around it are in the match summary.	已标记，前后 30 秒会包含在对局总结中。
 Measured here, the usual setup there - where each one's way out goes	这里是实测，那里是典型配置，显示各自出口通向哪里
-This PC is short of memory ({0}%) - Windows keeps moving programs to the disk, which is the slowness. {1} use the most.	这台电脑内存不足 ({0}%) - Windows 不断把程序移到磁盘上，所以变慢。{1} 用得最多。
+This PC is short of memory ({0}% used), which slows everything down. {1} use the most - close what you don't need.	这台电脑内存不足（已用 {0}%），所以整体变慢。占用最多的是 {1}，请关闭不需要的应用。
 Memory read back from disk	从磁盘读回内存
 Needs Wireshark (tshark) and Npcap - not found on this PC.	需要 Wireshark（tshark）和 Npcap，本机未找到。
 Needs Wireshark and Npcap on this PC.	本机需要安装 Wireshark 和 Npcap。
@@ -5101,25 +5098,25 @@ Saved; opening in Wireshark. Deleted on exit - click Keep this capture to save a
 Scores and headlines	比分与新闻
 See the packet journey	查看数据包旅程
 Session started - press Mark lag whenever it feels wrong.	已开始对局记录，感觉卡顿时点击“标记卡顿”。
-The engineer card needs Pro mode (General > Mode) - until then it shows the everyday card.	工程师卡片需要专业模式（常规 > 模式），未开启时显示日常卡片。
+The engineer card needs the Engineer or Everything view - until then it shows the everyday card.	工程师卡片需要“工程师”或“全部内容”视图，在此之前显示日常卡片。
 The file doesn't describe itself.	文件未提供自描述信息。
 The internet check is off in Settings, so outages can't be noticed.	设置中已关闭互联网检查，无法检测断网。
 The networks this PC hears, by channel - yours and the loud neighbours	按信道查看本机检测到的网络，包括你的和信号较强的邻居网络
 The route your last trace or MTR took, hop by hop	上次路由追踪或 MTR 的逐跳路径
-Your {0} is slow to answer ({1}). The PC is not the cause.	你的 {0} 响应很慢 ({1})。不是这台电脑的问题。
+Your router is slow to answer: {1} over the {0}. If it stays slow, restart the router.	路由器回应很慢：通过{0}需要 {1}。如果一直很慢，请重启路由器。
 Top by memory	按内存占用排序
 Want to look back at yesterday? Turn on 7-day history in Settings  >	想回看昨天？在设置中开启 7 天历史 >
 What goes through the tunnel and what goes straight out	哪些流量经过隧道，哪些直接出网
 Where it lives	所在位置
 Wi-Fi around you	周围 Wi-Fi
 Wi-Fi link rate	Wi-Fi 链路速率
-Wi-Fi signal is weak ({0}%). Move closer to the access point or use a cable.	Wi-Fi 信号弱（{0}%），请靠近接入点或使用网线。
+Wi-Fi signal is weak ({0}%). Move closer to the router or use a cable.	Wi-Fi 信号较弱（{0}%）。请靠近路由器或使用网线。
 You marked lag here	你在这里标记了卡顿
 Your Line at Kick-off Time	开赛时的线路表现
 Your phone vs this PC	手机与电脑对比
 local network	本地网络
 {0} MB (live capture on)	{0} MB（实时抓包已开启）
-{0} is connected but got no address from the router (169.254.x.x - DHCP didn't answer). Restart the router or reconnect.	{0} 已连接，但未从路由器获得地址（169.254.x.x，DHCP 未响应）。请重启路由器或重新连接。
+{0} is connected, but the router gave it no address, so nothing will load. Reconnect; if that doesn't help, restart the router.	{0} 已连接，但路由器没有分配地址，所以什么都打不开。请重新连接；如果没用，再重启路由器。
 Every network connection just dropped.	所有网络连接刚刚中断。
 All network connections dropped.	所有网络连接已中断。
 Lost the network - you're offline, boss.	网络断了，老板，你离线了。
@@ -5135,17 +5132,18 @@ Starting - waiting for Windows to join the network.	正在启动，等待 Window
 You're not connected to any network, boss - Wi-Fi is off, the cable is out, or airplane mode is on.	老板，你没连上任何网络，可能 Wi-Fi 关闭、网线拔出或飞行模式开启。
 Not connected to any network (no Wi-Fi, no cable, or airplane mode).	未连接任何网络，可能没有 Wi-Fi、没有网线或开启了飞行模式。
 Call getting wobbly (jitter {0}). If faces freeze, turn video off - audio will survive.	通话开始不稳（抖动 {0}）。画面冻结时可关视频，保住音频。
-Calls may stutter - jitter is {0}. Turn video off if it does.	通话可能会卡顿 - 抖动为 {0}。如果卡顿，请关闭视频。
+Your call may stutter: the line is unsteady (the delay varies by {0}). If it does, turn video off.	通话可能会卡顿：线路不稳定（延迟波动 {0}）。如果卡顿，请关闭视频。
 The internet isn't answering at all - your router is fine, so it's the line or your provider.	外网完全没有响应，但路由器正常，因此问题在接入线路或运营商。
-The internet isn't answering (your router does) - the line or the provider.	外网没有响应，路由器正常，问题在接入线路或运营商。
+The internet isn't answering, but your router is. It's likely the modem, the line or your provider.	互联网没有回应，但路由器有回应。很可能是调制解调器、线路或运营商的问题。
 The internet's there but DNS lost the phone book - sites won't open by name.	外网还在，但 DNS 丢了通讯录，无法按域名打开网站。
-Sites won't open by name - DNS isn't answering.	网站无法按名称打开 - DNS 没有响应。
+Websites may not open: the service that finds their addresses (DNS) isn't answering.	网站可能打不开：负责查找网址的服务（DNS）没有回应。
 Call looks smooth. Go impress them.	通话很流畅，去大展身手吧。
-Call quality is good.	通话质量良好。
+No trouble seen on your side of this call.	这次通话在你这边没有发现问题。
 Busy, but holding. Maybe don't open another big app just yet.	忙，但撑得住。先别再开大型应用。
-Busy but fine. Avoid opening big apps for now.	繁忙但正常，暂时避免打开大型应用。
+This PC is busy but keeping up. Wait before you open another big app.	这台电脑很忙，但还跟得上。先别再打开大型应用。
 Network's a bit sleepy; your PC is fine.	网络有点犯困，电脑正常。
-Network a bit slow; your PC is fine.	网络稍慢，电脑正常。
+The network is a little slow or losing replies. Your PC looks fine.	网络有点慢或有回应丢失。你的电脑看起来正常。
+The network is a little slow or losing replies.	网络有点慢或有回应丢失。
 All quiet. Nothing to fix - go get coffee.	一切平静，无需修复，去喝杯咖啡吧。
 All quiet.	一切平静。
 Back to normal.	已恢复正常。
@@ -5157,10 +5155,10 @@ No network connection at all, boss. Plug in a cable or pick a Wi-Fi network.	老
 Not connected.	未连接。
 You're on 2.4 GHz, but your network also offers a faster band. Moving a bit closer usually lets Windows switch.	当前使用 2.4 GHz，但网络也支持更快频段。靠近一点，Windows 通常就能切换。
 Your network also has 5/6 GHz; 2.4 GHz is slower and more crowded.	网络也提供 5/6 GHz；2.4 GHz 更慢、更拥挤。
-Windows gave itself a 169.254 address - nobody handed you a real one. The router's DHCP isn't answering.	Windows 自行分配了 169.254 地址，因为没有设备分配正常地址，路由器 DHCP 未响应。
-No DHCP address (169.254.x.x).	未获得 DHCP 地址（169.254.x.x）。
-You're connected to the network, but there's no router (gateway) to reach anything beyond it. Usually DHCP failed, or the network is local-only.	已连接本地网络，但没有能访问外网的路由器或网关。通常是 DHCP 失败，或该网络本来仅限本地。
-Connected, but no default gateway.	已连接，但没有默认网关。
+The router gave this PC no address, so Windows made one up (169.254). Reconnect; if that doesn't help, restart the router.	路由器没有给这台电脑分配地址，所以 Windows 自己编了一个（169.254）。请重新连接；如果没用，再重启路由器。
+No address from the router (169.254.x.x).	路由器没有分配地址（169.254.x.x）。
+You're connected to the network, but it gave this PC no router, so nothing beyond it can be reached. Reconnect; some networks are local only.	已连接到网络，但它没有告诉这台电脑路由器在哪里，所以无法访问外面。请重新连接；有些网络只限本地。
+Connected, but no router found.	已连接，但没有找到路由器。
 Your Wi-Fi is in great shape - strong signal, clean air, quick router.	Wi-Fi 状态很好，信号强、信道干净、路由器响应快。
 Wi-Fi link looks healthy.	Wi-Fi 链路健康。
 Cable, full speed, no errors. The steadiest link there is.	有线全速，无错误，最稳的连接方式。
@@ -5282,7 +5280,7 @@ No connections match.	没有匹配的连接。
 What's wrong? (I can't name it)	哪里不对劲？（说不清原因）
 Goes layer by layer - this PC, the link, your router, the internet, names, the way in - and stops at the first one that's broken. Only what's stale is re-tested: a few pings (1.1.1.1 if needed), one DNS question and Windows' own connectivity test page - only when you press it.	逐层检查本机、链路、路由器、互联网、域名和接入，在首个故障环节停止。只重测已过时的项目：少量 ping（必要时到 1.1.1.1）、一次 DNS 查询和 Windows 自带联网测试页面，仅点击时运行。
 Finds where the delay starts: your PC, your Wi-Fi, your router, your provider or DNS.	找出延迟起点：电脑、Wi-Fi、路由器、运营商或 DNS。
-Walks the name, the route, the door (TCP), the lock (TLS) and the answer (HTTP) to find the first step that fails.	依次检查域名、路由、端口（TCP）、加密握手（TLS）和应答（HTTP），找出首个失败步骤。
+Checks each step on the way to the site - its address, the connection, the security and the answer - and finds the first one that fails.	检查到达网站的每一步：网址、连接、安全和回应，并找出第一个失败的步骤。
 Calls freeze or sound robotic	通话冻结或声音像机器人
 Checks jitter, loss, your upload, your router under load, Wi-Fi and the VPN - what calls care about.	检查通话关心的抖动、丢包、上传、路由器负载表现、Wi-Fi 和 VPN。
 I keep disconnecting	我总是断线
@@ -5320,7 +5318,6 @@ Router answers in	路由器响应耗时
 Everything measured was fine at {0}: router {1}, internet {2}.	{0} 的所有实测项目正常：路由器 {1}，互联网 {2}。
 Latency under load	负载下延迟
 Nothing looked wrong at {0} in what was measured - router {1}, internet {2}.	{0} 的实测项目未见异常，路由器 {1}，互联网 {2}。
-Something needed attention at {0} - see what changed around then below.	{0} 有项目需要留意，请查看下方同时段的变化。
 Turn on history in Settings to see your week.	在设置中开启历史，查看一周回顾。
 My Teams	我的球队
 Live Scores	实时比分
@@ -5365,7 +5362,7 @@ Nothing measured yet - pick your broker and press Check my line.	尚未测量，
 Off - it needs your own key.	已关闭，需要你自己的密钥。
 Off - nothing is asked until you turn scores on.	已关闭，开启比分前不发起查询。
 Off - your IT team turned the phone link off.	已关闭，你的 IT 团队禁用了手机连接。
-Only when Markets is open (or the evening summary is on) and newer numbers should be out: one request per currency on your list (its history back to 2017 the first time) and, about weekly, the commodity index, the policy rate and inflation, from bankofcanada.ca. No account, nothing about you is sent.	仅市场页面打开或晚间总结开启，且应有新数据时，向 bankofcanada.ca 请求列表中每种货币一次，首次获取自 2017 起的历史；约每周获取商品指数、政策利率和通胀。无需账号，不发送个人信息。
+Only when Markets is open (or the evening summary is on, or the corner widget shows a currency) and newer numbers should be out: one request per currency on your list (its history back to 2017 the first time) and, about weekly, the commodity index, the policy rate and inflation, from bankofcanada.ca. No account, nothing about you is sent.	仅在市场页面打开（或晚间总结开启，或角落小组件显示某种货币）且应有新数据时，向 bankofcanada.ca 请求列表中每种货币一次，首次获取自 2017 起的历史；约每周获取商品指数、政策利率和通胀。无需账号，不发送个人信息。
 Only when you press Show the QR code, or a remembered phone connects: a sealed connection through AdeeboMeter's relay (adeebometer-remote.orkoadeeb.workers.dev). The relay passes messages along and can't read them.	仅点击“显示二维码”或已记住的手机连接时，通过 AdeeboMeter 中继 adeebometer-remote.orkoadeeb.workers.dev 建立加密连接。中继只转发，无法读取消息。
 Only when you press Test my stream: the playlist of the link you gave, and up to 30 s of its video, from that link's own server.	仅点击“测试播放流”时，向你提供链接的服务器获取播放列表和最多 30 s 视频。
 Only when you run it: an MTR to the destinations you chose for the minutes you chose; a reverse name lookup for each router on the way (to your own DNS server); up to 4 page reads from a cable modem at 192.168.100.1 (its signal page); your public IP (one request to www.cloudflare.com/cdn-cgi/trace) only if you type yes. A typed host also gets 1.1.1.1 traced next to it, for comparison.	仅主动运行时，按指定目标和时长运行 MTR；向自己的 DNS 反查沿途路由器；最多读取 192.168.100.1 调制解调器的信号页面 4 次；仅输入 yes 后向 www.cloudflare.com/cdn-cgi/trace 请求一次公网 IP。手动输入主机后，还会并排追踪 1.1.1.1 供比较。
@@ -5403,8 +5400,8 @@ exact	精确
 Not measured yet.	尚未测量。
 up to 1 GB to the speed server you picked	向所选测速服务器传输最多 1 GB
 Same network twice	同一网络出现两次
-The internet past your router / VPN is slow. Your PC and {0} are fine.	路由器 / VPN 之外的互联网较慢，电脑和 {0} 正常。
-The internet past your router is slow. Your PC and {0} are fine.	路由器之外的互联网较慢，电脑和 {0} 正常。
+The internet past your router and VPN is slow or losing replies. Your PC and {0} don't look like the cause.	路由器和 VPN 之外的网络很慢或有回应丢失。你的电脑和{0}看起来不是原因。
+The internet past your router is slow or losing replies. Your PC and {0} don't look like the cause.	路由器之外的网络很慢或有回应丢失。你的电脑和{0}看起来不是原因。
 start game monitoring on its own when a game opens	游戏启动时自动开始监测
 Only inside a check you start (What's wrong? and the full checkup): one tiny request to the same test page Windows uses, to catch hotel and airport sign-in pages.	仅在你发起的“哪里不对劲？”或全面检查中，向 Windows 同款测试页面发一个轻量请求，识别酒店或机场登录页面。
 Only inside a check you start (What's wrong? and the full checkup): one request to the same test page Windows itself uses (msftconnecttest.com).	仅在你发起的“哪里不对劲？”或全面检查中，向 Windows 同款测试页面 msftconnecttest.com 请求一次。
@@ -5578,7 +5575,7 @@ Its screen isn't connected, so it's in the bottom-right corner of the main scree
 Looking for today's games...	正在查找今日比赛……
 No price for this symbol - check it in Settings › Widget	此代码没有价格，请在设置 › 小组件中检查
 Start time not given yet	开始时间尚未公布
-The quote service didn't accept your key - Settings › Markets	行情服务未接受你的密钥，请检查设置 › 市场
+The quote service didn't accept your key - check it on the Markets page	行情服务未接受你的密钥，请在市场页面检查
 Today's free calls are used up - prices are from earlier	今日免费请求已用完，显示的是此前价格
 Where the widget sits while a game you added is open - away from your minimap, say. Dragging it while you play moves this one. Picking the corner it's in keeps the distance.	已添加游戏打开时的小组件位置，可避开小地图。游戏中拖动会更改此位置，选择当前角落会保留边距。
 forecast from	预报来自
@@ -5639,8 +5636,8 @@ Done. Turn them on to see the four cards on Home again.	已完成。打开后可
 From	来自
 Indexes and futures need a Financial Modeling Prep key - Finnhub and Twelve Data price companies only.	指数和期货需要 Financial Modeling Prep 密钥——Finnhub 和 Twelve Data 只提供公司股价。
 More in Learn ›	在“学习”中了解更多 ›
-Needs a free price key (Settings › Markets)	需要免费的报价密钥（设置 › 市场）
-Prices with your own price key, at its pace (Settings › Markets), in market hours only - 	使用你自己的报价密钥，按其频率（设置 › 市场），仅在交易时段 - 
+Needs a free price key (Markets page)	需要免费的报价密钥（市场页面）
+Prices with your own price key, at its pace (Markets page), in market hours only - 	使用你自己的报价密钥，按其频率（市场页面），仅在交易时段 - 
 Showing on Home: four short cards on what AdeeboMeter does and how to get around.	显示在主页：四张简短卡片，介绍 AdeeboMeter 的功能和使用方法。
 That's the most you can follow - unfollow one to add another.	已达关注上限——取消关注一个才能添加新的。
 Ticker as typed:	按输入的代码：
@@ -5659,22 +5656,23 @@ Lab	实验室
 plenty of room to spare	资源充足
 busy - things may feel slow	较忙——可能会觉得慢
 very busy - close something heavy	非常忙——关掉一个占用大的程序
-your home network is fine	家庭网络正常
-a little slow at home	家里网络有点慢
-home network trouble	家庭网络有问题
+your router answers quickly	路由器回应很快
+your router is a little slow	路由器有点慢
+your router is slow or not answering	路由器很慢或没有回应
 the internet answers quickly	互联网响应很快
 slower than usual	比平时慢
-trouble reaching it	难以连接
-sites open without waiting	网站打开不用等
+a little slow to answer	回应有点慢
+very slow or not answering	很慢或没有回应
+website addresses are found quickly	网址查找很快
 new sites are slow to start	新网站打开较慢
 sites may not open	网站可能打不开
 What AdeeboMeter does	AdeeboMeter 能做什么
 Changing things	更改设置
 When something's wrong	出问题时
 Five dots follow your connection from this PC to the internet: this PC, Wi-Fi, your router, your provider, the internet. Green is fine, amber worth a look, red is where the problem is. Rest the mouse on the corner widget to see them.	五个圆点跟踪你从这台电脑到互联网的连接：这台电脑、Wi-Fi、路由器、运营商、互联网。绿色表示正常，琥珀色值得看一眼，红色就是问题所在。把鼠标停在角落小部件上即可看到。
-Home tells you what's happening. Check tests one site. My PC is this computer: hardware, apps, connections, Wi-Fi. History replays any minute. The Toolbox has every tool; the Terminal and the Lab have their own entries. Can't find something? Press Ctrl+K and type it.	主页告诉你正在发生什么。“检查”测试一个网站。“我的电脑”就是这台电脑：硬件、应用、连接、Wi-Fi。“历史”可回放任意一分钟。“工具箱”里有所有工具；“终端”和“实验室”各有自己的入口。找不到？按 Ctrl+K 输入即可。
+Home shows what's happening now. My Internet finds where a connection breaks. My PC covers this PC's hardware and Wi-Fi. The Toolbox has every tool. Can't find something? Press Ctrl+K and type it.	主页显示现在的情况。我的互联网帮你找出连接断在哪里。我的电脑包含本机硬件和 Wi-Fi。工具箱里有所有工具。找不到？按 Ctrl+K 输入即可。
 Settings is at the bottom of the left side: language, theme, the buddy, the corner widget, quiet hours. The widget never takes your clicks - to move it, rest on it until the dashed outline shows, then drag.	设置在左侧底部：语言、主题、伙伴、角落小部件、免打扰时段。小部件从不接收点击——要移动它，把鼠标停在上面直到出现虚线框，再拖动。
-A red dot says where. Open What's wrong? for the next step in plain words. If the problem keeps coming back, Report for my ISP builds the proof and a message you can paste to your provider.	红点会告诉你问题在哪。打开“出了什么问题？”用简单的话看下一步。如果问题反复出现，“给运营商的报告”会整理证据，并写好可以直接粘贴给运营商的消息。
+A red dot shows where. Open What's wrong? for the next step. If the problem keeps coming back, Report for my provider collects the measurements and writes a message you can paste.	红点指出问题在哪里。打开“出了什么问题？”查看下一步。如果问题反复出现，“给网络运营商的报告”会汇总测量结果，并写好一段可以粘贴的文字。
 # 28 Nov 2026: Network Doctor
 ...and {0} more	……还有 {0} 项
 A suspect, not proof: undo it if you can (roll back the driver, uninstall the update) and see if it gets better.	这只是嫌疑，不是证据：如果可以就撤销它（回滚驱动、卸载更新），看看是否好转。
@@ -5695,7 +5693,7 @@ Looking through two weeks of changes...	正在查看两周的变化……
 Windows update	Windows 更新
 Crash	崩溃
 Doctor	医生
-History is off, so there's nothing to line changes up against. Turn it on in Settings › General.	历史已关闭，无法与变化对照。请在设置 › 常规中打开。
+History is off, so there's nothing to compare changes with. Turn it on in Settings › History & data.	历史记录已关闭，没有可用来对照变化的数据。请在“设置 › 历史与数据”中开启。
 No change lines up with a worse network - nothing to suspect.	没有任何更改与网络变差同时发生 - 没有可疑项。
 Things went wrong, but no change came just before it - this looks like the line or the provider, not this PC.	出了问题，但之前没有任何变化——更像是线路或运营商的问题，而不是这台电脑。
 # 28 Nov 2026: Flow
@@ -5803,15 +5801,15 @@ does the internet answer?	互联网有回应吗？
 one line - where it breaks, in plain words	一句话——哪里出了问题，说得明明白白
 Rest the mouse on the corner widget for a moment - its card opens with the five dots.	把鼠标在角落小部件上停一会儿——带五个圆点的卡片就会打开。
 The corner widget stays faded until you rest the mouse on it, lets your clicks through to the window underneath, and folds to a small chip when a window covers its corner. Click the tray icon (by the clock) to open the full window or change anything. Nothing about you or your network leaves this PC unless you send it yourself.	角落小部件平时保持淡化，鼠标停在上面才会变亮；你的点击会穿过它落到下面的窗口，窗口挡住角落时会收成一个小圆片。点击托盘图标（时钟旁边）可打开完整窗口或更改设置。除非你自己发送，否则关于你和你网络的任何信息都不会离开这台电脑。
-Home for the answer, Check for a site, My PC for this computer, the Toolbox for everything else.	要答案去首页，查网站去检查，看这台电脑去我的电脑，其他一切去工具箱。
+Home for the answer, My Internet for the connection, My PC for this PC, the Toolbox for everything else.	要答案看主页，看连接去我的互联网，看这台电脑去我的电脑，其他都在工具箱。
 Where do you look for this PC's hardware - memory, disks, battery?	这台电脑的硬件——内存、硬盘、电池——在哪里看？
-My PC, then Hardware & health	我的电脑，然后是硬件与健康
+My PC, then Hardware	我的电脑，然后是硬件
 The Toolbox's calculators	工具箱里的计算器
 The left side groups the pages by what you're looking for. Can't find something? Press Ctrl+K and type it - "battery", "DNS", "who is on my network".	左侧按你要找的东西对页面分组。找不到？按 Ctrl+K 输入——“电池”“DNS”“谁在我的网络上”。
 The pages for your view (Gamer, Streaming, Markets, Sports) only show when that view is on - change the view on Home or in Settings.	你所选视图的页面（游戏、直播、市场、体育）只在该视图开启时显示——可在首页或设置中更换视图。
 what's happening now, and what's wrong	现在发生了什么，哪里不对
 one site, end to end	一个网站，从头到尾
-hardware, apps, connections, Wi-Fi	硬件、应用、连接、Wi-Fi
+hardware, what's running, Wi-Fi	硬件、正在运行的程序、Wi-Fi
 replay any minute, what changed	回放任意一分钟，看看变了什么
 every tool, by question	所有工具，按问题分类
 Press Ctrl+K and type "hardware".	按 Ctrl+K，输入“硬件”。
@@ -5828,9 +5826,9 @@ Tray icon	托盘图标
 dashed outline - drag it where you like	虚线框——拖到你喜欢的位置
 Open Settings and change the buddy - its next line is in the new voice.	打开设置，换一个小伙伴——它的下一句话就是新的语气。
 A view (Everyday, Gamer, Streaming, Trading, Troubleshooting) picks which pages show and how often the app checks. Quiet hours keep pop-ups away while you sleep or work. The app uses very little of your PC; Settings can make it use even less.	视图（日常、游戏、直播、交易、排障）决定显示哪些页面以及检查的频率。免打扰时段让你睡觉或工作时不受弹窗打扰。应用占用电脑资源很少，在设置里还能更少。
-From a red dot to a message your provider can't brush off.	从一个红点，到一条运营商无法搪塞的消息。
+From a red dot to a report you can send your provider.	从一个红点，到一份可以发给运营商的报告。
 Your provider says the problem is your Wi-Fi. What does AdeeboMeter give you to show them?	运营商说问题出在你的 Wi-Fi。AdeeboMeter 能给你什么拿给他们看？
-Report for my ISP - the path hop by hop, the bad hours and a message to paste	给运营商的报告——逐跳的路径、出问题的时段和一条可直接粘贴的消息
+Report for my provider - the path step by step, the bad hours and a message to paste	给网络运营商的报告：逐步的路径、出问题的时段和一段可粘贴的文字
 A screenshot of the widget	小部件的截图
 Nothing - call them again	什么也没有——再打电话给他们
 A speed test only	只有一个测速
@@ -5843,7 +5841,7 @@ build the proof	整理证据
 Report	报告
 the path, the hours, the message	路径、时段、消息
 Open What's wrong? and pick the problem you have.	打开“出什么问题了？”，选你遇到的问题。
-Report for my ISP measures the path for a few minutes, lines it up with a week of history, lists what's already ruled out (your PC, Wi-Fi, router) and writes a message you can paste into a support chat. Private addresses and your Wi-Fi name are left out.	给运营商的报告会测量几分钟路径，与一周的历史对照，列出已经排除的部分（你的电脑、Wi-Fi、路由器），并写好一条可以粘贴到客服聊天里的消息。私有地址和你的 Wi-Fi 名称不会包含在内。
+Report for my provider measures the path for a few minutes and sets it next to a week of history. It says what was checked at your end (your PC, Wi-Fi, router) and writes a message you can paste into a support chat. Private addresses and your Wi-Fi name are left out.	给网络运营商的报告会测量几分钟路径，并与一周的历史对照。它说明你这边检查了什么（电脑、Wi-Fi、路由器），并写好一段可粘贴到客服聊天里的文字。私有地址和你的 Wi-Fi 名称不会包含在内。
 You have {0}. Check now opens the website, which compares it with the newest - AdeeboMeter itself never checks on its own.	你的版本是 {0}。“立即检查”会打开网站，与最新版本对比——AdeeboMeter 自己从不检查。
 Check my PC	检查我的电脑
 Speed, disk, battery, stability - one report	速度、硬盘、电池、稳定性——一份报告
@@ -5851,12 +5849,12 @@ Check my connection	检查我的网络
 Wi-Fi, router, provider, names - where it breaks	Wi-Fi、路由器、运营商、域名——哪里出了问题
 Check a website	检查一个网站
 One site or app, end to end	一个网站或应用，从头到尾
-Proof your provider can't brush off	运营商无法搪塞的证据
+Measurements you can send to your provider	可以发给运营商的测量结果
 Check my PC - one report, everything that matters	检查我的电脑——一份报告，涵盖所有要点
 Hi - my internet loses packets at {0} this week.	您好——这周 {0} 时段我的网络在丢包。
 Hi - my internet keeps losing packets.	您好——我的网络一直在丢包。
-It starts inside your network, not in my home.	问题出在你们的网络里，不在我家。
-My PC and router were checked and are fine.	我的电脑和路由器都检查过了，没有问题。
+The trouble starts past my router, inside your network.	问题始于我的路由器之后，在你们的网络内。
+I checked my PC and router and found no problem there.	我检查了自己的电脑和路由器，没有发现问题。
 Could you check my line? I have a full report if you need it.	能帮我检查一下线路吗？如有需要，我有完整报告。
 For their network team	给他们的网络团队
 Type a name, an IP or a URL. It checks every step on the way and says in one sentence where it breaks. Pin the places you check often.	输入名称、IP 或网址。它会检查路径上的每一步，并用一句话告诉你哪里出了问题。可以把常查的地址固定下来。
@@ -6014,11 +6012,10 @@ memory was full	内存已满
 CPU {0}%	CPU {0}%
 {0}% lost	丢失 {0}%
 Your PC was the busy one at {0} ({1}).	{0} 时忙的是你的电脑（{1}）。
-Your PC was the busy one at {0} ({1}) - it wasn't the network.	{0} 时忙的是你的电脑（{1}）——不是网络的问题。
 The trouble at {0} was close to you - the router took {1} with Wi-Fi at {2}%.	{0} 的问题就在你身边——路由器用了 {1}，Wi-Fi 信号 {2}%。
 The trouble at {0} was close to you - the router took {1}.	{0} 的问题就在你身边——路由器用了 {1}。
 Your side was fine at {0} (router {1}); the internet was slow or dropping ({2}).	{0} 时你这边正常（路由器 {1}）；是互联网慢或掉线（{2}）。
-At {0} the internet was slow or dropping ({1}) - the router wasn't measured then, so your side can't be cleared.	{0} 时互联网慢或掉线（{1}）——当时没有测路由器，所以不能排除你这边的问题。
+At {0} the internet was slow or dropping ({1}). The router wasn't measured then, so it could have been on your side too.	{0} 时互联网很慢或断断续续（{1}）。当时没有测量路由器，所以也可能是你这边的问题。
 At {0} the internet was slow or dropping ({1}).	{0} 时互联网慢或掉线（{1}）。
 No recording at {0} - AdeeboMeter wasn't running or history was off. The nearest reading, {1}: {2}	{0} 没有记录——AdeeboMeter 没在运行，或历史记录已关闭。最近的一次读数，{1}：{2}
 ({0} for the second time - the clocks went back) {1}	（第二次 {0}——时钟往回调了）{1}
@@ -6032,7 +6029,7 @@ Couldn't reach the rate service - it tries again soon	无法连接汇率服务�
 ({0}% of what Windows promised programs)	（Windows 承诺给程序的 {0}%）
 A small change after {0} ({1}): {2}	{0}（{1}）之后出现小幅变化：{2}
 AdeeboMeter closed unexpectedly last time	AdeeboMeter 上次意外关闭
-AdeeboMeter needs a few days of History to compare before and after - turn it on in Settings › History. Until then, here is only what was installed.	AdeeboMeter 需要几天的历史记录才能对比前后变化，请在设置 › 历史记录中开启。在此之前，这里只显示安装了什么。
+AdeeboMeter needs a few days of History to compare before and after. Turn it on in Settings › History & data. Until then, this only lists what was installed.	AdeeboMeter 需要几天的历史记录才能比较前后变化。请在“设置 › 历史与数据”中开启。在此之前，这里只列出安装了什么。
 AdeeboMeter · measured on my PC, {0} · no data left my PC to make this	AdeeboMeter · 在我的电脑上测量，{0} · 制作过程中没有任何数据离开我的电脑
 Asking Cloudflare for your public address (you said yes)...	正在向 Cloudflare 查询你的公网地址（你已同意）……
 Asking for {0}'s mail servers (MX)...	正在查询 {0} 的邮件服务器（MX）……
@@ -6178,7 +6175,7 @@ The call is coming from inside the house: your own Wi-Fi or router.	内鬼就在
 The other {0}% did some damage.	剩下的 {0}% 可是没少祸害你。
 Things got worse starting the day after {0} ({1}): {2}	从 {0}（{1}）之后的第二天起情况变差：{2}
 This PC and the internet	这台电脑和互联网
-This PC's own counters weren't readable, so I can't clear the PC.	无法读取这台电脑自身的计数器，因此无法排除电脑的问题。
+Windows didn't share this PC's own numbers, so I can't say whether the PC was fine.	Windows 没有提供本机数据，所以无法判断电脑当时是否正常。
 Timing 10 connections to {0}...	正在测量到 {0} 的 10 次连接耗时……
 Timing hop {0} of {1}...	正在测量第 {0} / {1} 跳耗时……
 Timing the tunnel (to {0})...	正在测量隧道耗时（到 {0}）……
@@ -6213,7 +6210,7 @@ close the heaviest app (Hardware nerds > Why is this PC struggling? shows how mu
 couldn't read the Windows event log, so this can't tell what was installed	无法读取 Windows 事件日志，因此无法判断安装了什么
 driver	驱动
 driver: {0}	驱动：{0}
-if it keeps happening, the Report for my ISP shows it with numbers	如果问题持续出现，给网络运营商的报告会用数据展示出来
+if it keeps happening, Report for my provider puts the numbers together	如果反复出现，“给网络运营商的报告”会汇总这些数据
 keep a history of your connection	保留连接的历史记录
 keep history for {0} days	保留 {0} 天的历史记录
 last {0} day	最近 {0} 天
@@ -6228,7 +6225,6 @@ none of the {0} install days changed your connection - ping and drops stayed the
 not enough History around it to compare ({0} day(s) before, {1} after)	前后的历史记录不足，无法对比（之前 {0} 天，之后 {1} 天）
 not enough History yet to compare - AdeeboMeter needs about two days before and one day after an install	历史记录尚不足以对比：AdeeboMeter 需要安装前约两天和安装后一天的数据
 not sure	不确定
-not this PC - the internet wasn't measured	不是这台电脑：未测量互联网
 not this PC - {0}. The internet wasn't measured (the background checks are off), so it could be the internet or the site / app.	不是这台电脑：{0}。未测量互联网（后台检查已关闭），所以可能是互联网，也可能是网站或应用的问题。
 not this PC and not the internet - both were fine ({0}, {1}). The slowness is most likely the site or app itself - its servers, or the app's own work.	不是这台电脑，也不是互联网：两者都正常（{0}，{1}）。变慢很可能是网站或应用本身造成的，可能是其服务器，也可能是应用自身的处理。
 nothing was installed in the last 14 days - if things got worse, it wasn't Windows Update	最近 14 天没有安装任何内容：如果情况变差，那不是 Windows 更新导致的
@@ -6251,7 +6247,7 @@ the internet.	问题在互联网。
 the last few minutes (turn on History for a week)	最近几分钟（开启历史记录可保留一周）
 the last {0} day	最近 {0} 天
 the last {0} days	最近 {0} 天
-the processor was held back to {0}% of its speed (heat, battery saver or the power plan)	处理器被限制在 {0}% 的速度（过热、节电模式或电源计划）
+the processor was held back to {0}% of its speed ({1})	处理器被限制在 {0}% 的速度（{1}）
 the processor was maxed out ({0}%)	处理器已满载（{0}%）
 the site or app itself	网站或应用本身
 things got clearly worse starting the day after - {0}	从次日起明显变差：{0}
@@ -6293,7 +6289,7 @@ The Gamer Zone and the games you add, watched. Their ping in the corner.	监测�
 Streaming quality and whose fault a dip was. Speed + status in the corner.	直播质量，以及画质下降该怪谁。角落显示速度与状态。
 Your line to your broker and its delay, on the Trading page. Speed + status in the corner.	在交易页面监测你到券商的线路及其延迟。角落显示速度与状态。
 The teams you follow: live scores, what's next and the stream quality. The score in the corner.	你关注的球队：实时比分、下一场赛事和直播质量。角落显示比分。
-Tools first: Details on, the PC-to-internet strip, the engineer's card in the corner.	工具优先：开启详情、电脑到互联网的链路条，角落显示工程师卡片。
+Tools first: extra numbers on, the PC-to-internet strip, the engineer's card in the corner.	工具优先：开启附加数据、电脑到互联网的路径条、角落里的工程师卡片。
 Every page up front - gaming, streaming and trading too. The corner follows what you're doing.	所有页面一览无余，包括游戏、直播和交易。角落随你的当前活动变化。
 Your games and your streams. The corner follows what you're doing.	你的游戏和你的直播。角落随你的当前活动变化。
 Your games and your broker - or learning to trade. The corner follows what you're doing.	你的游戏和你的券商，或者学习交易。角落随你的当前活动变化。
@@ -6560,7 +6556,7 @@ From History - the last 30 days, for each connection this PC used. Nothing new i
 History is off in Settings, so there's nothing to compare.	设置中历史记录已关闭，所以没有可比较的内容。
 Not enough History yet - each connection needs at least half an hour.	历史记录还不够 - 每个连接至少需要半小时。
 Nothing in the last 24 hours.	最近 24 小时内没有。
-Nothing reported - look at your Wi-Fi or router	没有报告 - 检查你的 Wi-Fi 或路由器
+Nothing reported - it may be your line, router or Wi-Fi	没有报告 - 可能是你的线路、路由器或 Wi-Fi
 Nothing seen here in the last 24 hours. Turn on the outage map to see what was reported.	最近 24 小时这里没有发现问题。打开中断地图可查看报告。
 Off: My Internet › World outages shows only what this PC saw.	关闭：我的互联网 › 全球中断 只显示这台电脑看到的情况。
 On: My Internet › World outages gets the world's outages only when you press Refresh - from adeebometer.com's Live service (IODA's public data and the big services' status pages). Nothing about your PC is sent.	开启：我的互联网 › 全球中断 只在你按刷新时获取全球中断 - 来自 adeebometer.com 的 Live 服务（IODA 公开数据和大型服务的状态页）。不会发送你电脑的任何信息。
@@ -6572,7 +6568,7 @@ Press Refresh to get the world's outages - one request to adeebometer-live.orkoa
 Reading History...	正在读取历史记录...
 Refresh	刷新
 Refreshing...	正在刷新...
-Reported at the same time - so it wasn't you	同一时间有报告 - 所以不是你的问题
+Reported at the same time - probably not your side	同一时间有报告 - 很可能不是你这边的问题
 Reported only	仅报告
 Reported outages: IODA (Georgia Tech) and the services' own status pages, through adeebometer-live.orkoadeeb.workers.dev. A network can be out for some of its customers and not others.	报告的中断：IODA（佐治亚理工）和各服务自己的状态页，经由 adeebometer-live.orkoadeeb.workers.dev。一个网络可能只对部分用户中断。
 Seen here	这里看到
@@ -6622,6 +6618,7 @@ Change it any time in Settings › Widget.	可随时在 设置 › 小组件 中
 Use this widget	使用这个小组件
 What's wrong? here - the finding, what was seen, what's already known, the next step	这里运行“哪里出了问题？” - 结论、观察到的、已知的、下一步
 never fetched	从未获取
+what AdeeboMeter knows and remembers, as JSON for a script or an assistant - am what_happened, am status; --json after a tool, diagnose or checkup gives JSON too	AdeeboMeter 已知和记录的内容，以 JSON 提供给脚本或助手 - am what_happened、am status；在工具、diagnose 或 checkup 后加 --json 也会输出 JSON
 what AdeeboMeter already knows (outages, routes, History, PC Care) and which rules it sets off	AdeeboMeter 已知的信息（中断、路由、历史记录、电脑保养）以及触发了哪些规则
 On your widget now	已在你的小组件上
 Put this on your widget	放到你的小组件上
@@ -6720,11 +6717,11 @@ nothing was installed in the last 14 days - couldn't tell if updates run	过去 
 The Windows Update service is turned off or couldn't be read.	Windows Update 服务已关闭或无法读取。
 Reading the last 7 days...	正在读取最近 7 天……
 Your router isn't answering either.	你的路由器也没有响应。
-Your router isn't answering, and nothing past it does - the {0} or the router itself. The PC is not the cause.	你的路由器没有响应，它之后的也都没有响应 - 问题在 {0} 或路由器本身，原因不在电脑。
-Connected, but the internet isn't confirmed yet - only a TCP connection answered. A sign-in page may be waiting.	已连接，但互联网尚未确认 - 只有一个 TCP 连接有响应。可能有登录页面在等待。
-Problem - see Investigate	问题 - 请看排查
+Your router isn't answering, and neither is anything past it. Check the {0}, then restart the router.	路由器没有回应，它之外也没有回应。请检查{0}，然后重启路由器。
+Connected, but the internet isn't confirmed yet. Open your browser: a sign-in page may be waiting.	已连接，但还不能确认能上网。请打开浏览器：可能有登录页面在等你。
+Problem - see What's wrong?	有问题 - 请看“出了什么问题？”
 {0} outage(s) today	今天 {0} 次中断
-{0} got no IPv4 address from the router (169.254.x.x) - only IPv6 works, so some sites and apps may fail. Restart the router or reconnect.	{0} 没有从路由器获得 IPv4 地址 (169.254.x.x) - 只有 IPv6 可用，部分网站和应用可能打不开。请重启路由器或重新连接。
+{0} is only half connected: the router gave it no IPv4 address, so some sites and apps may fail. Reconnect; if that doesn't help, restart the router.	{0} 只连上了一半：路由器没有分配 IPv4 地址，部分网站和应用可能打不开。请重新连接；如果没用，再重启路由器。
 Fits now	当前匹配
 +{0} more problems	还有 {0} 个问题
 problem	有问题
@@ -6891,7 +6888,7 @@ FROM INTERNET TRAFFIC	来自网络流量
 5 min	5 分钟
 Break at: name lookups	断在：域名解析
 Break at: this PC	断在：这台电脑
-Break at: your provider	断在：你的运营商
+Break past your router: the modem, the line or your provider	断点在路由器之外：调制解调器、线路或运营商
 Break at: your router	断在：你的路由器
 Break at: your router or the line behind it	断在：你的路由器或其后的线路
 Break past your provider	断在运营商之后
@@ -6900,7 +6897,7 @@ Find the break	查找断点
 Find where your connection breaks	找出你的连接断在哪里
 Looking for the break	正在查找断点
 Looking for the break...	正在查找断点...
-Neither your router nor anything past it answers.	你的路由器及其后都没有响应。
+Neither your router nor anything past it answers. Check the Wi-Fi or cable, then restart the router.	路由器和它之外都没有回应。请检查 Wi-Fi 或网线，然后重启路由器。
 No break - the way out works	没有断点 - 出口正常
 No country in the registry lists for this address	注册机构列表中没有这个地址的国家
 No network connection is up - Wi-Fi off, the cable out, or the adapter turned off.	没有可用的网络连接 - Wi-Fi 关闭、网线拔出或网卡已禁用。
@@ -6909,14 +6906,14 @@ See the way there on the map	在地图上查看路线
 Some routers on the way don't answer ping - that's normal.	路上有些路由器不回应 ping - 这很正常。
 The check stopped - try again	检查已停止 - 请重试
 The hops weren't traced, so only the two ends are shown.	没有追踪各跳，所以只显示两端。
-The internet answers by address, but names don't turn into addresses. Your DNS server isn't answering.	按地址可以访问互联网，但名称无法解析成地址。你的 DNS 服务器没有响应。
-The way out is fine; the trouble is at the other end.	出口没问题；问题在另一端。
-This PC has no router to send traffic to.	这台电脑没有可以发送流量的路由器。
+The internet works, but website addresses can't be found because your DNS server isn't answering. Restart the router, or try another DNS server.	互联网可用，但 DNS 服务器没有回应，所以找不到网站地址。请重启路由器，或换一个 DNS 服务器。
+Your way out works. The other end has a problem, or something blocks it.	你的出口正常。问题在对方，或者有东西拦截了连接。
+This PC hasn't found a router on this network. Reconnect to the Wi-Fi or plug the cable in again.	这台电脑在此网络上没有找到路由器。请重新连接 Wi-Fi 或重新插好网线。
 Uses the registries' country lists, read on this PC	使用注册机构的国家列表，在这台电脑上读取
 Your VPN is on - everything goes through it.	你的 VPN 已开启 - 所有流量都经过它。
 Your connection works - those servers don't answer	你的连接正常 - 是那些服务器没有响应
 Your provider's first router answers, but the internet beyond it doesn't - their network, or a firewall here.	运营商的第一台路由器有响应，但之后的互联网没有 - 是他们的网络，或这里的防火墙。
-Your router answers; nothing past it does. Check the modem's lights, then call your provider.	你的路由器有响应；之后的都没有。检查调制解调器的指示灯，然后联系运营商。
+Your router answers, but nothing past it does. Restart the modem and check its lights. If that doesn't help, call your provider.	路由器有回应，但它之外都没有。请重启调制解调器并查看指示灯。如果没用，再联系运营商。
 no answer yet	尚无响应
 on the way	途经
 {0} left	剩余 {0}
@@ -6932,7 +6929,7 @@ Largest packet that passes: {0}	能通过的最大数据包：{0}
 Leaves through {0}	经由 {0} 出去
 Now checking layer by layer	正在逐层检查
 One press walks out from this PC - router, provider, name lookups, big sites, your apps' servers - and names the first step that fails. Then it checks every layer, link to web, with the tools the app already has. About a minute.	按一下，从这台电脑向外逐步检查 - 路由器、运营商、域名解析、大型网站、你的应用服务器 - 并指出第一个失败的步骤。然后用应用里已有的工具，从链路到网页逐层检查。约一分钟。
-Only when you press it. The big sites are public servers reached by address; the layers use a well-known site; your apps' servers are the busiest ones Internet traffic saw. Nothing about this PC is sent.	只有你按下时才运行。大型网站是按地址访问的公共服务器；各层检查使用一个知名网站；你的应用服务器是“我的网络”看到的最活跃的那些。不会发送任何关于这台电脑的信息。
+Runs when you press it, and in the daily background check. The big sites are public servers reached by address; the layers use a well-known site; your apps' servers are the busiest ones Internet traffic saw. Nothing about this PC is sent.	按下时运行，每日后台检查时也会运行。大型网站是按地址访问的公共服务器；各层检查使用一个知名网站；你的应用服务器是“我的网络”看到的最活跃的那些。不会发送任何关于这台电脑的信息。
 Packet size on the way	途中的数据包大小
 Secure connection set up	已建立安全连接
 Secure connection set up · {0}	已建立安全连接 · {0}
@@ -6976,7 +6973,7 @@ Internet traffic	网络流量
 World outages	全球中断
 Break	断点
 One press finds where your connection breaks, then checks every layer from the link to the web.	按一下找出连接断在哪里，然后从链路到网页逐层检查。
-Memory is high ({0}%) and has been for a while - normal for this PC, nothing is slowing down. Closing {1} frees the most.	内存占用较高（{0}%）已有一段时间 - 这台电脑一向如此，没有变慢。关闭 {1} 释放最多。
+Memory use is high ({0}%), as usual on this PC, and it isn't causing trouble now. Closing {1} would free the most.	内存占用较高（{0}%），这台电脑平时就这样，目前没有造成问题。关闭 {1} 能释放最多。
 Memory is nearly full ({0}%) but Windows is coping - {1} use the most.	内存接近满（{0}%），但 Windows 应付得了 - {1} 用得最多。
 Couldn't get the country lists	无法获取国家列表
 Countries are off - say Yes there to see them	国家显示已关闭 - 在那里选“是”即可查看
@@ -6987,7 +6984,7 @@ Direct connections are blocked here; the web works through the proxy, as on many
 Break inside the VPN	断在 VPN 内部
 Your router answers, but nothing past it gets through the VPN. Reconnect the VPN, or ask your IT team.	路由器有响应，但之后没有任何流量能通过 VPN。请重新连接 VPN，或询问 IT 团队。
 Break past your router	断在路由器之后
-Names still resolve, but direct connections don't get out - a firewall here, or your provider.	名称仍能解析，但直接连接出不去 - 这里的防火墙，或你的运营商。
+Website addresses are found, but connections don't get out. A firewall on this network may block them, or it's your provider.	能找到网站地址，但连接出不去。可能是此网络的防火墙拦截，或是运营商的问题。
 No break - your apps get out	没有断点 - 你的应用能出去
 The big public servers are blocked from here, but your apps' own servers answer - a firewall on this network, not a break.	这里访问大型公共服务器被阻止，但你的应用自己的服务器有响应 - 是这个网络的防火墙，不是断点。
 skipped - direct connections are blocked here; the proxy carries the web	已跳过 - 这里直接连接被阻止；网页由代理承载
@@ -6999,7 +6996,7 @@ based on direct connections to public servers - a firewall can block them too	�
 based on ping - some routers ignore it	依据：ping - 有些路由器会忽略它
 based on ping past your router - some networks block it	依据：路由器之后的 ping - 有些网络会阻止它
 based on ping through the tunnel	依据：经过隧道的 ping
-Windows has no default gateway	Windows 没有默认网关
+Windows hasn't found a router	Windows 没有找到路由器
 Windows' test page came back as something else	Windows 的测试页面返回了别的内容
 no network adapter is connected	没有已连接的网卡
 nothing in the list from {0} - press Refresh	{0} 的列表中没有 - 请按刷新
@@ -7078,7 +7075,7 @@ Show fewer	收起
 Sizes are what the files hold. Links and junctions aren't followed.	大小是文件本身所占的内容。链接和联接点不会跟随。
 Stopped - nothing was kept. Scan again when you like.	已停止 - 没有保留任何结果。随时可以再次扫描。
 Temp files	临时文件
-The first look takes a few minutes. You can use the rest of the app meanwhile.	第一次查看需要几分钟。期间你可以使用应用的其他部分。
+The first look can take 20 minutes or more on a full drive. You can use the rest of the app meanwhile.	磁盘较满时，首次检查可能需要 20 分钟或更久。期间可以使用应用的其他部分。
 The scan stopped - try again	扫描已停止 - 请重试
 Uninstall in Windows	在 Windows 中卸载
 Where space can come back	哪里可以腾出空间
@@ -7124,13 +7121,17 @@ One day at a glance	一天概览
 What's happened	发生了什么
 Happened	经过
 everything on this PC and network for 7 days	这台电脑和网络 7 天内的一切
+Ask wants to:	Ask 想要：
+Ask about this	向 Ask 提问
 last linked	上次连接
 A phone not linked for 30 days is forgotten.	30 天未连接的手机会被忘记。
 Home network for assistants	助手可用的家庭网络
 Blocked	已阻止
 Allowed	已允许
 Allowed: an assistant can point checks at your router and other devices at home.	已允许：助手可以检查你的路由器和家中的其他设备。
-Blocked: an assistant's checks reach only the internet, never this PC or devices at home.	已阻止：助手的检查只能到达互联网，不会到达这台电脑或家中设备。
+Blocked: an assistant can't point a check at this PC or at devices at home, and checks that look for them are refused. Only the question whether your router answers, and the name lookups that go through it, stay.	已阻止：助手不能把检查指向这台电脑或家中设备，会寻找这些设备的检查也会被拒绝。只保留查看路由器是否应答，以及经由路由器的域名查询。
+What an assistant reads from AdeeboMeter goes to that assistant, and an online assistant sends it on to its provider. AdeeboMeter itself sends it nowhere else.	助手从 AdeeboMeter 读到的内容会交给该助手，在线助手会把它发送给其服务商。AdeeboMeter 本身不会把它发送到其他地方。
+Off - until you turn AI assistants on in Settings.	关闭 - 直到你在设置中开启 AI 助手。
 1 crash in 30 days	30 天内崩溃 1 次
 Apps: {0} in {1} apps	应用：{1} 个应用共 {0}
 By when each file last changed. Windows and installed programs are left out - these are yours and your apps' data.	按每个文件最后修改的时间。不含 Windows 和已安装的程序——这些是你的文件和应用的数据。
@@ -7146,7 +7147,6 @@ Scan again in My storage	在“我的存储”中重新扫描
 Scan in My storage	在“我的存储”中扫描
 Sizes from My storage's scan of {0}, {1}.	大小来自“我的存储”对 {0} 的扫描，{1}。
 Sort by	排序方式
-installed {0}	安装于 {0}
 no crashes in 30 days	30 天内没有崩溃
 running	运行中
 running: {0} memory	运行中：内存 {0}
@@ -7176,7 +7176,7 @@ Memory ran short during the check, so fewer folders are listed; the totals are c
 No installed app matches these names. Look inside before deleting.	没有已安装的应用与这些名称匹配。删除前请先查看里面的内容。
 Not a leftover	不是残留
 Off: drives are checked only when you press Scan now in My storage.	关闭：只有在“我的存储”中按“立即扫描”时才检查磁盘。
-On: one slow pass a week while the PC is idle and plugged in - about 2-3% CPU, paused when you use the PC or play. Never opens your files or downloads cloud files. My storage and My apps show it.	开启：电脑空闲且接通电源时每周慢速检查一次——约占 2-3% CPU，您使用电脑或玩游戏时暂停。从不打开您的文件，也不下载云端文件。在“我的存储”和“我的应用”中显示。
+On: one slow pass a week, mostly while the PC is idle, and never on battery or in a game. If a week goes by, it catches up gently while you work. Never opens your files or downloads cloud files. My storage and My apps show it.	开启：每周慢速检查一次，大多在电脑空闲时进行，使用电池或玩游戏时从不进行。如果超过一周，会在您工作时轻缓地补上。从不打开您的文件，也不下载云端文件。在“我的存储”和“我的应用”中显示。
 Online-only files are never opened or downloaded. "Kept on this PC" takes real space; the cloud app can free it.	仅在线文件从不打开或下载。“保留在此电脑上”占用真实空间；云应用可以释放它。
 Open {0}	打开 {0}
 Press Scan now to see what fills this drive.	按“立即扫描”查看是什么占满了这个磁盘。
@@ -7197,12 +7197,13 @@ full · {0}	满 · {0}
 in the cloud, not checked	在云端，未检查
 kept on this PC	保留在此电脑上
 largest	最大
-next check in about {0} days, while the PC is idle	约 {0} 天后在电脑空闲时进行下次检查
+next check in about {0} days	约 {0} 天后进行下次检查
+next check in about a day	约 1 天后进行下次检查
 next check the next time the PC is idle	下次电脑空闲时进行下次检查
 probably	可能
 showing the check from {0} until it's done	完成前显示 {0} 的检查
 slowly, so the PC stays quick	慢慢进行，让电脑保持流畅
-the first check takes a few minutes	第一次检查需要几分钟
+the first check can take 20 minutes or more	首次检查可能需要 20 分钟或更久
 virtual disk	虚拟磁盘
 weekly check is off (Settings)	每周检查已关闭（设置）
 yesterday	昨天
@@ -7213,7 +7214,7 @@ yesterday	昨天
 {0} of {1}	{0} / {1}
 {0} only in the cloud	{0} 仅在云端
 {0} {1}% full	{0} 已满 {1}%
-Checked once a week while the PC is idle. Nothing is deleted for you.	每周在电脑空闲时检查一次。不会替您删除任何东西。
+Checked once a week, slowly in the background. Nothing is deleted for you.	每周在后台缓慢检查一次。不会替您删除任何东西。
 Check my drives every week	每周检查我的磁盘
 line numbers on the right	右侧的行号
 matches with line numbers · passwords and keys masked (the file isn't changed)	带行号的匹配 · 隐藏密码和密钥（文件不会被修改）
@@ -7280,8 +7281,8 @@ Ask	提问
 255.255.252.0, /22 or a wildcard 0.0.3.255	255.255.252.0、/22 或反掩码 0.0.3.255
 4, 5, 6 or 7	4, 5, 6 或 7
 443 or 53	443 或 53
-A game you added, or a host / IP	你添加的游戏，或主机 / IP
-A game you added, or a host / IP (empty = the game you play)	你添加的游戏，或主机 / IP（留空 = 你在玩的游戏）
+Website, game or host / IP	网站、游戏或主机 / IP
+optional: empty = your internet	可选：留空 = 你的网络
 A, AAAA, MX, TXT, NS, SRV, CAA, PTR, HTTPS, DS, DNSKEY, TLSA, SSHFP or TRACE	A, AAAA, MX, TXT, NS, SRV, CAA, PTR, HTTPS, DS, DNSKEY, TLSA, SSHFP 或 TRACE
 Account	账户
 Action (optional)	操作（可选）
@@ -7548,10 +7549,10 @@ e.g. example.com	例如 example.com
 e.g. example.com or vpn.example.com:8443	例如 example.com 或 vpn.example.com:8443
 e.g. fortnite	例如 fortnite
 e.g. fortnite (empty = the one you play)	例如 fortnite（留空 = 你在玩的）
-e.g. github.com	例如 github.com
-e.g. github.com or an IP	例如 github.com 或 IP
-e.g. github.com or https://203.0.113.5	例如 github.com 或 https://203.0.113.5
-e.g. github.com:443	例如 github.com:443
+e.g. cloudflare.com	例如 cloudflare.com
+e.g. cloudflare.com or an IP	例如 cloudflare.com 或 IP
+e.g. cloudflare.com or https://203.0.113.5	例如 cloudflare.com 或 https://203.0.113.5
+e.g. cloudflare.com:443	例如 cloudflare.com:443
 e.g. gmail.com	例如 gmail.com
 e.g. https://example.com/api/health	例如 https://example.com/api/health
 e.g. https://outlook.office.com	例如 https://outlook.office.com
@@ -7680,7 +7681,7 @@ counted	已计
 not read	未读取
 A small change after {0}	{0} 之后有小变化
 Rain unknown	降雨未知
-The forecast gave no chance of rain for the next 24 hours.	预报没有给出未来 24 小时的降雨概率。
+The forecast didn't say how likely rain is for any of the next 24 hours.	预报没有给出未来 24 小时的降雨概率。
 The network changed during this checkup (sleep or another network) - run it again for one clean answer.	检查期间网络发生了变化（睡眠或换了网络）- 请重新运行以获得准确结果。
 your service board every {0} min	你的服务面板，每 {0} 分钟
 a ping a minute to each watched device	每分钟 ping 一次每台关注的设备
@@ -7691,12 +7692,12 @@ Another checkup is already running - try again when it's done.	另一项检查�
 no readings yet	尚无读数
 Not measured - the stream's server never answered	未测量 - 流媒体服务器从未回应
 Not enough was measured this week to tell.	本周测量的数据不足，无法判断。
-Nothing you did hit a problem - though some of it wasn't measured.	你做的事情都没遇到问题 - 不过有一部分没有测量。
+No problem was seen, but some of it wasn't measured.	没有发现问题，但有一部分没有测量。
 Couldn't list the installed apps	无法列出已安装的应用
 No answer from your broker yet - nothing measured.	你的券商还没有回应 - 尚未测量任何数据。
 Same certificate - not trusted	相同的证书 - 不受信任
-No real problem - but a few readings above are amber; keep an eye on them.	没有真正的问题 - 但上面有几项读数是琥珀色的，请留意。
-No problem in what could be read - some readings weren't available (see above).	可读取的部分没有问题 - 有些读数不可用（见上文）。
+No real problem - but a few readings are amber; keep an eye on them.	没有真正的问题 - 但有几项读数是琥珀色的，请留意。
+No problem in what could be read - some readings weren't available.	可读取的部分没有问题 - 有些读数不可用。
 {0} outage	{0} 次中断
 {0} outages	{0} 次中断
 {0} in all	共 {0}
@@ -7714,7 +7715,7 @@ no rough minutes	没有卡顿的分钟
 {0} rough minute:	{0} 分钟卡顿：
 {0} rough minutes:	{0} 分钟卡顿：
 Apart from the outages below, everything you did ran smooth.	除了下面的中断，你做的一切都很顺畅。
-A smooth week - nothing you did hit a problem.	顺畅的一周 - 你做的事情都没遇到问题。
+A smooth week: no problem was seen in anything watched.	顺畅的一周：监测到的活动都没有出现问题。
 Most of this week's trouble: {0} ({1} of {2})	本周大部分问题：{0}（{2} 次中的 {1} 次）
 This week's trouble, biggest share: {0} ({1} of {2})	本周问题，占比最大：{0}（{2} 次中的 {1} 次）
 {0} h	{0} 小时
@@ -7780,7 +7781,7 @@ no dips in {0} market days	{0} 个交易日没有波动
 Pending reboot	待重启
 Power	电源
 Wi-Fi neighbourhood	周边 Wi-Fi
-Below 20% free; plan a clean-up.	可用空间不足 20%；计划清理一下。
+Below 10% free; plan a clean-up.	可用空间不足 10%；计划清理一下。
 Browsers go direct.	浏览器直接连接。
 Browsers go through this. If a site passes AdeeboMeter's check but fails in the browser, the proxy is the suspect.	浏览器经由这里连接。如果某网站通过了 AdeeboMeter 的检查却在浏览器中失败，代理就是嫌疑对象。
 Consider a restart: it clears leaked memory and finishes updates.	考虑重启：它能释放泄漏的内存并完成更新。
@@ -7807,7 +7808,7 @@ It stops, leaves your Start menu and stops starting with Windows. Its settings a
 AdeeboMeter is removed.	AdeeboMeter 已移除。
 Thanks for giving it a try.	感谢试用。
 Lives quietly in the corner of your screen.	安静地待在屏幕一角。
-No account. No telemetry. Never listens.	无需账户。不收集遥测。从不监听。
+No account. No tracking. Accepts no connections from the network.	无需账号。不跟踪。不接受来自网络的连接。
 Installs just for you — no administrator rights.	只为你安装 — 无需管理员权限。
 Open AdeeboMeter {0}	打开 AdeeboMeter {0}
 Update to {0}	更新到 {0}
@@ -7817,7 +7818,6 @@ Making room...	正在腾出空间...
 Copying AdeeboMeter...	正在复制 AdeeboMeter...
 Bringing your settings along...	正在带上你的设置...
 Adding it to Start and to Settings > Apps...	正在添加到开始菜单和“设置 > 应用”...
-Tidying up older versions...	正在清理旧版本...
 Closing AdeeboMeter...	正在关闭 AdeeboMeter...
 Removing it from Start and Settings > Apps...	正在从开始菜单和“设置 > 应用”中移除...
 No route - Windows has nowhere to send it.	没有路由 - Windows 无处发送。
@@ -7845,8 +7845,8 @@ pings with rising hop limits to the address you type, then each public hop's add
 a connection to port 443 on the site's IPv4 and IPv6 addresses (after a DNS question) - no pings	在一次 DNS 查询后连接网站 IPv4 和 IPv6 地址的 443 端口 - 不发 ping
 Couldn't read the route table just now - it's read again when you come back.	现在无法读取路由表 - 你回来时会再读一次。
 Couldn't read History just now - tried again in a couple of minutes.	现在无法读取历史 - 几分钟后重试。
-Your broker refused	你的经纪商拒绝了连接
-The broker's server is there, but nothing answers on that port - check the port in the broker's address.	经纪商的服务器在线，但该端口没有响应 - 请检查经纪商地址中的端口。
+Your broker refused	你的券商拒绝了连接
+The broker's server is there, but nothing answers on that port - check the port in the broker's address.	券商的服务器在线，但该端口没有响应 - 请检查券商地址中的端口。
 TCP is fine, but the secure handshake broke - an old TLS version on the server, or a proxy or filter in between cutting it.	TCP 正常，但安全握手中断 - 服务器使用旧版 TLS，或中间的代理或过滤器切断了它。
 TLS handshake failed: an old TLS version, or something in the path broke the handshake.	TLS 握手失败：旧版 TLS，或路径中的某些设备中断了握手。
 No way out from this PC was found	未找到从此电脑出去的路径
@@ -7887,3 +7887,1382 @@ or more	或更多
 in all	总计
 Easy to read	易读
 Easy to read: Atkinson Hyperlegible, made for low vision - every letter and number looks different.	易读：Atkinson Hyperlegible，为低视力而设计 - 每个字母和数字都清楚可辨。
+Another room...	其他房间...
+Couldn't measure here - try again.	此处无法测量 - 请重试。
+Couldn't tell	无法判断
+Couldn't tell from this walk	这次走动无法得出结论
+Find the rooms with bad Wi-Fi, and why	找出 Wi-Fi 差的房间及原因
+Good so far - walk a few more rooms	目前良好 - 再走几个房间
+Holding on to a far access point	仍连着远处的接入点
+If the internet still feels slow, look at your provider, not the Wi-Fi.	如果网络仍然慢，请查运营商，而不是 Wi-Fi。
+Is my charger too weak?	我的充电器功率不够吗？
+Is this PC running at full speed?	这台电脑在全速运行吗？
+It isn't distance. Use 5 GHz, change the router's channel, and keep it away from microwaves and Bluetooth gear.	不是距离问题。请用 5 GHz，更换路由器信道，并远离微波炉和蓝牙设备。
+Last checked {0}. Check again to be sure.	上次检查：{0}。请再次检查以确认。
+Measure here	在此测量
+Move the router to the middle of the home, or put a mesh point halfway to these rooms.	把路由器移到家的中央，或在通往这些房间的中途放一个 Mesh 节点。
+Moved the router? Walk again and compare.	移动了路由器？再走一遍并比较。
+New walk	新的走动
+No app on record	没有应用记录
+Off: pages show their last answers, with their age, until you press Check again.	关：页面显示上次的结果及其时间，直到您按“重新检查”。
+On: My PC, My Internet, My Apps and My Security are checked quietly before you open them. It reads this PC, sends a few small pings to see if your internet works, and waits while you play or run on battery.	开启：在你打开“我的电脑”“我的网络”“我的应用”和“我的安全”之前，会先安静地检查好。它只读取这台电脑，并发送少量小 ping 来看网络是否正常；玩游戏或使用电池时会等待。
+Only your own router is asked. Kept on this PC.	只询问您自己的路由器。保存在本机。
+Reading the battery's own meter...	正在读取电池自身的读数...
+Reading this PC's parts...	正在读取本机部件...
+Same as the last walk	与上次相同
+See all	查看全部
+Show me	查看
+Slow to reach the router	连接路由器较慢
+Something you may not know	您可能不知道
+Strong signal, but the air is busy	信号强，但信道拥挤
+That's the most rooms one walk holds.	一次走动的房间数已达上限。
+The battery drains while it's plugged in. The charger or its cable can't keep up.	插着电源电池仍在掉电。充电器或线缆供电不足。
+The router is slow to answer: {0}	路由器响应慢：{0}
+The signal doesn't reach well: {0}	信号覆盖不好：{0}
+The signal is strong but the air is busy: {0}	信号强但信道拥挤：{0}
+This PC isn't on Wi-Fi right now.	这台电脑当前未连接 Wi-Fi。
+This PC won't let go of a far access point: {0}	这台电脑不肯离开远处的接入点：{0}
+Turn Wi-Fi off and on there. If it keeps happening, update the Wi-Fi driver.	在那里关闭再打开 Wi-Fi。若仍发生，请更新 Wi-Fi 驱动。
+Turn on location for desktop apps to see whether it's the signal.	为桌面应用开启定位，才能看出是否为信号问题。
+Type the room's name, or pick one below.	输入房间名，或从下方选择。
+Walk my home	走遍我家
+Weak signal	信号弱
+What can my browser extensions read?	我的浏览器扩展能读取什么？
+What isn't finished goes first the next time. Until then the page shows the older answer, with its age.	未完成的下次优先。在此之前页面显示旧结果及其时间。
+What woke this PC?	是什么唤醒了这台电脑？
+Which rooms have bad Wi-Fi, and why - carry the laptop from room to room	哪些房间 Wi-Fi 差、为什么 - 带着笔记本逐间走
+Who used my camera, microphone or location?	谁用过我的摄像头、麦克风或位置？
+Who used your camera, microphone and location	谁用过您的摄像头、麦克风和位置
+Why does my headset sound bad in calls?	为什么通话时耳机音质差？
+Windows hid the signal and the router didn't answer.	Windows 隐藏了信号，路由器也没有响应。
+Windows hides the signal because location is off, so only the delay is measured. If the switch is grey, your company controls it.	定位已关闭，Windows 隐藏了信号，因此只测延迟。若开关为灰色，则由您的公司控制。
+Your Wi-Fi is good in every room you walked	您走过的每个房间 Wi-Fi 都良好
+Your Wi-Fi is on the slow band, and the fast one is strong here.	您的 Wi-Fi 在慢频段，而此处快频段信号很强。
+Your memory runs at about half speed: one stick instead of two.	内存约以一半速度运行：只有一条而非两条。
+Your network cable runs at a tenth of the usual speed. It's often just a bad cable.	网线只有常规速度的十分之一，多半只是线坏了。
+Your screen runs at {0} Hz. It can do {1} Hz.	屏幕当前为 {0} Hz，可达 {1} Hz。
+checked {0}	检查于 {0}
+using it now	正在使用
+{0} is plugged in where it runs slow.	{0} 插在了较慢的接口上。
+{0} of {1} checks of this PC ran - press Check again for all of them.	已运行本机 {1} 项检查中的 {0} 项 - 点“重新检查”运行全部。
+{0}: stay still, {1} s left	{0}：请保持不动，还剩 {1} 秒
+Health and fixes	健康与修复
+Path and reach	路径与可达性
+Names and time	域名与时间
+Over time and privacy	历史与隐私
+When I'm away	我离开时
+After 7:00	7:00 之后
+After 12:00	12:00 之后
+After 18:00	18:00 之后
+After 22:00	22:00 之后
+2 minutes	2 分钟
+5 minutes	5 分钟
+10 minutes	10 分钟
+Get the pages ready once a day	每天准备一次页面
+Daily check: at most	每日检查：最长
+Camera	摄像头
+Microphone	麦克风
+Location	位置
+Living room	客厅
+Bedroom	卧室
+Kitchen	厨房
+Office	书房
+Bathroom	浴室
+Upstairs	楼上
+Basement	地下室
+{0} parts slower than they could be	{0} 个部件未达应有速度
+1 part slower than it could be	1 个部件未达应有速度
+The charger can't keep up	充电器供电不足
+Woke {0} times at night by itself	夜间自行唤醒 {0} 次
+Woke once at night by itself	夜间自行唤醒 1 次
+This PC woke up once at night by itself.	这台电脑夜间自行唤醒过 1 次。
+This PC woke up {0} times at night by itself.	这台电脑夜间自行唤醒过 {0} 次。
+{0} browser extension can read every page you open.	{0} 个浏览器扩展可读取您打开的每个页面。
+{0} browser extensions can read every page you open.	{0} 个浏览器扩展可读取您打开的每个页面。
+Stand in a room, pick its name, and keep still for 10 seconds.	站在一个房间，选择名称，保持不动 10 秒。
+{0} dB better than the last walk	比上次好 {0} dB
+{0} dB worse than the last walk	比上次差 {0} dB
+Got ready quietly once a day. Check again runs it in front of you.	每天安静地准备一次。点“重新检查”会当面重新运行。
+The connection's quiet - but your PC has something for you below.	连接很平静——不过下面有一项关于你电脑的事。
+The connection is fine. Your PC has something worth a look below.	连接正常。下面有一项关于你电脑的事值得看看。
+Other currencies' rates	其他货币汇率
+Only for a currency the Bank of Canada doesn't publish (on your list, or your own market's): one request a day at most to open.er-api.com for the day's rate table. No account, nothing about you is sent.	仅针对加拿大银行不公布的货币（你列表中的，或你所在市场的）：每天最多向 open.er-api.com 请求一次当天的汇率表。无需账号，不发送个人信息。
+Install is counted exactly, or is Windows' own estimate ("about") where My storage didn't count its folder. Data, cache and logs are the app's folders in AppData and ProgramData, matched by name - about, or "can't see" when none match.	安装大小精确统计；我的存储未统计其文件夹时，使用 Windows 自己的估计（“约”）。数据、缓存和日志是该应用在 AppData 和 ProgramData 中按名称匹配的文件夹——显示“约”，没有匹配时显示“看不到”。
+at least 1 crash in 30 days	30 天内至少崩溃 1 次
+at least {0} crashes in 30 days	30 天内至少崩溃 {0} 次
+at the check on {0}	在 {0} 的检查时
+couldn't read the crash log	无法读取崩溃日志
+no crashes among the newest {0} crash reports	最新的 {0} 份崩溃报告中没有崩溃
+A newer copy ({0}) starts with Windows, not this one.	随 Windows 启动的是较新的副本（{0}），不是这一份。
+The installed copy (same version) starts with Windows, not this one.	随 Windows 启动的是已安装的副本（相同版本），不是这一份。
+Another copy of AdeeboMeter starts with Windows, not this one.	随 Windows 启动的是 AdeeboMeter 的另一份副本，不是这一份。
+Asking Windows...	正在询问 Windows...
+Counted by Windows for this connection. It can run up to an hour behind.	由 Windows 为此连接统计，最多可能滞后一小时。
+Data by app	各应用的流量
+More apps: {0}	更多应用：{0}
+New this week	本周新增
+Not connected. The counts are for the connection in use.	未连接。统计的是正在使用的连接。
+Nothing counted yet	暂无统计
+Open Windows' own list	打开 Windows 自带的列表
+Show less	收起
+Home PC	家用电脑
+Strict	严格
+What matters on a home PC.	家用电脑上重要的项目。
+Also flags what a locked-down PC would turn off.	还会标出严加防护的电脑会关闭的项目。
+Windows didn't give the counts on this PC.	Windows 没有提供这台电脑的统计。
+Windows doesn't say which app	Windows 未说明是哪个应用
+mostly sent	主要是上传
+Your Wireshark ({0}) is out of date. Update it from wireshark.org: a bad packet can crash old versions.	你的 Wireshark（{0}）已过时。请从 wireshark.org 更新：一个恶意数据包就可能让旧版本崩溃。
+Wireshark up to date	Wireshark 是否最新
+Packet capture driver (Npcap)	抓包驱动（Npcap）
+Counts as major: a mark on the tray icon and a line on Home.	算作重要：托盘图标上一个标记，主页上一行。
+Counts as minor: recorded in History only.	算作次要：只记录在历史中。
+Major	重要
+Minor	次要
+Patterns	规律
+Nothing here in the last 7 days.	最近 7 天这里没有内容。
+Nothing pops up. Something major puts a small mark on the tray icon and one line on Home until you open History. Only the broker and kickoff reminders show as a Windows notification.	不会弹出任何东西。重要事件会在托盘图标上加一个小标记，并在主页显示一行，直到你打开历史。只有券商和开赛提醒会显示为 Windows 通知。
+Off: nothing is shown - no mark, no line, no reminder. Everything is still recorded in History.	关闭：什么都不显示——没有标记、没有提示行、没有提醒。所有内容仍会记录在历史中。
+Open History	打开历史
+Internet down over 2 minutes	断网超过 2 分钟
+The same problem 3 times in 7 days	7 天内同一问题出现 3 次
+Disk full within 7 days	7 天内磁盘将满
+Security turned off	安全功能被关闭
+New at startup	新的开机启动项
+Slower than usual for 7 days	连续 7 天比平时慢
+Disk health turned bad	磁盘健康状况变差
+All history together. Over it, the oldest goes first (recordings, then programs, then records, then old minutes).	所有历史记录合计。超出时先删除最旧的（先录制，再程序，再记录，最后是旧的分钟数据）。
+Drive walks	磁盘扫描
+Events, incidents and their recordings, the daily summary, the line's daily record.	事件、故障及其录制、每日摘要、线路每日记录。
+Minutes	分钟数据
+Off. Pin destinations on Check a destination, then turn this on to keep their history.	关闭。先在“检查目标”中固定目标，再打开此项以保留其历史。
+Off: AI apps are still followed by their CPU, memory and GPU memory.	关闭：仍会按 CPU、内存和显存跟踪 AI 应用。
+On: every 10 minutes, each pinned destination: name lookup, connection and TLS times, its certificate. No page is asked for.	开启：每 10 分钟检查每个固定目标：域名解析、连接和 TLS 用时、证书。不请求任何网页。
+On: while Ollama runs, once a minute it asks Ollama on this PC which models are loaded and their GPU memory. Nothing goes out.	开启：Ollama 运行时，每分钟询问一次本机的 Ollama 加载了哪些模型及其显存。不向外发送任何内容。
+Program sessions (games, calls, AI apps), the busiest programs each hour, pinned sites and folder growth.	程序会话（游戏、通话、AI 应用）、每小时最忙的程序、固定的网站和文件夹增长。
+Programs and sites	程序和网站
+Records	记录
+WHERE IT'S SAVED	保存位置
+pinned sites' connection every 10 min	每 10 分钟连接固定的网站
+Keep records for	记录保留时长
+Keep program records for	程序记录保留时长
+Space for history	历史记录空间
+Pinned sites' history	固定网站的历史
+Look at Ollama	查看 Ollama
+1 year	1 年
+1 month	1 个月
+AI & Agents	AI 与智能体
+AI	AI
+Agents: ask readiness before a big job.	智能体：大任务前先问 readiness。
+Found on this PC	本机上找到
+Not measured	未测量
+every {0} min	每 {0} 分钟
+every {0} s	每 {0} 秒
+ON for 	已开启，还剩 
+Tune it	调整它
+Free for heavy work	可以运行重任务
+GPU memory free	可用显存
+In a call	通话中
+Loaded models	已加载的模型
+Look at Ollama is off.	“查看 Ollama”已关闭。
+No AI app ran today.	今天没有运行 AI 应用。
+No model loaded.	没有加载模型。
+Not busy	空闲
+Not known on this PC	本机无法得知
+The PC is busy	电脑正忙
+You're busy - keep agents light	你正忙 - 让智能体轻量运行
+{0} of {1} used	已用 {0} / {1}
+{0} ran during your call at {1}: {2} lag spikes	{0} 在你 {1} 的通话期间运行：{2} 次延迟尖峰
+{0} ran during your game at {1}: {2} lag spikes	{0} 在你 {1} 的游戏期间运行：{2} 次延迟尖峰
+AI agents	AI 智能体
+AI on your disk	磁盘上的 AI
+AI service	AI 服务
+Agent hours, last 7 days	智能体时长，最近 7 天
+Agents	智能体
+Agents ({0})	智能体（{0}）
+Count tokens	统计 token
+Disk writes	磁盘写入
+Each agent this week	本周各智能体
+GPU memory	显存
+GPU memory almost full	显存快满了
+Hours today	今日时长
+Look at Ollama is off	“查看 Ollama”已关闭
+Measured once a day with the daily checks.	每天随日常检查测量一次。
+My plans	我的套餐
+No agent running now.	现在没有智能体在运行。
+No agent sessions kept yet.	还没有保存智能体会话。
+No local model found.	未找到本地模型。
+Nothing worth knowing this week.	本周没有值得注意的事。
+On the CPU	在 CPU 上
+One more agent or worker	再加一个智能体或工作进程
+Plans	套餐
+Power price	电价
+Power today	今日用电
+Ready for	可以运行
+Same file twice	同一文件两份
+Speed tests	速度测试
+Stop counting tokens	停止统计 token
+Test speed	测试速度
+Tokens	Token
+Tokens today	今日 token
+What happened	发生了什么
+What one kWh costs you, as on your power bill (for example 0.13). Power is estimated from how busy each agent keeps the processor and the graphics card - real watts only where NVIDIA reports them.	电费账单上一度电（kWh）的价格（例如 0.13）。用电量按每个智能体让处理器和显卡忙碌的程度估算 - 只有 NVIDIA 报告时才是真实瓦数。
+Who's using this PC	谁在使用这台电脑
+Your AI plans and what each costs a month, separated by commas - for example: Claude Max 200, ChatGPT Plus 20. Leave empty to remove them.	你的 AI 套餐及每个的月费，用逗号分隔 - 例如：Claude Max 200, ChatGPT Plus 20。留空即可移除。
+agent hours	智能体小时
+agents	智能体
+crashes	崩溃
+estimated	估算
+not known	未知
+not set	未设置
+one short answer from your Ollama	让你的 Ollama 回答一句
+per agent hour	每智能体小时
+plans	套餐
+power	电费
+tokens	token
+you and the rest	你和其他
+{0} ({1} to the internet)	{0}（{1} 个连到互联网）
+{0} failed	{0} 次失败
+{0} processes	{0} 个进程
+{0} tokens/s · first token {1} s · {2}	{0} token/秒 · 首个 token {1} 秒 · {2}
+working	工作中
+generating	生成中
+idle	空闲
+on the GPU	在 GPU 上
+partly on CPU	部分在 CPU 上
+not now	现在不行
+{0} worked during your call at {1}: {2} lag spikes	{0} 在你 {1} 的通话期间工作：{2} 次延迟尖峰
+{0} worked during your game at {1}: {2} lag spikes	{0} 在你 {1} 的游戏期间工作：{2} 次延迟尖峰
+Watch AI agents	监视 AI 智能体
+Check AI services	检查 AI 服务
+On: Claude Code, Codex, Ollama and other agents - their processes, CPU, memory and GPU, read on this PC once a minute.	开启：Claude Code、Codex、Ollama 等智能体 - 它们的进程、CPU、内存和 GPU，在本机每分钟读取一次。
+Off: nothing about AI agents is read or kept.	关闭：不读取也不保存任何 AI 智能体信息。
+On: while a cloud agent works, AdeeboMeter opens a connection to its AI service every 5 minutes to time it. Nothing is sent.	开启：云端智能体工作时，AdeeboMeter 每 5 分钟连接一次其 AI 服务来计时。不发送任何内容。
+Off: only the agents' own connections are looked at.	关闭：只查看智能体自己的连接。
+AI service connection every 5 min while an agent works	智能体工作时每 5 分钟连接一次 AI 服务
+Watch AI agents is off.	“监视 AI 智能体”已关闭。
+not checked	未检查
+may just fit	可能刚好放得下
+A problem is open - keep agents light	有问题未解决 - 让智能体轻量运行
+1 process	1 个进程
+1 agent hour	1 小时智能体
+Aimed here: down from {0}% the week before	瞄准这里:比前一周的 {0}% 下降
+Aimed here: the same as the week before	瞄准这里:与前一周相同
+Aimed here: up from {0}% the week before	瞄准这里:比前一周的 {0}% 上升
+All in History	全部在历史中
+Apps online	联网的应用
+Asked only when you press Refresh. Nothing about this PC is sent.	只在你按刷新时获取。不会发送这台电脑的任何信息。
+Camera and microphone today	今天的摄像头和麦克风
+Changes today	今天的变化
+Couldn't reach the threat snapshot:	无法获取威胁快照:
+Flaws attacked for real, new this week	真实遭到攻击的漏洞,本周新增
+From Windows' own record of each use. Kept 90 days on this PC, never sent.	来自 Windows 自己对每次使用的记录。在这台电脑上保留 90 天,从不发送。
+In use now	正在使用
+Less	较少
+Most attacks are aimed at	攻击最多指向
+Most attacks come from	攻击最多来自
+My Security	我的安全
+No app used it in the last 7 days	过去 7 天没有应用使用过
+No figures in this snapshot.	此快照中没有数据。
+No snapshot yet	还没有快照
+None added this week	本周没有新增
+Not in use	未在使用
+Not on this PC	不在这台电脑上
+Not used today	今天未使用
+Nothing changed. Watching new apps online, ports, start-up, proxy, hosts file, camera and microphone.	没有变化。正在留意新联网的应用、端口、开机启动、代理、hosts 文件、摄像头和麦克风。
+Nothing to look at	没有需要查看的
+Off: My Security shows only the checkup and what other watchers wrote.	关闭:我的安全只显示检查结果和其他监视记录的内容。
+Off: My Security › World shows only the flaws attacked this week.	关闭:我的安全 › 世界只显示本周遭攻击的漏洞。
+On this PC ({0}) - update it	在这台电脑上({0})- 请更新
+On this PC ({0}) - updated since	在这台电脑上({0})- 之后已更新
+On: My Security notes new apps waiting for connections, start-up items, proxy and hosts file changes, each camera and microphone use and big uploads - read on this PC, never sent.	开启:我的安全会记下等待连接的新应用、开机启动项、代理和 hosts 文件的更改、每次摄像头和麦克风的使用以及大量上传——在这台电脑上读取,从不发送。
+On: My Security › World gets where web attacks are aimed and come from only when you press Refresh - from adeebometer.com's Live service (Cloudflare Radar's public figures). Nothing about your PC is sent.	开启:只有在你按刷新时,我的安全 › 世界才获取网络攻击指向哪里、来自哪里——来自 adeebometer.com 的 Live 服务(Cloudflare Radar 的公开数据)。不会发送你电脑的任何信息。
+Only when you press Refresh on My Security › World: adeebometer-live.orkoadeeb.workers.dev (Cloudflare Radar's public attack figures). Nothing about your PC is sent.	只在你在我的安全 › 世界中按刷新时:adeebometer-live.orkoadeeb.workers.dev(Cloudflare Radar 的公开攻击数据)。不会发送你电脑的任何信息。
+Open the checkup	打开检查
+Outlined: your country	描边的是:你的国家
+Press Refresh for a snapshot.	按刷新获取快照。
+Privacy	隐私
+Run the checkup	运行检查
+Share of attacks aimed here	瞄准这里的攻击占比
+Share that comes from here	来自这里的占比
+Snapshot of the last 7 days · taken {0}	过去 7 天的快照 · 获取于 {0}
+The attack figures aren't set up on the Live service yet.	Live 服务上还没有设置攻击数据。
+The attack figures were unavailable - try again later.	攻击数据暂不可用——请稍后再试。
+The checkup looks at Windows' 12 locks, this month's Windows fixes and apps with attacked flaws. Nothing is changed.	检查会查看 Windows 的 12 道锁、本月的 Windows 修复以及有被攻击漏洞的应用。不会更改任何内容。
+The threat snapshot didn't look right - kept the last one.	威胁快照看起来不对——保留了上一份。
+This PC's checks	这台电脑的检查
+Today on this PC	今天在这台电脑上
+Turn on World threat snapshot	打开世界威胁快照
+Turn on World threat snapshot in Settings › Privacy & online lookups first.	请先在设置 › 隐私和在线查询中打开世界威胁快照。
+Waiting for connections	等待连接
+Watch my security is off - turn it on	监视我的安全已关闭——打开它
+What changed in 24 hours	24 小时内的变化
+Where the machine sits - often a hijacked PC or a rented server - not who is behind it.	机器所在的位置——通常是被劫持的电脑或租用的服务器——而不是幕后是谁。
+Where web attacks are aimed	网络攻击指向哪里
+Where web attacks come from	网络攻击来自哪里
+Windows' setting	Windows 设置
+World	世界
+World threat snapshot	世界威胁快照
+last used	上次使用
+under the top 100	不在前 100 名
+{0} more	还有 {0} 条
+used {0}× · {1} min · last {2}	使用 {0} 次 · {1} 分钟 · 最近 {2}
+Checkup	检查
+Watch my security	监视我的安全
+Is this PC secure?	这台电脑安全吗?
+Unwanted programs	不需要的程序
+Browser extensions	浏览器扩展
+Comes from	来自
+Aimed at	指向
+This PC's locks, what changed, privacy and the world.	这台电脑的锁、变化、隐私和世界。
+About the same	差不多
+App data limits	应用流量上限
+Before a VPN, a driver, a router or an update: mark now, compare after.	在装 VPN、驱动、路由器或更新之前:现在标记,之后比较。
+Before and after	前后对比
+Better since the mark	标记后变好
+Dismiss	关闭
+Expected	预期内
+Mark again	重新标记
+Mark now	现在标记
+Marked {0}. The comparison starts 30 minutes after.	已标记于 {0}。30 分钟后开始比较。
+Not enough history yet	历史还不够
+One per app, GB in 30 days - for example: Chrome=50; OneDrive=20. A line goes into History at 80% and 100%. Nothing is blocked.	每个应用一个,30 天内的 GB 数——例如:Chrome=50; OneDrive=20。达到 80% 和 100% 时在历史中记一行。不会阻止任何东西。
+Pause recording for 1 hour	暂停记录 1 小时
+Paused until {0}: nothing goes into the history. Data used still counts, for your cap.	暂停到 {0}:不往历史里记任何东西。用掉的流量仍然计入,方便你的上限。
+Recording paused until {0} - resume	记录暂停到 {0}——继续
+Recording. Pause it for an hour or until tomorrow - nothing goes into the history meanwhile.	正在记录。可以暂停一小时或到明天——期间不往历史里记任何东西。
+Remote session	远程会话
+Resume recording (paused until {0})	继续记录(暂停到 {0})
+Some better, some worse	有的变好,有的变差
+While you were away: {0}	你离开期间:{0}
+Worse since the mark	标记后变差
+all of it watched	全程都有记录
+apps online for the first time: {0}	首次联网的应用:{0}
+dropouts: {0}	掉线:{0}
+marked {0}	标记于 {0}
+new start-up items: {0}	新开机启动项:{0}
+nothing else happened	没有发生别的事
+security lines: {0}	安全记录:{0}
+tomorrow	明天
+updates: {0}	更新:{0}
+watched {0} - the rest the PC was asleep or AdeeboMeter closed	记录了 {0}——其余时间电脑在睡眠或 AdeeboMeter 已关闭
+{0} marked expected - show them again	{0} 条标为预期内——重新显示
+Pause recording	暂停记录
+Recording	正在记录
+Pause 1 hour	暂停 1 小时
+Pause until tomorrow	暂停到明天
+Internet delay	互联网延迟
+Router delay	路由器延迟
+Lost packets	丢包
+"New since" starts once Watch my security has looked once.	“新增于”会在监视我的安全看过一次之后开始。
+"{0}" isn't in the installed apps list.	“{0}”不在已安装应用列表中。
+All apps	所有应用
+Calls in 30 days	30 天内的通话
+Camera this week	本周摄像头
+Connected now	现在连接
+Crashes in 30 days	30 天内崩溃
+Data in 30 days	30 天流量
+Last used	上次使用
+Matched by the app's own folder first, then by its name. Nothing new is collected for this page.	先按应用自己的文件夹匹配,再按名称。这个页面不会收集任何新数据。
+Memory that kept growing	持续增长的内存
+Microphone this week	本周麦克风
+Nothing in History names it in 30 days	30 天内历史中没有提到它
+On disk	磁盘占用
+Open an app in All apps to see its passport.	在所有应用中打开一个应用即可查看它的护照。
+Passport	护照
+Reading your apps...	正在读取你的应用...
+Reliability and versions	稳定性和版本
+Starts with Windows	随 Windows 启动
+Versions seen	见过的版本
+Watching since {0}. A click opens the app's passport.	从 {0} 开始监视。点击打开应用的护照。
+What starts with Windows	随 Windows 启动的项目
+cache {0}	缓存 {0}
+couldn't read	无法读取
+data {0}	数据 {0}
+file not found	找不到文件
+highest {0}	最高 {0}
+highest {0}% · {1} h in 30 days	最高 {0}% · 30 天内 {1} 小时
+in {0} sessions	在 {0} 次会话中
+kept growing	持续增长
+limit {0} GB	上限 {0} GB
+new since {0}	{0} 起新增
+none from the network	没有来自网络的
+not in Windows' count for this connection	不在 Windows 对此连接的统计中
+not seen running in 30 days	30 天内没见它运行
+not used	未使用
+port	端口
+there since AdeeboMeter started watching	AdeeboMeter 开始监视时就已存在
+turned off	已关闭
+used {0}× · {1} min	使用 {0} 次 · {1} 分钟
+version	版本
+yes	是
+{0} new in 30 days	30 天内新增 {0} 个
+{0} places	{0} 个地方
+{0} start with Windows	{0} 个随 Windows 启动
+{0} · {1} with lag spikes	{0} · {1} 次有延迟尖峰
+My Apps	我的应用
+Places connected now	现在连接的地方
+Sessions where memory kept growing	内存持续增长的会话
+Installed (no Store apps)	已安装（不含 Store 应用）
+Installed	已安装
+Not seen running in 90 days	90 天内没见运行
+named in a security or data line	在安全或流量记录中被提到
+not seen running	没见运行
+{0} seen running this week	本周有 {0} 个在运行
+{0} you could free	可以腾出 {0}
+Internet use	网络用量
+Not seen running yet	还没见运行
+watching since {0}	从 {0} 开始记录
+"{0}" changes files - it runs only when you press Run	"{0}" 会改动文件 - 只在你按运行时执行
+(empty)	(空)
+/data/flow-output · kept {0} days	/data/flow-output · 保留 {0} 天
+A VPN connects	VPN 连上时
+A call starts	开始通话时
+A game starts	游戏启动时
+A line the steps can't hold (while, case…) stays a Terminal line step, kept exactly.	步骤装不下的行（while、case…）作为终端行步骤原样保留。
+Add a step here	在这里加一步
+Add as a Terminal line: {0}	作为终端行加入：{0}
+Added to your flows - it's on. Change anything, then Save.	已加入你的流程 - 已开启。随意修改后保存。
+AdeeboMeter starts	AdeeboMeter 启动时
+Against its last {0} runs: {1}	与最近 {0} 次运行相比：{1}
+All flows	所有流程
+All outputs	所有结果
+An app starts	某个应用启动时
+Anything found	有发现的
+As a Terminal line	作为终端行
+Ask: {0}	询问：{0}
+At most once in 10 minutes.	每 10 分钟最多一次。
+Decide	判断
+Delete…	删除…
+Drag a step to move it. Ctrl+Z undoes, Ctrl+D duplicates, Delete removes.	拖动步骤即可移动。Ctrl+Z 撤销，Ctrl+D 复制，Delete 删除。
+Duplicate	复制
+Each of these	逐个
+Each of: {0}	逐个：{0}
+Each one is called	每个叫做
+Every day	每天
+Every day at {0}	每天 {0}
+Every few minutes	每隔几分钟
+Every how many minutes (5 or more)	每隔多少分钟（5 或更多）
+Every run, newest first	每次运行，最新的在前
+Every {0} h	每 {0} 小时
+Every {0} minutes	每 {0} 分钟
+Files of this run	本次运行的文件
+Flow	流程
+Go the Yes way when it	在以下情况走“是”
+History records…	历史记录到…
+How many times (1-500)	多少次（1-500）
+Idle for how many minutes	空闲多少分钟
+If the PC was off at that time	如果那时电脑关着
+If {0} {1}	如果 {0} {1}
+It doesn't work	不行
+It's running already.	已经在运行。
+Its results	它的结果
+Keep the results	保留结果
+Kept {0} days · {1} of {2} MB	保留 {0} 天 · {1} / {2} MB
+Last run	上次运行
+Look at	看
+Message	消息
+Missed (PC off)? Runs when it's next on	错过了（电脑关机）？下次开机时运行
+Missed (PC off)? Skipped	错过了（电脑关机）？跳过
+Network changes	网络变化时
+New flow	新流程
+Next run: {0}	下次运行：{0}
+No flows yet - start from a ready-made one below, or + New flow.	还没有流程 - 从下面的现成流程开始，或 + 新流程。
+No other flow yet.	还没有其他流程。
+No runs kept yet - run a flow, or turn one on.	还没有保留的运行 - 运行一个流程，或打开一个。
+No steps yet - press + to add the first one.	还没有步骤 - 按 + 加第一步。
+No, all fine	否，一切正常
+No, it's fine	否，没问题
+No, something's wrong	否，有问题
+Not run	未运行
+Nothing pops up: a finding is a line in History.	不会弹窗：发现会写成历史里的一行。
+Off - proposed by {0}, waits for you	关闭 - {0} 提议的，等你确认
+Off - runs only when you press Run	关闭 - 只在你按运行时运行
+On - runs by itself	开启 - 自动运行
+On its own it uses only checks that change nothing; a step that changes something waits for you to press Run.	自动运行时只用不改动任何东西的检查；会改动东西的步骤要等你按运行。
+Open a script…	打开脚本…
+Open the PDF	打开 PDF
+Open the report	打开报告
+Output · {0} lines	输出 · {0} 行
+Pick a step to change it, or press + to add one.	选一个步骤来修改，或按 + 添加。
+Pick a step to change it; the results stay until the steps change.	选一个步骤来修改；步骤不变时结果会一直显示。
+Proposed by {0}. Read the steps; turning it on makes it yours.	由 {0} 提议。先看步骤；打开后就归你了。
+Put a check before it - it reads what that found.	在它前面放一个检查 - 它会读那个检查的发现。
+Reads what {0} found.	读取 {0} 的发现。
+Ready-made	现成的
+Ready-made script:	现成脚本：
+Repeat {0} times	重复 {0} 次
+Run now	立即运行
+Run the flow {0}	运行流程 {0}
+Runs older than {0} days go by themselves, oldest first if {1} MB fills up. An assistant reads the same results (flow_results).	超过 {0} 天的运行会自动删除，{1} MB 满了就先删最旧的。助手读取的是同样的结果（flow_results）。
+Save as PDF	存为 PDF
+Save to make the change count.	保存后修改才生效。
+Saved report.pdf	已保存 report.pdf
+Search: ping, names, speed, ports, an app… or type any Terminal line	搜索：ping、域名、速度、端口、应用… 或输入任意终端行
+Seconds	秒
+Set {0}	设置 {0}
+Show a message	显示一条消息
+Skip this step for now	暂时跳过这一步
+Some days	某几天
+Space runs low	空间不足时
+Status now	当前状态
+Steer the flow	控制流程
+Step {0} of {1}	第 {0} 步，共 {1} 步
+Steps, following the script	步骤，跟随脚本
+Stop here	到此为止
+Stopping…	正在停止…
+Targets (spaces between them)	目标（用空格分隔）
+Terminal line	终端行
+That time isn't one AdeeboMeter knows.	AdeeboMeter 不认识这个时间。
+That would nest too deep.	嵌套太深了。
+The PC is idle	电脑空闲时
+The Terminal's text (output.txt) is always kept. Runs go after {0} days, the oldest first when they pass {1} MB - Settings › History & data.	终端文本（output.txt）总会保留。运行在 {0} 天后删除，超过 {1} MB 时先删最旧的 - 设置 › 历史与数据。
+The app's program (part of its name; commas between several)	应用的程序（名字的一部分；多个用逗号分隔）
+The check (a Terminal line)	检查（一行终端命令）
+The last run	最近一次运行
+The steps stay on screen while it runs. Each run is kept in Outputs.	运行时步骤一直显示。每次运行都保存在结果里。
+Then	然后
+This run	本次运行
+Time (24 h, e.g. 08:00)	时间（24 小时制，如 08:00）
+Turn off	关闭
+Use it	使用
+Use one as it is, or open it and change it. Assistants can run them too.	直接用，或打开修改。助手也能运行它们。
+Wait {0} s	等待 {0} 秒
+Weekdays at {0}	工作日 {0}
+What each run keeps	每次运行保存什么
+When AdeeboMeter starts	AdeeboMeter 启动时
+When History records	历史记录到
+When History records: {0}	历史记录到：{0}
+When I press Run	我按运行时
+When a VPN connects	VPN 连上时
+When a call starts	开始通话时
+When a game starts	游戏启动时
+When free space drops below {0}%	剩余空间低于 {0}% 时
+When free space on Windows' drive is under (%)	Windows 所在盘剩余空间低于（%）时
+When it runs	何时运行
+When the PC is idle {0} min	电脑空闲 {0} 分钟时
+When the network changes	网络变化时
+When {0} starts	{0} 启动时
+Windows' PDF printer isn't there - open the report and print it to PDF	没有 Windows 的 PDF 打印机 - 打开报告后打印成 PDF
+Yes, a problem	是，有问题
+Yes, delete this flow (its results stay)	是，删除这个流程（结果保留）
+Yes, it's fine	是，没问题
+Yes, something to look at	是，有值得看的
+a check of its own	它自己的检查
+about as usual	和平常差不多
+better than usual	比平常好
+doesn't work	不行
+finds a problem	发现问题
+finds anything worth a look	发现值得看的
+is fine	没问题
+made by {0}	由 {0} 创建
+next: {0} at {1}	下一个：{1} 的 {0}
+not run yet	还没运行
+not while gaming or in a call	游戏或通话时不运行
+on its event	在它的事件发生时
+pressed Run	按了运行
+run when it's next on	下次开机时运行
+running now…	正在运行…
+skip it	跳过
+skipped	已跳过
+skipped for now	暂时跳过
+the Terminal's own text, kept with the run	终端本身的文本，随运行一起保存
+the step before	前一步
+went the No way	走了“否”
+went the Yes way	走了“是”
+worse than usual	比平常差
+{0} at {1}	{0} {1}
+{0} changes something ({1}) - it runs only when you press Run	{0} 会改动东西（{1}）- 只在你按运行时执行
+{0} needs a person at the PC	{0} 需要有人在电脑前
+{0} on	{0} 个已开启
+{0} sends test traffic - it runs only when you press Run	{0} 会发送测试流量 - 只在你按运行时执行
+↑ ↓ to move, Enter adds it here, Esc closes.	↑ ↓ 移动，Enter 加到这里，Esc 关闭。
+My flows	我的流程
+Build	编辑
+Outputs	结果
+Steps	步骤
+Script	脚本
+Engineers	工程师
+Report (HTML)	报告（HTML）
+Results for agents (JSON)	给智能体的结果（JSON）
+PDF	PDF
+CSV	CSV
+A line in History if something's found	有发现时在历史里记一行
+a dropout	一次断线
+Wi-Fi dropped	Wi-Fi 断了
+the router stopped answering	路由器不再回应
+a new DNS server	新的 DNS 服务器
+a security line	一条安全记录
+a new start-up item	新的开机启动项
+an app online for the first time	首次联网的应用
+an update	一次更新
+If a step finds a problem	如果某步发现问题
+If it finds anything worth a look	如果发现值得看的
+Each of these targets	逐个目标
+Run another flow	运行另一个流程
+Morning health	早间体检
+Weekly provider report	每周运营商报告
+Game ready	游戏就绪
+Call ready	通话就绪
+Storage guard	存储守卫
+Security evening	晚间安全
+VPN before and after	VPN 前后对比
+Why did it drop?	为什么断了？
+Internet, PC, storage and security in one report.	网络、电脑、存储和安全，一份报告。
+Your provider's week: dropouts, delay and speed.	你运营商的这一周：断线、延迟和速度。
+Delay, loss and what runs in the background.	延迟、丢包和后台在跑什么。
+Internet, Teams' path and your headset before a call.	通话前的网络、Teams 路径和耳机。
+Free space, and what grew since yesterday.	剩余空间，以及昨天以来变大的东西。
+What changed on this PC today.	今天这台电脑上有什么变化。
+Delay and loss with the VPN, and whether it's the slow part.	用 VPN 时的延迟和丢包，以及它是不是慢的那一段。
+Router, internet and names right after a dropout.	断线后立刻查路由器、网络和域名。
+My checks	我的检查
+Checks	检查
+didn't work	没成功
+not run	未运行
+Keep flow results for	流程结果保留
+Space for flow results	流程结果的空间
+Over it, the oldest runs go first.	超过时先删最旧的运行。
+1 GB	1 GB
+500 MB	500 MB
+200 MB	200 MB
+100 MB	100 MB
+Each run of a flow (Terminal › Flow, Toolbox › My checks) in /data/flow-output - its report, results and output. Now {0}.	每次流程运行（终端 › 流程，工具箱 › 我的检查）都在 /data/flow-output - 报告、结果和输出。现在 {0}。
+At most every {0} min · {1} a day	最多每 {0} 分钟 · 每天 {1} 次
+How often, at most	最多多频繁
+It runs only when you press Run, or an assistant asks.	只在你按运行或助手请求时运行。
+Minutes between runs	两次运行之间的分钟数
+Not while gaming or in a call - it runs right after.	游戏或通话时不运行 - 结束后马上运行。
+On a schedule	按时间
+On an event	按事件
+Run it	运行时机
+Runs a day	每天次数
+Runs while it's happening.	在发生时运行。
+Waits until the line has been steady a minute, then runs once for all of it - it can test the router and the internet then.	等线路稳定一分钟后，为这一串只运行一次 - 那时才能测路由器和网络。
+When Wi-Fi drops	Wi-Fi 断开时
+When a call has trouble	通话出问题时
+When a game has a lag spike	游戏卡顿尖峰时
+When the connection keeps bouncing	连接反复掉线时
+When the internet drops	网络断开时
+When the router stops answering	路由器不回应时
+once it's back	恢复之后
+right away	马上
+{0} of {1} runs today	今天 {0}/{1} 次
+{0} of {1} runs today. Events while it runs are counted in its result, not queued.	今天 {0}/{1} 次。运行期间的事件计入结果，不排队。
+Internet drops	网络断开
+Wi-Fi drops	Wi-Fi 断开
+Router stops answering	路由器不回应
+Connection keeps bouncing	连接反复掉线
+Game lag spike	游戏卡顿尖峰
+Call trouble	通话问题
+Lag spike	卡顿尖峰
+Right after a lag spike: the path, the delay and what else is busy.	卡顿尖峰后立刻查：路径、延迟和还有什么在忙。
+Right after a call stutters: Teams' path, the delay and the headset.	通话卡顿后立刻查：Teams 路径、延迟和耳机。
+Ask (pilot)	Ask（试用）
+On: Ask is in the tray menu, and a problem typed in the search (Ctrl+K) is asked there. It runs MindBot in a small window on this PC; nothing is sent.	开启:Ask 出现在托盘菜单中,在搜索(Ctrl+K)中输入的问题会在那里提问。它在本机的小窗口中运行 MindBot;不发送任何内容。
+Off: no Ask window, nothing extra running. The search (Ctrl+K) finds pages, settings and checks, and answers nothing.	关闭：没有 Ask 窗口，不额外运行任何东西。搜索（Ctrl+K）只查找页面、设置和检查，不给出回答。
+Empty Windows' name cache (flush DNS)	清空 Windows 的名称缓存（DNS）
+Check this PC	检查这台电脑
+Put a note on the timeline	在时间线上加一条备注
+1 thing is holding this PC back	有 1 项拖慢了这台电脑
+1 thread	1 个线程
+Also on the graphics card	显卡上还有
+BIOS	BIOS
+Bar = how busy · time = response · wear and temperature need admin	条 = 繁忙程度 · 时间 = 响应 · 磨损和温度需要管理员权限
+Board & power	主板与电源
+Borrowed memory	借用的内存
+Busiest in 30 days	30 天内最忙
+Busy now	当前繁忙
+If the card were free: {0} · 4-bit · 8K context	如果显卡空闲：{0} · 4 位 · 8K 上下文
+Committed	已提交
+Core clock	核心频率
+Disk errors	磁盘错误
+Drawing as it reads, every {0} seconds...	边读边画，每 {0} 秒一次...
+Driver time (DPC)	驱动占用 (DPC)
+Dual channel	双通道
+Errors the hardware reported (WHEA)	硬件报告的错误 (WHEA)
+Frame rate isn't measured - it needs admin rights.	不测帧率 - 需要管理员权限。
+Frame rate isn't measured - it needs admin rights. Nothing here changes the card.	不测帧率 - 需要管理员权限。这里不会更改显卡。
+GPU busy	GPU 繁忙
+GPU fan	GPU 风扇
+GPU history is off in Settings.	GPU 历史已在设置中关闭。
+GPU scheduling	GPU 计划
+Game Mode	游戏模式
+Graphics driver resets	显卡驱动重置
+Graphics memory	显存
+Graphics memory now	当前显存
+Hard page reads	硬页面读取
+Hardware errors · 30 days	硬件错误 · 30 天
+Heat / power limit	温度 / 功耗限制
+Held back by	受限于
+Is it the graphics card?	是显卡的问题吗？
+Memory clock	显存频率
+Motherboard	主板
+NVIDIA gives %, not RPM	NVIDIA 给的是 %，不是转速
+NVIDIA only	仅 NVIDIA
+Needs admin, so not shown: CPU and case fans · CPU core temperature and voltage · CPU power in watts · memory timings · disk wear and temperature.	需要管理员权限，所以不显示：CPU 和机箱风扇 · CPU 核心温度和电压 · CPU 功耗（瓦）· 内存时序 · 磁盘磨损和温度。
+No graphics card	没有显卡
+No heat slowdown right now.	目前没有因过热降速。
+No heat slowdown, no hardware errors in 30 days.	没有过热降速，30 天内没有硬件错误。
+No program holds much of it right now	目前没有程序占用很多
+Not enough history yet - one point is kept each minute.	历史还不够 - 每分钟保存一个点。
+Nothing else holds much of it	没有别的程序占用很多
+Nothing is holding this PC back right now	目前没有什么拖慢这台电脑
+Off: the GPU page shows only what it reads while open.	关闭：GPU 页面只显示打开时读到的内容。
+On: one line a minute about the graphics card (busy, memory, temperature, the top programs), kept 7 days - for My PC › GPU, and History is told when it is nearly full or hot.	开启：每分钟记录一行显卡信息（繁忙、显存、温度、主要程序），保留 7 天 - 用于 我的电脑 › GPU，显存快满或过热时会写入历史。
+Open an app's passport	打开应用护照
+Power plan	电源计划
+Processor	处理器
+Reading the graphics card...	正在读取显卡...
+Reading the hardware...	正在读取硬件...
+Resizable BAR	Resizable BAR
+Resizable BAR off	Resizable BAR 关闭
+Resizable BAR on	Resizable BAR 开启
+Resting (C-states)	休眠 (C 状态)
+Screens	屏幕
+Screens & devices	屏幕与设备
+Single channel	单通道
+Slot link	插槽链路
+Speed now	当前速度
+Sudden power-offs	意外断电
+Switches	切换
+Temperature	温度
+The last 24 hours	过去 24 小时
+The last 7 days	过去 7 天
+The last few minutes	过去几分钟
+The last hour	过去一小时
+USB	USB
+Up since	开机时间
+Waiting to run	等待运行
+Weights + context memory + the runtime, roughly. A real model file's size wins over this.	权重 + 上下文内存 + 运行时，大致估算。以实际模型文件大小为准。
+What it's doing	它在做什么
+When graphics memory is nearly full	显存快满时
+When the graphics card runs hot	显卡过热时
+Who holds the graphics memory	谁占用了显存
+Wi-Fi link	Wi-Fi 连接
+Windows and others	Windows 及其他
+Windows' own GPU counters	Windows 自带的 GPU 计数器
+base	基础
+best the card can do	显卡的最佳
+built-in graphics	集成显卡
+cable link	有线连接
+can do {0}	可达 {0}
+channels	通道
+cores	核心
+desktop	台式机
+each thread	每个线程
+empty	空
+fan	风扇
+full speed	全速
+health	健康度
+healthy	健康
+held by heat	因过热受限
+legacy	传统
+low	低
+lowered while idle	空闲时降低
+made {0}	{0} 年制造
+memory integrity on	内存完整性已开启
+needs NVIDIA's nvidia-smi	需要 NVIDIA 的 nvidia-smi
+needs nvidia-smi	需要 nvidia-smi
+not heat	不是过热
+not offered	不提供
+not readable here	这里读不到
+not reported	未报告
+not seen using it	没见它用过
+not slowing	未降速
+not swapping	没有换页
+of base	的基础频率
+of {0} max	最高 {0}
+parked: {0}	停放：{0}
+sensors from NVIDIA's own nvidia-smi	传感器来自 NVIDIA 自带的 nvidia-smi
+shared	共享
+the graphics card and what's inside the PC (reads only)	显卡和电脑内部（只读）
+threads	线程
+unhealthy	不健康
+up to {0} GB	最多 {0} GB
+up {0} d {1} h	已运行 {0} 天 {1} 小时
+up {0} h {1} min	已运行 {0} 小时 {1} 分
+usual	通常
+virtualization off	虚拟化关闭
+virtualization on	虚拟化开启
+warning	警告
+{0} cache	{0} 缓存
+{0} compressed	{0} 已压缩
+{0} cycles	{0} 次循环
+{0} devices	{0} 个设备
+{0} free - a game starting now may spill into shared memory	空闲 {0} - 现在启动游戏可能溢出到共享内存
+{0} held back	{0} 受限
+{0} in use	已用 {0}
+{0} of the time	{0} 的时间
+{0} of {1} Hz	{0}/{1} Hz
+{0} of {1} MT/s	{0}/{1} MT/s
+{0} of {1} slots	{1} 个插槽用了 {0} 个
+{0} things are holding this PC back	有 {0} 项拖慢了这台电脑
+{0} threads	{0} 个线程
+{0}% of the loaded model runs on the processor - those layers run several times slower	已加载模型的 {0}% 在处理器上运行 - 这些层慢好几倍
+AI compute	AI 计算
+3D (games)	3D（游戏）
+Video decode	视频解码
+Video encode	视频编码
+Copying	复制
+heat	过热
+its power limit	功耗上限
+the card itself (heat or power)	显卡自身（温度或功耗）
+nothing - idle, saving power	没有 - 空闲省电
+Comfortable	宽裕
+Fits, little room left	装得下，余量小
+Part on the processor	部分在处理器上
+Won't fit the card	显卡装不下
+no graphics card memory to judge	没有显存可判断
+Graphics memory full	显存已满
+When the graphics card's memory is nearly full: who holds it, and the PC's memory.	显存快满时：谁占用了它，以及电脑内存。
+Graphics memory nearly full	显存快满
+Graphics card runs hot	显卡过热
+GPU	GPU
+Graphics card history	显卡历史
+Why is my AI model slow?	我的 AI 模型为什么慢？
+affected	受影响
+close or pause the program holding the graphics card (My PC › GPU shows who)	关闭或暂停占用显卡的程序（我的电脑 › GPU 会显示是谁）
+disk {0} ms → {1} ms	磁盘 {0} ms → {1} ms
+nothing in this window - diagnose <family> runs one	这段时间内没有 - diagnose <类别> 会运行一次
+one diagnosis in one shape: how sure, since when, what's affected, what wasn't measured - game, pc, net, calls, ai, all	一种格式的一次诊断：有多确定、从何时开始、影响了什么、什么没测到 - game、pc、net、calls、ai、all
+processor {0}% → {1}%	处理器 {0}% → {1}%
+started	开始于
+the graphics card's memory was {0}% full	显卡内存已用 {0}%
+the last	最近
+the last fix	上次修复
+the network didn't change, but this PC got slower after it - {0}	网络没有变化，但这台电脑之后变慢了 - {0}
+this PC too: {0}	这台电脑也是：{0}
+My AI model is slow	我的 AI 模型很慢
+where the model runs, graphics card room, speed against usual	模型在哪里运行、显卡空间、与平时相比的速度
+AI model	AI 模型
+Graphics	显卡
+confirmed	已确认
+possible	可能
+insufficient	证据不足
+improved	已改善
+unchanged	没有变化
+pending	待确认
+"{0}" runs another script - it runs only when you press Run	"{0}" 会运行另一个脚本 - 只在你按运行时执行
+Most memory held in 30 days	30 天内占用的最多内存
+most held	最多占用
+Read {0}	读取于 {0}
+Read {0} · reading again...	读取于 {0} · 正在重新读取…
+may be out of date	可能已过时
+Pick an app below, or open one in All apps.	在下面选一个应用，或在“所有应用”中打开一个。
+running now	正在运行
+used {0} h in 30 days	30 天内用了 {0} 小时
+last used {0}	上次使用 {0}
+{0} on disk	占用磁盘 {0}
+Only {0} free on {1} - updates can fail when a drive is this full	{1} 仅剩 {0} 可用 - 磁盘这么满时更新可能失败
+A plan for all agents is split by each agent's time today.	面向所有代理的套餐按今天各代理的使用时间分摊。
+A plan for all agents stays shared until an agent has time today.	面向所有代理的套餐在今天有代理运行之前保持共享。
+All agents	所有代理
+Any plan by any name, at the price on your bill, in your own money. A suggestion only fills in the name.	任何名字的任何套餐，按账单上的价格，用你自己的货币。建议只填入名字。
+Each agent's share	各代理的分摊
+Give the plan a name.	给套餐起个名字。
+No plans yet - add each one you pay for, by any name.	还没有套餐——把你付费的每一个都加上，名字随意。
+Plan name - any name	套餐名称——任意名字
+Plans today	今天的套餐
+Plans: monthly price × 12 ÷ 365 a day, all plans added.	套餐：月价 × 12 ÷ 365 为每天，所有套餐相加。
+Plans: the monthly prices added. A plan for some agents goes to them, a plan for all agents by each agent's hours this month.	套餐：月价相加。只给部分代理的套餐归它们，给所有代理的套餐按本月各代理的小时数分摊。
+Price a month	每月价格
+Type what it costs a month, for example 20.	输入每月费用，例如 20。
+{0} a day	每天 {0}
+{0} a month	每月 {0}
+{0} plans at most.	最多 {0} 个套餐。
+{0} history files couldn't be deleted because another program has them open. Close it and click Delete again.	有 {0} 个历史文件无法删除，因为另一个程序正在打开它们。请关闭该程序，然后再次点击删除。
+Making the PDF...	正在生成 PDF...
+The connection is fine. Your PC is worth a look.	连接正常。你的电脑值得看一下。
+10 s average {0}%	10 秒平均 {0}%
+ended {0}	已于 {0} 结束
+still going	仍在持续
+next check: {0} or later, while the PC is idle	下次检查：{0} 或之后，电脑空闲时
+Open at {0}	{0} 时打开
+open at {0}	{0} 时打开
+{0} connections · {1} open at {2}	{0} 个连接 · {2} 时 {1} 个打开
+Can't save the history - trying again each minute	无法保存历史记录 - 每分钟重试一次
+Couldn't put this passport together just now. Check again tries once more.	暂时无法生成此护照。点“重新检查”可再试一次。
+Enough speed for 4K. The way to your router wasn't measured.	速度足够播放 4K。到路由器的线路没有测量。
+Just enough for 4K, with little to spare.	刚好够播放 4K，余量很小。
+History isn't being saved - {0} can't be written to. The last 4 hours are held in memory until it can.	历史记录没有在保存 - 无法写入 {0}。在恢复写入之前，最近 4 小时的记录保存在内存中。
+the internet wasn't measured in those minutes	那几分钟内未测量互联网
+not this PC - {0}. The internet wasn't measured in those minutes, so it could be the internet or the site / app.	不是这台电脑：{0}。那几分钟内未测量互联网，因此可能是互联网或网站 / 应用的问题。
+wait a minute and check again - the internet is measured by then	等一分钟再检查一次，到时互联网就已测量
+you want numbers to show your provider	你想要能给运营商看的数据
+the path to the internet for 2 minutes, then a report you can send	用 2 分钟测量到互联网的路径，然后生成可发送的报告
+you want to know if it's this PC, the router or your provider	你想知道问题出在这台电脑、路由器还是运营商
+This PC is busy - the processor is at {0}%. Working out which program uses it...	这台电脑很忙 - 处理器占用 {0}%。正在查找是哪个程序在使用...
+This PC is busy - the processor is at {0}%. No single program stands out.	这台电脑很忙 - 处理器占用 {0}%。没有哪个程序特别突出。
+This PC is busy - the processor is at {0}%. The biggest part is {1}.	这台电脑很忙 - 处理器占用 {0}%。占用最多的是{1}。
+Windows' own security check (Defender)	Windows 自带的安全检查 (Defender)
+a group of Windows services (svchost)	一组 Windows 服务 (svchost)
+Windows itself and its drivers (System)	Windows 本身及其驱动程序 (System)
+Windows' search indexing	Windows 的搜索索引
+a part of Windows ({0})	Windows 的一部分 ({0})
+very busy right now	目前非常忙
+What's running shows who - no single program stood out	“正在运行的程序”会显示是哪些程序 - 没有哪个特别突出
+let it finish - it isn't one to close	让它完成 - 这不是该关闭的程序
+no drops seen since {0}	自 {0} 起未发现断线
+Nothing slows this PC right now, but it had errors in the last 30 days	目前没有什么拖慢这台电脑，但过去 30 天内出现过错误
+Parts list and errors	部件列表和错误
+It started watching less than a day ago. Changes from now on show here.	监视开始还不到一天。之后的更改会显示在这里。
+Speed and driver time couldn't be read: this PC is very busy. Trying again.	无法读取速度和驱动时间：这台电脑非常忙。正在重试。
+Busy is live. The rest is from {0} s ago: this PC is too busy to answer.	“繁忙”为实时数据。其余为 {0} 秒前的数据：这台电脑太忙，无法响应。
+{0} entries for the same program	同一程序的 {0} 个条目
+Your router isn't answering, and neither is anything past it. Check the {0}, then tell whoever runs this network.	路由器没有回应，它之外也没有回应。请检查{0}，然后告诉负责此网络的人。
+Your router is slow to answer: {1} over the {0}. If it stays slow, tell whoever runs this network.	路由器回应很慢：通过{0}需要 {1}。如果一直很慢，请告诉负责此网络的人。
+{0} is connected, but the router gave it no address, so nothing will load. Reconnect; if that doesn't help, tell whoever runs this network.	{0} 已连接，但路由器没有分配地址，所以什么都打不开。请重新连接；如果没用，请告诉负责此网络的人。
+The internet works, but website addresses can't be found because the DNS server isn't answering. Tell whoever runs this network.	互联网可用，但 DNS 服务器没有回应，所以找不到网站地址。请告诉负责此网络的人。
+Neither your router nor anything past it answers. Check the Wi-Fi or cable, then tell whoever runs this network.	路由器和它之外都没有回应。请检查 Wi-Fi 或网线，然后告诉负责此网络的人。
+Your router answers, but nothing past it does. Tell whoever runs this network.	路由器有回应，但它之外都没有。请告诉负责此网络的人。
+put the numbers together	汇总数据
+STOPPED EARLY - ONLY PART OF IT	提前停止 - 只有一部分
+YOUR FILE WAS NOT LOCKED	您的文件没有锁上
+THE FILE WAS NOT OPENED	文件没有打开
+not changed	没有改动
+Not locked	未锁定
+Not opened	未打开
+No locked file was made and nothing was sent. Fix what the result says, then press Run again - don't send the file until it says Encrypted.	没有生成锁定的文件，也没有发送任何内容。请按结果里说的修正，然后再次运行 - 在显示 Encrypted 之前不要发送该文件。
+Nothing was saved. Check the code or the key, and that the file arrived whole, then press Run again.	没有保存任何内容。请检查代码或密钥，并确认文件完整，然后再次运行。
+no answer came back	没有收到回应
+A check that says off is off in Settings › Background checks.	显示关闭的检查已在 设置 › 后台检查 中关闭。
+Nothing to run yet - add a step first.	还没有可运行的内容 - 请先添加一个步骤。
+Nothing starts it by itself	不会自动启动
+someone may be watching this PC	可能有人在监视这台电脑
+the camera, the microphone, remote access and what changed on this PC - on this PC only, and it can't prove that nobody is	摄像头、麦克风、远程访问以及这台电脑上的变化 - 仅限这台电脑，也无法证明没有人在监视
+Game lag or spikes	游戏延迟或突然卡顿
+Video keeps buffering	视频一直在缓冲
+A site or app won't open	网站或应用打不开
+Trouble on VPN or the work network	VPN 或公司网络有问题
+Broker or trading app lags	券商或交易应用卡顿
+Check everything	全部检查
+USING ADEEBOMETER	使用 ADEEBOMETER
+START HERE - HOW APPS USE THE INTERNET	从这里开始 - 应用如何使用互联网
+PROTOCOLS - HOW YOUR PACKETS TALK	协议 - 数据包如何通信
+WINDOWS - WHAT'S INSIDE	WINDOWS - 里面有什么
+TEAMS AND OFFICE	TEAMS 与办公应用
+STREAMING - HOW VIDEO REACHES YOU	流媒体 - 视频如何到达您
+INVESTING BASICS - LEARNING, NEVER ADVICE	投资基础 - 只供学习，绝非建议
+Using AdeeboMeter	使用 AdeeboMeter
+What it does, getting around, changing things, and what to do when something is wrong.	它能做什么、如何找到功能、如何更改设置，以及出问题时怎么办。
+How video reaches you, why it buffers, and which part is slow - with three games.	视频如何到达你这里、为什么会缓冲、哪一段慢 - 附三个游戏。
+Money & investing	金钱与投资
+Bull and bear markets, orders and spreads, dividends, bonds, crypto, inflation, compound growth, budgets and scams - learning, never advice. Seven games.	牛市和熊市、订单与点差、股息、债券、加密货币、通胀、复利、预算和骗局 - 只供学习，绝非建议。七个游戏。
+A calm year. Prices drift up.	平静的一年。价格缓慢上涨。
+Good times - everyone at work is talking about shares.	好光景 - 同事们都在谈论股票。
+Fear spreads: the market falls all year (a bear market). Your car needs a $2,000 repair.	恐慌蔓延：市场全年下跌（熊市）。您的车需要 2,000 美元维修。
+A quiet recovery starts - few notice it.	悄然开始复苏 - 很少有人注意到。
+Recession: your company cuts jobs. You're out of work for four months and need $6,000 to live on.	经济衰退：公司裁员。您失业四个月，需要 6,000 美元维持生活。
+Prices jump: groceries cost 8% more than last year (inflation).	物价上涨：食品杂货比去年贵 8%（通胀）。
+A sharp dip: -12% in a few weeks, then calm.	急跌：几周内 -12%，随后平静。
+Back to growth. The roof leaks: $3,000.	恢复增长。屋顶漏水：3,000 美元。
+A steady year.	平稳的一年。
+Another steady year.	又是平稳的一年。
+YOUR SITES	您的网站
+If you add money along the way, the order of the swings matters: a big fall just before you sell hurts more than the same fall years earlier.	如果你一路不断投入资金，波动的顺序就很重要：卖出前的大跌比几年前同样的下跌损失更大。
+first seen here {0}, last updated {1}	首次在此看到：{0}，上次更新：{1}
+installed or updated {0}	安装或更新于 {0}
+stopped responding once	曾停止响应 1 次
+stopped responding {0} times	曾停止响应 {0} 次
+Microsoft Store app	Microsoft Store 应用
+router check {0}	路由器检查 {0}
+internet check {0}	互联网检查 {0}
+game server check {0}	游戏服务器检查 {0}
+broker check {0}	券商检查 {0}
+broker check {0} in market hours	交易时段内券商检查 {0}
+No network connection	没有网络连接
+Connected by {0}	通过 {0} 连接
+Connected by {0}, router {1}	通过 {0} 连接，路由器 {1}
+{0} on {1}	{1} 上 {0}
+{0} of {1} GB ({2}%)	{0}，共 {1} GB（{2}%）
+{0} down · {1} up	下载 {0} · 上传 {1}
+What's normal here	这里的正常水平
+DATA USAGE AND WHAT'S NORMAL  ·  COUNTED ON THIS PC, NEVER SENT	流量用量与正常水平  ·  只在本机统计，从不发送
+history is off, so only the last 2 hours	历史记录已关闭，所以只有最近 2 小时
+Still learning what's normal here ({0} of 120 minutes).	仍在了解这里的正常水平（{0} / 120 分钟）。
+Normally {0} ms to your router on {1}.	在 {1} 上，到路由器通常是 {0} 毫秒。
+Normally {0} ms to the internet on {1}.	在 {1} 上，到互联网通常是 {0} 毫秒。
+Normally {0} ms to your router and {1} ms to the internet on {2}.	在 {2} 上，到路由器通常是 {0} 毫秒，到互联网通常是 {1} 毫秒。
+Not measured yet - it needs a few minutes of both busy and quiet traffic ({0} busy samples so far).	尚未测量 - 需要几分钟的繁忙流量和几分钟的空闲流量（目前有 {0} 个繁忙样本）。
+Your router keeps up: your own downloads and uploads add only {0} ms. Calls won't stutter because of it.	路由器跟得上：你自己的下载和上传只增加 {0} 毫秒。通话不会因此卡顿。
+Your own traffic adds {0} ms at the router - noticeable in games and calls during big uploads.	你自己的流量在路由器处增加 {0} 毫秒 - 大量上传时，游戏和通话中能感觉到。
+Your router adds {0} ms when your PC is busy uploading or downloading, so calls can stutter during big ones. A router with "SQM" or "smart queue" usually helps.	电脑大量上传或下载时，路由器会增加 {0} 毫秒，所以通话可能卡顿。带 "SQM" 或 "smart queue" 的路由器通常会有帮助。
+A driver keeps this PC's processor busy ({0}%), which can cause stutter. Update the Wi-Fi, sound and graphics drivers.	有驱动程序一直占用这台电脑的处理器（{0}%），可能造成卡顿。请更新 Wi-Fi、声音和显卡驱动。
+Nothing online answers. It could be your router, the modem or your provider - this PC can't tell which.	网上没有任何回应。可能是路由器、调制解调器或运营商 - 这台电脑无法判断是哪一个。
+Nothing past your router answers while the VPN is on. Turn the VPN off for a moment: if the internet comes back, it was the VPN.	VPN 开启时，路由器之外没有任何回应。请暂时关闭 VPN：如果网络恢复，就是 VPN 的问题。
+Replies go missing between this PC and your router ({0} of the last {1}), over the {2}. Move closer or check the cable.	这台电脑和路由器之间有回应丢失（最近 {1} 次中有 {0} 次），通过{2}。请靠近一些或检查网线。
+The graphics card's memory is full ({0}%), so games, video and windows may stutter.	显卡内存已满（{0}%），游戏、视频和窗口可能会卡顿。
+The internet is losing replies: {0} of the last {1}.	互联网有回应丢失：最近 {1} 次中有 {0} 次。
+The internet is slow to answer ({0}).	互联网回应很慢（{0}）。
+The internet isn't answering right now. Checking with a second address to be sure.	互联网现在没有回应。正在用第二个地址再确认。
+This PC's disk can't keep up, so programs wait for it. What's running shows what is using it.	这台电脑的磁盘跟不上，程序都在等它。“正在运行的程序”会显示是什么在使用它。
+This PC's own upload is filling the line, so everything else waits. Pause it, or let it finish.	这台电脑自己的上传占满了线路，其他都在等待。请暂停它，或等它完成。
+This PC's processor is held back to {0}% of its speed ({1}).	这台电脑的处理器被限制在 {0}% 的速度（{1}）。
+battery saver	省电模式
+running on battery	正在使用电池
+a firmware limit: heat or power	固件限制：发热或功耗
+the power plan	电源计划
+heat or a power limit	发热或功耗限制
+This network wants you to sign in first. Open your browser and its sign-in page should appear.	这个网络要求先登录。打开浏览器，登录页面应该会出现。
+Web pages go through a proxy on this network, so the internet can't be checked directly. No fault seen.	这个网络的网页要经过代理，所以无法直接检查互联网。没有发现故障。
+Your connection looks fine. This PC's own numbers can't be read, so nothing is said about the PC.	你的连接看起来正常。这台电脑自身的数据读不到，所以不对电脑下结论。
+Your router answers, but nothing online connects. It could be a firewall or security program, the modem or your provider.	路由器有回应，但网上什么都连不上。可能是防火墙或安全软件、调制解调器或运营商。
+Your router never answers checks and the internet check is off in Settings, so nothing is said about the connection.	路由器从不回应检查，而且设置中关闭了互联网检查，所以不对连接下结论。
+This PC is also short of memory.	这台电脑的内存也不足。
+This PC's disk also can't keep up.	这台电脑的磁盘也跟不上。
+A driver is also keeping this PC's processor busy.	还有驱动程序在占用这台电脑的处理器。
+This PC's processor is also held back.	这台电脑的处理器速度也受到限制。
+The graphics card's memory is also full.	显卡内存也满了。
+This PC is also very busy.	这台电脑也很忙。
+The Wi-Fi signal is also weak.	Wi-Fi 信号也较弱。
+Your router is also slow to answer.	路由器回应也很慢。
+Replies also go missing between this PC and your router.	这台电脑和路由器之间也有回应丢失。
+The internet is also losing replies.	互联网也有回应丢失。
+The internet is also slow to answer.	互联网回应也很慢。
+This PC's own upload is also filling the line.	这台电脑自己的上传也占满了线路。
+Website addresses also can't be found (DNS).	网站地址也找不到（DNS）。
+Finding website addresses (DNS) is also slow.	查找网站地址（DNS）也很慢。
+This network also wants you to sign in first.	这个网络还要求先登录。
+The internet also isn't answering.	互联网也没有回应。
+this PC wasn't connected to any network	这台电脑当时没有连接任何网络
+the router gave this PC no address	路由器没有给这台电脑分配地址
+your router wasn't answering, and neither was anything past it	路由器没有回应，它之外也没有回应
+nothing online answered - the router, the modem or your provider	网上没有任何回应 - 可能是路由器、调制解调器或运营商
+nothing past your router answered	路由器之外没有任何回应
+nothing past your router answered while the VPN was on	VPN 开启时，路由器之外没有任何回应
+nothing online connected - a firewall, the modem or your provider	网上什么都连不上 - 可能是防火墙、调制解调器或运营商
+this network wants you to sign in first	这个网络要求先登录
+website addresses couldn't be found (DNS)	找不到网站地址（DNS）
+finding website addresses (DNS) took {0} ms	查找网站地址（DNS）用了 {0} 毫秒
+this PC's own upload was filling the line	这台电脑自己的上传占满了线路
+replies went missing between this PC and your router ({0} of the last {1})	这台电脑和路由器之间有回应丢失（最近 {1} 次中有 {0} 次）
+the internet lost {0} of the last {1} replies	互联网在最近 {1} 次回应中丢失了 {0} 次
+join a Wi-Fi network, or check the cable	连接一个 Wi-Fi 网络，或检查网线
+check the cable or the Wi-Fi, then restart the router	检查网线或 Wi-Fi，然后重启路由器
+turn the VPN off for a moment: if it works then, it was the VPN	暂时关闭 VPN：如果恢复，就是 VPN 的问题
+open your browser and sign in to this network	打开浏览器并登录这个网络
+disconnect and reconnect; if that doesn't help, try another DNS server	断开后重新连接；如果没用，换一个 DNS 服务器试试
+pause the upload, or let it finish	暂停上传，或等它完成
+My test couldn't tell whether my line loses packets, so there's nothing to report yet. I'll run it again when the trouble is back.	我的测试无法判断线路是否丢包，所以暂时没有可报告的。问题再出现时我会重新测试。
+My {0}-minute test found no packet loss on my line, so there's nothing to report yet. I'll run it again when the trouble is back.	我做了 {0} 分钟的测试，没有发现线路丢包，所以暂时没有可报告的。问题再出现时我会重新测试。
+Hi - my internet is losing packets: {0} of {1} got no reply in a {2}-minute test.	你好 - 我的网络在丢包：{2} 分钟的测试中，{1} 个里有 {0} 个没有回应。
+The loss starts on my side, at my Wi-Fi or router, so I'll fix that first.	丢包从我这边开始，在 Wi-Fi 或路由器处，所以我先处理这里。
+My test just now ran clean, so please look at those hours.	我刚才的测试没有问题，所以请查看那些时段。
+Can't tell yet	暂时无法判断
+Your router answers normally, so it's past it: the VPN, the line or your provider.	路由器回应正常，所以问题在它之外：VPN、线路或运营商。
+Your router answers normally, so it's past it: the line, your provider or beyond.	路由器回应正常，所以问题在它之外：线路、运营商或更远处。
+check the cable or the Wi-Fi, then tell whoever runs this network	检查网线或 Wi-Fi，然后告诉负责此网络的人
+Counted: the Run lists, the Startup folders and Microsoft Store apps.	计入：Run 列表、启动文件夹和 Microsoft Store 应用。
+Making the key from the code - slow on purpose, so nobody can guess it...	正在用密码生成密钥——故意放慢，让人无法猜出……
+Your router's answers over the {0} jump about: some take {1}. Calls and games feel that first. Move closer or check the cable.	路由器通过 {0} 的应答忽快忽慢：有些要 {1}。通话和游戏最先受影响。请靠近一些，或检查网线。
+Your router's answers also jump about.	路由器的应答也忽快忽慢。
+your router's answers were jumping about (some took {0} ms)	路由器的应答忽快忽慢（有些用了 {0} ms）
+The internet comes and goes: {0} of the last {1} checks were slow or got no answer.	网络时断时续：最近 {1} 次检查中有 {0} 次很慢或没有应答。
+The internet also comes and goes.	网络也时断时续。
+the internet came and went ({0} of the last {1} checks were slow or got no answer)	网络时断时续（最近 {1} 次检查中有 {0} 次很慢或没有应答）
+speed	速度
+the processor was held back to {0}% of its speed	处理器被限制在 {0}% 的速度
+Websites were slow to open at {0}, or didn't: finding their addresses (DNS) was the slow part.	{0} 时网站打开很慢或打不开：慢在查找网址（DNS）。
+AdeeboMeter marked {0} as worth a look, but the readings kept from that minute don't show why.	AdeeboMeter 把 {0} 标为值得留意，但那一分钟保存的读数看不出原因。
+Website addresses just stopped being found. Checking whether the internet still answers.	刚刚开始找不到网站地址。正在检查网络是否还有应答。
+Website addresses just stopped being found.	刚刚开始找不到网站地址。
+Finding website addresses (DNS) also works on and off.	查找网站地址（DNS）也时好时坏。
+Finding website addresses (DNS) works on and off: {0} of the last {1} lookups failed or were slow.	查找网站地址（DNS）时好时坏：最近 {1} 次查找中有 {0} 次失败或很慢。
+website addresses stopped being found, and the internet hadn't answered since	找不到网站地址了，而且此后网络一直没有应答
+finding website addresses (DNS) worked on and off ({0} of the last {1} lookups failed or were slow)	查找网站地址（DNS）时好时坏（最近 {1} 次查找中有 {0} 次失败或很慢）
+The way out works, but not well	出口能用，但状况不好
+Replies go missing between this PC and your router ({0} of the last {1}), over the {2}. Check the cable, or try another port on the router.	这台电脑和路由器之间有回应丢失（最近 {1} 次中有 {0} 次），通过{2}。请检查网线，或换路由器的另一个接口。
+Your router's answers over the {0} jump about: some take {1}. Calls and games feel that first. Check the cable, or try another port on the router.	路由器通过 {0} 的应答忽快忽慢：有些要 {1}。通话和游戏最先受影响。请检查网线，或换路由器的另一个接口。
+check the cable, or try another port on the router	检查网线，或换路由器的另一个接口
+The connection answers, but a test web page didn't open a few minutes ago. Some websites may not open.	连接有应答，但几分钟前一个测试网页没有打开。有些网站可能打不开。
+Finding website addresses (DNS) failed a few minutes ago. It works again now.	几分钟前查找网站地址（DNS）失败过。现在又正常了。
+Finding website addresses comes and goes	查找网站地址时好时坏
+Your DNS server answered this time, but not a few minutes ago.	你的 DNS 服务器这次有应答，但几分钟前没有。
+measured over the last minutes	根据最近几分钟的测量
+opening web pages wasn't tried	没有尝试打开网页
+a test web page didn't open	一个测试网页没有打开
+finding website addresses (DNS) failed a few minutes ago	几分钟前查找网站地址（DNS）失败过
+not this PC - {0}. Can't tell whether it was the internet or the site / app: {1}, but {2}.	不是这台电脑：{0}。无法判断是互联网还是网站 / 应用的问题：{1}，但{2}。
+not this PC - {0}. Can't tell whether it was the internet or the site / app: {1}.	不是这台电脑：{0}。无法判断是互联网还是网站 / 应用的问题：{1}。
+run The internet is slow under What's wrong? - it tries a web page too	在“出了什么问题？”中运行“网络很慢”：它也会尝试打开一个网页
+check again in a few minutes	几分钟后再检查一次
+A test web page opened too.	一个测试网页也打开了。
+not this PC - the rest isn't clear	不是这台电脑：其余原因不明
+not in use	未使用
+Asking Windows about this PC	正在向 Windows 查询这台电脑的信息
+{0} of {1} checks to fix	{1} 项检查中有 {0} 项需修复
+Checked when you press Check again. Nothing is deleted for you.	点“重新检查”时才检查。不会替您删除任何东西。
+Turn on Ask (pilot)	开启 Ask（试用版）
+It answers in words, on this PC. Nothing is sent.	在这台电脑上用文字回答，不发送任何内容。
+The internet was out for a moment at {0}. It works again now.	互联网在 {0} 断了一会儿。现在又正常了。
+The internet was out from {0} to {1}. It works again now.	互联网从 {0} 到 {1} 断开。现在又正常了。
+the internet was out a few minutes ago	几分钟前互联网断开过
+Your DNS server didn't answer just now, and it failed a few minutes ago too. In between it worked.	您的 DNS 服务器刚才没有应答，几分钟前也失败过。中间是正常的。
+Your settings file is in use by another program. Try again in a minute.	您的设置文件正被另一个程序使用。请过一分钟再试。
+There isn't enough free space on the disk. Free about 50 MB and try again.	磁盘可用空间不足。请腾出约 50 MB 后再试。
+Your virus scanner removed the new program file. Look at what it says about AdeeboMeter, then try again.	您的杀毒软件删除了新的程序文件。请查看它对 AdeeboMeter 的说明，然后再试。
+Windows didn't allow writing to the install folder. A security program or your IT team may block it.	Windows 不允许写入安装文件夹。可能是安全软件或您的 IT 团队阻止了它。
+Installed, but it didn't start: {0}.	已安装，但没有启动：{0}。
+Your earlier version is running again, with your settings.	您之前的版本已重新运行，设置保持不变。
+it closed again at once	它立即又关闭了
+This command stops working when the Store updates AdeeboMeter: copy the setup again then, or turn on AdeeboMeter's app execution alias in Windows' Settings first.	应用商店更新 AdeeboMeter 后，此命令将失效：届时请重新复制设置，或先在 Windows 设置中打开 AdeeboMeter 的应用执行别名。
+disk wait	磁盘等待
+This PC is connected, but Windows has found no router to go out through, so nothing online loads. Disconnect and connect again.	这台电脑已连接，但 Windows 没有找到可以上网的路由器，所以在线内容都打不开。请断开后重新连接。
+Your AI agents and local models: what they use, what they cost, and whether this PC has room for more. Speed + status in the corner.	你的 AI 智能体和本地模型：占用多少、花费多少，以及这台电脑是否还有余力。角落显示速度 + 状态。
+Off: hidden in this view. What the agents did is still kept - Watch AI agents switches that.	关闭：在此视图中隐藏。智能体的活动仍会保留，由“监视 AI 智能体”设置控制。
+Show AI & Agents	显示 AI 与智能体
+1 hour	1 小时
+30 min	30 分钟
+Activity	活动
+Agents and this PC over time	智能体和这台电脑随时间的变化
+Agents running	正在运行的智能体
+Can I run more?	还能再运行吗？
+Can't be known	无法得知
+Cost	费用
+Cost today	今日费用
+Events in this time	这段时间的事件
+Highest memory	最高内存
+Idle for	已空闲
+Idle this session	本次会话空闲
+Look into it	查看原因
+None yet - press Test speed.	还没有 - 请按“测试速度”。
+Not known	未知
+Not read yet	尚未读取
+Nothing kept for this time yet.	这段时间还没有保存的记录。
+Nothing stands out.	没有异常。
+Room for more	是否还有余量
+Still running after the agent closed	智能体关闭后仍在运行
+Tokens in today	今日输入令牌
+Tokens out today	今日输出令牌
+What fits right now	现在能运行什么
+What it runs	它正在运行的程序
+What started what	启动关系
+What they use	它们的占用
+Working this session	本次会话工作时间
+closed {0} ago	{0}前关闭
+{0} of memory	内存 {0}
+{0} working, {1} idle	{0} 个工作中，{1} 个空闲
+Measured	实测
+Reported	已上报
+Estimated	估算
+The agent itself	代理本身
+Compiler or build	编译器或构建
+Test runner	测试运行器
+MCP server	MCP 服务器
+Other programs	其他程序
+What it was asked, and what it answered	向它提了什么，它回答了什么
+Which files it read or sent	它读取或发送了哪些文件
+Whether it is thinking or waiting for you	它是在思考还是在等您
+What one task cost	单个任务花了多少钱
+Needs a second reading	需要第二次读数
+Windows didn't let it be read	Windows 不允许读取
+Part of today isn't split into active and idle	今天的部分时间未区分活动与空闲
+This agent keeps no token record that can be read	此代理没有可读取的令牌记录
+Count tokens is off	令牌计数已关闭
+No tokens counted yet today	今天尚未计入令牌
+Nothing counted yet today	今天尚无统计
+Some of its programs couldn't be read	它的部分程序无法读取
+The graphics card couldn't be read	无法读取显卡
+Read only while a page shows it	仅在页面显示时读取
+Not enough read yet	读数还不够
+Started	已启动
+Was already running	已在运行
+Crashed	已崩溃
+Started a program	启动了程序
+Its program ended	其程序已结束
+Memory almost full	内存几乎已满
+Left programs running	留下了仍在运行的程序
+Part of the record couldn't be read just now	部分记录刚才无法读取
+Only the newest 500 events are shown	仅显示最新的 500 个事件
+History is off: only what was seen since AdeeboMeter started	历史记录已关闭：仅包含 AdeeboMeter 启动后看到的内容
+This month's record is full: only events are added	本月记录已满：仅添加事件
+No agent was seen running in this time	这段时间未发现代理运行
+Kept only while an agent runs and AdeeboMeter is open; a program shorter than a minute can be missed	仅在代理运行且 AdeeboMeter 打开时保存；短于一分钟的程序可能漏记
+An agent keeps crashing	有代理反复崩溃
+Crashes in the last hour	过去一小时的崩溃次数
+Last crash	上次崩溃
+Why it crashed: Windows records the program, not the reason in the agent	崩溃原因：Windows 只记录程序，不记录代理内部的原因
+Update or reinstall the agent, and look at Windows' crash record before starting it again	请更新或重新安装该代理，并在再次启动前查看 Windows 的崩溃记录
+Memory is nearly full while agents work	代理工作时内存几乎已满
+Memory in use	已用内存
+Held by agents	代理占用
+The biggest	占用最多
+Whether the agents are what filled it: other programs use memory too	是否由代理占满：其他程序也使用内存
+Close an agent that is idle, or wait before starting another	关闭空闲的代理，或稍后再启动新的
+Several heavy agents at once	多个高负载代理同时运行
+How much faster each would be alone	单独运行时各自会快多少
+Let one finish before the next heavy job	等一个完成后再开始下一项繁重任务
+Processor in use	处理器占用
+A closed agent left programs running	已关闭的代理留下了仍在运行的程序
+Still running	仍在运行
+Closed for	已关闭时长
+Whether you still want them, such as a server it started for you	您是否仍需要它们，例如它为您启动的服务器
+If you don't need them, end them in Task Manager	如果不需要，请在任务管理器中结束它们
+Memory they hold	它们占用的内存
+An idle agent holds a lot of memory	空闲的代理占用大量内存
+Memory it holds	它占用的内存
+Whether it is waiting for your answer: idle only means no processor, graphics card or disk work	它是否在等您答复：空闲仅表示没有处理器、显卡或磁盘活动
+Close it if you are done with it; most agents can pick a conversation up again	用完后请关闭；大多数代理可以恢复对话
+An agent's memory keeps growing	某个代理的内存持续增长
+Memory then	当时内存
+Memory now	当前内存
+Watched for	观察时长
+Whether it is a leak or just a long job	这是内存泄漏还是任务时间长
+Restart it when its job is done: that gives the memory back	任务完成后重启它即可释放内存
+Fits	可以运行
+Tight	勉强
+Not known yet	尚不清楚
+Model	模型
+Not read yet: that happens once a minute	尚未读取：每分钟读取一次
+Watch AI agents is off, so nothing is read	“监视 AI 代理”已关闭，因此不读取任何内容
+Free memory	可用内存
+Another session	再开一个会话
+From its own past sessions: a bigger job can need more	根据它自己过去的会话：更大的任务可能需要更多
+Past sessions	过去的会话
+Memory at its highest, usually	通常的内存峰值
+Memory at its highest, the most	最高的内存峰值
+Processor at its highest, usually	通常的处理器峰值
+This PC is offline, and this agent needs its service	此电脑离线，而该代理需要其服务
+The processor is already busy	处理器已经很忙
+Too little memory is free	可用内存太少
+A number it needs couldn't be read	无法读取所需的数值
+Its past sessions are still being read	仍在读取其过去的会话
+Not enough sessions yet	会话还不够多
+Its usual memory doesn't fit in what is free	可用内存容不下它通常的用量
+It fits, with little memory left over	可以运行，但剩余内存很少
+It fits, but the processor is already fairly busy	可以运行，但处理器已比较忙
+Its biggest past session fits, with room left	它过去最大的会话也能容纳，且有余量
+A local model	本地模型
+An estimate from its size: a long conversation needs more	根据大小估算：长对话需要更多
+Give the model's size	请提供模型大小
+Needs about	大约需要
+Free graphics memory	可用显存
+This graphics card shares the PC's memory	此显卡共享电脑内存
+It fits on the graphics card	显卡可以容纳
+It only just fits on the graphics card	显卡勉强容纳
+Other programs hold the graphics card's memory now	其他程序目前占用着显存
+It needs more memory than is free	所需内存超过可用内存
+Part of it would run on the processor, which is much slower	部分会在处理器上运行，速度慢得多
+It would run on the processor, which is much slower	会在处理器上运行，速度慢得多
+You are playing or in a call	您正在玩游戏或通话
+A video call	视频通话
+General limits for a call, not measured on yours	通话的一般限值，并非根据您的通话测得
+Internet checks lost	丢失的网络检测
+This PC is offline	此电脑离线
+The internet is losing too many checks	网络丢失的检测过多
+It works, but the PC is already fairly busy	可以，但电脑已比较忙
+The internet is losing some checks	网络丢失了部分检测
+The processor, memory and internet have room	处理器、内存和网络都有余量
+A big build	大型构建
+General limits for a big build, not measured on yours	大型构建的一般限值，并非根据您的构建测得
+Free on the system drive	系统盘可用空间
+The system drive is almost full	系统盘几乎已满
+This PC is on battery	此电脑正在使用电池
+The processor, memory and drive have room	处理器、内存和硬盘都有余量
+A download on this PC is filling the line: the internet takes {0} ms to answer, {1} ms when it's quiet. Calls and games feel that until it's done.	这台电脑上的下载占满了线路：互联网需要 {0} 毫秒才响应，空闲时是 {1} 毫秒。下载完成前，通话和游戏都会受影响。
+The Windows drive ({0}) has only {1} GB free. Programs may fail to save and updates can't install. Free some space.	Windows 所在的驱动器（{0}）只剩 {1} GB 可用空间。程序可能无法保存，更新也装不上。请腾出一些空间。
+Nothing is wrong right now, but drive {0} has only {1} GB free, so saving there may fail.	现在一切正常，但驱动器 {0} 只剩 {1} GB 可用空间，往里面保存可能会失败。
+{0} of the last {1} internet checks got no answer. That's too few to call it a fault, so it keeps watching.	最近 {1} 次互联网检查中有 {0} 次没有响应。次数太少，还不能算故障，所以会继续观察。
+A download on this PC is also filling the line.	这台电脑上的下载也占满了线路。
+The Windows drive is also almost full.	Windows 所在的驱动器也快满了。
+a download on this PC was filling the line	这台电脑上的下载占满了线路
+pause the download, or let it finish	暂停下载，或等它完成
+Worth knowing	值得了解
+Paused to keep the app's memory low - the next check goes on from where it stopped.	为保持应用内存较低而暂停 - 下次检查会从停止处继续。
+Blue: counted ({0}) - more than is used, because some files have several names and are counted under each	蓝色：已统计（{0}）- 多于已用空间，因为有些文件有多个名称，每个名称都计入
+Nothing is wrong, but the processor is {0}% busy.	没有问题，但处理器占用率为 {0}%。
+busy, but keeping up	繁忙，但还能应付
+full drive warnings	磁盘已满警告
+slow disk warnings	磁盘缓慢警告
+driver warnings	驱动程序警告
+processor speed warnings	处理器速度警告
+graphics card warnings	显卡警告
+WHY IT STARTS	它为什么会启动
+WHERE IT COMES FROM	它来自哪里
+WHAT IT'S DOING RIGHT NOW  ·  MEASURED {0}	它现在在做什么  ·  测量于 {0}
+THE SERVICES LIVING IN THIS {0}	这个 {0} 里运行的服务
+AFTER YOUR CALLS  ·  NUMBERS ONLY, KEPT IN MEMORY UNTIL YOU QUIT - NOTHING IS RECORDED	通话之后  ·  只有数字，退出前保存在内存中 - 不录制任何内容
+NEW DEVICES ON YOUR NETWORK	你网络上的新设备
+WHAT IT SHOWS	它说明什么
+YOUR LINE RIGHT NOW	你的线路现在的情况
+YOUR LAST SPEED TEST	你最近一次测速
+THE REAL WALK (ASKED STRAIGHT FROM THIS PC)	真实的查询过程（直接从这台电脑询问）
+YOUR CONVERSATIONS THE ROUTER IS REMEMBERING RIGHT NOW (A FEW)	路由器现在记住的你的部分连接
+YOUR ROUTE TABLE  ·  {0} LEAVES VIA {1}	你的路由表  ·  {0} 从 {1} 出去
+YOUR ROUTE TABLE  ·  {0} LEAVES VIA THE LOCAL LINK	你的路由表  ·  {0} 从本地链路出去
+YOUR ROUTE TABLE  ·  NO ROUTE FOR {0}	你的路由表  ·  没有到 {0} 的路由
+WHAT YOUR PC JUST DID  ·  {0} PACKETS	你的电脑刚刚做了什么  ·  {0} 个数据包
+WHAT YOUR PC JUST DID  ·  {0} PACKETS  ·  THE FIRST 30	你的电脑刚刚做了什么  ·  {0} 个数据包  ·  前 30 个
+RADIO	无线信号
+LINK TO YOUR ROUTER	到路由器的连接
+ADDRESSES	地址
+TRAFFIC SINCE THE ADAPTER STARTED	网卡启动以来的流量
+WHAT TO DO ABOUT IT	该怎么办
+At a Glance	概览
+Currencies Desk	货币
+Converter	换算器
+Commodities Desk	大宗商品
+Market Days Ahead	接下来的交易日
+Session Times	交易时段
+World Indexes	全球指数
+The World's Trading Day	全球交易日
+How They're Linked	它们之间的关联
+All Your Currencies	你的所有货币
+Cross Rates	交叉汇率
+How to Make It Better	如何改善
+How Savings Grow	储蓄如何增长
+Your Money Abroad	你的钱在国外
+Keep It Light	保持轻量
+WHAT WAS OBSERVED	观察到的情况
+DIAGNOSED	诊断
+HOW SURE	把握程度
+WHAT IS KNOWN	已知情况
+RULES THAT FIRE	触发的规则
+Match Details	比赛详情
+IPTV / Streaming Readiness	IPTV / 流媒体准备情况
+Weather at Kick-off	开赛时的天气
+Weather now	现在的天气
+Network Outlook	网络展望
+PC Outlook	电脑展望
+Before Kick-off	开赛之前
+The Teams You Follow	你关注的球队
+Where the Scores Come From	比分来自哪里
+Live Now	正在直播
+Final Scores	最终比分
+Check Your Stream	检查你的直播流
+Which Quality Will Play	能播放哪种画质
+Along the Way	沿途情况
+Earlier Checks	之前的检查
+WHO {0} IS TALKING TO	{0} 在和谁通信
+THE WAY TO {0}	到 {0} 的路径
+THE LOCK (TLS)	加密锁（TLS）
+WHICH ROUTE WINS FOR {0}	到 {0} 走哪条路由
+HOW YOUR PC GOT ITS ADDRESSES  ·  {0}	你的电脑如何获得地址  ·  {0}
+THE PROCESS FAMILIES	进程家族
+WHAT THEY'RE TALKING TO  ·  BY ROLE	它们在和什么通信  ·  按用途
+TEAMS CALLS: UDP OR TCP?	Teams 通话：UDP 还是 TCP？
+WHY IS OUTLOOK SLOW?  ·  THE USUAL SUSPECTS, CHECKED	Outlook 为什么慢？  ·  已检查常见原因
+WHAT YOUR TRAFFIC IS MADE OF  ·  {0} PACKETS	你的流量由什么组成  ·  {0} 个数据包
+WHAT IT MEANS	这意味着什么
+WI-FI ADVISOR	Wi-Fi 顾问
+LOOK-ALIKE NETWORKS NEARBY	附近的相似名称网络
+CABLE	网线
+VERDICT	结论
+NEXT	下一步
+WHY	原因
+DO THIS	请这样做
+RULED OUT	已排除
+WI-FI DROPS IN THE LAST 24 HOURS  ·  FROM WINDOWS' OWN LOG	过去 24 小时的 Wi-Fi 断线  ·  来自 Windows 自己的日志
+ADDRESS (DHCP) TROUBLE IN THE LAST 24 HOURS	过去 24 小时的地址（DHCP）问题
+None - your address renewed without a hitch.	没有 - 你的地址顺利续期。
+DEVICES ON YOUR NETWORK  ·  THE ONES YOUR PC HAS TALKED TO (NOTHING IS SCANNED)	你网络上的设备  ·  你的电脑联系过的（不做任何扫描）
+all good	一切正常
+fine, router a bit slow	正常，路由器稍慢
+busy / slow	繁忙 / 缓慢
+PC off / no history	电脑关机 / 无记录
+{0} processes, grouped into {1} programs. I know {2} of them by heart.	{0} 个进程，归为 {1} 个程序。其中 {2} 个我很熟悉。
+Windows didn't say the signal or channel, so the air can't be judged - only the router's answers above are measured.	Windows 没有提供信号或信道，因此无法判断无线环境 - 只测量了上面路由器的响应。
+{0} of the last {1} internet checks failed or took a second longer than usual	最近 {1} 次互联网检查中有 {0} 次失败或比平时多用了一秒
+{0} of the last {1} internet checks failed or took a second longer than usual. Packets may be getting lost.	最近 {1} 次互联网检查中有 {0} 次失败或比平时多用了一秒。可能有数据包丢失。
+Some internet checks also failed or took a second longer than usual.	部分互联网检查也失败了或比平时多用了一秒。

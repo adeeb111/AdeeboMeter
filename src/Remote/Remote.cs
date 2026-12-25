@@ -89,6 +89,7 @@ namespace AdeeboMeter
         public static readonly HashSet<string> PeekPages = new HashSet<string> { "overview", "link", "procs", "health", "changes", "travel", "toolbox", "guide", "gamer", "stream", "trade", "dest", "security", "replay", "learn" };
         public static Remote Start(Monitor m)
         {
+            if (PhoneHub.Pending != null) PhoneHub.Answer(false);   /* 20 Dec: the old phone's open question goes now - left open, it refused the new phone for 90 s */
             var old = Now; if (old != null) Task.Factory.StartNew(() => old.End("a new session started"));   /* bug-hunt L-232: its goodbye (up to 2 s) never holds the window */
             var r = new Remote(m); Now = r; PhoneHub.NewSession();
             if (Relay == "") { r.St = State.Ended; r.Why = "The phone relay isn't set up yet."; return r; }
@@ -122,6 +123,7 @@ namespace AdeeboMeter
                     } while (!res.EndOfMessage);
                     Got(sb.ToString());
                 }
+                if (St != State.Ended) End("connection lost");   /* gaps4: a socket that dropped without a goodbye left the phone shown as linked for up to 30 minutes */
             }
             catch (Exception e)
             {
@@ -265,7 +267,9 @@ namespace AdeeboMeter
         void Tick()
         {
             if (Interlocked.CompareExchange(ref ticking, 1, 0) != 0) return;
-            try { TickOnce(); } finally { Interlocked.Exchange(ref ticking, 0); }
+            try { TickOnce(); }
+            catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("remote tick: " + e.Message); }   /* gaps4: this is a timer thread - one bad reading ended the whole app */
+            finally { Interlocked.Exchange(ref ticking, 0); }
         }
         void TickOnce()
         {
@@ -410,15 +414,22 @@ namespace AdeeboMeter
         public void End(string why)
         {
             if (St == State.Ended || Interlocked.Exchange(ref ending, 1) == 1) return;
-            if (St == State.Paired) Seal("{\"t\":\"bye\"}");
+            bool paired = St == State.Paired;
             var o = op; if (o != null) o.Stop = true;   /* AM-CG-367: a check started from the phone stops with the session */
             St = State.Ended; Why = why ?? ""; if (Known == null) LastWhy = Why;   /* review 1.1.6 D1 #2: the page still says why after the session is gone */
             var t = tick; tick = null; if (t != null) t.Dispose();
-            try { if (ws.State == WebSocketState.Open) ws.CloseOutputAsync(WebSocketCloseStatus.NormalClosure, "bye", CancellationToken.None).Wait(2000); } catch (AggregateException) { } catch (ObjectDisposedException) { } catch (InvalidOperationException) { }
-            try { cts.Cancel(); } catch (ObjectDisposedException) { }
-            try { ws.Dispose(); } catch (ObjectDisposedException) { }
             foreach (var key in asks.Keys.ToList()) { Action<string, List<string[]>> d; if (asks.TryRemove(key, out d)) try { d(null, null); } catch (Exception e) { if (e is OutOfMemoryException) throw; } }
-            FilesEnd(); RemoteCrypto.Lane t0, r0; lock (sendLock) { t0 = tx; r0 = rx; tx = rx = null; if (t0 != null) t0.Wipe(); if (r0 != null) r0.Wipe(); }   /* 19 Dec (T17-8): never wiped under a Seal in flight */ if (mine != null) { mine.Dispose(); mine = null; }
+            FilesEnd();
+            // 21 Dec (a timeout everywhere): the goodbye, the close and the wipe on their own thread - "End now" on the window waited
+            // on the send lock plus up to 10 s of send and 2 s of close (about 22 s of a frozen window on a slow relay)
+            System.Threading.Tasks.Task.Factory.StartNew(() =>
+            {
+                try { if (paired) Seal("{\"t\":\"bye\"}"); } catch (Exception e) { if (e is OutOfMemoryException) throw; }
+                try { if (ws.State == WebSocketState.Open) ws.CloseOutputAsync(WebSocketCloseStatus.NormalClosure, "bye", CancellationToken.None).Wait(2000); } catch (AggregateException) { } catch (ObjectDisposedException) { } catch (InvalidOperationException) { }
+                try { cts.Cancel(); } catch (ObjectDisposedException) { }
+                try { ws.Dispose(); } catch (ObjectDisposedException) { }
+                RemoteCrypto.Lane t0, r0; lock (sendLock) { t0 = tx; r0 = rx; tx = rx = null; if (t0 != null) t0.Wipe(); if (r0 != null) r0.Wipe(); }   /* 19 Dec (T17-8): never wiped under a Seal in flight */ if (mine != null) { mine.Dispose(); mine = null; }
+            }, System.Threading.Tasks.TaskCreationOptions.LongRunning);
             if (Now == this) Now = null;
             Note();
         }

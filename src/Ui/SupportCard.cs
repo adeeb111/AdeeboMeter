@@ -27,6 +27,7 @@ namespace AdeeboMeter
         {
             this.feedback = feedback;
             FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; StartPosition = FormStartPosition.CenterParent; KeyPreview = true;
+            if (SelfTest.Running) Opacity = 0;   /* 21 Dec: a test run in the background put its pop-ups on the screen of the person at the PC */
             BackColor = Theme.Card; Font = Draw.fBody; Text = L.T("Community and support"); DoubleBuffered = true;
             /* review 1.1.6 U4 #5: never taller than the screen - the rest scrolls with the wheel */
             float full = Measure(); int capH = (int)(Screen.FromPoint(Cursor.Position).WorkingArea.Height - 24 * S);

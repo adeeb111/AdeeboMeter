@@ -210,7 +210,7 @@ namespace AdeeboMeter
         public static readonly string[][] Fields = {
             new[] { "verdict", "The verdict" }, new[] { "down", "Download" }, new[] { "up", "Upload" }, new[] { "ping", "Internet ping" },
             new[] { "router", "Router ping" }, new[] { "dns", "DNS lookup" }, new[] { "jitter", "Jitter" }, new[] { "loss", "Packet loss" },
-            new[] { "cpu", "CPU" }, new[] { "mem", "Memory" }, new[] { "disk", "Disk" }, new[] { "apps", "Busiest app" },
+            new[] { "cpu", "CPU" }, new[] { "mem", "Memory" }, new[] { "disk", "Disk" }, new[] { "apps", "Busiest app" }, new[] { "gpu", "Graphics card" },
             new[] { "today", "Data today" }, new[] { "month", "Data this month" }, new[] { "game", "Game ping" }, new[] { "weather", "Weather" },
             new[] { "market1", "First market" }, new[] { "market2", "Second market" }, new[] { "team", "My team" }, new[] { "clock", "Time" } };
         // "none": every row set to (nothing) - an empty My widget, not the defaults back (hunters12 ML-2)
@@ -325,7 +325,7 @@ namespace AdeeboMeter
                 case "recap":
                     {
                         var ss = Corner.RecapOf; var rows = ss == null ? new List<GameSession.Sec>() : ss.All();
-                        var all = rows.Select(r => r.Game).Where(x => double.IsNaN(x) || x > 0).ToArray(); var v = all.Where(x => !double.IsNaN(x)).ToArray();
+                        var all = rows.Where(r => !r.NoGame).Select(r => r.Game).Where(x => double.IsNaN(x) || x > 0).ToArray(); var v = all.Where(x => !double.IsNaN(x)).ToArray();
                         double loss = GameStat.Loss(all);   /* hunters12 data M4: a lost reply is a lost reply - 40% loss at 30 ms isn't Competitive */
                         double avg = v.Length == 0 ? double.NaN : v.Average(), worst = v.Length == 0 ? double.NaN : v.Max();
                         List<Spike> sp; lock (GamePing.Me.Spikes) sp = ss == null ? new List<Spike>() : GamePing.Me.Spikes.Where(z => z.Game == ss.GameId && z.T >= ss.Start && z.T <= ss.End).ToList();
@@ -363,7 +363,7 @@ namespace AdeeboMeter
         {
             string n; lock (MarketData.k) n = MarketData.QuoteNote ?? "";
             if (n.StartsWith("Today's free calls", StringComparison.Ordinal)) return L.T("Today's free calls are used up - prices are from earlier");
-            if (n.IndexOf("didn't accept", StringComparison.Ordinal) >= 0) return L.T("The quote service didn't accept your key - Settings › Markets");
+            if (n.IndexOf("didn't accept", StringComparison.Ordinal) >= 0) return L.T("The quote service didn't accept your key - check it on the Markets page");
             if (n.StartsWith("Couldn't reach", StringComparison.Ordinal)) return L.T("Couldn't reach the quote service - it tries again soon");
             return "";
         }
@@ -391,7 +391,7 @@ namespace AdeeboMeter
             }
             MarketData.Quote q; List<double> h; lock (MarketData.k) { MarketData.Quotes.TryGetValue(sym, out q); MarketData.Hist.TryGetValue(sym, out h); h = h == null ? null : h.ToList(); }
             var tq = new Tile { Label = q != null && !string.IsNullOrEmpty(q.Name) ? Trunc(q.Name, 22) : sym.TrimStart('^') };
-            if (q == null) { tq.Value = "-"; tq.Sub = Policy.NoOnline ? L.T("Online lookups are off on this PC (your IT team's policy)") : !MarketData.HasQuoteKey() ? L.T("Needs a free price key (Settings › Markets)") : MarketData.Dead(sym) ? L.T("No price for this symbol - check it in Settings › Widget") : QuoteWhy() != "" ? QuoteWhy() : L.T("Waiting for the first price"); return tq; }   /* lifecycle L-5; hunters13 data M1 */
+            if (q == null) { tq.Value = "-"; tq.Sub = Policy.NoOnline ? L.T("Online lookups are off on this PC (your IT team's policy)") : !MarketData.HasQuoteKey() ? L.T("Needs a free price key (Markets page)") : MarketData.Dead(sym) ? L.T("No price for this symbol - check it in Settings › Widget") : QuoteWhy() != "" ? QuoteWhy() : L.T("Waiting for the first price"); return tq; }   /* lifecycle L-5; hunters13 data M1 */
             tq.Value = q.Price.ToString(q.Price >= 1000 ? "#,0.00" : "0.00", CultureInfo.CurrentCulture) + (double.IsNaN(q.Pct) ? "" : "  " + Signed(q.Pct) + " " + L.T("day"));   /* hunters12 L3: cents kept past $1,000 */
             int qd = Dir(q.Pct); tq.Tint = qd == 0 ? (Color?)null : qd > 0 ? Theme.LvText(0) : Theme.LvText(2);
             if (graph && h != null && h.Count >= 2) tq.Series = h.ToArray();
@@ -424,9 +424,10 @@ namespace AdeeboMeter
                 case "jitter": return new Tile { Label = L.T("Jitter"), Value = Fmt(s.Jitter, "0.0", " ms") };
                 case "loss": return new Tile { Label = L.T("Packet loss"), Value = Fmt(s.LossPct, "0.#", "%"), Lv = double.IsNaN(s.LossPct) ? 3 : s.LossPct >= 3 ? 2 : s.LossPct >= 1 ? 1 : 0 };
                 case "cpu": return new Tile { Label = L.T("CPU"), Value = Fmt(s.Cpu, "0", "%"), Lv = double.IsNaN(s.Cpu) ? 3 : s.Cpu >= 90 ? 1 : 0 };
+                case "gpu": { GpuNow.Touch(10); var gs = GpuNow.Last; if (gs == null || !gs.Real) return new Tile { Label = L.T("Graphics card"), Value = "-" }; return new Tile { Label = L.T("Graphics card"), Value = Fmt(gs.Busy, "0", "%") + (double.IsNaN(gs.TempC) ? "" : " · " + Math.Round(gs.TempC).ToString(CultureInfo.InvariantCulture) + "°"), Sub = gs.Integrated || double.IsNaN(gs.DedUsedMb) ? "" : GpuNow.Gb(gs.DedUsedMb) + " / " + GpuNow.Gb(gs.DedTotalMb), Lv = gs.Hot() || (!gs.Integrated && gs.MemPct() >= 92) ? 1 : 0 }; }   /* 21 Dec: read only while it is on the widget - at most every 10 s (a full read samples the engines and runs nvidia-smi) */
                 case "mem": return new Tile { Label = L.T("Memory"), Value = Fmt(s.Mem, "0", "%"), Lv = double.IsNaN(s.Mem) ? 3 : s.Mem >= 85 ? 1 : 0 };
                 case "disk": return new Tile { Label = L.T("Disk"), Value = Fmt(s.Disk, "0", "%") };
-                case "apps": { var a = s.TopCpu.FirstOrDefault(z => z.Name != "AdeeboMeter"); return new Tile { Label = L.T("Busiest app"), Value = a == null ? "-" : Trunc(a.Name, 18) + " " + Fmt(a.Cpu, "0", "%") }; }
+                case "apps": { var a = s.TopCpu.FirstOrDefault(z => !z.NoCpu && z.Name != "AdeeboMeter"); return new Tile { Label = L.T("Busiest app"), Value = a == null ? "-" : Trunc(a.Name, 18) + " " + Fmt(a.Cpu, "0", "%") }; }
                 case "today": { var td = Usage.TodayDU(); return new Tile { Label = L.T("Data today"), Value = td != null && td.Length > 1 ? Usage.Mb(td[0] + td[1]) : "-" }; }
                 case "month": return new Tile { Label = L.T("Data this month"), Value = Usage.Mb(Usage.Month(null)) + (Cfg.CapGB > 0 ? " / " + Cfg.CapGB + " GB" : "") };
                 case "game":

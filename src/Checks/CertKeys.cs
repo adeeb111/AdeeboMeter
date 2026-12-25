@@ -144,7 +144,7 @@ namespace AdeeboMeter
             foreach (var c in l)
             {
                 string p = Purpose(c); double days = (c.NotAfter - DateTime.Now).TotalDays;
-                rows.Add(R(-1, NameOf(c).ToUpperInvariant(), (p == "server" ? "server certificate" : p == "client" ? "client certificate (mTLS)" : "for files encrypted to you") + " · RSA " + c.PublicKey.Key.KeySize + " · " + (c.Subject == c.Issuer ? "self-signed" : "from " + c.GetNameInfo(X509NameType.SimpleName, true)) + " · expires " + c.NotAfter.ToString(AdeeboMeter.Draw.Loc("d MMM yyyy"), CultureInfo.CurrentCulture) + (DateTime.Now < c.NotBefore ? " (NOT VALID YET - from " + c.NotBefore.ToString(AdeeboMeter.Draw.Loc("d MMM yyyy"), CultureInfo.CurrentCulture) + ")" : days < 0 ? " (EXPIRED)" : days < 30 ? " (soon)" : ""), "", "w"));   /* 19 Dec (T34-1) */
+                rows.Add(R(-1, NameOf(c).ToUpperInvariant(), (p == "server" ? "server certificate" : p == "client" ? "client certificate (mTLS)" : "for files encrypted to you") + " · RSA " + RsaBits(c) + " · " + (c.Subject == c.Issuer ? "self-signed" : "from " + c.GetNameInfo(X509NameType.SimpleName, true)) + " · expires " + c.NotAfter.ToString(AdeeboMeter.Draw.Loc("d MMM yyyy"), CultureInfo.CurrentCulture) + (DateTime.Now < c.NotBefore ? " (NOT VALID YET - from " + c.NotBefore.ToString(AdeeboMeter.Draw.Loc("d MMM yyyy"), CultureInfo.CurrentCulture) + ")" : days < 0 ? " (EXPIRED)" : days < 30 ? " (soon)" : ""), "", "w"));   /* 19 Dec (T34-1) */
                 rows.Add(new[] { "3", "Copy public key", "a .cer someone needs to encrypt a file for you - copied, and saved in AdeeboMeter's certs folder", "", "w", "key:pub:" + c.Thumbprint });
                 rows.Add(new[] { "3", "Back up private key", "a password-protected .pfx for a new PC, with a strong recovery passphrase shown once", "", "w", "key:backup:" + c.Thumbprint });
                 rows.Add(new[] { "3", "Delete", "remove it from Windows - asks first", "", "w", "key:del:" + c.Thumbprint });
@@ -161,12 +161,13 @@ namespace AdeeboMeter
             string p = (purpose ?? "").Trim().ToLowerInvariant(), ty = (type ?? "").Trim().ToLowerInvariant().Replace("-", "").Replace(" ", "");
             /* 19 Dec (T9-8): a purpose or type it doesn't know is asked about, never guessed into another kind of key */
             if (!(p == "" || p.StartsWith("enc", StringComparison.Ordinal) || p.StartsWith("file", StringComparison.Ordinal) || p.StartsWith("serv", StringComparison.Ordinal) || p.StartsWith("cli", StringComparison.Ordinal) || p == "mtls"))
-            { rows.Add(R(2, "Purpose", "\"" + Safe(purpose, 30) + "\" isn't one I know - type encrypt, server or client", "", "")); return rows; }
+            { rows.Add(R(2, "Purpose", "\"" + Safe(purpose, 30) + "\" isn't one I know - type files, server or client", "", "")); return rows; }
             if (ty.StartsWith("standard", StringComparison.Ordinal) || ty.StartsWith("rsa", StringComparison.Ordinal)) ty = "";
             else if (ty.StartsWith("p384", StringComparison.Ordinal)) ty = "p384";   /* "P-384 (.adeebo ...)" as the field's hint spells it */
             if (!(ty == "" || ty == "p384" || ty == "ec" || ty == "ecp384" || ty == "strongest"))
             { rows.Add(R(2, "Type", "\"" + Safe(type, 30) + "\" isn't one I make - type RSA or P-384", "", "")); return rows; }
             bool files = !p.StartsWith("serv", StringComparison.Ordinal) && !p.StartsWith("cli", StringComparison.Ordinal) && p != "mtls";
+            { string no = files ? "" : KindProblem(ty); if (no != "") { rows.Add(R(2, "Type", no, "", "")); return rows; } }   /* 22 Dec: it made an RSA key and said nothing */
             if (files && (ty == "p384" || ty == "ec" || ty == "ecp384" || ty == "strongest"))
             {
                 if (!EcKeys.Available) { rows.Add(R(2, "EC P-384", "this Windows can't make P-384 keys here", "", "w")); return rows; }
@@ -174,10 +175,12 @@ namespace AdeeboMeter
                 catch (CryptographicException e) { rows.Add(R(2, "New key", e.Message, "", "w")); }
                 return rows;
             } string preset = p.StartsWith("serv", StringComparison.Ordinal) ? "lab" : p.StartsWith("cli", StringComparison.Ordinal) || p == "mtls" ? "mtls" : "encrypt";
-            try { using (var c = Create(n, preset, null, 3 * 365)) rows.Add(R(0, "Made", n + " · RSA 3072 · kept by Windows for your account", "Next: Copy public key (in My keys) and send it to anyone who'll encrypt files for you.", "w")); }
+            try { using (var c = Create(n, preset, null, 3 * 365)) rows.Add(R(0, "Made", n + " · RSA 3072 · kept by Windows for your account", NextStep(preset), "w")); }
             catch (CryptographicException e) { rows.Add(R(2, "New key", e.Message, "", "w")); }
             return rows;
         }
+        internal static string KindProblem(string ty) { return ty == "" ? "" : "P-384 is for files only. A server or client key is made as RSA here - leave the type empty"; }
+        internal static string NextStep(string preset) { return preset == "encrypt" ? "Next: Copy public key (in My keys) and send it to anyone who'll encrypt files for you." : "Next: Generate a CSR with this key's name, and send that to your CA."; }
         // CSR: for a saved key, or a new one made now
         public static List<string[]> Csr(string keyName, string names, string subject)
         {
@@ -241,8 +244,11 @@ namespace AdeeboMeter
             var why = new List<string[]>(); string label; byte[] data = CertTools.Input(input, why, out label);
             if (data == null) throw new CryptographicException(why.Count > 0 ? why[0][2] : "no certificate given");
             string t = Encoding.ASCII.GetString(data); var m = Regex.Match(t, "-----BEGIN CERTIFICATE-----([A-Za-z0-9+/=\\s]+)-----END CERTIFICATE-----");
-            return new X509Certificate2(m.Success ? Convert.FromBase64String(Regex.Replace(m.Groups[1].Value, "\\s", "")) : data);
+            var raw = m.Success ? Convert.FromBase64String(Regex.Replace(m.Groups[1].Value, "\\s", "")) : data;
+            if (!CertTools.IsCertOnly(raw)) throw new CryptographicException("not a certificate (a .pfx or .p12 holds a private key - give the .cer)");   /* 20 Dec: never imported */
+            return new X509Certificate2(raw);
         }
+        static int RsaBits(X509Certificate2 c) { try { using (var r = c.GetRSAPublicKey()) return r != null ? r.KeySize : 0; } catch (CryptographicException) { return 0; } }
         static bool SameKey(X509Certificate2 a, X509Certificate2 b) { return a.PublicKey.EncodedKeyValue.RawData.SequenceEqual(b.PublicKey.EncodedKeyValue.RawData); }
         // the certificate your CA sent back: which of My keys it belongs to - and, if you say so, put the two together in Windows
         public static List<string[]> Match(string certIn, string install)
@@ -253,7 +259,7 @@ namespace AdeeboMeter
             {
                 rows.Add(R(3, "Certificate", cert.GetNameInfo(X509NameType.SimpleName, false) + " · from " + cert.GetNameInfo(X509NameType.SimpleName, true) + " · expires " + cert.NotAfter.ToString(AdeeboMeter.Draw.Loc("d MMM yyyy"), CultureInfo.CurrentCulture), "", "m"));
                 var mine = Mine(); var key = mine.FirstOrDefault(k => SameKey(k, cert));
-                if (key == null) { rows.Add(R(2, "Matching key", "none of My keys matches this certificate", "It was made for a different key - from a different CSR, or a key on another PC. The CA must re-issue it for your CSR.", "m")); foreach (var k in mine) k.Dispose(); return rows; }
+                if (key == null) { rows.Add(R(2, "Matching key", "none of My keys matches this certificate", "It was made for a different key - from a different CSR, or a key on another PC. If you expected a match, look on the PC that made the CSR; if that key is gone, make a new CSR and ask the CA to issue again.", "m")); foreach (var k in mine) k.Dispose(); return rows; }
                 rows.Add(R(0, "Matching key", NameOf(key) + " - this certificate belongs to it", "", "m"));
                 if (DateTime.Now < cert.NotBefore) rows.Add(R(2, "Valid from", cert.NotBefore.ToString(AdeeboMeter.Draw.Loc("d MMM yyyy HH:mm"), CultureInfo.CurrentCulture) + " - not valid yet; anything using it now is refused", "", "m"));   /* T34-1 */
                 else if (DateTime.Now > cert.NotAfter) rows.Add(R(2, "Expired", cert.NotAfter.ToString(AdeeboMeter.Draw.Loc("d MMM yyyy"), CultureInfo.CurrentCulture), "", "m"));
@@ -286,7 +292,7 @@ namespace AdeeboMeter
             {
                 using (var tc = Toolkit.Open(h, port, 6000))
                 {
-                    if (tc == null) { rows.Add(R(2, h + ":" + port, "couldn't connect - " + (Toolkit.OpenWhy != "" ? Toolkit.OpenWhy : "no answer in 6 s"), "", "m")); return rows; }
+                    if (tc == null) { want.Dispose(); rows.Add(R(2, h + ":" + port, "couldn't connect - " + (Toolkit.OpenWhy != "" ? Toolkit.OpenWhy : "no answer in 6 s"), "", "m")); return rows; }
                     using (var ssl = new SslStream(tc.GetStream(), false, (o, c, ch, e) => { errs = e; if (ch != null) foreach (var el in ch.ChainElements) sent.Add(new X509Certificate2(el.Certificate)); else if (c != null) sent.Add(new X509Certificate2(c)); return e == SslPolicyErrors.None; }))
                     {
                         var hs = System.Threading.Tasks.Task.Factory.StartNew(() => ssl.AuthenticateAsClient(h));
@@ -297,6 +303,7 @@ namespace AdeeboMeter
                 }
             }
             catch (Exception e) { if (!(e is SocketException || e is IOException || e is AggregateException || e is System.Security.Authentication.AuthenticationException)) throw; var ie = e is AggregateException && e.InnerException != null ? e.InnerException : e; hsErr = "the TLS handshake failed: " + Draw.Trunc(ie.Message, 90); }
+            var why = sent.Count > 0 ? TlsWhy.Read(sent[0], sent.Skip(1).ToList(), errs, h) : new TlsWhy.Found();
             using (want)
             {
                 if (sent.Count == 0) { rows.Add(R(2, h + ":" + port, hsErr != "" ? hsErr : "no certificate came back - not a TLS port?", "", "m")); return rows; }
@@ -304,8 +311,8 @@ namespace AdeeboMeter
                 rows.Add(R(same ? 0 : 2, "The server presents", same ? "exactly this certificate" : "a DIFFERENT certificate: " + sent[0].GetNameInfo(X509NameType.SimpleName, false) + " · from " + sent[0].GetNameInfo(X509NameType.SimpleName, true) + " · expires " + sent[0].NotAfter.ToString(AdeeboMeter.Draw.Loc("d MMM yyyy"), CultureInfo.CurrentCulture),
                     same ? "" : SameKey(sent[0], want) ? "Same key, different certificate - an older or newer copy is still loaded (restart the service, or check which certificate the binding uses)." : "Not even the same key - the new certificate isn't bound to this port yet, or another server answers on this name.", "m"));
                 for (int i = 1; i < sent.Count; i++) rows.Add(R(sent[i].NotAfter < DateTime.Now ? 2 : 3, i == sent.Count - 1 && sent[i].Subject == sent[i].Issuer ? "Root (as Windows built the chain)" : "Intermediate (as Windows built the chain)",   /* review 1.1.6 P2 #9: Windows may add these from its own store - not necessarily what the server sent */ sent[i].GetNameInfo(X509NameType.SimpleName, false) + " · expires " + sent[i].NotAfter.ToString(AdeeboMeter.Draw.Loc("d MMM yyyy"), CultureInfo.CurrentCulture) + (sent[i].NotAfter < DateTime.Now ? " · EXPIRED" : ""), "", "m"));
-                if (hsErr != "" && errs == SslPolicyErrors.None) rows.Add(R(1, "Handshake", hsErr, "The certificate came back, but the connection didn't finish setting up - the server may want a TLS version or cipher Windows won't offer.", ""));   /* carry-over: the handshake's own result */
-                rows.Add(R(errs == SslPolicyErrors.None ? 0 : 1, "Windows trusts it", errs == SslPolicyErrors.None ? "yes" : "no - " + errs, errs.HasFlag(SslPolicyErrors.RemoteCertificateChainErrors) ? "A missing or expired intermediate is the usual reason: install the CA's full chain on the server." : "", "m"));
+                if (hsErr != "" && errs == SslPolicyErrors.None && !why.Bad) rows.Add(R(1, "Handshake", hsErr, "The certificate came back, but the connection didn't finish setting up - the server may want a TLS version or cipher Windows won't offer.", ""));   /* carry-over: the handshake's own result */
+                rows.Add(R(errs == SslPolicyErrors.None ? 0 : 1, "Windows trusts it", errs == SslPolicyErrors.None ? "yes" : "no - " + (why.Bad ? why.Say : errs.ToString()), why.Do, "m"));
                 foreach (var c in sent) c.Dispose();
             }
             return rows;
@@ -344,7 +351,7 @@ namespace AdeeboMeter
                 {
                     using (var c = Load(certIn))
                     {
-                        if (!(c.PublicKey.Key is RSA)) { rows.Add(R(2, "Certificate", "it needs an RSA key (this one isn't)", "", "")); return rows; }
+                        if (RsaBits(c) == 0) {   /* 20 Dec: PublicKey.Key throws on an EC certificate in .NET Framework */ rows.Add(R(2, "Certificate", "it needs an RSA key (this one isn't)", "", "")); return rows; }
                         string oldName = null; if (File.Exists(cerFile)) try { using (var oc = Load(cerFile)) if (oc.Thumbprint != c.Thumbprint) oldName = oc.GetNameInfo(X509NameType.SimpleName, false) + " · " + CerPrint(oc); } catch (CryptographicException) { }
                         if (oldName != null)
                         {

@@ -61,6 +61,16 @@ namespace AdeeboMeter
             return rows;
         }
 
+        // the hosts file has this address with this name (Windows answers a reverse lookup from it before asking DNS)
+        internal static bool InHosts(IPAddress a, string name)
+        {
+            try
+            {
+                string f = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "drivers", "etc", "hosts");
+                return File.ReadLines(f).Take(500000).Select(l => l.Split('#')[0].Split((char[])null, StringSplitOptions.RemoveEmptyEntries)).Any(w => { IPAddress x; return w.Length > 1 && IPAddress.TryParse(w[0], out x) && x.Equals(a) && w.Skip(1).Any(n => string.Equals(n.TrimEnd('.'), name.TrimEnd('.'), StringComparison.OrdinalIgnoreCase)); });
+            }
+            catch (IOException) { return false; } catch (UnauthorizedAccessException) { return false; }
+        }
         // ---------- the hosts file
         public static List<string[]> Hosts(string name)
         {
@@ -71,7 +81,7 @@ namespace AdeeboMeter
                 if (lines.Count == 0) rows.Add(R(0, "Hosts file", "empty - every name goes to DNS", "", "w"));
                 // every line is checked for your site (an ad-block hosts file has thousands); only the first 40 others are listed
                 Func<string, bool> pins = l => name != "" && l.Split((char[])null, StringSplitOptions.RemoveEmptyEntries).Skip(1).Any(x => string.Equals(x, name, StringComparison.OrdinalIgnoreCase));
-                var pinned = lines.Where(pins).ToList(); var show = pinned.Take(40).Concat(lines.Where(l => !pins(l)).Take(40)).ToList();   /* bug-hunt L-202: up to 40 lines for your site too, as the row says */
+                var pinned = lines.Where(pins).ToList(); if (name != "" && pinned.Count == 0 && lines.Count > 0) rows.Add(R(0, name, name.Equals("localhost", StringComparison.OrdinalIgnoreCase) ? "not in the hosts file - Windows itself answers it with this PC's own address, no DNS" : "not in the hosts file - its address comes from DNS", "", "w"));   /* 22 Dec: the question was about this name */ var show = pinned.Take(40).Concat(lines.Where(l => !pins(l)).Take(40)).ToList();   /* bug-hunt L-202: up to 40 lines for your site too, as the row says */
                 if (lines.Count > show.Count) rows.Add(R(3, "Hosts file", lines.Count.ToString(CultureInfo.CurrentCulture) + " entries - every one checked" + (name != "" ? " for " + name + (pinned.Count > 0 ? " (" + pinned.Count + " for it)" : "") : "") + ", the first 40 of each kind listed", "", "w"));
                 foreach (var l in show)
                 {
@@ -126,7 +136,7 @@ namespace AdeeboMeter
             // bug-hunt ML-25: IPv4 first (the address most apps end up on), and the next address when the first doesn't answer
             IPAddress[] alla; try { alla = Resolve.Strict(h).OrderBy(x => x.AddressFamily == AddressFamily.InterNetwork ? 0 : 1).Take(3).ToArray(); if (alla.Length == 0) throw new SocketException(11001); } catch (Exception ex) { if (!(ex is SocketException || ex is ArgumentException)) throw; rows.Add(R(2, "Name", h + ": " + ex.Message, "", "m")); return rows; }
             IPAddress a = alla[0];
-            for (int k = 0; k < alla.Length - 1; k++) { using (var probe = Toolkit.Open(alla[k], p, 1500)) if (probe != null) break; a = alla[k + 1]; }
+            if (alla.Length > 1) foreach (var x in alla) using (var probe = Toolkit.Open(x, p, 1500)) if (probe != null) { a = x; break; }   /* gaps4: none open - the first address (IPv4) gives the reason; it used to be the last one, so "refused" read as an IPv6 problem */
             var sw = Stopwatch.StartNew(); string res; int lv;
             try
             {
@@ -223,7 +233,7 @@ namespace AdeeboMeter
                     if (!DateTime.TryParse(resp.Headers["Date"], CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out srv)) { rows.Add(R(1, "Clock", "the server sent no time", "", "u")); return rows; }
                     double off = (DateTime.UtcNow - srv).TotalSeconds - half;
                     int lv = Math.Abs(off) > 300 ? 2 : Math.Abs(off) > 60 ? 1 : 0;
-                    rows.Add(R(lv, "Your clock", Math.Abs(off) < 2 ? "right (within a second or two)" : (off > 0 ? "ahead by " : "behind by ") + Dur(Math.Abs(off)), lv == 0 ? "" : "Certificates and company sign-in (Kerberos) fail when the clock is more than about 5 minutes off. Settings > Time > Sync now.", "m"));
+                    rows.Add(R(lv, "Your clock", Math.Abs(off) < 2 ? "right (within a second or two)" : (off > 0 ? "ahead by " : "behind by ") + Dur(Math.Abs(off)), lv == 0 ? "" : "Certificates and company sign-in (Kerberos) fail when the clock is more than about 5 minutes off. Windows Settings › Time & language › Date & time › Sync now.", "m"));
                 }
             }
             catch (Exception e) { rows.Add(R(1, "Clock", "couldn't compare: " + Draw.Trunc(e.Message, 60), "", "u")); }

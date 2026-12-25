@@ -88,8 +88,8 @@ namespace AdeeboMeter
                         using (var resp = HttpSmall.SameSite(new Uri(url), x => { var q = (HttpWebRequest)WebRequest.Create(x); q.Timeout = 60000; q.ReadWriteTimeout = 60000; q.UserAgent = "AdeeboMeter/" + Program.Version; q.Proxy = HttpSmall.Proxy(); return q; }))
                         using (var r = new StreamReader(resp.GetResponseStream(), Encoding.ASCII))
                         {
-                            string line; long read = 0;
-                            while ((line = r.ReadLine()) != null) { read += line.Length; if (read > 40000000) { cut = true; break; } uint s, c; string cc; ulong s6, e6; if (ParseLine(line, out s, out c, out cc)) rows0.Add(Tuple.Create(s, c, cc)); else if (ParseLine6(line, out s6, out e6, out cc)) rows60.Add(Tuple.Create(s6, e6, cc)); }   /* 40 MB at most per list */
+                            string line; long read = 0; var rw = System.Diagnostics.Stopwatch.StartNew();
+                            while ((line = r.ReadLine()) != null) { read += line.Length; if (read > 40000000) { cut = true; break; } if (rw.Elapsed.TotalMinutes > 10) throw new InvalidDataException("the list took more than 10 minutes"); uint s, c; string cc; ulong s6, e6; if (ParseLine(line, out s, out c, out cc)) rows0.Add(Tuple.Create(s, c, cc)); else if (ParseLine6(line, out s6, out e6, out cc)) rows60.Add(Tuple.Create(s6, e6, cc)); }   /* 40 MB at most per list */
                         }
                         if (cut) throw new InvalidDataException("the list was longer than 40 MB");
                         rows.AddRange(rows0); rows6.AddRange(rows60);

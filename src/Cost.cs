@@ -22,6 +22,7 @@ namespace AdeeboMeter
         [ThreadStatic] static long inner;   /* this thread's cycles already counted by jobs inside the one now running */
         static readonly object k = new object();
         static readonly Dictionary<string, long[]> jobs = new Dictionary<string, long[]>();   /* name -> { cycles, runs } */
+        static bool firstLine = true, fromStart = true;
         static ulong proc0; static TimeSpan cpu0; static DateTime at0 = DateTime.MinValue;
         public const int EveryMinutes = 10;
 
@@ -49,11 +50,13 @@ namespace AdeeboMeter
         {
             if (off) return;
             var now = DateTime.UtcNow;
-            if (at0 != DateTime.MinValue && (now - at0).TotalMinutes < EveryMinutes) return;
+            if (at0 != DateTime.MinValue && (now - at0).TotalMinutes < (firstLine ? 1 : EveryMinutes)) return;   /* 19 Dec (perf): the first line after one minute - it shows what starting cost */
             ulong pc = 0; TimeSpan cpu = TimeSpan.Zero;
             try { if (!QueryProcessCycleTime(GetCurrentProcess(), out pc)) { at0 = DateTime.MinValue; return; } using   /* 19 Dec (H5-18): a failed read starts the window over - never a lifetime billed to 10 minutes */ (var p = System.Diagnostics.Process.GetCurrentProcess()) cpu = p.TotalProcessorTime; }
             catch (Exception e) { if (e is DllNotFoundException || e is EntryPointNotFoundException) { off = true; return; } if (!(e is InvalidOperationException || e is System.ComponentModel.Win32Exception)) throw; return; }
+            if (fromStart) { fromStart = false; DateTime st; try { using (var p0 = System.Diagnostics.Process.GetCurrentProcess()) st = p0.StartTime.ToUniversalTime(); } catch (Exception e) { if (!(e is InvalidOperationException || e is System.ComponentModel.Win32Exception || e is NotSupportedException)) throw; st = now; } at0 = st < now ? st : now; proc0 = 0; cpu0 = TimeSpan.Zero; return; }   /* the first line counts from the process start: start-up included */
             Dictionary<string, long[]> got; lock (k) { got = new Dictionary<string, long[]>(jobs); jobs.Clear(); }
+            if (at0 != DateTime.MinValue) firstLine = false;
             if (at0 != DateTime.MinValue && pc > proc0) Program.Log(Line(got, (long)(pc - proc0), cpu - cpu0, now - at0));
             at0 = now; proc0 = pc; cpu0 = cpu;
         }

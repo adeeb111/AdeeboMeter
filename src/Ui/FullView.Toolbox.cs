@@ -35,10 +35,10 @@ namespace AdeeboMeter
         List<Tool> Tools2()
         {
             if (tools != null) return tools;
-            Func<string, string, string, string, Func<string[], Toolkit.Run, List<string[]>>, Tool> T = (id, g, t, ins, f) => new Tool { Id = id, Group = g, Title = t, Inputs = ins == null ? Array.Empty<string>() : ins.Split('|'), Do = f };   /* inputs: "first|second|third" */
+            Func<string, string, string, string, Func<string[], Toolkit.Run, List<string[]>>, Tool> T = (id, g, t, ins, f) => new Tool { Id = id, Group = g, Title = t, Inputs = ins == null ? Array.Empty<string>() : ins.Split('|'), Do = g == "CALC" ? (a, r) => Calc.Door(id, a, b => f(b, r)) : f };   /* inputs: "first|second|third" */
             toolsStatic = null;
             tools = new List<Tool> {
-                T("mtu", "PATH", "MTU per hop", "Destination - e.g. github.com", null),
+                T("mtu", "PATH", "MTU per hop", "Destination - e.g. cloudflare.com", null),
                 T("udpmtu", "PATH", "MTU over UDP (QUIC / DNS)", "Target - a website (port 443) or a DNS server (port 53)|Port - 443 or 53", (a, r) => UdpMtu.Run(a[0], a[1], r)),
                 T("mtr", "PATH", "MTR - loss per hop over time", "Destination|Minutes (1-60) - longer runs are a recording: a graph and a file you can keep", (a, r) => { var dst = Icmp.Resolve4(a[0]); if (dst == null) return Bad("couldn't find " + a[0]); int min; if (!int.TryParse(a[1], out min)) min = 1; min = Math.Max(1, Math.Min(60, min)); r.Status = L.T("Tracing..."); var start = DateTime.Now; mtrHops = PathTools.Trace(dst, 30, () => r.Stop); r.SeriesUnit = "ms"; var hops = mtrHops; PathTools.Mtr(dst, hops, min * 60, () => r.Stop, delegate { r.Status = L.T("Probing every hop once a second... (the graph is the far end)"); var last = hops.LastOrDefault(h => h.Ip != ""); if (last != null) lock (last.Hist) r.Add(last.Hist.Count > 0 ? last.Hist[last.Hist.Count - 1] : double.NaN); }); LabViews.Remember(a[0], hops); int mlv; string mv = PathTools.MtrVerdict(hops, out mlv); var res = new List<string[]> { new[] { mlv.ToString(CultureInfo.InvariantCulture), "Verdict", mv, "", "i" } }; res.AddRange(PathTools.Flags(hops)); string csv = PathTools.SaveCsv(hops, a[0], start); if (csv != null) res.Add(new[] { "3", "Recording", System.IO.Path.GetFileName(csv) + " - every hop, every second (opens in Excel)", "Kept in AdeeboMeter's folder; nothing is sent.", "m", "show:" + csv }); return res; }),
                 T("ret", "PATH", "The way back (return path)", "Destination", (a, r) => Toolkit.ReturnPath(a[0], r)),
@@ -63,11 +63,11 @@ namespace AdeeboMeter
                 T("bloat", "SPEED", "Latency under load (bufferbloat)", "Your iperf3 server - on the far side of the line|Ping target (optional) - the server itself, or e.g. 1.1.1.1", (a, r) => Toolkit.Loaded(a[0], a[1], r)),
                 T("ping", "SPEED", "Sustained ping", "Target|How many (10-2000)|Every ms (20-5000)", (a, r) => Toolkit.Sustained(a[0], a[1], a[2], r)),
                 T("dscp", "SPEED", "DSCP-marked ping", "Target|DSCP - EF, AF41, CS6 or 0-63|How many (2-200)", (a, r) => Toolkit.DscpPing(a[0], a[1], a[2], r)),
-                T("tcpping", "SPEED", "TCP ping", "host:port - e.g. github.com:443|How many (1-500)", (a, r) => Protocols.TcpPing(a[0], a[1], r)),
+                T("tcpping", "SPEED", "TCP ping", "host:port - e.g. cloudflare.com:443|How many (1-500)", (a, r) => Protocols.TcpPing(a[0], a[1], r)),
                 T("twamp", "SPEED", "TWAMP-light to a reflector", "Reflector - host or host:port (UDP 862)|Packets (10-1000)", (a, r) => Protocols.Twamp(a[0], a[1], r)),
                 T("cloud", "SPEED", "Nearest cloud", null, (a, r) => Toolkit.Nearest(r)),
-                T("dig", "DNS AND WEB", "dig - any DNS record", "Name - e.g. github.com or an IP|Type - A, AAAA, MX, TXT, NS, SRV, CAA, PTR, HTTPS, DS, DNSKEY, TLSA, SSHFP or TRACE|Server (optional) - 1.1.1.1 or https://cloudflare-dns.com/dns-query", (a, r) => Toolkit.Dig(a[0], a[1], a[2], M)),
-                T("http", "DNS AND WEB", "HTTP and TLS inspector", "URL - e.g. github.com or https://203.0.113.5|Name to ask for (optional, SNI) - e.g. www.example.com", (a, r) => Toolkit.Http(a[0], a[1])),
+                T("dig", "DNS AND WEB", "dig - any DNS record", "Name - e.g. cloudflare.com or an IP|Type - A, AAAA, MX, TXT, NS, SRV, CAA, PTR, HTTPS, DS, DNSKEY, TLSA, SSHFP or TRACE|Server (optional) - 1.1.1.1 or https://cloudflare-dns.com/dns-query", (a, r) => Toolkit.Dig(a[0], a[1], a[2], M)),
+                T("http", "DNS AND WEB", "HTTP and TLS inspector", "URL - e.g. cloudflare.com or https://203.0.113.5|Name to ask for (optional, SNI) - e.g. www.example.com", (a, r) => Toolkit.Http(a[0], a[1], r)),
                 T("httptime", "DNS AND WEB", "HTTP timing, repeated", "URL - e.g. outlook.office.com|How many (1-50)", (a, r) => Protocols.HttpTiming(a[0], a[1], r)),
                 T("doh", "DNS AND WEB", "Encrypted DNS (DoH / DoT)", null, (a, r) => Protocols.EncryptedDns()),
                 T("ntp", "PROTOCOLS", "NTP - ask a time server", "Server - e.g. time.windows.com or pool.ntp.org", (a, r) => Protocols.Ntp(a[0])),
@@ -112,7 +112,7 @@ namespace AdeeboMeter
                 T("phport", "REMOTE", "On my phone: is a port open at its address?", "Port - e.g. 25565", (a, r) => PhoneAsk.Run("portcheck", a[0], r)),
                 T("phsite", "REMOTE", "On my phone: a website from outside", "Website - e.g. example.com", (a, r) => PhoneAsk.Run("site", a[0], r)),
                 T("phspam", "REMOTE", "On my phone: is its address on a spam list?", null, (a, r) => PhoneAsk.Run("spamlist", "", r)),
-                T("phdns", "REMOTE", "On my phone: DNS lookup", "Name - e.g. github.com|Type (optional) - A, AAAA, MX, TXT", (a, r) => PhoneAsk.Run("dns", a[0] + (a.Length > 1 && !string.IsNullOrWhiteSpace(a[1]) ? "|" + a[1].Trim() : ""), r)),
+                T("phdns", "REMOTE", "On my phone: DNS lookup", "Name - e.g. cloudflare.com|Type (optional) - A, AAAA, MX, TXT", (a, r) => PhoneAsk.Run("dns", a[0] + (a.Length > 1 && !string.IsNullOrWhiteSpace(a[1]) ? "|" + a[1].Trim() : ""), r)),
                 T("phfastdns", "REMOTE", "On my phone: fastest DNS", null, (a, r) => PhoneAsk.Run("fastdns", "", r)),
                 T("phemail", "REMOTE", "On my phone: email setup check", "Domain - e.g. gmail.com", (a, r) => PhoneAsk.Run("email", a[0], r)),
                 T("phstatus", "REMOTE", "On my phone: is it down for everyone?", "Service - e.g. discord", (a, r) => PhoneAsk.Run("status", a[0], r)),
@@ -148,7 +148,7 @@ namespace AdeeboMeter
                 T("samplelab", "ENG", "Sample captures - good and broken", "Which sample - empty for the list", (a, r) => Replay.Lab(a[0])),
                 T("tradetape", "SPEED", "Trading session tape", "Which session - today, yesterday or a date (empty = the latest)", (a, r) => Sectors.SessionRows("trade", a[0])),
                 T("marketopen", "SPEED", "Market-open check (GO / HOLD)", "Broker - empty = the one on the Trading page", (a, r) => Sectors.MarketOpen(M, a[0], r)),
-                T("ispreport", "SPEED", "Report for my ISP", "A game you added, or a host / IP (empty = the game you play)|How long - 1, 2 or 5 minutes|Include my public IP? type yes (it asks Cloudflare once) - no by default", (a, r) => IspReport.Run(M, a[0], a[1], a[2], r)),
+                T("ispreport", "SPEED", "Report for my provider", "Website, game or host / IP - optional: empty = your internet|How long - 1, 2 or 5 minutes|Include my public IP? type yes (it asks Cloudflare once) - no by default", (a, r) => IspReport.Run(M, a[0], a[1], a[2], r)),
                 T("tidy", "THE PC", "Quick tidy (you do it, I show where)", null, (a, r) => MoreTools.Tidy(M, r)),
                 T("unwanted", "THE PC", "Adware and unwanted programs - the usual signs", null, (a, r) => Unwanted.Check(M, r)),   /* PC Care, 29 Nov */
                 T("keys", "KEYS", "My keys", null, (a, r) => CertKeys.MyKeys()),
@@ -244,6 +244,13 @@ namespace AdeeboMeter
                 T("therapy", "JUST FOR FUN", "Network therapy (the story of a bad day)", "Which day - today, yesterday or a date like 2026-11-03 (empty = the worst of the last 7 days)", (a, r) => Fun.Therapy(M, a[0], r)),
                 T("letter", "JUST FOR FUN", "Letter to my provider", "How many days to look back (1-180, empty = 30)", (a, r) => Fun.Letter(M, a[0], r)),
                 T("bluetooth", "THE PC", "My Bluetooth devices", null, (a, r) => OverTime.Bluetooth()),
+                // 1.1.9: what Windows already knows and never says (PcKnows.cs)
+                T("fullspeed", "THE PC", "Is this PC running at full speed?", null, (a, r) => PcKnows.FullSpeed(M, r)),
+                T("charger", "THE PC", "Is my charger too weak?", null, (a, r) => PcKnows.Charger(r)),
+                T("woke", "THE PC", "What woke this PC?", null, (a, r) => PcKnows.Woke()),
+                T("headset", "THE PC", "Why does my headset sound bad in calls?", null, (a, r) => PcKnows.Headset()),
+                T("camuse", "THE PC", "Who used my camera, microphone or location?", null, (a, r) => PcKnows.CamUse()),
+                T("browserext", "THE PC", "What can my browser extensions read?", null, (a, r) => PcKnows.Extensions()),
                 T("dupip", "ON YOUR NETWORK", "Is another device using my address?", null, (a, r) => OverTime.DuplicateIp(M)),
                 T("winev", "WINDOWS", "Windows' own evidence", null, (a, r) => WinEvidence.All(M)),
                 T("auth", "WINDOWS", "Why network sign-in failed (802.1X)", null, (a, r) => WinEvidence.Auth()),
@@ -274,6 +281,7 @@ namespace AdeeboMeter
                 T("ramcheck", "HARDWARE NERDS", "Memory: sticks, channels, speed", null, (a, r) => HwTools.Ram(r)),
                 T("gpucheck", "HARDWARE NERDS", "Graphics: own vs borrowed memory, link, apps", null, (a, r) => HwTools.Gpu()),
                 T("cpuheld", "HARDWARE NERDS", "Processor: is it held back?", null, (a, r) => HwTools.Cpu(r)),
+                T("aiwhy", "HARDWARE NERDS", "Why is my AI model slow?", null, (a, r) => AgentLab.WhyRows()),
                 T("netcap", "HARDWARE NERDS", "My internet vs this PC's link and disk", null, (a, r) => HwTools.NetCap(M, r)),
                 T("hidden", "HARDWARE NERDS", "Slow PC, fine internet - the hidden reasons", null, (a, r) => HwTools.Hidden(M)),
                 T("laptop", "HARDWARE NERDS", "Used laptop check (before you buy)", "What the seller said (optional) - e.g. i5, 16GB, 512GB SSD, RTX 3050", (a, r) => HwTools.Laptop(M, a[0], r)),
@@ -332,8 +340,8 @@ namespace AdeeboMeter
             new[] { "CERTIFICATES & HTTPS", "https", "certfile", "chain", "pfx", "csr", "certconv", "hashf", "b64", "certcmds" },
             new[] { "INSIDE WINDOWS", "dlls", "handles", "envvars" },
             new[] { "PARTS & LINKS", "usbtree", "pcie", "endurance", "disklat", "edid" },
-            new[] { "HARDWARE NERDS", "pcwhy", "hwmap", "feltslow", "hidden", "diskspeed", "ramcheck", "gpucheck", "cpuheld", "netcap", "laptop", "screentest", "keytest", "soundtest" },
-            new[] { "THE PC", "mypc", "pcsecure", "usb", "winupdate", "tidy", "unwanted", "drivers", "pressure", "disk", "space", "bg", "crash", "leaks", "gpu", "changed", "battery", "bluetooth", "startup", "bsod", "printer" } };
+            new[] { "HARDWARE NERDS", "pcwhy", "hwmap", "feltslow", "hidden", "diskspeed", "ramcheck", "gpucheck", "cpuheld", "aiwhy", "netcap", "laptop", "screentest", "keytest", "soundtest" },
+            new[] { "THE PC", "mypc", "fullspeed", "pcsecure", "camuse", "browserext", "charger", "woke", "headset", "usb", "winupdate", "tidy", "unwanted", "drivers", "pressure", "disk", "space", "bg", "crash", "leaks", "gpu", "changed", "battery", "bluetooth", "startup", "bsod", "printer" } };
         static readonly Dictionary<string, string> GroupSection = new Dictionary<string, string> {
             { "PATH & ROUTING", "net" }, { "IS IT REACHABLE?", "net" }, { "SPEED & QUALITY", "net" }, { "NAMES & TIME", "net" }, { "COMPARE & WATCH", "net" }, { "GAMING", "net" }, { "OVER TIME", "net" }, { "PRIVACY & IPV6", "net" }, { "SHARE A DIAGNOSIS", "net" }, { "JUST FOR FUN", "net" }, { "NETWORK MATHS", "net" }, { "WIRELESS MATHS", "net" }, { "SERVERS & IT MATHS", "net" }, { "STREAMING & HOME MATHS", "net" }, { "VOICE & TDM MATHS", "net" }, { "MONEY & MARKETS MATHS", "net" }, { "COMMODITY MATHS", "net" }, { "GAMING MATHS", "net" },
             { "INSIDE WINDOWS", "pc" }, { "PARTS & LINKS", "hw" }, { "THIS PC AND YOUR PHONE", "net" } /* bug-hunt L-220: on purpose - they compare the two connections */, { "SWITCHES & ROUTERS (SNMP)", "dev" }, { "ON YOUR NETWORK", "dev" }, { "REMOTE ACCESS", "dev" }, { "BUILD A PACKET", "lab" }, { "TEST A COLLECTOR", "lab" }, { "LOAD & QUEUES", "lab" }, { "CERTIFICATES & HTTPS", "pc" }, { "KEYS & ENCRYPTION", "pc" }, { "WHY CAN'T IT JOIN?", "eng" }, { "REPLAY A CAPTURE", "eng" }, { "TRUST & MAIL", "eng" }, { "WINDOWS", "pc" }, { "THE PC", "health" }, { "HARDWARE NERDS", "hw" } };   /* the PC checks live in Investigate › Health */
@@ -641,7 +649,7 @@ namespace AdeeboMeter
             return sb.ToString();
         }
         readonly Dictionary<string, PrevRun> tbPrev = new Dictionary<string, PrevRun>(), tbLast = new Dictionary<string, PrevRun>();   /* the run before, per tool - this session only, never saved */
-        static List<string[]> OnlineOff() { var r = new List<string[]>(); r.Add(Row5("3", "Online lookups", "off - this needs them (Settings > Online lookups, or the link below)", "", "u")); return r; }
+        static List<string[]> OnlineOff() { var r = new List<string[]>(); r.Add(Row5("3", "Online lookups", "off, and this tool needs them. Turn them on in Settings › Privacy & online lookups, or with the link below", "", "u")); return r; }
         static string[] Row5(params string[] a) { return a; }
         static List<string[]> Bad(string msg) { return new List<string[]> { new[] { "2", "Input", msg, "", "u" } }; }
         static string Host(string s) { s = (s ?? "").Trim(); Uri u; if (s.StartsWith("http", StringComparison.OrdinalIgnoreCase) && s.Contains("://") && Uri.TryCreate(s, UriKind.Absolute, out u)) return u.Host; int c = s.IndexOf('/'); return c > 0 ? s.Substring(0, c) : s; }
@@ -656,7 +664,7 @@ namespace AdeeboMeter
             if (advDir) o = "";
             else if (d.StartsWith("down", StringComparison.Ordinal) || d == "-r") o = "-R";
             else if (d.StartsWith("up", StringComparison.Ordinal) || d == "" && adv.Trim() != "") o = "";
-            else if (d == "" || d == "both" || d == "--both") o = "--both";
+            else if (d == "" || d == "both" || d == "--both" || d == L.T("both").ToLowerInvariant()) o = "--both";   /* the box's hint says it in the app's language */
             else return null;   /* a word we don't know - say so rather than guess a direction */
             int sec; if (!advTime && int.TryParse(a[2], NumberStyles.Integer, CultureInfo.InvariantCulture, out sec)) o += " -t " + Math.Max(1, Math.Min(60, sec));
             return (o + adv).Trim();
@@ -743,7 +751,7 @@ namespace AdeeboMeter
             { "gpn", "gpn" }, { "exitlag", "gpn" }, { "booster", "gpn prematch" }, { "console", "console" }, { "playstation", "console" }, { "ps5", "console" }, { "xbox", "console" },
             { "month", "month sixmonths" }, { "review", "sixmonths month" }, { "monthly", "month" }, { "rush", "rushhour" }, { "sleep", "wakeup" }, { "lid", "wakeup" }, { "cap", "capfc" }, { "forecast", "capfc" },
             { "download", "dltime speedtest" }, { "ipv6", "ipv6score ping6 v6routers ip46" }, { "leak", "vpnleak" }, { "qr", "qr" }, { "phone", "qr" }, { "friend", "friend" }, { "spf", "smtppath dig" }, { "dkim", "smtppath dig" }, { "dmarc", "smtppath dig" }, { "roast", "roast" }, { "burn", "roast" }, { "grade", "roast" }, { "therapy", "therapy" }, { "story", "therapy" }, { "postmortem", "therapy" }, { "letter", "letter" }, { "complain", "letter ispreport" }, { "complaint", "letter ispreport" },
-            { "bluetooth", "bluetooth" }, { "headset", "bluetooth usb" }, { "conflict", "dupip" }, { "duplicate", "dupip" },
+            { "bluetooth", "bluetooth" }, { "headset", "headset bluetooth usb" }, { "microphone", "camuse headset soundtest" }, { "webcam", "camuse usb" }, { "extension", "browserext" }, { "extensions", "browserext" }, { "charger", "charger battery" }, { "charging", "charger battery" }, { "woke", "woke wakeup" }, { "hz", "fullspeed edid" }, { "refresh", "fullspeed edid" }, { "conflict", "dupip" }, { "duplicate", "dupip" },
             { "wifi", "roams dhcp arp" }, { "wi-fi", "roams dhcp arp" }, { "wireless", "roams" }, { "roaming", "roams" }, { "slow", "speedtest lag bloat ping mtr" }, { "speed", "speedtest iperf bloat cloud" },
             { "bandwidth", "iperf bloat" }, { "throughput", "speedtest iperf" }, { "lag", "ping bloat mtr snmplag" }, { "lacp", "snmplag" }, { "etherchannel", "snmplag" }, { "portchannel", "snmplag" }, { "bond", "snmplag" }, { "vlan", "snmpvlan" }, { "trunk", "snmpvlan snmplag" }, { "poe", "snmppoe" }, { "mac", "snmpmac arp" }, { "toner", "snmpprn" }, { "ups", "ups snmpups" }, { "snapshot", "netsnap snmpsnap beforeafter" }, { "latency", "ping tcpping bloat mtr" }, { "jitter", "ping twamp" }, { "drops", "ping mtr roams" }, { "loss", "ping mtr twamp" },
             { "traceroute", "mtr mtu ret" }, { "tracert", "mtr mtu ret" }, { "trace", "mtr mtu ret" }, { "pathping", "mtr" }, { "nslookup", "dig" }, { "dns", "dig doh dnsrules hosts dnscmp" },
@@ -840,7 +848,7 @@ namespace AdeeboMeter
             tbRun.Margin = new Padding(0, Sc(18), 0, 0);
             tbBar.Controls.Add(tbRun);
             // Example: what the result looks like - made-up data, clearly marked, nothing sent
-            tbEx = new PillButton("Example", PillButton.K.Chip) { Margin = new Padding(Sc(8), Sc(18), 0, 0) }; tbEx.Click += delegate { ShowExample(); };
+            tbEx = new PillButton("Example", PillButton.K.Chip) { Action = true, Margin = new Padding(Sc(8), Sc(18), 0, 0) }; tbEx.Click += delegate { ShowExample(); };
             tbBar.Controls.Add(tbEx);
             tbCanvas = new DB { Name = "tbCanvas", Dock = DockStyle.Fill, BackColor = Theme.Card, AutoScroll = true };
             tbCanvas.Paint += delegate(object s, PaintEventArgs e) { Prep(e.Graphics); PaintTb(e.Graphics); }; Wire(tbCanvas); tbCanvas.MouseMove += delegate(object s2, MouseEventArgs e2) { IdxHover(e2.Location); }; tbCanvas.MouseLeave += delegate { IdxHover(new Point(-9999, -9999)); };
@@ -886,17 +894,17 @@ namespace AdeeboMeter
             }
             if (tbTarget == "" && destBox.Box.Text.Trim() != "") tbTarget = destBox.Box.Text.Trim();
             tbOpen.Add(t.Group);
-            if (t.Id == "iperf" && tbBoxes.Count > 2) { tbBoxes[1].Box.Text = AdeeboMeter.L.T("both"); tbBoxes[2].Box.Text = "10"; }
+            if (t.Id == "iperf" && tbBoxes.Count > 2) { tbBoxes[1].Box.Text = "both"; tbBoxes[2].Box.Text = "10"; }   /* R119 pages: words a tool reads stay as it reads them - "les deux" was filled in and then refused */
             tbSweepOk.Visible = t.Id == "sweep" || LabGate.Contains(t.Id) || SenderGate.Contains(t.Id); tbSweepOk.Checked = false; tbSweepOk.Text = t.Id == "sweep" ? L.T("This is my own network, or I'm allowed to scan it") : L.T("This is my own network, or I'm allowed to send test traffic to it")   /* hunt 19 H9-2 */;
             if (t.Id == "ping" && tbBoxes.Count > 2) { string gw; lock (M.L) gw = M.Gateway; tbBoxes[0].Box.Text = gw != "" ? gw : "1.1.1.1"; tbBoxes[1].Box.Text = "50"; tbBoxes[2].Box.Text = "200"; }   /* 10 seconds; type more for longer */
             if (t.Id == "mtr" && tbBoxes.Count > 1) tbBoxes[1].Box.Text = "1";
             if (t.Id == "dig" && tbBoxes.Count > 1) tbBoxes[1].Box.Text = "A";
             if (t.Id == "tcpping" && tbBoxes.Count > 1) tbBoxes[1].Box.Text = "20";
-            if (t.Id == "dscp" && tbBoxes.Count > 2) { string gw; lock (M.L) gw = M.Gateway; tbBoxes[0].Box.Text = gw; tbBoxes[1].Box.Text = AdeeboMeter.L.T("EF"); tbBoxes[2].Box.Text = "20"; }
+            if (t.Id == "dscp" && tbBoxes.Count > 2) { string gw; lock (M.L) gw = M.Gateway; tbBoxes[0].Box.Text = gw; tbBoxes[1].Box.Text = "EF"; tbBoxes[2].Box.Text = "20"; }
             if ((t.Id == "iperf" || t.Id == "bloat") && tbBoxes.Count > 0 && tbIperfSrv != "") tbBoxes[0].Box.Text = tbIperfSrv;
             if (t.Id == "httptime" && tbBoxes.Count > 1) tbBoxes[1].Box.Text = "5";
             if (t.Id == "twamp" && tbBoxes.Count > 1) tbBoxes[1].Box.Text = "100";
-            if (t.Id == "ntp" && tbBoxes.Count > 0) tbBoxes[0].Box.Text = AdeeboMeter.L.T("time.windows.com");
+            if (t.Id == "ntp" && tbBoxes.Count > 0) tbBoxes[0].Box.Text = "time.windows.com";
             if ((t.Id == "snmp" || t.Id == "ssh" || t.Id == "syslog") && tbBoxes.Count > 0) { string gw; lock (M.L) gw = M.Gateway; tbBoxes[0].Box.Text = gw; }
             if ((t.Id == "rlisten" || t.Id == "discover") && tbBoxes.Count > 0) tbBoxes[0].Box.Text = "60";
             if (IsSnmp(t.Id) && tbBoxes.Count > 1) { string gw; lock (M.L) gw = M.Gateway; tbBoxes[0].Box.Text = snmpDev != "" ? snmpDev : gw; tbBoxes[1].Box.Text = snmpCred; }
@@ -930,6 +938,9 @@ namespace AdeeboMeter
             return sb == null ? s : sb.ToString();
         }
 
+        // 21 Dec (a timeout everywhere): the longest any Toolbox tool may run (long captures and iperf runs stay well inside) - past it the
+        // tool is told to stop and its partial answer kept
+        const int ToolHardSec = 1800;
         void StartTool()
         {
             var t = Tools2().First(x => x.Id == tbSel); var a = Inputs(); UiActivity.Doing = "starting tool " + t.Id;
@@ -959,16 +970,18 @@ namespace AdeeboMeter
             string key = string.Join("|", IsSnmp(t.Id) ? new[] { shown[0], shown[2] } : shown) + SecretPrint(t, a); var run = new Toolkit.Run(); tbRun0 = run; tbRows = null; tbRowsKey = ""; tbAward = ""; tbBusy = UiActivity.ToolRunning = true; BuddyReact.Set("sweaty", 3600);   /* the face is nervous while a tool runs */ tbRun.Text = AdeeboMeter.L.T("Stop"); tbCanvas.AutoScrollPosition = Point.Empty; tbCanvas.Invalidate();
             Task.Factory.StartNew(() =>
             { var __bz = Busy.Begin("Running " + L.T(t.Title)); try { 
-                List<string[]> res; bool crashed = false;
+                List<string[]> res; bool crashed = false; string part = null;
+                // SNMP's partial note belongs to the thread the tool ran on: taken there
+                Func<Toolkit.Run, List<string[]>> doIt = rr => { try { return t.Do(a, rr); } finally { if (IsSnmp(t.Id)) part = SnmpTools.TakePartial(); } };
                 try
                 {
-                    if (senderOk != null) { var gate = new List<string[]>(); res = Lab.Allowed(M, senderOk, gate) ? gate.Concat(t.Do(a, run) ?? new List<string[]>()).ToList() : gate; }
-                    else res = t.Do(a, run);
+                    if (senderOk != null) { var gate = new List<string[]>(); res = Lab.Allowed(M, senderOk, gate) ? gate.Concat(Toolkit.Guarded(doIt, run, ToolHardSec, System.Threading.ThreadPriority.Normal) ?? new List<string[]>()).ToList() : gate; }
+                    else res = Toolkit.Guarded(doIt, run, ToolHardSec, System.Threading.ThreadPriority.Normal);   /* 21 Dec (a timeout everywhere): Stop was the only way out */
                 }
                 catch (Exception e) { Program.Log("tool " + t.Id + ": " + e); crashed = true; res = new List<string[]> { new[] { "2", "Couldn't finish", Draw.Trunc(e.Message, 100), "", "u" } }; }
                 if (res != null && !run.Stop && !demo) RememberTool(t, a, res);   /* 1.1.8: checkups reuse a fresh answer (ToolMemory) */
-                if (IsSnmp(t.Id)) { var part = SnmpTools.TakePartial(); if (part != null && res != null) res.Insert(0, new[] { "1", part.StartsWith("stopped by you", StringComparison.Ordinal) ? "Stopped - partial result" : "Partial result", part, "The device stopped answering part-way: anything missing below may simply not have arrived - run it again before trusting a gap.", "m" }); }
-                try { BeginInvoke((Action)delegate { if (run.LetGo) { Stuck.Ended(); return; } /* let go after Stop: its late answer is dropped, and it no longer counts as stuck */ tbInputsEdited = false; tbRows = res; tbRowsKey = key; tbAt = DateTime.Now; tbShown = shown; if (!demo) Earn(t.Id, Points.Completed(res, run.Stop)); BuddyReact.ToolDone(res, run.Stop); if (tbAward != "" && !res.Any(z => z != null && z.Length > 0 && z[0] == "2")) BuddyReact.Set("sparkle", 6);   /* R2-157: a red result keeps its tears, points or not */ if (!crashed && !run.Stop) { PrevRun was; if (tbLast.TryGetValue(t.Id, out was)) tbPrev[t.Id] = was; if (!res.Any(IsSecretRow)) tbLast[t.Id] = new PrevRun { Inputs = key, At = tbAt, Rows = res, Shown = shown }; else tbLast.Remove(t.Id); }   /* 19 Dec (T171-1): a crashed or stopped run is never the compare baseline */ tbBusy = UiActivity.ToolRunning = false; tbRun.Text = AdeeboMeter.L.T("Run"); tbCanvas.Invalidate(); tbList.Invalidate(); }); } catch { tbBusy = UiActivity.ToolRunning = false; BuddyReact.Clear("sweaty"); }
+                if (IsSnmp(t.Id)) { if (part != null && res != null) res.Insert(0, new[] { "1", part.StartsWith("stopped by you", StringComparison.Ordinal) ? "Stopped - partial result" : "Partial result", part, "The device stopped answering part-way: anything missing below may simply not have arrived - run it again before trusting a gap.", "m" }); }
+                try { BeginInvoke((Action)delegate { if (run.LetGo && tbRun0 != run) { Stuck.Ended(); return; } /* tbRun0 still this run: the hard limit let go, not the page - its row is shown */ /* let go after Stop: its late answer is dropped, and it no longer counts as stuck */ tbInputsEdited = false; tbRows = res; tbRowsKey = key; tbAt = DateTime.Now; tbShown = shown; if (!demo) Earn(t.Id, Points.Completed(res, run.Stop)); BuddyReact.ToolDone(res, run.Stop); if (tbAward != "" && !res.Any(z => z != null && z.Length > 0 && z[0] == "2")) BuddyReact.Set("sparkle", 6);   /* R2-157: a red result keeps its tears, points or not */ if (!crashed && !run.Stop) { PrevRun was; if (tbLast.TryGetValue(t.Id, out was)) tbPrev[t.Id] = was; if (!res.Any(IsSecretRow)) tbLast[t.Id] = new PrevRun { Inputs = key, At = tbAt, Rows = res, Shown = shown }; else tbLast.Remove(t.Id); }   /* 19 Dec (T171-1): a crashed or stopped run is never the compare baseline */ tbBusy = UiActivity.ToolRunning = false; tbRun.Text = AdeeboMeter.L.T("Run"); tbCanvas.Invalidate(); tbList.Invalidate(); }); } catch { tbBusy = UiActivity.ToolRunning = false; BuddyReact.Clear("sweaty"); }
             } finally { __bz.End(); } }, TaskCreationOptions.LongRunning);
         }
 
@@ -1032,6 +1045,19 @@ namespace AdeeboMeter
             if (key == matchKey && ReferenceEquals(list, matchList)) return new List<Tool>(matchHit);
             var hit = MatchesScored(query); matchKey = key; matchList = list; matchHit = hit; return new List<Tool>(hit);
         }
+        // Rosa 2: a pattern was built and compiled for every word of every tool on every letter typed - the same reading by hand.
+        // whole: the word on its own (a-z and digits around it end it); otherwise the start of a word, in any alphabet
+        internal static bool HasWord(string text, string w, bool whole)
+        {
+            for (int i = text.IndexOf(w, StringComparison.Ordinal); i >= 0; i = i + 1 < text.Length ? text.IndexOf(w, i + 1, StringComparison.Ordinal) : -1)
+            {
+                char a = i > 0 ? text[i - 1] : ' ', b = i + w.Length < text.Length ? text[i + w.Length] : ' ';
+                if (whole ? !AzDigit(a) && !AzDigit(b) : !(char.IsLetter(a) || (a >= '0' && a <= '9'))) return true;
+            }
+            return false;
+        }
+        internal string TestInputs(string id) { return string.Join("|", Tools2().First(t => t.Id == id).Inputs); }
+        static bool AzDigit(char c) { return (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9'); }
         List<Tool> MatchesScored(string query)
         {
             var words = (query ?? "").ToLowerInvariant().Split((char[])null, StringSplitOptions.RemoveEmptyEntries).Select(w => w.Trim(SearchTrim)).Where(w => w != "").ToArray();
@@ -1049,11 +1075,11 @@ namespace AdeeboMeter
                     foreach (var w in new[] { w0, w0.Length > 3 && w0.EndsWith("s", StringComparison.Ordinal) ? w0.Substring(0, w0.Length - 1) : w0 })   /* printers -> printer */
                     {
                         if (t.Id == w) best = Math.Max(best, 100);
-                        if (System.Text.RegularExpressions.Regex.IsMatch(title, @"(^|[^a-z0-9])" + System.Text.RegularExpressions.Regex.Escape(w) + @"($|[^a-z0-9])")) best = Math.Max(best, 70); else if (title.Contains(w)) best = Math.Max(best, 50);
+                        if (HasWord(title, w, true)) best = Math.Max(best, 70); else if (title.Contains(w)) best = Math.Max(best, 50);
                         string syn; if (Synonyms.TryGetValue(w, out syn)) { int pos = Array.IndexOf(syn.Split(' '), t.Id); if (pos >= 0) best = Math.Max(best, 90 - pos * 5); }
                         // "wifi" finds "Wi-Fi" (hyphens dropped); the explanations match on word starts only ("spf" isn't inside "OSPF")
                         if (best == 0 && title.Replace("-", "").Contains(w)) best = 40;
-                        if (best == 0 && System.Text.RegularExpressions.Regex.IsMatch(text + " " + text.Replace("-", ""), @"(^|[^\p{L}0-9])" + System.Text.RegularExpressions.Regex.Escape(w))) best = 10;
+                        if (best == 0 && (HasWord(text, w, false) || HasWord(text.Replace("-", ""), w, false))) best = 10;
                     }
                     if (best == 0 && words.Length > 1 && w0.All(char.IsDigit)) continue;   /* "port 443": the number is the box's value, not a search word */
                     if (best == 0) { ok = false; break; }
@@ -1126,7 +1152,7 @@ namespace AdeeboMeter
                     g.DrawString(title, Draw.fBody, ink, new RectangleF(x + 4 * S, y + 5 * S, w - 4 * S, 18 * S), nowrap);
                     if (tag != "") g.DrawString(tag, Draw.fSmall, muted, new RectangleF(x + 4 * S, y + 23 * S, w - 4 * S, 17 * S), nowrap);
                     if (tbLast.ContainsKey(t.Id)) using (var db = new SolidBrush(Theme.Green)) g.FillEllipse(db, x - 6 * S, y + 12 * S, 5 * S, 5 * S);   /* run this session */
-                    string id = t.Id; Act(tbList, rr, delegate { OpenTool(id); }); Hint(tbList, rr, "tb." + id);
+                    string id = t.Id; ActNamed(tbList, rr, delegate { OpenTool(id); }, title); Hint(tbList, rr, "tb." + id);
                     if (!tbRowY.ContainsKey(id)) { tbVisible.Add(id); tbRowY[id] = y; }
                     y += rh;
                 };
@@ -1138,7 +1164,7 @@ namespace AdeeboMeter
                     {
                         // did you mean: the closest tool name or everyday word, one or two letters off
                         string dym = DidYouMean(tbFilter);
-                        if (dym != null) using (var lb = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) { string tx = L.T("Did you mean") + "  " + dym + " ?"; var ts = g.MeasureString(tx, Draw.fBody); g.DrawString(tx, Draw.fBody, lb, x, y); string q = dym; Act(tbList, new RectangleF(x, y, ts.Width, ts.Height), delegate { tbSearch.Box.Text = q; tbSearch.Box.SelectionStart = q.Length; }); y += 26 * S; }
+                        if (dym != null) using (var lb = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) { string tx = L.T("Did you mean") + "  " + dym + " ?"; var ts = g.MeasureString(tx, Draw.fBody); g.DrawString(tx, Draw.fBody, lb, x, y); string q = dym; ActNamed(tbList, new RectangleF(x, y, ts.Width, ts.Height), delegate { tbSearch.Box.Text = q; tbSearch.Box.SelectionStart = q.Length; }, tx); y += 26 * S; }
                     }
                     foreach (var t in found) item(t);
                 }
@@ -1152,7 +1178,7 @@ namespace AdeeboMeter
                         var tri = open ? new[] { new PointF(cx - 4 * S, cy - 2 * S), new PointF(cx + 4 * S, cy - 2 * S), new PointF(cx, cy + 3 * S) } : new[] { new PointF(cx - 2 * S, cy - 4 * S), new PointF(cx + 3 * S, cy), new PointF(cx - 2 * S, cy + 4 * S) };
                         g.FillPolygon(open ? ink : muted, tri);
                         g.DrawString(grp.Key + (grp.Count() > 1 ? "   " + grp.Count() : ""), Draw.fTiny, open ? ink : muted, x + 10 * S, y + 9 * S);
-                        string key = grp.Key; Act(tbList, hr, delegate { if (!tbOpen.Remove(key)) tbOpen.Add(key); tbList.Invalidate(); });
+                        string key = grp.Key; ActNamed(tbList, hr, delegate { if (!tbOpen.Remove(key)) tbOpen.Add(key); tbList.Invalidate(); }, grp.Key);
                         y += 30 * S;
                         if (open) { foreach (var t in grp) item(t); y += 4 * S; }
                     }
@@ -1203,7 +1229,7 @@ namespace AdeeboMeter
                     else
                     {
                         string back = "‹  " + L.T(SectionName(tbSection)); var bs = g.MeasureString(back, Draw.fSmall);
-                        g.DrawString(back, Draw.fSmall, lb, x, y); Act(tbCanvas, new RectangleF(x, y, bs.Width, bs.Height), delegate { ShowSection(tbSection); });
+                        g.DrawString(back, Draw.fSmall, lb, x, y); ActNamed(tbCanvas, new RectangleF(x, y, bs.Width, bs.Height), delegate { ShowSection(tbSection); }, back.Trim('‹', ' '));
                         g.DrawString("·  " + L.T(GroupName(cur.Group)), Draw.fSmall, muted, x + bs.Width + 6 * S, y);
                         y += 26 * S;
                     }
@@ -1215,9 +1241,8 @@ namespace AdeeboMeter
                             // each view a button: filled when it's the one you're on
                             bool on = tab0[0] == tbSel; var ts = g.MeasureString(tab0[1], Draw.fBody); var pr = new RectangleF(tx, y, ts.Width + 26 * S, 32 * S);
                             if (pr.Right > x + w) { tx = x; y += 40 * S; pr = new RectangleF(tx, y, ts.Width + 26 * S, 32 * S); }
-                            Theme.Fill(g, pr, 16 * S, on ? Theme.Blue : Theme.Card); if (!on) Kit.Frame(g, pr);
-                            using (var tb2 = new SolidBrush(on ? Theme.OnBlue : Theme.Ink)) g.DrawString(tab0[1], Draw.fBody, tb2, tx + 13 * S, y + (32 * S - ts.Height) / 2);
-                            string tid = tab0[0]; if (!on) Act(tbCanvas, pr, delegate { SelectTool(tid); });
+                            using (var tb2 = new SolidBrush(Kit.Pick(g, pr, on))) g.DrawString(tab0[1], Draw.fBody, tb2, tx + 13 * S, y + (32 * S - ts.Height) / 2);
+                            string tid = tab0[0]; if (!on) ActNamed(tbCanvas, pr, delegate { SelectTool(tid); }, tab0[1]);
                             tx += pr.Width + 8 * S;
                         }
                         y += 46 * S; g.DrawLine(line, x, y - 6 * S, x + w, y - 6 * S);
@@ -1239,24 +1264,24 @@ namespace AdeeboMeter
                     var cr = new RectangleF(cxr, y - 2 * S, cs.Width, cs.Height);
                     string sv = tbSaved > DateTime.Now.AddSeconds(-3) ? "Saved ✓" : "Save..."; var ss = g.MeasureString(sv, Draw.fSmall); var sr = new RectangleF(cxr - ss.Width - 16 * S, y - 2 * S, ss.Width, ss.Height);
                     using (var lb = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) g.DrawString(sv, Draw.fSmall, lb, sr.X, sr.Y);
-                    Act(tbCanvas, sr, SaveResult);
+                    ActNamed(tbCanvas, sr, SaveResult, sv);
                     // while a phone is linked: the result goes to it as text (Your phone page, 16 Nov) - no QR to scan
                     var rp = Remote.Now;
                     if (rp != null && rp.St == Remote.State.Paired)
                     {
                         string pt = tbSentPhone > DateTime.Now.AddSeconds(-3) ? "Sent ✓" : "To my phone"; var ps = g.MeasureString(pt, Draw.fSmall); var pr = new RectangleF(sr.X - ps.Width - 16 * S, y - 2 * S, ps.Width, ps.Height);
                         using (var lb = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) g.DrawString(pt, Draw.fSmall, lb, pr.X, pr.Y);
-                        Act(tbCanvas, pr, delegate { var rn = Remote.Now; if (rn != null && rn.St == Remote.State.Paired) { rn.SendText(ResultText()); tbSentPhone = DateTime.Now; } tbCanvas.Invalidate(); });
+                        ActNamed(tbCanvas, pr, delegate { var rn = Remote.Now; if (rn != null && rn.St == Remote.State.Paired) { rn.SendText(ResultText()); tbSentPhone = DateTime.Now; } tbCanvas.Invalidate(); }, pt);
                     }
                     using (var lb = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) g.DrawString(tbCopied > DateTime.Now.AddSeconds(-3) ? "Copied ✓" : "Copy as text", Draw.fSmall, lb, cr.X, cr.Y);
-                    Act(tbCanvas, cr, delegate { try { Clipboard.SetText(ResultText()); tbCopied = DateTime.Now; } catch (Exception ce) { CopyFailed(ce); } tbCanvas.Invalidate(); });
+                    ActNamed(tbCanvas, cr, delegate { try { Clipboard.SetText(ResultText()); tbCopied = DateTime.Now; } catch (Exception ce) { CopyFailed(ce); } tbCanvas.Invalidate(); }, "Copy as text");
                 }
                 if (prev != null)
                 {
                     string lk = tbCompare ? "Hide the " + prev.At.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) + " run" : "Compare with the " + prev.At.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) + " run"; var ls = g.MeasureString(lk, Draw.fSmall);
                     var lr = new RectangleF(x + w - ls.Width, y - 2 * S, ls.Width, ls.Height);
                     using (var lb = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) g.DrawString(lk, Draw.fSmall, lb, lr.X, lr.Y);
-                    Act(tbCanvas, lr, delegate { tbCompare = !tbCompare; tbCanvas.Invalidate(); });
+                    ActNamed(tbCanvas, lr, delegate { tbCompare = !tbCompare; tbCanvas.Invalidate(); }, lk);
                 }
                 y += 22 * S;
                 var e = Explain.Term("tb." + tbSel);
@@ -1270,9 +1295,9 @@ namespace AdeeboMeter
                 {
                     string lk = "Turn on online lookups for " + Cfg.OnlineMin + " min  >"; var ls = g.MeasureString(lk, Draw.fBodyB);
                     using (var lb = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) g.DrawString(lk, Draw.fBodyB, lb, x, y);
-                    Act(tbCanvas, new RectangleF(x, y, ls.Width, ls.Height), delegate { Online.Start(); tbCanvas.Invalidate(); header.Invalidate(); });
+                    ActNamed(tbCanvas, new RectangleF(x, y, ls.Width, ls.Height), delegate { Online.Start(); tbCanvas.Invalidate(); header.Invalidate(); }, lk);
                     y += 30 * S;
-                    g.DrawString(L.T("Sends only public IP addresses to RIPEstat and PeeringDB, then switches itself off. Settings > Online lookups has the timer."), Draw.fSmall, muted, new RectangleF(x, y, w, 34 * S)); y += 36 * S;
+                    g.DrawString(L.T("Sends only public IP addresses to RIPEstat and PeeringDB, then switches itself off. The timer is in Settings › Privacy & online lookups."), Draw.fSmall, muted, new RectangleF(x, y, w, 34 * S)); y += 36 * S;
                 }
                 y = PaintToolVisual(g, x, y, w); y = PaintPictureBar(g, x, y - 4 * S, w);   /* the picture: how it works before a run, the result after (FullView.Visuals.cs) */
                 if (tbSel == "mtu" && !isEx) y = PaintMtu(g, x, y, w);
@@ -1328,15 +1353,15 @@ namespace AdeeboMeter
                         string was = "";
                         if (tbCompare && prev != null) { var pr = prev.Rows.FirstOrDefault(z => z.Length > 2 && z[1] == o[1]); was = pr == null ? "new since " + prev.At.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) : pr[2] != o[2] ? "at " + prev.At.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) + ": " + pr[2] : ""; }
                         if (was != "") adv = was + (adv != "" ? "\n" + adv : "");
-                        float tw = w - nameW - pillW - 10 * S, vh = Draw.Measure(o[2], Draw.fBody, (int)tw).Height, ah = adv == "" ? 0 : Draw.Measure(adv, Draw.fSmall, (int)tw).Height + 4 * S, rh = Math.Max(Math.Max(30 * S, vh + ah + 12 * S), Draw.Measure(o[1], Draw.fBodyB, (int)(nameW - 24 * S)).Height + 12 * S);
-                        if (y > clip.Bottom || y + rh < clip.Top) { if (o.Length > 5 && o[5] != "") { var act0 = o[5]; Act(tbCanvas, new RectangleF(x, y, w, rh), delegate { RowAction(act0); }); } y += rh; continue; }
+                        float tw = w - nameW - pillW - 10 * S, vh = Draw.Measure(o[2], Draw.EmojiF(o[2], Draw.fBody), (int)tw).Height, ah = adv == "" ? 0 : Draw.Measure(adv, Draw.fSmall, (int)tw).Height + 4 * S, rh = Math.Max(Math.Max(30 * S, vh + ah + 12 * S), Draw.Measure(o[1], Draw.fBodyB, (int)(nameW - 24 * S)).Height + 12 * S);
+                        if (y > clip.Bottom || y + rh < clip.Top) { if (o.Length > 5 && o[5] != "") { var act0 = o[5]; ActNamed(tbCanvas, new RectangleF(x, y, w, rh), delegate { RowAction(act0); }, o[1] + ": " + o[2]); } y += rh; continue; }
                         // the level is the dot and the value's colour - no tinted band behind the row
                         Draw.LvDot(g, lv == 4 ? 3 : lv, x, y + 9 * S, 10 * S, 10 * S);
-                        g.DrawString(o[1], Draw.fBodyB, ink, new RectangleF(x + 20 * S, y + 5 * S, nameW - 24 * S, rh));
-                        using (var vb = new SolidBrush(lv == 1 || lv == 2 ? Theme.LvText(lv) : Theme.Ink)) g.DrawString(o[2], Draw.fBody, vb, new RectangleF(x + nameW, y + 5 * S, tw, vh + 4));
+                        g.DrawString(Draw.Plain(o[1]), Draw.EmojiF(o[1], Draw.fBodyB), ink, new RectangleF(x + 20 * S, y + 5 * S, nameW - 24 * S, rh));
+                        using (var vb = new SolidBrush(lv == 1 || lv == 2 ? Theme.LvText(lv) : Theme.Ink)) g.DrawString(Draw.Plain(o[2]), Draw.EmojiF(o[2], Draw.fBody), vb, new RectangleF(x + nameW, y + 5 * S, tw, vh + 4));
                         if (adv != "") g.DrawString(adv, Draw.fSmall, sub, new RectangleF(x + nameW, y + 7 * S + vh, tw, ah));
                         if (ev != "") { float px = x + w - pillW + 4 * S; Evidence.Pill(g, ev, px, y + 6 * S, tbAt); Hint(tbCanvas, new RectangleF(px, y, pillW, rh), Evidence.Key(ev)); }
-                        if (o.Length > 5 && o[5] != "") { var act = o[5]; Act(tbCanvas, new RectangleF(x, y, w, rh), delegate { RowAction(act); }); }
+                        if (o.Length > 5 && o[5] != "") { var act = o[5]; ActNamed(tbCanvas, new RectangleF(x, y, w, rh), delegate { RowAction(act); }, o[1] + ": " + o[2]); }
                         y += rh; g.DrawLine(line, x, y, x + w, y);
                     }
                     x = ox; w = ow; y += 16 * S;
@@ -1352,14 +1377,14 @@ namespace AdeeboMeter
             foreach (var b in new[] { "Next hop  >", "Probe all", "Start again" })
             {
                 var ts = g.MeasureString(b, Draw.fBodyB); var br = new RectangleF(cx, y, ts.Width + 26 * S, 32 * S); bool prim = b.StartsWith("Next", StringComparison.Ordinal);
-                Theme.Fill(g, br, 16 * S, prim ? Theme.Blue : Theme.Soft); using (var tb = new SolidBrush(prim ? Theme.OnBlue : Theme.Ink)) g.DrawString(b, Draw.fBodyB, tb, cx + 13 * S, y + (32 * S - ts.Height) / 2);
+                using (var tb = new SolidBrush(Kit.Btn(g, br, prim))) g.DrawString(b, Draw.fBodyB, tb, cx + 13 * S, y + (32 * S - ts.Height) / 2);
                 string bb = b;
-                Act(tbCanvas, br, delegate
+                ActNamed(tbCanvas, br, delegate
                 {
                     if (bb.StartsWith("Next", StringComparison.Ordinal)) { var n = hops.FirstOrDefault(h => h.Mtu == -1 && h.MtuNote == "" && h.Ip != ""); if (n != null) MeasureHops(new List<PathTools.Hop> { n }); }
                     else if (bb.StartsWith("Probe", StringComparison.Ordinal)) MeasureHops(hops.Where(h => h.Mtu == -1 && h.MtuNote == "" && h.Ip != "").ToList());
                     else { foreach (var h in hops) { h.Mtu = -1; h.MtuNote = ""; h.Said = h.BlackHole = false; } tbCanvas.Invalidate(); }
-                });
+                }, b);
                 cx += br.Width + 8 * S;
             }
             y += 46 * S;

@@ -269,8 +269,11 @@ namespace AdeeboMeter
             return r;
         }
         // fetch / load what FxIn(c) needs
+        // 19 Dec PC review: Day's numbers off ("Off until you turn it on") or online lookups off by IT - no currency request, whoever asks
+        internal static bool FxOnline { get { return Cfg.TradeFx && !Policy.NoOnline; } }
         public static void FetchFx(string c, Action done)
         {
+            if (!FxOnline) { LoadFx(c); return; }
             string h = MyMarket.Home;
             if (!(Boc(c) || c == "CAD") || !(Boc(h) || h == "CAD")) { MyMarket.ErFetch(done); return; }
             if (c != "CAD") Fetch("FX:" + c, done); if (h != "CAD" && h != c) Fetch("FX:" + h, done);
@@ -404,7 +407,7 @@ namespace AdeeboMeter
             {
                 string k1 = Sports.Key("fmp"), k2 = Sports.Key("finnhub"), k3 = Sports.Key("twelve");
                 // PX-ML10: each service you have a key for is tried in turn until one finds something
-                if (k1 != "")
+                if (k1 != "" && Room("fmp"))   /* 20 Dec: the search counts against the free calls like a quote */
                 {
                 try
                 {
@@ -571,7 +574,7 @@ namespace AdeeboMeter
             qBusy = true; qTried[qi] = DateTime.UtcNow; int gen = keyGen;
             new Thread(() =>
             {
-                int got = 0, unreached = 0; bool capped = false, limited = false, badKey = false;
+                int got = 0, unreached = 0; bool capped = false, limited = false, badKey = false; var badKeys = new HashSet<string>();   /* the services that refused their key this round */
                 var dead = new HashSet<string>();   /* PX-ML6: a service that failed this round isn't asked again this round */
                 var fails = new Dictionary<string, int>();   /* PX-ML3: failures counted per service, not per round */
                 try
@@ -593,9 +596,15 @@ namespace AdeeboMeter
                                 var hr = we.Response as System.Net.HttpWebResponse; if (hr != null) Spent(pv[0]);
                                 int code = hr == null ? 0 : (int)hr.StatusCode;
                                 if (code == 429) { limited = true; dead.Add(pv[0]); }
-                                else if (code == 401 || code == 403) { badKey = KeyCount() == 1; dead.Add(pv[0]); }
+                                else if (code == 401 || code == 403) { badKeys.Add(pv[0]); badKey = badKeys.Count >= KeyCount(); dead.Add(pv[0]); }   /* 20 Dec: every key refused, not only when there is one */
                                 else { int n; fails.TryGetValue(pv[0], out n); fails[pv[0]] = ++n; if (n >= 2 || hr == null) dead.Add(pv[0]); }
                                 Program.Log("quotes: " + pv[0] + " " + sym + " " + we.Status + (code > 0 ? " " + code : ""));
+                            }
+                            catch (Exception ex2)   /* 20 Dec: a redirect elsewhere or an oversized answer tries the next service - it ended the round */
+                            {
+                                if (!(ex2 is IOException || ex2 is InvalidDataException || ex2 is FormatException)) throw;
+                                int n; fails.TryGetValue(pv[0], out n); fails[pv[0]] = ++n; if (n >= 2) dead.Add(pv[0]);
+                                Program.Log("quotes: " + pv[0] + " " + sym + " " + ex2.GetType().Name);
                             }
                         }
                         if (!tried) { if (!Providers.Any(pv => Sports.Key(pv[0]) != "" && Covers(pv[0], sym))) continue; unreached++; if (unreached >= 3 && got == 0) break; continue; }
@@ -607,7 +616,7 @@ namespace AdeeboMeter
                         lock (k) { Quote was; bool same = Quotes.TryGetValue(sym, out was) && was.Price.Equals(q.Price) && was.Pct.Equals(q.Pct) && was.Lo.Equals(q.Lo) && was.Hi.Equals(q.Hi); Quotes[sym] = q; if (!same) Ver++;   /* hunters17: an unchanged quote doesn't redraw the Markets page */ List<double> h; if (!Hist.TryGetValue(sym, out h)) Hist[sym] = h = new List<double>(); if (h.Count == 0 || h[h.Count - 1] != q.Price) h.Add(q.Price); if (h.Count > 40) h.RemoveAt(0); } got++;
                     }
                     // one honest note for the round, most important first (never the provider's own text: it can carry the key)
-                    string note = badKey ? "The quote service didn't accept the key. Check it in Settings › Markets."
+                    string note = badKey ? "The quote service didn't accept the key. Check it on the Markets page."
                         : limited ? "The price service says too many requests (its rate limit) - it tries again in " + EveryMin + " minutes."
                         : capped ? "Today's free calls are used up - the numbers are from earlier today."
                         : got == 0 && dead.Count > 0 ? "Couldn't reach the quote service just now - it tries again in " + EveryMin + " minutes." : "";

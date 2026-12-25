@@ -176,6 +176,7 @@ namespace AdeeboMeter
         {
             double ceil = HN(RV("Ceiling"), @"([\d,.]+)\s*MB/s"), rd = HN(RV("Read"), @"([\d,.]+)\s*MB/s"), wr = HN(RV("Write"), @"([\d,.]+)\s*MB/s"), lat = HN(RV("One small read"), @"([\d.]+)\s*ms");
             var series = Regex.Matches(RV("Write speed each"), @"\d+").Cast<Match>().Select(m => double.Parse(m.Value, CultureInfo.InvariantCulture)).ToList();
+            if (double.IsNaN(rd) && double.IsNaN(wr) && st == "YOUR RESULT") return y;   /* nothing was read or written: no bars */
             if (double.IsNaN(ceil)) ceil = 3500;
             var r = VisCard(g, x, y, w, 400 * S, "THIS DISK AGAINST ITS OWN CEILING", st);
             float bx = r.X + 110 * S, bw = r.Width - 260 * S, by = r.Y + 46 * S;
@@ -288,6 +289,7 @@ namespace AdeeboMeter
         float CpuPic(Graphics g, float x, float y, float w, string st)
         {
             string cpu = RV("Processor"); double cores = HN(cpu, @"(\d+)\s*cores"), threads = HN(cpu, @"(\d+)\s*threads"), rated = HN(cpu, @"rated\s*([\d.]+)\s*GHz"), perf = HN(RV("Speed under full load"), @"([\d.]+)%"), ghz = HN(RV("Speed under full load"), @"≈\s*([\d.]+)\s*GHz");
+            if (double.IsNaN(cores) && st == "YOUR RESULT") return y;
             if (double.IsNaN(cores)) { cores = 8; threads = 16; } if (double.IsNaN(threads)) threads = cores;
             var r = VisCard(g, x, y, w, 290 * S, "THE PROCESSOR: " + cores + " CORES (WORKERS), " + threads + " THREADS, AND ITS REAL SPEED", st);
             int nt = (int)Math.Min(64, threads), htCores = (int)Math.Max(0, Math.Min(cores, threads - cores)), cols = (int)Math.Min(16, cores); float cs = Math.Min(30 * S, (r.Width * 0.5f) / cols - 6 * S);
@@ -475,7 +477,7 @@ namespace AdeeboMeter
                         yy += 48 * S;
                     }
                     var cs = f.ClientSize; var dn = new RectangleF(cs.Width - 136 * S, cs.Height - 48 * S, 120 * S, 34 * S); f.Done = dn;
-                    Theme.Fill(g, dn, dn.Height / 2, Theme.Blue); VTextC(g, L.T("Finish"), Draw.fBtn, Theme.OnBlue, dn.X + dn.Width / 2, dn.Y + 8 * S, dn.Width);
+                    Kit.Btn(g, dn, true); VTextC(g, L.T("Finish"), Draw.fBtn, Theme.OnBlue, dn.X + dn.Width / 2, dn.Y + 8 * S, dn.Width);
                     VText(g, f.Away ? L.T("Windows took the keyboard (Win, Alt+Tab or a notification) - click here or Alt+Tab back to carry on.") : f.Hit.Count(h => KeyRows.Any(r => r.Split(' ').Contains(h))) + " / " + KeyRows.Sum(r => r.Split(' ').Length), Draw.fSmall, f.Away ? Theme.LvText(1) : Theme.Sub, 16 * S, cs.Height - 40 * S);
                 };
                 Kit.Polish(f); Draw.FitOnShow(f, true); f.ShowDialog(this);

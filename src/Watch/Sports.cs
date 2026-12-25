@@ -125,7 +125,7 @@ namespace AdeeboMeter
         public static int CricketCallsToday { get { return HitsToday(); } }
         // the corner widget wants scores: a followed (or pinned) game is live or starts within 20 minutes - fixtures and scores only,
         // no headlines; cricket at the key's pace. Nothing at all otherwise (ReminderTick keeps its 30-minute pace).
-        static DateTime lastLive = DateTime.MinValue, lastWarm = DateTime.MinValue;
+        static DateTime lastLive = DateTime.MinValue, lastWarm = DateTime.MinValue, fixturesAt = DateTime.MinValue;   /* fixturesAt: the last fetch of any kind, the quiet ones too (guarded by k) - 20 Dec */
         public static void WidgetTick(Func<Game, bool> wanted)
         {
             if (!Cfg.Sports || Policy.NoOnline || Cfg.Off("sports")) return;   /* 19 Dec (T44-1): Sports hidden - its background fetches stop */
@@ -135,7 +135,7 @@ namespace AdeeboMeter
             // yet (after a start, or the Sports page never opened) and again every 30 minutes, fixtures only (no headlines, no cricket key)
             if (!hot)
             {
-                DateTime f; lock (k) f = FetchedAt;
+                DateTime f; lock (k) f = fixturesAt > FetchedAt ? fixturesAt : FetchedAt;
                 if ((DateTime.UtcNow - f).TotalMinutes >= 30 && (DateTime.UtcNow - lastWarm).TotalMinutes >= 30) { lastWarm = DateTime.UtcNow; Fetch(null, true, false); }
                 return;
             }
@@ -151,9 +151,9 @@ namespace AdeeboMeter
             if (!Cfg.KickoffRemind || !Cfg.Sports || Cfg.Off("sports") || Teams().Count == 0) return;   /* hunt 19 T8-3: Sports hidden in Navigation stops its background fetch and reminders, as it says */
             // P4 #2 (review 1.1.6): with the window closed only the fixtures are asked for (no headlines, no cricket key calls), and
             // only when a game of yours could start within the hour - or nothing is known about today yet
-            bool soon; lock (k) soon = Games.Any(g => g.State == "soon" && Mine(g) && (g.StartUtc - DateTime.UtcNow).TotalMinutes < 75);
-            bool stale = (DateTime.UtcNow - FetchedAt).TotalHours >= 6;
-            if ((soon || stale) && (DateTime.UtcNow - FetchedAt).TotalMinutes >= 30 && (DateTime.UtcNow - lastBgFetch).TotalMinutes >= 30) { lastBgFetch = DateTime.UtcNow; Fetch(null, true); }
+            bool soon; DateTime last; lock (k) { soon = Games.Any(g => g.State == "soon" && Mine(g) && g.StartUtc != DateTime.MinValue && (g.StartUtc - DateTime.UtcNow).TotalMinutes < 75); last = fixturesAt > FetchedAt ? fixturesAt : FetchedAt; }   /* 20 Dec: no start time is never "soon", and a quiet fetch counts - it asked every 30 minutes all day */
+            bool stale = (DateTime.UtcNow - last).TotalHours >= 6;
+            if ((soon || stale) && (DateTime.UtcNow - last).TotalMinutes >= 30 && (DateTime.UtcNow - lastBgFetch).TotalMinutes >= 30) { lastBgFetch = DateTime.UtcNow; Fetch(null, true); }
             List<Game> due; lock (k) due = Games.Where(g => g.State == "soon" && Mine(g)).ToList();
             foreach (var g in due)
             {
@@ -201,7 +201,7 @@ namespace AdeeboMeter
                         try { publish(feed, null, Rss(Get(f.Item2, null, null), f.Item1).GroupBy(z => z.Link).Select(g => g.First()).Take(10).ToList()   /* 19 Dec (T131-5): one story per link */, null); }
                         catch (Exception e) { if (e is OutOfMemoryException) throw; publish(feed, null, null, Why(e)); Program.Log("sports " + feed + ": " + e.Message); }
                     }
-                    lock (k) if (gen == keyGen && !background) FetchedAt = DateTime.UtcNow;   /* hunters17: the quiet kick-off pass fetches no headlines, so it doesn't count as the page's fetch (they showed up 5 min late) */
+                    lock (k) { if (gen == keyGen && !background) FetchedAt = DateTime.UtcNow; if (gen == keyGen) fixturesAt = DateTime.UtcNow; }   /* hunters17: the quiet kick-off pass fetches no headlines, so it doesn't count as the page's fetch (they showed up 5 min late) */
                 }
                 finally { Interlocked.Exchange(ref busy, 0); MarketData.Done(done); }   /* bug-hunt M-3 */
             }) { IsBackground = true, Name = "sports" }.Start();

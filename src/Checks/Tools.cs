@@ -125,18 +125,27 @@ namespace AdeeboMeter
                     up.Add(m.Up.Last); down.Add(m.Down.Last);
                     int wait = 1000 - (int)(DateTime.UtcNow - t0).TotalMilliseconds; if (wait > 0) Thread.Sleep(wait);
                 }
+            bool reached = n.Count > 0 && n.All(double.IsNaN) && TcpReached(tgt);   /* no ping came back at all: is it the line, or only ping that isn't answered here? */
+            return CallRows(gw, tgt, g, n, up.Where(v => !double.IsNaN(v)).DefaultIfEmpty(0).Average(), reached, Bloat.Story());
+        }
+        static bool TcpReached(string tgt) { IPAddress ip; if (!IPAddress.TryParse(tgt, out ip)) ip = IPAddress.Parse("1.1.1.1"); return !double.IsNaN(GamePing.TcpMs(ip, 443, 2000)); }
+        // the rows from the numbers alone. 22 Dec (truth test): a network that answers no ping, while connections go through, loses nothing that was
+        // measured; and one lost of twenty happens on a good line (one time in five), so it is shown and not judged
+        internal static List<string[]> CallRows(string gw, string tgt, List<double> g, List<double> n, double ua, bool reached, string underLoad)
+        {
+            if (reached) n = new List<double>(); int lostN = n.Count(double.IsNaN), lostG = g.Count(double.IsNaN);
             Func<List<double>, double> loss = l => l.Count == 0 ? double.NaN : 100.0 * l.Count(double.IsNaN) / l.Count;   /* 19 Dec (T18-3): nothing asked is not 0% loss */
             Func<List<double>, double> avg = l => { var o = l.Where(v => !double.IsNaN(v)).ToList(); return o.Count == 0 ? double.NaN : o.Average(); };
             Func<List<double>, double> jit = l => { var o = l.Where(v => !double.IsNaN(v)).ToList(); return o.Count < 3 ? double.NaN : o.Zip(o.Skip(1), (a, b) => Math.Abs(a - b)).Average(); };
-            double nl = loss(n), na = avg(n), nj = jit(n), gl = loss(g), ga = avg(g), ua = up.Where(v => !double.IsNaN(v)).DefaultIfEmpty(0).Average();
+            double nl = loss(n), na = avg(n), nj = jit(n), gl = loss(g), ga = avg(g);
             var r = new List<string[]>();
-            int lv = nl > 3 || nj > 30 || na > 250 ? 2 : nl > 0 || nj > 15 || na > 120 || ua > 3 || (gl > 0 && !double.IsNaN(ga)) ? 1 : 0;   /* T18-3: a router that answers but loses some is the room's Wi-Fi - a risk for the call */
-            string verdict = lv == 0 ? "Good for a video call." : lv == 1 ? "OK for a call, with risks - see below." : "Not great for a call right now.";
-            r.Add(new[] { lv.ToString(CultureInfo.InvariantCulture), "Verdict", verdict, ua > 3 ? "Something is uploading " + ua.ToString("0.#", CultureInfo.CurrentCulture) + " Mb/s - pause OneDrive / backups before the call." : gl > 0 ? "Your Wi-Fi itself is dropping packets - move closer to the router or use a cable." : nl > 0 ? "Packets get lost past your router - your provider or VPN. Audio may clip." : "" });
-            r.Add(new[] { gw == "" ? "3" : gl > 0 ? "1" : "0", "Your router", gw == "" ? "no router to ask" : double.IsNaN(ga) ? "no answer (many routers ignore ping)" : ga.ToString("0", CultureInfo.CurrentCulture) + " ms · loss " + gl.ToString("0", CultureInfo.CurrentCulture) + "%", "" });
-            r.Add(new[] { nl > 0 ? "1" : "0", "The internet (" + tgt + ")", double.IsNaN(na) ? "no answer" : na.ToString("0", CultureInfo.CurrentCulture) + " ms · jitter " + (double.IsNaN(nj) ? "-" : nj.ToString("0", CultureInfo.CurrentCulture)) + " ms · loss " + nl.ToString("0", CultureInfo.CurrentCulture) + "%", "Calls want under 150 ms, jitter under 30 ms and no loss." });
+            int lv = lostN >= 3 || nj > 30 || na > 250 ? 2 : lostN == 2 || nj > 15 || na > 120 || ua > 3 || (lostG >= 2 && !double.IsNaN(ga)) ? 1 : reached ? 3 : 0;   /* T18-3: a router that answers but loses some is the room's Wi-Fi - a risk for the call */
+            string verdict = lv == 3 ? "Can't tell: ping isn't answered on this network, so delay and loss weren't measured. Connections do go through." : lv == 0 ? "Good for a video call." : lv == 1 ? "OK for a call, with risks - see below." : "Not great for a call right now.";
+            r.Add(new[] { lv.ToString(CultureInfo.InvariantCulture), "Verdict", verdict, ua > 3 ? "Something is uploading " + ua.ToString("0.#", CultureInfo.CurrentCulture) + " Mb/s - pause OneDrive / backups before the call." : lostG >= 2 && !double.IsNaN(ga) ? "The hop to your router drops packets - on Wi-Fi move closer or use a cable; on a cable try another one." : lostN >= 2 ? (lostN == n.Count ? "Nothing past your router answers." : "Packets get lost past your router - your provider or VPN. Audio may clip.") : "" });
+            r.Add(new[] { gw == "" ? "3" : double.IsNaN(ga) ? "3" : lostG >= 2 ? "1" : "0", "Your router"   /* 20 Dec: a router that never answers ping isn't losing packets */, gw == "" ? "no router to ask" : double.IsNaN(ga) ? "no answer (many routers ignore ping)" : ga.ToString("0", CultureInfo.CurrentCulture) + " ms · loss " + gl.ToString("0", CultureInfo.CurrentCulture) + "%", "" });
+            r.Add(new[] { reached ? "3" : lostN >= 3 ? "2" : lostN == 2 ? "1" : "0", "The internet (" + tgt + ")", reached ? "ping isn't answered here, but a connection goes through - loss can't be measured this way" : double.IsNaN(na) ? "no answer" : na.ToString("0", CultureInfo.CurrentCulture) + " ms · jitter " + (double.IsNaN(nj) ? "-" : nj.ToString("0", CultureInfo.CurrentCulture)) + " ms · loss " + nl.ToString("0", CultureInfo.CurrentCulture) + "%", "Calls want under 150 ms, jitter under 30 ms and no loss." });
             r.Add(new[] { ua > 3 ? "1" : "0", "Your upload in use", ua.ToString("0.0", CultureInfo.CurrentCulture) + " Mb/s", "A video call needs about 1.5-4 Mb/s of upload to itself." });
-            r.Add(new[] { "3", "Latency under load", Bloat.Story(), "" });
+            r.Add(new[] { "3", "Latency under load", underLoad, "" });
             return r;
         }
 
@@ -160,7 +169,7 @@ namespace AdeeboMeter
                     if (!DnsAsk.Answered(ans)) fails++; else times.Add(sw.Elapsed.TotalMilliseconds);   /* "no such name" for these is a failure too */
                 }
                 times.Sort();
-                res.Add(Tuple.Create(s[1], times.Count > 0 ? times[times.Count / 2] : double.NaN, fails));
+                res.Add(Tuple.Create(s[1], times.Count > 0 ? Ring.Middle(times.ToArray()) : double.NaN, fails));
             }
             var r = new List<string[]>(); var best = res.Where(t => !double.IsNaN(t.Item2)).OrderBy(t => t.Item2).FirstOrDefault();
             var me = res.FirstOrDefault();
