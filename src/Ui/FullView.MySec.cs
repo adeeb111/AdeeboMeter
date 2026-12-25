@@ -91,6 +91,13 @@ namespace AdeeboMeter
         // ================================================================== shared bits
         float MsHead(Graphics g, Control c, float x, float y, float w, string title, string pill, int lv)
         {
+            if (SideLook)   /* 25 Dec: the name is on the tab - only the state, where the page starts */
+            {
+                if (string.IsNullOrEmpty(pill)) return y;
+                var ss = g.MeasureString(pill, Draw.fSmall); var sr = new RectangleF(x, y, ss.Width + 18 * S, 24 * S);
+                Theme.Fill(g, sr, 12 * S, Theme.LvSoft(lv)); using (var sb = new SolidBrush(Theme.LvText(lv))) Txt(g, pill, Draw.fSmall, sb, sr.X + 9 * S, sr.Y + 4 * S);
+                return y + 36 * S;
+            }
             var tile = new RectangleF(x, y, 34 * S, 34 * S); Theme.Fill(g, tile, 9 * S, Theme.BlueSoft); Ico(g, "shield", new RectangleF(tile.X + 7 * S, tile.Y + 7 * S, 20 * S, 20 * S), Theme.BlueText);
             using (var ink = new SolidBrush(Theme.Ink)) Txt(g, title, Draw.fTitle, ink, x + 46 * S, y + (34 * S - Draw.fTitle.GetHeight(g)) / 2);   /* the size of every other page's title */
             if (!string.IsNullOrEmpty(pill))
@@ -223,22 +230,30 @@ namespace AdeeboMeter
 
                 // ---- two columns: what changed | today, camera and mic, the PC checks
                 bool wide = w >= 860 * S; float lw2 = wide ? (w - 14 * S) * 0.58f : w, rx = wide ? x + lw2 + 14 * S : x, rw = wide ? w - lw2 - 14 * S : w;
-                int shown = Math.Min(ch.Count, 8); float rowH = 52 * S;
+                /* 25 Dec: eight lines that differ only in a port were a wall - one line says eight, with the numbers; "Expected" marks them all */
+                var like = ch.GroupBy(e => e.Lv + "|" + System.Text.RegularExpressions.Regex.Replace(e.Text ?? "", "[0-9]+", "#")).Select(q => q.ToList()).ToList();
+                int shown = Math.Min(like.Count, 6); float rowH = 52 * S;
                 var cl = new RectangleF(x, y, lw2, 46 * S + Math.Max(1, shown) * rowH + 30 * S); Kit.Box(g, cl, 14 * S);
                 MsLabel(g, "clock", L.T("What changed in 24 hours"), cl.X + 16 * S, cl.Y + 14 * S);
                 float ry = cl.Y + 44 * S;
                 if (!Cfg.SecWatch) MsLink(g, secviewCanvas, L.T("Watch my security is off - turn it on") + " ›", cl.X + 16 * S, ry + 8 * S, delegate { OpenSettingsAt("History & data"); });
                 else if (shown == 0) Txt(g, msVer < 0 || MsOld && msBusy ? L.T("Reading...") : FirstDay(SecWatch.FirstSeen("base|start"), DateTime.Now) ? L.T("It started watching less than a day ago. Changes from now on show here.") : L.T("Nothing changed. Watching new apps online, ports, start-up, proxy, hosts file, camera and microphone."), Draw.fSmall, muted, new RectangleF(cl.X + 16 * S, ry + 6 * S, cl.Width - 32 * S, 40 * S));
-                foreach (var e in ch.Take(shown))
+                foreach (var many in like.Take(shown))
                 {
+                    var e = many[0];
                     var rr2 = new RectangleF(cl.X + 10 * S, ry, cl.Width - 20 * S, rowH - 4 * S);
                     using (var ln = new Pen(Theme.Line2)) g.DrawLine(ln, cl.X + 16 * S, ry - 2 * S, cl.Right - 16 * S, ry - 2 * S);
                     int lv = e.Lv == 1 || e.Lv == 2 ? e.Lv : 3;
                     var ic = new RectangleF(rr2.X + 6 * S, ry + 9 * S, 30 * S, 30 * S); Theme.Fill(g, ic, 8 * S, lv == 3 ? Theme.Soft : Theme.LvSoft(lv));
                     Gly(g, MsKindIcon(e.Kind), new RectangleF(ic.X + 7 * S, ic.Y + 7 * S, 16 * S, 16 * S), lv == 3 ? Theme.Muted : Theme.LvText(lv));
                     string text = e.Text; int dash = text.IndexOf(" - ", StringComparison.Ordinal); string t1 = dash > 0 ? text.Substring(0, dash) : text, t2 = dash > 0 ? text.Substring(dash + 3) : "";
+                    if (many.Count > 1)
+                    {
+                        var nums = many.Select(z => { int d9 = (z.Text ?? "").IndexOf(" - ", StringComparison.Ordinal); var m9 = System.Text.RegularExpressions.Regex.Matches(d9 > 0 ? z.Text.Substring(0, d9) : z.Text ?? "", "[0-9]+"); return m9.Count == 0 ? "" : m9[m9.Count - 1].Value; }).Where(z => z != "").Distinct().ToList();
+                        if (nums.Count > 1) t2 = string.Join(", ", nums.Take(12)) + (nums.Count > 12 ? "..." : "");
+                    }
                     /* 21 Dec PC test: each line ends before what sits at its right (the time, "✓ Expected") - a fixed 56 px let the text run into "✓ Expected" */
-                    string tm = MsWhen(e.T); var tms = g.MeasureString(tm, Draw.fSmall); string ex = "✓ " + L.T("Expected"); var exs = g.MeasureString(ex, Draw.fSmall);
+                    string tm = (many.Count > 1 ? many.Count.ToString(CultureInfo.CurrentCulture) + " ×  ·  " : "") + MsWhen(e.T); var tms = g.MeasureString(tm, Draw.fSmall); string ex = "✓ " + L.T("Expected"); var exs = g.MeasureString(ex, Draw.fSmall);
                     float tx = ic.Right + 12 * S, tw = rr2.Right - tx - tms.Width - 16 * S, tw2 = rr2.Right - tx - (lv == 1 || lv == 2 ? exs.Width + 16 * S : 8 * S);
                     Txt(g, L.T(t1), Draw.fBodyB, ink, new RectangleF(tx, ry + 6 * S, tw, 20 * S), nowrap);
                     if (t2 != "") Txt(g, L.T(t2), Draw.fSmall, muted, new RectangleF(tx, ry + 26 * S, tw2, 18 * S), nowrap);
@@ -247,12 +262,12 @@ namespace AdeeboMeter
                     {
                         var exr = new RectangleF(rr2.Right - exs.Width - 4 * S, ry + 27 * S, exs.Width, 18 * S);
                         using (var eb = new SolidBrush(Theme.BlueText)) Txt(g, ex, Draw.fSmall, eb, exr.X, exr.Y);
-                        var ee = e; Act(secviewCanvas, exr, delegate { SecWatch.Ack(ee); MsReadSoon(true); }, L.T("Expected"));
+                        var ee = many; Act(secviewCanvas, exr, delegate { foreach (var z in ee) SecWatch.Ack(z); MsReadSoon(true); }, L.T("Expected"));
                     }
                     Act(secviewCanvas, new RectangleF(rr2.X, rr2.Y, rr2.Width - 90 * S, rr2.Height), delegate { MsGo("changes"); });
                     ry += rowH;
                 }
-                if (ch.Count > shown) Txt(g, string.Format(L.T("{0} more"), ch.Count - shown), Draw.fSmall, muted, cl.X + 16 * S, cl.Bottom - 24 * S);
+                if (like.Count > shown) Txt(g, string.Format(L.T("{0} more"), like.Skip(shown).Sum(z => z.Count)), Draw.fSmall, muted, cl.X + 16 * S, cl.Bottom - 24 * S);
                 else if (acked.Count > 0) MsLink(g, secviewCanvas, string.Format(L.T("{0} marked expected - show them again"), acked.Count), cl.X + 16 * S, cl.Bottom - 24 * S, delegate { SecWatch.UnackAll(); MsReadSoon(true); });
                 MsLink(g, secviewCanvas, L.T("All in History") + " ›", cl.Right - 16 * S - g.MeasureString(L.T("All in History") + " ›", Draw.fSmall).Width, cl.Bottom - 24 * S, delegate { MsGo("changes"); });
                 if (MsOld) { string kt = KeptText(msAt, msBusy, DateTime.Now); var ks = g.MeasureString(kt, Draw.fSmall); if (ks.Width < cl.Width * 0.5f) Txt(g, kt, Draw.fSmall, muted, cl.Right - 16 * S - ks.Width, cl.Y + 14 * S); }

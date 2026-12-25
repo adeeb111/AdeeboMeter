@@ -47,7 +47,7 @@ namespace AdeeboMeter
                     float ly = y + box + 7 * S, lh = Draw.fBodyB.GetHeight(g);
                     g.DrawString(L.T(t[0]), Draw.fSmall, soft, new RectangleF(c - slot / 2, ly, slot, lh + 2), mid);
                     g.DrawString(t[1], Draw.fTitle, ink, new RectangleF(c - slot / 2, ly + 16 * S, slot, Draw.fTitle.GetHeight(g) + 2), mid);
-                    if (t[2] != "") g.DrawString(t[2], Draw.fTiny, soft, new RectangleF(c - slot / 2 + 6 * S, ly + 38 * S, slot - 12 * S, Math.Max(16 * S, y + h - ly - 36 * S)), two);
+                    if (t[2] != "" && (lv != 0 || Cfg.Details)) g.DrawString(t[2], Draw.fTiny, soft, new RectangleF(c - slot / 2 + 6 * S, ly + 38 * S, slot - 12 * S, Math.Max(16 * S, y + h - ly - 36 * S)), two);
                     if (t[4] != "") Hint(overviewCanvas, rects[i], t[4]);
                 }
             return rects;

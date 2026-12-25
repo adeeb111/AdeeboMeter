@@ -160,7 +160,10 @@ namespace AdeeboMeter
         // 28 Nov (perf): a card outside what's being painted - scrolled away, or outside a partial repaint - costs nothing.
         // The rounded fill was the biggest cost on most pages (45% of a draw on What's wrong?, 35% on Learn), mostly for cards nobody could see.
         public static void Fill(Graphics g, RectangleF r, float rad, Color c) { if (Kit.BadRect(r) || float.IsNaN(rad) || !g.IsVisible(r)) return; using (var p = Round(r, rad)) using (var b = new SolidBrush(c)) g.FillPath(b, p); }
-        public static void Stroke(Graphics g, RectangleF r, float rad, Color c, float w) { if (Kit.BadRect(new RectangleF(r.X, r.Y, Math.Abs(r.Width) + 1, Math.Abs(r.Height) + 1)) || float.IsNaN(rad) || float.IsNaN(w) || float.IsInfinity(w) || w <= 0 || !g.IsVisible(RectangleF.Inflate(r, w + 1, w + 1))) return; using (var p = Round(r, rad)) using (var pen = new Pen(c, w)) g.DrawPath(pen, p); }
+        // 25 Dec: a card is its fill - the hairline around big boxes is left out here, once, for every page (high contrast keeps it;
+        // buttons, chips and boxes to type in keep theirs)
+        static bool CardEdge(RectangleF r, float rad, Color c, float w) { return w <= 1 && rad >= 9 * Draw.S && r.Height >= 46 * Draw.S && !HighContrast && (c.ToArgb() == Line.ToArgb() || c.ToArgb() == Line2.ToArgb()); }
+        public static void Stroke(Graphics g, RectangleF r, float rad, Color c, float w) { if (CardEdge(r, rad, c, w)) return; if (Kit.BadRect(new RectangleF(r.X, r.Y, Math.Abs(r.Width) + 1, Math.Abs(r.Height) + 1)) || float.IsNaN(rad) || float.IsNaN(w) || float.IsInfinity(w) || w <= 0 || !g.IsVisible(RectangleF.Inflate(r, w + 1, w + 1))) return; using (var p = Round(r, rad)) using (var pen = new Pen(c, w)) g.DrawPath(pen, p); }
 
         // The AdeeboMeter mark: a gauge (green, amber, red) with its needle, over a three-stop path. Same drawing as docs/img/logo.svg.
         public static void Logo(Graphics g, RectangleF r, bool arrows) { Logo(g, r, arrows, float.NaN, null); }

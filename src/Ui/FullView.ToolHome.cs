@@ -64,7 +64,7 @@ namespace AdeeboMeter
         }
         // the two ways to see the Toolbox: by question (roomy) or the classic all-at-once list
         // the search box: roomy in question view, never wider than the page (narrow windows, 150-200 % scaling)
-        int TbSearchW(bool q) { return Math.Max(Sc(160), Math.Min(toolboxPage.Width - Sc(48), q ? Math.Max(Sc(420), toolboxPage.Width - Sc(420)) : Sc(320))); }
+        int TbSearchW(bool q) { if (SideLook) return Math.Max(Sc(160), Math.Min(toolboxPage.Width - Sc(48), Sc(520))); return Math.Max(Sc(160), Math.Min(toolboxPage.Width - Sc(48), q ? Math.Max(Sc(420), toolboxPage.Width - Sc(420)) : Sc(320))); }
         void ApplyTbView()
         {
             if (tbSplit == null) return;
@@ -73,6 +73,7 @@ namespace AdeeboMeter
             tbSplit.ColumnStyles[0].Width = q ? 0 : Sc(290); tbLeft.Visible = !q;
             foreach (var c in tbClassic) c.Visible = !q;
             tbViewQ.Selected = !EveryTool && !ByTopic; tbViewT.Selected = ByTopic && !EveryTool; tbViewL.Selected = EveryTool;
+            tbViewQ.Visible = tbViewT.Visible = tbViewL.Visible = !SideLook;   /* 25 Dec: beside the side bar one layout - the questions */
             tbSearch.Width = TbSearchW(q);
             toolboxPage.ResumeLayout(true);
             // the bar with the search and the two views: laid out and painted again (it stayed blank when the Toolbox opened in Every tool)
@@ -89,7 +90,7 @@ namespace AdeeboMeter
             tbSearch.Box.Text = ""; ShowQuestions(EveryTool ? "*" : "");
         }
         // the page header shows on the Toolbox's own pages (every tool, a question, a topic, a search); an open tool has its own
-        void SyncTbPageHead() { if (tbPageHead == null) return; bool v = tbHome; if (tbPageHead.Visible != v) tbPageHead.Visible = v; }
+        void SyncTbPageHead() { if (tbPageHead == null) return; bool v = tbHome && !SideLook; if (tbPageHead.Visible != v) tbPageHead.Visible = v; }
         void PaintTbPageHead(Graphics g)
         {
             Begin(tbPageHead);
@@ -122,6 +123,12 @@ namespace AdeeboMeter
             using (var b = new SolidBrush(pinned ? Kit.Ink("mine") : Theme.Ink)) g.DrawString(pt, Draw.fBtn, b, pr.X + 30 * S, pr.Y + (pr.Height - pz.Height) / 2);
             string tid = cur.Id; if (!pinned) Act(tbHead, pr, delegate { PinToMine("tool:" + tid); tbHead.Invalidate(); });
             float px = pr.X - 10 * S;
+            if (SideLook)   /* 25 Dec: the star left the list's rows - a tool goes to the top of the Toolbox from its own page */
+            {
+                bool star = MyPins().Contains(tid); var sr = new RectangleF(px - 34 * S, y + 2 * S, 34 * S, 32 * S);
+                Theme.Fill(g, sr, 10 * S, Theme.Soft); Kit.Icon(g, "star", new RectangleF(sr.X + 9 * S, sr.Y + 8 * S, 16 * S, 16 * S), star ? Theme.BlueText : Theme.Muted);
+                ActNamed(tbHead, sr, delegate { SetPin(tid, !MyPins().Contains(tid)); tbHead.Invalidate(); }, L.T("Keep at the top of the Toolbox")); px = sr.X - 10 * S;
+            }
             if (Cfg.Points && Points.Value(cur.Id) > 0 && !Points.NoEarn.Contains(cur.Id))
             {
                 bool got = Points.Me.Has(cur.Id);
@@ -152,6 +159,80 @@ namespace AdeeboMeter
             var mine = new HashSet<string>(ToolsOf(tbQ).Select(t => t.Id)); var inQ = found.Where(t => mine.Contains(t.Id)).ToList();
             return inQ.Count > 0 ? inQ : found;
         }
+        // 25 Dec (Adeeb: "I like the old toolbox view, too much clutter"): the question cards of November, quieter - a question, its three
+        // main tools, nothing else. The question opens all of its tools, each with one line on what it does; a search shows the same rows
+        void PaintAsk(Graphics g, float x, float y, float w, Brush ink, Brush sub, Brush muted, Brush link, StringFormat one)
+        {
+            idxTiles.Clear(); float gap = 14 * S;
+            Action<Tool, RectangleF> row = (t, r) =>
+            {
+                string id = t.Id, name = ToolName(t); idxTiles.Add(new KeyValuePair<RectangleF, string>(r, id));
+                ActNamed(tbCanvas, r, delegate { tbSearch.Box.Text = ""; OpenTool(id); }, name); if (Kit.Off(g, r)) return;
+                if (id == idxHot) Theme.Fill(g, r, 10 * S, Theme.Card);
+                string say = Answers(t); int dot = say.IndexOf(". ", StringComparison.Ordinal); if (dot > 0) say = say.Substring(0, dot);
+                float nh = Draw.fBodyB.GetHeight(g), sh = say == "" ? 0 : Draw.fSmall.GetHeight(g) + 2 * S, ty = r.Y + (r.Height - nh - sh) / 2;
+                g.DrawString(name, Draw.fBodyB, ink, new RectangleF(r.X + 12 * S, ty, r.Width - 24 * S, nh + 2), one);
+                if (say != "") g.DrawString(L.T(say).TrimEnd('.'), Draw.fSmall, sub, new RectangleF(r.X + 12 * S, ty + nh + 2 * S, r.Width - 24 * S, sh + 2), one);
+            };
+            Func<IEnumerable<Tool>, float, float> list = (ts, top) =>
+            {
+                int c2 = w > 600 * S ? 2 : 1, i = 0; float rw = (w - gap * (c2 - 1)) / c2, rh = 54 * S;
+                foreach (var t in ts) { row(t, new RectangleF(x + (i % c2) * (rw + gap), top + (i / c2) * rh, rw, rh)); i++; }
+                return top + ((i + c2 - 1) / c2) * rh;
+            };
+            if (tbFilter != "")
+            {
+                var found = ScopedMatches();
+                g.DrawString(found.Count == 0 ? L.T("Nothing matches - try another word") : found.Count + (found.Count == 1 ? L.T(" tool matches") : L.T(" tools match")), Draw.fHead, ink, x + 12 * S, y); y += 34 * S;
+                string dym = found.Count == 0 ? DidYouMean(tbFilter) : null;
+                if (dym != null) { string tx = L.T("Did you mean") + "  " + dym + " ?"; var ts = g.MeasureString(tx, Draw.fBody); g.DrawString(tx, Draw.fBody, link, x + 12 * S, y); string qq = dym; Act(tbCanvas, new RectangleF(x + 12 * S, y, ts.Width, ts.Height), delegate { tbSearch.Box.Text = qq; tbSearch.Box.SelectionStart = qq.Length; }); y += 30 * S; }
+                Need(tbCanvas, list(found.Take(60), y) + 10 * S); return;
+            }
+            if (tbQ != "" && Questions.Any(z => z[0] == tbQ))
+            {
+                var qd = Questions.First(z => z[0] == tbQ); var bk = Kit.Back(g, "Toolbox", x, y, "toolbox", false); Act(tbCanvas, bk, delegate { ShowQuestions(""); }); y += 46 * S;
+                g.DrawString(L.T(qd[1]), Draw.fTitle, ink, x + 12 * S, y); y += Draw.fTitle.GetHeight(g) + 10 * S;
+                if (tbQ == "lab") { string note = L.T("Test traffic you build yourself - to one target, small and capped (10 packets a second, 1,000 at most), never a flood or a scan."); float nh = Draw.Measure(note, Draw.fSmall, (int)(w - 24 * S)).Height; g.DrawString(note, Draw.fSmall, sub, new RectangleF(x + 12 * S, y, w - 24 * S, nh + 2)); y += nh + 10 * S; }
+                var all = ToolsOf(tbQ); var grps = all.Select(t => t.Group).Distinct().ToList();
+                foreach (var gn in grps)
+                {
+                    if (grps.Count > 1) { g.DrawString(L.T(gn) == gn ? GroupName(gn) : L.T(gn), Draw.fSmall, muted, x + 12 * S, y + 6 * S); y += 28 * S; }
+                    y = list(all.Where(z => z.Group == gn), y) + 6 * S;
+                }
+                Need(tbCanvas, y + 10 * S); return;
+            }
+            // what you pinned, or what you used last: one row of names
+            var mine = MyPins(); bool pins = mine.Count > 0; var few = (pins ? mine : tbRecent.ToList()).Select(id => Tools2().FirstOrDefault(z => z.Id == id)).Where(t => t != null).ToList();
+            if (few.Count > 0)
+            {
+                string lab = L.T(pins ? "Pinned" : "Recent"); g.DrawString(lab, Draw.fSmall, muted, x + 4 * S, y + 8 * S); float cx = x + g.MeasureString(lab, Draw.fSmall).Width + 16 * S;
+                foreach (var t in few) { string nm = ToolName(t); if (cx + Kit.ChipWidth(g, nm, null) > x + w) break; var r = Kit.Chip(g, nm, cx, y, "home", false, null); string id = t.Id; ActNamed(tbCanvas, r, delegate { OpenTool(id); }, nm); cx = r.Right + 8 * S; }
+                y += 46 * S;
+            }
+            int cols = w > 860 * S ? 3 : w > 560 * S ? 2 : 1; float cw = (w - gap * (cols - 1)) / cols; int col = 0; float rowH = 0;
+            foreach (var qd in Questions)
+            {
+                var all = ToolsOf(qd[0]); var feat = qd[3].Split('|').Select(id => all.FirstOrDefault(t => t.Id == id)).Where(t => t != null).ToList(); if (all.Count == 0) continue;
+                float ch = 50 * S + 3 * 32 * S + 12 * S; var r = new RectangleF(x + col * (cw + gap), y, cw, ch); string qid = qd[0]; bool off = Kit.Off(g, r);
+                if (!off) { Theme.Fill(g, r, 18 * S, Theme.Card); if (Theme.HighContrast) Theme.Stroke(g, r, 18 * S, Theme.Line, 1); Kit.Icon(g, QIcon(qid), new RectangleF(r.X + 18 * S, r.Y + 16 * S, 20 * S, 20 * S), Theme.BlueText); }
+                var hr = new RectangleF(r.X + 8 * S, r.Y + 8 * S, r.Width - 16 * S, 38 * S); ActNamed(tbCanvas, hr, delegate { ShowQuestions(qid); }, L.T(qd[1]) + ", " + all.Count + " " + L.T("tools"));
+                if (!off)
+                {
+                    g.DrawString(L.T(qd[1]), Draw.fHead, ink, new RectangleF(r.X + 48 * S, r.Y + 26 * S - Draw.fHead.GetHeight(g) / 2, r.Width - 84 * S, Draw.fHead.GetHeight(g) + 2), one);
+                    using (var p = new Pen(Theme.Muted, 1.7f * S) { StartCap = System.Drawing.Drawing2D.LineCap.Round, EndCap = System.Drawing.Drawing2D.LineCap.Round }) { float ax = r.Right - 24 * S, ay = r.Y + 26 * S; g.DrawLines(p, new[] { new PointF(ax - 2.5f * S, ay - 5 * S), new PointF(ax + 2.5f * S, ay), new PointF(ax - 2.5f * S, ay + 5 * S) }); }
+                }
+                float iy = r.Y + 48 * S;
+                foreach (var t in feat.Take(3))
+                {
+                    var rr = new RectangleF(r.X + 8 * S, iy, r.Width - 16 * S, 32 * S); iy += 32 * S; string id = t.Id, nm = ToolName(t); idxTiles.Add(new KeyValuePair<RectangleF, string>(rr, id));
+                    ActNamed(tbCanvas, rr, delegate { OpenTool(id); }, nm); if (off) continue; bool hot = id == idxHot;
+                    if (hot) Theme.Fill(g, rr, 9 * S, Theme.Soft);
+                    g.DrawString(nm, Draw.fBody, hot ? ink : sub, new RectangleF(rr.X + 40 * S, rr.Y + (rr.Height - Draw.fBody.GetHeight(g)) / 2, rr.Width - 48 * S, Draw.fBody.GetHeight(g) + 2), one);
+                }
+                rowH = ch; if (++col == cols) { col = 0; y += rowH + gap; rowH = 0; }
+            }
+            Need(tbCanvas, y + rowH + 20 * S);
+        }
         void PaintQuestions(Graphics g, float x, float y, float w)
         {
             using (var ink = new SolidBrush(Theme.Ink)) using (var muted = new SolidBrush(Theme.Muted)) using (var sub = new SolidBrush(Theme.Sub)) using (var lb = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue))
@@ -161,6 +242,7 @@ namespace AdeeboMeter
                 // a tool as a roomy row: its name, and what it answers in plain words
                 // a tool as a short row: its name (what it answers shows on hover - fewer words, PLAN 11.5), where it lives in a
                 // search, and its points: "+2" not tried yet, a tick once earned
+                if (SideLook) { PaintAsk(g, x, y, w, ink, sub, muted, lb, nowrap); return; }
                 Func<Tool, RectangleF, string, float> toolRow = (t, r, where) =>
                 {
                     if (Kit.Off(g, r)) { string id0 = t.Id; ActNamed(tbCanvas, r, delegate { tbSearch.Box.Text = ""; OpenTool(id0); }, L.T(t.Title)); Hint(tbCanvas, r, "tb." + id0); return r.Height; }   /* scrolled away: clickable, not drawn */

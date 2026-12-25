@@ -152,7 +152,7 @@ namespace AdeeboMeter
                     }
                     if (v == "world" && !Cfg.WorldCc)   /* 5 Dec (Adeeb): the countries are switched on right here, never a trip to Settings */
                     {
-                        string at = L.T("show countries") + " ›"; var asz = g.MeasureString(at, Draw.fSmall); var ar = new RectangleF(r.Right - asz.Width - 12 * S, r.Bottom - asz.Height - 10 * S, asz.Width, asz.Height);
+                        string at = L.T("show countries") + " ›"; var asz = g.MeasureString(at, Draw.fSmall); var ar = new RectangleF(r.Right - asz.Width - 12 * S, r.Y + (WorldChain.HasSaved(Brain.NetKey) ? 36 : 16) * S, asz.Width, asz.Height);   /* 25 Dec: it sat on the words at the bottom */
                         using (var lb = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) g.DrawString(at, Draw.fSmall, lb, ar.X, ar.Y);
                         Act(labCanvas, ar, delegate { Cfg.WorldCc = true; Cfg.Save(); RirCountry.Refresh(true); Toast(L.T("Getting the country lists (once a month)...")); labCanvas.Invalidate(); }, L.T("show countries"));
                     }

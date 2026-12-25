@@ -9267,3 +9267,7 @@ Windows didn't say the signal or channel, so the air can't be judged - only the 
 {0} of the last {1} internet checks failed or took a second longer than usual. Packets may be getting lost.	最近 {1} 次互联网检查中有 {0} 次失败或比平时多用了一秒。可能有数据包丢失。
 Some internet checks also failed or took a second longer than usual.	部分互联网检查也失败了或比平时多用了一秒。
 Mine	我的
+{0} times, {1} to {2}	{0} 次，{1} 到 {2}
+Keep at the top of the Toolbox	固定在工具箱顶部
+Dark mode	深色模式
+Recent	最近

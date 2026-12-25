@@ -193,7 +193,7 @@ namespace AdeeboMeter
             }
             // the link
             var st = r == null ? Remote.State.Ended : r.St;
-            var lc = new RectangleF(x, y, w, 10); float ly = y + 20 * S, ix = x + 22 * S, iw = w - 44 * S;
+            PhBack(g, "lc", x, y, w); var lc = new RectangleF(x, y, w, 10); float ly = y + 20 * S, ix = x + 22 * S, iw = w - 44 * S;
             if (st == Remote.State.Paired)
             {
                 using (var d = new SolidBrush(Theme.Green)) g.FillEllipse(d, ix, ly + 7 * S, 10 * S, 10 * S);
@@ -230,14 +230,14 @@ namespace AdeeboMeter
                 if (lastWhy != "" && lastWhy != "you ended it on this PC") ly = PhText(g, L.T("Last session ended") + ": " + L.T(lastWhy), Draw.fSmall, lastWhy.StartsWith("couldn't", StringComparison.Ordinal) || lastWhy.StartsWith("Your IT", StringComparison.Ordinal) ? Theme.LvText(1) : Theme.Muted, ix, ly, iw);
                 ly += 4 * S; var sb = PhBtn(g, ix, ly, L.T("Show the QR code"), 1, delegate { if (PhoneHub.Start != null) PhoneHub.Start(); }); ly = sb.Bottom;
             }
-            lc.Height = ly + 20 * S - y;
+            lc.Height = ly + 20 * S - y; PhTall("lc", lc.Height);
             // the frame goes on once the height is known (a frame only, so it never covers the content)
             PhCard(g, lc, st == Remote.State.Paired ? Theme.Green : st == Remote.State.Asking ? Theme.Amber : Theme.Line);
             y = lc.Bottom + 16 * S;
 
             // remembered phones
             List<RemotePhones.P> ph; try { ph = RemotePhones.All(); } catch (Exception e) { if (e is OutOfMemoryException) throw; ph = new List<RemotePhones.P>(); }
-            var rc = new RectangleF(x, y, w, 10); float ry = PhHead(g, "REMEMBERED PHONES", x + 22 * S, y + 18 * S);
+            PhBack(g, "rc", x, y, w); var rc = new RectangleF(x, y, w, 10); float ry = PhHead(g, "REMEMBERED PHONES", x + 22 * S, y + 18 * S);
             if (RemotePhones.Unreadable > 0) ry = PhText(g, RemotePhones.Unreadable + " " + L.T("remembered phone(s) couldn't be read (the list was damaged, or this is another Windows account) - remember them again from the phone."), Draw.fBody, Theme.LvText(1), x + 22 * S, ry, w - 44 * S);
             if (ph.Count == 0) ry = PhText(g, L.T("None yet. Once linked, a phone can ask to be remembered (Face ID or a fingerprint) and come back without a code."), Draw.fBody, Theme.Sub, x + 22 * S, ry, w - 44 * S);
             foreach (var p in ph)
@@ -259,7 +259,7 @@ namespace AdeeboMeter
                 ActNamed(phoneCanvas, sr, delegate { Cfg.PhoneStandby = !Cfg.PhoneStandby; Cfg.Save(); PhoneHub.Fire(); }, sw);
                 ry += 32 * S;
             }
-            rc.Height = ry + 14 * S - y; Theme.Stroke(g, rc, 18 * S, Theme.Line, 1);
+            rc.Height = ry + 14 * S - y; PhTall("rc", rc.Height); Theme.Stroke(g, rc, 18 * S, Theme.Line, 1);
             return rc.Bottom + 16 * S;
         }
         // a locked .adeebo file to open: Open an encrypted file, with the file filled in - the code is yours to type (bug-hunt ML-127)
@@ -270,6 +270,11 @@ namespace AdeeboMeter
             if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal; Activate();
         }
         // a card's frame and a coloured left edge (drawn after its content, so it never covers it)
+        // 25 Dec: these cards are filled like every other. Their height is known only after their content, so the fill goes under it at
+        // the height of the last paint; a card that changed its height is painted once more
+        readonly Dictionary<string, float> phTall = new Dictionary<string, float>(StringComparer.Ordinal);
+        void PhBack(Graphics g, string id, float x, float y, float w) { float h; if (phTall.TryGetValue(id, out h) && !Theme.HighContrast) Theme.Fill(g, new RectangleF(x, y, w, h), 18 * S, Theme.Card); }
+        void PhTall(string id, float h) { float was; if (phTall.TryGetValue(id, out was) && Math.Abs(was - h) < 1) return; phTall[id] = h; try { if (IsHandleCreated) BeginInvoke((Action)delegate { if (!phoneCanvas.IsDisposed) phoneCanvas.Invalidate(); }); } catch (InvalidOperationException) { } }
         void PhCard(Graphics g, RectangleF r, Color edge)
         {
             Theme.Stroke(g, r, 18 * S, edge == Theme.Line ? Theme.Line : edge, edge == Theme.Line ? 1 : 1.5f);
@@ -280,7 +285,7 @@ namespace AdeeboMeter
         {
             bool on = PhoneOn(); var r = Remote.Now;
             // send to the phone
-            var c1 = new RectangleF(x, y, w, 10); float cy = PhHead(g, "SEND TO THE PHONE", x + 22 * S, y + 18 * S), iw = w - 44 * S, ix = x + 22 * S;
+            PhBack(g, "c1", x, y, w); var c1 = new RectangleF(x, y, w, 10); float cy = PhHead(g, "SEND TO THE PHONE", x + 22 * S, y + 18 * S), iw = w - 44 * S, ix = x + 22 * S;
             if (on)
             {
                 var fb = PhBtn(g, ix, cy, L.T("A file..."), 1, delegate { using (var d = new OpenFileDialog { Title = L.T("Send a file to the phone (up to 100 MB)") }) if (d.ShowDialog(this) == DialogResult.OK) { var rr = Remote.Now; if (rr != null && rr.St == Remote.State.Paired) rr.SendFile(d.FileName); } });
@@ -294,10 +299,10 @@ namespace AdeeboMeter
                 if (PhoneHub.Xfer != "") cy = PhText(g, PhoneHub.Xfer, Draw.fBodyB, Theme.Ink, ix, cy, iw);
             }
             else cy = PhText(g, L.T("Link a phone first - then send it a file, a link or any result."), Draw.fBody, Theme.Sub, ix, cy, iw);
-            c1.Height = cy + 12 * S - y; Theme.Stroke(g, c1, 18 * S, Theme.Line, 1); y = c1.Bottom + 16 * S;
+            c1.Height = cy + 12 * S - y; PhTall("c1", c1.Height); Theme.Stroke(g, c1, 18 * S, Theme.Line, 1); y = c1.Bottom + 16 * S;
 
             // what came from the phone (this run only)
-            var c2 = new RectangleF(x, y, w, 10); cy = PhHead(g, "FROM THE PHONE", ix, y + 18 * S);
+            PhBack(g, "c2", x, y, w); var c2 = new RectangleF(x, y, w, 10); cy = PhHead(g, "FROM THE PHONE", ix, y + 18 * S);
             var got = PhoneHub.Inbox;
             // a locked file and its code both came from the phone (Adeeb, 16 Nov: "yes do that"): open it in one click -
             // Open an encrypted file, filled in and started. The code is only the phone's "XXXX-XXXX-...-XXXX" kind.
@@ -345,10 +350,10 @@ namespace AdeeboMeter
             using (var s = new SolidBrush(Theme.Sub)) g.DrawString(L.T("Put text from my phone on this PC's clipboard (this time only)"), Draw.fSmall, s, tk.Right + 8 * S, cy + 4 * S);
             ActNamed(phoneCanvas, new RectangleF(ix, cy, iw, 26 * S), delegate { PhoneHub.AutoClip = !PhoneHub.AutoClip; phoneCanvas.Invalidate(); }, L.T("Put text from my phone on this PC's clipboard (this time only)"));
             cy += 32 * S;
-            c2.Height = cy + 8 * S - y; Theme.Stroke(g, c2, 18 * S, Theme.Line, 1); y = c2.Bottom + 16 * S;
+            c2.Height = cy + 8 * S - y; PhTall("c2", c2.Height); Theme.Stroke(g, c2, 18 * S, Theme.Line, 1); y = c2.Bottom + 16 * S;
 
             // the checks that need both
-            var c3 = new RectangleF(x, y, w, 10); cy = PhHead(g, "CHECKS THAT NEED BOTH", ix, y + 18 * S);
+            PhBack(g, "c3", x, y, w); var c3 = new RectangleF(x, y, w, 10); cy = PhHead(g, "CHECKS THAT NEED BOTH", ix, y + 18 * S);
             foreach (var id in new[] { "phonevs", "phonedown", "phoneweek" })
             {
                 var t = Tools2().FirstOrDefault(z => z.Id == id); if (t == null) continue;
@@ -373,7 +378,7 @@ namespace AdeeboMeter
             cy += ((ph.Count + pc2 - 1) / pc2) * 40 * S + 6 * S;
             cy = PhText(g, L.T("The phone runs these with its own network and shows a note when it does. A phone's browser stops in the background, so keep AdeeboMeter open on it. Not from here: anything needing someone at the phone - the camera, files, walking about, switching networks."), Draw.fSmall, Theme.Sub, ix, cy, iw);
             cy = PhText(g, L.T("Signal journey lives on the phone (Tools › Signal journey): record its field-test screen while you move. Copy the report there and Send to PC - it lands under From the phone."), Draw.fSmall, Theme.Sub, ix, cy + 2 * S, iw);
-            c3.Height = cy + 10 * S - y; Theme.Stroke(g, c3, 18 * S, Theme.Line, 1);
+            c3.Height = cy + 10 * S - y; PhTall("c3", c3.Height); Theme.Stroke(g, c3, 18 * S, Theme.Line, 1);
             return c3.Bottom + 16 * S;
         }
     }

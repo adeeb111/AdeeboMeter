@@ -9276,3 +9276,7 @@ Windows didn't say the signal or channel, so the air can't be judged - only the 
 {0} of the last {1} internet checks failed or took a second longer than usual. Packets may be getting lost.	{0} من آخر {1} فحوصات للإنترنت فشلت أو استغرقت ثانية أكثر من المعتاد. ربما تضيع بعض الحزم.
 Some internet checks also failed or took a second longer than usual.	بعض فحوصات الإنترنت أيضًا فشلت أو استغرقت ثانية أكثر من المعتاد.
 Mine	لي
+{0} times, {1} to {2}	{0} مرات، من {1} إلى {2}
+Keep at the top of the Toolbox	إبقاؤها في أعلى صندوق الأدوات
+Dark mode	الوضع الداكن
+Recent	الأخيرة
