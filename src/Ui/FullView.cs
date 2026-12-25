@@ -652,10 +652,10 @@ namespace AdeeboMeter
             new[] { "toolbox", "Toolbox", "toolbox", "flows" },   /* 21 Dec (Adeeb): My checks - the Terminal's Flow, here too */
             new[] { "shell", "Terminal", "shell" },   /* 28 Nov (Adeeb): the Terminal is its own entry, not inside Check */
             new[] { "lab", "Lab", "lab" },   /* 29 Nov (Adeeb: "make lab outside as Lab"): the Network Lab is its own entry, not inside Learn */
-            new[] { "gamer", "Gamer", "sumgamer", "gamer" },
+            new[] { "gamer", "Gaming", "sumgamer", "gamer" },
             new[] { "outlook", "Outlook", "outlook" },
-            new[] { "stream", "Streaming & sports", "sumstream", "strcheck", "stream", "sports", "spnews" },   /* 25 Dec (Adeeb: "sports and stream could be one") */
-            new[] { "trade", "Markets", "sumtrade", "trline", "trade", "trsave" },
+            new[] { "stream", "Streaming", "sumstream", "strcheck", "stream", "sports" },   /* 25 Dec (Adeeb: "sports and stream could be one") */
+            new[] { "trade", "Trading", "sumtrade", "trline", "trade", "trsave" },
             new[] { "ai", "AI & Agents", "sumai", "ai" },   /* 22 Dec (Adeeb): in its own view and in Everything, agents or not */
             new[] { "time", "History", "sumtime", "changes", "replay" },   /* 13 Dec (Adeeb): What's happened first - everything of the last 7 days */
             new[] { "learn", "Learn", "learn", "windows" } };
@@ -678,13 +678,13 @@ namespace AdeeboMeter
             { "overview", new[] { "Today", "Today" } }, { "sumnet", new[] { "Summary", "Summary" } }, { "sumpc", new[] { "Summary", "Summary" } }, { "sumapps", new[] { "Summary", "Summary" } }, { "sumsec", new[] { "Summary", "Summary" } }, { "sumtime", new[] { "Summary", "Summary" } }, { "sumgamer", new[] { "Summary", "Summary" } }, { "sumstream", new[] { "Summary", "Summary" } }, { "sumtrade", new[] { "Summary", "Summary" } }, { "sumai", new[] { "Summary", "Summary" } },
             { "conn", new[] { "Connections", "Connections" } }, { "link", new[] { "Your Wi-Fi", "Wi-Fi" } }, { "procs", new[] { "What's running", "Running" } }, { "live", new[] { "Live capture", "Live" } },
             { "guide", new[] { "What's wrong?", "Problem" } }, { "dest", new[] { "Check a destination", "Destination" } }, { "outages", new[] { "World outages", "Outages" } }, { "mynet", new[] { "Internet traffic", "Traffic" } }, { "break", new[] { "Where's the break?", "Break" } }, { "health", new[] { "Health", "Health" } }, { "gpu", new[] { "GPU", "GPU" } }, { "hw", new[] { "Hardware", "Hardware" } },
-            { "shell", new[] { "Terminal", "Shell" } }, { "lab", new[] { "Network Lab", "Lab" } }, { "doctor", new[] { "Network Doctor", "Doctor" } }, { "care", new[] { "PC Care", "PC Care" } }, { "storage", new[] { "My storage", "Storage" } }, { "apps", new[] { "All apps", "All apps" } }, { "passport", new[] { "Passport", "Passport" } }, { "flows", new[] { "My checks", "Checks" } }, { "startup", new[] { "Start-up", "Start-up" } }, { "toolbox", new[] { "Toolbox", "Toolbox" } }, { "gamer", new[] { "Your games", "Games" } }, { "stream", new[] { "Your streams", "Streams" } }, { "strcheck", new[] { "Stream check", "Check" } }, { "sports", new[] { "Scores", "Scores" } }, { "spnews", new[] { "Headlines", "News" } }, { "trade", new[] { "Prices", "Prices" } }, { "trsave", new[] { "Money", "Money" } }, { "trline", new[] { "Your line", "Line" } }, { "outlook", new[] { "Outlook", "Outlook" } }, { "security", new[] { "Checkup", "Checkup" } }, { "secview", new[] { "Details", "Details" } }, { "privacy", new[] { "Privacy", "Privacy" } }, { "world", new[] { "World", "World" } },
+            { "shell", new[] { "Terminal", "Shell" } }, { "lab", new[] { "Network Lab", "Lab" } }, { "doctor", new[] { "Network Doctor", "Doctor" } }, { "care", new[] { "PC Care", "PC Care" } }, { "storage", new[] { "My storage", "Storage" } }, { "apps", new[] { "All apps", "All apps" } }, { "passport", new[] { "Passport", "Passport" } }, { "flows", new[] { "My checks", "Checks" } }, { "startup", new[] { "Start-up", "Start-up" } }, { "toolbox", new[] { "Toolbox", "Toolbox" } }, { "gamer", new[] { "Your games", "Games" } }, { "stream", new[] { "Your streams", "Streams" } }, { "strcheck", new[] { "Stream check", "Check" } }, { "sports", new[] { "Scores", "Scores" } }, { "trade", new[] { "Prices", "Prices" } }, { "trsave", new[] { "Money", "Money" } }, { "trline", new[] { "Your line", "Line" } }, { "outlook", new[] { "Outlook", "Outlook" } }, { "security", new[] { "Checkup", "Checkup" } }, { "secview", new[] { "Details", "Details" } }, { "privacy", new[] { "Privacy", "Privacy" } }, { "world", new[] { "World", "World" } },
             { "travel", new[] { "Network story", "Story" } },
             { "replay", new[] { "Replay", "Replay" } }, { "changes", new[] { "What's happened", "Happened" } },
             { "ai", new[] { "Agents", "Agents" } },
             { "learn", new[] { "Lessons", "Lessons" } }, { "windows", new[] { "Inside Windows", "Windows" } }, { "phone", new[] { "Your phone", "Phone" } } };
         // Streaming & sports: a half the view hides has no tab
-        static bool PageOn(string page) { return page == "stream" ? !Cfg.Off("stream") : page == "sports" || page == "spnews" ? !Cfg.Off("sports") : true; }
+        static bool PageOn(string page) { return page == "stream" ? !Cfg.Off("stream") : page == "sports" ? !Cfg.Off("sports") : page != "trsave";   /* Money opens from the Summary and has no tab of its own */ }
         void BuildSubTabs(string sec)
         {
             subTabs.SuspendLayout();
@@ -1106,7 +1106,7 @@ namespace AdeeboMeter
             if (page == "trade" && sub != null) { if (sub == "line") GoTab("trline"); else if (sub == "casual") GoTab("trsave"); else if (sub != "overview") MkGo(sub); }   /* trade:fx opens Prices at the currencies (links and screenshots) */
             if (page == "learn" && sub != null) { var ls = sub.Split('/'); GoTopic(ls[0]); LessonSync(); int at; if (ls.Length > 1 && int.TryParse(ls[1], out at)) { lessonStep = at; lessonMsg = 2; LessonShow(); } }   /* --view learn:dns/1: a lesson at its second step */
             if (page == "ai") AiOpenTab(sub);   /* ai:hist opens AI & Agents on History */
-            if (page == "sports" && sub != null) { if (sub == "stream") GoTab("strcheck"); else if (sub == "headlines") GoTab("spnews"); }
+            if (page == "sports" && sub != null) { if (sub == "stream") GoTab("strcheck"); }
             if (destIn == "demo-story" && page == "dest")
             {
                 // screenshot aid: a typical home route, with made-up router names
@@ -1206,7 +1206,7 @@ namespace AdeeboMeter
             tab = "overview"; ShowTab();
             return n;
         }
-        internal static readonly string[] WalkPages = { "sumnet", "sumpc", "sumapps", "sumsec", "sumtime", "sumgamer", "sumstream", "sumtrade", "sumai", "strcheck", "spnews", "trsave", "trline", "gpu", "hw", "flows", "mynet", "break", "outages", "care", "storage", "apps", "overview", "conn", "link", "procs", "live", "guide", "dest", "health", "toolbox", "travel", "replay", "changes", "learn", "windows", "settings", "about", "points", "gamer", "stream", "trade", "sports", "phone", "shell", "security", "outlook", "ai", "secview", "privacy", "world", "passport", "startup" };
+        internal static readonly string[] WalkPages = { "sumnet", "sumpc", "sumapps", "sumsec", "sumtime", "sumgamer", "sumstream", "sumtrade", "sumai", "strcheck", "trsave", "trline", "gpu", "hw", "flows", "mynet", "break", "outages", "care", "storage", "apps", "overview", "conn", "link", "procs", "live", "guide", "dest", "health", "toolbox", "travel", "replay", "changes", "learn", "windows", "settings", "about", "points", "gamer", "stream", "trade", "sports", "phone", "shell", "security", "outlook", "ai", "secview", "privacy", "world", "passport", "startup" };
         public int TestGuides()
         {
             int n = 0; foreach (var w in Investigate.All) { StartGuide(w.Id, true); Application.DoEvents(); n++; }
