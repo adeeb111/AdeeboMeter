@@ -41,7 +41,7 @@ namespace AdeeboMeter
         void SportsTick()
         {
             bool streamingMine = tab == "stream" && Streams.Active && Sports.Teams().Count > 0 && !Cfg.Off("sports");   /* T44-1: the strip it fills is hidden too */
-            if ((OnSports(tab) || tab == "sumsports" || streamingMine) && Cfg.Sports && Sports.Due) Sports.Fetch(() => { try { if (!IsDisposed) BeginInvoke((Action)delegate { if (sportsCanvas != null) sportsCanvas.Invalidate(); if (streamCanvas != null) streamCanvas.Invalidate(); }); } catch (InvalidOperationException) { } });
+            if ((OnSports(tab) || tab == "sumstream" && !Cfg.Off("sports") || streamingMine) && Cfg.Sports && Sports.Due) Sports.Fetch(() => { try { if (!IsDisposed) BeginInvoke((Action)delegate { if (sportsCanvas != null) sportsCanvas.Invalidate(); if (streamCanvas != null) streamCanvas.Invalidate(); }); } catch (InvalidOperationException) { } });
             SpReminder(); CasualTick();
             if (spGone != null && DateTime.Now >= spGoneUntil) { spGone = null; if (tab == "sports" && sportsCanvas != null) sportsCanvas.Invalidate(); }   /* the Undo time is up: the rows below close the gap */
             if (!OnSports(tab) || sportsCanvas == null) return;

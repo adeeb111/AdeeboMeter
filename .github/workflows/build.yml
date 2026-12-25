@@ -59,6 +59,11 @@ jobs:
         run: |
           $p = Start-Process -FilePath ./AdeeboMeter.exe -ArgumentList '--selftest' -Wait -PassThru
           if (Test-Path AdeeboMeter-selftest.txt) { Get-Content AdeeboMeter-selftest.txt }
+          else {   # the app died: the test that was running, .NET's own stack, the log's end
+            Get-ChildItem -Recurse -Filter AdeeboMeter-selftest-now.txt -ErrorAction SilentlyContinue | ForEach-Object { "was running: " + (Get-Content $_ -Raw) }
+            Get-WinEvent -FilterHashtable @{ LogName = 'Application'; ProviderName = '.NET Runtime', 'Application Error' } -MaxEvents 3 -ErrorAction SilentlyContinue | ForEach-Object { $_.Message }
+            Get-ChildItem -Recurse -Include AdeeboMeter.log, AdeeboMeter-crash.txt -ErrorAction SilentlyContinue | ForEach-Object { "--- " + $_.Name; Get-Content $_ -Tail 40 }
+          }
           if ($p.ExitCode -ne 0) { throw "self-test failed (exit $($p.ExitCode))" }
       # hunt-5: a release also gets the deep test (every tool with hostile input, leaks, the penny rule) - a failure stops it,
       # and so does a run the time cap cuts short (hunters17: INCOMPLETE is not a pass)

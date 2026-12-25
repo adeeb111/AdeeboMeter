@@ -5028,7 +5028,6 @@ Once you know who's who, Task Manager stops being scary - and you'll know exactl
 Phone waiting room	手机等待室
 Pick a game to watch	选择要监测的游戏
 Prices per Barrel and Ounce	每桶与每盎司价格
-Rates and Prices in Canada	加拿大利率与价格
 Reading that day...	正在读取当天记录……
 Reading this program's details	正在读取程序详情
 Refresh Valve list	刷新 Valve 列表
@@ -5681,7 +5680,6 @@ Energy prices and the {0} against the {1}, over the same time, set to 100 at the
 Football leagues · {0} first	足球联赛 · {0} 优先
 In {0}	以 {0} 计
 Only today's rate is available for this pair - no history to chart.	这对货币只有今日汇率，没有历史可画图。
-Rates and Prices in {0}	利率与物价：{0}
 The {0} moved {1:0.0}% against the {2} this week.	本周 {0} 兑 {2} 变动了 {1:0.0}%。
 Your central bank's rate and inflation aren't on a free, keyless source here yet - this desk fills in for Canada only.	你所在国家央行的利率和通胀暂时没有免费、免密钥的来源，这一栏只为加拿大显示。
 Your currency	你的货币
@@ -9479,3 +9477,7 @@ Your teams don't play today.	你的球队今天没有比赛。
 {0} today	今天 {0} 次
 Is your stream ready?	准备好播放了吗？
 Pick a goal. New to networking? Start here. Want to play? Games and Labs. Search above shows everything at once.	先选目标。网络新手？从这里开始。想动手玩？试试游戏和实验。上方搜索可一次查找全部内容。
+Rates and prices	利率和物价
+Lessons	课程
+Extras	附加
+Streaming & sports	播放与体育

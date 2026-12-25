@@ -20,12 +20,12 @@ namespace AdeeboMeter
         static readonly Dictionary<string, string[]> NavInfo = new Dictionary<string, string[]>(StringComparer.Ordinal)
         {
             { "home", new[] { "Home", "home", "home" } }, { "outlook", new[] { "Outlook", "outlook", "outlook" } }, { "toolbox", new[] { "Toolbox", "tool", "toolbox" } },
-            { "gamer", new[] { "Gamer", "game", "gamer" } }, { "stream", new[] { "Streaming", "g:play", "stream" } }, { "sports", new[] { "Sports", "star", "sports" } }, { "trade", new[] { "Markets", "traffic", "trade" } }, { "ai", new[] { "AI & Agents", "ai", "ai" } }, { "time", new[] { "History", "time", "time" } },
+            { "gamer", new[] { "Gamer", "game", "gamer" } }, { "stream", new[] { "Streaming & sports", "g:play", "stream" } }, { "trade", new[] { "Markets", "traffic", "trade" } }, { "ai", new[] { "AI & Agents", "ai", "ai" } }, { "time", new[] { "History", "time", "time" } },
             { "learn", new[] { "Learn", "learn", "learn" } },
             { "check", new[] { "My Internet", "world", "dest" } }, { "pc", new[] { "My PC", "cpu", "care" } }, { "myapps", new[] { "My Apps", "app", "apps" } }, { "sec", new[] { "My Security", "shield", "secview" } }, { "shell", new[] { "Terminal", "shell", "toolbox" } }, { "lab", new[] { "Lab", "lab", "learn" } },
             { "calc", new[] { "Calculators", "calc", "calc" } }, { "reports", new[] { "Reports", "report", "reports" } }
         };
-        static string NavName(string id) { string[] i; if (NavInfo.TryGetValue(id, out i)) return i[0]; var t = MyTab(id); return t != null ? t.Name : id; }
+        static string NavName(string id) { if (id == "stream" && Cfg.Off("sports") != Cfg.Off("stream")) return Cfg.Off("sports") ? "Streaming" : "Sports"; string[] i; if (NavInfo.TryGetValue(id, out i)) return i[0]; var t = MyTab(id); return t != null ? t.Name : id; }
         // QA AM-CG-117-004: what a screen reader calls each painted panel - its page's name (DB.NameFor)
         static readonly Dictionary<string, string> PanelPage = new Dictionary<string, string>(StringComparer.Ordinal) {
             { "overviewCanvas", "overview" }, { "doctorCanvas", "doctor" }, { "careCanvas", "care" }, { "appsCanvas", "apps" }, { "flowCanvas", "shell" }, { "gamerCanvas", "gamer" }, { "guideCanvas", "guide" },
@@ -49,10 +49,10 @@ namespace AdeeboMeter
         }
         static string NavIcon(string id) { string[] i; return NavInfo.TryGetValue(id, out i) ? i[1] : "star"; }
         static string NavAccent(string id) { string[] i; return NavInfo.TryGetValue(id, out i) ? i[2] : "mine"; }
-        internal static List<string> NavBar() { return Cfg.NavClean(Cfg.Nav).Split(',').Where(z => !Cfg.Off(z) && (z.StartsWith("mine", StringComparison.Ordinal) ? MyTab(z) != null : true)).ToList(); }
+        internal static List<string> NavBar() { return Cfg.NavClean(Cfg.Nav).Split(',').Where(z => !Cfg.NavOff(z) && (z.StartsWith("mine", StringComparison.Ordinal) ? MyTab(z) != null : true)).ToList(); }
         internal static List<string> NavMore()
         {
-            var bar = NavBar(); var l = Cfg.NavIds.Where(z => !bar.Contains(z) && !Cfg.Off(z)).ToList();
+            var bar = NavBar(); var l = Cfg.NavIds.Where(z => !bar.Contains(z) && !Cfg.NavOff(z)).ToList();
             foreach (var t in MyTabs()) if (!bar.Contains(t.Id)) l.Add(t.Id);
             return l;
         }
@@ -187,7 +187,7 @@ namespace AdeeboMeter
             fitBar = Math.Max(1, Math.Min(bar, (int)((mid - Caption - MoreRow) / (bigH + 1))));
         }
         internal const float NavBrand = 42;   /* the logo and the name above the rows (25 Dec), at 100 % */
-        static readonly string[][] NavGroups = { new[] { "", "home" }, new[] { "Mine", "check", "pc", "myapps", "sec" }, new[] { "Tools", "toolbox", "shell", "lab" }, new[] { "Follow", "stream", "sports", "trade", "gamer", "ai" }, new[] { "", "time", "learn", "calc", "reports" } };
+        static readonly string[][] NavGroups = { new[] { "", "home" }, new[] { "Mine", "check", "pc", "myapps", "sec" }, new[] { "Tools", "toolbox", "shell", "lab" }, new[] { "", "time", "learn", "calc", "reports" }, new[] { "Extras", "ai", "gamer", "stream", "trade" } };
         // where a caption goes: the first row of each group. An order of your own that mixes the groups gets none
         internal static Dictionary<string, string> NavCaps(List<string> bar)
         {
@@ -195,7 +195,7 @@ namespace AdeeboMeter
             foreach (var id in bar)
             {
                 if (id == "toolbox" && last == 0) continue;   /* right after Home, where Adeeb put it (22 Nov): no caption of its own */
-                int gi = Array.FindIndex(NavGroups, q => Array.IndexOf(q, id, 1) > 0); if (gi < 0) gi = NavGroups.Length - 1;   /* your own tabs */
+                int gi = Array.FindIndex(NavGroups, q => Array.IndexOf(q, id, 1) > 0); if (gi < 0) gi = 3;   /* your own tabs */
                 if (gi == last) continue; if (!seen.Add(gi) || gi == 0) return new Dictionary<string, string>(StringComparer.Ordinal);
                 last = gi; d[id] = NavGroups[gi][0];
             }

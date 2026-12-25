@@ -5038,7 +5038,6 @@ Once you know who's who, Task Manager stops being scary - and you'll know exactl
 Phone waiting room	ফোনের অপেক্ষার ঘর
 Pick a game to watch	নজর রাখতে একটি গেম বেছে নিন
 Prices per Barrel and Ounce	প্রতি ব্যারেল ও আউন্সে দাম
-Rates and Prices in Canada	কানাডায় হার ও দাম
 Reading that day...	সেই দিনটি পড়া হচ্ছে...
 Reading this program's details	এই প্রোগ্রামের বিস্তারিত পড়া হচ্ছে
 Refresh Valve list	Valve তালিকা রিফ্রেশ
@@ -5688,7 +5687,6 @@ Energy prices and the {0} against the {1}, over the same time, set to 100 at the
 Football leagues · {0} first	ফুটবল লিগ · আগে {0}
 In {0}	{0}-এ
 Only today's rate is available for this pair - no history to chart.	এই জোড়ার শুধু আজকের রেট আছে - চার্ট করার মতো ইতিহাস নেই।
-Rates and Prices in {0}	হার ও দাম: {0}
 The {0} moved {1:0.0}% against the {2} this week.	এই সপ্তাহে {2}-এর বিপরীতে {0} {1:0.0}% নড়েছে।
 Your central bank's rate and inflation aren't on a free, keyless source here yet - this desk fills in for Canada only.	আপনার কেন্দ্রীয় ব্যাংকের হার আর মূল্যস্ফীতি এখনও বিনা কী-র ফ্রি উৎসে নেই - এই অংশ শুধু কানাডার জন্য ভরে।
 Your currency	আপনার মুদ্রা
@@ -9488,3 +9486,7 @@ Your teams don't play today.	আজ আপনার দলের খেলা �
 {0} today	আজ {0}টি
 Is your stream ready?	আপনার স্ট্রিম কি তৈরি?
 Pick a goal. New to networking? Start here. Want to play? Games and Labs. Search above shows everything at once.	একটি লক্ষ্য বাছুন। নেটওয়ার্কিংয়ে নতুন? এখান থেকে শুরু করুন। খেলতে চান? গেমস ও ল্যাব। ওপরের অনুসন্ধানে সব একসঙ্গে পাবেন।
+Rates and prices	সুদের হার ও দাম
+Lessons	পাঠ
+Extras	বাড়তি
+Streaming & sports	স্ট্রিমিং ও খেলা

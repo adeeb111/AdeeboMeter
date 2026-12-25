@@ -65,24 +65,25 @@ namespace AdeeboMeter
         {
             if (spLink == null)
             {
-                spLink = new TextBox { Font = Draw.fInput, MaxLength = 2000, BorderStyle = BorderStyle.FixedSingle };
+                spLink = new TextBox { Font = Draw.fInput, MaxLength = 2000, BorderStyle = BorderStyle.None };
                 spLink.KeyDown += (s, e) => { if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; SpTest(); } };
                 sportsCanvas.Controls.Add(spLink);
                 var l = StreamCheck.Links(); if (l.Count > 0) spLink.Text = l[0][1];
                 // screenshots and testers: --view sports:stream --dest <stream link> starts the check on open
                 if (tab == "strcheck" && Program.StartDest != null && Program.StartDest.StartsWith("http", StringComparison.OrdinalIgnoreCase)) { spLink.Text = Program.StartDest; Program.StartDest = null; BeginInvoke((Action)SpTest); }
             }
-            float bw = 150 * S, pw = 90 * S; var box = new Rectangle((int)x, (int)(y + sportsCanvas.AutoScrollPosition.Y), (int)(w - bw - pw - 20 * S), spLink.PreferredHeight);
+            float bw = 150 * S, pw = 90 * S, fh = 38 * S; var field = new RectangleF(x, y, w - bw - pw - 20 * S, fh); Theme.Fill(g, field, 10 * S, Theme.Page); Theme.Stroke(g, field, 10 * S, Theme.Line, 1);   /* the same field as every other page's */
+            var box = new Rectangle((int)(x + 12 * S), (int)(y + (fh - spLink.PreferredHeight) / 2 + sportsCanvas.AutoScrollPosition.Y), (int)(field.Width - 24 * S), spLink.PreferredHeight);
             if (spLink.Bounds != box) spLink.Bounds = box;
             if (!spLink.Visible) spLink.Visible = true;
-            spLink.BackColor = Paper.CardBg; spLink.ForeColor = Paper.Ink;
-            var pr = new RectangleF(x + w - bw - pw - 10 * S, y - 2 * S, pw, box.Height + 4 * S); Theme.Fill(g, pr, 6 * S, Paper.DeskBg); Theme.Stroke(g, pr, 6 * S, Paper.Line, 1);
+            spLink.BackColor = Theme.Page; spLink.ForeColor = Paper.Ink;
+            var pr = new RectangleF(x + w - bw - pw - 10 * S, y, pw, fh); Theme.Fill(g, pr, 10 * S, Paper.DeskBg); Theme.Stroke(g, pr, 10 * S, Paper.Line, 1);
             var ps = g.MeasureString(L.T("Paste"), Draw.fBtn); using (var ib = new SolidBrush(Paper.Ink)) g.DrawString(L.T("Paste"), Draw.fBtn, ib, pr.X + (pr.Width - ps.Width) / 2, pr.Y + (pr.Height - ps.Height) / 2);
             Act(sportsCanvas, pr, delegate { try { if (Clipboard.ContainsText()) spLink.Text = Clipboard.GetText().Trim(); } catch (System.Runtime.InteropServices.ExternalException) { } });
-            var tr = new RectangleF(x + w - bw, y - 2 * S, bw, box.Height + 4 * S); if (StreamCheck.Running) { Theme.Fill(g, tr, 6 * S, Paper.Soft); Theme.Stroke(g, tr, 6 * S, Paper.Line, 1); } else Theme.Fill(g, tr, 6 * S, Paper.Act);   /* review 24 Nov L-5 */
+            var tr = new RectangleF(x + w - bw, y, bw, fh); if (StreamCheck.Running) { Theme.Fill(g, tr, 10 * S, Paper.Soft); Theme.Stroke(g, tr, 10 * S, Paper.Line, 1); } else Theme.Fill(g, tr, 10 * S, Paper.Act);   /* review 24 Nov L-5 */
             string tt = StreamCheck.Running ? L.T("Testing...") : L.T("Test my stream"); var ts = g.MeasureString(tt, Draw.fBtn); using (var wb = new SolidBrush(StreamCheck.Running ? Paper.Muted : Paper.OnFill(Paper.Act))) g.DrawString(tt, Draw.fBtn, wb, tr.X + (tr.Width - ts.Width) / 2, tr.Y + (tr.Height - ts.Height) / 2);
             Act(sportsCanvas, tr, SpTest, tt);
-            return y + box.Height + 14 * S;
+            return y + fh + 14 * S;
         }
         void SpTest()
         {
@@ -338,7 +339,7 @@ namespace AdeeboMeter
             {
                 var live = pick.Where(z => z.State == "live").ToList();
                 int per = w > 1000 * S ? 3 : w > 640 * S ? 2 : 1; float cw = (w - 32 * S - (per - 1) * 12 * S) / per; int rows = Math.Max(1, (live.Count + per - 1) / per);
-                var lr = new RectangleF(x, y, w, 70 * S + rows * 112 * S); Paper.Desk(g, lr);
+                var lr = new RectangleF(x, y, w, live.Count == 0 ? 84 * S : 70 * S + rows * 112 * S); Paper.Desk(g, lr);
                 float ly = Paper.DeskTitle(g, x + 16 * S, y + 12 * S, "Live Now", live.Count > 0 ? live.Count + " " + L.T("live") : null) + 6 * S;
                 if (live.Count == 0) MkSpText(g, SpNotYet() ? L.T("Looking for today's games...") : L.T("Nothing live right now."), Paper.Body, Paper.Ink, x + 16 * S, ly);
                 for (int i = 0; i < live.Count; i++)

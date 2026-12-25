@@ -28,10 +28,18 @@ namespace AdeeboMeter
         void LessonSync()
         {
             var t = LessonNow; if (learnSel != lessonOf) { lessonOf = learnSel; lessonStep = 0; lessonMsg = 1; lessonFly = 1; lessonAt = DateTime.Now; }
-            if (lessonBar != null) { bool on = t != null; if (lessonBarOn != on) { lessonBarOn = on; try { if (IsHandleCreated) BeginInvoke((Action)delegate { lessonBar.Visible = lessonBarOn; }); else lessonBar.Visible = on; } catch (InvalidOperationException) { } } else if (on) lessonBar.Invalidate(); }
-            if (learnSearch != null && Cfg.LearnView != "all" && learnSel != "" && learnSearch.Parent == learnInfo) learnSearch.Visible = false;
+            if (lessonBar != null) { bool on = t != null; if (lessonBarOn != on) { lessonBarOn = on; try { if (IsHandleCreated) BeginInvoke((Action)delegate { if (!lessonBar.IsDisposed) lessonBar.Visible = lessonBarOn; }); else lessonBar.Visible = on; } catch (InvalidOperationException) { } } else if (on) lessonBar.Invalidate(); }
+            if (learnSel != "") PlaceSearch(Rectangle.Empty);
         }
-        bool lessonBarOn;
+        bool lessonBarOn, searchAsked; Rectangle searchAt;
+        // the search box on Learn's page is a real control: it is moved, shown and hidden after the painting, never inside it
+        void PlaceSearch(Rectangle r)
+        {
+            searchAt = r; if (learnSearch == null || searchAsked || !IsHandleCreated || learnSearch.Parent != learnInfo || (r.IsEmpty ? !learnSearch.Visible : learnSearch.Visible && learnSearch.Bounds == r)) return;
+            searchAsked = true;
+            try { BeginInvoke((Action)delegate { searchAsked = false; if (IsDisposed || learnSearch.IsDisposed || learnSearch.Parent != learnInfo) return; if (searchAt.IsEmpty) { learnSearch.Visible = false; return; } learnSearch.Bounds = searchAt; learnSearch.Visible = true; }); }
+            catch (InvalidOperationException) { searchAsked = false; }
+        }
         internal static List<string> LessonSteps(Knowledge.Rec t)
         {
             var l = new List<string> { "idea" }; if (LessonMsgs(t["ladder"]).Count > 0) l.Add("pic"); if (t["pic"] != "") l.Add("money"); if (t["more"] != "") l.Add("more"); if (t["breaks"] != "") l.Add("breaks"); if (CheckParts(t["check"]).Length >= 3) l.Add("check"); return l;
@@ -132,7 +140,7 @@ namespace AdeeboMeter
         float PaintLearnHome(Graphics g, float x0, float y, float w0)
         {
             var col = LessonCol(x0, w0); float x = col.X, w = col.Width; y += 22 * S; y = LessonText(g, L.T("What do you want to know?"), Draw.fHero, Theme.Ink, x, y, w) + 14 * S;
-            var fb = Rectangle.Round(new RectangleF(x, y + learnInfo.AutoScrollPosition.Y, w, learnSearch.Height)); if (learnSearch.Parent == learnInfo) { if (learnSearch.Bounds != fb) learnSearch.Bounds = fb; if (!learnSearch.Visible) learnSearch.Visible = true; } y += learnSearch.Height + 16 * S;
+            var fb = Rectangle.Round(new RectangleF(x, y + learnInfo.AutoScrollPosition.Y, w, learnSearch.Height)); PlaceSearch(fb); y += learnSearch.Height + 16 * S;
             string q = learnSearch.Box.Text.Trim();
             if (q != "")
             {

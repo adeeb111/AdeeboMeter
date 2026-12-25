@@ -5038,7 +5038,6 @@ Once you know who's who, Task Manager stops being scary - and you'll know exactl
 Phone waiting room	Sala de espera del teléfono
 Pick a game to watch	Elige un juego para vigilar
 Prices per Barrel and Ounce	Precios por barril y por onza
-Rates and Prices in Canada	Tipos y precios en Canadá
 Reading that day...	Leyendo ese día...
 Reading this program's details	Leyendo los detalles de este programa
 Refresh Valve list	Actualizar lista de Valve
@@ -5688,7 +5687,6 @@ Energy prices and the {0} against the {1}, over the same time, set to 100 at the
 Football leagues · {0} first	Ligas de fútbol · {0} primero
 In {0}	En {0}
 Only today's rate is available for this pair - no history to chart.	Solo hay el tipo de hoy para este par: no hay historial que graficar.
-Rates and Prices in {0}	Tipos y precios: {0}
 The {0} moved {1:0.0}% against the {2} this week.	El {0} se movió un {1:0.0} % frente al {2} esta semana.
 Your central bank's rate and inflation aren't on a free, keyless source here yet - this desk fills in for Canada only.	El tipo de tu banco central y la inflación aún no están en una fuente gratuita sin clave: este bloque solo se rellena para Canadá.
 Your currency	Tu moneda
@@ -9488,3 +9486,7 @@ Your teams don't play today.	Tus equipos no juegan hoy.
 {0} today	{0} hoy
 Is your stream ready?	¿Está listo tu stream?
 Pick a goal. New to networking? Start here. Want to play? Games and Labs. Search above shows everything at once.	Elige un objetivo. ¿Empiezas con redes? Empieza aquí. ¿Quieres jugar? Juegos y Laboratorios. La búsqueda de arriba muestra todo.
+Rates and prices	Tipos y precios
+Lessons	Lecciones
+Extras	Extras
+Streaming & sports	Streaming y deportes
