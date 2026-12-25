@@ -2,7 +2,6 @@
 (window.AdeeboMeterMessages = window.AdeeboMeterMessages || {})["zh"] = {
  "Internet traffic": "网络流量",
  "My storage": "我的存储",
- "Your connection, internet outages and cyber attacks around the world, live.": "你的连接、全球网络中断和网络攻击，实时呈现。",
  "Calm and small": "安静又小巧",
  "A call starts - it opens up": "通话开始：它展开",
  "Back to normal - it folds away": "恢复正常：它收起",

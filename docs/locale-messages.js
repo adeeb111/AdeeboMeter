@@ -2,7 +2,6 @@ window.AdeeboMeterMessages = {
   "fr": {
     "Internet traffic": "Trafic Internet",
     "My storage": "Mon stockage",
-    "Your connection, internet outages and cyber attacks around the world, live.": "Votre connexion, les pannes d’internet et les cyberattaques dans le monde, en direct.",
     "Calm and small": "Calme et petit",
     "A call starts - it opens up": "Un appel commence : il s’ouvre",
     "Back to normal - it folds away": "Tout revient : il se replie",
@@ -5219,7 +5218,6 @@ window.AdeeboMeterMessages = {
   "es": {
     "Internet traffic": "Tráfico de Internet",
     "My storage": "Mi almacenamiento",
-    "Your connection, internet outages and cyber attacks around the world, live.": "Tu conexión, las caídas de internet y los ciberataques en el mundo, en vivo.",
     "Calm and small": "Tranquilo y pequeño",
     "A call starts - it opens up": "Empieza una llamada: se abre",
     "Back to normal - it folds away": "Todo vuelve: se pliega",
@@ -10563,7 +10561,6 @@ window.AdeeboMeterMessages = {
   "ar": {
     "Internet traffic": "حركة الإنترنت",
     "My storage": "مساحة التخزين",
-    "Your connection, internet outages and cyber attacks around the world, live.": "اتصالك وانقطاعات الإنترنت والهجمات الإلكترونية حول العالم، مباشرةً.",
     "Calm and small": "هادئ وصغير",
     "A call starts - it opens up": "تبدأ مكالمة: يتّسع",
     "Back to normal - it folds away": "عاد كل شيء: ينطوي",
@@ -15908,7 +15905,6 @@ window.AdeeboMeterMessages = {
   "bn": {
     "Internet traffic": "ইন্টারনেট ট্রাফিক",
     "My storage": "আমার স্টোরেজ",
-    "Your connection, internet outages and cyber attacks around the world, live.": "আপনার সংযোগ, ইন্টারনেট বিভ্রাট আর সাইবার হামলা, সারা বিশ্বে, লাইভ।",
     "Calm and small": "শান্ত আর ছোট",
     "A call starts - it opens up": "কল শুরু হলো: বড় হয়ে যায়",
     "Back to normal - it folds away": "সব ঠিক: আবার ছোট হয়ে যায়",
@@ -21127,7 +21123,6 @@ window.AdeeboMeterMessages = {
   "zh": {
     "Internet traffic": "网络流量",
     "My storage": "我的存储",
-    "Your connection, internet outages and cyber attacks around the world, live.": "你的连接、全球网络中断和网络攻击，实时呈现。",
     "Calm and small": "安静又小巧",
     "A call starts - it opens up": "通话开始：它展开",
     "Back to normal - it folds away": "恢复正常：它收起",

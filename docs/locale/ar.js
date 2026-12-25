@@ -2,7 +2,6 @@
 (window.AdeeboMeterMessages = window.AdeeboMeterMessages || {})["ar"] = {
  "Internet traffic": "حركة الإنترنت",
  "My storage": "مساحة التخزين",
- "Your connection, internet outages and cyber attacks around the world, live.": "اتصالك وانقطاعات الإنترنت والهجمات الإلكترونية حول العالم، مباشرةً.",
  "Calm and small": "هادئ وصغير",
  "A call starts - it opens up": "تبدأ مكالمة: يتّسع",
  "Back to normal - it folds away": "عاد كل شيء: ينطوي",

@@ -207,10 +207,51 @@
   map.addEventListener("click", function (ev) {
     var p = ev.target.closest && ev.target.closest("path[data-c]");
     if (!p || cur !== "con" || !L.con) return;
-    dest = p.getAttribute("data-c") === L.con.country ? null : p; paintCon(L.con);
+    stopTour(); dest = p.getAttribute("data-c") === L.con.country ? null : p; paintCon(L.con);
   });
+  /* motion on the map, only while the card is on screen: outages ripple where they are, attacks fly from where they
+     start to where they land (picked by each side's share - Radar gives the two lists, not the pairs), and the
+     connection view sends a few packets on its own until the visitor taps a country */
+  var still = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches, seen = false, spawn = 0, tourT = [], toured = false;
+  function fx() {
+    var svg = map.querySelector("svg"); if (!svg) return null;
+    var g = svg.querySelector(".wfx"); if (!g) { svg.insertAdjacentHTML("beforeend", '<g class="wfx"></g>'); g = svg.querySelector(".wfx"); }
+    return g;
+  }
+  function pt(c) { var p = map.querySelector('path[data-c="' + c + '"]'); return p ? p.getAttribute("data-at").split(",").map(Number) : null; }
+  function pickW(list) { var sum = 0, r; list.forEach(function (e) { sum += e.v; }); r = Math.random() * sum; for (var i = 0; i < list.length; i++) { r -= list[i].v; if (r <= 0) return list[i]; } return list[0]; }
+  function fly() {
+    var g = fx(), o = pickW(L.atkO || []), t = pickW(L.atk || []); if (!g || !o || !t || o.c === t.c) return;
+    var a = pt(o.c), b = pt(t.c); if (!a || !b) return;
+    var el = document.createElementNS("http://www.w3.org/2000/svg", "g");
+    el.innerHTML = '<path class="warc" pathLength="100" d="M' + a[0] + "," + a[1] + arc(a, b) + '"/><circle class="whit" cx="' + b[0] + '" cy="' + b[1] + '" r="7"/>';
+    g.appendChild(el); setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 2600);
+  }
+  function effects() {
+    clearInterval(spawn); spawn = 0;
+    var g = fx(); if (!g) return; g.innerHTML = "";
+    if (cur === "out" && L.out) {
+      L.out.slice(0, 8).forEach(function (e, i) {
+        var a = pt(e.c); if (!a) return;
+        g.insertAdjacentHTML("beforeend", '<circle class="wring" cx="' + a[0] + '" cy="' + a[1] + '" r="9" style="animation-delay:' + (i * 0.3).toFixed(1) + 's"/><circle class="wcore" cx="' + a[0] + '" cy="' + a[1] + '" r="3.5"/>');
+      });
+    }
+    if (cur === "atk" && L.atk && L.atkO) {
+      L.atkO.slice(0, 6).forEach(function (e) { var a = pt(e.c); if (a) g.insertAdjacentHTML("beforeend", '<circle class="worg" cx="' + a[0] + '" cy="' + a[1] + '" r="4"/>'); });
+      if (!still && seen) { fly(); spawn = setInterval(fly, 300); }
+    }
+    if (cur === "con") tour();
+  }
+  function stopTour() { toured = true; tourT.forEach(clearTimeout); tourT = []; }
+  function tour() {
+    if (toured || still || !seen || !L.con || !map.firstChild) return; toured = true;
+    var go = ["GB", "IN", "BR", "JP"].filter(function (c) { return c !== L.con.country; }).slice(0, 3);
+    go.forEach(function (c, i) {
+      tourT.push(setTimeout(function () { if (cur !== "con") return; var p = map.querySelector('path[data-c="' + c + '"]'); if (p) { dest = p; paintCon(L.con); } }, 600 + i * 3400));
+    });
+  }
   function paint() {
-    if (cur === "con") { if (L.con && map.firstChild) paintCon(L.con); return; }
+    if (cur === "con") { if (L.con && map.firstChild) { paintCon(L.con); effects(); } return; }
     var old = map.querySelector(".wlink"); if (old) old.parentNode.removeChild(old);
     var d = L[cur], col = cur === "out" ? "var(--red)" : "var(--amber)", hit = {};
     if (!d || !map.firstChild) return;
@@ -219,10 +260,11 @@
     d.forEach(function (e, r) { if (!hit[e.c]) hit[e.c] = 0.14 + 0.82 * Math.pow(1 - r / d.length, 3); });
     [].forEach.call(map.querySelectorAll("path[data-c]"), function (p) {
       var v = hit[p.getAttribute("data-c")];
-      if (v) { p.style.fill = col; p.style.fillOpacity = v.toFixed(2); }
+      if (v) { p.style.fill = col; p.style.fillOpacity = (cur === "atk" ? v * 0.55 : v).toFixed(2); }   /* attacks: countries dimmer, so the flights show */
       else { p.style.fill = ""; p.style.fillOpacity = ""; }
     });
     top.innerHTML = d.slice(0, 5).map(function (e) { return '<li><i style="background:' + col + '"></i>' + esc(e.n) + " <span>" + esc(e.t) + "</span></li>"; }).join("");
+    effects();
   }
   function age(m) { return m >= 1440 ? Math.round(m / 1440) + "d" : m >= 60 ? Math.round(m / 60) + "h" : Math.max(1, Math.round(m)) + "m"; }
   var UP = '<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M5 1l4 7H1z" fill="currentColor"/></svg>',
@@ -254,6 +296,7 @@
     }).catch(function () { card.querySelector(".wc").textContent = "-"; off(); }).then(function () { return w; }).then(paint);
     get("/threats").then(function (d) {
       L.atk = ((d.radar && d.radar.target) || []).map(function (e) { return { c: String(e.cc).toUpperCase(), n: e.name, t: Math.round(e.pct) + "%", v: e.pct }; });
+      L.atkO = ((d.radar && d.radar.origin) || []).map(function (e) { return { c: String(e.cc).toUpperCase(), v: e.pct }; });
     }).catch(off).then(function () { return w; }).then(paint);
     get("/me").then(function (d) {   /* this visitor only, never kept by the service; then a short timing to that server */
       L.con = { country: String(d.country || "").toUpperCase(), colo: d.colo || "", org: d.org || "" };
@@ -271,5 +314,9 @@
   if ("IntersectionObserver" in window) {
     var io = new IntersectionObserver(function (es) { if (es[0].isIntersecting) { io.disconnect(); ask(); } }, { rootMargin: "300px" });
     io.observe(card);
-  } else ask();
+    new IntersectionObserver(function (es) {   /* motion runs only while the map is on screen */
+      seen = es[0].isIntersecting; card.classList.toggle("on", seen);
+      if (seen) effects(); else clearInterval(spawn);
+    }, { threshold: 0.3 }).observe(card);
+  } else { seen = true; ask(); }
 })();

@@ -2,7 +2,6 @@
 (window.AdeeboMeterMessages = window.AdeeboMeterMessages || {})["es"] = {
  "Internet traffic": "Tráfico de Internet",
  "My storage": "Mi almacenamiento",
- "Your connection, internet outages and cyber attacks around the world, live.": "Tu conexión, las caídas de internet y los ciberataques en el mundo, en vivo.",
  "Calm and small": "Tranquilo y pequeño",
  "A call starts - it opens up": "Empieza una llamada: se abre",
  "Back to normal - it folds away": "Todo vuelve: se pliega",
