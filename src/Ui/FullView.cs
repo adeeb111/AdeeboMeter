@@ -1072,7 +1072,7 @@ namespace AdeeboMeter
             if (page == "shot" && sub != null)
             {
                 string want = sub; page = sub; sub = null;
-                int c2 = page.IndexOf(':'); if (c2 > 0) { sub = page.Substring(c2 + 1); page = page.Substring(0, c2); want = page + "-" + sub; }   /* shot:ai:hist - a page's own tab */
+                int c2 = page.IndexOf(':'); if (c2 > 0) { sub = page.Substring(c2 + 1); page = page.Substring(0, c2); want = page + "-" + sub.Replace("/", "-"); }   /* shot:ai:hist - a page's own tab */
                 if (WindowState != FormWindowState.Normal) WindowState = FormWindowState.Normal;
                 var size = new Size(Sc(1280), Sc(860)); if (Size != size) Size = size;
                 var wait = new System.Windows.Forms.Timer { Interval = 8000 };
