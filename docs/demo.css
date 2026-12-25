@@ -157,3 +157,7 @@ input[type=range]{width:100%;accent-color:#1155E0;height:28px;margin:4px 0}
 .li>.lk{flex:none;white-space:nowrap}
 [dir=rtl] :is(b.num,.tree small,.ft span){direction:ltr;unicode-bidi:isolate}
 @media (hover:hover) and (pointer:fine){.site .home:hover{background:#F1F4F8}}
+
+/* inside the home page (demo.html?embed=1): only the app window, no site bar, desktop or taskbar */
+.embed .site,.embed .bar,.embed .dicon,.embed .wall,.embed .tip{display:none}
+.embed .win{inset:0;max-width:none;border-radius:0;box-shadow:none}

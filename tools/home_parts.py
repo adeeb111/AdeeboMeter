@@ -38,7 +38,6 @@ NEW = {
  "Calm and small": ["Calme et petit", "Tranquilo y pequeño", "هادئ وصغير", "শান্ত আর ছোট", "安静又小巧"],
  "A call starts - it opens up": ["Un appel commence : il s’ouvre", "Empieza una llamada: se abre", "تبدأ مكالمة: يتّسع", "কল শুরু হলো: বড় হয়ে যায়", "通话开始：它展开"],
  "Back to normal - it folds away": ["Tout revient : il se replie", "Todo vuelve: se pliega", "عاد كل شيء: ينطوي", "সব ঠিক: আবার ছোট হয়ে যায়", "恢复正常：它收起"],
- "Try it in the demo": ["Essayez-le dans la démo", "Pruébalo en la demo", "جرّبه في العرض التجريبي", "ডেমোতে চালিয়ে দেখুন", "在演示中试试"],
  "Your connection, internet outages and cyber attacks around the world, live.": ["Votre connexion, les pannes d’internet et les cyberattaques dans le monde, en direct.", "Tu conexión, las caídas de internet y los ciberataques en el mundo, en vivo.", "اتصالك وانقطاعات الإنترنت والهجمات الإلكترونية حول العالم، مباشرةً.", "আপনার সংযোগ, ইন্টারনেট বিভ্রাট আর সাইবার হামলা, সারা বিশ্বে, লাইভ।", "你的连接、全球网络中断和网络攻击，实时呈现。"],
  "Opacity": ["Opacité", "Opacidad", "الشفافية", "স্বচ্ছতা", "不透明度"],
  "Internet outages": ["Pannes d’internet", "Caídas de internet", "انقطاعات الإنترنت", "ইন্টারনেট বিভ্রাট", "网络中断"],
@@ -109,7 +108,7 @@ RUN = [('chip-dark-everyday-ok', 'web', 'Calm and small', 'br'), ('dark-calls-ok
        ('chip-dark-everyday-ok', 'wide', 'A window covers it - it moves to a quiet corner', 'bl')]
 WIN = {'every': 'web', 'calls': 'call', 'speed': 'dl', 'markets': 'chart', 'sports': 'video', 'engineer': 'term', 'data': 'web'}
 
-# the parts, each with a real dark picture from the app (docs/img/parts/<file>.webp)
+# the parts: question, and the demo pages its buttons open (the picture name is unused since the demo took its place)
 SECTIONS = [   # each chip opens that page in the demo (/demo.html#<page>)
  ('net', 'My Internet', 'Is it you, your Wi-Fi or your provider?', 'break', [('speed', 'Internet traffic', 'mynet'), ('wifi', 'Your Wi-Fi', 'link'), ('break', "Where's the break?", 'break'), ('globe', 'Check a destination', 'dest')]),
  ('pc', 'My PC', 'Why is it slow?', 'care', [('list', "What's running", 'procs'), ('disk', 'My storage', 'storage'), ('health', 'Health', 'health'), ('chip', 'Hardware', 'hw')]),
@@ -176,18 +175,21 @@ def corner(l, T, t):
      '</div></section>\n<!-- /hp-corner -->\n') % (t("Lives in the corner. Speaks up when it matters."), run, looks, ico('play'), t("Play it again"), t("Opacity"))
 
 def parts(l, T, t):
-    # one section for every part: a button per part, its question, what's in it and its real page (only one shows)
+    # one section for every part: a button per part, its question, and the demo itself under it (demo.html?embed=1);
+    # a part's buttons open those pages in that demo, right here
     ics = dict((k, ic) for k, name, ic, q, a, r in PARTS); ics['eng'] = 'tool'
     tabs = ''.join('<button type="button" data-p="%s" aria-pressed="%s">%s%s</button>' % (k, 'true' if i == 0 else 'false', ico(ics[k]), t(name))
                    for i, (k, name, q, pic, chips) in enumerate(SECTIONS))
     panes = ''
     for i, (k, name, q, pic, chips) in enumerate(SECTIONS):
-        cs = ''.join('<li><a href="/demo.html?lang=%s#%s">%s%s</a></li>' % (l, pg, ico(c), t(n)) for c, n, pg in chips)
-        panes += (' <article class="part" data-p="%s"%s><div class="ptxt"><h3>%s</h3><p class="pdemo">%s%s</p><ul class="pchips">%s</ul></div>'
-                  '<img src="/img/parts/%s.webp" width="1028" height="749" alt="%s" loading="lazy"></article>\n') % (
-                  k, '' if i == 0 else ' hidden', t(q), ico('play'), t("Try it in the demo"), cs, pic, html.escape(T(name)))
-    return ('<!-- hp-parts: every part of the app in one place, with its real page (24 Dec); built by tools/home_parts.py -->\n'
-            '<section class="parts-s"><div class="wrap">\n <div class="ptabs2" role="group">%s</div>\n%s</div></section>\n<!-- /hp-parts -->\n') % (tabs, panes)
+        cs = ''.join('<li><button type="button" data-go="%s" aria-pressed="%s">%s%s</button></li>' % (pg, 'true' if not n else 'false', ico(c), t(nm))
+                     for n, (c, nm, pg) in enumerate(chips))
+        panes += ' <article class="part" data-p="%s"%s><h3>%s</h3><ul class="pchips">%s</ul></article>\n' % (k, '' if i == 0 else ' hidden', t(q), cs)
+    first = SECTIONS[0][4][0][2]
+    return ('<!-- hp-parts: every part of the app, and the demo right under it (25 Dec); built by tools/home_parts.py -->\n'
+            '<section class="parts-s"><div class="wrap">\n <div class="ptabs2" role="group">%s</div>\n%s'
+            ' <div class="pframe"><iframe src="/demo.html?lang=%s&amp;embed=1#%s" title="%s" loading="lazy"></iframe></div>\n'
+            '</div></section>\n<!-- /hp-parts -->\n') % (tabs, panes, l, first, html.escape(T("Try the demo")))
 
 def world(l, t):
     # a live world map, the way the Live page draws outages: countries shaded from the Live service - internet outages

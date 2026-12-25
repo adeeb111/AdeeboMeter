@@ -57,15 +57,14 @@
 .ptabs2 button[aria-pressed="true"]{border-color:var(--blue);background:var(--blue);color:#fff}
 .ptabs2 .i{width:17px;height:17px}
 .part[hidden]{display:none}
-.part{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:40px;align-items:center}
-.part img{width:100%;height:auto;display:block;border-radius:var(--r-lg);border:1px solid var(--line)}
-.part h3{font:700 clamp(30px,3.6vw,44px)/1.05 "Barlow SC",sans-serif;margin:0;text-wrap:balance}
-.pchips{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
-.pdemo{display:flex;align-items:center;gap:6px;margin:20px 0 0;color:var(--muted);font-size:14px}
-.pdemo .i{width:14px;height:14px}
-.pchips li{display:flex}
-.pchips a{display:flex;align-items:center;gap:8px;min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);font-size:16px;text-decoration:none}
-.pchips a:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.part{display:flex;flex-wrap:wrap;align-items:center;gap:12px 28px;margin-bottom:20px}
+.part[hidden]{display:none}
+.part h3{font:700 clamp(28px,3.2vw,40px)/1.05 "Barlow SC",sans-serif;margin:0}
+.pchips{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.pchips button{display:flex;align-items:center;gap:8px;min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);font:inherit;font-size:15px;cursor:pointer}
+.pchips button[aria-pressed="true"]{border-color:var(--blue);color:var(--blue)}
+.pframe{position:relative;aspect-ratio:16/10;border:1px solid var(--line);border-radius:var(--r-lg);overflow:hidden;background:#11151B}
+.pframe iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .pchips .i{width:17px;height:17px;color:var(--blue)}
 
 .worldc .wrap{padding-top:8px;padding-bottom:64px}
@@ -110,19 +109,18 @@
 @media (hover:hover) and (pointer:fine){
   .ptabs button[aria-pressed="false"]:hover,.pgame:hover{background:rgba(255,255,255,.2)}
   .looks button[aria-pressed="false"]:hover{background:var(--soft)}
-  .pchips a:hover{border-color:var(--blue)}
+  .pchips button[aria-pressed="false"]:hover{border-color:var(--blue)}
   .wtabs button[aria-pressed="false"]:hover,.ptabs2 button[aria-pressed="false"]:hover{border-color:var(--blue)}
   .wcard[data-v="con"] .wmap path[data-c]:hover{fill-opacity:.35;fill:var(--blue)}
 }
 @media (max-width:920px){
-  .part{grid-template-columns:minmax(0,1fr);gap:20px}
   .corner .wrap{padding-top:56px;padding-bottom:56px}
   .desk{--ww:36%;--wc:15%}.dwin[data-w="wide"]{left:43%;width:54%}
 }
 @media (max-width:620px){
   .ptabs2{gap:6px;margin-bottom:22px}.ptabs2 button{min-height:36px;padding:0 12px;font-size:14px}
-  .part h3{font-size:28px;text-wrap:wrap}.pp h2{text-wrap:wrap}.pchips{gap:6px}.pchips a{min-height:34px;padding:0 11px;font-size:14px}
-  .part img{aspect-ratio:802/749;object-fit:cover;object-position:100% 0}   /* the app's side bar left out, so the page reads bigger */
+  .part h3{font-size:26px}.pp h2{text-wrap:wrap}.pchips{gap:6px}.pchips button{min-height:34px;padding:0 11px;font-size:14px}
+  .pframe{aspect-ratio:auto;height:min(640px,78vh)}
   .looks{gap:6px}.looks button{min-height:36px;padding:0 12px;font-size:14px}
   .dop{width:100%;margin-inline-start:0;margin-top:4px}.dop input{flex:1}
   .corner .wrap,.parts-s .wrap{padding-top:40px;padding-bottom:40px}

@@ -1,7 +1,6 @@
 /* written by tools/site_cache.py from locale-messages.js - edit that file, not this one */
 (window.AdeeboMeterMessages = window.AdeeboMeterMessages || {})["bn"] = {
  "Internet traffic": "ইন্টারনেট ট্রাফিক",
- "Try it in the demo": "ডেমোতে চালিয়ে দেখুন",
  "My storage": "আমার স্টোরেজ",
  "Your connection, internet outages and cyber attacks around the world, live.": "আপনার সংযোগ, ইন্টারনেট বিভ্রাট আর সাইবার হামলা, সারা বিশ্বে, লাইভ।",
  "Calm and small": "শান্ত আর ছোট",

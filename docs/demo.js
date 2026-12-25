@@ -4,6 +4,8 @@
 (function () {
   "use strict";
   var W = {}, LANG = "en", D = document, KIT = null, ROWS = {}, root = D.documentElement;
+  var EMBED = /[?&]embed=1(&|$)/.test(location.search);
+  if (EMBED) root.classList.add("embed");
   var LANGS = [["en", "English"], ["fr", "Français"], ["es", "Español"], ["ar", "العربية"], ["bn", "বাংলা"], ["zh", "简体中文"]];
   function T(s) { var a = arguments, r = W[s] || s; return a.length < 2 ? r : r.replace(/\{(\d)\}/g, function (x, n) { return LANG === "ar" ? "\u2066" + a[+n + 1] + "\u2069" : a[+n + 1]; }); }
   function $(s, e) { return (e || D).querySelector(s); }
@@ -407,7 +409,7 @@
   function redraw() { var b = $("#body"), y = b.scrollTop; page(); b.scrollTop = y; }
   function go(to, keep) {
     var a = to.split(":"); cur = has(a[0]) ? a[0] : "overview"; arg = a[1] || ""; if (cur === "storage") S.disk = undefined;
-    $("#side").classList.remove("open"); show_(true); page(); if (!keep) { var u = "#" + to; if (location.hash !== u) try { history.pushState(null, "", u); } catch (e) { return; } }
+    $("#side").classList.remove("open"); show_(true); page(); if (!keep && !EMBED) { var u = "#" + to; if (location.hash !== u) try { history.pushState(null, "", u); } catch (e) { return; } }
   }
   function show_(on) { $("#win").hidden = !on; $("#wid").hidden = on; $("#say").hidden = true; $("#task").classList.toggle("on", on); }
   function widget() {
@@ -512,6 +514,7 @@
     if (e.key === "/" && !typing && open) { e.preventDefault(); find(); }
   });
   addEventListener("popstate", function () { go(location.hash.slice(1) || "overview", true); });
+  addEventListener("hashchange", function () { go(location.hash.slice(1) || "overview", true); });
 
   var want = new URLSearchParams(location.search).get("lang") || store("am-demo-lang") || "en";
   root.dataset.look = store("am-demo-look") === "light" ? "light" : "dark";
