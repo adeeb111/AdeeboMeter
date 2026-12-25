@@ -20,12 +20,12 @@ namespace AdeeboMeter
         static readonly Dictionary<string, string[]> NavInfo = new Dictionary<string, string[]>(StringComparer.Ordinal)
         {
             { "home", new[] { "Home", "home", "home" } }, { "outlook", new[] { "Outlook", "outlook", "outlook" } }, { "toolbox", new[] { "Toolbox", "tool", "toolbox" } },
-            { "gamer", new[] { "Gamer", "game", "gamer" } }, { "stream", new[] { "Streaming & sports", "g:play", "stream" } }, { "trade", new[] { "Markets", "traffic", "trade" } }, { "ai", new[] { "AI & Agents", "ai", "ai" } }, { "time", new[] { "History", "time", "time" } },
+            { "gamer", new[] { "Gaming", "game", "gamer" } }, { "stream", new[] { "Streaming", "g:play", "stream" } }, { "trade", new[] { "Trading", "traffic", "trade" } }, { "ai", new[] { "AI & Agents", "ai", "ai" } }, { "time", new[] { "History", "time", "time" } },
             { "learn", new[] { "Learn", "learn", "learn" } },
             { "check", new[] { "My Internet", "world", "dest" } }, { "pc", new[] { "My PC", "cpu", "care" } }, { "myapps", new[] { "My Apps", "app", "apps" } }, { "sec", new[] { "My Security", "shield", "secview" } }, { "shell", new[] { "Terminal", "shell", "toolbox" } }, { "lab", new[] { "Lab", "lab", "learn" } },
             { "calc", new[] { "Calculators", "calc", "calc" } }, { "reports", new[] { "Reports", "report", "reports" } }
         };
-        static string NavName(string id) { if (id == "stream" && Cfg.Off("sports") != Cfg.Off("stream")) return Cfg.Off("sports") ? "Streaming" : "Sports"; string[] i; if (NavInfo.TryGetValue(id, out i)) return i[0]; var t = MyTab(id); return t != null ? t.Name : id; }
+        static string NavName(string id) { string[] i; if (NavInfo.TryGetValue(id, out i)) return i[0]; var t = MyTab(id); return t != null ? t.Name : id; }
         // QA AM-CG-117-004: what a screen reader calls each painted panel - its page's name (DB.NameFor)
         static readonly Dictionary<string, string> PanelPage = new Dictionary<string, string>(StringComparer.Ordinal) {
             { "overviewCanvas", "overview" }, { "doctorCanvas", "doctor" }, { "careCanvas", "care" }, { "appsCanvas", "apps" }, { "flowCanvas", "shell" }, { "gamerCanvas", "gamer" }, { "guideCanvas", "guide" },
@@ -187,7 +187,7 @@ namespace AdeeboMeter
             fitBar = Math.Max(1, Math.Min(bar, (int)((mid - Caption - MoreRow) / (bigH + 1))));
         }
         internal const float NavBrand = 42;   /* the logo and the name above the rows (25 Dec), at 100 % */
-        static readonly string[][] NavGroups = { new[] { "", "home" }, new[] { "Mine", "check", "pc", "myapps", "sec" }, new[] { "Tools", "toolbox", "shell", "lab" }, new[] { "", "time", "learn", "calc", "reports" }, new[] { "Extras", "ai", "gamer", "stream", "trade" } };
+        static readonly string[][] NavGroups = { new[] { "", "home" }, new[] { "Mine", "check", "pc", "myapps", "sec" }, new[] { "Tools", "toolbox", "shell", "lab" }, new[] { "", "time", "learn", "calc", "reports" }, new[] { "Good for", "gamer", "stream", "trade", "ai" } };   /* 25 Dec (Adeeb: "they look unrelated to our app"): each answers one question - is your internet and PC good enough for this? */
         // where a caption goes: the first row of each group. An order of your own that mixes the groups gets none
         internal static Dictionary<string, string> NavCaps(List<string> bar)
         {

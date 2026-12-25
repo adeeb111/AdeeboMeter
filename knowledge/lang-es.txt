@@ -9486,11 +9486,9 @@ Is your stream ready?	¿Está listo tu stream?
 Pick a goal. New to networking? Start here. Want to play? Games and Labs. Search above shows everything at once.	Elige un objetivo. ¿Empiezas con redes? Empieza aquí. ¿Quieres jugar? Juegos y Laboratorios. La búsqueda de arriba muestra todo.
 Rates and prices	Tipos y precios
 Lessons	Lecciones
-Extras	Extras
-Streaming & sports	Streaming y deportes
 Pick your broker.	Elige tu bróker.
 A speed test tells the best picture.	Una prueba de velocidad dice la mejor imagen.
-Only when you press Test my stream: the playlist of the link you gave, and up to 30 s of its video, from that link's own server. Once a day, while Streaming & sports is shown: five empty connections to the server of your newest saved link, to see if it answers.	Solo cuando pulsas Probar mi stream: la lista del enlace que diste y hasta 30 s de su vídeo, desde el servidor de ese enlace. Una vez al día, mientras se muestre Streaming y deportes: cinco conexiones vacías al servidor de tu último enlace guardado, para ver si responde.
+Only when you press Test my stream: the playlist of the link you gave, and up to 30 s of its video, from that link's own server. Once a day, while Streaming is shown: five empty connections to the server of your newest saved link, to see if it answers.	Solo cuando pulsas Probar mi stream: la lista del enlace que diste y hasta 30 s de su vídeo, desde el servidor de ese enlace. Una vez al día, mientras se muestre Streaming: cinco conexiones vacías al servidor de tu último enlace guardado, para ver si responde.
 {0}% slow	{0}% lento
 It is checked by itself once a day.	Se comprueba solo una vez al día.
 Your internet is ready for 4K.	Tu internet está listo para 4K.
@@ -9523,3 +9521,10 @@ Your broker answers quickly.	Tu bróker responde rápido.
 Your broker answers a bit slowly.	Tu bróker responde algo lento.
 Your broker didn't answer.	Tu bróker no respondió.
 Check a stream	Comprobar un stream
+Good for	Bueno para
+Show Trading	Mostrar Trading
+Show Gaming	Mostrar Juegos
+A lost piece holds an order up.	Un trozo perdido retrasa una orden.
+Your line is watched while the market is open, if you turn it on.	Tu línea se vigila mientras el mercado está abierto, si lo activas.
+Does a download slow your orders?	¿Una descarga frena tus órdenes?
+Your companies, currencies and the world's markets.	Tus empresas, las divisas y los mercados del mundo.

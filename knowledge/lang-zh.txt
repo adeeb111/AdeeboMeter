@@ -9477,11 +9477,9 @@ Is your stream ready?	准备好播放了吗？
 Pick a goal. New to networking? Start here. Want to play? Games and Labs. Search above shows everything at once.	先选目标。网络新手？从这里开始。想动手玩？试试游戏和实验。上方搜索可一次查找全部内容。
 Rates and prices	利率和物价
 Lessons	课程
-Extras	附加
-Streaming & sports	播放与体育
 Pick your broker.	选择你的券商。
 A speed test tells the best picture.	测速可以得知最佳画质。
-Only when you press Test my stream: the playlist of the link you gave, and up to 30 s of its video, from that link's own server. Once a day, while Streaming & sports is shown: five empty connections to the server of your newest saved link, to see if it answers.	仅当你按下"测试我的流"时：你提供的链接的播放列表，以及来自该链接服务器的最多 30 秒视频。每天一次（显示"播放与体育"时）：与你最近保存的链接的服务器建立五次空连接，看它是否应答。
+Only when you press Test my stream: the playlist of the link you gave, and up to 30 s of its video, from that link's own server. Once a day, while Streaming is shown: five empty connections to the server of your newest saved link, to see if it answers.	仅当你按下"测试我的流"时：你提供的链接的播放列表，以及来自该链接服务器的最多 30 秒视频。每天一次（显示"播放"时）：与你最近保存的链接的服务器建立五次空连接，看它是否应答。
 {0}% slow	{0}% 较慢
 It is checked by itself once a day.	每天自动检查一次。
 Your internet is ready for 4K.	你的网络可以播放 4K。
@@ -9514,3 +9512,10 @@ Your broker answers quickly.	你的券商响应很快。
 Your broker answers a bit slowly.	你的券商响应稍慢。
 Your broker didn't answer.	你的券商没有响应。
 Check a stream	检查一个流
+Good for	适合
+Show Trading	显示交易
+Show Gaming	显示游戏
+A lost piece holds an order up.	丢失的数据会拖慢订单。
+Your line is watched while the market is open, if you turn it on.	开启后，开市期间会监测你的线路。
+Does a download slow your orders?	下载会拖慢你的订单吗？
+Your companies, currencies and the world's markets.	你关注的公司、货币和全球市场。

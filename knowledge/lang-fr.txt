@@ -9497,11 +9497,9 @@ Is your stream ready?	Votre flux est-il prêt?
 Pick a goal. New to networking? Start here. Want to play? Games and Labs. Search above shows everything at once.	Choisissez un objectif. Débutant ? Commencez ici. Envie de jouer ? Jeux et Labos. La recherche en haut montre tout.
 Rates and prices	Taux et prix
 Lessons	Leçons
-Extras	Extras
-Streaming & sports	Streaming et sports
 Pick your broker.	Choisissez votre courtier.
 A speed test tells the best picture.	Un test de vitesse dit quelle image est possible.
-Only when you press Test my stream: the playlist of the link you gave, and up to 30 s of its video, from that link's own server. Once a day, while Streaming & sports is shown: five empty connections to the server of your newest saved link, to see if it answers.	Seulement quand vous appuyez sur Tester mon flux : la liste de lecture du lien donné et jusqu'à 30 s de sa vidéo, depuis le serveur de ce lien. Une fois par jour, tant que Streaming et sports est affiché : cinq connexions vides au serveur de votre dernier lien enregistré, pour voir s'il répond.
+Only when you press Test my stream: the playlist of the link you gave, and up to 30 s of its video, from that link's own server. Once a day, while Streaming is shown: five empty connections to the server of your newest saved link, to see if it answers.	Seulement quand vous appuyez sur Tester mon flux : la liste de lecture du lien donné et jusqu'à 30 s de sa vidéo, depuis le serveur de ce lien. Une fois par jour, tant que Streaming est affiché : cinq connexions vides au serveur de votre dernier lien enregistré, pour voir s'il répond.
 {0}% slow	{0} % lent
 It is checked by itself once a day.	C'est vérifié tout seul une fois par jour.
 Your internet is ready for 4K.	Votre internet est prêt pour la 4K.
@@ -9534,3 +9532,10 @@ Your broker answers quickly.	Votre courtier répond vite.
 Your broker answers a bit slowly.	Votre courtier répond un peu lentement.
 Your broker didn't answer.	Votre courtier n'a pas répondu.
 Check a stream	Vérifier un flux
+Good for	Bon pour
+Show Trading	Afficher Négociation
+Show Gaming	Afficher Jeux
+A lost piece holds an order up.	Un morceau perdu retarde un ordre.
+Your line is watched while the market is open, if you turn it on.	Votre ligne est surveillée quand le marché est ouvert, si vous l'activez.
+Does a download slow your orders?	Un téléchargement ralentit-il vos ordres ?
+Your companies, currencies and the world's markets.	Vos entreprises, les devises et les marchés du monde.

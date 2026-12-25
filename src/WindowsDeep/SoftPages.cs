@@ -21,7 +21,7 @@ namespace AdeeboMeter
             new[] { "sumpc", "disk pressure battery drivers winupdate crash startup", "" }, new[] { "sumtime", "", "today and yesterday from History, under a second" },
             new[] { "sumgamer", "", "live numbers and kept answers" }, new[] { "sumstream", "page:stream", "the kept records, read behind the page" },
             new[] { "sumtrade", "page:line", "prices are asked online only if turned on" }, new[] { "sumai", "", "its own files, read in the background" }, new[] { "strcheck", "page:stream", "its video is downloaded only when pressed" },
-            new[] { "spnews", "", "headlines are asked online only if turned on" }, new[] { "trsave", "", "rates are asked online only if turned on" }, new[] { "trline", "page:line", "a longer look only when pressed, or watched if turned on" },
+            new[] { "trsave", "", "rates are asked online only if turned on" }, new[] { "trline", "page:line", "a longer look only when pressed, or watched if turned on" },
             new[] { "guide", "", "a check of what is wrong now, for the problem picked: only when pressed" },
             new[] { "mynet", "page:bytes", "one snapshot of this PC's connections, about a second; a longer watch only when pressed" },
             new[] { "break", "page:break", "the eight layers use a public site: only when pressed" },

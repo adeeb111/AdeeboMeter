@@ -19,7 +19,7 @@ namespace AdeeboMeter
 
         // 25 Dec (Adeeb: "let's integrate and cut down some pages"): six tabs became two pages after the Summary - Scores (live, final, coming
         // up and the teams you follow, one under the other) and Headlines. The stream test is a tab of Streaming, with the match-day boxes
-        static bool OnSports(string page) { return page == "sports" || page == "spnews" || page == "strcheck"; }
+        static bool OnSports(string page) { return page == "sports" || page == "strcheck"; }
         void PaintSports(Graphics g)
         {
             spLive = RectangleF.Empty; Paper.Ground(g, new RectangleF(0, 0, sportsCanvas.ClientSize.Width, sportsCanvas.ClientSize.Height));
@@ -38,8 +38,7 @@ namespace AdeeboMeter
                     float lw2 = w * 0.58f; y = Math.Max(SpSlotDesk(g, x, y, lw2, ko), SpChecklist(g, x + lw2 + 16 * S, y, w - lw2 - 16 * S, next));
                 }
             }
-            else if (tab == "spnews") y = SpNeedsOn(g, x, y, w) ? PaintSportsHeadlines(g, x, y, w) : y + spOffH + 20 * S;
-            else { y = SpScores(g, x, y, w); y = SpTeams(g, x, y, w); y = TryThis(g, sportsCanvas, "sports", x, y, w, true); }
+            else { y = SpScores(g, x, y, w); y = SpTeams(g, x, y, w); if (Cfg.Sports && !Policy.NoOnline) y = PaintSportsHeadlines(g, x, y, w); y = TryThis(g, sportsCanvas, "sports", x, y, w, true); }
             if (!check && spLink != null) spLink.Visible = false;
             if (tab == "sports") y = PaintWidgetSuggest(g, sportsCanvas, x, y, w, "sports", "Your teams' scores in the corner all day - live, final, next game.");
             Need(sportsCanvas, y + 20 * S);

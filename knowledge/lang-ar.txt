@@ -9486,11 +9486,9 @@ Is your stream ready?	هل بثك جاهز؟
 Pick a goal. New to networking? Start here. Want to play? Games and Labs. Search above shows everything at once.	اختر هدفًا. جديد على الشبكات؟ ابدأ هنا. تريد اللعب؟ الألعاب والمختبرات. البحث في الأعلى يعرض كل شيء دفعة واحدة.
 Rates and prices	الفوائد والأسعار
 Lessons	الدروس
-Extras	إضافات
-Streaming & sports	البث والرياضة
 Pick your broker.	اختر وسيطك.
 A speed test tells the best picture.	اختبار السرعة يحدد أفضل صورة.
-Only when you press Test my stream: the playlist of the link you gave, and up to 30 s of its video, from that link's own server. Once a day, while Streaming & sports is shown: five empty connections to the server of your newest saved link, to see if it answers.	فقط عند الضغط على اختبار البث: قائمة تشغيل الرابط الذي أعطيته وحتى 30 ثانية من الفيديو من خادم ذلك الرابط. مرة في اليوم، ما دام قسم البث والرياضة ظاهرًا: خمسة اتصالات فارغة بخادم آخر رابط محفوظ لمعرفة إن كان يجيب.
+Only when you press Test my stream: the playlist of the link you gave, and up to 30 s of its video, from that link's own server. Once a day, while Streaming is shown: five empty connections to the server of your newest saved link, to see if it answers.	فقط عند الضغط على اختبار البث: قائمة تشغيل الرابط الذي أعطيته وحتى 30 ثانية من الفيديو من خادم ذلك الرابط. مرة في اليوم، ما دام قسم البث ظاهرًا: خمسة اتصالات فارغة بخادم آخر رابط محفوظ لمعرفة إن كان يجيب.
 {0}% slow	{0}% بطيء
 It is checked by itself once a day.	يُفحص تلقائيًا مرة في اليوم.
 Your internet is ready for 4K.	الإنترنت لديك جاهز لدقة 4K.
@@ -9523,3 +9521,10 @@ Your broker answers quickly.	وسيطك يجيب بسرعة.
 Your broker answers a bit slowly.	وسيطك يجيب ببطء قليل.
 Your broker didn't answer.	لم يجب وسيطك.
 Check a stream	افحص بثًا
+Good for	مناسب لـ
+Show Trading	إظهار التداول
+Show Gaming	إظهار الألعاب
+A lost piece holds an order up.	القطعة المفقودة تؤخر الأمر.
+Your line is watched while the market is open, if you turn it on.	يُراقب خطك أثناء فتح السوق إذا فعّلت ذلك.
+Does a download slow your orders?	هل يبطئ التنزيل أوامرك؟
+Your companies, currencies and the world's markets.	شركاتك والعملات وأسواق العالم.

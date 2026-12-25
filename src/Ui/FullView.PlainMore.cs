@@ -114,7 +114,6 @@ namespace AdeeboMeter
             if (Cfg.Sports && !Policy.NoOnline)
             {
                 foreach (var m in g.OrderBy(z => Sports.Mine(z) ? 0 : 1).ThenBy(z => z.State == "live" ? 0 : z.State == "soon" ? 1 : 2).ThenBy(z => z.StartUtc).Take(4)) rows.Add(new SayRow { Icon = Sports.Mine(m) ? "star" : "play", Lv = m.State == "live" ? 0 : 3, Head = SpSay(m), Line = SpWhen(m) + (m.League != "" ? "  \u00b7  " + m.League : ""), Go = delegate { GoTab("sports"); } });
-                var top = st.OrderByDescending(z => z.When).FirstOrDefault(); if (top != null) rows.Add(new SayRow { Icon = "book", Head = top.Title, Line = L.T("Headlines"), Go = delegate { GoTab("spnews"); } });
             }
             rows.Add(new SayRow { Icon = "play", Head = L.T("Will the match play smoothly?"), Line = L.T("Test your stream link before it starts."), Go = delegate { GoTab("strcheck"); } });
             return rows;
@@ -132,7 +131,7 @@ namespace AdeeboMeter
         }
         List<SayCard> CardsWatch()
         {
-            if (Cfg.Off("sports")) { var s = CardsStream(); return new List<SayCard> { s[0], EveningCard(), s[3], s[1] }; } var a = CardsStream(); return new List<SayCard> { a[0], EveningCard(), a[3], CardsSports()[0] };   /* the picture, the evenings, your stream link, live now */
+ var a = CardsStream(); return new List<SayCard> { a[0], EveningCard(), a[3], a[1] };   /* the picture, the evenings, your stream link, this week's dips */
         }
         SayCard EveningCard() { var k = StreamKept(); bool no = !EveningsKnown(k); int pct = no ? 0 : (int)Math.Round(100.0 * k.EvBad / k.EvMin); return Card("clock", "Evenings", no ? NotYet : L.T(pct < 2 ? "Smooth" : pct < 5 ? "Mostly smooth" : "Often slow"), no ? "" : L.T("6 to 11 pm, the last week."), no || pct < 1 ? "" : L.F("{0}% slow", pct), no ? 3 : pct < 5 ? 0 : 1, delegate { GoTab("replay"); }); }
         List<SayRow> RowsWatch()
@@ -172,19 +171,21 @@ namespace AdeeboMeter
         static string PctWord(double p) { return double.IsNaN(p) ? "" : p > 0.005 ? L.F("Up {0} since the day before", Math.Abs(p).ToString("0.00", CultureInfo.CurrentCulture) + "%") : p < -0.005 ? L.F("Down {0} since the day before", Math.Abs(p).ToString("0.00", CultureInfo.CurrentCulture) + "%") : L.T("The same as the day before"); }
         List<SayCard> CardsTrade()
         {
-            bool off = !Cfg.TradeFx || Policy.NoOnline; var l = new List<SayCard>(); var r = LineNow(); var d = r.Score < 0 ? LineKept() : null; int dl = PageKeep.LineLv(d);
+            var l = new List<SayCard>(); var r = LineNow(); var d = r.Score < 0 ? LineKept() : null; int dl = PageKeep.LineLv(d);
             l.Add(Card("pulse", "Your line", r.Score >= 0 ? L.T(r.Verdict) : d == null ? L.T("Not checked yet") : L.T(dl == 0 ? "Quick" : dl == 1 ? "A bit slow" : dl == 2 ? "Poor" : "No answer"), L.T("Between you and your broker."), d == null || d.Ms < 0 ? "" : d.Ms.ToString("0", CultureInfo.CurrentCulture) + " ms", r.Score < 0 ? dl : r.Score >= 80 ? 0 : r.Score >= 55 ? 1 : 2, delegate { GoTab("trline"); }));
             var mk = MarketSay(); l.Add(Card("clock", "Market", L.T(mk.Lv == 0 ? "Open" : "Closed"), mk.Line, "", mk.Lv, delegate { MkGo("world"); }));
-            foreach (var c in MarketData.MyFx().Take(1)) { var s = off ? null : MarketData.FxIn(c); l.Add(Card("traffic", c, s == null || s.Count == 0 ? (off ? L.T("Off") : L.T("On its way")) : F4(s.Last) + " " + Hm, s == null || s.Count == 0 ? "" : PctWord(FxDay(c)), "", s == null || s.Count == 0 ? 3 : 0, delegate { MkGo("fx"); })); }
-            var fol = MarketData.Follow(); l.Add(Card("star", "Your companies", fol.Count == 0 ? L.T("None picked") : Count1(fol.Count, "One company", "{0} companies"), string.Join(", ", fol.Take(3)), "", fol.Count == 0 ? 3 : 0, delegate { MkGo("follow"); }));
+            // 25 Dec (Adeeb: "they look unrelated to our app"): four things about the connection - prices are on their own tab
+            var s = snap; double loss = s.Offline ? double.NaN : SumLoss(s); var wk = WatchKit.Recent("trade").Where(z => z.Start >= DateTime.Now.AddDays(-7)).ToList(); int dips = wk.Sum(z => z.Dips.Count); Action page = delegate { GoTab("trline"); };
+            l.Add(Card("pulse", "Steady", double.IsNaN(loss) ? NotYet : L.T(loss < 1 ? "Nothing lost" : loss < 3 ? "A little lost" : "Too much lost"), L.T("A lost piece holds an order up."), "", double.IsNaN(loss) ? 3 : loss < 1 ? 0 : loss < 3 ? 1 : 2, delegate { GoTab("link"); }));
+            l.Add(Card("time", "This week", wk.Count == 0 ? L.T("Nothing yet") : dips == 0 ? L.T("No dips.") : Count1(dips, "One dip", "{0} dips"), wk.Count == 0 ? L.T("Your line is watched while the market is open, if you turn it on.") : "", "", wk.Count == 0 ? 3 : dips > 0 ? 1 : 0, page));
             return l;
         }
         List<SayRow> RowsTrade()
         {
-            var rows = new List<SayRow> { ReadyRow("trade") }; var mk = MarketSay(); mk.Icon = "clock"; mk.Lv = 3; if (mk.Btn != L.T("Turn on prices")) mk.Btn = ""; rows.Add(mk);
-            foreach (var sym in MarketData.Follow().Take(3)) { MarketData.Quote q; lock (MarketData.k) if (!MarketData.Quotes.TryGetValue(sym, out q)) q = null; if (q == null || double.IsNaN(q.Price)) continue; rows.Add(new SayRow { Icon = "star", Head = string.IsNullOrEmpty(q.Name) ? sym : q.Name, Line = PctWord(q.Pct), Num = q.Price.ToString("N2", CultureInfo.CurrentCulture) + " " + q.Ccy, Go = delegate { MkGo("follow"); } }); }
-            rows.Add(new SayRow { Icon = "traffic", Head = L.T("Currencies"), Line = L.T("Rates, history and a converter."), Go = delegate { MkGo("fx"); } }); rows.Add(new SayRow { Icon = "chart", Head = L.T("Oil, food and metals"), Line = L.T("How their prices moved."), Go = delegate { MkGo("commod"); } });
-            rows.Add(new SayRow { Icon = "internet", Head = L.T("Markets around the world"), Line = L.T("Which are open now, in your time."), Go = delegate { MkGo("world"); } }); rows.Add(new SayRow { Icon = "calc", Head = L.T("Your money"), Line = L.T("How savings grow, rates and prices."), Go = delegate { GoTab("trsave"); } });
+            var rows = new List<SayRow> { ReadyRow("trade") }; var mk = MarketSay(); mk.Icon = "clock"; mk.Lv = 3; mk.Btn = ""; mk.Go = delegate { MkGo("world"); }; rows.Add(mk);
+            rows.Add(new SayRow { Icon = "traffic", Head = L.T("Does a download slow your orders?"), Line = L.T("Tests your line while it is busy."), Go = delegate { FixGo("tool:bloat"); } });
+            rows.Add(new SayRow { Icon = "chart", Head = L.T("Prices"), Line = L.T("Your companies, currencies and the world's markets."), Go = delegate { GoTab("trade"); } });
+            rows.Add(new SayRow { Icon = "calc", Head = L.T("Your money"), Line = L.T("How savings grow, rates and prices."), Go = delegate { GoTab("trsave"); } });
             return rows;
         }
 

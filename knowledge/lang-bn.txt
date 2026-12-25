@@ -9486,11 +9486,9 @@ Is your stream ready?	আপনার স্ট্রিম কি তৈরি?
 Pick a goal. New to networking? Start here. Want to play? Games and Labs. Search above shows everything at once.	একটি লক্ষ্য বাছুন। নেটওয়ার্কিংয়ে নতুন? এখান থেকে শুরু করুন। খেলতে চান? গেমস ও ল্যাব। ওপরের অনুসন্ধানে সব একসঙ্গে পাবেন।
 Rates and prices	সুদের হার ও দাম
 Lessons	পাঠ
-Extras	বাড়তি
-Streaming & sports	স্ট্রিমিং ও খেলা
 Pick your broker.	আপনার ব্রোকার বেছে নিন।
 A speed test tells the best picture.	গতি পরীক্ষা বলে দেয় সবচেয়ে ভালো ছবি কোনটি।
-Only when you press Test my stream: the playlist of the link you gave, and up to 30 s of its video, from that link's own server. Once a day, while Streaming & sports is shown: five empty connections to the server of your newest saved link, to see if it answers.	শুধু যখন আপনি আমার স্ট্রিম পরীক্ষা চাপেন: আপনার দেওয়া লিংকের প্লেলিস্ট এবং সেই লিংকের সার্ভার থেকে সর্বোচ্চ ৩০ সেকেন্ডের ভিডিও। দিনে একবার, স্ট্রিমিং ও খেলা দেখানো থাকলে: আপনার সর্বশেষ সংরক্ষিত লিংকের সার্ভারে পাঁচটি খালি সংযোগ, সেটি সাড়া দেয় কিনা দেখতে।
+Only when you press Test my stream: the playlist of the link you gave, and up to 30 s of its video, from that link's own server. Once a day, while Streaming is shown: five empty connections to the server of your newest saved link, to see if it answers.	শুধু যখন আপনি আমার স্ট্রিম পরীক্ষা চাপেন: আপনার দেওয়া লিংকের প্লেলিস্ট এবং সেই লিংকের সার্ভার থেকে সর্বোচ্চ ৩০ সেকেন্ডের ভিডিও। দিনে একবার, স্ট্রিমিং দেখানো থাকলে: আপনার সর্বশেষ সংরক্ষিত লিংকের সার্ভারে পাঁচটি খালি সংযোগ, সেটি সাড়া দেয় কিনা দেখতে।
 {0}% slow	{0}% ধীর
 It is checked by itself once a day.	দিনে একবার নিজে থেকেই পরীক্ষা হয়।
 Your internet is ready for 4K.	আপনার ইন্টারনেট 4K-র জন্য প্রস্তুত।
@@ -9523,3 +9521,10 @@ Your broker answers quickly.	আপনার ব্রোকার দ্রু�
 Your broker answers a bit slowly.	আপনার ব্রোকার একটু ধীরে সাড়া দেয়।
 Your broker didn't answer.	আপনার ব্রোকার সাড়া দেয়নি।
 Check a stream	একটি স্ট্রিম পরীক্ষা করুন
+Good for	যার জন্য ভালো
+Show Trading	ট্রেডিং দেখান
+Show Gaming	গেমিং দেখান
+A lost piece holds an order up.	হারানো অংশ অর্ডার দেরি করায়।
+Your line is watched while the market is open, if you turn it on.	চালু করলে বাজার খোলা থাকাকালীন আপনার লাইন নজরে রাখা হয়।
+Does a download slow your orders?	ডাউনলোড কি আপনার অর্ডার ধীর করে?
+Your companies, currencies and the world's markets.	আপনার কোম্পানি, মুদ্রা ও বিশ্বের বাজার।
