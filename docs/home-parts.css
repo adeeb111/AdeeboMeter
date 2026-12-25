@@ -114,6 +114,9 @@
   .desk{--ww:36%;--wc:15%}.dwin[data-w="wide"]{left:43%;width:54%}
 }
 @media (max-width:620px){
+  .looks{gap:6px}.looks button{min-height:36px;padding:0 12px;font-size:14px}
+  .dop{width:100%;margin-inline-start:0;margin-top:4px}.dop input{flex:1}
+  .corner .wrap,.parts-s .wrap{padding-top:40px;padding-bottom:40px}
   .wtabs{width:100%;margin-inline-start:0;gap:6px}
   .wtabs button{min-height:36px;padding:0 12px;font-size:14px}
   .wtop{flex-direction:column;gap:6px}

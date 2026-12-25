@@ -43,7 +43,7 @@
     wide: R(0, 0, 400, 26, C.a, 0) + (function () { var o = ""; for (var r = 0; r < 9; r++) for (var c = 0; c < 6; c++) o += R(10 + c * 64, 36 + r * 21, 60, 17, r ? (c ? C.a : C.b) : C.c, 2); return o; })()
   };
   var shown = "";
-  function screen(w) { if (w === shown) return; shown = w; win.querySelector("b").innerHTML = '<svg viewBox="0 0 400 230" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' + (SCREEN[w] || SCREEN.web) + "</svg>"; }
+  function screen(w) { if (w === shown) return; shown = w; win.querySelector("b").innerHTML = '<svg viewBox="0 0 400 230" preserveAspectRatio="xMinYMin slice" aria-hidden="true">' + (SCREEN[w] || SCREEN.web) + "</svg>"; }
   screen(win.getAttribute("data-w"));
   function show(pic, w, line, at) {
     screen(w);
