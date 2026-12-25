@@ -468,6 +468,7 @@
     var b = e.target.closest("button,[data-cut],#wid"); if (e.target.id === "pal") return shut();
     if (!b) { if (!e.target.closest(".pop")) pop(); if (!e.target.closest("#side")) $("#side").classList.remove("open"); return; }
     var d = b.dataset;
+    if (b.id === "wid" && EMBED) { go(cur, true); return; }
     if (b.id === "wid") { $("#say").hidden = false; $("#say").textContent = T("The corner widget lets your clicks through. Open the app from its icon by the clock."); return; }
     if (d.pop) return pop(b, d.pop); pop();
     if (d.hit) { shut(); return go(d.hit); }
