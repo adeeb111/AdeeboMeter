@@ -39,7 +39,7 @@ namespace AdeeboMeter
         }
         void DeeperTile(Graphics g, int i, RectangleF r, bool hot)
         {
-            var d = Deeper[i]; Color c = Hex(d[4]);
+            var d = Deeper[i]; Color c = Theme.Palette == "standard" ? Theme.Blue : Hex(d[4]);   /* 25 Dec: one blue, as in PC Care */
             Theme.Fill(g, r, 14 * S, Theme.Card);
             if (hot) Theme.Fill(g, r, 14 * S, Color.FromArgb(Theme.Dark ? 22 : 14, c));   /* white at rest, a faint tint under the mouse (24 Nov) */
             Theme.Stroke(g, r, 14 * S, hot ? c : (Theme.Dark ? Theme.Line : Theme.Line2), 1);

@@ -348,8 +348,20 @@ namespace AdeeboMeter
 
         // ---------- a section header: coloured bar, icon, title, a short hint
         static void HeadIcon(Graphics g, string icon, RectangleF r, Color c) { if (icon.StartsWith("g:", StringComparison.Ordinal)) Glyphs.Draw(g, icon.Substring(2), r, c); else Icon(g, icon, r, c); }   /* Kit's "phone" is a handset (a call) */
+        // 25 Dec: beside the side bar the page's name is in the top line and on its tab - a third one over the page is clutter. The
+        // second line stays only where it says something that changes or matters (when the storage was read, what the phone link does)
+        static readonly HashSet<string> Heads = new HashSet<string>(StringComparer.Ordinal) { "PC Care", "Streaming", "My apps", "Toolbox", "Network Lab", "Internet traffic", "World outages", "My storage", "Where's the break?", "What's wrong?", "Outlook", "Settings", "Gamer Zone", "Network Doctor", "Your phone", "Learn", "Connections", "Health", "Checkup", "Points" };
+        static readonly HashSet<string> HeadLines = new HashSet<string>(StringComparer.Ordinal) { "My storage", "Internet traffic", "Your phone" };
+        internal static bool Said(string title) { return Cfg.Layout == "sidebar" && Heads.Contains(title); }
         public static float Header(Graphics g, float x, float y, float w, string icon, string title, string hint, string accent)
         {
+            if (Said(title))
+            {
+                if (string.IsNullOrEmpty(hint) || !HeadLines.Contains(title)) return y;
+                string one = L.T(hint); int ol = LinesOf(g, one, Draw.fSmall, w, 2); float oh = ol * Draw.fSmall.GetHeight(g) + 2;
+                using (var m = new SolidBrush(Theme.Muted)) using (var of = new StringFormat { FormatFlags = StringFormatFlags.LineLimit | (L.IsRtl ? StringFormatFlags.DirectionRightToLeft : 0), Trimming = StringTrimming.EllipsisWord }) g.DrawString(one, Draw.fSmall, m, new RectangleF(x, y, w, oh), of);
+                return y + oh + 8 * S;
+            }
             // 2 Dec (Windows test at 1000 x 760: "It names a suspect a..."): a status line that doesn't fit takes a second line
             // instead of losing its words; only past two lines does it end in "…". The header grows by that line.
             string h = string.IsNullOrEmpty(hint) ? "" : L.T(hint); float hw = Math.Max(10 * S, w - 45 * S), hh = Draw.fSmall.GetHeight(g);
@@ -391,6 +403,7 @@ namespace AdeeboMeter
         internal static Color IconInk(Color c) { return Theme.Dark && c.ToArgb() == Theme.Blue.ToArgb() ? Theme.BlueLine : c; }
         public static void Icon(Graphics g, string name, RectangleF r, Color c)
         {
+            if (name != null && name.StartsWith("g:", StringComparison.Ordinal)) { Glyphs.Draw(g, name.Substring(2), r, IconInk(c)); return; }
             c = IconInk(c);
             float u = r.Width / 24f; Func<float, float> X = v => r.X + v * u, Y = v => r.Y + v * u;
             var sm = g.SmoothingMode; g.SmoothingMode = SmoothingMode.AntiAlias;

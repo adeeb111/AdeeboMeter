@@ -75,8 +75,8 @@ namespace AdeeboMeter
             string t = HeadTitle(); float th = Draw.fHero.GetHeight(g);
             using (var b = new SolidBrush(Theme.Ink)) using (var nf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap | (L.RunsRtl(t) ? StringFormatFlags.DirectionRightToLeft : 0), Trimming = StringTrimming.EllipsisCharacter, Alignment = L.RunsRtl(t) ? StringAlignment.Far : StringAlignment.Near })
                 g.DrawString(t, Draw.fHero, b, new RectangleF(Sc(18), (r.Height - th) / 2, HeadEnd() - Sc(26), th + 2), nf);
-            float x = HeadEnd() + 2 * S, right = headSearch.Visible ? headSearch.Left - Sc(14) : viewBtn.Left - Sc(14);
-            if (Online.On || right - x < 120 * S) { verdictRect = RectangleF.Empty; return; }   /* the strip under it says it then */
+            float x = HeadEnd() + 2 * S, right = headSearch.Visible ? headSearch.Left - Sc(14) : askBtn != null && askBtn.Visible ? askBtn.Left - Sc(14) : dotsBtn.Left - Sc(14);
+            if (Online.On || right - x < 120 * S || tab == "overview" || tab == "toolbox" || snap.Shown != 1 && snap.Shown != 2)   /* 25 Dec: only a problem is said here, and not where the page itself says it */ { verdictRect = RectangleF.Empty; return; }   /* the strip under it says it then */
             if (PaintVerdict(g, header, x + 18 * S, r.Height / 2f, right) > x + 19 * S) Draw.LvDot(g, snap.Shown, x, r.Height / 2f - 5 * S, 10 * S, 10 * S);   /* no words, no dot on its own */
         }
         // the logo and the name: the side bar's top, or the top line in the Classic layout
@@ -172,7 +172,7 @@ namespace AdeeboMeter
                 // review CD-L4: the shortcut said once, where there's room - the phrase and the version drawn apart (28 Nov, Arabic)
                 string esc = L.T("Esc takes you back to the corner"), ver = Program.Version;
                 float vw = g.MeasureString(ver, Draw.fSmall).Width, ew = g.MeasureString(esc, Draw.fSmall).Width, gap = 16 * S, vx = r.Width - vw - 20 * S;
-                if (vx - gap - ew >= left) FooterText(g, esc, muted, vx - gap - ew, y);
+                if (!SideLook && vx - gap - ew >= left) FooterText(g, esc, muted, vx - gap - ew, y);
                 if (vx >= left) g.DrawString(ver, Draw.fSmall, muted, vx, y);
             }
         }

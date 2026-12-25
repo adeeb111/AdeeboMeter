@@ -54,7 +54,7 @@ namespace AdeeboMeter
             bool all = Cfg.LearnView == "all";
             if (learnViewG != null) { learnViewG.Selected = !all; learnViewA.Selected = all; }
             foreach (var c in learnChips) { c.Visible = all; c.Selected = (string)c.Tag == learnFilter; }
-            if (learnTip != null) learnTip.Visible = !all;
+            if (learnTip != null) learnTip.Visible = !all && !SideLook;
             if (learnSplit != null && learnSplit.ColumnStyles.Count == 2)
             {
                 learnSplit.SuspendLayout();

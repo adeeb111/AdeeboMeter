@@ -21,7 +21,7 @@ namespace AdeeboMeter
     sealed partial class FullView
     {
         // Calculators / Reports opened from the bar show as the list while they are up, without touching the saved view (QA 29 Nov CORE-M5)
-        bool EveryTool { get { return Cfg.TbView == "list" || (navOwn != "" && tbQ == navOwn); } }
+        bool EveryTool { get { return !SideLook && Cfg.TbView == "list" || (navOwn != "" && tbQ == navOwn); } }
         // ready-made pins: the tools people reach for first, as big coloured buttons (Adeeb: "easily identifiable")
         static readonly string[] StarterPins = { "speedtest", "port", "mtr", "dig", "inventory", "snmp", "http", "pcwhy" };
         static List<string> MyPins() { return (Cfg.TbPins ?? "").Split(',').Where(s => s != "").ToList(); }
@@ -200,7 +200,7 @@ namespace AdeeboMeter
         // the tile under the mouse gets its edge in the section's colour (only that tile and the one before are drawn again)
         void IdxHover(Point client)
         {
-            if (!EveryTool || !tbHome) return;
+            if (!EveryTool && !SideLook || !tbHome) return;
             var sp = tbCanvas.AutoScrollPosition; var pt = new PointF(client.X - sp.X, client.Y - sp.Y); string hit = null; RectangleF hr = RectangleF.Empty, was = RectangleF.Empty;
             foreach (var kv in idxTiles) { if (kv.Key.Contains(pt)) { hit = kv.Value; hr = kv.Key; } if (kv.Value == idxHot) was = kv.Key; }
             if (hit == idxHot) return; idxHot = hit;

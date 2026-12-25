@@ -297,9 +297,10 @@ namespace AdeeboMeter
                 if (!busy) { string nx = CareNext(oldest, DateTime.Now, Cfg.SoftHour); if (nx != "") sum += "  ·  " + nx; }
                 /* 2 Dec (Adeeb: the ring "isn't going with the flow, it's distracting"): no ring - the verdict in words, and one thin bar
                    of eight parts under it, one per area in the order of the cards below (grey = not checked) */
-                float ring = 50 * S; var sumR = new RectangleF(x, y, w, ring + 4 * S); careRects["summary"] = sumR;
+                float ring = (SideLook ? 32 : 50) * S; var sumR = new RectangleF(x, y, w, ring + 4 * S); careRects["summary"] = sumR;
                 float bw = busy ? 0 : g.MeasureString(L.T("Check again"), Draw.fBody).Width + 40 * S;
                 float sx = x, sw = Math.Max(60 * S, w - bw);
+                if (!SideLook)
                 {
                     float segW = Math.Min(28 * S, (sw - 7 * 3 * S) / Math.Max(1, tiles.Count)), segX = sx;
                     foreach (var t in tiles) { Color sc = CareRunState(t.Id, answered, busy, now) != 0 || !t.Known || t.Failed ? Theme.Line : t.Info ? Theme.Muted : Theme.Lv(t.Lv);   /* "Checked" (information only) is never green; an area not re-checked yet in this run is grey, like the count says */ Theme.Fill(g, new RectangleF(segX, y + 40 * S, segW, 4 * S), 2 * S, sc); segX += segW + 3 * S; }
@@ -319,7 +320,8 @@ namespace AdeeboMeter
 
                 // ---- the eight areas: icon in its colour, the state word, the area's line, the tools it's made of
                 int cols = w > 1100 * S ? 4 : w > 480 * S ? 2 : 1; float gap = 10 * S, cw = (w - (cols - 1) * gap) / cols, ch = 86 * S;   /* polish: one line under the name */
-                for (int i = 0; i < tiles.Count; i++)
+                if (SideLook) y = PaintCareSplit(g, x, y, w, tiles, answered, busy, now);
+                else for (int i = 0; i < tiles.Count; i++)
                 {
                     var t = tiles[i]; var r = new RectangleF(x + (i % cols) * (cw + gap), y + (i / cols) * (ch + gap), cw, ch); string id = t.Id;
                     careRects[id] = r;
@@ -351,7 +353,7 @@ namespace AdeeboMeter
                         Theme.Fill(g, new RectangleF(track.X, track.Y, Math.Max(track.Height, track.Width * (float)Math.Max(0, Math.Min(1, bar))), track.Height), 2 * S, blv > 0 ? Theme.LvText(blv) : blv < 0 ? Theme.Muted : tc);
                     }
                 }
-                y += ((tiles.Count + cols - 1) / cols) * (ch + gap) + 6 * S;
+                if (!SideLook) y += ((tiles.Count + cols - 1) / cols) * (ch + gap) + 6 * S;
 
                 // ---- the opened area: each of its tools with its last answer and age; a click opens the tool with that answer
                 var oa = tiles.FirstOrDefault(t => t.Id == careArea); careRects.Remove("list"); float listTop = y;
@@ -383,6 +385,7 @@ namespace AdeeboMeter
 
                 // ---- security: one line to My PC › Security (2 Dec, Adeeb: "it should be in security, and merge both" - the ring,
                 // locks, Windows fixes and apps moved there and are filled by the security checkup; PC Care no longer runs them)
+                if (!SideLook)   /* My Security is in the side bar */
                 {
                     string sl = L.T("Security - Windows' locks, Windows fixes and apps with attacked flaws") + " ›"; var ss = g.MeasureString(sl, Draw.fBody); var sr = new RectangleF(x, y, Math.Min(w, ss.Width), ss.Height);
                     using (var lb = new SolidBrush(Theme.BlueText)) g.DrawString(sl, Draw.fBody, lb, sr, nowrap);
@@ -421,6 +424,61 @@ namespace AdeeboMeter
                 y = CareRows(g, x, y, Math.Min(w, 980 * S), admin, true, ink, sub, nowrap, two);
                 Need(careCanvas, y + 10 * S);
             }
+        }
+        // 25 Dec (Adeeb: "too much clutter"): six cards out of seven said "Nothing to do". What needs a look comes first, a row each; what is
+        // fine is one card of names. A click opens the area's own checks, as before
+        string careSplit = "";
+        float PaintCareSplit(Graphics g, float x, float y, float w, List<SectionSay.Tile> tiles, HashSet<string> answered, bool busy, string now)
+        {
+            var rows = new List<int>(); var rest = new List<int>(); var says = new string[tiles.Count][]; var lvs = new int[tiles.Count];
+            for (int i = 0; i < tiles.Count; i++)
+            {
+                int rs = CareRunState(tiles[i].Id, answered, busy, now), sh; string st, ln; CareTileSays(tiles[i], rs, out st, out ln, out sh); says[i] = new[] { st, ln }; lvs[i] = rs != 0 ? -1 : sh;
+                (rs == 0 && (sh == 1 || sh == 2) ? rows : rest).Add(i);
+            }
+            string key = string.Join(",", rows) + "|" + w; if (key != careSplit) { bool first = careSplit == ""; careSplit = key; if (!first) try { BeginInvoke((Action)delegate { if (!careCanvas.IsDisposed) careCanvas.Invalidate(); }); } catch (InvalidOperationException) { } }   /* an area moved: a repaint of one tile's box isn't enough */
+            using (var ink = new SolidBrush(Theme.Ink)) using (var sub = new SolidBrush(Theme.Sub)) using (var one = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
+            {
+                Action<int, RectangleF> wire = (i, r) =>
+                {
+                    string id = tiles[i].Id; careRects[id] = r; Action open = delegate { careArea = careArea == id ? "" : id; careCanvas.Invalidate(); };
+                    Act(careCanvas, r, open); AccAt(careCanvas, Tuple.Create(L.T(tiles[i].Title) + ", " + says[i][0] + (says[i][1] != "" ? ": " + says[i][1] : ""), Rectangle.Round(r), open));
+                };
+                foreach (int i in rows)
+                {
+                    var r = new RectangleF(x, y, w, 64 * S); wire(i, r); y = r.Bottom + 10 * S; if (Kit.Off(g, r)) continue;
+                    Theme.Fill(g, r, 16 * S, Theme.Card); if (i == careHot || careArea == tiles[i].Id) Theme.Fill(g, r, 16 * S, Theme.Soft);
+                    Glyphs.Tile(g, tiles[i].Icon, new RectangleF(r.X + 14 * S, r.Y + 15 * S, 34 * S, 34 * S), Theme.LvText(lvs[i]), 9 * S);
+                    float ew = CareChev(g, r, careArea == tiles[i].Id), stw = g.MeasureString(says[i][0], Draw.fBodyB).Width, tx = r.X + 60 * S, tw = Math.Max(20 * S, r.Right - ew - stw - 24 * S - tx);
+                    using (var sb = new SolidBrush(Theme.LvText(lvs[i]))) g.DrawString(says[i][0], Draw.fBodyB, sb, r.Right - ew - stw - 10 * S, r.Y + (r.Height - Draw.fBodyB.GetHeight(g)) / 2);
+                    g.DrawString(L.T(tiles[i].Title), Draw.fBodyB, ink, new RectangleF(tx, r.Y + 12 * S, tw, 22 * S), one);
+                    using (var lf = RtlLine(says[i][1], one)) g.DrawString(says[i][1], Draw.fSmall, sub, new RectangleF(tx, r.Y + 33 * S, tw, Draw.fSmall.GetHeight(g) + 2), lf);
+                }
+                if (rest.Count > 0)
+                {
+                    int cols = w > 1000 * S ? 3 : w > 480 * S ? 2 : 1, n = (rest.Count + cols - 1) / cols; float rh = 42 * S, pad = 8 * S, cw = (w - 2 * pad) / cols;
+                    var card = new RectangleF(x, y, w, n * rh + 2 * pad); Theme.Fill(g, card, 16 * S, Theme.Card); if (Theme.HighContrast) Theme.Stroke(g, card, 16 * S, Theme.Line, 1);
+                    for (int k = 0; k < rest.Count; k++)
+                    {
+                        int i = rest[k]; var r = new RectangleF(x + pad + (k % cols) * cw, y + pad + (k / cols) * rh, cw, rh); wire(i, r); if (Kit.Off(g, r)) continue;
+                        if (i == careHot || careArea == tiles[i].Id) Theme.Fill(g, RectangleF.Inflate(r, -2 * S, -2 * S), 10 * S, Theme.Soft);
+                        Glyphs.Draw(g, tiles[i].Icon, new RectangleF(r.X + 12 * S, r.Y + 11 * S, 20 * S, 20 * S), Theme.Muted);
+                        bool ok = lvs[i] == 0; float right = r.Right - 14 * S;
+                        if (ok) Kit.Icon(g, "check", new RectangleF(right - 16 * S, r.Y + 13 * S, 16 * S, 16 * S), Theme.LvText(0));
+                        else { float sw = g.MeasureString(says[i][0], Draw.fSmall).Width; using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(says[i][0], Draw.fSmall, mb, right - sw, r.Y + (rh - Draw.fSmall.GetHeight(g)) / 2); right -= sw - 16 * S; }
+                        g.DrawString(L.T(tiles[i].Title), Draw.fBody, ink, new RectangleF(r.X + 42 * S, r.Y + (rh - Draw.fBody.GetHeight(g)) / 2, Math.Max(20 * S, right - 24 * S - r.X - 42 * S), Draw.fBody.GetHeight(g) + 2), one);
+                    }
+                    y = card.Bottom + 10 * S;
+                }
+            }
+            return y;
+        }
+        // the small arrow of a row that opens under itself: down when closed, up when open. Returns the room it takes
+        float CareChev(Graphics g, RectangleF r, bool open)
+        {
+            float cx = r.Right - 22 * S, cy = r.Y + r.Height / 2, d = open ? -1 : 1;
+            using (var p = new Pen(Theme.Muted, 1.8f * S) { StartCap = System.Drawing.Drawing2D.LineCap.Round, EndCap = System.Drawing.Drawing2D.LineCap.Round }) g.DrawLines(p, new[] { new PointF(cx - 5 * S, cy - 2.5f * S * d), new PointF(cx, cy + 2.5f * S * d), new PointF(cx + 5 * S, cy - 2.5f * S * d) });
+            return 38 * S;
         }
         // a list of fixes: title, what it does, its answer once done, and its button on the right
         float CareRows(Graphics g, float x, float y, float w, string[][] items, bool admin, Brush ink, Brush sub, StringFormat nowrap, StringFormat two)

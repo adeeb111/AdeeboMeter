@@ -60,8 +60,8 @@ namespace AdeeboMeter
             Kit.Box(g, card, 14 * S);
             using (var ink = new SolidBrush(Theme.Ink)) using (var muted = new SolidBrush(Theme.Muted)) using (var sub = new SolidBrush(Theme.Sub)) using (var line = new Pen(Theme.Line2))
             {
-                string title = L.T("What's happened"); g.DrawString(title, Draw.fHead, ink, x + pad, y + 16 * S);
-                float ttw = g.MeasureString(title, Draw.fHead).Width;
+                string title = SideLook ? "" : L.T("What's happened"); g.DrawString(title, Draw.fHead, ink, x + pad, y + 16 * S);   /* 25 Dec: the tab says it */
+                float ttw = title == "" ? -10 * S : g.MeasureString(title, Draw.fHead).Width;
                 g.DrawString(string.Format(CultureInfo.CurrentCulture, L.T("Everything on this PC and network in the last 7 days · {0}"), every.Count), Draw.fSmall, muted, x + pad + ttw + 10 * S, y + 16 * S + Kit.Drop(Draw.fHead, Draw.fSmall));
                 if (list.Count > 0)
                 {
@@ -144,6 +144,8 @@ namespace AdeeboMeter
         // "4 times: 09:12, 09:40, 10:05, 10:31" - the times it happened, oldest first (the newest 40 are kept)
         static string Times(Notes.N n)
         {
+            /* 25 Dec: 34 times filled three lines - past five, how many and from when to when */
+            if (n.Count > 5 && n.Times.Count > 1) return string.Format(CultureInfo.CurrentCulture, L.T("{0} times, {1} to {2}"), n.Count, n.Times.Min().ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture), n.Times.Max().ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture));
             string ts = string.Join(", ", n.Times.Select(t => t.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture)));
             if (n.Count > n.Times.Count) ts = string.Format(CultureInfo.CurrentCulture, L.T("{0} earlier"), n.Count - n.Times.Count) + ", " + ts;
             return string.Format(CultureInfo.CurrentCulture, L.T("{0} times: {1}"), n.Count, ts);

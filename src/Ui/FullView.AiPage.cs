@@ -43,25 +43,26 @@ namespace AdeeboMeter
             g.TranslateTransform(aiCanvas.AutoScrollPosition.X, aiCanvas.AutoScrollPosition.Y);
             float x = 22 * S, y = 16 * S, w = aiCanvas.ClientSize.Width - 44 * S; Begin(aiCanvas);
             var nw = Agents.Current;
+            if (!SideLook) {   /* 25 Dec: the name is in the top line */
             var tile = new RectangleF(x, y, 34 * S, 34 * S); Theme.Fill(g, tile, 9 * S, AiSoft); Ico(g, "ai", new RectangleF(tile.X + 7 * S, tile.Y + 7 * S, 20 * S, 20 * S), AiText);
             using (var ink = new SolidBrush(Theme.Ink)) Txt(g, L.T("AI agents"), Draw.fTitle, ink, x + 46 * S, y + (34 * S - Draw.fTitle.GetHeight(g)) / 2);
+            }
             int lv; string verdict = AiVerdict(nw, out lv);
-            var vs = g.MeasureString(verdict, Draw.fSmall); var vr = new RectangleF(x + w - vs.Width - 18 * S, y + 6 * S, vs.Width + 18 * S, 24 * S);
+            var vs = g.MeasureString(verdict, Draw.fSmall); var vr = new RectangleF(SideLook ? x : x + w - vs.Width - 18 * S, SideLook ? y : y + 6 * S, vs.Width + 18 * S, 24 * S);
             Theme.Fill(g, vr, 12 * S, Theme.LvSoft(lv)); using (var vb = new SolidBrush(Theme.LvText(lv))) Txt(g, verdict, Draw.fSmall, vb, vr.X + 9 * S, vr.Y + 4 * S);
-            y += 48 * S;
-            float tx = x;
+            y += (SideLook ? 36 : 48) * S;
+            float tx = x + 9 * S;
             foreach (var t in AiTabs)
             {
                 bool on = aiTab == t[0]; string label = L.T(t[1]); var ts = g.MeasureString(label, Draw.fBody);
                 var r = new RectangleF(tx, y, ts.Width + 26 * S, 28 * S); Color c = on ? AiText : Theme.Muted;
-                if (r.Right > x + w && tx > x) { tx = x; y += 32 * S; r = new RectangleF(tx, y, r.Width, r.Height); }   /* a narrow window: the tabs go on a second line */
+                if (r.Right > x + w && tx > x + 9 * S) { tx = x + 9 * S; y += 32 * S; r = new RectangleF(tx, y, r.Width, r.Height); }   /* a narrow window: the tabs go on a second line */
+                if (on) Theme.Fill(g, new RectangleF(r.X - 9 * S, r.Y - 2 * S, r.Width + 12 * S, 32 * S), 16 * S, Theme.Dark ? Theme.Track : Theme.Card);   /* 25 Dec: the page tabs' pill */
                 Ico(g, t[2], new RectangleF(r.X, r.Y + 4 * S, 16 * S, 16 * S), c);
                 using (var b = new SolidBrush(c)) Txt(g, label, Draw.fBody, b, r.X + 22 * S, r.Y + 2 * S);
-                if (on) Theme.Fill(g, new RectangleF(r.X, r.Bottom - 2 * S, r.Width, 2.5f * S), 1 * S, AiText);
                 string id = t[0]; Act(aiCanvas, r, delegate { aiTab = id; aiCanvas.AutoScrollPosition = Point.Empty; aiCanvas.Invalidate(); }, label);
                 tx = r.Right + 18 * S;
             }
-            using (var ln = new Pen(Theme.Line2)) g.DrawLine(ln, x, y + 28 * S, x + w, y + 28 * S);
             y += 42 * S;
             y = AiBody(g, nw, x, y, w);
             Need(aiCanvas, y + 24 * S);

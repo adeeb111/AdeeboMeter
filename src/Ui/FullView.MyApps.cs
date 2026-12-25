@@ -548,16 +548,16 @@ namespace AdeeboMeter
             if (rows != null) fresh = rows.Count(z => z.age == 2);
             /* 22 Dec: ten entries of one program that differ only in a code are one line that says ten; every count is still of entries */
             var many = rows == null ? null : rows.GroupBy(z => StartupGroup(z.it, z.age == 2)).ToDictionary(z => z.Key, z => z.Count()); if (rows != null) rows = rows.GroupBy(z => StartupGroup(z.it, z.age == 2)).Select(z => z.First()).ToList();
-            var tile = new RectangleF(x, y, 34 * S, 34 * S); Theme.Fill(g, tile, 9 * S, Theme.BlueSoft); Gly(g, "clock", new RectangleF(tile.X + 8 * S, tile.Y + 8 * S, 18 * S, 18 * S), Theme.BlueText);
+            var tile = new RectangleF(x, y, 34 * S, 34 * S); if (!SideLook) Theme.Fill(g, tile, 9 * S, Theme.BlueSoft); if (!SideLook) Gly(g, "clock", new RectangleF(tile.X + 8 * S, tile.Y + 8 * S, 18 * S, 18 * S), Theme.BlueText);
             using (var ink = new SolidBrush(Theme.Ink)) using (var muted = new SolidBrush(Theme.Muted))
             using (var nowrap = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
             {
-                Txt(g, L.T("Start-up"), Draw.fTitle, ink, x + 46 * S, y + (34 * S - Draw.fTitle.GetHeight(g)) / 2);
+                if (!SideLook) Txt(g, L.T("Start-up"), Draw.fTitle, ink, x + 46 * S, y + (34 * S - Draw.fTitle.GetHeight(g)) / 2);
                 bool reading = (stBusy || items == null && myAppsLoading) && !StartupLate(stAsked, Clock.Mono);
                 string wait = !reading && (stFailed || StartupLate(stAsked, Clock.Mono)) ? L.T("couldn't read") : L.T("Reading..."), pill = items == null ? wait : string.Format(L.T("{0} start with Windows"), on) + (fresh > 0 ? " · " + string.Format(L.T("{0} new in 30 days"), fresh) : "");
-                var ps = g.MeasureString(pill, Draw.fSmall); var pr = new RectangleF(x + w - ps.Width - 18 * S, y + 6 * S, ps.Width + 18 * S, 24 * S);
+                var ps = g.MeasureString(pill, Draw.fSmall); var pr = new RectangleF(SideLook ? x : x + w - ps.Width - 18 * S, SideLook ? y : y + 6 * S, ps.Width + 18 * S, 24 * S);
                 Theme.Fill(g, pr, 12 * S, Theme.LvSoft(fresh > 0 ? 1 : 3)); using (var pb = new SolidBrush(Theme.LvText(fresh > 0 ? 1 : 3))) Txt(g, pill, Draw.fSmall, pb, pr.X + 9 * S, pr.Y + 4 * S);
-                y += 50 * S;
+                y += (SideLook ? 34 : 50) * S;
                 y = KeptLine(g, startupCanvas, x, y, w, items == null ? DateTime.MinValue : stAt, reading, delegate { StartupLoad(); });   /* 1.1.9: read by the soft run with My apps - when, and Check again */
                 var card = new RectangleF(x, y, w, 46 * S + Math.Max(1, rows == null ? 1 : rows.Count) * 46 * S + 36 * S); Kit.Box(g, card, 14 * S);
                 MsLabel(g, "pc", L.T("What starts with Windows"), card.X + 16 * S, card.Y + 14 * S);

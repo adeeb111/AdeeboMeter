@@ -91,8 +91,8 @@ namespace AdeeboMeter
                 using (var bmp = new Bitmap(10, 10)) using (var g = Graphics.FromImage(bmp))
                 {
                     float S = Draw.S; string longHint = "What changed on this PC (updates, drivers, apps, settings), next to how each day went. It names a suspect and shows why.";
-                    float y1 = Kit.Header(g, 0, 0, 900 * S, "story", "Network Doctor", "Short", "home");
-                    float y2 = Kit.Header(g, 0, 0, 420 * S, "story", "Network Doctor", longHint, "home");
+                    float y1 = Kit.Header(g, 0, 0, 900 * S, "story", "A page of its own", "Short", "home");
+                    float y2 = Kit.Header(g, 0, 0, 420 * S, "story", "A page of its own", longHint, "home");
                     if (Math.Abs(y1 - 50 * S) > 0.5f) throw new InvalidOperationException("a one-line header changed height: " + y1);
                     if (y2 <= y1 + 1) throw new InvalidOperationException("a long status line didn't take a second line");
                     if (Kit.LinesOf(g, longHint, Draw.fSmall, 420 * S - 45 * S, 2) != 2) throw new InvalidOperationException("LinesOf: the long line should take two");

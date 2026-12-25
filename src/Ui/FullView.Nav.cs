@@ -20,7 +20,7 @@ namespace AdeeboMeter
         static readonly Dictionary<string, string[]> NavInfo = new Dictionary<string, string[]>(StringComparer.Ordinal)
         {
             { "home", new[] { "Home", "home", "home" } }, { "outlook", new[] { "Outlook", "outlook", "outlook" } }, { "toolbox", new[] { "Toolbox", "tool", "toolbox" } },
-            { "gamer", new[] { "Gamer", "game", "gamer" } }, { "stream", new[] { "Streaming", "app", "stream" } }, { "sports", new[] { "Sports", "star", "sports" } }, { "trade", new[] { "Markets", "traffic", "trade" } }, { "ai", new[] { "AI & Agents", "ai", "ai" } }, { "time", new[] { "History", "time", "time" } },
+            { "gamer", new[] { "Gamer", "game", "gamer" } }, { "stream", new[] { "Streaming", "g:play", "stream" } }, { "sports", new[] { "Sports", "star", "sports" } }, { "trade", new[] { "Markets", "traffic", "trade" } }, { "ai", new[] { "AI & Agents", "ai", "ai" } }, { "time", new[] { "History", "time", "time" } },
             { "learn", new[] { "Learn", "learn", "learn" } },
             { "check", new[] { "My Internet", "world", "dest" } }, { "pc", new[] { "My PC", "cpu", "care" } }, { "myapps", new[] { "My Apps", "app", "apps" } }, { "sec", new[] { "My Security", "shield", "secview" } }, { "shell", new[] { "Terminal", "shell", "toolbox" } }, { "lab", new[] { "Lab", "lab", "learn" } },
             { "calc", new[] { "Calculators", "calc", "calc" } }, { "reports", new[] { "Reports", "report", "reports" } }
@@ -123,7 +123,7 @@ namespace AdeeboMeter
                 if (moreItem != null) { moreItem.Accent = more ? NavAccent(cur) : null; navStrip.SetText(moreItem, L.T(more ? NavName(cur) : "More") + "  ▾"); }
             }
             if (sideNav != null && sideNav.Visible) sideNav.Invalidate();
-            if (SideLook && header != null && headShown != HeadTitle()) { headShown = HeadTitle(); PlaceTop(); }   /* the top line starts with the page's name */
+            if (SideLook && header != null && headShown != HeadTitle() + "|" + (tab == "toolbox")) { headShown = HeadTitle() + "|" + (tab == "toolbox"); PlaceTop(); }   /* the top line starts with the page's name */
         }
         string headShown = "";
         // the More menu: everything not on the bar, with its icon; and a way to the Navigation settings
@@ -236,7 +236,7 @@ namespace AdeeboMeter
                 }
                 float h = (small ? smallH : bigH) * S; var rr = new RectangleF(x, y, w, h); bool sel = cur == id;
                 if (sel) { if (hc) Theme.Stroke(g, rr, 9 * S, SystemColors.Highlight, 2 * S); else Theme.Fill(g, rr, 9 * S, Theme.Blue); }   /* the current page: a solid logo-blue row (review 24 Nov: the faint wash was 1.3:1) */
-                bool rtl = L.IsRtl; var nf = small ? Draw.fBody : Draw.fBtn;   /* design 4: in Arabic the icon sits on the right and the name reads toward it */
+                bool rtl = L.IsRtl; var nf = Draw.fBtn;   /* design 4: in Arabic the icon sits on the right and the name reads toward it */
                 Kit.Icon(g, NavIcon(id), new RectangleF(rtl ? x + w - 32 * S : x + 14 * S, y + (h - 18 * S) / 2, 18 * S, 18 * S), sel ? (hc ? SystemColors.Highlight : Theme.OnBlue) : sub);
                 using (var b = new SolidBrush(sel ? (hc ? ink : Theme.OnBlue) : sub))
                 using (var tf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap | (rtl ? StringFormatFlags.DirectionRightToLeft : 0), Trimming = StringTrimming.EllipsisCharacter })
@@ -249,7 +249,7 @@ namespace AdeeboMeter
             };
             foreach (var id in bar.Take(fitBar)) row(id, false);
             y += 6 * S;
-            if (more.Count > 0 || fitBar < bar.Count) using (var b = new SolidBrush(Kit.Mix(sub, bg, 0.3f))) { string mo = L.T("More"); float mw = g.MeasureString(mo, Draw.fTiny).Width; g.DrawString(mo, Draw.fTiny, b, L.IsRtl ? x + w - 14 * S - mw : x + 14 * S, y); } y += 18 * S;
+            if (fitBar < bar.Count) using (var b = new SolidBrush(Kit.Mix(sub, bg, 0.3f))) { string mo = L.T("More"); float mw = g.MeasureString(mo, Draw.fTiny).Width; g.DrawString(mo, Draw.fTiny, b, L.IsRtl ? x + w - 14 * S - mw : x + 14 * S, y); } y += (fitBar < bar.Count ? 18 : 0) * S;   /* 25 Dec: a caption over what is simply the rest said nothing */
             foreach (var id in more.Take(fitMore)) row(id, true);
             if (fitMore < more.Count || fitBar < bar.Count)
             {

@@ -155,20 +155,19 @@ namespace AdeeboMeter
             Fonts(); hits = new List<Tuple<string, RectangleF>>();
             if (App)
             {
-                // the app look: words with a line under the open one, left-aligned, one line under the row (as the page tabs)
+                // the app look: words, the open one on a pill, left-aligned (as the page tabs)
                 float ax = x, th = 40 * S;
                 using (var ink = new SolidBrush(Theme.Ink)) using (var sub = new SolidBrush(Theme.Sub)) using (var bl = new SolidBrush(Theme.BlueText))
                     foreach (var t in tabs)
                     {
                         string label = Cased(L.T(t[1])); var ls = g.MeasureString(label, BodyB); var r = new RectangleF(ax, y, ls.Width + 24 * S, th);
-                        if (ax > x && r.Right > x + w) { using (var pl0 = new Pen(Theme.Line, 1)) g.DrawLine(pl0, x, y + th, x + w, y + th); ax = x; y += th; r = new RectangleF(ax, y, ls.Width + 24 * S, th); }   /* review L-7: a rule under every row */
+                        if (ax > x && r.Right > x + w) { ax = x; y += th; r = new RectangleF(ax, y, ls.Width + 24 * S, th); }   /* review L-7: a rule under every row */
                         bool on = t[0] == current, hl = t.Length > 2 && t[2] == "hl";
+                        if (on) Theme.Fill(g, new RectangleF(r.X, r.Y + 3 * S, r.Width, th - 6 * S), (th - 6 * S) / 2, Theme.Dark ? Theme.Track : Theme.Card);   /* 25 Dec: the same pill as the page tabs */
                         g.DrawString(label, BodyB, on ? ink : hl ? bl : sub, r.X + 12 * S, r.Y + (th - ls.Height) / 2);
-                        if (on) Theme.Fill(g, new RectangleF(r.X + 8 * S, r.Bottom - 3 * S, r.Width - 16 * S, 2.5f * S), 1.25f * S, Theme.Blue);
                         hits.Add(Tuple.Create(t[0], r)); ax = r.Right + 4 * S;
                     }
-                using (var pl = new Pen(Theme.Line, 1)) g.DrawLine(pl, x, y + th, x + w, y + th);
-                return y + th + 16 * S;
+                return y + th + 12 * S;
             }
             using (var p3 = new Pen(Head, 3 * S)) g.DrawLine(p3, x, y, x + w, y);
             float pad = 14 * S, h = 40 * S, gap = 18 * S;

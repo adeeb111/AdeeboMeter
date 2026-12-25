@@ -21,6 +21,7 @@ namespace AdeeboMeter
         }
         void PlaceTop0()
         {
+            SyncHeads(); viewBtn.Visible = themeSw.Visible = !SideLook; if (langBtn != null && SideLook) langBtn.Visible = false;   /* 25 Dec: beside the side bar these three are in the ⋯ menu */
             if (SideLook) { PlaceSide(); return; }
             Func<Control, int> my = c => (header.Height - c.Height) / 2;
             gearBtn.Visible = false;   /* 24 Nov: no gear in either layout - Settings is in the ⋯ menu (it sat over the logo in Classic) */
@@ -67,34 +68,29 @@ namespace AdeeboMeter
             }
             header.Invalidate();
         }
-        // 25 Dec: the top line beside the side bar. From the right: Back to corner, the menu, the theme, the language, the view, Restart,
-        // Ask, the search - each only as wide as the room left after the page's name; the verdict takes what is between
+        // 25 Dec: the top line beside the side bar: the page's name, a problem if there is one, the search, the menu, Back to corner.
+        // The view, the language and dark mode are in the menu (Adeeb: "too much clutter"). The Toolbox searches with its own box
         void PlaceSide()
         {
             Func<Control, int> my = c => (header.Height - c.Height) / 2; gearBtn.Visible = false; if (linkBtn != null) linkBtn.Visible = false;
             int gap = Sc(8), left = HeadEnd(), xr = header.Width - Sc(20); bool rs = restartBtn != null && restartShown, ask = askBtn != null && Cfg.AskOn;
-            int must = backBtn.Width + dotsBtn.Width + themeSw.Width + (ask ? askBtn.Width + gap : 0) + (rs ? restartBtn.Width + gap : 0) + 3 * gap, room = xr - left - must - Sc(200);   /* 200: the verdict's share, given up last */
-            int langW = langBtn == null ? 0 : langBtn.FullWidth, viewW = viewBtn.NaturalWidth, searchW = Sc(210);
-            Func<int> need = () => langW + viewW + searchW + 3 * gap;
-            if (need() > room) searchW = Sc(36);
-            if (need() > room) viewW = Math.Min(viewW, viewBtn.NameWidth);
-            if (need() > room && langBtn != null) langW = langBtn.ShortWidth;
-            if (need() > room + Sc(200)) viewW = Sc(44);
-            if (need() > room + Sc(200)) { searchW = 0; }
-            if (rs && need() > room + Sc(200)) { rs = false; }
+            int must = backBtn.Width + dotsBtn.Width + (ask ? askBtn.Width + gap : 0) + (rs ? restartBtn.Width + gap : 0) + 2 * gap, room = xr - left - must;
+            int searchW = Math.Min(Sc(340), room - Sc(260));   /* 260: what a problem's words need beside it */
+            if (searchW < Sc(140)) searchW = room >= Sc(36) ? Sc(36) : 0;
+            if (rs && room < 0) rs = false; if (tab == "toolbox") searchW = 0;
             Action<Control, int> put = (c, w) => { if (c.Width != w) c.Width = w; xr -= w; c.Location = new Point(xr, my(c)); xr -= gap; };
-            put(backBtn, backBtn.Width); put(dotsBtn, dotsBtn.Width); put(themeSw, themeSw.Width);
-            if (langBtn != null) { langBtn.Short = langW != langBtn.FullWidth; put(langBtn, langBtn.Width); langBtn.Visible = true; }
-            put(viewBtn, viewW);
+            put(backBtn, backBtn.Width); put(dotsBtn, dotsBtn.Width);
             if (restartBtn != null) { restartBtn.Visible = rs; if (rs) put(restartBtn, restartBtn.Width); }
             if (askBtn != null) { askBtn.Visible = ask; if (ask) put(askBtn, askBtn.Width); }
             headSearch.Visible = searchW > 0; if (searchW > 0) { headSearch.Size = new Size(searchW, Sc(36)); put(headSearch, searchW); }
             header.Invalidate();
         }
         // a page's head above its own bar of boxes and buttons: the same tile and title as every other page
+        readonly System.Collections.Generic.List<Control> headStrips = new System.Collections.Generic.List<Control>();
+        void SyncHeads() { foreach (var h in headStrips) h.Visible = !SideLook; SyncTbPageHead(); }
         DB HeadStrip(string icon, string title)
         {
-            var d = new DB { Name = "headStrip", Dock = DockStyle.Top, Height = Sc(54), BackColor = Theme.Page };
+            var d = new DB { Name = "headStrip", Dock = DockStyle.Top, Height = Sc(54), BackColor = Theme.Page, Visible = !Kit.Said(title) }; headStrips.Add(d);
             d.Paint += delegate(object s, PaintEventArgs e) { Prep(e.Graphics); Kit.Header(e.Graphics, 20 * S, 12 * S, d.ClientSize.Width - 40 * S, icon, title, "", "home"); };
             return d;
         }
@@ -157,7 +153,7 @@ namespace AdeeboMeter
                 Controls.Add(topMenu);
                 Deactivate += delegate { HideTopMenu(); };
             }
-            int w = Sc(300), h = Sc(Cfg.Points ? 346 : 308);
+            int w = Sc(300), h = Sc((Cfg.Points ? 346 : 308));
             var at = PointToClient(dotsBtn.Parent.PointToScreen(new Point(dotsBtn.Right, dotsBtn.Bottom)));
             topMenu.Bounds = new Rectangle(Math.Max(Sc(8), at.X - w + Sc(6)), at.Y + Sc(6), w, h);
             topMenu.BackColor = header.BackColor;
@@ -211,10 +207,12 @@ namespace AdeeboMeter
                 Act(topMenu, r, a); y += rh;
             };
             string phoneLabel; PhoneHub.StateOf(out phoneLabel);
-            row(L.T("Your phone"), phoneLabel, null, delegate { HideTopMenu(); LinkClicked(); });
+            if (SideLook) row(L.T("View"), Views.NameOf(Cfg.View), null, delegate { HideTopMenu(); ViewMenu(); });
+            else row(L.T("Your phone"), phoneLabel, null, delegate { HideTopMenu(); LinkClicked(); });
             row(L.T("Companion"), Voice.Serious ? L.T("Plain") : L.T(Lines.Persona == "none" ? Lines.MoodName(Lines.Mood) : Lines.PersonaName(Lines.Persona == "surprise" ? Lines.Today() : Lines.Persona)), null, delegate { HideTopMenu(); BuddySheet(); });
             row(L.T("Language"), NativeName(L.Code), null, delegate { HideTopMenu(); LangMenu(); });
-            row(L.T("Settings"), null, null, delegate { HideTopMenu(); tab = "settings"; ShowTab(); SyncNav(); });
+            if (SideLook) row(L.T("Dark mode"), null, Theme.Dark, delegate { HideTopMenu(); Cfg.SetTheme(Theme.Dark ? 0 : 1); });   /* Your phone and Settings are in the side bar */
+            else row(L.T("Settings"), null, null, delegate { HideTopMenu(); tab = "settings"; ShowTab(); SyncNav(); });
             using (var p = new Pen(Theme.Line2)) g.DrawLine(p, x + 6 * S, y + 6 * S, x + w - 6 * S, y + 6 * S); y += 12 * S;
             row(L.T("Sidebar layout"), null, Cfg.Layout == "sidebar", delegate { HideTopMenu(); SetLayout(Cfg.Layout == "sidebar" ? "classic" : "sidebar"); PlaceTop(); });
             using (var p = new Pen(Theme.Line2)) g.DrawLine(p, x + 6 * S, y + 6 * S, x + w - 6 * S, y + 6 * S); y += 12 * S;
