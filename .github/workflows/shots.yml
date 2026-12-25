@@ -26,15 +26,6 @@ jobs:
           New-Item -ItemType File AdeeboMeter.portable -Force | Out-Null
           New-Item -ItemType Directory shots -Force | Out-Null
           Set-Content AdeeboMeter.settings "setupdone=1`r`ntbview2=list"
-          # Terminal after a few commands, then the self-test (its result lines go in the notes)
-          $proc = Start-Process -FilePath ./AdeeboMeter.exe -ArgumentList '--view shot:shell --view-after 20' -PassThru
-          $t = 0; while (-not (Test-Path shot-shell.png) -and $t -lt 90) { Start-Sleep 2; $t += 2 }
-          Start-Sleep 3; Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue; Start-Sleep 3
-          $proc = Start-Process -FilePath ./AdeeboMeter.exe -ArgumentList '--selftest' -PassThru
-          $t = 0; while (-not $proc.HasExited -and $t -lt 900) { Start-Sleep 5; $t += 5 }
-          if (-not $proc.HasExited) { Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue; "selftest: stopped at 900 s" | Add-Content shots/notes.txt }
-          Get-ChildItem -Recurse -Filter AdeeboMeter-selftest.txt | Select-Object -First 1 | ForEach-Object { Copy-Item $_.FullName shots/selftest.txt }
-          Start-Sleep 3
           # website pictures (24 Dec): each part of the app, dark
           Set-Content AdeeboMeter.settings "setupdone=1`r`ntbview2=list`r`ntheme=dark`r`nwelcome=99"
           foreach ($pg in @("mynet", "break", "outages", "care", "health", "storage", "secview", "security", "world", "apps", "startup", "toolbox", "shell", "lab", "trade")) {
