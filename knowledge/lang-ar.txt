@@ -8031,7 +8031,6 @@ Patterns	أنماط
 Nothing here in the last 7 days.	لا شيء هنا في آخر 7 أيام.
 Nothing pops up. Something major puts a small mark on the tray icon and one line on Home until you open History. Only the broker and kickoff reminders show as a Windows notification.	لا شيء يظهر فجأة. الحدث المهم يضع علامة صغيرة على أيقونة منطقة الإشعارات وسطرًا في الرئيسية حتى تفتح السجل. فقط تذكيرات الوسيط وبداية المباراة تظهر كإشعار من Windows.
 Off: nothing is shown - no mark, no line, no reminder. Everything is still recorded in History.	إيقاف: لا يظهر شيء - لا علامة ولا سطر ولا تذكير. ويبقى كل شيء مسجلًا في السجل.
-Open History	افتح السجل
 Internet down over 2 minutes	انقطاع الإنترنت لأكثر من دقيقتين
 The same problem 3 times in 7 days	المشكلة نفسها 3 مرات خلال 7 أيام
 Disk full within 7 days	امتلاء القرص خلال 7 أيام
