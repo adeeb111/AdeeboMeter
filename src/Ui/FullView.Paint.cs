@@ -77,8 +77,7 @@ namespace AdeeboMeter
                 g.DrawString(t, Draw.fHero, b, new RectangleF(Sc(18), (r.Height - th) / 2, HeadEnd() - Sc(26), th + 2), nf);
             float x = HeadEnd() + 2 * S, right = headSearch.Visible ? headSearch.Left - Sc(14) : viewBtn.Left - Sc(14);
             if (Online.On || right - x < 120 * S) { verdictRect = RectangleF.Empty; return; }   /* the strip under it says it then */
-            Draw.LvDot(g, snap.Shown, x, r.Height / 2f - 5 * S, 10 * S, 10 * S);
-            PaintVerdict(g, header, x + 18 * S, r.Height / 2f, right);
+            if (PaintVerdict(g, header, x + 18 * S, r.Height / 2f, right) > x + 19 * S) Draw.LvDot(g, snap.Shown, x, r.Height / 2f - 5 * S, 10 * S, 10 * S);   /* no words, no dot on its own */
         }
         // the logo and the name: the side bar's top, or the top line in the Classic layout
         void PaintBrand(Graphics g, float x, float cy)
