@@ -30,11 +30,11 @@ namespace AdeeboMeter
         }
         void AiTick()
         {
-            AiApps.Tick(); Agents.PageOpen = tab == "ai" && Visible;
+            AiApps.Tick(); Agents.PageOpen = (tab == "ai" || tab == "sumai") && Visible;
             long v = System.Threading.Interlocked.Read(ref AiApps.Ver);
             if (v != aiNavVer) { aiNavVer = v; if (navStrip != null) BuildNavBar(); }
-            if (tab != "ai" || aiCanvas == null) return;
             if (Agents.PageOpen) Agents.Tick(M);
+            if (tab != "ai" || aiCanvas == null) return;
             long av = System.Threading.Interlocked.Read(ref Agents.Ver) * 31 + (AgentLab.Testing ? 1 : 0) + System.Threading.Interlocked.Read(ref AgentWork.Ver) * 7 + System.Threading.Interlocked.Read(ref AgentTimeline.Ver) * 11 + System.Threading.Interlocked.Read(ref AgentPlan.Ver) * 13;
             if (av != aiVer) { aiVer = av; aiCanvas.Invalidate(); }
         }

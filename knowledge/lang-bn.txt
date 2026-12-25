@@ -632,7 +632,6 @@ Play with how networks behave, with your own numbers.	নিজের সংখ�
 An escape room, catch the thief, packet detective, quick-fire rounds.	এস্কেপ রুম, চোর ধরুন, প্যাকেট গোয়েন্দা, দ্রুত প্রশ্নোত্তর।
 One question per topic - right first time earns.	প্রতি বিষয়ে একটি প্রশ্ন—প্রথমবার ঠিক হলেই পয়েন্ট।
 Home, gamer, engineer: a route through the lot.	বাড়ির ব্যবহারকারী, গেমার, ইঞ্জিনিয়ার: সবার জন্য শেখার পথ।
-Pick a goal. New to networking? Start here. Want to play? Games and Labs. Search above shows everything at once.	একটি লক্ষ্য বাছুন। নেটওয়ার্কিংয়ে নতুন? এখান থেকে শুরু করুন। খেলতে চান? গেমস ও ল্যাব। ওপরের অনুসন্ধানে সব একসঙ্গে পাবেন।
 Network escape room	নেটওয়ার্ক এস্কেপ রুম
 Catch the thief	চোর ধরুন
 Packet detective	প্যাকেট গোয়েন্দা
@@ -1690,7 +1689,6 @@ THE PATH, AS IT IS NOW	এই মুহূর্তের পথ
 THE PC	পিসি
 THE RESULT	ফলাফল
 THE SESSION	সেশন
-THE SPORTS PAGE	খেলাধুলার পাতা
 THE STREAM	স্ট্রিম
 THE TIME	সময়
 THE WHOLE SESSION · download (green) · stream server delay (purple) · dips shaded	পুরো সেশন · ডাউনলোড (সবুজ) · স্ট্রিম সার্ভারের দেরি (বেগুনি) · গতি কমার সময়ে ছায়া
@@ -4073,7 +4071,6 @@ Restart	রিস্টার্ট
 (your connection)	(আপনার সংযোগ)
 (your time)	(আপনার সময়)
 3 months	3 মাস
-3 months:	3 মাস:
 A Friday evening summary in the corner	শুক্রবার সন্ধ্যায় কোণে একটি সারাংশ
 A change is how much that currency's price in Canadian dollars moved. Click a row to chart it.	পরিবর্তন মানে কানাডীয় ডলারে ওই মুদ্রার দাম কতটা বেড়েছে বা কমেছে। গ্রাফ দেখতে একটি সারিতে ক্লিক করুন।
 A check is already running - its report opens here when it's done.	একটি পরীক্ষা আগেই চলছে—শেষ হলে তার রিপোর্ট এখানে খুলবে।
@@ -4086,14 +4083,10 @@ Add a quote key...	কোট কী যোগ করুন...
 Add currency	মুদ্রা যোগ করুন
 Add each month ($)	প্রতি মাসে যোগ ($)
 Network Lab	নেটওয়ার্ক ল্যাব
-AdeeboMeter Daily Financial Edition	AdeeboMeter দৈনিক অর্থনীতি সংস্করণ
-AdeeboMeter Matchday Edition	AdeeboMeter ম্যাচডে সংস্করণ
 After	পরে
 All closed now - here is the next trading day, from	এখন সব বন্ধ—পরের লেনদেনের দিন এখানে, শুরু
-All in One Place	সব এক জায়গায়
 All world markets	বিশ্বের সব বাজার
 Amount	পরিমাণ
-An index, not a price per barrel or ounce: it shows which way a group of Canadian exports moves, and how far.	এটি একটি সূচক, প্রতি ব্যারেল বা আউন্সের দাম নয়। কানাডার কিছু রপ্তানি পণ্যের দাম কোন দিকে কতটা বদলেছে তা দেখায়।
 Asking the devices on your network who they are (about 8 s)...	আপনার নেটওয়ার্কের ডিভাইসগুলোকে জিজ্ঞেস করছি তারা কে (প্রায় 8 সেকেন্ড)...
 At kick-off: dry, most likely.	খেলা শুরুর সময় সম্ভবত বৃষ্টি হবে না।
 At kick-off: forecast unknown.	খেলা শুরুর সময়: পূর্বাভাস জানা নেই।
@@ -4101,7 +4094,6 @@ At kick-off: rain likely.	খেলা শুরুর সময়: বৃষ�
 At the Bank of Canada's rate. Banks and exchange shops add a margin.	ব্যাংক অব কানাডার হারে। ব্যাংক ও মানি এক্সচেঞ্জ একটি মার্জিন যোগ করে।
 Average	গড়
 Bank of Canada	ব্যাংক অব কানাডা
-Bank of Canada commodity price indexes, in US dollars · weekly	ব্যাংক অব কানাডার পণ্যমূল্য সূচক, মার্কিন ডলারে · সাপ্তাহিক
 Bank of Canada policy rate	ব্যাংক অব কানাডার নীতি সুদহার
 Based on	ভিত্তি
 Biggest day	সবচেয়ে বড় দিন
@@ -4111,7 +4103,6 @@ Canadian dollar, in US dollars	কানাডীয় ডলার, মার�
 Certificate calendar, last looked	সার্টিফিকেটের ক্যালেন্ডার, শেষ দেখা
 Change	পরিবর্তন
 Change key...	কী বদলান...
-Changes vs the day before; the commodity index vs last week.	আগের দিনের তুলনায় পরিবর্তন; পণ্য সূচক গত সপ্তাহের তুলনায়।
 Check my line	আমার লাইন পরীক্ষা করুন
 Check my line now (20 s)	এখনই আমার লাইন পরীক্ষা করুন (20 সেকেন্ড)
 Checking	পরীক্ষা চলছে
@@ -4123,13 +4114,10 @@ Close heavy apps before kick-off.	খেলা শুরুর আগে ভা�
 Closed	বন্ধ
 Closes 1 PM	দুপুর 1টায় বন্ধ হয়
 Coming up	আসছে
-Commodity index	পণ্য সূচক
-Competition:	প্রতিযোগিতা:
 Cricket · CricketData	ক্রিকেট · CricketData
 Currency	মুদ্রা
 Day	দিন
 Delay is usually around	দেরি সাধারণত প্রায়
-Detected type:	শনাক্ত করা ধরন:
 Different words, no words on your phone, or you didn't just scan the code? Press Don't allow - it isn't your phone.	শব্দ মিলছে না, ফোনে কোনো শব্দ নেই, নাকি আপনি এইমাত্র কোড স্ক্যান করেননি? «অনুমতি দেবেন না» চাপুন—এটি আপনার ফোন নয়।
 Draw your network, see the path, break one thing.	নেটওয়ার্ক আঁকুন, পথ দেখুন, একটি সংযোগে সমস্যা তৈরি করে পরীক্ষা করুন।
 Drops this week	এই সপ্তাহের ড্রপ
@@ -4137,7 +4125,6 @@ Dry	বৃষ্টির সম্ভাবনা নেই
 EXAMPLE - NO DATED EVENTS IN THIS RESULT	উদাহরণ—এই ফলে তারিখসহ কোনো ঘটনা নেই
 EXAMPLE - RUN IT FOR YOURS	উদাহরণ—নিজেরটা দেখতে চালান
 Each line says what it's based on. With too little history, it says so instead of guessing.	প্রতিটি লাইন বলে সেটি কিসের ভিত্তিতে। ইতিহাস কম থাকলে আন্দাজ না করে সেটাই বলে।
-Edition	সংস্করণ
 Energy index	জ্বালানি সূচক
 Example shows a finished result first; Open runs it	«উদাহরণ» আগে একটি শেষ হওয়া ফল দেখায়; «খুলুন» সেটি চালায়
 Expect the usual slow stretch:	সাধারণত যে সময়ে ধীর হয়:
@@ -4147,8 +4134,6 @@ Feels like:	অনুভূত তাপমাত্রা:
 Fewer	কম
 Fine	ভালো
 Follow a team...	একটি দল অনুসরণ করুন...
-Follow teams...	দল অনুসরণ করুন...
-Follow your teams	আপনার দলগুলো অনুসরণ করুন
 Football · football-data.org	ফুটবল · football-data.org
 From ESPN's free scoreboards, updated once a day.	ESPN-এর ফ্রি স্কোরবোর্ড থেকে, দিনে একবার হালনাগাদ।
 From the Bank of Canada: official, free, no account. Fetched while this page is open or the widget shows a currency, at most once after each day's update. Off until you turn it on.	ব্যাংক অব কানাডা থেকে: সরকারি, ফ্রি, অ্যাকাউন্ট লাগে না। এই পেজ খোলা থাকলে বা উইজেটে মুদ্রা দেখালে আনা হয়, প্রতিদিনের হালনাগাদের পর বড়জোর একবার। আপনি চালু না করা পর্যন্ত বন্ধ।
@@ -4157,7 +4142,6 @@ GO TO	যান
 Good	ভালো
 Got as far as:	যতদূর পৌঁছেছে:
 Group · what's in it	গ্রুপ · এতে কী আছে
-HLS (.m3u8), DASH (.mpd) or a web page · the link stays on this PC	HLS (.m3u8), DASH (.mpd) বা একটি ওয়েব পেজ · লিংকটি এই পিসিতেই থাকে
 Headlines · BBC Sport	শিরোনাম · BBC Sport
 Healthy	ঠিক আছে
 High	বেশি
@@ -4172,15 +4156,10 @@ ITS CONNECTIONS	এর সংযোগগুলো
 In CAD	CAD-এ
 Index levels need a quote service. Add your own free Financial Modeling Prep key and New York, Toronto, London, Frankfurt, Tokyo and more show here. Without one this stays empty - never old or made-up numbers.	সূচকের মান দেখতে একটি কোট সার্ভিস লাগে। নিজের ফ্রি Financial Modeling Prep কী যোগ করুন, তাহলে নিউ ইয়র্ক, টরন্টো, লন্ডন, ফ্রাঙ্কফুর্ট, টোকিও ও আরও অনেক কিছু এখানে দেখাবে। কী ছাড়া এটি ফাঁকা থাকে—কখনো পুরোনো বা বানানো সংখ্যা নয়।
 Inflation, past 12 months	মূল্যস্ফীতি, গত 12 মাস
-Is your stream ready?	আপনার স্ট্রিম কি তৈরি?
 Jitter:	জিটার:
-Kick-off (your time):	খেলা শুরু (আপনার সময়):
-LINE CHECK	লাইন পরীক্ষা
-Last 30 days	গত 30 দিন
 Last hop that answers	উত্তর দেওয়া শেষ হপ
 Last move	শেষ ওঠানামা
 Last one:	শেষটি:
-Last test:	শেষ পরীক্ষা:
 Last:	শেষ:
 Latency:	ল্যাটেন্সি:
 Leads Commodities	পণ্যবাজারে এগিয়ে
@@ -4196,18 +4175,14 @@ Loonie {0} {1:0.0}% against the US dollar this week.	এই সপ্তাহ�
 Loss, recent	প্যাকেট হারানো, সাম্প্রতিক
 Low	কম
 Lunch	দুপুরের খাবার
-MATCHDAY BRIEFING	ম্যাচডে ব্রিফিং
 Making the report...	রিপোর্ট তৈরি হচ্ছে...
 Markets	বাজার
-Markets are closed for the weekend.	সপ্তাহান্তে বাজার বন্ধ।
-Markets are closed right now.	এখন বাজার বন্ধ।
 Markets are open	বাজার খোলা
 Markets are open.	বাজার খোলা।
 Markets open	বাজার খোলা
 May drop at peaks	ব্যস্ত সময়ে ড্রপ হতে পারে
 Measuring...	মাপছি...
 Month	মাস
-My teams ›	আমার দল ›
 NO ADDRESS FROM DHCP	DHCP থেকে কোনো ঠিকানা আসেনি
 NOW	এখন
 Names	নাম
@@ -4215,7 +4190,6 @@ Needs	লাগবে
 New York	নিউ ইয়র্ক
 New York and Toronto	নিউ ইয়র্ক ও টরন্টো
 Next 12 hours	পরের 12 ঘণ্টা
-Next game	পরের খেলা
 Next open:	আবার খুলবে:
 Next:	পরে:
 No IPv4 home range to compare on this PC's adapters.	এই পিসির অ্যাডাপ্টারে তুলনা করার মতো বাসার IPv4 রেঞ্জ নেই।
@@ -4224,7 +4198,6 @@ No drops at this hour	এই সময়ে কোনো ড্রপ নেই
 No drops in the last 7 days.	গত 7 দিনে কোনো ড্রপ নেই।
 No finished games in today's feeds.	আজকের ফিডে শেষ হওয়া কোনো ম্যাচ নেই।
 No game in today's feeds	আজকের ফিডে কোনো খেলা নেই
-No game today for your teams	আজ আপনার দলগুলোর খেলা নেই
 No history yet for this day and hour - ask again after a few weeks.	এই দিন ও ঘণ্টার ইতিহাস এখনো নেই—কয়েক সপ্তাহ পর আবার জিজ্ঞেস করুন।
 No hour stands out: your line is about as quick all day.	দিনের কোনো সময় আলাদা নয়: সংযোগের গতি সারাদিন প্রায় একই থাকে।
 No rain expected in the next 24 hours.	পরের 24 ঘণ্টায় বৃষ্টির সম্ভাবনা নেই।
@@ -4252,8 +4225,6 @@ PINNED MOMENTS	পিন করা মুহূর্ত
 Packet loss:	প্যাকেট হারানো:
 Paste	পেস্ট
 Paste a web address that starts with http:// or https:// - the stream's own link (ending in .m3u8 or .mpd) gives the full check.	http:// বা https:// দিয়ে শুরু হওয়া একটি ওয়েব ঠিকানা পেস্ট করুন—স্ট্রিমের নিজের লিংক (.m3u8 বা .mpd-তে শেষ) দিলে পুরো পরীক্ষা হয়।
-Paste your stream link and press Test my stream. In about 30 seconds you'll know which quality will play smoothly - and what to change if it won't.	স্ট্রিমের লিংক পেস্ট করে «আমার স্ট্রিম পরীক্ষা করুন» চাপুন। প্রায় 30 সেকেন্ডে জানবেন কোন মান মসৃণভাবে চলবে—আর না চললে কী বদলাতে হবে।
-Paste your stream link and test it: which quality will play, and how to make it better.	স্ট্রিমের লিংক পেস্ট করে পরীক্ষা করুন: কোন মান চলবে, আর কীভাবে আরও ভালো করবেন।
 Pin this minute	এই মিনিটটি পিন করুন
 Plays smoothly	মসৃণভাবে চলে
 Quality	মান
@@ -4268,10 +4239,7 @@ Red line: now.	লাল রেখা: এখন।
 Remind	মনে করিয়ে দিন
 Remind me in the corner 15 minutes before kick-off	খেলা শুরুর 15 মিনিট আগে কোণে মনে করিয়ে দিন
 Resources are in good shape for streaming.	স্ট্রিমিংয়ের জন্য রিসোর্স ঠিক আছে।
-STREAM CHECK	স্ট্রিম পরীক্ষা
 Saved on this PC:	এই পিসিতে সংরক্ষিত:
-Score:	স্কোর:
-Secure:	নিরাপদ:
 See	দেখুন
 See all problems	সব সমস্যা দেখুন
 Server:	সার্ভার:
@@ -4286,16 +4254,13 @@ Something is working the PC hard - see What's running.	কিছু একটা
 Sounds like	শুনে মনে হচ্ছে
 Stable	স্থিতিশীল
 Start with ($)	শুরুতে ($)
-Starts in:	শুরু হবে:
 Statistics Canada	Statistics Canada
 Steady	স্থির
 Storage:	স্টোরেজ:
 Stream Check is on the Sports page	স্ট্রিম পরীক্ষা খেলাধুলা পেজে আছে
 Struggling	সমস্যায় আছে
-THE MARKETS PAGE	বাজার পেজ
 THE PICTURE	পুরো ছবি
 THIS PC'S ADDRESS IS FIXED	এই পিসির ঠিকানা স্থির
-THIS WEEK'S MARKET BRIEFING	এই সপ্তাহের বাজার ব্রিফিং
 Tell me when a currency on my list moves more than 2% in a week	আমার তালিকার কোনো মুদ্রা এক সপ্তাহে 2%-এর বেশি নড়লে জানান
 Test my stream	আমার স্ট্রিম পরীক্ষা করুন
 Test your stream link (recommended).	আপনার স্ট্রিমের লিংক পরীক্ষা করুন (সুপারিশকৃত)।
@@ -4310,24 +4275,19 @@ The history arrives from the Bank of Canada in a moment.	ইতিহাস এ�
 The next day, in short	আগামী দিনের সংক্ষিপ্ত চিত্র
 The numbers arrive after the first fetch.	প্রথমবার তথ্য আনার পর সংখ্যাগুলো দেখাবে।
 The weather, your network and this PC: how things are now, and what the last few days say about the next one.	আবহাওয়া, আপনার নেটওয়ার্ক আর এই পিসি: এখন কেমন আছে, আর গত কয়েক দিন পরের দিন সম্পর্কে কী বলে।
-Their next game becomes this page's lead, with everything you need to watch it.	তাদের পরের খেলাই হবে এই পেজের প্রধান খবর, দেখার জন্য যা লাগে সবসহ।
-Their next game shows here as soon as it's in today's fixtures.	আজকের সূচিতে এলেই তাদের পরের খেলা এখানে দেখাবে।
 This stream lists one quality.	এই স্ট্রিমে একটিই মান আছে।
 Three days	তিন দিন
-Tip:	টিপ:
 Too little history	ইতিহাস খুব কম
 Toronto	টরন্টো
 Try this	এটা চেষ্টা করুন
 Turn on History in Settings: AdeeboMeter writes one line a minute on this PC, and this chart is made from it.	সেটিংসে ইতিহাস চালু করুন: AdeeboMeter এই পিসিতে প্রতি মিনিটে এক লাইন লেখে, আর এই চার্ট সেখান থেকেই তৈরি।
 Turn on History to see how your line usually behaves.	আপনার লাইন সাধারণত কেমন চলে দেখতে ইতিহাস চালু করুন।
 Turn on Weather in Settings to see the weather for your place at kick-off.	খেলা শুরুর সময় আপনার এলাকার আবহাওয়া দেখতে সেটিংসে আবহাওয়া চালু করুন।
-Turn on scores to see your teams' next game here.	আপনার দলগুলোর পরের খেলা এখানে দেখতে স্কোর চালু করুন।
 Type the new name first.	আগে নতুন নামটি লিখুন।
 Unpin	পিন সরান
 Unsteady	অস্থিতিশীল
 Update:	আপডেট:
 Verdict	ফলাফল
-Video came in at:	ভিডিও এসেছে:
 WHAT'S GOING ON?  ·  TAP WHAT YOU SEE	কী হচ্ছে?  ·  যা দেখছেন তাতে চাপুন
 Watch out	সাবধান
 Weather is off: your IT team turned online lookups off.	আবহাওয়া বন্ধ: আপনার আইটি টিম অনলাইন খোঁজ বন্ধ রেখেছে।
@@ -4343,7 +4303,6 @@ Windows trusts it	Windows এটিকে বিশ্বাস করে
 Windows' default: incoming blocked	Windows-এর ডিফল্ট: আসা ট্রাফিক বন্ধ
 Windows, Apple and Linux-style names	Windows, Apple ও Linux ধাঁচের নাম
 Would buffer	মাঝে মাঝে থেমে লোড হবে
-YOUR WEEK IN TWO MINUTES	দুই মিনিটে আপনার সপ্তাহ
 Yearly growth (%)	বার্ষিক বৃদ্ধি (%)
 Years	বছর
 Yesterday	গতকাল
@@ -4351,14 +4310,10 @@ You got	আপনি পেয়েছেন
 Your Financial Modeling Prep key (free at financialmodelingprep.com) - kept encrypted on this PC	আপনার Financial Modeling Prep কী (financialmodelingprep.com-এ ফ্রি)—এই পিসিতে এনক্রিপ্ট করে রাখা হয়
 Your PC is busy: close heavy apps.	আপনার পিসি ব্যস্ত: ভারী অ্যাপগুলো বন্ধ করুন।
 Your PC is ready for streaming.	আপনার পিসি স্ট্রিমিংয়ের জন্য তৈরি।
-Your PC · Your Network · Your Markets	আপনার পিসি · আপনার নেটওয়ার্ক · আপনার বাজার
-Your PC · Your Network · Your Streaming	আপনার পিসি · আপনার নেটওয়ার্ক · আপনার স্ট্রিমিং
-Your match, your setup and your stream - all in one place.	আপনার খেলা, আপনার সেটআপ আর আপনার স্ট্রিম—সব এক জায়গায়।
 Your network	আপনার নেটওয়ার্ক
 Your network is slow right now.	এই মুহূর্তে আপনার নেটওয়ার্ক ধীর।
 Your network is stable - no action needed.	আপনার নেটওয়ার্ক স্থির—কিছু করার দরকার নেই।
 Your stream link is tested.	আপনার স্ট্রিমের লিংক পরীক্ষা করা হয়েছে।
-Your stream, ready for the match	আপনার স্ট্রিম, খেলার জন্য তৈরি
 a calculator, not a promise	একটি হিসাব, প্রতিশ্রুতি নয়
 a packet to your own public address	আপনার নিজের পাবলিক ঠিকানায় একটি প্যাকেট
 a rise abroad can grow or shrink once it's turned into Canadian dollars	বিদেশে দাম বাড়লে কানাডীয় ডলারে রূপান্তরের পর তা বাড়তে বা কমতে পারে
@@ -4399,9 +4354,7 @@ growth	বৃদ্ধি
 h	ঘ
 hello + who are you? (anonymous)	হ্যালো + আপনি কে? (বেনামে)
 high	বেশি
-history on its way	ইতিহাস আসছে
 hover one for what it does	কোনটি কী করে জানতে একটির ওপর মাউস রাখুন
-in CAD	CAD-এ
 in Canadian dollars	কানাডীয় ডলারে
 in Connections	কানেকশনসে
 in History	ইতিহাসে
@@ -4438,7 +4391,6 @@ no key yet	এখনো কী নেই
 no reply can mean filtered - or it ignores this question	উত্তর না আসার মানে ফিল্টার করা—বা এটি এই প্রশ্ন উপেক্ষা করে
 nobody else answered for it	আর কেউ এর হয়ে উত্তর দেয়নি
 none	কিছুই না
-none in today's fixtures	আজকের সূচিতে নেই
 not looked up	খোঁজা হয়নি
 not read by this check - your SSH program shows it; if it ever changes, ask why	এই পরীক্ষা এটি পড়ে না—আপনার SSH প্রোগ্রাম দেখায়; কখনো বদলালে কারণ জিজ্ঞেস করুন
 of the last 6 weeks	গত 6 সপ্তাহের
@@ -4447,7 +4399,6 @@ offered, but never confirmed	প্রস্তাব এসেছে, কিন
 on its way from the Bank of Canada...	ব্যাংক অব কানাডা থেকে আসছে...
 on your list	আপনার তালিকায়
 one address only	শুধু একটি ঠিকানা
-one unit, in Canadian dollars	এক একক, কানাডীয় ডলারে
 online	অনলাইন
 out of 100	100-এর মধ্যে
 playing now	এখন খেলছে
@@ -4459,7 +4410,6 @@ replay	রিপ্লে
 right (within a second or two)	ঠিক আছে (এক-দুই সেকেন্ডের মধ্যে)
 routers	রাউটার
 runs about	চলে প্রায়
-scores are off	স্কোর বন্ধ
 see below	নিচে দেখুন
 seen:	দেখা গেছে:
 sent back in	ফেরত এসেছে
@@ -4485,7 +4435,6 @@ this run	এই রান
 type more to narrow it	সংকুচিত করতে আরও লিখুন
 unchanged since	অপরিবর্তিত, শুরু
 up	উপরে
-video came in at	ভিডিও এসেছে
 vs	বনাম
 vs CAD	বনাম CAD
 web page	ওয়েব পেজ
@@ -4493,7 +4442,6 @@ weeks	সপ্তাহ
 what each needs comes from the stream itself	কোনটির কী লাগে তা স্ট্রিম নিজেই জানায়
 what to prepare	কী প্রস্তুত করবেন
 works	কাজ করে
-yes (HTTPS)	হ্যাঁ (HTTPS)
 you put in	আপনি দেন
 your key is set	আপনার কী বসানো আছে
 your team	আপনার দল
@@ -4964,10 +4912,8 @@ Where this PC talks to	এই পিসি কার সঙ্গে কথা �
 connections from	সংযোগ,
 apps	অ্যাপ থেকে
 Add your own game	নিজের গেম যোগ করুন
-App: the same cards and type as every other page.	অ্যাপ: অন্য সব পেজের মতো একই কার্ড ও লেখা।
 Click to add	যোগ করতে ক্লিক করুন
 Found on this PC · click to watch	এই পিসিতে আছে · নজর রাখতে ক্লিক করুন
-Newspaper: a masthead, serif headlines and cream paper.	সংবাদপত্র: মাস্টহেড, সেরিফ শিরোনাম আর ক্রিম কাগজ।
 Nothing is playing right now.	এখন কিছু চলছে না।
 Playing	খেলছেন
 Playing now	এখন চলছে
@@ -4979,8 +4925,6 @@ Your games	আপনার গেম
 kept 90 days on this PC - click one to see who caused the dips	এই পিসিতে ৯০ দিন রাখা হয় - কে মান কমিয়েছে দেখতে ক্লিক করুন
 ping to each game's nearest server	প্রতিটি গেমের কাছের সার্ভারে পিং
 starting...	শুরু হচ্ছে...
-Markets and Sports look	মার্কেট ও খেলার চেহারা
-Newspaper	সংবাদপত্র
 Click the step again to close it.	বন্ধ করতে ধাপটিতে আবার ক্লিক করুন।
 Follow an app	একটি অ্যাপ অনুসরণ করুন
 The way to	যাওয়ার পথ:
@@ -4990,8 +4934,6 @@ Only the name you type goes to {0} to find it - then only its coordinates, to {1
 PC version not announced yet	পিসি সংস্করণ এখনও ঘোষণা হয়নি
 That server isn't a host name - use one like api.example.com, or host:port.	এটি কোনো হোস্টের নাম নয় - api.example.com বা host:port-এর মতো লিখুন।
 usually	সাধারণত
-Newspaper, white	সংবাদপত্র, সাদা
-Newspaper, app colours	সংবাদপত্র, অ্যাপের রঙে
 The answer from {0} didn't make sense - trying again in half an hour.	{0} থেকে আসা উত্তর বোঝা গেল না - আধ ঘণ্টা পরে আবার চেষ্টা হবে।
 Couldn't reach {0} - trying again in half an hour.	{0}-এ পৌঁছানো গেল না - আধ ঘণ্টা পরে আবার চেষ্টা হবে।
 Your ping right now	এই মুহূর্তে আপনার পিং
@@ -5329,16 +5271,11 @@ Everything measured was fine at {0}: router {1}, internet {2}.	{0}-এ যা �
 Latency under load	লোডে ল্যাটেন্সি
 Nothing looked wrong at {0} in what was measured - router {1}, internet {2}.	{0}-এ মাপা কিছুতে ভুল দেখা যায়নি - রাউটার {1}, ইন্টারনেট {2}।
 Turn on history in Settings to see your week.	আপনার সপ্তাহ দেখতে সেটিংসে ইতিহাস চালু করুন।
-My Teams	আমার দল
-Live Scores	লাইভ স্কোর
 Fixtures	সূচি
 Headlines	শিরোনাম
 Stream Check	স্ট্রিম যাচাই
-World Markets	বিশ্ববাজার
 Currencies	মুদ্রা
 Commodities	পণ্য
-Line Check	লাইন যাচাই
-Casual Investor	সাধারণ বিনিয়োগকারী
 Windows core	Windows-এর মূল অংশ
 Company / IT tools	কোম্পানি / আইটি টুল
 Windows helpers	Windows-এর সহায়ক
@@ -5399,7 +5336,6 @@ keep a waiting room for remembered phones at AdeeboMeter's relay	AdeeboMeter-এ
 send your weather place to a different server: 	আপনার আবহাওয়ার জায়গা অন্য সার্ভারে পাঠানো: 
 spikes	স্পাইক
 the TCP port must be 1 - 65535.	TCP পোর্ট 1 থেকে 65535 হতে হবে।
-the scores couldn't be reached - it tries again in 5 minutes	স্কোর পাওয়া যায়নি - 5 মিনিট পরে আবার চেষ্টা করবে
 turn the internet check on (a ping to 1.1.1.1 in the background)	ইন্টারনেট চেক চালু করুন (ব্যাকগ্রাউন্ডে 1.1.1.1-এ একটি পিং)
 waiting	অপেক্ষায়
 Market closed - the watch starts at 9:30 ET	বাজার বন্ধ - নজরদারি শুরু হবে 9:30 ET-এ
@@ -5765,7 +5701,6 @@ in {0}	{0}-এ
 local shares aren't on the free price services	স্থানীয় শেয়ার ফ্রি দামের সেবায় নেই
 lunch break	দুপুরের বিরতি
 on its way...	আসছে…
-one unit, in {0}	এক একক, {0}-এ
 today's rate only	শুধু আজকের রেট
 vs {0}	{0}-এর বিপরীতে
 {0} Firms	{0} মজবুত
@@ -5890,8 +5825,6 @@ The widget stays light. Heavy tools run only while this window is open. These se
 Snapshots stay on this PC for 30 days, only while History is on.	স্ন্যাপশট এই পিসিতে ৩০ দিন থাকে, শুধু ইতিহাস চালু থাকলে।
 Fun lines are off.	মজার লাইন বন্ধ।
 Off: no fun lines. The face stays.	বন্ধ: কোনো মজার লাইন নেই। মুখটি থাকে।
-The Bank of Canada's numbers.	ব্যাংক অব কানাডার সংখ্যা।
-Today's numbers.	আজকের সংখ্যা।
 what the numbers mean	সংখ্যাগুলোর মানে
 ALSO HERE	এখানেও আছে
 Points	পয়েন্ট
@@ -9206,10 +9139,7 @@ LINK TO YOUR ROUTER	আপনার রাউটারের সাথে সং
 ADDRESSES	ঠিকানা
 TRAFFIC SINCE THE ADAPTER STARTED	অ্যাডাপ্টার চালু হওয়ার পর থেকে ট্রাফিক
 WHAT TO DO ABOUT IT	কী করবেন
-At a Glance	এক নজরে
-Currencies Desk	মুদ্রা
 Converter	রূপান্তরকারী
-Commodities Desk	পণ্য
 Market Days Ahead	সামনের বাজারের দিন
 Session Times	সেশনের সময়
 World Indexes	বিশ্ব সূচক
@@ -9226,8 +9156,6 @@ DIAGNOSED	নির্ণয়
 HOW SURE	কতটা নিশ্চিত
 WHAT IS KNOWN	যা জানা আছে
 RULES THAT FIRE	যে নিয়মগুলো কার্যকর
-Match Details	ম্যাচের বিবরণ
-IPTV / Streaming Readiness	আইপিটিভি / স্ট্রিমিং প্রস্তুতি
 Weather at Kick-off	খেলা শুরুর সময় আবহাওয়া
 Weather now	এখনকার আবহাওয়া
 Network Outlook	নেটওয়ার্কের পূর্বাভাস
@@ -9427,3 +9355,136 @@ Your apps look fine.	আপনার অ্যাপগুলো ঠিক আ�
 {0} things were worth a look.	{0}টি বিষয় দেখার মতো ছিল।
 {0} used the most internet this week	{0} এই সপ্তাহে সবচেয়ে বেশি ইন্টারনেট ব্যবহার করেছে
 {0} used this week	এই সপ্তাহে {0}টি ব্যবহৃত
+A minute or two. Nothing is locked.	এক-দুই মিনিট। কিছুই লক করা নেই।
+A small delay.	সামান্য দেরি।
+All lessons	সব পাঠ
+Barely used	প্রায় ব্যবহার হচ্ছে না
+Begin	শুরু
+Between you and your broker.	আপনি আর আপনার ব্রোকারের মধ্যে।
+Can I stream 4K?	আমি কি 4K দেখতে পারব?
+Can this PC run more?	এই পিসি কি আরও চালাতে পারবে?
+Closes at {0}, your time.	বন্ধ হয় {0}, আপনার সময়ে।
+Do you remember?	মনে আছে?
+Does a download make you lag?	ডাউনলোড চললে কি ল্যাগ হয়?
+Down {0} since the day before	আগের দিনের চেয়ে {0} কম
+Each agent's hours and events.	প্রতিটি এজেন্টের সময় ও ঘটনা।
+Everything in one list	সব এক তালিকায়
+Fast shooters may feel a little slow.	দ্রুত শুটার গেম একটু ধীর লাগতে পারে।
+Finished	শেষ
+Games will lag right now.	এখন গেমে ল্যাগ হবে।
+Get ready to play	খেলার প্রস্তুতি নিন
+Held by agents.	এজেন্টরা ধরে রেখেছে।
+How it works	এটা যেভাবে কাজ করে
+How long a move takes to arrive.	একটি চাল পৌঁছাতে কত সময় লাগে।
+How savings grow, rates and prices.	সঞ্চয় কীভাবে বাড়ে, সুদের হার ও দাম।
+How their prices moved.	তাদের দাম কীভাবে বদলেছে।
+If it goes wrong	সমস্যা হলে
+In a picture	একটি ছবিতে
+It dipped once so far.	এ পর্যন্ত একবার খারাপ হয়েছে।
+It dipped {0} times so far.	এ পর্যন্ত {0} বার খারাপ হয়েছে।
+It jumps around	ওঠানামা করছে
+It tries again in 5 minutes.	৫ মিনিট পর আবার চেষ্টা করবে।
+Its heat, memory and how hard it works.	এর তাপ, মেমরি আর কতটা চাপ।
+Jumps feel like lag.	ওঠানামা ল্যাগের মতো লাগে।
+Lag spikes	ল্যাগ স্পাইক
+Live now	এখন লাইভ
+Looking for AI agents...	এআই এজেন্ট খোঁজা হচ্ছে...
+Markets around the world	বিশ্বের বাজার
+Money	টাকা
+News	খবর
+Next: {0}	পরেরটি: {0}
+No AI agent is running.	কোনো এআই এজেন্ট চলছে না।
+No dips.	কোনো বিঘ্ন নেই।
+None picked	কিছু বাছাই করা হয়নি
+Not tested	পরীক্ষা হয়নি
+Nothing dipped this week.	এই সপ্তাহে কোনো বিঘ্ন হয়নি।
+Nothing found. Try a shorter word.	কিছু পাওয়া যায়নি। ছোট শব্দ দিয়ে দেখুন।
+Nothing is playing.	কিছু চলছে না।
+Oil, food and metals	তেল, খাদ্য ও ধাতু
+On its way	আসছে
+One AI agent is running.	একটি এআই এজেন্ট চলছে।
+One agent	একটি এজেন্ট
+One company	একটি কোম্পানি
+One dip	একটি বিঘ্ন
+One game	একটি গেম
+One lesson	একটি পাঠ
+One stream	একটি স্ট্রিম
+One team	একটি দল
+One today	আজ একটি
+Opens {0}, your time.	খোলে {0}, আপনার সময়ে।
+Or learn by playing	অথবা খেলে শিখুন
+Paste a link to test it.	পরীক্ষা করতে লিংক দিন।
+Pick one to watch its delay.	দেরি দেখতে একটি বাছুন।
+Pick your teams.	আপনার দল বাছুন।
+Picture	ছবি
+Play something and it is noticed by itself.	কিছু চালান, নিজে থেকেই ধরা পড়বে।
+Rates, history and a converter.	হার, ইতিহাস আর কনভার্টার।
+Ready to play.	খেলার জন্য প্রস্তুত।
+Scores	স্কোর
+Scores are off on this PC.	এই পিসিতে স্কোর বন্ধ।
+Scores are off.	স্কোর বন্ধ আছে।
+See it happen	ঘটতে দেখুন
+See the prices	দাম দেখুন
+See the scores	স্কোর দেখুন
+Start your first lesson	প্রথম পাঠ শুরু করুন
+Stream check	স্ট্রিম পরীক্ষা
+Test a stream link	স্ট্রিম লিংক পরীক্ষা করুন
+Test your stream link before it starts.	শুরুর আগে স্ট্রিম লিংক পরীক্ষা করুন।
+Tests your line while it is busy.	লাইন ব্যস্ত থাকা অবস্থায় পরীক্ষা করে।
+The best your internet can carry.	আপনার ইন্টারনেট সর্বোচ্চ যা পারে।
+The same as the day before	আগের দিনের মতোই
+The scores couldn't be reached.	স্কোর আনা যায়নি।
+Their next game shows up here.	তাদের পরের খেলা এখানে দেখাবে।
+Turn it on and it notices what plays, and who caused each dip.	চালু করলে কী চলছে আর প্রতিটি বিঘ্নের কারণ ধরা পড়ে।
+Turn it on to see which are running and what they use.	কোনগুলো চলছে আর কী ব্যবহার করছে দেখতে চালু করুন।
+Turn on prices	দাম চালু করুন
+Turn them on to see your teams here. Fetched only while Sports is open.	আপনার দল দেখতে চালু করুন। শুধু স্পোর্টস খোলা থাকলে আনা হয়।
+Up {0} since the day before	আগের দিনের চেয়ে {0} বেশি
+Usual cause	সাধারণ কারণ
+Watched while you play.	খেলার সময় নজর রাখা হয়।
+Watching AI agents is off.	এআই এজেন্ট দেখা বন্ধ আছে।
+Watching your streams is off.	স্ট্রিম দেখা বন্ধ আছে।
+What agents use of it.	এজেন্টরা যতটা ব্যবহার করছে।
+What do you want to know?	আপনি কী জানতে চান?
+What they cost	তাদের খরচ
+What they did today	আজ তারা কী করেছে
+Which are open now, in your time.	এখন কোনগুলো খোলা, আপনার সময়ে।
+Which models fit, and how fast.	কোন মডেল চলবে, আর কত দ্রুত।
+Which quality will play, and how to make it better.	কোন মান চলবে, আর কীভাবে ভালো করবেন।
+Who caused most dips.	বেশিরভাগ বিঘ্নের কারণ।
+Working	কাজ করছে
+Working now	এখন কাজ করছে
+You're playing {0}.	আপনি {0} খেলছেন।
+Your companies	আপনার কোম্পানি
+Your internet answers fast and steady.	আপনার ইন্টারনেট দ্রুত ও স্থির।
+Your internet is too slow or loses too much.	আপনার ইন্টারনেট খুব ধীর বা অনেক হারাচ্ছে।
+Your last stream dipped once.	শেষ স্ট্রিমে একবার বিঘ্ন হয়েছে।
+Your last stream dipped {0} times.	শেষ স্ট্রিমে {0} বার বিঘ্ন হয়েছে।
+Your last stream was smooth.	শেষ স্ট্রিম মসৃণ ছিল।
+Your line	আপনার লাইন
+Your markets.	আপনার বাজার।
+Your money	আপনার টাকা
+Your plans and the power they use.	আপনার প্ল্যান আর বিদ্যুৎ খরচ।
+Your stream link	আপনার স্ট্রিম লিংক
+Your streams	আপনার স্ট্রিম
+Your teams	আপনার দল
+Your teams don't play today.	আজ আপনার দলের খেলা নেই।
+{0} AI agents are running.	{0}টি এআই এজেন্ট চলছে।
+{0} agents	{0}টি এজেন্ট
+{0} companies	{0}টি কোম্পানি
+{0} games	{0}টি গেম
+{0} has a small delay.	{0}-এ সামান্য দেরি হচ্ছে।
+{0} is closed.	{0} বন্ধ।
+{0} is lagging.	{0} ল্যাগ করছে।
+{0} is on its lunch break.	{0} দুপুরের বিরতিতে।
+{0} is open.	{0} খোলা।
+{0} is playing smoothly.	{0} মসৃণভাবে চলছে।
+{0} is playing.	{0} চলছে।
+{0} is running well.	{0} ভালো চলছে।
+{0} just dipped.	{0}-এ এইমাত্র বিঘ্ন হয়েছে।
+{0} lessons	{0}টি পাঠ
+{0} read	{0}টি পড়া
+{0} teams	{0}টি দল
+{0} today	আজ {0}টি
+Is your stream ready?	আপনার স্ট্রিম কি তৈরি?
+Pick a goal. New to networking? Start here. Want to play? Games and Labs. Search above shows everything at once.	একটি লক্ষ্য বাছুন। নেটওয়ার্কিংয়ে নতুন? এখান থেকে শুরু করুন। খেলতে চান? গেমস ও ল্যাব। ওপরের অনুসন্ধানে সব একসঙ্গে পাবেন।

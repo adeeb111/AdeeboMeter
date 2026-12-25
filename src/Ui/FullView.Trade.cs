@@ -25,14 +25,14 @@ namespace AdeeboMeter
         string tradeVer = "";
         void TradeTick()
         {
-            if (tab != "trade" || tradeCanvas == null) return;
+            if (!OnTrade(tab) || tradeCanvas == null) return;
             // a new broker sample only moves the live broker card (Line Check); the verdict level, a new dip, new rates or
             // index numbers, the minute or anything else redraws the page
             int tlv; Trading.Headline(out tlv); var day = Trading.Day;
             string ver = System.Threading.Interlocked.Read(ref Trading.Ver).ToString(CultureInfo.InvariantCulture);
-            string k = tlv + "|" + (day == null ? "-" : day.Start.Ticks + ":" + day.Dips.Count) + "|" + System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(Trading.Rates) + "|" + System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(Trading.Indexes) + "|" + Trading.FxNote + "|" + System.Threading.Interlocked.Read(ref WatchKit.CacheVer) + "|" + System.Threading.Interlocked.Read(ref MarketData.Ver) + "|" + DateTime.Now.Minute + "|" + Cfg.TradeLive + "|" + StreamCheck.Running + "|" + mkTab;
+            string k = tlv + "|" + (day == null ? "-" : day.Start.Ticks + ":" + day.Dips.Count) + "|" + System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(Trading.Rates) + "|" + System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(Trading.Indexes) + "|" + Trading.FxNote + "|" + System.Threading.Interlocked.Read(ref WatchKit.CacheVer) + "|" + System.Threading.Interlocked.Read(ref MarketData.Ver) + "|" + DateTime.Now.Minute + "|" + Cfg.TradeLive + "|" + StreamCheck.Running + "|" + tab;
             if (k != tradeKey) { tradeKey = k; tradeVer = ver; tradeCanvas.Invalidate(); }
-            else if (ver != tradeVer) { tradeVer = ver; if (mkTab == "line" && !RedrawSpots(tradeCanvas, "tr.live")) tradeCanvas.Invalidate(); }   /* other tabs show no per-sample numbers (the NOW line keeps itself live) */
+            else if (ver != tradeVer) { tradeVer = ver; if (tab == "trline" && !RedrawSpots(tradeCanvas, "tr.live")) tradeCanvas.Invalidate(); }   /* other tabs show no per-sample numbers (the NOW line keeps itself live) */
         }
         // a few brokers' public web addresses to start from; the user can type any other
         static readonly string[][] Brokers = {

@@ -13,7 +13,7 @@ namespace AdeeboMeter
     // tab next door is where a stutter during the match gets its verdict (your Wi-Fi, your provider or the stream).
     sealed partial class FullView
     {
-        Panel sportsPage; DB sportsCanvas; long sportsVer = -1; int sportsMin = -1; string spTab = ""; bool sportsRan;
+        Panel sportsPage; DB sportsCanvas; long sportsVer = -1; int sportsMin = -1; bool sportsRan;
         RectangleF spLive = RectangleF.Empty;   /* a running stream test's strip and progress card, from the last paint - the tick repaints only these */
         void SpLive(Graphics g, RectangleF r) { using (var t = g.Transform) r.Offset(t.OffsetX, t.OffsetY); spLive = spLive.IsEmpty ? r : RectangleF.Union(spLive, r); }
         // QA 1.1.7 CORE-L10: the team just removed with × (its old place, the Undo deadline, its row on the page)
@@ -25,7 +25,7 @@ namespace AdeeboMeter
             if (serifHead != null && serifAt == S && serifLang == L.Code) return;   /* rebuilt for another scale, and (review 5 Dec) another language - Arabic -> English stayed in Segoe UI */
             foreach (var f in new[] { serifHead, serifLead, serifBody, serifSmall }) if (f != null) f.Dispose(); serifAt = S; serifLang = L.Code;
             // Georgia ships with Windows; if a PC lacks it, Windows picks its own serif
-            string sf = L.IsRtl || L.Code == "bn" || L.Code == "zh" ? Draw.LangFamily : "Georgia";   /* 28 Nov: Georgia has no Chinese, Bengali or Arabic */
+            string sf = L.IsRtl || L.Code == "bn" || L.Code == "zh" ? Draw.LangFamily : Draw.fBig.FontFamily.Name;   /* 28 Nov: Georgia has no Chinese, Bengali or Arabic */
             serifHead = new Font(sf, 26 * S, FontStyle.Bold, GraphicsUnit.Pixel); serifLead = new Font(sf, 22 * S, FontStyle.Bold, GraphicsUnit.Pixel);
             serifBody = new Font(sf, 15 * S, FontStyle.Bold, GraphicsUnit.Pixel); serifSmall = new Font(sf, 13 * S, FontStyle.Regular, GraphicsUnit.Pixel);
         }
@@ -41,10 +41,10 @@ namespace AdeeboMeter
         void SportsTick()
         {
             bool streamingMine = tab == "stream" && Streams.Active && Sports.Teams().Count > 0 && !Cfg.Off("sports");   /* T44-1: the strip it fills is hidden too */
-            if ((tab == "sports" || streamingMine) && Cfg.Sports && Sports.Due) Sports.Fetch(() => { try { if (!IsDisposed) BeginInvoke((Action)delegate { if (sportsCanvas != null) sportsCanvas.Invalidate(); if (streamCanvas != null) streamCanvas.Invalidate(); }); } catch (InvalidOperationException) { } });
+            if ((OnSports(tab) || tab == "sumsports" || streamingMine) && Cfg.Sports && Sports.Due) Sports.Fetch(() => { try { if (!IsDisposed) BeginInvoke((Action)delegate { if (sportsCanvas != null) sportsCanvas.Invalidate(); if (streamCanvas != null) streamCanvas.Invalidate(); }); } catch (InvalidOperationException) { } });
             SpReminder(); CasualTick();
             if (spGone != null && DateTime.Now >= spGoneUntil) { spGone = null; if (tab == "sports" && sportsCanvas != null) sportsCanvas.Invalidate(); }   /* the Undo time is up: the rows below close the gap */
-            if (tab != "sports" || sportsCanvas == null) return;
+            if (!OnSports(tab) || sportsCanvas == null) return;
             long v = System.Threading.Interlocked.Read(ref Sports.Ver) * 1000003 + System.Threading.Interlocked.Read(ref LineHours.Ver); bool running = StreamCheck.Running;
             if (v != sportsVer || DateTime.Now.Minute != sportsMin || running != sportsRan || (running && spLive.IsEmpty)) { sportsVer = v; sportsMin = DateTime.Now.Minute; sportsRan = running; sportsCanvas.Invalidate(); }
             else if (running) { var lr = Rectangle.Round(spLive); lr.Inflate(2, 2); sportsCanvas.Invalidate(lr); }   /* a running stream test: only its strip and progress card each tick (28 Nov), the page when it starts or ends */

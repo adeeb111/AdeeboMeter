@@ -632,7 +632,6 @@ Play with how networks behave, with your own numbers.	Jouez avec le comportement
 An escape room, catch the thief, packet detective, quick-fire rounds.	Un escape game, attrapez le voleur, détective de paquets, manches éclair.
 One question per topic - right first time earns.	Une question par sujet - juste du premier coup, ça rapporte.
 Home, gamer, engineer: a route through the lot.	Maison, joueur, ingénieur : un chemin à travers tout.
-Pick a goal. New to networking? Start here. Want to play? Games and Labs. Search above shows everything at once.	Choisissez un objectif. Débutant ? Commencez ici. Envie de jouer ? Jeux et Labos. La recherche en haut montre tout.
 Network escape room	Escape game réseau
 Catch the thief	Attrapez le voleur
 Packet detective	Détective de paquets
@@ -1699,7 +1698,6 @@ THE PATH, AS IT IS NOW	CHEMIN ACTUEL
 THE PC	LE PC
 THE RESULT	LE RÉSULTAT
 THE SESSION	LA SESSION
-THE SPORTS PAGE	LA PAGE SPORTS
 THE STREAM	LE FLUX VIDÉO
 THE TIME	L’HEURE
 THE WHOLE SESSION · download (green) · stream server delay (purple) · dips shaded	SESSION COMPLÈTE · débit descendant en vert · délai serveur en violet · baisses ombrées
@@ -2694,7 +2692,6 @@ Restart	Redémarrer
 (your connection)	(votre connexion)
 (your time)	(votre heure)
 3 months	3 mois
-3 months:	3 mois :
 A Friday evening summary in the corner	Un résumé le vendredi soir dans le coin
 A change is how much that currency's price in Canadian dollars moved. Click a row to chart it.	La variation, c'est de combien le prix de cette devise en dollars canadiens a bougé. Cliquez sur une ligne pour voir son graphique.
 A check is already running - its report opens here when it's done.	Une vérification est déjà en cours : son rapport s'ouvre ici une fois terminé.
@@ -2707,14 +2704,10 @@ Add a quote key...	Ajouter une clé de cotations...
 Add currency	Ajouter une devise
 Add each month ($)	Ajout chaque mois ($)
 Network Lab	Labo réseau
-AdeeboMeter Daily Financial Edition	AdeeboMeter Édition financière du jour
-AdeeboMeter Matchday Edition	AdeeboMeter Édition jour de match
 After	Après
 All closed now - here is the next trading day, from	Tout est fermé : voici le prochain jour de bourse, à partir de
-All in One Place	Tout au même endroit
 All world markets	Tous les marchés du monde
 Amount	Montant
-An index, not a price per barrel or ounce: it shows which way a group of Canadian exports moves, and how far.	Un indice, pas un prix au baril ou à l'once : il montre dans quel sens bouge un groupe d'exportations canadiennes, et de combien.
 Asking the devices on your network who they are (about 8 s)...	On demande aux appareils de votre réseau qui ils sont (environ 8 s)...
 At kick-off: dry, most likely.	Au coup d'envoi : sec, fort probablement.
 At kick-off: forecast unknown.	Au coup d'envoi : prévisions inconnues.
@@ -2722,7 +2715,6 @@ At kick-off: rain likely.	Au coup d'envoi : pluie probable.
 At the Bank of Canada's rate. Banks and exchange shops add a margin.	Au taux de la Banque du Canada. Les banques et bureaux de change ajoutent une marge.
 Average	Moyenne
 Bank of Canada	Banque du Canada
-Bank of Canada commodity price indexes, in US dollars · weekly	Indices des prix des produits de base de la Banque du Canada, en dollars américains · hebdomadaire
 Bank of Canada policy rate	Taux directeur de la Banque du Canada
 Based on	Basé sur
 Biggest day	Plus grosse journée
@@ -2732,7 +2724,6 @@ Canadian dollar, in US dollars	Dollar canadien, en dollars américains
 Certificate calendar, last looked	Calendrier des certificats, dernière vérification
 Change	Variation
 Change key...	Changer la clé...
-Changes vs the day before; the commodity index vs last week.	Variations par rapport à la veille; l'indice des produits de base par rapport à la semaine dernière.
 Check my line	Vérifier ma ligne
 Check my line now (20 s)	Vérifier ma ligne maintenant (20 s)
 Checking	Vérification
@@ -2744,13 +2735,10 @@ Close heavy apps before kick-off.	Fermez les applis lourdes avant le coup d'envo
 Closed	Fermé
 Closes 1 PM	Ferme à 13 h
 Coming up	À venir
-Commodity index	Indice des produits de base
-Competition:	Compétition :
 Cricket · CricketData	Cricket · CricketData
 Currency	Devise
 Day	Jour
 Delay is usually around	Le délai tourne d'habitude autour de
-Detected type:	Type détecté :
 Different words, no words on your phone, or you didn't just scan the code? Press Don't allow - it isn't your phone.	Des mots différents, aucun mot sur votre téléphone, ou vous n'avez pas scanné le code à l'instant? Appuyez sur Ne pas autoriser : ce n'est pas votre téléphone.
 Draw your network, see the path, break one thing.	Dessinez votre réseau, voyez le chemin, brisez une chose.
 Drops this week	Coupures cette semaine
@@ -2758,7 +2746,6 @@ Dry	Sec
 EXAMPLE - NO DATED EVENTS IN THIS RESULT	EXEMPLE : AUCUN ÉVÉNEMENT DATÉ DANS CE RÉSULTAT
 EXAMPLE - RUN IT FOR YOURS	EXEMPLE : LANCEZ-LE POUR LE VÔTRE
 Each line says what it's based on. With too little history, it says so instead of guessing.	Chaque ligne dit sur quoi elle se base. Avec trop peu d'historique, elle le dit au lieu de deviner.
-Edition	Édition
 Energy index	Indice de l'énergie
 Example shows a finished result first; Open runs it	Exemple montre d'abord un résultat terminé; Ouvrir le lance
 Expect the usual slow stretch:	Attendez-vous au ralentissement habituel :
@@ -2768,8 +2755,6 @@ Feels like:	Ressenti :
 Fewer	Moins
 Fine	Bien
 Follow a team...	Suivre une équipe...
-Follow teams...	Suivre des équipes...
-Follow your teams	Suivez vos équipes
 Football · football-data.org	Soccer · football-data.org
 From ESPN's free scoreboards, updated once a day.	Des tableaux de pointage gratuits d'ESPN, mis à jour une fois par jour.
 From the Bank of Canada: official, free, no account. Fetched while this page is open or the widget shows a currency, at most once after each day's update. Off until you turn it on.	De la Banque du Canada : officiel, gratuit, sans compte. Récupéré quand cette page est ouverte ou que le widget affiche une devise, au plus une fois après chaque mise à jour quotidienne. Désactivé jusqu'à ce que vous l'activiez.
@@ -2778,7 +2763,6 @@ GO TO	ALLER À
 Good	Bon
 Got as far as:	S'est rendu jusqu'à :
 Group · what's in it	Groupe · ce qu'il contient
-HLS (.m3u8), DASH (.mpd) or a web page · the link stays on this PC	HLS (.m3u8), DASH (.mpd) ou une page Web · le lien reste sur ce PC
 Headlines · BBC Sport	Manchettes · BBC Sport
 Healthy	En santé
 High	Élevé
@@ -2793,15 +2777,10 @@ ITS CONNECTIONS	SES CONNEXIONS
 In CAD	En CAD
 Index levels need a quote service. Add your own free Financial Modeling Prep key and New York, Toronto, London, Frankfurt, Tokyo and more show here. Without one this stays empty - never old or made-up numbers.	Les niveaux des indices ont besoin d'un service de cotations. Ajoutez votre propre clé gratuite Financial Modeling Prep et New York, Toronto, Londres, Francfort, Tokyo et d'autres s'afficheront ici. Sans elle, ceci reste vide : jamais de chiffres vieux ou inventés.
 Inflation, past 12 months	Inflation, 12 derniers mois
-Is your stream ready?	Votre flux est-il prêt?
 Jitter:	Gigue :
-Kick-off (your time):	Coup d'envoi (votre heure) :
-LINE CHECK	VÉRIFICATION DE LA LIGNE
-Last 30 days	30 derniers jours
 Last hop that answers	Dernier saut qui répond
 Last move	Dernier mouvement
 Last one:	Le dernier :
-Last test:	Dernier test :
 Last:	Dernier :
 Latency:	Latence :
 Leads Commodities	Mène les produits de base
@@ -2817,18 +2796,14 @@ Loonie {0} {1:0.0}% against the US dollar this week.	Le huard {0} {1:0.0} % face
 Loss, recent	Perte, récente
 Low	Bas
 Lunch	Dîner
-MATCHDAY BRIEFING	BRIEFING DU JOUR DE MATCH
 Making the report...	Préparation du rapport...
 Markets	Marchés
-Markets are closed for the weekend.	Les marchés sont fermés pour la fin de semaine.
-Markets are closed right now.	Les marchés sont fermés en ce moment.
 Markets are open	Les marchés sont ouverts
 Markets are open.	Les marchés sont ouverts.
 Markets open	Marchés ouverts
 May drop at peaks	Peut couper aux heures de pointe
 Measuring...	Mesure en cours...
 Month	Mois
-My teams ›	Mes équipes ›
 NO ADDRESS FROM DHCP	AUCUNE ADRESSE PAR DHCP
 NOW	MAINTENANT
 Names	Noms
@@ -2836,7 +2811,6 @@ Needs	Besoin
 New York	New York
 New York and Toronto	New York et Toronto
 Next 12 hours	12 prochaines heures
-Next game	Prochain match
 Next open:	Prochaine ouverture :
 Next:	Ensuite :
 No IPv4 home range to compare on this PC's adapters.	Aucune plage IPv4 domestique à comparer sur les cartes réseau de ce PC.
@@ -2845,7 +2819,6 @@ No drops at this hour	Aucune coupure à cette heure
 No drops in the last 7 days.	Aucune coupure dans les 7 derniers jours.
 No finished games in today's feeds.	Aucun match terminé dans les flux d'aujourd'hui.
 No game in today's feeds	Aucun match dans les flux d'aujourd'hui
-No game today for your teams	Pas de match aujourd'hui pour vos équipes
 No history yet for this day and hour - ask again after a few weeks.	Pas encore d'historique pour ce jour et cette heure : redemandez dans quelques semaines.
 No hour stands out: your line is about as quick all day.	Aucune heure ne ressort : votre ligne est à peu près aussi rapide toute la journée.
 No rain expected in the next 24 hours.	Pas de pluie prévue dans les 24 prochaines heures.
@@ -2873,8 +2846,6 @@ PINNED MOMENTS	MOMENTS ÉPINGLÉS
 Packet loss:	Perte de paquets :
 Paste	Coller
 Paste a web address that starts with http:// or https:// - the stream's own link (ending in .m3u8 or .mpd) gives the full check.	Collez une adresse Web qui commence par http:// ou https:// : le lien du flux lui-même (qui finit par .m3u8 ou .mpd) donne la vérification complète.
-Paste your stream link and press Test my stream. In about 30 seconds you'll know which quality will play smoothly - and what to change if it won't.	Collez le lien de votre flux et appuyez sur Tester mon flux. En 30 secondes environ, vous saurez quelle qualité jouera sans accroc, et quoi changer sinon.
-Paste your stream link and test it: which quality will play, and how to make it better.	Collez le lien de votre flux et testez-le : quelle qualité jouera, et comment l'améliorer.
 Pin this minute	Épingler cette minute
 Plays smoothly	Joue sans accroc
 Quality	Qualité
@@ -2889,10 +2860,7 @@ Red line: now.	Ligne rouge : maintenant.
 Remind	Rappeler
 Remind me in the corner 15 minutes before kick-off	Me le rappeler dans le coin 15 minutes avant le coup d'envoi
 Resources are in good shape for streaming.	Les ressources sont en bon état pour diffuser.
-STREAM CHECK	VÉRIFICATION DU FLUX
 Saved on this PC:	Enregistré sur ce PC :
-Score:	Pointage :
-Secure:	Sécurisé :
 See	Voir
 See all problems	Voir tous les problèmes
 Server:	Serveur :
@@ -2907,16 +2875,13 @@ Something is working the PC hard - see What's running.	Quelque chose fait travai
 Sounds like	Ça ressemble à
 Stable	Stable
 Start with ($)	Départ avec ($)
-Starts in:	Commence dans :
 Statistics Canada	Statistique Canada
 Steady	Régulier
 Storage:	Stockage :
 Stream Check is on the Sports page	La vérification du flux est sur la page Sports
 Struggling	En difficulté
-THE MARKETS PAGE	LA PAGE DES MARCHÉS
 THE PICTURE	LE PORTRAIT
 THIS PC'S ADDRESS IS FIXED	L'ADRESSE DE CE PC EST FIXE
-THIS WEEK'S MARKET BRIEFING	LE POINT SUR LES MARCHÉS DE LA SEMAINE
 Tell me when a currency on my list moves more than 2% in a week	M'avertir quand une devise de ma liste bouge de plus de 2 % en une semaine
 Test my stream	Tester mon flux
 Test your stream link (recommended).	Testez le lien de votre flux (recommandé).
@@ -2931,24 +2896,19 @@ The history arrives from the Bank of Canada in a moment.	L'historique arrive de 
 The next day, in short	Le lendemain, en bref
 The numbers arrive after the first fetch.	Les chiffres arrivent après la première récupération.
 The weather, your network and this PC: how things are now, and what the last few days say about the next one.	La météo, votre réseau et ce PC : comment ça va maintenant, et ce que les derniers jours disent du suivant.
-Their next game becomes this page's lead, with everything you need to watch it.	Leur prochain match devient la une de cette page, avec tout ce qu'il faut pour le regarder.
-Their next game shows here as soon as it's in today's fixtures.	Leur prochain match s'affiche ici dès qu'il est au calendrier du jour.
 This stream lists one quality.	Ce flux n'offre qu'une qualité.
 Three days	Trois jours
-Tip:	Astuce :
 Too little history	Trop peu d'historique
 Toronto	Toronto
 Try this	Essayez ceci
 Turn on History in Settings: AdeeboMeter writes one line a minute on this PC, and this chart is made from it.	Activez l'Historique dans Paramètres : AdeeboMeter écrit une ligne par minute sur ce PC, et ce graphique en est tiré.
 Turn on History to see how your line usually behaves.	Activez l'Historique pour voir comment votre ligne se comporte d'habitude.
 Turn on Weather in Settings to see the weather for your place at kick-off.	Activez la Météo dans Paramètres pour voir la météo de votre coin au coup d'envoi.
-Turn on scores to see your teams' next game here.	Activez les pointages pour voir ici le prochain match de vos équipes.
 Type the new name first.	Tapez d'abord le nouveau nom.
 Unpin	Désépingler
 Unsteady	Instable
 Update:	Mise à jour :
 Verdict	Verdict
-Video came in at:	La vidéo est arrivée en :
 WHAT'S GOING ON?  ·  TAP WHAT YOU SEE	QUE SE PASSE-T-IL?  ·  TOUCHEZ CE QUE VOUS VOYEZ
 Watch out	Attention
 Weather is off: your IT team turned online lookups off.	La météo est désactivée : votre équipe TI a désactivé les recherches en ligne.
@@ -2964,7 +2924,6 @@ Windows trusts it	Windows lui fait confiance
 Windows' default: incoming blocked	Par défaut dans Windows : entrant bloqué
 Windows, Apple and Linux-style names	Noms à la Windows, Apple et Linux
 Would buffer	Bufferiserait
-YOUR WEEK IN TWO MINUTES	VOTRE SEMAINE EN DEUX MINUTES
 Yearly growth (%)	Croissance annuelle (%)
 Years	Années
 Yesterday	Hier
@@ -2972,14 +2931,10 @@ You got	Vous avez obtenu
 Your Financial Modeling Prep key (free at financialmodelingprep.com) - kept encrypted on this PC	Votre clé Financial Modeling Prep (gratuite sur financialmodelingprep.com), gardée chiffrée sur ce PC
 Your PC is busy: close heavy apps.	Votre PC est occupé : fermez les applis lourdes.
 Your PC is ready for streaming.	Votre PC est prêt pour la diffusion.
-Your PC · Your Network · Your Markets	Votre PC · Votre réseau · Vos marchés
-Your PC · Your Network · Your Streaming	Votre PC · Votre réseau · Votre diffusion
-Your match, your setup and your stream - all in one place.	Votre match, votre installation et votre flux : tout au même endroit.
 Your network	Votre réseau
 Your network is slow right now.	Votre réseau est lent en ce moment.
 Your network is stable - no action needed.	Votre réseau est stable : rien à faire.
 Your stream link is tested.	Le lien de votre flux est testé.
-Your stream, ready for the match	Votre flux, prêt pour le match
 a calculator, not a promise	une calculatrice, pas une promesse
 a packet to your own public address	un paquet vers votre propre adresse publique
 a rise abroad can grow or shrink once it's turned into Canadian dollars	une hausse à l'étranger peut grossir ou rétrécir une fois convertie en dollars canadiens
@@ -3020,9 +2975,7 @@ growth	croissance
 h	h
 hello + who are you? (anonymous)	bonjour + qui êtes-vous? (anonyme)
 high	élevé
-history on its way	historique en route
 hover one for what it does	survolez-en un pour voir ce qu'il fait
-in CAD	en CAD
 in Canadian dollars	en dollars canadiens
 in Connections	dans Connexions
 in History	dans l'Historique
@@ -3059,7 +3012,6 @@ no key yet	pas encore de clé
 no reply can mean filtered - or it ignores this question	pas de réponse peut vouloir dire filtré, ou qu'il ignore cette question
 nobody else answered for it	personne d'autre n'a répondu pour elle
 none	aucun
-none in today's fixtures	aucun au calendrier d'aujourd'hui
 not looked up	pas recherché
 not read by this check - your SSH program shows it; if it ever changes, ask why	pas lu par cette vérification : votre programme SSH l'affiche; s'il change un jour, demandez pourquoi
 of the last 6 weeks	des 6 dernières semaines
@@ -3068,7 +3020,6 @@ offered, but never confirmed	offerte, mais jamais confirmée
 on its way from the Bank of Canada...	en route depuis la Banque du Canada...
 on your list	dans votre liste
 one address only	une seule adresse
-one unit, in Canadian dollars	une unité, en dollars canadiens
 online	en ligne
 out of 100	sur 100
 playing now	joue en ce moment
@@ -3079,7 +3030,6 @@ remembered phone(s) couldn't be read (the list was damaged, or this is another W
 right (within a second or two)	juste (à une seconde ou deux près)
 routers	routeurs
 runs about	tourne autour de
-scores are off	les pointages sont désactivés
 see below	voir plus bas
 seen:	vu :
 sent back in	renvoyé en
@@ -3103,7 +3053,6 @@ this run	cette exécution
 type more to narrow it	tapez-en plus pour préciser
 unchanged since	inchangé depuis
 up	en hausse
-video came in at	la vidéo est arrivée en
 vs	c.
 vs CAD	c. CAD
 web page	page Web
@@ -3111,7 +3060,6 @@ weeks	semaines
 what each needs comes from the stream itself	ce qu'il faut à chacun vient du flux lui-même
 what to prepare	quoi préparer
 works	fonctionne
-yes (HTTPS)	oui (HTTPS)
 you put in	vous versez
 your key is set	votre clé est réglée
 your team	votre équipe
@@ -3682,10 +3630,8 @@ Where this PC talks to	À qui ce PC parle
 connections from	connexions de
 apps	applis
 Add your own game	Ajouter votre jeu
-App: the same cards and type as every other page.	Appli : les mêmes cartes et polices que les autres pages.
 Click to add	Cliquez pour ajouter
 Found on this PC · click to watch	Trouvé sur ce PC · cliquez pour surveiller
-Newspaper: a masthead, serif headlines and cream paper.	Journal : un titre de une, des titres à empattements et un papier crème.
 Nothing is playing right now.	Rien ne joue en ce moment.
 Playing	En jeu
 Playing now	En cours
@@ -3697,9 +3643,7 @@ Your games	Vos jeux
 kept 90 days on this PC - click one to see who caused the dips	conservé 90 jours sur ce PC - cliquez pour voir qui a causé les baisses
 ping to each game's nearest server	ping vers le serveur le plus proche de chaque jeu
 starting...	démarrage...
-Markets and Sports look	Apparence Marchés et Sports
 App	Appli
-Newspaper	Journal
 Click the step again to close it.	Cliquez à nouveau sur l'étape pour la fermer.
 Follow an app	Suivre une appli
 The way to	Le chemin vers
@@ -3709,8 +3653,6 @@ Only the name you type goes to {0} to find it - then only its coordinates, to {1
 PC version not announced yet	Version PC pas encore annoncée
 That server isn't a host name - use one like api.example.com, or host:port.	Ce serveur n'est pas un nom d'hôte - utilisez par exemple api.example.com, ou hôte:port.
 usually	d'habitude
-Newspaper, white	Journal, blanc
-Newspaper, app colours	Journal, couleurs de l'appli
 The answer from {0} didn't make sense - trying again in half an hour.	La réponse de {0} était incompréhensible - nouvel essai dans une demi-heure.
 Couldn't reach {0} - trying again in half an hour.	Impossible de joindre {0} - nouvel essai dans une demi-heure.
 Your ping right now	Votre ping en ce moment
@@ -4052,16 +3994,11 @@ Everything measured was fine at {0}: router {1}, internet {2}.	Tout ce qui a ét
 Latency under load	Latence sous charge
 Nothing looked wrong at {0} in what was measured - router {1}, internet {2}.	Rien ne semblait anormal à {0} dans ce qui a été mesuré - routeur {1}, Internet {2}.
 Turn on history in Settings to see your week.	Activez l’historique dans les Paramètres pour voir votre semaine.
-My Teams	Mes équipes
-Live Scores	Résultats en direct
 Fixtures	Calendrier
 Headlines	Manchettes
 Stream Check	Vérif. du flux
-World Markets	Marchés mondiaux
 Currencies	Devises
 Commodities	Matières premières
-Line Check	Vérif. de la ligne
-Casual Investor	Investisseur occasionnel
 Windows core	Noyau de Windows
 Company / IT tools	Outils de l’entreprise / TI
 Your apps	Vos applis
@@ -4124,7 +4061,6 @@ keep a waiting room for remembered phones at AdeeboMeter's relay	garder une sall
 send your weather place to a different server: 	envoyer votre lieu météo à un autre serveur : 
 spikes	pics
 the TCP port must be 1 - 65535.	le port TCP doit être entre 1 et 65535.
-the scores couldn't be reached - it tries again in 5 minutes	les scores sont injoignables - nouvel essai dans 5 minutes
 turn the internet check on (a ping to 1.1.1.1 in the background)	activer la vérification Internet (un ping vers 1.1.1.1 en arrière-plan)
 waiting	en attente
 Market closed - the watch starts at 9:30 ET	Marché fermé - la surveillance commence à 9 h 30 HE
@@ -5777,7 +5713,6 @@ in {0}	en {0}
 local shares aren't on the free price services	les actions locales ne sont pas sur les services de prix gratuits
 lunch break	pause déjeuner
 on its way...	en route…
-one unit, in {0}	une unité, en {0}
 today's rate only	taux du jour seulement
 vs {0}	face à {0}
 {0} Firms	Le {0} se raffermit
@@ -5902,8 +5837,6 @@ The widget stays light. Heavy tools run only while this window is open. These se
 Snapshots stay on this PC for 30 days, only while History is on.	Les instantanés restent sur ce PC 30 jours, seulement si l'Historique est activé.
 Fun lines are off.	Les phrases drôles sont désactivées.
 Off: no fun lines. The face stays.	Désactivé : pas de phrases drôles. Le visage reste.
-The Bank of Canada's numbers.	Les chiffres de la Banque du Canada.
-Today's numbers.	Les chiffres du jour.
 what the numbers mean	ce que veulent dire les chiffres
 ALSO HERE	AUSSI ICI
 Points	Points
@@ -9218,10 +9151,7 @@ LINK TO YOUR ROUTER	Lien vers votre routeur
 ADDRESSES	Adresses
 TRAFFIC SINCE THE ADAPTER STARTED	Trafic depuis le démarrage de la carte
 WHAT TO DO ABOUT IT	Que faire
-At a Glance	En un coup d'œil
-Currencies Desk	Devises
 Converter	Convertisseur
-Commodities Desk	Matières premières
 Market Days Ahead	Prochains jours de marché
 Session Times	Heures des séances
 World Indexes	Indices mondiaux
@@ -9238,8 +9168,6 @@ DIAGNOSED	Diagnostic
 HOW SURE	Degré de certitude
 WHAT IS KNOWN	Ce que l'on sait
 RULES THAT FIRE	Règles déclenchées
-Match Details	Détails du match
-IPTV / Streaming Readiness	Prêt pour l'IPTV / le streaming
 Weather at Kick-off	Météo au coup d'envoi
 Weather now	Météo actuelle
 Network Outlook	Prévision réseau
@@ -9438,3 +9366,136 @@ Your apps look fine.	Vos applis ont l'air bien.
 {0} things were worth a look.	{0} choses méritaient un coup d'œil.
 {0} used the most internet this week	{0} a le plus utilisé internet cette semaine
 {0} used this week	{0} utilisées cette semaine
+A minute or two. Nothing is locked.	Une ou deux minutes. Rien n'est verrouillé.
+A small delay.	Un petit délai.
+All lessons	Toutes les leçons
+Barely used	À peine utilisé
+Begin	Commencer
+Between you and your broker.	Entre vous et votre courtier.
+Can I stream 4K?	Puis-je regarder en 4K ?
+Can this PC run more?	Ce PC peut-il en faire tourner plus ?
+Closes at {0}, your time.	Ferme à {0}, heure locale.
+Do you remember?	Vous vous souvenez ?
+Does a download make you lag?	Un téléchargement vous fait-il ramer ?
+Down {0} since the day before	En baisse de {0} depuis la veille
+Each agent's hours and events.	Les heures et événements de chaque agent.
+Everything in one list	Tout dans une seule liste
+Fast shooters may feel a little slow.	Les jeux de tir rapides peuvent sembler un peu lents.
+Finished	Terminé
+Games will lag right now.	Les jeux vont ramer en ce moment.
+Get ready to play	Se préparer à jouer
+Held by agents.	Occupée par les agents.
+How it works	Comment ça marche
+How long a move takes to arrive.	Le temps qu'un mouvement met à arriver.
+How savings grow, rates and prices.	L'épargne, les taux et les prix.
+How their prices moved.	L'évolution de leurs prix.
+If it goes wrong	Si ça tourne mal
+In a picture	En image
+It dipped once so far.	Une baisse jusqu'ici.
+It dipped {0} times so far.	{0} baisses jusqu'ici.
+It jumps around	Il varie beaucoup
+It tries again in 5 minutes.	Nouvel essai dans 5 minutes.
+Its heat, memory and how hard it works.	Sa chaleur, sa mémoire et sa charge.
+Jumps feel like lag.	Les variations donnent une impression de lag.
+Lag spikes	Pics de lag
+Live now	En direct
+Looking for AI agents...	Recherche d'agents IA...
+Markets around the world	Les marchés du monde
+Money	Argent
+News	Actus
+Next: {0}	Ensuite : {0}
+No AI agent is running.	Aucun agent IA en cours.
+No dips.	Aucune baisse.
+None picked	Aucun choisi
+Not tested	Non testé
+Nothing dipped this week.	Aucune baisse cette semaine.
+Nothing found. Try a shorter word.	Rien trouvé. Essayez un mot plus court.
+Nothing is playing.	Rien n'est en lecture.
+Oil, food and metals	Pétrole, aliments et métaux
+On its way	En route
+One AI agent is running.	Un agent IA est en cours.
+One agent	Un agent
+One company	Une entreprise
+One dip	Une baisse
+One game	Un jeu
+One lesson	Une leçon
+One stream	Un flux
+One team	Une équipe
+One today	Un aujourd'hui
+Opens {0}, your time.	Ouvre {0}, heure locale.
+Or learn by playing	Ou apprenez en jouant
+Paste a link to test it.	Collez un lien pour le tester.
+Pick one to watch its delay.	Choisissez-en un pour suivre son délai.
+Pick your teams.	Choisissez vos équipes.
+Picture	Image
+Play something and it is noticed by itself.	Lancez une vidéo : c'est repéré tout seul.
+Rates, history and a converter.	Taux, historique et convertisseur.
+Ready to play.	Prêt à jouer.
+Scores	Scores
+Scores are off on this PC.	Les scores sont désactivés sur ce PC.
+Scores are off.	Les scores sont désactivés.
+See it happen	Voyez comment ça se passe
+See the prices	Voir les prix
+See the scores	Voir les scores
+Start your first lesson	Commencer votre première leçon
+Stream check	Test du flux
+Test a stream link	Tester un lien de flux
+Test your stream link before it starts.	Testez votre lien avant le début.
+Tests your line while it is busy.	Teste votre ligne quand elle est chargée.
+The best your internet can carry.	Le mieux que votre internet permet.
+The same as the day before	Comme la veille
+The scores couldn't be reached.	Impossible de joindre les scores.
+Their next game shows up here.	Leur prochain match s'affiche ici.
+Turn it on and it notices what plays, and who caused each dip.	Activez-la : elle repère ce qui joue et qui cause chaque baisse.
+Turn it on to see which are running and what they use.	Activez-la pour voir lesquels tournent et ce qu'ils utilisent.
+Turn on prices	Activer les prix
+Turn them on to see your teams here. Fetched only while Sports is open.	Activez-les pour voir vos équipes ici. Récupérés seulement quand Sports est ouvert.
+Up {0} since the day before	En hausse de {0} depuis la veille
+Usual cause	Cause habituelle
+Watched while you play.	Suivis pendant que vous jouez.
+Watching AI agents is off.	Le suivi des agents IA est désactivé.
+Watching your streams is off.	Le suivi de vos flux est désactivé.
+What agents use of it.	Ce que les agents en utilisent.
+What do you want to know?	Que voulez-vous savoir ?
+What they cost	Ce qu'ils coûtent
+What they did today	Ce qu'ils ont fait aujourd'hui
+Which are open now, in your time.	Lesquels sont ouverts, à votre heure.
+Which models fit, and how fast.	Quels modèles tiennent, et à quelle vitesse.
+Which quality will play, and how to make it better.	Quelle qualité passera, et comment l'améliorer.
+Who caused most dips.	Qui a causé le plus de baisses.
+Working	Au travail
+Working now	Au travail
+You're playing {0}.	Vous jouez à {0}.
+Your companies	Vos entreprises
+Your internet answers fast and steady.	Votre internet répond vite et régulièrement.
+Your internet is too slow or loses too much.	Votre internet est trop lent ou perd trop.
+Your last stream dipped once.	Votre dernier flux a baissé une fois.
+Your last stream dipped {0} times.	Votre dernier flux a baissé {0} fois.
+Your last stream was smooth.	Votre dernier flux était fluide.
+Your line	Votre ligne
+Your markets.	Vos marchés.
+Your money	Votre argent
+Your plans and the power they use.	Vos abonnements et l'électricité utilisée.
+Your stream link	Votre lien de flux
+Your streams	Vos flux
+Your teams	Vos équipes
+Your teams don't play today.	Vos équipes ne jouent pas aujourd'hui.
+{0} AI agents are running.	{0} agents IA sont en cours.
+{0} agents	{0} agents
+{0} companies	{0} entreprises
+{0} games	{0} jeux
+{0} has a small delay.	{0} a un petit délai.
+{0} is closed.	{0} est fermée.
+{0} is lagging.	{0} rame.
+{0} is on its lunch break.	{0} est en pause déjeuner.
+{0} is open.	{0} est ouverte.
+{0} is playing smoothly.	{0} passe sans accroc.
+{0} is playing.	{0} est en lecture.
+{0} is running well.	{0} tourne bien.
+{0} just dipped.	{0} vient de baisser.
+{0} lessons	{0} leçons
+{0} read	{0} lues
+{0} teams	{0} équipes
+{0} today	{0} aujourd'hui
+Is your stream ready?	Votre flux est-il prêt?
+Pick a goal. New to networking? Start here. Want to play? Games and Labs. Search above shows everything at once.	Choisissez un objectif. Débutant ? Commencez ici. Envie de jouer ? Jeux et Labos. La recherche en haut montre tout.

@@ -632,7 +632,6 @@ Play with how networks behave, with your own numbers.	جرّب كيف تتصرف
 An escape room, catch the thief, packet detective, quick-fire rounds.	غرفة هروب، والقبض على اللص، ومحقّق الحزم، وجولات سريعة.
 One question per topic - right first time earns.	سؤال واحد لكل موضوع - الإجابة الصحيحة من المرة الأولى تكسبك نقاطًا.
 Home, gamer, engineer: a route through the lot.	مستخدم منزلي، لاعب، مهندس: مسار عبر كل المحتوى.
-Pick a goal. New to networking? Start here. Want to play? Games and Labs. Search above shows everything at once.	اختر هدفًا. جديد على الشبكات؟ ابدأ هنا. تريد اللعب؟ الألعاب والمختبرات. البحث في الأعلى يعرض كل شيء دفعة واحدة.
 Network escape room	غرفة هروب الشبكات
 Catch the thief	اقبض على اللص
 Packet detective	محقّق الحزم
@@ -1690,7 +1689,6 @@ THE PATH, AS IT IS NOW	المسار كما هو الآن
 THE PC	الجهاز
 THE RESULT	النتيجة
 THE SESSION	الجلسة
-THE SPORTS PAGE	الصفحة الرياضية
 THE STREAM	البث
 THE TIME	الوقت
 THE WHOLE SESSION · download (green) · stream server delay (purple) · dips shaded	الجلسة كاملة · التنزيل (أخضر) · تأخير خادم البث (أرجواني) · حالات الهبوط مظللة
@@ -4073,7 +4071,6 @@ Restart	إعادة التشغيل
 (your connection)	(اتصالك)
 (your time)	(وقتك)
 3 months	3 أشهر
-3 months:	3 أشهر:
 A Friday evening summary in the corner	ملخص مساء الجمعة في الزاوية
 A change is how much that currency's price in Canadian dollars moved. Click a row to chart it.	التغيّر هو مقدار تحرك سعر تلك العملة بالدولار الكندي. انقر صفًا لعرض رسمه البياني.
 A check is already running - its report opens here when it's done.	هناك فحص قيد التشغيل بالفعل — سيفتح تقريره هنا عند انتهائه.
@@ -4086,14 +4083,10 @@ Add a quote key...	إضافة مفتاح أسعار...
 Add currency	إضافة عملة
 Add each month ($)	الإضافة الشهرية ($)
 Network Lab	مختبر الشبكة
-AdeeboMeter Daily Financial Edition	AdeeboMeter — الإصدار المالي اليومي
-AdeeboMeter Matchday Edition	AdeeboMeter — إصدار يوم المباراة
 After	بعد
 All closed now - here is the next trading day, from	كل شيء مغلق الآن — هذا يوم التداول التالي، من
-All in One Place	كل شيء في مكان واحد
 All world markets	كل أسواق العالم
 Amount	المبلغ
-An index, not a price per barrel or ounce: it shows which way a group of Canadian exports moves, and how far.	مؤشر، وليس سعرًا للبرميل أو الأونصة: يُظهر اتجاه مجموعة من الصادرات الكندية ومقدار تحركها.
 Asking the devices on your network who they are (about 8 s)...	نسأل الأجهزة على شبكتك من هي (نحو 8 ثوانٍ)...
 At kick-off: dry, most likely.	عند انطلاق المباراة: جاف على الأرجح.
 At kick-off: forecast unknown.	عند انطلاق المباراة: التوقعات غير معروفة.
@@ -4101,7 +4094,6 @@ At kick-off: rain likely.	عند انطلاق المباراة: مطر محتم�
 At the Bank of Canada's rate. Banks and exchange shops add a margin.	بسعر بنك كندا. البنوك ومحلات الصرافة تضيف هامشًا.
 Average	المتوسط
 Bank of Canada	بنك كندا
-Bank of Canada commodity price indexes, in US dollars · weekly	مؤشرات أسعار السلع من بنك كندا، بالدولار الأمريكي · أسبوعيًا
 Bank of Canada policy rate	سعر الفائدة الرسمي لبنك كندا
 Based on	بناءً على
 Biggest day	أكبر يوم
@@ -4111,7 +4103,6 @@ Canadian dollar, in US dollars	الدولار الكندي، بالدولار ا
 Certificate calendar, last looked	تقويم الشهادات، آخر فحص
 Change	التغيّر
 Change key...	تغيير المفتاح...
-Changes vs the day before; the commodity index vs last week.	التغيّر مقارنة باليوم السابق؛ ومؤشر السلع مقارنة بالأسبوع الماضي.
 Check my line	افحص خطي
 Check my line now (20 s)	افحص خطي الآن (20 ث)
 Checking	جارٍ الفحص
@@ -4123,13 +4114,10 @@ Close heavy apps before kick-off.	أغلق التطبيقات الثقيلة ق�
 Closed	مغلق
 Closes 1 PM	يُغلق 1 ظهرًا
 Coming up	قريبًا
-Commodity index	مؤشر السلع
-Competition:	البطولة:
 Cricket · CricketData	الكريكيت · CricketData
 Currency	العملة
 Day	يوم
 Delay is usually around	التأخير عادةً نحو
-Detected type:	النوع المكتشف:
 Different words, no words on your phone, or you didn't just scan the code? Press Don't allow - it isn't your phone.	كلمات مختلفة، أو لا كلمات على هاتفك، أو لم تمسح الرمز للتو؟ اضغط «لا تسمح» — ليس هاتفك.
 Draw your network, see the path, break one thing.	ارسم شبكتك، شاهد المسار، اكسر شيئًا واحدًا.
 Drops this week	الانقطاعات هذا الأسبوع
@@ -4137,7 +4125,6 @@ Dry	جاف
 EXAMPLE - NO DATED EVENTS IN THIS RESULT	مثال — لا أحداث مؤرخة في هذه النتيجة
 EXAMPLE - RUN IT FOR YOURS	مثال — شغّله لترى نتيجتك
 Each line says what it's based on. With too little history, it says so instead of guessing.	كل سطر يذكر ما يستند إليه. ومع سجل قليل يقول ذلك بدل التخمين.
-Edition	الإصدار
 Energy index	مؤشر الطاقة
 Example shows a finished result first; Open runs it	«مثال» يعرض نتيجة جاهزة أولًا؛ «فتح» يشغّله
 Expect the usual slow stretch:	توقّع فترة البطء المعتادة:
@@ -4147,8 +4134,6 @@ Feels like:	الإحساس:
 Fewer	أقل
 Fine	جيد
 Follow a team...	تابع فريقًا...
-Follow teams...	تابع فرقًا...
-Follow your teams	تابع فرقك
 Football · football-data.org	كرة القدم · football-data.org
 From ESPN's free scoreboards, updated once a day.	من لوحات نتائج ESPN المجانية، تُحدَّث مرة يوميًا.
 From the Bank of Canada: official, free, no account. Fetched while this page is open or the widget shows a currency, at most once after each day's update. Off until you turn it on.	من بنك كندا: رسمي، مجاني، بلا حساب. يُجلب أثناء فتح هذه الصفحة أو عندما تعرض الأداة عملة، مرة واحدة على الأكثر بعد كل تحديث يومي. متوقف حتى تشغّله.
@@ -4157,7 +4142,6 @@ GO TO	انتقل إلى
 Good	جيد
 Got as far as:	وصل حتى:
 Group · what's in it	المجموعة · ما تحتويه
-HLS (.m3u8), DASH (.mpd) or a web page · the link stays on this PC	HLS (.m3u8) أو DASH (.mpd) أو صفحة ويب · يبقى الرابط على هذا الحاسوب
 Headlines · BBC Sport	العناوين · BBC Sport
 Healthy	سليم
 High	مرتفع
@@ -4172,15 +4156,10 @@ ITS CONNECTIONS	اتصالاته
 In CAD	بالدولار الكندي
 Index levels need a quote service. Add your own free Financial Modeling Prep key and New York, Toronto, London, Frankfurt, Tokyo and more show here. Without one this stays empty - never old or made-up numbers.	مستويات المؤشرات تحتاج إلى خدمة أسعار. أضف مفتاح Financial Modeling Prep المجاني الخاص بك وستظهر هنا نيويورك وتورنتو ولندن وفرانكفورت وطوكيو وغيرها. بدونه يبقى هذا فارغًا — لا أرقام قديمة أو مختلقة أبدًا.
 Inflation, past 12 months	التضخم، آخر 12 شهرًا
-Is your stream ready?	هل بثك جاهز؟
 Jitter:	التذبذب:
-Kick-off (your time):	الانطلاق (بتوقيتك):
-LINE CHECK	فحص الخط
-Last 30 days	آخر 30 يومًا
 Last hop that answers	آخر قفزة تجيب
 Last move	آخر تحرك
 Last one:	الأخير:
-Last test:	آخر اختبار:
 Last:	الأخير:
 Latency:	زمن الاستجابة:
 Leads Commodities	يتصدر السلع
@@ -4196,18 +4175,14 @@ Loonie {0} {1:0.0}% against the US dollar this week.	الدولار الكندي
 Loss, recent	فقدان الحزم، مؤخرًا
 Low	منخفض
 Lunch	الغداء
-MATCHDAY BRIEFING	موجز يوم المباراة
 Making the report...	نُعدّ التقرير...
 Markets	الأسواق
-Markets are closed for the weekend.	الأسواق مغلقة لعطلة نهاية الأسبوع.
-Markets are closed right now.	الأسواق مغلقة الآن.
 Markets are open	الأسواق مفتوحة
 Markets are open.	الأسواق مفتوحة.
 Markets open	الأسواق مفتوحة
 May drop at peaks	قد ينقطع في أوقات الذروة
 Measuring...	نقيس...
 Month	الشهر
-My teams ›	فرقي ›
 NO ADDRESS FROM DHCP	لا عنوان من DHCP
 NOW	الآن
 Names	الأسماء
@@ -4215,7 +4190,6 @@ Needs	يحتاج
 New York	نيويورك
 New York and Toronto	نيويورك وتورنتو
 Next 12 hours	الساعات الـ12 القادمة
-Next game	المباراة التالية
 Next open:	الافتتاح التالي:
 Next:	التالي:
 No IPv4 home range to compare on this PC's adapters.	لا يوجد نطاق IPv4 منزلي للمقارنة على محولات هذا الحاسوب.
@@ -4224,7 +4198,6 @@ No drops at this hour	لا انقطاعات في هذه الساعة
 No drops in the last 7 days.	لا انقطاعات في آخر 7 أيام.
 No finished games in today's feeds.	لا مباريات منتهية في موجزات اليوم.
 No game in today's feeds	لا مباراة في موجزات اليوم
-No game today for your teams	لا مباراة لفرقك اليوم
 No history yet for this day and hour - ask again after a few weeks.	لا سجل بعد لهذا اليوم وهذه الساعة — اسأل مجددًا بعد بضعة أسابيع.
 No hour stands out: your line is about as quick all day.	لا ساعة مميزة: خطك بالسرعة نفسها تقريبًا طوال اليوم.
 No rain expected in the next 24 hours.	لا يُتوقع مطر في الساعات الـ24 القادمة.
@@ -4252,8 +4225,6 @@ PINNED MOMENTS	لحظات مثبّتة
 Packet loss:	فقدان الحزم:
 Paste	لصق
 Paste a web address that starts with http:// or https:// - the stream's own link (ending in .m3u8 or .mpd) gives the full check.	الصق عنوان ويب يبدأ بـ http:// أو https:// — رابط البث نفسه (المنتهي بـ .m3u8 أو .mpd) يعطي الفحص الكامل.
-Paste your stream link and press Test my stream. In about 30 seconds you'll know which quality will play smoothly - and what to change if it won't.	الصق رابط بثك واضغط «اختبر بثي». خلال نحو 30 ثانية ستعرف أي جودة ستعمل بسلاسة — وما الذي تغيّره إن لم تعمل.
-Paste your stream link and test it: which quality will play, and how to make it better.	الصق رابط بثك واختبره: أي جودة ستعمل، وكيف تحسّنها.
 Pin this minute	ثبّت هذه الدقيقة
 Plays smoothly	يعمل بسلاسة
 Quality	الجودة
@@ -4268,10 +4239,7 @@ Red line: now.	الخط الأحمر: الآن.
 Remind	ذكّرني
 Remind me in the corner 15 minutes before kick-off	ذكّرني في الزاوية قبل الانطلاق بـ15 دقيقة
 Resources are in good shape for streaming.	الموارد في حالة جيدة للبث.
-STREAM CHECK	فحص البث
 Saved on this PC:	محفوظ على هذا الحاسوب:
-Score:	النتيجة:
-Secure:	آمن:
 See	عرض
 See all problems	عرض كل المشكلات
 Server:	الخادم:
@@ -4286,16 +4254,13 @@ Something is working the PC hard - see What's running.	شيء ما يُجهد ا
 Sounds like	يبدو مثل
 Stable	مستقر
 Start with ($)	البداية بـ ($)
-Starts in:	يبدأ بعد:
 Statistics Canada	Statistics Canada
 Steady	ثابت
 Storage:	التخزين:
 Stream Check is on the Sports page	فحص البث في صفحة الرياضة
 Struggling	يعاني
-THE MARKETS PAGE	صفحة الأسواق
 THE PICTURE	الصورة الكاملة
 THIS PC'S ADDRESS IS FIXED	عنوان هذا الحاسوب ثابت
-THIS WEEK'S MARKET BRIEFING	موجز الأسواق لهذا الأسبوع
 Tell me when a currency on my list moves more than 2% in a week	نبّهني عندما تتحرك عملة في قائمتي أكثر من 2% في أسبوع
 Test my stream	اختبر بثي
 Test your stream link (recommended).	اختبر رابط بثك (موصى به).
@@ -4310,24 +4275,19 @@ The history arrives from the Bank of Canada in a moment.	يصل السجل من 
 The next day, in short	اليوم التالي، باختصار
 The numbers arrive after the first fetch.	تصل الأرقام بعد أول جلب.
 The weather, your network and this PC: how things are now, and what the last few days say about the next one.	الطقس وشبكتك وهذا الحاسوب: كيف هي الآن، وماذا تقول الأيام الأخيرة عن اليوم التالي.
-Their next game becomes this page's lead, with everything you need to watch it.	تصبح مباراتهم التالية العنوان الرئيسي لهذه الصفحة، مع كل ما تحتاجه لمشاهدتها.
-Their next game shows here as soon as it's in today's fixtures.	تظهر مباراتهم التالية هنا فور وجودها في جدول اليوم.
 This stream lists one quality.	هذا البث يقدّم جودة واحدة.
 Three days	ثلاثة أيام
-Tip:	نصيحة:
 Too little history	سجل قليل جدًا
 Toronto	تورنتو
 Try this	جرّب هذا
 Turn on History in Settings: AdeeboMeter writes one line a minute on this PC, and this chart is made from it.	شغّل السجل في الإعدادات: يكتب AdeeboMeter سطرًا كل دقيقة على هذا الحاسوب، ومنه يُرسم هذا الرسم البياني.
 Turn on History to see how your line usually behaves.	شغّل السجل لترى كيف يتصرف خطك عادةً.
 Turn on Weather in Settings to see the weather for your place at kick-off.	شغّل الطقس في الإعدادات لترى طقس منطقتك عند انطلاق المباراة.
-Turn on scores to see your teams' next game here.	شغّل النتائج لترى المباراة التالية لفرقك هنا.
 Type the new name first.	اكتب الاسم الجديد أولًا.
 Unpin	إلغاء التثبيت
 Unsteady	غير مستقر
 Update:	تحديث:
 Verdict	الحكم
-Video came in at:	وصل الفيديو بجودة:
 WHAT'S GOING ON?  ·  TAP WHAT YOU SEE	ماذا يحدث؟  ·  اضغط على ما تراه
 Watch out	انتبه
 Weather is off: your IT team turned online lookups off.	الطقس متوقف: فريق تقنية المعلومات أوقف البحث عبر الإنترنت.
@@ -4343,7 +4303,6 @@ Windows trusts it	Windows يثق به
 Windows' default: incoming blocked	الافتراضي في Windows: الوارد محظور
 Windows, Apple and Linux-style names	أسماء على طريقة Windows وApple وLinux
 Would buffer	سيتقطع
-YOUR WEEK IN TWO MINUTES	أسبوعك في دقيقتين
 Yearly growth (%)	النمو السنوي (%)
 Years	السنوات
 Yesterday	أمس
@@ -4351,14 +4310,10 @@ You got	حصلت على
 Your Financial Modeling Prep key (free at financialmodelingprep.com) - kept encrypted on this PC	مفتاح Financial Modeling Prep الخاص بك (مجاني في financialmodelingprep.com) — محفوظ مشفّرًا على هذا الحاسوب
 Your PC is busy: close heavy apps.	حاسوبك مشغول: أغلق التطبيقات الثقيلة.
 Your PC is ready for streaming.	حاسوبك جاهز للبث.
-Your PC · Your Network · Your Markets	حاسوبك · شبكتك · أسواقك
-Your PC · Your Network · Your Streaming	حاسوبك · شبكتك · بثك
-Your match, your setup and your stream - all in one place.	مباراتك وتجهيزاتك وبثك — كلها في مكان واحد.
 Your network	شبكتك
 Your network is slow right now.	شبكتك بطيئة الآن.
 Your network is stable - no action needed.	شبكتك مستقرة — لا حاجة لأي إجراء.
 Your stream link is tested.	تم اختبار رابط بثك.
-Your stream, ready for the match	بثك جاهز للمباراة
 a calculator, not a promise	آلة حاسبة، وليست وعدًا
 a packet to your own public address	حزمة إلى عنوانك العام نفسه
 a rise abroad can grow or shrink once it's turned into Canadian dollars	الارتفاع في الخارج قد يكبر أو يصغر عند تحويله إلى الدولار الكندي
@@ -4399,9 +4354,7 @@ growth	النمو
 h	س
 hello + who are you? (anonymous)	مرحبًا + من أنت؟ (مجهول)
 high	مرتفع
-history on its way	السجل في الطريق
 hover one for what it does	مرّر المؤشر على أحدها لترى ما يفعله
-in CAD	بالدولار الكندي
 in Canadian dollars	بالدولار الكندي
 in Connections	في الاتصالات
 in History	في السجل
@@ -4438,7 +4391,6 @@ no key yet	لا مفتاح بعد
 no reply can mean filtered - or it ignores this question	عدم الرد قد يعني أنه مُرشَّح — أو أنه يتجاهل هذا السؤال
 nobody else answered for it	لم يرد أحد آخر عنه
 none	لا شيء
-none in today's fixtures	لا شيء في جدول اليوم
 not looked up	لم يُبحث عنه
 not read by this check - your SSH program shows it; if it ever changes, ask why	لا يقرؤه هذا الفحص — يعرضه برنامج SSH لديك؛ إن تغيّر يومًا فاسأل عن السبب
 of the last 6 weeks	من آخر 6 أسابيع
@@ -4447,7 +4399,6 @@ offered, but never confirmed	عُرض، لكن لم يُؤكَّد أبدًا
 on its way from the Bank of Canada...	في الطريق من بنك كندا...
 on your list	في قائمتك
 one address only	عنوان واحد فقط
-one unit, in Canadian dollars	وحدة واحدة، بالدولار الكندي
 online	متصل
 out of 100	من 100
 playing now	يلعب الآن
@@ -4459,7 +4410,6 @@ replay	إعادة
 right (within a second or two)	صحيح (خلال ثانية أو ثانيتين)
 routers	موجّهات
 runs about	يعمل بنحو
-scores are off	النتائج متوقفة
 see below	انظر أدناه
 seen:	شوهد:
 sent back in	أُعيد خلال
@@ -4485,7 +4435,6 @@ this run	هذا التشغيل
 type more to narrow it	اكتب المزيد لتضييق البحث
 unchanged since	دون تغيير منذ
 up	أعلى
-video came in at	وصل الفيديو بجودة
 vs	ضد
 vs CAD	مقابل CAD
 web page	صفحة ويب
@@ -4493,7 +4442,6 @@ weeks	أسابيع
 what each needs comes from the stream itself	ما يحتاجه كلٌّ منها يأتي من البث نفسه
 what to prepare	ما يجب تجهيزه
 works	يعمل
-yes (HTTPS)	نعم (HTTPS)
 you put in	تضعه أنت
 your key is set	مفتاحك مضبوط
 your team	فريقك
@@ -4964,10 +4912,8 @@ Where this PC talks to	مع من يتحدث هذا الحاسوب
 connections from	اتصالات من
 apps	تطبيقات
 Add your own game	أضف لعبتك
-App: the same cards and type as every other page.	التطبيق: البطاقات والخطوط نفسها كباقي الصفحات.
 Click to add	انقر للإضافة
 Found on this PC · click to watch	موجود على هذا الحاسوب · انقر للمراقبة
-Newspaper: a masthead, serif headlines and cream paper.	صحيفة: ترويسة وعناوين بخط مذيّل وورق كريمي.
 Nothing is playing right now.	لا شيء يُعرض الآن.
 Playing	قيد اللعب
 Playing now	يُعرض الآن
@@ -4979,8 +4925,6 @@ Your games	ألعابك
 kept 90 days on this PC - click one to see who caused the dips	يُحفظ 90 يومًا على هذا الحاسوب - انقر لترى سبب الانخفاضات
 ping to each game's nearest server	زمن الاستجابة لأقرب خادم لكل لعبة
 starting...	جارٍ البدء...
-Markets and Sports look	مظهر الأسواق والرياضة
-Newspaper	صحيفة
 Click the step again to close it.	انقر على الخطوة مرة أخرى لإغلاقها.
 Follow an app	تتبّع تطبيقًا
 The way to	الطريق إلى
@@ -4990,8 +4934,6 @@ Only the name you type goes to {0} to find it - then only its coordinates, to {1
 PC version not announced yet	لم يُعلن عن نسخة الحاسوب بعد
 That server isn't a host name - use one like api.example.com, or host:port.	هذا الخادم ليس اسم مضيف - استخدم مثلًا api.example.com أو host:port.
 usually	عادةً
-Newspaper, white	صحيفة، بيضاء
-Newspaper, app colours	صحيفة، بألوان التطبيق
 The answer from {0} didn't make sense - trying again in half an hour.	لم يكن رد {0} مفهومًا - ستُعاد المحاولة بعد نصف ساعة.
 Couldn't reach {0} - trying again in half an hour.	تعذّر الوصول إلى {0} - ستُعاد المحاولة بعد نصف ساعة.
 Your ping right now	زمن الاستجابة الآن
@@ -5329,16 +5271,11 @@ Everything measured was fine at {0}: router {1}, internet {2}.	كل ما قيس 
 Latency under load	زمن الاستجابة تحت الحمل
 Nothing looked wrong at {0} in what was measured - router {1}, internet {2}.	لم يبدُ شيء خاطئًا عند {0} فيما قيس - الموجّه {1}، الإنترنت {2}.
 Turn on history in Settings to see your week.	فعّل السجل في الإعدادات لرؤية أسبوعك.
-My Teams	فِرَقي
-Live Scores	النتائج المباشرة
 Fixtures	المواعيد
 Headlines	العناوين
 Stream Check	فحص البث
-World Markets	الأسواق العالمية
 Currencies	العملات
 Commodities	السلع
-Line Check	فحص الخط
-Casual Investor	المستثمر العابر
 Windows core	نواة Windows
 Company / IT tools	أدوات الشركة / تقنية المعلومات
 Windows helpers	مساعدات Windows
@@ -5399,7 +5336,6 @@ keep a waiting room for remembered phones at AdeeboMeter's relay	إبقاء غر
 send your weather place to a different server: 	إرسال موقع الطقس إلى خادم آخر: 
 spikes	قفزات
 the TCP port must be 1 - 65535.	يجب أن يكون منفذ TCP من 1 إلى 65535.
-the scores couldn't be reached - it tries again in 5 minutes	تعذّر الوصول إلى النتائج - تُعاد المحاولة بعد 5 دقائق
 turn the internet check on (a ping to 1.1.1.1 in the background)	تشغيل فحص الإنترنت (ping إلى 1.1.1.1 في الخلفية)
 waiting	بانتظار
 Market closed - the watch starts at 9:30 ET	السوق مغلق - تبدأ المراقبة الساعة 9:30 بتوقيت الشرق
@@ -5765,7 +5701,6 @@ in {0}	بـ {0}
 local shares aren't on the free price services	الأسهم المحلية غير موجودة في خدمات الأسعار المجانية
 lunch break	استراحة الغداء
 on its way...	في الطريق…
-one unit, in {0}	وحدة واحدة بـ {0}
 today's rate only	سعر اليوم فقط
 vs {0}	مقابل {0}
 {0} Firms	{0} يتماسك
@@ -5890,8 +5825,6 @@ The widget stays light. Heavy tools run only while this window is open. These se
 Snapshots stay on this PC for 30 days, only while History is on.	تبقى اللقطات على هذا الحاسوب 30 يومًا، فقط أثناء تشغيل السجل.
 Fun lines are off.	العبارات المرحة متوقفة.
 Off: no fun lines. The face stays.	متوقف: لا عبارات مرحة. يبقى الوجه.
-The Bank of Canada's numbers.	أرقام بنك كندا.
-Today's numbers.	أرقام اليوم.
 what the numbers mean	ماذا تعني الأرقام
 ALSO HERE	هنا أيضًا
 Points	النقاط
@@ -9206,10 +9139,7 @@ LINK TO YOUR ROUTER	الوصلة إلى جهاز التوجيه
 ADDRESSES	العناوين
 TRAFFIC SINCE THE ADAPTER STARTED	البيانات منذ بدء تشغيل المحوّل
 WHAT TO DO ABOUT IT	ما الذي يمكن فعله
-At a Glance	نظرة سريعة
-Currencies Desk	العملات
 Converter	المحوّل
-Commodities Desk	السلع
 Market Days Ahead	أيام السوق القادمة
 Session Times	أوقات الجلسات
 World Indexes	المؤشرات العالمية
@@ -9226,8 +9156,6 @@ DIAGNOSED	التشخيص
 HOW SURE	درجة التأكد
 WHAT IS KNOWN	ما هو معروف
 RULES THAT FIRE	القواعد المنطبقة
-Match Details	تفاصيل المباراة
-IPTV / Streaming Readiness	الجاهزية للبث وIPTV
 Weather at Kick-off	الطقس عند انطلاق المباراة
 Weather now	الطقس الآن
 Network Outlook	توقعات الشبكة
@@ -9427,3 +9355,136 @@ Your apps look fine.	تطبيقاتك تبدو سليمة.
 {0} things were worth a look.	{0} أمور استحقت نظرة.
 {0} used the most internet this week	{0} الأكثر استخدامًا للإنترنت هذا الأسبوع
 {0} used this week	{0} استُخدمت هذا الأسبوع
+A minute or two. Nothing is locked.	دقيقة أو دقيقتان. لا شيء مقفل.
+A small delay.	تأخير بسيط.
+All lessons	كل الدروس
+Barely used	بالكاد مستخدم
+Begin	ابدأ
+Between you and your broker.	بينك وبين وسيطك.
+Can I stream 4K?	هل يمكنني البث بدقة 4K؟
+Can this PC run more?	هل يتحمل هذا الحاسوب المزيد؟
+Closes at {0}, your time.	تغلق في {0} بتوقيتك.
+Do you remember?	هل تتذكر؟
+Does a download make you lag?	هل يسبب التنزيل بطئًا في اللعب؟
+Down {0} since the day before	انخفض {0} عن اليوم السابق
+Each agent's hours and events.	ساعات كل وكيل وأحداثه.
+Everything in one list	كل شيء في قائمة واحدة
+Fast shooters may feel a little slow.	قد تبدو ألعاب التصويب السريعة بطيئة قليلاً.
+Finished	انتهت
+Games will lag right now.	الألعاب ستتأخر الآن.
+Get ready to play	استعد للعب
+Held by agents.	تستخدمها الوكلاء.
+How it works	كيف يعمل
+How long a move takes to arrive.	الوقت الذي تستغرقه الحركة لتصل.
+How savings grow, rates and prices.	كيف تنمو المدخرات والفوائد والأسعار.
+How their prices moved.	كيف تحركت أسعارها.
+If it goes wrong	إذا حدث خطأ
+In a picture	في صورة
+It dipped once so far.	تراجع مرة واحدة حتى الآن.
+It dipped {0} times so far.	تراجع {0} مرات حتى الآن.
+It jumps around	متقلب
+It tries again in 5 minutes.	سيحاول مجددًا بعد 5 دقائق.
+Its heat, memory and how hard it works.	حرارتها وذاكرتها ومدى جهدها.
+Jumps feel like lag.	التقلب يبدو كتأخير.
+Lag spikes	قفزات التأخير
+Live now	مباشر الآن
+Looking for AI agents...	البحث عن وكلاء الذكاء الاصطناعي...
+Markets around the world	الأسواق حول العالم
+Money	المال
+News	أخبار
+Next: {0}	التالي: {0}
+No AI agent is running.	لا يوجد وكيل ذكاء اصطناعي يعمل.
+No dips.	لا تراجعات.
+None picked	لم يُختر شيء
+Not tested	غير مختبر
+Nothing dipped this week.	لا تراجعات هذا الأسبوع.
+Nothing found. Try a shorter word.	لا نتائج. جرّب كلمة أقصر.
+Nothing is playing.	لا شيء قيد التشغيل.
+Oil, food and metals	النفط والغذاء والمعادن
+On its way	في الطريق
+One AI agent is running.	وكيل ذكاء اصطناعي واحد يعمل.
+One agent	وكيل واحد
+One company	شركة واحدة
+One dip	تراجع واحد
+One game	لعبة واحدة
+One lesson	درس واحد
+One stream	بث واحد
+One team	فريق واحد
+One today	واحدة اليوم
+Opens {0}, your time.	تفتح {0} بتوقيتك.
+Or learn by playing	أو تعلّم باللعب
+Paste a link to test it.	الصق رابطًا لاختباره.
+Pick one to watch its delay.	اختر واحدة لمتابعة تأخيرها.
+Pick your teams.	اختر فرقك.
+Picture	الصورة
+Play something and it is noticed by itself.	شغّل شيئًا وسيُلاحظ تلقائيًا.
+Rates, history and a converter.	الأسعار والسجل ومحوّل.
+Ready to play.	جاهز للعب.
+Scores	النتائج
+Scores are off on this PC.	النتائج متوقفة على هذا الحاسوب.
+Scores are off.	النتائج متوقفة.
+See it happen	شاهد كيف يحدث
+See the prices	عرض الأسعار
+See the scores	عرض النتائج
+Start your first lesson	ابدأ درسك الأول
+Stream check	فحص البث
+Test a stream link	اختبر رابط بث
+Test your stream link before it starts.	اختبر رابط البث قبل البداية.
+Tests your line while it is busy.	يختبر خطك وهو مشغول.
+The best your internet can carry.	أفضل ما يتحمله الإنترنت لديك.
+The same as the day before	مثل اليوم السابق
+The scores couldn't be reached.	تعذر الوصول إلى النتائج.
+Their next game shows up here.	مباراتهم القادمة تظهر هنا.
+Turn it on and it notices what plays, and who caused each dip.	شغّلها لتلاحظ ما يُعرض ومن سبّب كل تراجع.
+Turn it on to see which are running and what they use.	شغّلها لترى أيها يعمل وما يستهلكه.
+Turn on prices	تشغيل الأسعار
+Turn them on to see your teams here. Fetched only while Sports is open.	شغّلها لترى فرقك هنا. تُجلب فقط أثناء فتح الرياضة.
+Up {0} since the day before	ارتفع {0} عن اليوم السابق
+Usual cause	السبب المعتاد
+Watched while you play.	تُتابَع أثناء لعبك.
+Watching AI agents is off.	متابعة وكلاء الذكاء الاصطناعي متوقفة.
+Watching your streams is off.	متابعة البث متوقفة.
+What agents use of it.	ما تستخدمه الوكلاء منه.
+What do you want to know?	ماذا تريد أن تعرف؟
+What they cost	كم تكلف
+What they did today	ما فعلته اليوم
+Which are open now, in your time.	أيها مفتوح الآن بتوقيتك.
+Which models fit, and how fast.	أي النماذج تناسبه وبأي سرعة.
+Which quality will play, and how to make it better.	أي جودة ستعمل وكيف تحسّنها.
+Who caused most dips.	من سبّب معظم التراجعات.
+Working	يعمل
+Working now	يعمل الآن
+You're playing {0}.	أنت تلعب {0}.
+Your companies	شركاتك
+Your internet answers fast and steady.	الإنترنت لديك يستجيب بسرعة وثبات.
+Your internet is too slow or loses too much.	الإنترنت لديك بطيء جدًا أو يفقد الكثير.
+Your last stream dipped once.	تراجع آخر بث لديك مرة.
+Your last stream dipped {0} times.	تراجع آخر بث لديك {0} مرات.
+Your last stream was smooth.	كان آخر بث لديك سلسًا.
+Your line	خطك
+Your markets.	أسواقك.
+Your money	أموالك
+Your plans and the power they use.	اشتراكاتك والطاقة التي تستهلكها.
+Your stream link	رابط البث
+Your streams	بثوثك
+Your teams	فرقك
+Your teams don't play today.	فرقك لا تلعب اليوم.
+{0} AI agents are running.	{0} وكلاء ذكاء اصطناعي يعملون.
+{0} agents	{0} وكلاء
+{0} companies	{0} شركات
+{0} games	{0} ألعاب
+{0} has a small delay.	{0} لديها تأخير بسيط.
+{0} is closed.	{0} مغلقة.
+{0} is lagging.	{0} تتأخر.
+{0} is on its lunch break.	{0} في استراحة الغداء.
+{0} is open.	{0} مفتوحة.
+{0} is playing smoothly.	{0} يعمل بسلاسة.
+{0} is playing.	{0} قيد التشغيل.
+{0} is running well.	{0} تعمل جيدًا.
+{0} just dipped.	{0} تراجع للتو.
+{0} lessons	{0} دروس
+{0} read	قُرئ {0}
+{0} teams	{0} فرق
+{0} today	{0} اليوم
+Is your stream ready?	هل بثك جاهز؟
+Pick a goal. New to networking? Start here. Want to play? Games and Labs. Search above shows everything at once.	اختر هدفًا. جديد على الشبكات؟ ابدأ هنا. تريد اللعب؟ الألعاب والمختبرات. البحث في الأعلى يعرض كل شيء دفعة واحدة.

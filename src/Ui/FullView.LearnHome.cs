@@ -12,7 +12,7 @@ namespace AdeeboMeter
     // the reading pane with filter chips. Cfg.LearnView keeps the choice.
     sealed partial class FullView
     {
-        TableLayoutPanel learnSplit; PillButton learnViewG, learnViewA; readonly List<PillButton> learnChips = new List<PillButton>(); Label learnTip;
+        FlowLayoutPanel learnBar; TableLayoutPanel learnSplit; PillButton learnViewG, learnViewA; readonly List<PillButton> learnChips = new List<PillButton>(); Label learnTip;
         string learnGroup = "", learnFilter = "all";
         static readonly Dictionary<string, string> LearnIcons = new Dictionary<string, string>(StringComparer.Ordinal) {
             { "using", "home" }, { "basics", "star" }, { "protocol", "traffic" }, { "provider", "route" }, { "mobile", "phone" }, { "crypto", "lock" }, { "windows", "windows" },
@@ -54,13 +54,20 @@ namespace AdeeboMeter
             bool all = Cfg.LearnView == "all";
             if (learnViewG != null) { learnViewG.Selected = !all; learnViewA.Selected = all; }
             foreach (var c in learnChips) { c.Visible = all; c.Selected = (string)c.Tag == learnFilter; }
-            if (learnTip != null) learnTip.Visible = !all && !SideLook;
+            if (learnTip != null) learnTip.Visible = all && !SideLook;
+            if (learnBar != null && learnSearch != null)   /* one search box: in the list's own row, or in the middle of Learn's page */
+            {
+                learnBar.Visible = all;
+                if (all && learnSearch.Parent != learnBar) { learnBar.Controls.Add(learnSearch); learnBar.Controls.SetChildIndex(learnSearch, 2); learnSearch.Size = new Size(Sc(300), learnSearch.Height); learnSearch.Visible = true; }
+                else if (!all && learnInfo != null && learnSearch.Parent != learnInfo) { learnSearch.Visible = false; learnInfo.Controls.Add(learnSearch); }
+            }
             if (learnSplit != null && learnSplit.ColumnStyles.Count == 2)
             {
                 learnSplit.SuspendLayout();
                 learnSplit.ColumnStyles[0].Width = all ? 34 : 0; learnSplit.ColumnStyles[1].Width = all ? 66 : 100; learnList.Visible = all;
                 learnSplit.ResumeLayout();
             }
+            LessonSync();
         }
 
         // ---------- By goal: the cards, or one card's page
@@ -76,41 +83,7 @@ namespace AdeeboMeter
                 default: { var l = LearnItems(card); all = l.Count; return l.Count(x => x[3] == "1"); }   /* 19 Dec (T21-2): the same list the card shows - its games count too */
             }
         }
-        float PaintLearnHome(Graphics g, float x, float y, float w)
-        {
-            if (learnGroup != "") return PaintLearnGroup(g, x, y, w);
-            y = Kit.Header(g, x, y, w, NavIcon("learn"), "Learn", "Pick a goal. New to networking? Start here. Want to play? Games and Labs. Search above shows everything at once.", "learn") + 4 * S;
-            int cols = w > 900 * S ? 4 : w > 560 * S ? 3 : 2; float cw = (w - (cols - 1) * 12 * S) / cols, ch = 128 * S;
-            for (int i = 0; i < LearnCards.Length; i++)
-            {
-                var c = LearnCards[i]; var r = new RectangleF(x + (i % cols) * (cw + 12 * S), y + (i / cols) * (ch + 12 * S), cw, ch);
-                int all, done = LearnDone(c[0], out all);
-                // an icon card with a progress ring (PLAN 11.5)
-                string acc = c[0] == "games" ? "gamer" : c[0] == "labs" ? "toolbox" : "learn", icon; if (!LearnIcons.TryGetValue(c[0], out icon)) icon = "learn";
-                Kit.Card(g, r, acc, false);
-                if (!BigIcon(g, "l:" + c[0], new RectangleF(r.X + 12 * S, r.Y + 10 * S, 44 * S, 44 * S), Kit.Accent(acc)))   /* 1.1.6: big icons (FullView.Gateway.cs) */
-                {
-                    using (var cb = new SolidBrush(Kit.Soft(acc))) g.FillEllipse(cb, r.X + 14 * S, r.Y + 16 * S, 34 * S, 34 * S);
-                    Kit.Icon(g, icon, new RectangleF(r.X + 22 * S, r.Y + 24 * S, 18 * S, 18 * S), Kit.Accent(acc));
-                }
-                var ring = new RectangleF(r.Right - 52 * S, r.Y + 14 * S, 38 * S, 38 * S);
-                using (var tp = new Pen(Theme.Track, 4 * S)) g.DrawEllipse(tp, ring);
-                if (all > 0 && done > 0) using (var ap = new Pen(done >= all ? Theme.Green : Kit.Accent(acc), 4 * S) { StartCap = System.Drawing.Drawing2D.LineCap.Round, EndCap = System.Drawing.Drawing2D.LineCap.Round }) g.DrawArc(ap, ring, -90, 360f * done / all);
-                bool full = done >= all && all > 0;
-                using (var ink = new SolidBrush(Theme.Ink)) using (var sub = new SolidBrush(Theme.Sub)) using (var mb = new SolidBrush(full ? Theme.Green : Theme.Muted))
-                using (var center = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
-                {
-                    g.DrawString(full ? "✓" : done + "/" + all, Draw.fTiny, mb, ring, center);
-                    g.DrawString(L.T(c[1]), Draw.fHead, ink, new RectangleF(r.X + 14 * S, r.Y + 60 * S, r.Width - 28 * S, 24 * S), GameNoWrap);
-                    g.DrawString(L.T(c[2]), Draw.fSmall, sub, new RectangleF(r.X + 14 * S, r.Y + 86 * S, r.Width - 28 * S, 2 * Draw.fSmall.GetHeight(g) + 1), TwoLines);
-                }
-                string id = c[0];
-                ActNamed(learnInfo, r, delegate { if (id == "paths") { tab = "points"; ShowTab(); return; } learnGroup = id; learnInfo.AutoScrollPosition = Point.Empty; learnInfo.Invalidate(); }, L.T(c[1]));
-            }
-            y += (float)Math.Ceiling(LearnCards.Length / (double)cols) * (ch + 12 * S) + 10 * S;
-            return y;
-        }
-        // one card's page: its items as tiles, ✓ on the ones done
+        // a track's lessons, with the ones done
         static List<string[]> LearnItems(string card)   /* key, title, tag, done ("1" / "") */
         {
             var l = new List<string[]>();
@@ -120,37 +93,12 @@ namespace AdeeboMeter
                 case "games": foreach (var gm in LearnGames.All) { string pre = GamePrefix(gm[0]); l.Add(new[] { "game:" + gm[0], gm[1], L.T(gm[2]) + " · " + L.T(gm[3]), LearnGames.Keys().Where(k => k.StartsWith(pre, StringComparison.Ordinal)).All(Points.Me.Has) ? "1" : "" }); } break;
                 case "check": foreach (var t in Knowledge.Learn().Where(t => t["check"] != "")) l.Add(new[] { "topic:" + t.Id, t["title"], CheckParts(t["check"])[0], Points.Me.Has("check." + t.Id) ? "1" : "" }); break;
                 default:
-                    foreach (var t in Knowledge.Learn().Where(t => t["kind"] == card)) l.Add(new[] { "topic:" + t.Id, t["title"], t["tag"], Points.Me.Has("learn." + t.Id) ? "1" : "" });
+                    foreach (var t in Knowledge.Learn().Where(t => t["kind"] == card)) l.Add(new[] { "topic:" + t.Id, t["title"], t["tag"], LessonDone(t.Id) ? "1" : "" });
                     if (card == "investing") l.Add(new[] { "game:years", L.T("Ten years of money") + " (" + L.T("game") + ")", L.T("Crashes, a recession, inflation and surprise bills - where does your money go?"), Points.Me.Has("game.years") ? "1" : "" });
                     foreach (var gm in LearnRounds.Games.Where(z => z[3] == card)) l.Add(new[] { "game:" + gm[0], gm[1] + " (" + L.T("game") + ")", gm[2], Points.Me.Has("game.rounds." + gm[0]) ? "1" : "" });
                     break;
             }
             return l;
-        }
-        float PaintLearnGroup(Graphics g, float x, float y, float w)
-        {
-            var card = LearnCards.FirstOrDefault(c => c[0] == learnGroup) ?? LearnCards[0];
-            y = BackLink(g, "‹ " + L.T("All of Learn"), x, y, delegate { learnGroup = ""; });
-            y = Title2(g, L.T(card[1]), x, y, w); y = Lead2(g, L.T(card[2]), x, y, w);
-            var items = LearnItems(card[0]); int cols = w > 700 * S ? 2 : 1; float cw = (w - (cols - 1) * 12 * S) / cols, ch = 80 * S;
-            for (int i = 0; i < items.Count; i++)
-            {
-                var it = items[i]; var r = new RectangleF(x + (i % cols) * (cw + 12 * S), y + (i / cols) * (ch + 10 * S), cw, ch);
-                // a raised tile with a dot in the group's colour (a tick once you've done it)
-                Kit.Box(g, r, 14 * S); bool done = it[3] == "1";
-                var dot = new RectangleF(r.X + 14 * S, r.Y + (ch - 22 * S) / 2, 22 * S, 22 * S);
-                Theme.Fill(g, dot, 11 * S, done ? Theme.LvSoft(0) : Kit.Soft("learn"));
-                if (done) Kit.Icon(g, "check", new RectangleF(dot.X + 4 * S, dot.Y + 4 * S, 14 * S, 14 * S), Theme.LvText(0));
-                else Theme.Fill(g, new RectangleF(dot.X + 8 * S, dot.Y + 8 * S, 6 * S, 6 * S), 3 * S, Kit.Accent("learn"));
-                float tx = r.X + 48 * S, tw = r.Width - 62 * S;
-                using (var ink = new SolidBrush(Theme.Ink)) using (var sub = new SolidBrush(Theme.Sub))
-                {
-                    g.DrawString(L.T(it[1]), Draw.fBodyB, ink, new RectangleF(tx, r.Y + 12 * S, tw, 22 * S), GameNoWrap);
-                    g.DrawString(L.T(it[2]), Draw.fSmall, sub, new RectangleF(tx, r.Y + 34 * S, tw, 2 * Draw.fSmall.GetHeight(g) + 1), TwoLines);
-                }
-                string key = it[0]; ActNamed(learnInfo, r, delegate { learnSel = key; learnPkts = null; learnErr = ""; learnInfo.AutoScrollPosition = Point.Empty; learnInfo.Invalidate(); }, L.T(it[1]));
-            }
-            return y + (float)Math.Ceiling(items.Count / (double)cols) * (ch + 10 * S) + 10 * S;
         }
         float BackLink(Graphics g, string t, float x, float y, Action a)
         {
