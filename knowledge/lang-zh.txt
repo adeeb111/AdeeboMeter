@@ -9587,3 +9587,5 @@ Where each one's way out goes.	各自从哪里出去。
 What goes through the tunnel, and what doesn't.	哪些走隧道，哪些不走。
 Which rooms have bad Wi-Fi, and why.	哪些房间 Wi-Fi 差，以及原因。
 Which rooms have bad Wi-Fi, and why - carry the laptop from room to room	哪些房间 Wi-Fi 差、为什么 - 带着笔记本逐间走
+Find a calculator	查找计算器
+Find a report	查找报告

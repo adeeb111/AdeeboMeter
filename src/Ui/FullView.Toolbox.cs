@@ -1217,7 +1217,7 @@ namespace AdeeboMeter
             float x = 14 * S, y = 8 * S, w = tbCanvas.ClientSize.Width - 28 * S; var run = tbRun0;
             if (tbHome)
             {
-                if (EveryTool) PaintIndex(g, x + 6 * S, y, w - 12 * S); else if (ByTopic && tbFilter == "") PaintTopics(g, x + 6 * S, y, w - 12 * S); else PaintQuestions(g, x + 6 * S, y, w - 12 * S); return;
+                if (EveryTool && !(SideLook && navOwn != "" && tbFilter != "")) PaintIndex(g, x + 6 * S, y, w - 12 * S); else if (ByTopic && tbFilter == "") PaintTopics(g, x + 6 * S, y, w - 12 * S); else PaintQuestions(g, x + 6 * S, y, w - 12 * S); return;
             }
             using (var ink = new SolidBrush(Theme.Ink)) using (var muted = new SolidBrush(Theme.Muted)) using (var sub = new SolidBrush(Theme.Sub)) using (var line = new Pen(Theme.Line2))
             {
@@ -1249,7 +1249,8 @@ namespace AdeeboMeter
                     }
                 }
                 // 24 Nov (tool page mockup): what state the run is in, in plain words at a readable size
-                g.DrawString(L.T(tbTitle) + (tbBusy && run != null ? "  ·  " + run.Status : tbRows != null ? (Examples.IsExample(tbRows) ? "  ·  " + L.T("an example") : "  ·  " + L.T("done at") + " " + tbAt.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) + (tbInputsEdited ? "  ·  " + L.T("for the inputs before your edit - run it again") : "")) : ""), Draw.fSmall, sub, x, y);
+                bool plain = SideLook && tbRows == null && !tbBusy && mtuHops == null && mtrHops == null;   /* 25 Dec: nothing ran yet - the name and its line are in the head above, never said twice */
+                if (!plain) g.DrawString(L.T(tbTitle) + (tbBusy && run != null ? "  ·  " + run.Status : tbRows != null ? (Examples.IsExample(tbRows) ? "  ·  " + L.T("an example") : "  ·  " + L.T("done at") + " " + tbAt.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) + (tbInputsEdited ? "  ·  " + L.T("for the inputs before your edit - run it again") : "")) : ""), Draw.fSmall, sub, x, y);
                 if (tbAward != "" && tbRows != null && !tbBusy)
                 {
                     float hw = g.MeasureString(L.T(tbTitle) + "  ·  " + L.T("done at") + " 00:00", Draw.fSmall).Width;   /* the title as drawn (French too) */
@@ -1283,9 +1284,9 @@ namespace AdeeboMeter
                     using (var lb = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) g.DrawString(lk, Draw.fSmall, lb, lr.X, lr.Y);
                     ActNamed(tbCanvas, lr, delegate { tbCompare = !tbCompare; tbCanvas.Invalidate(); }, lk);
                 }
-                y += 22 * S;
+                if (!plain) y += 22 * S;
                 var e = Explain.Term("tb." + tbSel);
-                if (tbRows == null && !tbBusy && mtuHops == null && e != null) { float h0 = Draw.Measure(e.Tag + " " + e.What, Draw.fBody, (int)w).Height; g.DrawString(e.Tag + " " + e.What, Draw.fBody, sub, new RectangleF(x, y, w, h0 + 4)); y += h0 + 12 * S; }
+                if (tbRows == null && !tbBusy && mtuHops == null && e != null) { string ew = plain ? e.What : e.Tag + " " + e.What; float h0 = Draw.Measure(ew, Draw.fBody, (int)w).Height; g.DrawString(ew, Draw.fBody, sub, new RectangleF(x, y, w, h0 + 4)); y += h0 + 12 * S; }
                 if (tbRows == null && !tbBusy && mtuHops == null)
                 {
                     string d = Duration(tbSel, Inputs());

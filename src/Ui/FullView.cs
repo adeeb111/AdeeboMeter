@@ -705,7 +705,7 @@ namespace AdeeboMeter
             }
             btns = btns.Where(b => PageOn((string)b.Tag)).ToList(); subTabs.Controls.AddRange(btns.ToArray());
             foreach (var c in btns) { string[] n; if (tabNames.TryGetValue((string)c.Tag, out n)) c.Text = n[shortTabs ? 1 : 0]; }
-            subTabs.Visible = subTabs.Controls.Count > 0;
+            OwnTabs();
             longNeed = 0; subTabs.ResumeLayout(); UpdateBadges(); SizeSubTabs();
             subTabs.Invalidate(true);   /* V01: the strip and every tab repaint after a swap - left alone, the last section's tab edges stayed as square lines */
         }

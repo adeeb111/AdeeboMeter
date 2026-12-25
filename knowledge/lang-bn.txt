@@ -9596,3 +9596,5 @@ Where each one's way out goes.	কোনটি কোন পথে বের হ
 What goes through the tunnel, and what doesn't.	কী টানেল দিয়ে যায়, কী যায় না।
 Which rooms have bad Wi-Fi, and why.	কোন ঘরে ওয়াই-ফাই খারাপ, আর কেন।
 Which rooms have bad Wi-Fi, and why - carry the laptop from room to room	কোন ঘরে Wi-Fi খারাপ এবং কেন - ল্যাপটপ নিয়ে ঘরে ঘরে যান
+Find a calculator	ক্যালকুলেটর খুঁজুন
+Find a report	রিপোর্ট খুঁজুন

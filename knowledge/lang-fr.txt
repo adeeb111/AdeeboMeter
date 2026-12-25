@@ -9607,3 +9607,5 @@ Where each one's way out goes.	Par où chacun sort.
 What goes through the tunnel, and what doesn't.	Ce qui passe par le tunnel, et ce qui n'y passe pas.
 Which rooms have bad Wi-Fi, and why.	Quelles pièces ont un mauvais Wi-Fi, et pourquoi.
 Which rooms have bad Wi-Fi, and why - carry the laptop from room to room	Quelles pièces ont un mauvais Wi-Fi, et pourquoi - portez le portable de pièce en pièce
+Find a calculator	Trouver une calculatrice
+Find a report	Trouver un rapport
