@@ -23,7 +23,7 @@ jobs:
         run: ./release.ps1
       - name: Render pages
         shell: pwsh
-        timeout-minutes: 25   # a slow runner stops here - and the pictures made so far are still committed below
+        timeout-minutes: 32   # a slow runner stops here - and the pictures made so far are still committed below
         run: |
           New-Item -ItemType File AdeeboMeter.portable -Force | Out-Null
           New-Item -ItemType Directory shots -Force | Out-Null
@@ -31,15 +31,15 @@ jobs:
           # website pictures (24 Dec): each part of the app, dark
           Set-Content AdeeboMeter.settings "setupdone=1`r`ntbview2=list`r`ntheme=dark`r`nwelcome=99`r`nseentip=1"
           Set-DisplayResolution -Width 1600 -Height 900 -Force -ErrorAction SilentlyContinue
-          foreach ($pg in @("security", "overview", "care", "procs", "guide", "storage", "outages", "stream", "shell")) {
-            $w = if ($pg -eq "overview") { 75 } else { 15 }
+          foreach ($pg in @("overview","guide","toolbox","conn","dest","outages","mynet","break","care","storage","health","gpu","hw","doctor","procs","link","live","apps","passport","flows","startup","ai","security","secview","privacy","world","shell","lab","stream","sports","trade","outlook","gamer","changes","replay","learn","phone","settings")) {
+            $w = if ($pg -eq "overview") { 60 } else { 9 }
             $proc = Start-Process -FilePath ./AdeeboMeter.exe -ArgumentList "--view shot:$pg --view-after $w" -PassThru
             $t = 0; while (-not (Test-Path "shot-$pg.png") -and $t -lt 110) { Start-Sleep 2; $t += 2 }
             Start-Sleep 1; Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue; Start-Sleep 2
           }
           Get-ChildItem shot-*.png | ForEach-Object { Move-Item $_ ("shots/dark-" + $_.Name.Substring(5)) -Force }
           (Get-Content AdeeboMeter.settings) -replace "theme=dark","theme=light" | Set-Content AdeeboMeter.settings
-          foreach ($pg in @("overview", "care", "toolbox")) {
+          foreach ($pg in @("overview", "toolbox")) {
             $proc = Start-Process -FilePath ./AdeeboMeter.exe -ArgumentList "--view shot:$pg --view-after 20" -PassThru
             $t = 0; while (-not (Test-Path "shot-$pg.png") -and $t -lt 100) { Start-Sleep 2; $t += 2 }
             Start-Sleep 1; Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue; Start-Sleep 2
