@@ -54,7 +54,6 @@ PARTS = [
  ('pc', 'My PC', 'pc', 'Why is it slow?', 52, [('cpu', 'Browser · 62% CPU', 62, RD), ('disk', 'Drive C: · 91% full', 91, A), ('heat', 'Heat · fine', 30, G)]),
  ('sec', 'My Security', 'shield', 'Is this PC safe?', -8, [('wall', 'Firewall · on', 100, G), ('lock', 'Disk encryption · on', 100, G), ('upd', 'Windows Update · 23 days behind', 70, A)]),
  ('apps', 'My Apps', 'apps', "What's on this PC?", -22, [('rocket', 'Start with Windows · 12 apps', 60, A), ('swap', 'Talking out now · 3 apps', 30, G), ('sleep', 'Not used in 90 days · 2 apps', 20, G)]),
- ('corner', 'The corner', 'corner', 'Lives in the corner. Speaks up when it matters.', -58, [('down', 'Down · 48 Mb/s', 48, G), ('ping', 'Ping · 18 ms', 18, G), ('ok', 'All quiet', 100, G)]),
 ]
 ICON = {
  'web': '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3.4 3.2 3.4 14.8 0 18M12 3c-3.4 3.2-3.4 14.8 0 18"/>',

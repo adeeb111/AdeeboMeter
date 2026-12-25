@@ -11,7 +11,6 @@
 .pb i{display:block;height:100%;border-radius:3px}
 .ptabs{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
 .ptabs button{flex:1 1 calc(50% - 6px);display:flex;align-items:center;gap:8px;min-height:44px;padding:0 12px;border:0;border-radius:var(--r-md);background:rgba(255,255,255,.13);color:#fff;font-size:15px}
-.ptabs button:last-child{flex-basis:100%;justify-content:center}
 .ptabs button[aria-pressed="true"]{background:#fff;color:var(--face)}
 .ptabs .i{width:18px;height:18px}
 .pgame{display:flex;align-items:center;gap:10px;margin-top:10px;min-height:44px;padding:0 14px;border:1px solid rgba(255,255,255,.35);border-radius:var(--r-md);background:transparent;color:#fff;font-size:15px;text-align:start}
