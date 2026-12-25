@@ -34,7 +34,11 @@ NEW = {
  "A window covers it - it moves to a quiet corner": ["Une fenêtre le couvre - il passe dans un coin libre", "Una ventana lo tapa: se va a una esquina libre", "نافذة تغطيه - فينتقل إلى زاوية هادئة", "জানালা ঢেকে দিলে - ফাঁকা কোণে সরে যায়", "窗口挡住了它 - 它就挪到空着的角落"],
  "Provider report": ["Rapport pour le fournisseur", "Informe para el proveedor", "تقرير للمزوّد", "প্রোভাইডারের জন্য রিপোর্ট", "给运营商的报告"],
  "Opens up when you need more.": ["S’ouvre quand il vous en faut plus.", "Se abre cuando necesitas más.", "ينفتح حين تحتاج المزيد.", "আরও লাগলে খুলে যায়।", "需要更多时，它就展开。"],
- "The world right now": ["Le monde en ce moment", "El mundo ahora mismo", "العالم الآن", "এই মুহূর্তে বিশ্ব", "此刻的世界"],
+ "Live internet map": ["Carte d’internet en direct", "Mapa de internet en vivo", "خريطة الإنترنت المباشرة", "ইন্টারনেটের লাইভ মানচিত্র", "实时互联网地图"],
+ "Calm and small": ["Calme et petit", "Tranquilo y pequeño", "هادئ وصغير", "শান্ত আর ছোট", "安静又小巧"],
+ "A call starts - it opens up": ["Un appel commence : il s’ouvre", "Empieza una llamada: se abre", "تبدأ مكالمة: يتّسع", "কল শুরু হলো: বড় হয়ে যায়", "通话开始：它展开"],
+ "Back to normal - it folds away": ["Tout revient : il se replie", "Todo vuelve: se pliega", "عاد كل شيء: ينطوي", "সব ঠিক: আবার ছোট হয়ে যায়", "恢复正常：它收起"],
+ "Opacity": ["Opacité", "Opacidad", "الشفافية", "স্বচ্ছতা", "不透明度"],
  "Internet outages": ["Pannes d’internet", "Caídas de internet", "انقطاعات الإنترنت", "ইন্টারনেট বিভ্রাট", "网络中断"],
  "Tap a country to send a packet": ["Touchez un pays pour y envoyer un paquet", "Toca un país para enviar un paquete", "اضغط على دولة لإرسال حزمة إليها", "প্যাকেট পাঠাতে একটি দেশে চাপুন", "点一个国家，发一个数据包过去"],
  "estimate": ["estimation", "estimación", "تقدير", "আনুমানিক", "估计"],
@@ -98,9 +102,9 @@ def ico(k, cls='i'): return '<svg class="%s" viewBox="0 0 24 24" aria-hidden="tr
 LOOKS = [('every', 'Everyday', 'dark-everyday-ok'), ('calls', 'Calls', 'dark-calls-ok'), ('speed', 'Speed', 'dark-speed-ok'),
          ('markets', 'Markets', 'dark-markets-ok'), ('sports', 'Sports', 'dark-sports-ok'), ('engineer', 'Engineer', 'dark-engineer-busy'), ('data', 'Data use', 'dark-data-ok')]
 # the run: picture, the window behind it, what happens (None = no line), widget's corner (br bottom right, bl bottom left)
-RUN = [('dark-everyday-ok', 'web', 'All quiet', 'br'), ('dark-calls-ok', 'call', 'A call starts', 'br'),
-       ('dark-gamer-problem', 'down', 'The internet drops', 'br'), ('dark-everyday-ok', 'web', 'Back to normal', 'br'),
-       ('dark-everyday-ok', 'wide', 'A window covers it - it moves to a quiet corner', 'bl')]
+RUN = [('chip-dark-everyday-ok', 'web', 'Calm and small', 'br'), ('dark-calls-ok', 'call', 'A call starts - it opens up', 'br'),
+       ('dark-gamer-problem', 'down', 'The internet drops', 'br'), ('chip-dark-everyday-ok', 'web', 'Back to normal - it folds away', 'br'),
+       ('chip-dark-everyday-ok', 'wide', 'A window covers it - it moves to a quiet corner', 'bl')]
 WIN = {'every': 'web', 'calls': 'call', 'speed': 'dl', 'markets': 'chart', 'sports': 'video', 'engineer': 'term', 'data': 'web'}
 
 # the parts, each with a real dark picture from the app (docs/img/parts/<file>.webp)
@@ -164,9 +168,10 @@ def corner(l, T, t):
      '<section class="corner" id="corner"><div class="wrap">\n'
      ' <h2>%s</h2>\n'
      ' <div class="desk" data-run=\'%s\'><div class="dwin" data-w="web"><i></i><i></i><i></i><b></b></div><div class="dbar"></div>'
-     '<img class="dwid" src="/img/widgets/dark-everyday-ok.webp" width="528" height="443" alt="" loading="lazy"><p class="dsay" aria-live="polite"></p></div>\n'
-     ' <div class="looks" role="group">%s<button type="button" class="again" data-l="again">%s%s</button></div>\n'
-     '</div></section>\n<!-- /hp-corner -->\n') % (t("Lives in the corner. Speaks up when it matters."), run, looks, ico('play'), t("Play it again"))
+     '<img class="dwid chip" src="/img/widgets/chip-dark-everyday-ok.webp" alt="" loading="lazy"><p class="dsay" aria-live="polite"></p></div>\n'
+     ' <div class="looks" role="group">%s<button type="button" class="again" data-l="again">%s%s</button>'
+     '<label class="dop">%s<input type="range" min="20" max="100" step="5" value="70"><b>70%%</b></label></div>\n'
+     '</div></section>\n<!-- /hp-corner -->\n') % (t("Lives in the corner. Speaks up when it matters."), run, looks, ico('play'), t("Play it again"), t("Opacity"))
 
 def parts(l, T, t):
     # one section for every part: a button per part, its question, what's in it and its real page (only one shows)
@@ -196,7 +201,7 @@ def world(l, t):
      '<p class="whint">%s<span class="west" hidden>%s</span></p><div class="wmap"></div><ol class="wtop" data-i18n-skip></ol>'
      '<div class="wcom"><p class="wh">%s%s <span>%s</span></p><ol>%s</ol></div>'
      '<p class="wsrc">IODA · Cloudflare Radar · Bank of Canada</p></div></div></section>\n<!-- /hp-world -->\n') % (
-     t("The world right now"), ico('wifi'), t("Your connection"), ico('outage'), t("Internet outages"), ico('attack'), t("Cyber attacks"), t("Tap a country to send a packet"), t("estimate"),
+     t("Live internet map"), ico('wifi'), t("Your connection"), ico('outage'), t("Internet outages"), ico('attack'), t("Cyber attacks"), t("Tap a country to send a packet"), t("estimate"),
      ico('oil'), t("Commodities"), t("This week"), cm)
 
 def put(s, marker, block, anchor_re, p):
@@ -223,6 +228,10 @@ def main():
         m = re.search(r'<section class="film" id="watch">.*?</section>\n\n?', s, flags=re.S)
         if m and s.index(m.group(0)) < s.index('<!-- hp-corner:'):
             f = m.group(0); s = s.replace(f, '', 1); s = s.replace('<!-- /hp-parts -->\n', '<!-- /hp-parts -->\n' + f, 1)
+        # "Check it now" goes after the live map: see the internet first, then check your own
+        m = re.search(r'<section class="now" id="use">.*?</section>\n\n?', s, flags=re.S)
+        if m and s.index(m.group(0)) < s.index('<!-- hp-world:'):
+            f = m.group(0); s = s.replace(f, '', 1); s = s.replace('<!-- /hp-world -->\n', '<!-- /hp-world -->\n' + f, 1)
         if 'home-parts.css' not in s: s = s.replace('</head>', '<link rel="stylesheet" href="/home-parts.css">\n</head>', 1)
         if 'home-parts.js' not in s: s = s.replace('<script src="/home.js"></script>', '<script src="/home.js"></script>\n<script src="/home-parts.js"></script>', 1)
         open(p, 'w', encoding='utf-8', newline='').write(s)

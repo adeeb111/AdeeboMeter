@@ -1,8 +1,12 @@
 /* written by tools/site_cache.py from locale-messages.js - edit that file, not this one */
 (window.AdeeboMeterMessages = window.AdeeboMeterMessages || {})["bn"] = {
+ "Calm and small": "শান্ত আর ছোট",
+ "A call starts - it opens up": "কল শুরু হলো: বড় হয়ে যায়",
+ "Back to normal - it folds away": "সব ঠিক: আবার ছোট হয়ে যায়",
+ "Opacity": "স্বচ্ছতা",
+ "Live internet map": "ইন্টারনেটের লাইভ মানচিত্র",
  "Tap a country to send a packet": "প্যাকেট পাঠাতে একটি দেশে চাপুন",
  "estimate": "আনুমানিক",
- "The world right now": "এই মুহূর্তে বিশ্ব",
  "Internet outages": "ইন্টারনেট বিভ্রাট",
  "This week": "এই সপ্তাহে",
  "Wi-Fi signal": "Wi-Fi সিগন্যাল",

@@ -21,12 +21,13 @@
   var run = []; try { run = JSON.parse(desk.getAttribute("data-run")); } catch (e) { run = []; }
   var timer = 0, played = false;
   function show(pic, w, line, at) {
-    var src = "/img/widgets/" + pic + ".webp";
+    /* a chip is the calm small widget; anything else is the big one it opens into, and folds back from */
+    var src = "/img/widgets/" + pic + ".webp", chip = pic.indexOf("chip-") === 0;
     win.setAttribute("data-w", w); desk.setAttribute("data-at", at || "br"); say.textContent = line || "";
     if (img.getAttribute("src") === src) return;
-    if (reduce) { img.src = src; return; }
+    if (reduce) { img.src = src; img.classList.toggle("chip", chip); return; }
     img.classList.add("out");
-    setTimeout(function () { img.src = src; img.onload = function () { img.classList.remove("out"); img.onload = null; }; }, 180);
+    setTimeout(function () { img.classList.toggle("chip", chip); img.src = src; img.onload = function () { img.classList.remove("out"); img.onload = null; }; }, 180);
   }
   function press(k) { document.querySelectorAll(".looks [data-l]").forEach(function (b) { if (b.getAttribute("data-l") !== "again") b.setAttribute("aria-pressed", b.getAttribute("data-l") === k ? "true" : "false"); }); }
   function play() {
@@ -44,6 +45,9 @@
     if (k === "every" || k === "again") { play(); return; }
     clearTimeout(timer); press(k); show(b.getAttribute("data-img"), b.getAttribute("data-win"), "", "br");
   });
+  /* opacity: the same choice the app gives in Settings */
+  var op = document.querySelector(".dop input"), opv = document.querySelector(".dop b");
+  if (op) op.addEventListener("input", function () { desk.style.setProperty("--op", op.value / 100); opv.textContent = op.value + "%"; });
   if ("IntersectionObserver" in window) {
     var io = new IntersectionObserver(function (es) { if (es[0].isIntersecting && !played) { io.disconnect(); play(); } }, { threshold: 0.5 });
     io.observe(desk);

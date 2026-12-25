@@ -33,9 +33,15 @@
 .dwin[data-w="term"] b{background:#0B1222 repeating-linear-gradient(#0B1222 0 12%,#1D2B45 12% 15%)}
 .dwin[data-w="dl"] b{background:#22314F linear-gradient(#5EF2B0,#5EF2B0) 10% 50%/60% 6% no-repeat}
 .dwin[data-w="wide"]{left:34%;width:63%;height:84%}
-.dwid{position:absolute;right:3%;bottom:10%;width:27%;height:auto;opacity:1;transition:opacity .2s ease,transform .3s cubic-bezier(.23,1,.32,1),right .5s var(--ease-in-out)}
-.dwid.out{opacity:0;transform:translateY(8px) scale(.97)}
-.desk[data-at="bl"] .dwid{right:70%}
+.desk{--ww:27%;--wc:11%;--op:.7}
+.dwid{position:absolute;right:3%;bottom:10%;width:var(--ww);height:auto;opacity:var(--op);transform-origin:100% 100%;transition:opacity .2s ease,transform .3s cubic-bezier(.23,1,.32,1),right .5s var(--ease-in-out),width .35s var(--ease-in-out)}
+.dwid.chip{width:var(--wc)}
+.dwid.out{opacity:0;transform:scale(.97)}
+.desk[data-at="bl"] .dwid{right:calc(97% - var(--ww))}.desk[data-at="bl"] .dwid.chip{right:calc(97% - var(--wc))}
+.dop{display:flex;align-items:center;gap:8px;margin-inline-start:auto;color:var(--muted);font-size:15px}
+.dop .i{width:17px;height:17px}
+.dop input{width:110px;accent-color:var(--blue)}
+.dop b{min-width:40px;color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
 .dsay{position:absolute;left:3%;top:3%;margin:0;padding:6px 12px;border-radius:999px;background:rgba(8,16,34,.82);color:#fff;font-size:15px}
 .dsay:empty{display:none}
 .looks{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
@@ -105,7 +111,7 @@
 @media (max-width:920px){
   .part{grid-template-columns:minmax(0,1fr);gap:20px}
   .corner .wrap{padding-top:56px;padding-bottom:56px}
-  .dwid{width:36%}.desk[data-at="bl"] .dwid{right:61%}.dwin[data-w="wide"]{left:43%;width:54%}
+  .desk{--ww:36%;--wc:15%}.dwin[data-w="wide"]{left:43%;width:54%}
 }
 @media (max-width:620px){
   .wtabs{width:100%;margin-inline-start:0;gap:6px}
@@ -113,7 +119,7 @@
   .wtop{flex-direction:column;gap:6px}
   .wtop li:has(.war){display:none}
   .pp h2{font-size:24px}.panes{min-height:186px}
-  .desk{aspect-ratio:4/3}.dwid{width:46%}.desk[data-at="bl"] .dwid{right:51%}.dwin[data-w="wide"]{left:53%;width:44%}.dsay{font-size:13px}
+  .desk{aspect-ratio:4/3}.desk{--ww:46%;--wc:20%}.dwin[data-w="wide"]{left:53%;width:44%}.dsay{font-size:13px}
 }
 @media (prefers-reduced-motion:reduce){.parts .ndl,.dwin,.dwid{transition:none}}
 

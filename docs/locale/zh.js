@@ -1,8 +1,12 @@
 /* written by tools/site_cache.py from locale-messages.js - edit that file, not this one */
 (window.AdeeboMeterMessages = window.AdeeboMeterMessages || {})["zh"] = {
+ "Calm and small": "安静又小巧",
+ "A call starts - it opens up": "通话开始：它展开",
+ "Back to normal - it folds away": "恢复正常：它收起",
+ "Opacity": "不透明度",
+ "Live internet map": "实时互联网地图",
  "Tap a country to send a packet": "点一个国家，发一个数据包过去",
  "estimate": "估计",
- "The world right now": "此刻的世界",
  "Internet outages": "网络中断",
  "This week": "本周",
  "Wi-Fi signal": "Wi-Fi 信号",

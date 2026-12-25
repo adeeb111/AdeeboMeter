@@ -1,8 +1,12 @@
 window.AdeeboMeterMessages = {
   "fr": {
+    "Calm and small": "Calme et petit",
+    "A call starts - it opens up": "Un appel commence : il s’ouvre",
+    "Back to normal - it folds away": "Tout revient : il se replie",
+    "Opacity": "Opacité",
+    "Live internet map": "Carte d’internet en direct",
     "Tap a country to send a packet": "Touchez un pays pour y envoyer un paquet",
     "estimate": "estimation",
-    "The world right now": "Le monde en ce moment",
     "Internet outages": "Pannes d’internet",
     "This week": "Cette semaine",
     "Wi-Fi signal": "Signal Wi-Fi",
@@ -5210,9 +5214,13 @@ window.AdeeboMeterMessages = {
     "240 checks on your own PC, written to": "240 vérifications sur votre propre PC, écrites dans"
   },
   "es": {
+    "Calm and small": "Tranquilo y pequeño",
+    "A call starts - it opens up": "Empieza una llamada: se abre",
+    "Back to normal - it folds away": "Todo vuelve: se pliega",
+    "Opacity": "Opacidad",
+    "Live internet map": "Mapa de internet en vivo",
     "Tap a country to send a packet": "Toca un país para enviar un paquete",
     "estimate": "estimación",
-    "The world right now": "El mundo ahora mismo",
     "Internet outages": "Caídas de internet",
     "This week": "Esta semana",
     "Wi-Fi signal": "Señal Wi-Fi",
@@ -10547,9 +10555,13 @@ window.AdeeboMeterMessages = {
     "240 checks on your own PC, written to": "240 comprobaciones en tu propio PC, escritas en"
   },
   "ar": {
+    "Calm and small": "هادئ وصغير",
+    "A call starts - it opens up": "تبدأ مكالمة: يتّسع",
+    "Back to normal - it folds away": "عاد كل شيء: ينطوي",
+    "Opacity": "الشفافية",
+    "Live internet map": "خريطة الإنترنت المباشرة",
     "Tap a country to send a packet": "اضغط على دولة لإرسال حزمة إليها",
     "estimate": "تقدير",
-    "The world right now": "العالم الآن",
     "Internet outages": "انقطاعات الإنترنت",
     "This week": "هذا الأسبوع",
     "Wi-Fi signal": "إشارة Wi-Fi",
@@ -15885,9 +15897,13 @@ window.AdeeboMeterMessages = {
     "240 checks on your own PC, written to": "240 فحصًا على حاسوبك، تُكتب في"
   },
   "bn": {
+    "Calm and small": "শান্ত আর ছোট",
+    "A call starts - it opens up": "কল শুরু হলো: বড় হয়ে যায়",
+    "Back to normal - it folds away": "সব ঠিক: আবার ছোট হয়ে যায়",
+    "Opacity": "স্বচ্ছতা",
+    "Live internet map": "ইন্টারনেটের লাইভ মানচিত্র",
     "Tap a country to send a packet": "প্যাকেট পাঠাতে একটি দেশে চাপুন",
     "estimate": "আনুমানিক",
-    "The world right now": "এই মুহূর্তে বিশ্ব",
     "Internet outages": "ইন্টারনেট বিভ্রাট",
     "This week": "এই সপ্তাহে",
     "Wi-Fi signal": "Wi-Fi সিগন্যাল",
@@ -21097,9 +21113,13 @@ window.AdeeboMeterMessages = {
     "240 checks on your own PC, written to": "আপনার নিজের পিসিতে ২৪০টি যাচাই, ফলাফল লেখা হয় এই ফাইলে"
   },
   "zh": {
+    "Calm and small": "安静又小巧",
+    "A call starts - it opens up": "通话开始：它展开",
+    "Back to normal - it folds away": "恢复正常：它收起",
+    "Opacity": "不透明度",
+    "Live internet map": "实时互联网地图",
     "Tap a country to send a packet": "点一个国家，发一个数据包过去",
     "estimate": "估计",
-    "The world right now": "此刻的世界",
     "Internet outages": "网络中断",
     "This week": "本周",
     "Wi-Fi signal": "Wi-Fi 信号",
