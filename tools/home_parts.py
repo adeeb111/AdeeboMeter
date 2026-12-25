@@ -155,7 +155,7 @@ def tile(l, t):
     tabs = ''.join('<button type="button" data-p="%s" aria-pressed="%s">%s%s</button>' % (k, 'true' if k == 'net' else 'false', ico(ic), t(name)) for k, name, ic, q, a, r in PARTS)
     return ('<!-- hp-tile: the parts on the gauge (24 Dec); built by tools/home_parts.py -->\n'
      '   <div class="idle parts">\n'
-     '    <svg class="dial" viewBox="0 0 400 210" aria-hidden="true" fill="none" stroke-linecap="round"><g stroke-width="16"><path d="M56 172A146 146 0 0 1 108 77" stroke="#5EF2B0"/><path d="M142 56A146 146 0 0 1 258 56" stroke="#FCD34D"/><path d="M292 77A146 146 0 0 1 344 172" stroke="#FF7A6B"/></g><path class="ndl" d="M200 186V88" style="transform:rotate(10deg)" stroke="#fff" stroke-width="9"/><circle cx="200" cy="190" r="14" fill="#fff"/></svg>\n'
+     '    <div class="bud"><svg class="dial" viewBox="0 0 400 210" aria-hidden="true" fill="none" stroke-linecap="round"><g stroke-width="16"><path d="M56 172A146 146 0 0 1 108 77" stroke="#5EF2B0"/><path d="M142 56A146 146 0 0 1 258 56" stroke="#FCD34D"/><path d="M292 77A146 146 0 0 1 344 172" stroke="#FF7A6B"/></g><path class="ndl" d="M200 186V88" style="transform:rotate(10deg)" stroke="#fff" stroke-width="9"/><circle cx="200" cy="190" r="14" fill="#fff"/></svg></div>\n'
      '    <div class="panes" aria-live="polite">%s</div>\n'
      '    <div class="ptabs" role="group">%s</div>\n'
      '    <button type="button" class="pgame" data-m="0">%s%s</button>\n'
@@ -237,6 +237,7 @@ def main():
             f = m.group(0); s = s.replace(f, '', 1); s = s.replace('<!-- /hp-world -->\n', '<!-- /hp-world -->\n' + f, 1)
         if 'home-parts.css' not in s: s = s.replace('</head>', '<link rel="stylesheet" href="/home-parts.css">\n</head>', 1)
         if 'home-parts.js' not in s: s = s.replace('<script src="/home.js"></script>', '<script src="/home.js"></script>\n<script src="/home-parts.js"></script>', 1)
+        if 'buddy.js' not in s: s = s.replace('<script src="/home-parts.js"></script>', '<script src="/home-parts.js"></script>\n<script src="/buddy.js"></script>', 1)   # the buddy in the gauge (25 Dec)
         open(p, 'w', encoding='utf-8', newline='').write(s)
     for l in LANGS[1:]:
         add = [(e, v) for e, v in USED.get(l, {}).items() if e not in M[l]]

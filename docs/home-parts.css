@@ -1,6 +1,9 @@
 /* the home page's parts (24 Dec): the gauge tile, the corner on a desktop, each part with its real page, what else it watches. Built into the pages by tools/home_parts.py */
 .parts .dial{max-width:250px;margin:0 auto}
 .parts .ndl{transform-box:view-box;transform-origin:200px 190px;transition:transform .45s cubic-bezier(.23,1,.32,1)}
+/* the buddy in the gauge (buddy.js); without WebGL2 the drawn gauge stays */
+.bud{position:relative}.bud canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.bud.on{height:190px;width:100%;max-width:330px;margin:-20px auto 0;cursor:pointer}.bud.on .dial{display:none}
 .panes{min-height:198px}
 .pp h2{font-size:28px;line-height:1.1;text-align:center;margin:6px 0 14px;text-wrap:balance}
 .pp ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
