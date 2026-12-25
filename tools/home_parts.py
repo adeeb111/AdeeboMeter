@@ -38,6 +38,8 @@ NEW = {
  "Calm and small": ["Calme et petit", "Tranquilo y pequeño", "هادئ وصغير", "শান্ত আর ছোট", "安静又小巧"],
  "A call starts - it opens up": ["Un appel commence : il s’ouvre", "Empieza una llamada: se abre", "تبدأ مكالمة: يتّسع", "কল শুরু হলো: বড় হয়ে যায়", "通话开始：它展开"],
  "Back to normal - it folds away": ["Tout revient : il se replie", "Todo vuelve: se pliega", "عاد كل شيء: ينطوي", "সব ঠিক: আবার ছোট হয়ে যায়", "恢复正常：它收起"],
+ "Try it in the demo": ["Essayez-le dans la démo", "Pruébalo en la demo", "جرّبه في العرض التجريبي", "ডেমোতে চালিয়ে দেখুন", "在演示中试试"],
+ "Your connection, internet outages and cyber attacks around the world, live.": ["Votre connexion, les pannes d’internet et les cyberattaques dans le monde, en direct.", "Tu conexión, las caídas de internet y los ciberataques en el mundo, en vivo.", "اتصالك وانقطاعات الإنترنت والهجمات الإلكترونية حول العالم، مباشرةً.", "আপনার সংযোগ, ইন্টারনেট বিভ্রাট আর সাইবার হামলা, সারা বিশ্বে, লাইভ।", "你的连接、全球网络中断和网络攻击，实时呈现。"],
  "Opacity": ["Opacité", "Opacidad", "الشفافية", "স্বচ্ছতা", "不透明度"],
  "Internet outages": ["Pannes d’internet", "Caídas de internet", "انقطاعات الإنترنت", "ইন্টারনেট বিভ্রাট", "网络中断"],
  "Tap a country to send a packet": ["Touchez un pays pour y envoyer un paquet", "Toca un país para enviar un paquete", "اضغط على دولة لإرسال حزمة إليها", "প্যাকেট পাঠাতে একটি দেশে চাপুন", "点一个国家，发一个数据包过去"],
@@ -108,12 +110,12 @@ RUN = [('chip-dark-everyday-ok', 'web', 'Calm and small', 'br'), ('dark-calls-ok
 WIN = {'every': 'web', 'calls': 'call', 'speed': 'dl', 'markets': 'chart', 'sports': 'video', 'engineer': 'term', 'data': 'web'}
 
 # the parts, each with a real dark picture from the app (docs/img/parts/<file>.webp)
-SECTIONS = [
- ('net', 'My Internet', 'Is it you, your Wi-Fi or your provider?', 'break', [('speed', 'Speed test'), ('wifi', 'Wi-Fi'), ('break', "Where's the break?"), ('report', 'Provider report')]),
- ('pc', 'My PC', 'Why is it slow?', 'care', [('list', "What's running"), ('disk', 'Storage'), ('health', 'Health'), ('chip', 'Hardware')]),
- ('sec', 'My Security', 'Is this PC safe?', 'security', [('check', 'Checkup'), ('conn', 'Connections'), ('eye', 'Privacy'), ('globe', 'World')]),
- ('apps', 'My Apps', "What's on this PC?", 'apps', [('apps', 'All apps'), ('rocket', 'Start-up')]),
- ('eng', 'Toolbox', 'Opens up when you need more.', 'toolbox', [('tool', 'Toolbox'), ('term', 'Terminal'), ('lab', 'Network Lab')]),
+SECTIONS = [   # each chip opens that page in the demo (/demo.html#<page>)
+ ('net', 'My Internet', 'Is it you, your Wi-Fi or your provider?', 'break', [('speed', 'Internet traffic', 'mynet'), ('wifi', 'Your Wi-Fi', 'link'), ('break', "Where's the break?", 'break'), ('globe', 'Check a destination', 'dest')]),
+ ('pc', 'My PC', 'Why is it slow?', 'care', [('list', "What's running", 'procs'), ('disk', 'My storage', 'storage'), ('health', 'Health', 'health'), ('chip', 'Hardware', 'hw')]),
+ ('sec', 'My Security', 'Is this PC safe?', 'security', [('check', 'Checkup', 'security'), ('conn', 'Connections', 'conn'), ('eye', 'Privacy', 'privacy'), ('globe', 'World', 'world')]),
+ ('apps', 'My Apps', "What's on this PC?", 'apps', [('apps', 'All apps', 'apps'), ('rocket', 'Start-up', 'startup')]),
+ ('eng', 'Toolbox', 'Opens up when you need more.', 'toolbox', [('tool', 'Toolbox', 'toolbox'), ('term', 'Terminal', 'shell'), ('lab', 'Network Lab', 'lab')]),
 ]
 COMMOD = [('ENER', 'Oil, gas and coal'), ('MTLS', 'Metals and minerals'), ('AGRI', 'Farm goods')]
 
@@ -180,10 +182,10 @@ def parts(l, T, t):
                    for i, (k, name, q, pic, chips) in enumerate(SECTIONS))
     panes = ''
     for i, (k, name, q, pic, chips) in enumerate(SECTIONS):
-        cs = ''.join('<li>%s%s</li>' % (ico(c), t(n)) for c, n in chips)
-        panes += (' <article class="part" data-p="%s"%s><div class="ptxt"><h3>%s</h3><ul class="pchips">%s</ul></div>'
+        cs = ''.join('<li><a href="/demo.html?lang=%s#%s">%s%s</a></li>' % (l, pg, ico(c), t(n)) for c, n, pg in chips)
+        panes += (' <article class="part" data-p="%s"%s><div class="ptxt"><h3>%s</h3><p class="pdemo">%s%s</p><ul class="pchips">%s</ul></div>'
                   '<img src="/img/parts/%s.webp" width="1028" height="749" alt="%s" loading="lazy"></article>\n') % (
-                  k, '' if i == 0 else ' hidden', t(q), cs, pic, html.escape(T(name)))
+                  k, '' if i == 0 else ' hidden', t(q), ico('play'), t("Try it in the demo"), cs, pic, html.escape(T(name)))
     return ('<!-- hp-parts: every part of the app in one place, with its real page (24 Dec); built by tools/home_parts.py -->\n'
             '<section class="parts-s"><div class="wrap">\n <div class="ptabs2" role="group">%s</div>\n%s</div></section>\n<!-- /hp-parts -->\n') % (tabs, panes)
 
@@ -194,14 +196,14 @@ def world(l, t):
     cm = ''.join('<li data-c="%s"><span class="wl">%s</span><b class="wv">\u2026</b></li>' % (c, t(n)) for c, n in COMMOD)
     return ('<!-- hp-world: the world on a live map (24 Dec); built by tools/home_parts.py -->\n'
      '<section class="worldc"><div class="wrap"><div class="wcard" data-v="con" data-api="https://adeebometer-live.orkoadeeb.workers.dev">'
-     '<div class="whead"><h2><i class="wdot" aria-hidden="true"></i>%s</h2><div class="wtabs" role="group">'
+     '<div class="whead"><div><h2><i class="wdot" aria-hidden="true"></i>%s</h2><p class="wsub2">%s</p></div><div class="wtabs" role="group">'
      '<button type="button" data-k="con" aria-pressed="true">%s%s</button>'
      '<button type="button" data-k="out" aria-pressed="false">%s%s <b class="wc">\u2026</b></button>'
      '<button type="button" data-k="atk" aria-pressed="false">%s%s</button></div></div>'
      '<p class="whint">%s<span class="west" hidden>%s</span></p><div class="wmap"></div><ol class="wtop" data-i18n-skip></ol>'
      '<div class="wcom"><p class="wh">%s%s <span>%s</span></p><ol>%s</ol></div>'
      '<p class="wsrc">IODA · Cloudflare Radar · Bank of Canada</p></div></div></section>\n<!-- /hp-world -->\n') % (
-     t("Live internet map"), ico('wifi'), t("Your connection"), ico('outage'), t("Internet outages"), ico('attack'), t("Cyber attacks"), t("Tap a country to send a packet"), t("estimate"),
+     t("Live internet map"), t("Your connection, internet outages and cyber attacks around the world, live."), ico('wifi'), t("Your connection"), ico('outage'), t("Internet outages"), ico('attack'), t("Cyber attacks"), t("Tap a country to send a packet"), t("estimate"),
      ico('oil'), t("Commodities"), t("This week"), cm)
 
 def put(s, marker, block, anchor_re, p):
