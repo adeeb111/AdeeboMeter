@@ -22,7 +22,7 @@ namespace AdeeboMeter
         public static Dictionary<int, NetworkInterface> Nics()
         {
             var d = new Dictionary<int, NetworkInterface>();
-            try { foreach (var n in NetworkInterface.GetAllNetworkInterfaces()) try { var p = n.GetIPProperties().GetIPv4Properties(); if (p != null) d[p.Index] = n; } catch { } } catch { }
+            try { foreach (var n in AdeeboMeter.Nics.All()) try { var p = n.GetIPProperties().GetIPv4Properties(); if (p != null) d[p.Index] = n; } catch { } } catch { }
             return d;
         }
         public static volatile bool LastCapped;   /* T140-1: the last Read stopped at 5000 rows - there were more */
@@ -83,7 +83,7 @@ namespace AdeeboMeter
             NetworkInterface nic; lock (m.L) nic = m.Primary;
             string wl = ""; try { wl = Job.Run(Job.Netsh, "wlan show interfaces", 4000); } catch { }
             bool wifiHw;   /* 19 Dec (T172-2): the adapter list, not netsh's words (they're in the Windows language) */
-            try { wifiHw = NetworkInterface.GetAllNetworkInterfaces().Any(n => n.NetworkInterfaceType == NetworkInterfaceType.Wireless80211); }
+            try { wifiHw = AdeeboMeter.Nics.All().Any(n => n.NetworkInterfaceType == NetworkInterfaceType.Wireless80211); }
             catch (NetworkInformationException) { wifiHw = wl.IndexOf("There is no wireless interface", StringComparison.OrdinalIgnoreCase) < 0 && wl.Trim() != ""; }
             bool loc = !LinkInfo.Blocked(wl);
             if (!wifiHw) r.Add(NoWifi);

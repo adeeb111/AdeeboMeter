@@ -63,7 +63,7 @@ namespace AdeeboMeter
             y += 26 * S;
             if (f != null) using (var mb = new SolidBrush(Theme.Muted)) using (var nw0 = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
                 { g.DrawString((f.App != "" ? f.App + "  ·  " : "") + (f.Remote != "" ? f.Remote + (f.RemotePort > 0 ? ":" + f.RemotePort : "") : L.T("UDP port") + " " + f.LocalPort), Draw.fSmall, mb, new RectangleF(x, y, w, 20 * S), nw0); y += 30 * S; }
-            if (f == null) { y = Lead(g, AdeeboMeter.L.T("Pick a conversation: an app above, or the Journey button on any row in Connections (a game, a call, a download, a printer - anything)."), x, y, w, true); y += 6 * S; StoryCard(g, 3, new RectangleF(ox, top, ow, y - top), true); return y + 20 * S; }
+            if (f == null) { y = Lead(g, AdeeboMeter.L.T("Press Journey on any row in Connections."), x, y, w, true); y += 6 * S; StoryCard(g, 3, new RectangleF(ox, top, ow, y - top), true); return y + 20 * S; }
             if (jHeld != null) using (var hb = new SolidBrush(Theme.LvText(1))) { string ht = L.T("Still recording the conversation above. You picked") + " " + jHeld + " - " + L.T("stop the recording to follow it."); float hh = Draw.Measure(ht, Draw.fSmall, (int)w).Height; g.DrawString(ht, Draw.fSmall, hb, new RectangleF(x, y, w, hh + 2)); y += hh + 8 * S; }
             if (jScrollTo) { jScrollTo = false; int want = (int)top - Sc(20); BeginInvoke((Action)delegate { travelCanvas.AutoScrollPosition = new Point(0, Math.Max(0, want)); }); }
             y = PaintJStack(g, x, y, w, f);
@@ -272,7 +272,7 @@ namespace AdeeboMeter
         {
             var f = jFlow; if (f == null) return; string ifc = Packets.Iface(M); if (ifc == "") { jNoIface = true; travelCanvas.Invalidate(); return; } jNoIface = false;
             var sess = new Journey.Session(f, jQuick);
-            try { foreach (var n in NetworkInterface.GetAllNetworkInterfaces()) foreach (var u in n.GetIPProperties().UnicastAddresses) { string a = u.Address.ToString(); int z = a.IndexOf('%'); sess.Mine.Add(z > 0 ? a.Substring(0, z) : a); } } catch (NetworkInformationException) { }
+            try { foreach (var n in AdeeboMeter.Nics.All()) foreach (var u in n.GetIPProperties().UnicastAddresses) { string a = u.Address.ToString(); int z = a.IndexOf('%'); sess.Mine.Add(z > 0 ? a.Substring(0, z) : a); } } catch (NetworkInformationException) { }
             LabSim.LastRealCwnd = null;   /* a new capture: the old one's window line leaves the TCP lab now, Explain or not */
             jSess = sess; jNotes = null; jKind = ""; jPlay = 0; jPlaying = false; JTimer(false);   /* while recording, each new batch repaints (twice a second) - no timer */
             Task.Factory.StartNew(() => sess.Run(ifc, delegate { try { BeginInvoke((Action)delegate { if (jSess == sess) { if (sess.Done) { JTimer(false); jPlay = 0; } travelCanvas.Invalidate(); } }); } catch (InvalidOperationException) { } }), TaskCreationOptions.LongRunning);

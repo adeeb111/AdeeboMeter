@@ -217,18 +217,13 @@ namespace AdeeboMeter
                 if (Limits.Drive(80e9, 1000e9) != FullView.LowLevel(1000000000000, 80000000000)) bad.Add("My storage judges a drive its own way");
                 if (bad.Count > 0) throw new Exception(string.Join("; ", bad));
             });
-            T("Drives: the page says when they are checked, as it is set", () =>
-            {
-                string off = FullView.StorageWhen(false), week = FullView.StorageWhen(true);
-                if (off == week || week.IndexOf("week", StringComparison.Ordinal) < 0) throw new Exception(off + " / " + week);
-            });
             T("New words are in all five languages, and free space isn't free of charge", () =>
             {
                 var bad = new List<string>();
                 foreach (var code in new[] { "fr", "es", "ar", "bn", "zh" })
                 {
                     var d = new Dictionary<string, string>(StringComparer.Ordinal); foreach (var ln in Knowledge.RawText("lang-" + code).Split('\n')) { int tab = ln.IndexOf('\t'); if (tab > 0) d[ln.Substring(0, tab)] = ln.Substring(tab + 1).TrimEnd('\r'); }
-                    foreach (var key in new[] { "{0} free", "not in use", "Asking Windows about this PC", "{0} of {1} checks to fix", FullView.StorageWhen(false) }) if (!d.ContainsKey(key)) bad.Add(code + ": " + key);
+                    foreach (var key in new[] { "{0} free", "not in use", "Asking Windows about this PC", "{0} of {1} checks to fix"}) if (!d.ContainsKey(key)) bad.Add(code + ": " + key);
                     if (d.ContainsKey("free")) bad.Add(code + ": the lone word \"free\" is back");
                 }
                 if (bad.Count > 0) throw new Exception(string.Join("; ", bad));

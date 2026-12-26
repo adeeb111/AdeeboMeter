@@ -71,7 +71,7 @@ namespace AdeeboMeter
             var rows = new List<string[]>(); string gw; lock (m.L) gw = m.Gateway;
             List<Arp.Entry> t; try { t = Arp.Table(); } catch (Exception e) { if (e is OutOfMemoryException) throw; t = new List<Arp.Entry>(); rows.Add(R(3, "Neighbour table", "couldn't read it just now", "", "u")); }   /* T127-2 */
             var names = new Dictionary<int, string>();
-            try { foreach (var n in NetworkInterface.GetAllNetworkInterfaces()) try { names[n.GetIPProperties().GetIPv4Properties().Index] = n.Name; } catch { } } catch { }
+            try { foreach (var n in AdeeboMeter.Nics.All()) try { names[n.GetIPProperties().GetIPv4Properties().Index] = n.Name; } catch { } } catch { }
             var list = t.OrderBy(e => e.IfIndex).ThenBy(e => { IPAddress a; return IPAddress.TryParse(e.Ip, out a) ? BitConverter.ToUInt32(a.GetAddressBytes().Reverse().ToArray(), 0) : 0; }).ToList();
             int nDyn = list.Count(e => e.Dynamic), nFixed = list.Count - nDyn;   /* T152-2: fixed entries aren't "talked to recently" */
             rows.Add(R(3, "Neighbours", nDyn + " devices this PC has talked to recently" + (nFixed > 0 ? " · " + nFixed + " fixed entries" : ""), "Windows keeps each for a few minutes after the last packet. A ping sweep (Network devices) fills it with everyone who answers.", "w"));
@@ -88,7 +88,7 @@ namespace AdeeboMeter
         public static List<string[]> Ipv6Routers()
         {
             var rows = new List<string[]>();
-            foreach (var n in NetworkInterface.GetAllNetworkInterfaces().Where(x => x.OperationalStatus == OperationalStatus.Up && x.NetworkInterfaceType != NetworkInterfaceType.Loopback))
+            foreach (var n in AdeeboMeter.Nics.All().Where(x => x.OperationalStatus == OperationalStatus.Up && x.NetworkInterfaceType != NetworkInterfaceType.Loopback))
             {
                 IPInterfaceProperties p; try { p = n.GetIPProperties(); } catch { continue; }
                 var routers = p.GatewayAddresses.Select(x => x.Address).Where(a => a.AddressFamily == AddressFamily.InterNetworkV6 && !a.Equals(IPAddress.IPv6Any)).Select(a => a.ToString()).Distinct().ToList();
@@ -119,7 +119,7 @@ namespace AdeeboMeter
             FwdRow best; int rc = GetBestRoute(BitConverter.ToUInt32(b, 0), 0, out best);
             string ifName = ""; bool vpn = false;
             if (rc == 0)
-                foreach (var n in NetworkInterface.GetAllNetworkInterfaces())
+                foreach (var n in AdeeboMeter.Nics.All())
                     try { if (n.GetIPProperties().GetIPv4Properties().Index == (int)best.IfIndex) { ifName = n.Name; vpn = Monitor.IsVpn(n); } } catch { }
             List<Routes.R> table; try { table = Routes.Read(); } catch { table = new List<Routes.R>(); }
             var match = table.Where(r => (be & r.Mask) == r.Dest).OrderByDescending(r => r.Prefix).ThenBy(r => r.Metric).ToList();

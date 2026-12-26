@@ -655,7 +655,7 @@ namespace AdeeboMeter
             long most = Math.Max(1, st.Count == 0 ? 1 : st.Max(s => s.Item3));
             using (var ink = new SolidBrush(Theme.Ink)) using (var muted = new SolidBrush(Theme.Muted)) using (var wb = new SolidBrush(Theme.LvText(1))) using (var nowrap = new StringFormat(StringFormatFlags.NoWrap) { Trimming = StringTrimming.EllipsisCharacter })
             {
-                if (st.Count == 0) Txt(g, L.T("Measured once a day with the daily checks."), Draw.fBody, muted, ix, iy);
+                if (st.Count == 0) Txt(g, L.T("Not measured yet."), Draw.fBody, muted, ix, iy);
                 foreach (var s in st)
                 {
                     Txt(g, s.Item1, Draw.fBody, ink, new RectangleF(ix, iy, 140 * S, 20 * S), nowrap);

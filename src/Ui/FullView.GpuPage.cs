@@ -242,7 +242,7 @@ namespace AdeeboMeter
                 string gt = s == null ? L.T("Reading the graphics card...") : s.Real ? s.Name : L.T("No graphics card"), line = "";
                 if (s != null && s.Real)
                 {
-                    line = string.Join(" · ", new[] { s.Integrated ? L.T("built-in graphics") : Gb1(s.DedTotalMb), s.Driver != "" ? L.T("driver") + " " + s.Driver : "", s.MaxWidth > 0 ? "PCIe " + s.LinkGen + ".0 x" + s.LinkWidth : "", s.Nv ? L.T("sensors from NVIDIA's own nvidia-smi") : L.T("Windows' own GPU counters") }.Where(z => z != ""));
+                    line = string.Join(" · ", new[] { s.Integrated ? L.T("built-in graphics") : Gb1(s.DedTotalMb), s.Driver != "" ? L.T("driver") + " " + s.Driver : "", s.MaxWidth > 0 ? "PCIe " + s.LinkGen + ".0 x" + s.LinkWidth : "", "" }.Where(z => z != ""));
                 }
                 if (s == null || !s.Real)   /* 26 Dec: one card, once - it said "Reading the graphics card..." twice on bare grey */
                 {

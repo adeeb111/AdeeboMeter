@@ -260,7 +260,7 @@ namespace AdeeboMeter
                     try { BeginInvoke((Action)delegate { homeDiskBusy = false; bool changed = t != homeDisk; homeDisk = t; homeDiskFrac = f; if (changed && tab == "overview") overviewCanvas.Invalidate(); }); } catch (InvalidOperationException) { homeDiskBusy = false; }
                 });
             }
-            if (homeDisk == "") return y;
+            if (homeDisk == "" || !Cfg.Off("pc") && HeadPc(true).Line.StartsWith(L.T("Storage") + ":", StringComparison.Ordinal)) return y;   /* 26 Dec: My PC's row above already says it */
             var r = new RectangleF(x, y - 8 * S, w, 34 * S);
             Theme.Fill(g, r, 10 * S, Theme.Card);
             Draw.LvDot(g, 1, r.X + 14 * S, r.Y + 11 * S, 11 * S, 11 * S);
@@ -372,7 +372,7 @@ namespace AdeeboMeter
                 if (rects.Length > 0) { var pr = rects[0]; ActNamed(overviewCanvas, pr, delegate { if (pcHidden) UnhideProblem(); else { tab = "procs"; ShowTab(); } }, L.T("This PC")); }
                 string netLine = (kind == "Wi-Fi" ? L.T("On Wi-Fi") + (ssid != "" ? " \"" + ssid + "\"" : " " + L.T("(name hidden - location is off)")) + (sig >= 0 ? " · " + L.T("signal") + " " + sig + "%" : "") : L.T("On") + " " + kind) + (speed != "" ? " · " + L.T("link") + " " + speed : "") + (vpn ? " · " + L.T("VPN on") : "");
                 if (gate == "" && !vpn) netLine = L.T("Not connected.").TrimEnd('.', '。');   /* 3 Dec (Wi-Fi off): it said "On Wi-Fi (name hidden...)" with no Wi-Fi at all */
-                netLine += ". " + (gwOff || netOff ? L.T("A check that says off is off in Settings › Background checks.") : Cfg.Details ? L.T("Router, internet and names measured by AdeeboMeter; traffic as Windows reports it.") : ""); netLine = netLine.TrimEnd().TrimEnd('.');
+                netLine += ". " + (gwOff || netOff ? L.T("A check that says off is off in Settings › Background checks.") : ""); netLine = netLine.TrimEnd().TrimEnd('.');
                 if (!Cfg.Details && !gwOff && !netOff && !vpn) return;   /* 25 Dec (2.0): the Wi-Fi's name and link speed are on My Internet; here only what explains a grey stop, or a VPN */
                 bool nrtl = L.RunsRtl(netLine);   /* 28 Nov: Arabic read left to right had "1.2" and "Gb/s" split apart - right to left, still starting at the card's edge */
                 using (var nf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap | (nrtl ? StringFormatFlags.DirectionRightToLeft : 0), Alignment = nrtl ? StringAlignment.Far : StringAlignment.Near, Trimming = StringTrimming.EllipsisCharacter }) g.DrawString(netLine, Draw.fSmall, muted, new RectangleF(ix, ny + 4 * S, iw, 22 * S), nf);

@@ -204,8 +204,6 @@ namespace AdeeboMeter
                     if (guideNote != "") { using (var gb = new SolidBrush(Theme.LvText(0))) g.DrawString(guideNote, Draw.fBodyB, gb, x, y); y += 30 * S; }
                     y = Kit.Header(g, x, y, w, "question", "What's wrong?", L.T("Pick what it feels like - I check it step by step."), "home");
                     y = PaintProblemList(g, x, y, w);   /* design 2 (go all, 2 Dec): one list - checkups and checks together, the one that fits the live problem first */
-                    g.DrawString(Voice.P("Every answer says where its facts came from.", "Each fact is labelled: measured, Windows-reported, seen in packets, inferred or unavailable."), Draw.fSmall, muted, new RectangleF(x, y, w, 40 * S));
-                    y += 40 * S;
                 }
                 else
                 {
@@ -233,7 +231,7 @@ namespace AdeeboMeter
                     if (obs.Count > 0)
                     {
                         g.DrawString(L.T("What I measured"), Draw.fHead, ink, x, y); y += 28 * S;
-                        float nameW = Math.Min(280 * S, w * 0.34f), pillW = Cfg.Details ? 170 * S : 120 * S;
+                        float nameW = Math.Min(280 * S, w * 0.34f), pillW = Cfg.Details ? 170 * S : 0;
                         float ox = x, ow = w; x += 16 * S; w -= 32 * S;   /* rows sit inside a raised card */
                         float oh = 12 * S;
                         foreach (var o in obs) oh += Math.Max(30 * S, Draw.Measure(o[3], Draw.fBody, (int)(w - nameW - pillW - 30 * S)).Height + 12 * S);
@@ -248,7 +246,7 @@ namespace AdeeboMeter
                             using (var vb = new SolidBrush(lv == 1 || lv == 2 ? Theme.LvText(lv) : Theme.Sub)) g.DrawString(o[3], Draw.fBody, vb, new RectangleF(x + nameW, y + 5 * S, w - nameW - pillW - 10 * S, vh + 4));
                             DateTime at; DateTime? atN = DateTime.TryParse(o[4], CultureInfo.CurrentCulture, DateTimeStyles.None, out at) ? at : (DateTime?)null;
                             float px = x + w - pillW + 4 * S; Evidence.Pill(g, o[0], px, y + 6 * S, atN);
-                            Hint(guideCanvas, new RectangleF(px, y, pillW, rh), Evidence.Key(o[0]));
+                            if (pillW > 0) Hint(guideCanvas, new RectangleF(px, y, pillW, rh), Evidence.Key(o[0]));
                             y += rh; if (++oi < obs.Count) g.DrawLine(line, x, y, x + w, y);
                         }
                         x = ox; w = ow; y += 24 * S;

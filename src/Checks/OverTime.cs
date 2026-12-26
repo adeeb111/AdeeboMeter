@@ -380,7 +380,7 @@ namespace AdeeboMeter
             readCut = false; var s = new SortedDictionary<string, string>(StringComparer.Ordinal);
             try
             {
-                foreach (var n in NetworkInterface.GetAllNetworkInterfaces().Where(n => n.OperationalStatus == OperationalStatus.Up && n.NetworkInterfaceType != NetworkInterfaceType.Loopback))
+                foreach (var n in AdeeboMeter.Nics.All().Where(n => n.OperationalStatus == OperationalStatus.Up && n.NetworkInterfaceType != NetworkInterfaceType.Loopback))
                 {
                     var p = n.GetIPProperties(); string k = "adapter " + n.Name;
                     s[k + " · address"] = string.Join(", ", p.UnicastAddresses.Where(a => a.Address.AddressFamily == AddressFamily.InterNetwork).Select(a => a.Address + "/" + a.PrefixLength));
@@ -451,7 +451,7 @@ namespace AdeeboMeter
         {
             if (run == null) run = new Toolkit.Run();   /* callers without a run still get a status to write to */
             var rows = new List<string[]>(); int score = 0;
-            var ups = NetworkInterface.GetAllNetworkInterfaces().Where(n => n.OperationalStatus == OperationalStatus.Up && n.NetworkInterfaceType != NetworkInterfaceType.Loopback && n.NetworkInterfaceType != NetworkInterfaceType.Tunnel && !Monitor.IsVpn(n) && Props(n) != null).ToList();   /* a VPN's IPv6 isn't the home network's */
+            var ups = AdeeboMeter.Nics.All().Where(n => n.OperationalStatus == OperationalStatus.Up && n.NetworkInterfaceType != NetworkInterfaceType.Loopback && n.NetworkInterfaceType != NetworkInterfaceType.Tunnel && !Monitor.IsVpn(n) && Props(n) != null).ToList();   /* a VPN's IPv6 isn't the home network's */
             var v6 = ups.SelectMany(n => P(n).UnicastAddresses).Where(a => a.Address.AddressFamily == AddressFamily.InterNetworkV6 && !a.Address.IsIPv6LinkLocal && !a.Address.IsIPv6SiteLocal && (a.Address.GetAddressBytes()[0] & 0xE0) == 0x20).ToList();
             bool addr = v6.Count > 0; if (addr) score++;
             rows.Add(R(addr ? 0 : 2, "A public IPv6 address", addr ? v6.Count + " - e.g. " + Mask(v6[0].Address) : "none - this network doesn't hand out IPv6", addr ? "" : "This network has no IPv6. That's fine for most sites. If your provider offers it, look for IPv6 in the router's settings.", "w"));
@@ -513,7 +513,7 @@ namespace AdeeboMeter
             if (run == null) run = new Toolkit.Run();   /* callers without a run still get a status to write to */
             var rows = new List<string[]>();
             if (Policy.NoOnline || !Online.On) { rows.Add(R(1, "Online lookups", Policy.NoOnline ? "turned off by your IT team" : "off", "This check asks a public STUN server (Cloudflare) which address it sees - turn on Online lookups (top of the window) to run it.", "u")); return rows; }
-            var all = NetworkInterface.GetAllNetworkInterfaces().Where(n => n.OperationalStatus == OperationalStatus.Up && n.NetworkInterfaceType != NetworkInterfaceType.Loopback && Props(n) != null).ToList();
+            var all = AdeeboMeter.Nics.All().Where(n => n.OperationalStatus == OperationalStatus.Up && n.NetworkInterfaceType != NetworkInterfaceType.Loopback && Props(n) != null).ToList();
             var vpn = all.FirstOrDefault(Monitor.IsVpn);
             if (vpn != null && Props(vpn) == null) vpn = null;   /* gone while asking */
             if (vpn == null) { rows.Add(R(3, "VPN", "none connected", "Connect your VPN first, then run this - it checks what still leaves outside the tunnel.", "w")); return rows; }

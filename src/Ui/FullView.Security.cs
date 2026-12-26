@@ -149,7 +149,7 @@ namespace AdeeboMeter
                     int pcAll = Security.All.Count(SecPcOnly), pcHave = Security.All.Count(c => SecPcOnly(c) && res.ContainsKey(c.Id)); bool partial = !secBusy && pcHave < pcAll;
                     DateTime oldest = SecOldest(); bool old = !secBusy && oldest > DateTime.MinValue && Clock.Age(oldest).TotalDays > 2; string ago = oldest > DateTime.MinValue ? Checkups.Ago(oldest) : "";
                     string head = secBusy ? L.T("Checking") + ": " + secNow + "..." : res.Count == 0 ? L.T("Security checkup") : toFix == 0 && old ? string.Format(L.T("Last checked {0}. Check again to be sure."), ago) : toFix == 0 ? L.T(partial ? "Nothing to fix in the checks that ran." : "Nothing to fix on this PC.") : string.Format(L.T(toFix == 1 ? "{0} thing to fix on this PC." : "{0} things to fix on this PC."), toFix);
-                    string sub = secBusy ? Math.Min(secOf, secDone + 1) + " " + L.T("of") + " " + secOf : res.Count == 0 ? Security.All.Count + " " + L.T("checks of this PC, your network and your sites. Nothing is changed - each fix opens the Windows screen where you change it.") : partial ? string.Format(L.T("{0} of {1} checks of this PC ran - press Check again for all of them."), pcHave, pcAll) : res.Count + " " + L.T("checks") + " · " + string.Format(L.T("checked {0}"), ago) + " · " + L.T("nothing was changed - each fix opens the Windows screen where you change it.");
+                    string sub = secBusy ? Math.Min(secOf, secDone + 1) + " " + L.T("of") + " " + secOf : res.Count == 0 ? Security.All.Count + " " + L.T("checks of this PC, your network and your sites.") : partial ? string.Format(L.T("{0} of {1} checks of this PC ran - press Check again for all of them."), pcHave, pcAll) : res.Count + " " + L.T("checks") + " · " + string.Format(L.T("checked {0}"), ago) + " · " + L.T("nothing was changed - each fix opens the Windows screen where you change it.");
                     float numW = res.Count > 0 ? 340 * S : 0, tw = w - 40 * S - numW;
                     float hh = Draw.Measure(head, Draw.fBig, (int)tw).Height, sh = Draw.Measure(sub, Draw.fSmall, (int)tw).Height;
                     var card = new RectangleF(x, y, w, Math.Max(76 * S, 18 * S + hh + 4 * S + sh + 18 * S)); Kit.Box(g, card, 14 * S);
@@ -179,6 +179,7 @@ namespace AdeeboMeter
                 // the picture: ring, Windows' locks, Windows fixes and apps (merged in from PC Care, 2 Dec)
                 if (vis != null) using (var subB = new SolidBrush(Theme.Sub)) y = PaintSecVisual(g, x, y, w, vis, ink, subB, muted);
                 // the things to fix first: every risky or worth-a-look row, with the button that opens its Windows setting
+                { string wc = L.T("What changed, and what ran while you were away") + " ›"; var ws = g.MeasureString(wc, Draw.fBody); MsLink(g, secCanvas, wc, x, y, delegate { GoTab("secview"); }); y += ws.Height + 14 * S; }
                 var fix = new List<Tuple<string, string[]>>();
                 foreach (var c in Security.All) { List<string[]> rr; if (!res.TryGetValue(c.Id, out rr)) continue; foreach (var o in rr.Where(o => o[0] == "2").Concat(rr.Where(o => o[0] == "1"))) fix.Add(Tuple.Create(c.Id, o)); }
                 // ...then the picture's own: missing Windows fixes (unless the updates check already said so) and apps with attacked flaws
@@ -212,7 +213,6 @@ namespace AdeeboMeter
                         }
                     y = fc.Bottom + 14 * S;
                 }
-                { string wc = L.T("What changed, and what ran while you were away") + " ›"; var ws = g.MeasureString(wc, Draw.fBody); MsLink(g, secCanvas, wc, x, y, delegate { GoTab("secview"); }); y += ws.Height + 14 * S; }
                 // what happened: who used the camera, microphone and location (1.1.9)
                 y = PaintSecUse(g, x, y, w);
                 // the groups: one line each, the checks as chips with their dot; open a group to see every chip

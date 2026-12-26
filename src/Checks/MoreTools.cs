@@ -64,7 +64,7 @@ namespace AdeeboMeter
                     }
                     catch (InvalidOperationException) { } catch (System.ComponentModel.Win32Exception) { } catch (NotSupportedException) { }
             /* 21 Dec: every copy of a program together, in the memory only it holds - as What's running shows it */
-            var snap = ProcSnap.Take(); if (snap != null) foreach (var gp in snap.Where(p => p.Pid > 4 && p.Pid != me && p.Name != "Memory Compression").GroupBy(p => p.Name)) { long b = gp.Sum(p => p.Mem); if (b > hogB) { hogB = b; hog = gp.Key; } }
+            var snap = ProcSnap.Recent(4); if (snap != null) foreach (var gp in snap.Where(p => p.Pid > 4 && p.Pid != me && p.Name != "Memory Compression").GroupBy(p => p.Name)) { long b = gp.Sum(p => p.Mem); if (b > hogB) { hogB = b; hog = gp.Key; } }
             if (frozen.Count > 0) rows.Add(Rf(1, "Not responding", string.Join(", ", frozen.Distinct().Take(5)), "Give it a minute; if it stays frozen, end it in Task Manager (unsaved work in it is lost).", "taskmgr.exe"));
             if (hogB > 0) rows.Add(Rf(hogB > 3L << 30 ? 1 : 3, "Uses the most memory", Culprit.English(hog) + " · " + Mb(hogB), hogB > 3L << 30 && Culprit.CanClose(hog) ? "Closing and reopening it usually gives the memory back." : "", "taskmgr.exe"));
             // installed in the last week
@@ -101,7 +101,7 @@ namespace AdeeboMeter
             s.V["Gateway"] = gw ?? ""; s.V["DNS servers"] = dns ?? ""; s.V["VPN"] = vpn ? "on (" + vpnN + ")" : "off";
             s.V["Router answers in"] = double.IsNaN(m.GwPing.Avg(6)) ? "no answer" : m.GwPing.Avg(6).ToString("0", CultureInfo.CurrentCulture) + " ms";
             s.V["Internet answers in"] = double.IsNaN(m.NetPing.Avg(6)) ? "no answer" : m.NetPing.Avg(6).ToString("0", CultureInfo.CurrentCulture) + " ms";
-            s.V["Default routes"] = I(NetworkInterface.GetAllNetworkInterfaces().Count(n => n.OperationalStatus == OperationalStatus.Up && n.GetIPProperties().GatewayAddresses.Any(g => !g.Address.Equals(IPAddress.Any))));
+            s.V["Default routes"] = I(AdeeboMeter.Nics.All().Count(n => n.OperationalStatus == OperationalStatus.Up && n.GetIPProperties().GatewayAddresses.Any(g => !g.Address.Equals(IPAddress.Any))));
             { var px = ProxyReg.Get(); s.V["Proxy"] = !px.Read ? "couldn't be read" : (px.On ? px.Server : "off") + (px.Pac != "" ? " · script " + px.Pac : "") + (px.AutoDetect ? " · detect automatically" : "") + (px.PerMachine ? " · for the whole PC" : ""); }   /* T150-2: the effective setting */
             Snap prev; lock (snaps) { prev = snaps.LastOrDefault(); snaps.Add(s); if (snaps.Count > 6) snaps.RemoveAt(0); }
             if (prev == null)

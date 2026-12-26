@@ -232,7 +232,7 @@ namespace AdeeboMeter
                     using (var lb = new SolidBrush(l.Provider ? Theme.LvText(2) : Theme.Sub)) g.DrawString(t, Draw.fSmall, lb, new RectangleF(x, y, w, 18 * S), nowrap); y += 22 * S;
                 }
             }
-            g.DrawString(L.T("From IODA and the services' status pages, through adeebometer-live.orkoadeeb.workers.dev. Nothing about this PC is sent."), Draw.fSmall, muted, new RectangleF(x, y + 6 * S, w, 40 * S));
+            g.DrawString(L.T("Source: IODA and the services' status pages."), Draw.fSmall, muted, new RectangleF(x, y + 6 * S, w, 40 * S));
             return y + 46 * S;
         }
 
@@ -291,7 +291,7 @@ namespace AdeeboMeter
         // ---------- Compare my connections: History by network and how the PC reached it
         float PaintOutCompare(Graphics g, float x, float y, float w, Brush ink, Brush sub, Brush muted, StringFormat nowrap)
         {
-            g.DrawString(L.T("From History - the last 30 days, for each connection this PC used. Nothing new is measured."), Draw.fSmall, muted, new RectangleF(x, y, w, 20 * S), nowrap); y += 28 * S;
+            g.DrawString(L.T("The last 30 days, for each connection this PC used."), Draw.fSmall, muted, new RectangleF(x, y, w, 20 * S), nowrap); y += 28 * S;
             var l = outConns;
             if (l == null) { g.DrawString(L.T("Reading History..."), Draw.fBody, muted, x, y); return y + 30 * S; }
             if (!Cfg.History) { g.DrawString(L.T("History is off in Settings, so there's nothing to compare."), Draw.fBody, muted, x, y); return y + 30 * S; }

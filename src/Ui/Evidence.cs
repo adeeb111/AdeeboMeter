@@ -5,7 +5,7 @@ using System.Globalization;
 
 namespace AdeeboMeter
 {
-    // every finding says where it came from, so nobody has to take AdeeboMeter's word for it.
+    // where a reading came from. 26 Dec (Adeeb: "why do we say windows reported"): shown only with Details on - it helps nobody act
     //   m = measured (AdeeboMeter timed it itself)    w = Windows-reported (an API or Windows tool said so)
     //   p = seen in packets (Wireshark decoded it)     i = inferred (a conclusion drawn from the others)
     //   u = unavailable (this PC doesn't let us see it)
@@ -25,8 +25,8 @@ namespace AdeeboMeter
         // Small outlined pill; returns its width. at = when the value was read (shown only with Details on).
         public static float Pill(Graphics g, string c, float x, float y, DateTime? at)
         {
-            string t = Label(c); if (t == "") return 0;
-            if (Cfg.Details && at != null) t += " · " + at.Value.ToString(AdeeboMeter.Draw.Loc("HH:mm:ss"), CultureInfo.CurrentCulture);
+            string t = Cfg.Details ? Label(c) : ""; if (t == "") return 0;
+            if (at != null) t += " · " + at.Value.ToString(AdeeboMeter.Draw.Loc("HH:mm:ss"), CultureInfo.CurrentCulture);
             var sz = g.MeasureString(t, Draw.fTiny); float S = Draw.S;
             var r = new RectangleF(x, y, sz.Width + 12 * S, sz.Height + 4 * S);
             var col = Col(c);

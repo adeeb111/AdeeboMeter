@@ -39,11 +39,11 @@ namespace AdeeboMeter
             { "storage", "my storage disk space drive full free space c: big files large files old files folders size cleanup clean up recycle bin downloads treemap games virtual machines old files age" },
             { "apps", "my apps applications programs installed software uninstall app size cache data logs appdata running signed publisher crashes startup" },
             { "break", "where's the break where is the break no internet down layer layers tcp ip osi link router provider dns path mtu transport full check" },
-            { "dest", "check site website destination ping trace dns https certificate reach" },
+            { "dest", "check site website destination ping trace dns https certificate reach network story app server" },
             { "shell", "terminal command line cmd powershell console script" },
             { "lab", "lab simulate draw network diagram break playground" },
             { "replay", "history yesterday replay time machine past" }, { "changes", "what changed drivers updates since" },
-            { "travel", "network story packet journey layers" }, { "windows", "inside windows services startup processes explained" },
+            { "travel", "packet journey layers wireshark" }, { "windows", "inside windows services startup processes explained" },
             { "care", "pc care maintenance fix repair clean cleanup temp files cache space disk full slow pc startup apps explorer taskbar frozen dns flush store reset sfc dism drivers crashes battery health" },
             { "doctor", "doctor network doctor what changed broke after update driver crash restart suspect windows update correlation hardware change history startup scheduled tasks registry compare snapshot" },
             { "guide", "problem fix wrong help broken troubleshoot" }, { "overview", "home today status" }
@@ -167,7 +167,7 @@ namespace AdeeboMeter
             if (rows.Count == 0) rows.Add(PageRow("guide", q)); rows.Add(AskOnRow(q)); return rows;
         }
         // Ask is off from the start (22 Dec): a question typed here is where it is missed, so one press turns it on and asks it
-        PalItem AskOnRow(string q) { return new PalItem { Group = "Ask", Title = L.T("Turn on Ask (pilot)"), Sub = L.T("It answers in words, on this PC. Nothing is sent."), Icon = "question", Acc = "home", Words = q, Go = delegate { Cfg.AskOn = true; Cfg.Save(); AskSwitched(); AskWindow.AskNow(M, q); } }; }
+        PalItem AskOnRow(string q) { return new PalItem { Group = "Ask", Title = L.T("Turn on Ask (pilot)"), Sub = L.T("It answers in words, on this PC."), Icon = "question", Acc = "home", Words = q, Go = delegate { Cfg.AskOn = true; Cfg.Save(); AskSwitched(); AskWindow.AskNow(M, q); } }; }
         internal void AskSwitched() { PlaceTop(); }
         PalItem PageRow(string pg, string q) { string[] nm; return new PalItem { Group = "Ask", Title = pg == "settings" || !tabNames.TryGetValue(pg, out nm) ? L.T("Settings") : L.T(nm[0]), Icon = "go", Acc = "home", Words = q, Sure = true, Go = delegate { FixGo(pg); } }; }
         // "flush my dns", "check example.com": the thing itself. What changes something goes to Ask, where its card waits for your Yes

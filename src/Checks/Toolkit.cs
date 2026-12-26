@@ -1037,7 +1037,7 @@ namespace AdeeboMeter
         {
             try
             {
-                foreach (var n in System.Net.NetworkInformation.NetworkInterface.GetAllNetworkInterfaces())
+                foreach (var n in AdeeboMeter.Nics.All())
                     if (n.GetIPProperties().UnicastAddresses.Any(z => z.Address.Equals(a)))
                     { var b = n.GetPhysicalAddress().GetAddressBytes(); if (b.Length == 6) return string.Join(":", b.Select(z => z.ToString("x2", CultureInfo.InvariantCulture))); }
             }

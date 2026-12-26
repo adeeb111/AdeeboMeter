@@ -8,11 +8,8 @@ using System.Net.NetworkInformation;
 
 namespace AdeeboMeter
 {
-    // Network story: one picture, ready when you open it.
-    //   Pick what to follow (the busiest app is picked for you, or type a site) -> seven boxes from the app to the server,
-    //   each with one value and a dot -> click a box for two lines and what's behind it -> "Time each step" runs the
-    //   destination check and fills in the handshake bar; "Show real packets" needs Wireshark.
-    // Drawing the picture sends nothing: it's built from the connection table and the pings already running.
+    // The way of one connection: seven boxes from the app to the server, opened by Journey on a row in Connections (26 Dec: what was
+    // Network story). Check a destination has the rest: your apps to press, and how long each step takes. Drawing it sends nothing.
     sealed partial class FullView
     {
         List<Conn> connSnap = new List<Conn>();
@@ -28,36 +25,75 @@ namespace AdeeboMeter
         }
         static readonly string[] BoxName = { "App", "Windows", "Wi-Fi", "Router", "Provider", "Internet", "Server" };
 
-        // pick the app's main conversation: the remote it talks to most, preferring 443
-        void StoryPick(string app)
+        // the app's busiest server, checked
+        void DestApp(string app)
         {
-            storyApp = app; storyBox = -1;
-            var c = connSnap.Where(x => x.Proc == app && x.State == "ESTABLISHED" && Watch.IsPublic(x.RemoteIp))
-                            .GroupBy(x => x.RemoteIp + ":" + x.RemotePort).OrderByDescending(gr => gr.Count() + (gr.First().RemotePort == 443 ? 100 : 0)).Select(gr => gr.First()).FirstOrDefault();
-            if (c == null) { storyTarget = ""; storyIp = ""; storyPort = 0; storyLocal = 0; storyNote = ""; realPkts = null; realDecode = null; realErr = ""; travelCanvas.Invalidate(); return; }   /* 19 Dec (T60-3): no conversation found - the last app's target isn't shown under this one */
-            StoryFollow(c);
-        }
-        // follow one exact connection of the picked app (1.1.7 idea from PR #29's X-Ray, done in the story itself)
-        void StoryFollow(Conn c)
-        {
-            storyBox = -1;
-            storyIp = c.RemoteIp; storyPort = c.RemotePort; storyLocal = c.LocalPort; storyNote = c.RemoteIp.Contains(":") ? "The app talks over IPv6: the route card covers IPv4 only - the trace still runs." : ""; /* bug-hunt ML-234 */ storyUdp = (c.Proto ?? "").StartsWith("UDP", StringComparison.Ordinal);
+            if (destRunning) return;
+            var c = connSnap.Where(z => z.Proc == app && z.State == "ESTABLISHED" && Watch.IsPublic(z.RemoteIp))
+                            .GroupBy(z => z.RemoteIp + ":" + z.RemotePort).OrderByDescending(gr => gr.Count() + (gr.First().RemotePort == 443 ? 100 : 0)).Select(gr => gr.First()).FirstOrDefault();
+            if (c == null) { destCanvas.Invalidate(); return; }   /* closed since it was drawn: the chips are read again */
             string h = c.Host != "" ? c.Host : c.RemoteIp.Contains(":") ? "[" + c.RemoteIp + "]" : c.RemoteIp;   /* AM-CG-261: an IPv6 address with a port is written [addr]:port */
-            storyTarget = h + (c.RemotePort != 443 ? ":" + c.RemotePort : "");
-            travelBox.Box.Text = ""; travelDest = null; realPkts = null; realDecode = null; realErr = "";
-            travelCanvas.Invalidate();
+            destBox.Box.Text = h + (c.RemotePort != 443 ? ":" + c.RemotePort : ""); StartDest();
         }
-        void StorySite()
+        // 26 Dec (Adeeb: "Network story has too much clutter, I thought you merged it"): the ready page offers the apps that are online
+        // now - one press checks the server that app uses most
+        float PaintDestApps(Graphics g, float x, float y, float w)
         {
-            string t = travelBox.Box.Text.Trim(); if (t == "" || travelBusy) return;   /* 19 Dec (T59-4): while a trip runs, the story isn't rewritten under it */
-            storyApp = null; storyTarget = t; storyIp = ""; storyPort = 0; storyLocal = 0; storyUdp = false; storyNote = ""; storyBox = -1; realPkts = null; realDecode = null; realErr = "";
-            // a plain IPv4 address: the route card answers it straight away (the routing table is local - nothing is sent for it)
-            System.Net.IPAddress typed; if (System.Net.IPAddress.TryParse(t, out typed) && typed.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork && t.Count(ch => ch == '.') == 3) storyIp = typed.ToString();
-            else if (typed != null && typed.AddressFamily == System.Net.Sockets.AddressFamily.InterNetworkV6) storyNote = "An IPv6 address: the route card covers IPv4 only - the trace still runs.";
-            FollowPacket();
+            var apps = connSnap.Where(c => c.State == "ESTABLISHED" && Watch.IsPublic(c.RemoteIp) && c.Proc != "" && c.Proc.IndexOf('(') < 0).GroupBy(c => c.Proc).OrderByDescending(gr => gr.Count()).Select(gr => gr.Key).ToList();
+            if (apps.Count == 0) return y;
+            int more = storyAllApps ? 0 : Math.Max(0, apps.Count - 7); if (!storyAllApps) apps = apps.Take(7).ToList();
+            string lab = L.T("Your apps"); using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(lab, Draw.fTiny, mb, x, y + 8 * S);
+            float cx = x + g.MeasureString(lab, Draw.fTiny).Width + 12 * S;
+            Action<string, bool, Action> chip = (t, blue, go) =>
+            {
+                var ts = g.MeasureString(t, Draw.fSmall); if (cx > x && cx + ts.Width + 24 * S > x + w) { cx = x; y += 36 * S; }
+                var cr = new RectangleF(cx, y, ts.Width + 24 * S, 28 * S); Theme.Fill(g, cr, 14 * S, Theme.Card); Theme.Stroke(g, cr, 14 * S, Theme.Line, 1);
+                using (var tb = new SolidBrush(blue ? (Theme.Dark ? Theme.BlueDark : Theme.Blue) : Theme.Ink)) g.DrawString(t, Draw.fSmall, tb, cx + 12 * S, y + (28 * S - ts.Height) / 2);
+                ActNamed(destCanvas, cr, go, blue ? t : L.T("Check") + " " + t); cx += cr.Width + 8 * S;
+            };
+            foreach (var a in apps) { string app = a; chip(a.Length > 28 ? a.Substring(0, 27) + "…" : a, false, delegate { DestApp(app); }); }
+            if (more > 0 || storyAllApps) chip(storyAllApps ? L.T("Fewer") : "+" + more + " " + L.T("more"), true, delegate { storyAllApps = !storyAllApps; destCanvas.Invalidate(); });
+            return y + 46 * S;
         }
-
-        static readonly string[] StoryPoints = { "The app and the port it uses", "Your Wi-Fi or cable, the router and your provider", "How many networks it crosses and who answers at the end" };
+        // how long each step took, as one bar - and the app's own packets, when an app here is talking to that server
+        float PaintDestTime(Graphics g, DestResult r, float x, float y, float w)
+        {
+            Func<double, string> ms = v => double.IsNaN(v) ? "no answer" : v.ToString("0", CultureInfo.CurrentCulture) + " ms";
+            var parts = new[] { Tuple.Create("Name (DNS)", r.DnsMs, Theme.C("#8250DF")), Tuple.Create("Connect (TCP)", r.TcpMs, Theme.C("#1F6FEB")), Tuple.Create("Lock (TLS)", r.TlsMs, Theme.C("#0E8A9E")), Tuple.Create("First byte", r.TtfbMs, Theme.C("#2DA44E")) }.Where(p => !double.IsNaN(p.Item2) && p.Item2 >= 0).ToList();
+            var mine = r.Ip == null || r.Ip == "" ? null : connSnap.FirstOrDefault(c => c.RemoteIp == r.Ip && c.State == "ESTABLISHED" && c.Proc != "");
+            double total = parts.Sum(p => p.Item2);
+            if (parts.Count == 0 || total <= 0) return y;
+            {
+                using (var ib0 = new SolidBrush(Theme.Ink)) g.DrawString(L.T("How long each step takes"), Draw.fHead, ib0, x, y);
+                if (mine != null)
+                {
+                    string jt = L.T("Packet journey") + " ›"; var jz = g.MeasureString(jt, Draw.fBody); var jr = new RectangleF(x + w - jz.Width, y + 2 * S, jz.Width, jz.Height);
+                    using (var lb = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) g.DrawString(jt, Draw.fBody, lb, jr.X, jr.Y); ActNamed(destCanvas, jr, delegate { OpenJourney(mine); }, jt);
+                }
+                y += 32 * S;
+                float bx = x, barH = 30 * S;
+                foreach (var p in parts)
+                {
+                    float pw = (float)(p.Item2 / total) * w; var pr = new RectangleF(bx, y, Math.Max(2, pw - 2 * S), barH);
+                    using (var b = new SolidBrush(p.Item3)) g.FillRectangle(b, pr);
+                    bx += pw;
+                }
+                y += barH + 12 * S;
+                float lx = x;   /* legend under the bar, so tiny steps stay readable */
+                foreach (var p in parts)
+                {
+                    string t = p.Item1 + "  " + ms(p.Item2); var ts = g.MeasureString(t, Draw.fSmall);
+                    using (var b = new SolidBrush(p.Item3)) g.FillRectangle(b, lx, y + 4 * S, 10 * S, 10 * S);
+                    using (var mb = new SolidBrush(Theme.Sub)) g.DrawString(t, Draw.fSmall, mb, lx + 14 * S, y);
+                    lx += ts.Width + 30 * S;
+                }
+                y += 30 * S;
+                var slow = parts.OrderByDescending(p => p.Item2).First();
+                using (var ib = new SolidBrush(Theme.Ink)) g.DrawString(ms(total) + " from name to first byte. Most of it: " + slow.Item1 + (slow.Item1.StartsWith("Connect", StringComparison.Ordinal) ? " - that's distance to the server." : slow.Item1.StartsWith("First", StringComparison.Ordinal) ? " - the server thinking." : "."), Draw.fBody, ib, new RectangleF(x, y, w, 40 * S));
+                y += 30 * S;
+            }
+            return y + 14 * S;
+        }
         // 26 Dec: these cards had an edge but no white inside, unlike every other page - a card is painted before its own height is
         // known. The last paint's height is used; a card that grew or shrank is painted once more
         readonly float[] storyH = new float[4];
@@ -69,71 +105,16 @@ namespace AdeeboMeter
         }
         float PaintStory(Graphics g, float x, float y, float w)
         {
-            // apps using the internet right now
-            var apps = connSnap.Where(c => c.State == "ESTABLISHED" && Watch.IsPublic(c.RemoteIp) && c.Proc != "" && c.Proc.IndexOf('(') < 0).GroupBy(c => c.Proc).OrderByDescending(gr => gr.Count()).Select(gr => gr.Key).ToList();
-            int moreApps = storyAllApps ? 0 : Math.Max(0, apps.Count - 7); if (!storyAllApps) apps = apps.Take(7).ToList();
-            if (storyApp != null && !apps.Contains(storyApp) && connSnap.Any(c => c.Proc == storyApp)) { apps.Add(storyApp); if (moreApps > 0) moreApps--; }   /* the one you picked stays visible - and isn't counted as hidden (T91-8) */
-            if (storyApp == null && storyTarget == "" && apps.Count > 0) StoryPick(apps[0]);
-            // 24 Nov (Adeeb: "Network story page looks same old"): the page in cards like every other one - what to follow,
-            // the way there, the timing and the packet's labels - with room between them
-            float cardTop = y, ox = x, ow = w; StoryCard(g, 0, new RectangleF(ox, cardTop, ow, 0), false); x += 18 * S; w -= 36 * S; y += 16 * S;
-            using (var ib = new SolidBrush(Theme.Ink)) g.DrawString(L.T("Follow an app"), Draw.fHead, ib, x, y);
-            y += 30 * S;
-            float cx = x;
-            foreach (var a in apps)
+            if (storyTarget == "")
             {
-                string an = a.Length > 28 ? a.Substring(0, 27) + "…" : a; var ts = g.MeasureString(an, Draw.fBody); if (cx > x && cx + ts.Width + 24 * S > x + w) { cx = x; y += 40 * S; }   /* AM-CG-262: wraps, never silently drops an app */
-                var cr = new RectangleF(cx, y, ts.Width + 24 * S, 30 * S);
-                bool on = a == storyApp; 
-                using (var tb = new SolidBrush(Kit.Pick(g, cr, on))) g.DrawString(an, Draw.fBody, tb, cx + 12 * S, y + (30 * S - ts.Height) / 2);
-                string aa = a; ActNamed(travelCanvas, cr, delegate { StoryPick(aa); }, a); cx += cr.Width + 8 * S;
+                y = Kit.Empty(g, x, y, w, "story", "home", "Follow one connection", "Press Journey on any row in Connections.", null) + 4 * S;
+                MsLink(g, travelCanvas, L.T("Open Connections") + " ›", x, y, delegate { ShowPage("conn"); });
+                return y + 30 * S;
             }
-            if (moreApps > 0 || storyAllApps)   /* every app, not only the busiest seven */
-            {
-                string mt = storyAllApps ? L.T("Fewer") : "+" + moreApps + " " + L.T("more"); var ms0 = g.MeasureString(mt, Draw.fBody);
-                if (cx > x && cx + ms0.Width + 24 * S > x + w) { cx = x; y += 40 * S; }
-                var mr = new RectangleF(cx, y, ms0.Width + 24 * S, 30 * S); Theme.Stroke(g, mr, 15 * S, Theme.Line, 1);
-                using (var tb = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) g.DrawString(mt, Draw.fBody, tb, cx + 12 * S, y + (30 * S - ms0.Height) / 2);
-                ActNamed(travelCanvas, mr, delegate { storyAllApps = !storyAllApps; travelCanvas.Invalidate(); }, mt); cx += mr.Width + 8 * S;
-            }
-            if (apps.Count == 0) using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(L.T("No app has an open TCP connection to the internet right now - type a site above."), Draw.fBody, mb, cx, y + 5 * S);
-            y += 30 * S + 18 * S;
-            // the picked app's connections: each one can be the story (chips, the followed one highlighted)
-            if (storyApp != null)
-            {
-                var its = connSnap.Where(c => c.Proc == storyApp && c.RemoteIp != "" && Watch.IsPublic(c.RemoteIp)).GroupBy(c => c.RemoteIp + "|" + c.RemotePort)
-                    .Select(gr => gr.First()).OrderByDescending(c => c.State == "ESTABLISHED").ThenBy(c => c.Host == "" ? c.RemoteIp : c.Host).ToList();
-                if (its.Count > 1)
-                {
-                    using (var mb = new SolidBrush(Theme.Sub)) g.DrawString(Kit.Sent("ITS CONNECTIONS") + " (" + its.Count + ")", Draw.fBodyB, mb, x, y);
-                    y += 26 * S; float kx = x; int shown = 0;
-                    foreach (var c in its)
-                    {
-                        if (shown == 12) { using (var mb = new SolidBrush(Theme.Sub)) g.DrawString("+" + (its.Count - 12) + " " + L.T("in Connections"), Draw.fSmall, mb, kx, y + 6 * S); break; }
-                        string ct = Draw.Trunc(c.Host != "" ? c.Host : c.RemoteIp, 30) + (c.RemotePort != 443 ? ":" + c.RemotePort : "") + (c.State == "ESTABLISHED" || c.State == "" ? "" : " · " + c.State.ToLowerInvariant());
-                        var cs = g.MeasureString(ct, Draw.fSmall); if (kx > x && kx + cs.Width + 20 * S > x + w) { kx = x; y += 36 * S; }
-                        var kr = new RectangleF(kx, y, cs.Width + 20 * S, 28 * S); bool on = c.RemoteIp == storyIp && c.RemotePort == storyPort;
-                        Theme.Fill(g, kr, 14 * S, on ? Theme.BlueSoft : Theme.Soft); if (on) Theme.Stroke(g, kr, 14 * S, Theme.Blue, 1);
-                        using (var tb = new SolidBrush(on ? (Theme.Dark ? Theme.Ink : Theme.BlueDark) : Theme.Ink)) g.DrawString(ct, Draw.fSmall, tb, kx + 10 * S, y + (28 * S - cs.Height) / 2);
-                        var cc = c; ActNamed(travelCanvas, kr, delegate { StoryFollow(cc); }, ct); kx += kr.Width + 8 * S; shown++;
-                    }
-                    y += 28 * S + 18 * S;
-                }
-            }
-            if (storyNote != "") using (var nb = new SolidBrush(Theme.Sub)) { float nh = Draw.Measure(L.T(storyNote), Draw.fSmall, (int)w).Height; g.DrawString(L.T(storyNote), Draw.fSmall, nb, new RectangleF(x, y, w, nh + 2)); y += nh + 10 * S; }
-            // AM-CG-259: what this picker can see, and where the rest is - the card's footnote
-            {
-                string seen = L.T("Shows apps with open TCP connections to internet addresses. UDP (calls, games), local devices and closed ones are in Connections") + "  ›"; float sh = Draw.Measure(seen, Draw.fSmall, (int)w).Height;
-                using (var lb = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) g.DrawString(seen, Draw.fSmall, lb, new RectangleF(x, y, w, sh + 2));
-                ActNamed(travelCanvas, new RectangleF(x, y, w, sh), delegate { ShowPage("conn"); }, seen);
-                y += sh + 16 * S;
-            }
-            StoryCard(g, 0, new RectangleF(ox, cardTop, ow, y - cardTop), true);
-            x = ox; w = ow; y += 20 * S;
-            if (storyTarget == "") return Kit.Empty(g, x, y, w, "story", "home", "Follow one connection, box by box", "Pick an app above, or type a site, and I'll walk its traffic from this PC out to the far end - seven boxes, each one clickable.", StoryPoints);
+            float cardTop, ox = x, ow = w;
 
             // the seven boxes
-            var r = travelDest != null && travelDest.Input == storyTarget ? travelDest : null;
+            var r = dest != null && dest.Input == storyTarget ? dest : null;   /* the same server, checked */
             string gw, kind, ssid, ch, localIp; int rx, sig; bool vpn; NetworkInterface nic;
             lock (M.L) { gw = M.Gateway; kind = M.AdapterKind; ssid = M.Ssid; ch = M.WifiChannel; rx = M.RxRate; sig = M.WifiSignal; vpn = M.VpnUp; nic = M.Primary; localIp = M.LocalIp; }
             double gms = M.GwPing.Avg(6), nms = M.NetPing.Avg(6);
@@ -182,16 +163,8 @@ namespace AdeeboMeter
                 }
             }
             y += bh + 12 * S + (per < 7 ? bh + 14 * S : 0);
-            using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(storyBox < 0 ? L.T("Click any step to see what happens to your data there.") : L.T("Click the step again to close it."), Draw.fSmall, mb, x, y);
-            y += 26 * S;
-            if (storyApp != null && storyIp != "")
-            {
-                // AM-CG-260: the app's own connection and the separate test are two different things - both shown
-                string ep = (storyIp.Contains(":") ? "[" + storyIp + "]" : storyIp) + ":" + storyPort;
-                string tested = r != null ? r.Ip ?? "" : "";
-                string two = L.T("The app's own connection:") + " " + ep + (storyLocal > 0 ? " (" + L.T("from local port") + " " + storyLocal + ")" : "") + ".  " + L.T("The trace and timing test reach") + " " + storyTarget + (tested != "" && tested != storyIp ? " = " + tested + " - " + L.T("a different server than the app's") : " " + L.T("on their own - they can land on a different server"));
-                float th = Draw.Measure(two, Draw.fSmall, (int)w).Height; using (var sb2 = new SolidBrush(Theme.Muted)) g.DrawString(two, Draw.fSmall, sb2, new RectangleF(x, y, w, th + 2)); y += th + 8 * S;
-            }
+            string say = storyNote != "" ? storyNote : storyBox < 0 ? L.T("Click a step for more.") : "";
+            if (say != "") { using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(say, Draw.fSmall, mb, x, y); y += 22 * S; }
             y += 8 * S; StoryCard(g, 1, new RectangleF(ox, cardTop, ow, y - cardTop), true);
             x = ox; w = ow; y += 20 * S;
 
@@ -204,7 +177,7 @@ namespace AdeeboMeter
                     kind == "Wi-Fi" ? "The packet goes over the radio to your access point" + (ssid != "" ? " (" + ssid + ")" : "") + ". Signal and channel decide how fast and how reliably." : "The packet goes over the cable to the switch and your router.",
                     "Your router picks the way out (the default route) and swaps your private address for its public one (NAT). It answers in " + ms(gms) + ".",
                     vpn ? "The VPN wraps the packet again and sends it to your company first." : "Your provider carries it into the internet" + (isp != "" ? " (" + isp + ")" : "") + ". The internet test answers about " + (double.IsNaN(nms) || double.IsNaN(gms) ? "?" : Math.Max(0, nms - gms).ToString("0", CultureInfo.CurrentCulture)) + " ms later than the router - that gap covers your provider and everything past it, so it isn't the provider's share alone.",
-                    "Each network hands it to the next; where two meet, BGP decides the route." + (hops > 0 ? "" : " Press Time each step to see the networks on the way."),
+                    "Each network hands it to the next; where two meet, BGP decides the route.",
                     "The server unwraps every layer and answers the same way back." + (role != "" ? " For " + (storyApp ?? "this app") + " this server is: " + role + "." : "") };
                 float th = Draw.Measure(two[storyBox], Draw.fBody, (int)(w - 28 * S)).Height;
                 var tr = new RectangleF(x, y, w, th + 22 * S); Theme.Fill(g, tr, 10 * S, Theme.Soft);
@@ -236,50 +209,6 @@ namespace AdeeboMeter
                 y += 20 * S;
             }
 
-            // the timed handshake - its own card
-            cardTop = y; StoryCard(g, 2, new RectangleF(ox, cardTop, ow, 0), false); x += 18 * S; w -= 36 * S; y += 16 * S;
-            using (var ib = new SolidBrush(Theme.Ink)) g.DrawString(Kit.Sent("HOW LONG EACH STEP TAKES"), Draw.fHead, ib, x, y); Hint(travelCanvas, new RectangleF(x, y - 2 * S, w, 24 * S), "travel.LADDER");
-            y += 34 * S;
-            if (r == null || (!r.Done && !travelBusy))
-            {
-                string lab = (storyApp != null ? L.T("Time each step to") + " " + storyApp + L.T("'s server") : L.T("Time each step to") + " " + Draw.Trunc(storyTarget, 40)) + "  >"; var ls = g.MeasureString(lab, Draw.fBodyB); var lr = new RectangleF(x, y, ls.Width + 28 * S, 34 * S);
-                Kit.Btn(g, lr, true); using (var wb = new SolidBrush(Theme.OnBlue)) g.DrawString(lab, Draw.fBodyB, wb, x + 14 * S, y + (34 * S - ls.Height) / 2);
-                ActNamed(travelCanvas, lr, delegate { travelBox.Box.Text = storyTarget; FollowPacket(); travelBox.Box.Text = ""; }, lab);
-                y += 46 * S;
-                string why = L.T("This runs the same check as Check a destination: it looks up the name, connects, secures the connection and waits for the first reply. Nothing else is sent."); float wh = Draw.Measure(why, Draw.fSmall, (int)w).Height;
-                using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(why, Draw.fSmall, mb, new RectangleF(x, y, w, wh + 2));
-                y += wh + 16 * S; StoryCard(g, 2, new RectangleF(ox, cardTop, ow, y - cardTop), true);
-                return y + 20 * S;
-            }
-            if (travelBusy && !r.Done) { using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(travelStatus, Draw.fBody, mb, x, y); y += 30 * S; }
-            var parts = new[] { Tuple.Create("Name (DNS)", r.DnsMs, Theme.C("#8250DF")), Tuple.Create("Connect (TCP)", r.TcpMs, Theme.C("#1F6FEB")), Tuple.Create("Lock (TLS)", r.TlsMs, Theme.C("#0E8A9E")), Tuple.Create("First byte", r.TtfbMs, Theme.C("#2DA44E")) }.Where(p => !double.IsNaN(p.Item2) && p.Item2 >= 0).ToList();
-            double total = parts.Sum(p => p.Item2);
-            if (parts.Count > 0 && total > 0)
-            {
-                float bx = x, barH = 30 * S;
-                foreach (var p in parts)
-                {
-                    float pw = (float)(p.Item2 / total) * w; var pr = new RectangleF(bx, y, Math.Max(2, pw - 2 * S), barH);
-                    using (var b = new SolidBrush(p.Item3)) g.FillRectangle(b, pr);
-                    bx += pw;
-                }
-                y += barH + 12 * S;
-                float lx = x;   /* legend under the bar, so tiny steps stay readable */
-                foreach (var p in parts)
-                {
-                    string t = p.Item1 + "  " + ms(p.Item2); var ts = g.MeasureString(t, Draw.fSmall);
-                    using (var b = new SolidBrush(p.Item3)) g.FillRectangle(b, lx, y + 4 * S, 10 * S, 10 * S);
-                    using (var mb = new SolidBrush(Theme.Sub)) g.DrawString(t, Draw.fSmall, mb, lx + 14 * S, y);
-                    lx += ts.Width + 30 * S;
-                }
-                y += 30 * S;
-                var slow = parts.OrderByDescending(p => p.Item2).First();
-                using (var ib = new SolidBrush(Theme.Ink)) g.DrawString(ms(total) + " from name to first byte. Most of it: " + slow.Item1 + (slow.Item1.StartsWith("Connect", StringComparison.Ordinal) ? " - that's distance to the server." : slow.Item1.StartsWith("First", StringComparison.Ordinal) ? " - the server thinking." : "."), Draw.fBody, ib, new RectangleF(x, y, w, 40 * S));
-                y += 30 * S;
-            }
-            y += 10 * S; StoryCard(g, 2, new RectangleF(ox, cardTop, ow, y - cardTop), true);
-            x = ox; w = ow; y += 20 * S;
-            if (r.Done && LiveCapture.Available) { y = PaintReal(g, x, y, w); y += 10 * S; }
             return y;
         }
     }

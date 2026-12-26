@@ -264,6 +264,7 @@ namespace AdeeboMeter
 
         static readonly string[] DestIcons = { "search", "route", "speed", "join", "lock", "dest", "traffic", "go" };   /* DNS, Route, Ping, TCP, TLS, HTTP, Path MTU, Path */
         static readonly string[] DestWhat = { "name to address", "which way out", "reach and delay", "port opens", "certificate", "site answers", "biggest packet", "the hops" };   /* the ready page: what each step looks at */
+        readonly List<PillButton> destMore = new List<PillButton>(); bool destMoreOn;   /* MTU per hop, MTR, the way back, who carries it */
         readonly List<string> destRecent = new List<string>();
         void PaintDest(Graphics g)
         {
@@ -282,16 +283,16 @@ namespace AdeeboMeter
             }
             bool done = d != null && d.Done;
             int lv = d == null ? 3 : done ? d.Level : -2;
-            bool keptD = d != null && d == destKept; string title = d == null ? "READY" : done ? "RESULT · " + d.Target + (keptD ? " · " + KeptText(d.At, false, DateTime.Now) : "") : "CHECKING " + d.Target;
-            string verdict = d == null ? Voice.P("Give me a host, an IP or a URL and press Check. Nothing runs until you do.", "Type a host, IP or URL and press Check.")
-                                           + (Cfg.Pins.Count == 0 ? Voice.P("\nTip: press Pin to save places you check often - the VPN head-end, Jira, the lab jump host - then run them all at once.", "\nTip: Pin saves a destination; Run all checks every saved one.") : "")
+            bool keptD = d != null && d == destKept; string title = d == null ? "" : done ? "RESULT · " + d.Target + (keptD ? " · " + KeptText(d.At, false, DateTime.Now) : "") : "CHECKING " + d.Target;
+            string verdict = d == null ? ""
                            : done ? d.Verdict : (d.Note ?? Voice.P("Working through DNS, route, ping, TCP, TLS, HTTP, MTU and path...", "Checking..."));
             var vf = d == null ? Draw.fBody : Draw.fTitle;   /* v8: the ready-state instructions in body type - a verdict earns the big type */
             float vh = Draw.Measure(verdict, vf, (int)(w - 32 * S)).Height;
             var vb = new RectangleF(x, y, w, vh + 48 * S);
             Color bg = lv == -2 ? Theme.BlueSoft : lv == 3 ? Theme.Card : Theme.LvSoft(lv), fg = lv == -2 ? Theme.BlueDark : lv == 3 ? Theme.Sub : Theme.LvText(lv);
-            Theme.Fill(g, vb, 10 * S, bg);
-            using (var b = new SolidBrush(fg)) { g.DrawString(Kit.Sent(title), Draw.fBodyB, b, x + 16 * S, y + 12 * S); g.DrawString(verdict, vf, b, new RectangleF(x + 16 * S, y + 34 * S, w - 32 * S, vh + 4)); }
+            if (d == null) vb.Height = -10 * S;   /* 26 Dec (Adeeb: "so much writing"): the box above says what to type */
+            else Theme.Fill(g, vb, 10 * S, bg);
+            if (d != null) using (var b = new SolidBrush(fg)) { g.DrawString(Kit.Sent(title), Draw.fBodyB, b, x + 16 * S, y + 12 * S); g.DrawString(verdict, vf, b, new RectangleF(x + 16 * S, y + 34 * S, w - 32 * S, vh + 4)); }
             y += vb.Height + 20 * S;
             y = PaintDestBuddy(g, d, x, y - 8 * S, w);
             if (d == null || keptD)
@@ -315,24 +316,7 @@ namespace AdeeboMeter
                     }
                     y = cy0 + 46 * S;
                 }
-                // the busiest addresses My Internet saw: one tap checks the way there (5 Dec - links the section's two halves)
-                var seen = MyNet.Current.Top.Take(4).ToList();
-                if (seen.Count > 0)
-                {
-                    string lab = Kit.Sent("FROM INTERNET TRAFFIC"); float cx0 = x, cy0 = y;
-                    using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(lab, Draw.fTiny, mb, cx0, y + 8 * S);
-                    cx0 += g.MeasureString(lab, Draw.fTiny).Width + 12 * S;
-                    foreach (var a0 in seen)
-                    {
-                        string ip = a0.Ip, t = ip + (a0.App != "?" ? "  ·  " + a0.App : ""); var cs = g.MeasureString(t, Draw.fSmall); float cw = cs.Width + 24 * S;
-                        if (cx0 + cw > x + w) { cx0 = x; cy0 += 36 * S; }
-                        var cr = new RectangleF(cx0, cy0, cw, 28 * S); Theme.Fill(g, cr, 14 * S, Theme.Card); Theme.Stroke(g, cr, 14 * S, Theme.Line, 1);
-                        using (var cb = new SolidBrush(Theme.Sub)) g.DrawString(t, Draw.fSmall, cb, cr.X + 12 * S, cr.Y + (cr.Height - cs.Height) / 2);
-                        Act(destCanvas, cr, delegate { if (destRunning) return; destBox.Box.Text = ip; StartDest(); }, L.T("Check") + " " + ip);
-                        cx0 += cw + 8 * S;
-                    }
-                    y = cy0 + 46 * S;
-                }
+                y = PaintDestApps(g, x, y, w);
             }
             if (done)
             {
@@ -361,10 +345,13 @@ namespace AdeeboMeter
                     using (var b = new SolidBrush(d == null ? Theme.Muted : Theme.Sub)) g.DrawString(v, d == null ? Draw.fSmall : Draw.fMonoS, b, new RectangleF(cx - slot / 2 + 2 * S, y + dot + 21 * S, slot - 4 * S, 18 * S), center);
                 }
             y += dot + 48 * S;
+            if (done) y = PaintDestTime(g, d, x, y, w);
             if (d != null && (d.Story != null || (d.Findings != null && d.Findings.Count > 0))) y = PaintStory(g, d, x, y, w);
             if (done) y = PaintDestMap(g, d, x, y, w);   /* 5 Dec: the way there on the map */
             var cards = d != null ? d.CardsCopy() : new List<KeyValuePair<string, List<string[]>>>();
             if (cards.Count > 0) y = PaintDestCards(g, d, cards, x, y, w);
+            if (done && !keptD && LiveCapture.Available) y = PaintReal(g, d.Input, x, y + 6 * S, w);
+            if (destMore.Count > 0 && destMore[0].Tag != null && destMoreOn != done && destCanvas.IsHandleCreated) { destMoreOn = done; destCanvas.BeginInvoke((Action)delegate { foreach (var b in destMore) if (!b.IsDisposed) b.Visible = destMoreOn; }); }
             Need(destCanvas, y);
         }
 
@@ -399,7 +386,7 @@ namespace AdeeboMeter
                     float rh = Math.Max(52 * S, ah + 18 * S);
                     Draw.LvDot(g, lv, x, y + 12 * S, 13 * S, 13 * S);
                     g.DrawString(nmT, Draw.fBodyB, ink, x + 26 * S, y + 6 * S);
-                    { string ev = Evidence.For("health", row); float ex = x + 26 * S + g.MeasureString(nmT, Draw.fBodyB).Width + 6 * S, ew = Evidence.Pill(g, ev, ex, y + 5 * S, healthAt); Hint(healthCanvas, new RectangleF(ex, y + 4 * S, ew, 20 * S), Evidence.Key(ev)); }
+                    if (Cfg.Details) { string ev = Evidence.For("health", row); float ex = x + 26 * S + g.MeasureString(nmT, Draw.fBodyB).Width + 6 * S, ew = Evidence.Pill(g, ev, ex, y + 5 * S, healthAt); Hint(healthCanvas, new RectangleF(ex, y + 4 * S, ew, 20 * S), Evidence.Key(ev)); }
                     Hint(healthCanvas, new RectangleF(x, y, nameW, rh), "hc." + (row[1].StartsWith("Disk", StringComparison.Ordinal) ? "Disk" : row[1]));
                     g.DrawString(row[2], Draw.fMonoS, sub, new RectangleF(x + 26 * S, y + 30 * S, nameW - 30 * S, 16 * S), nowrap);   /* 26 Dec: under the pill, not behind it */
                     g.DrawString(advT, Draw.fBody, sub, new RectangleF(x + nameW + 10 * S, y + 8 * S, w - nameW - 20 * S, ah + 4));

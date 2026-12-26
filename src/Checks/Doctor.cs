@@ -40,7 +40,7 @@ namespace AdeeboMeter
             Action<string, string, string> add = (sec, key, val) => { key = Clean(key); if (key != "") l.Add(sec + " | " + key + " | " + Clean(val)); };
             try
             {
-                foreach (var ni in NetworkInterface.GetAllNetworkInterfaces())
+                foreach (var ni in AdeeboMeter.Nics.All())
                 {
                     if (ni.NetworkInterfaceType == NetworkInterfaceType.Loopback || ni.NetworkInterfaceType == NetworkInterfaceType.Tunnel) continue;
                     var p = ni.GetIPProperties();

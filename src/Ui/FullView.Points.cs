@@ -30,7 +30,7 @@ namespace AdeeboMeter
             new[] { "page.procs", "procs", "Apps", "which app uses the network" },
             new[] { "page.security", "security", "Security scorecard", "what's open and exposed on this PC" },
             new[] { "page.gamer", "gamer", "Gamer Zone", "add a game and watch its ping" },
-            new[] { "page.travel", "travel", "Network story", "who your apps talk to, and where" },
+            new[] { "page.travel", "travel", "Packet journey", "one conversation, packet by packet" },
             new[] { "page.replay", "replay", "History", "replay any minute of a day you recorded" },
             new[] { "page.changes", "changes", "What's happened", "everything on this PC and network for 7 days" },
             new[] { "page.windows", "windows", "Windows inside", "what Windows runs, explained" },

@@ -355,7 +355,7 @@ namespace AdeeboMeter
                 var ex = new RectangleF(mx + 12 * S, my, mw - 12 * S, 24 * S); g.DrawString(AdeeboMeter.L.T("Export settings..."), Draw.fBodyB, blue, ex.X, ex.Y); Act(settingsCanvas, ex, ExportSettings, AdeeboMeter.L.T("Export settings...")); my += 30 * S;
                 var im = new RectangleF(mx + 12 * S, my, mw - 12 * S, 24 * S); g.DrawString(AdeeboMeter.L.T("Import settings..."), Draw.fBodyB, blue, im.X, im.Y); Act(settingsCanvas, im, ImportSettings, AdeeboMeter.L.T("Import settings...")); my += 30 * S;
                 if (settingsNote != "") { var nh0 = Draw.Measure(settingsNote, Draw.fSmall, (int)(mw - 12 * S)).Height; g.DrawString(settingsNote, Draw.fSmall, muted, new RectangleF(mx + 12 * S, my, mw - 12 * S, nh0 + 4)); my += nh0 + 8 * S; }
-                string where = Program.Packaged ? AdeeboMeter.L.T("Saved in your AppData folder. Nothing leaves this PC.") : AdeeboMeter.L.T("Saved next to AdeeboMeter.exe. Nothing leaves this PC.");
+                string where = Program.Packaged ? AdeeboMeter.L.T("Saved in your AppData folder.") : AdeeboMeter.L.T("Saved next to AdeeboMeter.exe.");
                 var wh = Draw.Measure(where, Draw.fSmall, (int)(mw - 12 * S)).Height; g.DrawString(where, Draw.fSmall, muted, new RectangleF(mx + 12 * S, my, mw - 12 * S, wh + 4)); my += wh + 8 * S;
                 // 5 Dec (Adeeb): community and support - the heart that sat beside Settings in the sidebar
                 {

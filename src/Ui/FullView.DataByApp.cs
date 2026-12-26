@@ -24,7 +24,7 @@ namespace AdeeboMeter
             var v = DbaPick(AppBytes.Current, dbaKept); var rows = v.Days[dbaDays]; bool two = w > 700 * S; float px = x + 16 * S, pw = w - 32 * S, gap = 28 * S, cw = two ? (pw - gap) / 2 : pw, rh = 36 * S;
             int shown = dbaAll ? Math.Min(rows.Count, 40) : Math.Min(rows.Count, two ? 8 : 5), lines = two ? (shown + 1) / 2 : shown;
             var fresh = v.Days[1].Where(r => r.New).Select(r => r.Name).ToList();
-            string foot = L.T("Counted by Windows for this connection. It can run up to an hour behind."); 
+            string foot = L.T("Up to an hour behind."); 
             bool list = v.State == AppBytes.State.Ready && rows.Count > 0; float fh = list ? Draw.Measure(foot, Draw.fSmall, (int)Math.Max(60 * S, pw - 28 * S - g.MeasureString(L.T("App data limits") + " ›", Draw.fSmall).Width - g.MeasureString(L.T("Check again"), Draw.fSmall).Width)).Height : 0; bool narrow = w < 560 * S;
             float top = narrow ? 90 * S : 58 * S, h = top + (list ? lines * rh + 4 * S : 30 * S) + (list && rows.Count > (two ? 8 : 5) ? 26 * S : 0) + (list && fresh.Count > 0 ? 26 * S : 0) + (v.State == AppBytes.State.Refused ? 26 * S : 0) + fh + 14 * S;
             var card = new RectangleF(x, y, w, h); Kit.Box(g, card, 14 * S); float py = y + top;

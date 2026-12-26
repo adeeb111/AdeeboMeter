@@ -88,7 +88,7 @@ namespace AdeeboMeter
             bool ownNet = false;
             try
             {
-                foreach (var ni in System.Net.NetworkInformation.NetworkInterface.GetAllNetworkInterfaces())
+                foreach (var ni in AdeeboMeter.Nics.All())
                     foreach (var ua in ni.GetIPProperties().UnicastAddresses)
                     {
                         if (ua.Address.AddressFamily != AddressFamily.InterNetwork || ua.IPv4Mask == null) continue;

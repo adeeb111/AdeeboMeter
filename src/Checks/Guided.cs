@@ -59,7 +59,7 @@ namespace AdeeboMeter
             // 4. a USB network adapter or a phone's tethering: is the link actually up?
             foreach (var d in mine.Where(d => d.Present && string.Equals(d.Class, "Net", StringComparison.OrdinalIgnoreCase)).Take(4))
             {
-                NetworkInterface nic = null; try { nic = NetworkInterface.GetAllNetworkInterfaces().FirstOrDefault(n => string.Equals(n.Description, d.Name, StringComparison.OrdinalIgnoreCase)); } catch (NetworkInformationException) { }
+                NetworkInterface nic = null; try { nic = AdeeboMeter.Nics.All().FirstOrDefault(n => string.Equals(n.Description, d.Name, StringComparison.OrdinalIgnoreCase)); } catch (NetworkInformationException) { }
                 if (nic == null) { rows.Add(R(1, Draw.Trunc(d.Name, 50), "a USB network adapter Windows sees, but no network connection uses it", "Unplug and replug it; if it's a phone, turn USB tethering off and on.", "w")); warn++; continue; }
                 var ip = nic.GetIPProperties().UnicastAddresses.FirstOrDefault(u => u.Address.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork);
                 bool up = nic.OperationalStatus == OperationalStatus.Up, apipa = ip != null && ip.Address.ToString().StartsWith("169.254.", StringComparison.Ordinal);

@@ -157,7 +157,7 @@ namespace AdeeboMeter
             }
             var ms = new MemStatus(); ms.Length = (uint)Marshal.SizeOf(typeof(MemStatus));
             try { if (GlobalMemoryStatusEx(ref ms)) { l.TotalMb = ms.Total / 1048576.0; l.AvailMb = ms.Avail / 1048576.0; } } catch (EntryPointNotFoundException) { }
-            var snap = ProcSnap.Take(); var mc = snap == null ? null : snap.FirstOrDefault(z => z.Name == "Memory Compression"); if (mc != null) l.CompressedMb = mc.WorkingSet / 1048576.0;   /* 21 Dec: the shared process list, not a lookup every 2 s */
+            var snap = ProcSnap.Recent(4); var mc = snap == null ? null : snap.FirstOrDefault(z => z.Name == "Memory Compression"); if (mc != null) l.CompressedMb = mc.WorkingSet / 1048576.0;   /* 21 Dec: the shared process list, not a lookup every 2 s */
             if (di != null)
                 try
                 {

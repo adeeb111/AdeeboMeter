@@ -24,7 +24,7 @@ namespace AdeeboMeter
             try
             {
                 domain = IPGlobalProperties.GetIPGlobalProperties().DomainName ?? "";
-                if (domain != "") foreach (var n in NetworkInterface.GetAllNetworkInterfaces()) if (n.Id == id) suffix = n.GetIPProperties().DnsSuffix ?? "";
+                if (domain != "") foreach (var n in AdeeboMeter.Nics.All()) if (n.Id == id) suffix = n.GetIPProperties().DnsSuffix ?? "";
             }
             catch (NetworkInformationException) { }
             bool yes = Judge(ssid != "" ? Picks.ProfileCategory(ssid) : "", domain, suffix, vpn);

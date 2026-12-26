@@ -144,7 +144,12 @@ namespace AdeeboMeter
             });
             T("r119 keep: memory is tidied once a day with the window open too, never while someone is at the PC", () =>
             {
-                var bad = new List<string>(); if (!AppCtx.DailyTrim(25, false, 400) || !AppCtx.DailyTrim(25, true, 1900)) bad.Add("not after a day"); if (AppCtx.DailyTrim(25, true, 400) || AppCtx.DailyTrim(25, false, 10) || AppCtx.DailyTrim(5, false, 9000)) bad.Add("while the PC is in use, or too often");
+                var bad = new List<string>(); if (AppCtx.TrimFrom(false) != 72 || AppCtx.TrimFrom(true) != 99) bad.Add("the clean-up starts at another size");
+                    Nics.Forget(); int nr = Nics.Reads; Nics.All(); Nics.All(); if (Nics.Reads - nr > 1) bad.Add("the adapters were read twice in a row");
+                    int sr = 0; var sck = new Security.Check { Id = "share-test", Title = "t", Group = "pc", Run = (mm, ss) => { sr++; return new List<string[]> { new[] { "0", "a", "b", "", "" } }; } };
+                    try { Security.Share = true; Security.RunOne(sck, null, null)[0][1] = "changed"; if (Security.RunOne(sck, null, null)[0][1] != "a" || sr != 1) bad.Add("a shared check was read twice or handed out changed"); } finally { Security.Share = false; }
+                    Security.RunOne(sck, null, null); if (sr != 2) bad.Add("a pressed check answered from the background run"); Security.Unshare();
+                    if (!AppCtx.DailyTrim(25, false, 400) || !AppCtx.DailyTrim(25, true, 1900)) bad.Add("not after a day"); if (AppCtx.DailyTrim(25, true, 400) || AppCtx.DailyTrim(25, false, 10) || AppCtx.DailyTrim(5, false, 9000)) bad.Add("while the PC is in use, or too often");
                 if (DriveCheck.DutyFor(false, false, 100) >= DriveCheck.DutyFor(false, false, 5) || DriveCheck.DutyFor(true, false, 5) > 1.5f) bad.Add("the drive walk's pace"); end(bad);
             });
             T("r119 keep: nothing runs in the background before the hour you picked", () =>

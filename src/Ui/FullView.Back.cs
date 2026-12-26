@@ -18,6 +18,8 @@ namespace AdeeboMeter
         void BackShow()
         {
             if (backStrip == null) return; string p; bool on = Under.TryGetValue(tab, out p); if (backStrip.Visible != on) backStrip.Visible = on;
+            /* a page opened for the first time gets its window then, and that moves it behind the strip: its own buttons went under it */
+            if (on) { int at = leftPane.Controls.GetChildIndex(tabLine), me = leftPane.Controls.GetChildIndex(backStrip); if (me != at - 1) leftPane.Controls.SetChildIndex(backStrip, me < at ? at - 1 : at); }
             if (on && backShown != tab) { backShown = tab; backStrip.Invalidate(); }
         }
         void PaintBackStrip(Graphics g)

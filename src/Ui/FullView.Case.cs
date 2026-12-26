@@ -225,18 +225,18 @@ namespace AdeeboMeter
             b.Add(new RBlock { H = 40, Draw = (g, y) => { using (var sb = new SolidBrush(RSub)) g.DrawString(L.T("Everything AdeeboMeter observed"), F["tiny"], sb, 50, y + 16); } });
             foreach (var o in obs)
             {
-                int lv; int.TryParse(o[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out lv); string what = clean(o[2]), val = clean(o[3]), ev = Evidence.Label(o[0]);
+                int lv; int.TryParse(o[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out lv); string what = clean(o[2]), val = clean(o[3]), ev = o[0] == "i" ? L.T("inferred") + " · " : "";
                 float h = Math.Max(hgt(what, F["bodyb"], 230), hgt(val, F["body"], W - 440)) + 10; string tm = o[4];
                 b.Add(new RBlock { H = h, Draw = (g, y) =>
                 {
                     using (var db = new SolidBrush(lv == 2 ? Theme.Red : lv == 1 ? Theme.Amber : lv == 0 ? Theme.Green : RLine)) g.FillEllipse(db, 50, y + 5, 9, 9);
                     using (var ib = new SolidBrush(RInk)) g.DrawString(what, F["bodyb"], ib, new RectangleF(66, y, 230, h));
                     using (var vb = new SolidBrush(lv >= 1 && lv <= 2 ? RText(lv) : RInk)) g.DrawString(val, F["body"], vb, new RectangleF(300, y, W - 440, h));
-                    using (var sb = new SolidBrush(RSub)) g.DrawString(ev + " · " + tm, F["tiny"], sb, new RectangleF(PW - 230, y + 2, 180, h));
+                    using (var sb = new SolidBrush(RSub)) g.DrawString(ev + tm, F["tiny"], sb, new RectangleF(PW - 230, y + 2, 180, h));
                     using (var p = new Pen(RLine)) g.DrawLine(p, 50, y + h - 2, PW - 50, y + h - 2);
                 } });
             }
-            b.Add(new RBlock { H = 60, Draw = (g, y) => { using (var sb = new SolidBrush(RSub)) g.DrawString(L.T("Measured = AdeeboMeter measured it. Windows-reported = Windows said so. Inferred = worked out from the rest. Made by AdeeboMeter") + " " + Program.Version + " " + L.T("on this PC; your user and PC names and Wi-Fi name are left out. adeebometer.com"), F["tiny"], sb, new RectangleF(50, y + 20, W, 40)); } });
+            b.Add(new RBlock { H = 60, Draw = (g, y) => { using (var sb = new SolidBrush(RSub)) g.DrawString(L.T("Made by AdeeboMeter") + " " + Program.Version + " " + L.T("on this PC; your user and PC names and Wi-Fi name are left out. adeebometer.com"), F["tiny"], sb, new RectangleF(50, y + 20, W, 40)); } });
             return b;
         }
         // Segoe UI on every Windows; the system sans-serif anywhere it's missing

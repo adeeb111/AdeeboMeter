@@ -29,6 +29,9 @@ namespace AdeeboMeter
         static int bufSize = 256 * 1024; static volatile bool off; static readonly object k = new object();
         public static int Taken;   /* how many lists were read (the self-test checks the pace) */
 
+        // 26 Dec: the list some other part read in the last few seconds, or a new one - for those who only want names and memory
+        static List<P> last; static long lastAt;
+        public static List<P> Recent(int sec) { lock (k) if (last != null && Clock.Mono.Ticks - lastAt < sec * TimeSpan.TicksPerSecond) return new List<P>(last); return Take(); }
         public static List<P> Take()
         {
             if (off) return null;
@@ -52,7 +55,7 @@ namespace AdeeboMeter
                     var got = Parse(buf, bufHave);
                     // 19 Dec (H3-10): a spike's big buffer goes back once the list is small again - never kept for the app's life
                     if (bufHave > (1 << 20) && need > 0 && need < bufHave / 4) { Marshal.FreeHGlobal(buf); buf = IntPtr.Zero; bufHave = 0; bufSize = Math.Max(256 * 1024, need * 2); }
-                    return got;
+                    last = got; lastAt = Clock.Mono.Ticks; return got;
                 }
             }
             return null;

@@ -123,7 +123,7 @@ namespace AdeeboMeter
             /* 19 Dec (T122-11): rules that couldn't be read aren't "none" */
             if (nrptUnread) rows.Add(R(3, "Name rules (NRPT)", (n > 0 ? n + " read, " : "") + "some couldn't be read - Windows didn't let AdeeboMeter see them all", "", "u"));
             else if (n == 0) rows.Add(R(3, "Name rules (NRPT)", "none - every name goes to your adapters' DNS servers", "", "w"));
-            foreach (var ni in NetworkInterface.GetAllNetworkInterfaces().Where(i => i.OperationalStatus == OperationalStatus.Up && i.NetworkInterfaceType != NetworkInterfaceType.Loopback))
+            foreach (var ni in AdeeboMeter.Nics.All().Where(i => i.OperationalStatus == OperationalStatus.Up && i.NetworkInterfaceType != NetworkInterfaceType.Loopback))
                 try { var d = ni.GetIPProperties().DnsAddresses.Select(x => x.ToString()).Take(3).ToList(); if (d.Count > 0) rows.Add(R(3, "DNS on " + Draw.Trunc(ni.Name, 24) + (Monitor.IsVpn(ni) ? " (VPN)" : ""), string.Join(", ", d), "", "w")); } catch { }
             return rows;
         }

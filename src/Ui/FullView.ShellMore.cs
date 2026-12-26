@@ -1020,7 +1020,7 @@ namespace AdeeboMeter
             OL(c, "Verify return code: " + (ok ? "0 (ok)" : (errs & SslPolicyErrors.RemoteCertificateNameMismatch) != 0 ? "62 (hostname mismatch)" : (errs & SslPolicyErrors.RemoteCertificateChainErrors) != 0 ? "20 (unable to get a trusted chain - Windows doesn't trust it)" : "1 (" + errs + ")"), ok ? ShGreen : ShRed);
             return ok ? 0 : 1;
         }
-        static NetworkInterface[] Nics() { try { return NetworkInterface.GetAllNetworkInterfaces().Where(n => n.NetworkInterfaceType != NetworkInterfaceType.Loopback).ToArray(); } catch (NetworkInformationException) { return new NetworkInterface[0]; } }
+        static NetworkInterface[] Nics() { try { return AdeeboMeter.Nics.All().Where(n => n.NetworkInterfaceType != NetworkInterfaceType.Loopback).ToArray(); } catch (NetworkInformationException) { return new NetworkInterface[0]; } }
         int IwConfig(ShCtx c)
         {
             WlanApi.Now now; WlanApi.Current(out now);

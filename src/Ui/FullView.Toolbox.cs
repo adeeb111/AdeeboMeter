@@ -1318,7 +1318,7 @@ namespace AdeeboMeter
                 {
                     // 24 Nov (tool page mockup): the result rows sit on one card, a line between rows, no tinted bands
                     float ox = x, ow = w; x += 16 * S; w -= 32 * S;
-                    float nameW = Math.Min(260 * S, w * 0.32f), pillW = Cfg.Details ? 170 * S : 120 * S;
+                    float nameW = Math.Min(260 * S, w * 0.32f), pillW = Cfg.Details ? 170 * S : 0;
                     {
                         float tot = 8 * S;
                         foreach (var o0 in tbRows)
@@ -1361,7 +1361,7 @@ namespace AdeeboMeter
                         g.DrawString(Draw.Plain(o[1]), Draw.EmojiF(o[1], Draw.fBodyB), ink, new RectangleF(x + 20 * S, y + 5 * S, nameW - 24 * S, rh));
                         using (var vb = new SolidBrush(lv == 1 || lv == 2 ? Theme.LvText(lv) : Theme.Ink)) g.DrawString(Draw.Plain(o[2]), Draw.EmojiF(o[2], Draw.fBody), vb, new RectangleF(x + nameW, y + 5 * S, tw, vh + 4));
                         if (adv != "") g.DrawString(adv, Draw.fSmall, sub, new RectangleF(x + nameW, y + 7 * S + vh, tw, ah));
-                        if (ev != "") { float px = x + w - pillW + 4 * S; Evidence.Pill(g, ev, px, y + 6 * S, tbAt); Hint(tbCanvas, new RectangleF(px, y, pillW, rh), Evidence.Key(ev)); }
+                        if (ev != "" && pillW > 0) { float px = x + w - pillW + 4 * S; Evidence.Pill(g, ev, px, y + 6 * S, tbAt); Hint(tbCanvas, new RectangleF(px, y, pillW, rh), Evidence.Key(ev)); }
                         if (o.Length > 5 && o[5] != "") { var act = o[5]; ActNamed(tbCanvas, new RectangleF(x, y, w, rh), delegate { RowAction(act); }, o[1] + ": " + o[2]); }
                         y += rh; g.DrawLine(line, x, y, x + w, y);
                     }

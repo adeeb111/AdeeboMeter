@@ -363,7 +363,7 @@ namespace AdeeboMeter
                         using (var cb = new SolidBrush(worse ? Theme.LvText(1) : Theme.Muted)) g.DrawString(c + (worse ? "  - worse than usual" : ""), Draw.fSmall, cb, x + w - cmpW - 140 * S, y + 7 * S);
                     }
                     Evidence.Pill(g, (string)rr[2], x + w - 130 * S, y + 6 * S, at);
-                    Hint(replayCanvas, new RectangleF(x + w - 130 * S, y, 130 * S, 28 * S), Evidence.Key((string)rr[2]));
+                    if (Cfg.Details) Hint(replayCanvas, new RectangleF(x + w - 130 * S, y, 130 * S, 28 * S), Evidence.Key((string)rr[2]));
                     y += 30 * S; if (++ri < rows.Count) g.DrawLine(line, x, y, x + w, y);
                 }
                 x = rx0; w = rw0; y += 22 * S;

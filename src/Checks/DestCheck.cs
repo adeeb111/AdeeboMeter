@@ -275,7 +275,7 @@ namespace AdeeboMeter
                 using (var u = new Socket(target.AddressFamily, SocketType.Dgram, ProtocolType.Udp))
                 {
                     u.Connect(target, port); localIp = ((IPEndPoint)u.LocalEndPoint).Address.ToString();
-                    foreach (var n in NetworkInterface.GetAllNetworkInterfaces())
+                    foreach (var n in AdeeboMeter.Nics.All())
                         try { foreach (var ua in n.GetIPProperties().UnicastAddresses) if (ua.Address.ToString() == localIp) { via = n.Name; viaVpn = Monitor.IsVpn(n); } }
                         catch (NetworkInformationException) { }   /* one adapter that can't be read never undoes a route that worked */
                 }

@@ -117,7 +117,7 @@ namespace AdeeboMeter
             iface = "\\Device\\NPF_{" + g.ToString().ToUpperInvariant() + "}"; startGuid = g.ToString();
             lock (k) { phs.Clear(); convs.Clear(); expert.Clear(); rtp.Clear(); dhcp.Clear(); dhcpMore = false; pkts = bytes = prevPkts = 0; }
             local = new HashSet<string>();
-            try { foreach (var n in NetworkInterface.GetAllNetworkInterfaces()) foreach (var ua in n.GetIPProperties().UnicastAddresses) local.Add(ua.Address.ToString().Split('%')[0]); } catch { }
+            try { foreach (var n in AdeeboMeter.Nics.All()) foreach (var ua in n.GetIPProperties().UnicastAddresses) local.Add(ua.Address.ToString().Split('%')[0]); } catch { }
             Error = ""; RingError = ""; started = DateTime.UtcNow; running = true;
             try
             {

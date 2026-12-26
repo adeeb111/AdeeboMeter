@@ -76,7 +76,7 @@ namespace AdeeboMeter
         static bool Wanted(string id) { return id == "clock" ? !Cfg.Off("trade") : id == PageKeep.Prefix + "stream" ? !Cfg.NavOff("stream") : id != PageKeep.Prefix + "line" || Cfg.TradeHost != "" && !Policy.NoOnline && !Cfg.Off("trade"); }
         internal static bool Recorded() { return Cfg.History && !Cfg.Paused; }   /* recording off or paused: nothing made of History is kept */
         static List<string[]> PageRows(object o) { return o == null ? null : PageKeep.Rows(o); }   /* nothing read: "couldn't check", and the page reads by itself */
-        public static volatile bool Running; public static volatile string Now = "";
+        public static volatile bool Running, Ended;   /* Ended: a run is over and its memory not given back yet (AppCtx.MemoryTick) */ public static volatile string Now = "";
         static Monitor mon; static DateTime nextLook = DateTime.MinValue, usedDay = DateTime.MinValue; static double usedSec;
         static readonly HashSet<string> stuck = new HashSet<string>(StringComparer.Ordinal);
         static readonly HashSet<string> slowToday = new HashSet<string>(StringComparer.Ordinal);   /* 20 Dec: ran out of time today - not asked again until tomorrow, and the last good answer stays */
@@ -124,7 +124,7 @@ namespace AdeeboMeter
                 int done = 0;
                 try { done = Go(due, away, late); }
                 catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("soft run: " + e.Message); }   /* a thread's escaped error would close the app */
-                finally { Now = ""; Running = false; Program.Log((late ? "soft run (catching up): " : "soft run: ") + done + " of " + due.Count + " checks, " + (int)usedSec + " s used today" + (took.Count > 0 ? "; seconds each: " + string.Join(", ", took) : "")); took.Clear(); }
+                finally { Now = ""; Running = false; Security.Unshare(); Ended = true; Program.Log((late ? "soft run (catching up): " : "soft run: ") + done + " of " + due.Count + " checks, " + (int)usedSec + " s used today" + (took.Count > 0 ? "; seconds each: " + string.Join(", ", took) : "")); took.Clear(); }
             }) { IsBackground = true, Name = "soft run", Priority = ThreadPriority.Lowest }.Start();
         }
         static DateTime drivesOn = DateTime.MinValue;
@@ -156,7 +156,7 @@ namespace AdeeboMeter
             var run = new Toolkit.Run { Deadline = DateTime.UtcNow.AddSeconds(secs) }; var box = new object[2]; rows = null;
             var th = new Thread(() =>
             {
-                bool bg = DriveCheck.Background(true);
+                bool bg = DriveCheck.Background(true); Security.Share = true;
                 try { box[0] = job.Do(mon, run) ?? new List<string[]>(); }
                 catch (Exception e) { if (e is OutOfMemoryException) throw; box[1] = e; }
                 finally { if (bg) DriveCheck.Background(false); lock (stuck) stuck.Remove(job.Id); }

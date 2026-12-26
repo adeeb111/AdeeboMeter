@@ -200,7 +200,7 @@ namespace AdeeboMeter
             foreach (var x in (first ?? "").Split(new[] { ',', ' ', ';' }, StringSplitOptions.RemoveEmptyEntries)) if (IPAddress.TryParse(x, out tmp) && !l.Contains(x)) l.Add(x);
             try
             {
-                foreach (var ni in System.Net.NetworkInformation.NetworkInterface.GetAllNetworkInterfaces())
+                foreach (var ni in AdeeboMeter.Nics.All())
                 {
                     if (ni.OperationalStatus != System.Net.NetworkInformation.OperationalStatus.Up) continue;
                     var ip = ni.GetIPProperties(); if (ip.GatewayAddresses.Count == 0) continue;

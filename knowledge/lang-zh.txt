@@ -63,7 +63,6 @@ Gamer	游戏玩家
 Gamer Zone	游戏专区
 General	常规
 Got it	知道了
-HOW LONG EACH STEP TAKES	每一步需要多久
 History	历史记录
 History & data	历史与数据
 Hover wait on the folded chip	折叠小组件悬停等待
@@ -974,7 +973,6 @@ Find a process	查找进程
 Search: DNS, TCP, svchost, jitter...	搜索：DNS、TCP、svchost、抖动……
 Find a feature... mtr, dns, wifi, certificate	查找功能……mtr、dns、wifi、证书
 Your website or mail domain (optional)	你的网站或邮件域名（可选）
-Or type a site - e.g. cloudflare.com	或输入网站，例如 cloudflare.com
 Room name - e.g. Kitchen	房间名称，例如厨房
 Pre-call check	通话前检查
 DNS speed test	DNS 速度测试
@@ -1168,11 +1166,6 @@ Press Start live capture. Nothing runs until you do.	点击“开始实时抓包
 Which apps and conversations use the most traffic	哪些应用和通信使用的流量最多
 Call quality (loss, jitter, MOS) and Wireshark's own warnings	通话质量（丢包、抖动、MOS）及 Wireshark 自身的警告
 Stays on this PC - nothing is uploaded	保存在本机，不会上传
-Follow one connection, box by box	逐层追踪一个连接
-Pick an app above, or type a site, and I'll walk its traffic from this PC out to the far end - seven boxes, each one clickable.	选择上方的应用，或输入网站，我会将流量从本机到远端分为七个可点击的方框来说明。
-The app and the port it uses	应用及其使用的端口
-Your Wi-Fi or cable, the router and your provider	你的 Wi-Fi 或网线、路由器和运营商
-How many networks it crosses and who answers at the end	经过多少个网络，以及最终由谁应答
 Your PC. Your network. Human-readable. Agent-ready.	你的电脑。你的网络。人看得懂，AI 智能体用得上。
 Preview: some text is still in English. Restart AdeeboMeter to apply the language everywhere.	预览版：部分内容仍为英文。请重启 AdeeboMeter 以在整个应用中应用此语言。
 A few seconds.	只需几秒。
@@ -1340,7 +1333,6 @@ Choose your view	选择视图
 Classic tabs	经典标签页
 Clean session	全程正常
 Click a stop to see how the packet's labels change along the way. Sizes shown are typical; Packet stack in the Toolbox works out any combination.	点击途中的站点，查看数据包标签如何变化。图中大小为典型值；工具箱中的“协议封装”可计算任意组合。
-Click any step to see what happens to your data there.	点击任意步骤，了解数据在这里发生了什么。
 Click or press a key for the next colour · Esc to stop	点击或按键切换下一种颜色 · Esc 停止
 Click the square to replay that hour.	点击方块回放该小时。
 ClientHello - the name picks the certificate (SNI)	ClientHello：通过域名选择证书（SNI）
@@ -1480,7 +1472,6 @@ Made-up numbers, for learning - not advice.	虚构数值，仅供学习，不构
 Market-open check (GO / HOLD)	开市连接检查（可用 / 等待）
 Market:	市场：
 Mbit/s each way, retransmits	各方向 Mbit/s 与重传
-Measured = AdeeboMeter measured it. Windows-reported = Windows said so. Inferred = worked out from the rest. Made by AdeeboMeter	实测 = AdeeboMeter 测得。Windows 报告 = 来自 Windows。推断 = 根据其他数据推算。由 AdeeboMeter 生成
 Memory: sticks, channels, speed	内存：内存条、通道、速度
 More voices	更多角色
 More...	更多……
@@ -1503,7 +1494,6 @@ New record: 	新纪录：
 New:	新值：
 Next	下一步
 No answer in	未收到应答，等待时间为
-No app has an open TCP connection to the internet right now - type a site above.	目前没有应用建立对外 TCP 连接，请在上方输入网站。
 No checks yet today.	今天尚未检查。
 No dips in the last 30 days.	最近 30 天没有降速。
 No games today.	今天没有比赛。
@@ -1642,7 +1632,6 @@ Show in folder	在文件夹中显示
 Show me everything	显示全部内容
 Show the QR code	显示二维码
 Show the code?	显示解锁码？
-Shows apps with open TCP connections to internet addresses. UDP (calls, games), local devices and closed ones are in Connections	显示与公网地址建立 TCP 连接的应用。UDP（通话、游戏）、本地设备及已关闭的连接在“连接”中查看
 Sidebar layout	侧边栏布局
 Signal journey lives on the phone (Tools › Signal journey): record its field-test screen while you move. Copy the report there and Send to PC - it lands under From the phone.	信号旅程在手机上（工具 › 信号旅程）：移动时录制现场测试屏幕。在手机复制报告并发送到电脑，报告会出现在“来自手机”中。
 Slow PC, fine internet - the hidden reasons	电脑慢，网络正常：隐藏原因
@@ -1682,7 +1671,6 @@ Text files	文本文件
 That didn't switch cleanly - your previous view is back, nothing lost.	切换未能顺利完成，已恢复原来的视图，没有丢失内容。
 That file isn't there any more.	该文件已经不存在。
 The 4K check runs a speed test: it downloads and uploads up to 1 GB for 20-30 seconds, and anything else on your line slows down while it runs. Start it?	4K 检查会进行测速：持续 20-30 秒，下载和上传最多 1 GB，期间线路上的其他活动会变慢。开始吗？
-The app's own connection:	应用自身的连接：
 The biggest share is	占比最大的是
 The busy number is the one games feel when someone else is downloading.	有人下载时，游戏实际感受到的是负载下的延迟。
 The worst thing logged in this hour, on this PC:	这一小时内这台电脑上记录的最严重情况：
@@ -1707,7 +1695,6 @@ The pipe holds	链路可容纳
 The result travels inside the link itself. Nothing is uploaded, and adeebometer.com never receives it.	结果直接保存在链接中，不会上传，adeebometer.com 也不会收到结果。
 The speed test didn't finish: 	测速未完成： 
 The surprise is paid from the bucket - not a credit card, and not by selling investments in a dip.	意外支出从备用金支付，不刷信用卡，也不在下跌时卖出投资。
-The trace and timing test reach	路由追踪和计时测试到达
 The worst thing logged in this hour:	该小时记录的最严重问题：
 Their public key: only they can open it - no code to share	对方的公钥：只有对方能打开，无需分享解锁码
 This PC (listening)	本机（监听）
@@ -1719,7 +1706,6 @@ This code works for	此解锁码的有效范围为
 This file would also:	该文件还将：
 This phone page can't show matching words (it's an older version). Allow it only if it's your phone and you just scanned the code.	此手机页面版本较旧，无法显示核对词。仅当这是你的手机，且你刚刚扫码时才允许。
 This picture is from the encryption tools - nothing to encrypt	此图片来自加密工具，没有可加密的内容
-This runs the same check as Check a destination: it looks up the name, connects, secures the connection and waits for the first reply. Nothing else is sent.	与“检查目的地”运行相同检查：解析域名、建立连接、完成安全握手并等待首个应答，不发送其他内容。
 Three answers, three different problems: open = fine;  refused = the server's there but that service isn't;  no answer = a firewall swallowed it - try from mobile data to see whose.	三种响应对应三种情况：开放 = 正常；拒绝 = 服务器在线但服务不可用；无应答 = 可能被防火墙丢弃，可用移动数据再测以判断是哪一侧。
 Ticks behind in a game	游戏落后了多少个更新周期
 Time each step to	测量连接各步骤的耗时，目标为
@@ -1821,7 +1807,6 @@ a .p7m can't show a change on the way	.p7m 无法发现传输途中的修改
 a cable test rules Wi-Fi out	网线测试可排除 Wi-Fi 的影响
 a change	一次变化
 a connection in	一条连接，位于
-a different server than the app's	与应用使用的服务器不同
 a few more routers	再经过几台路由器
 a made-up name, on purpose	故意使用的虚构用户名
 a referral	转介信息
@@ -2075,7 +2060,6 @@ of them	其中
 offset = ((T2-T1) + (T3-T4)) / 2	偏差 = ((T2-T1) + (T3-T4)) / 2
 offset = ((T2-T1) + (T3-T4)) / 2 - the trip cancels out	偏差 = ((T2-T1) + (T3-T4)) / 2，往返传输时间会抵消
 on	开启
-on their own - they can land on a different server	单独查询，可能落到另一台服务器
 on this PC; your user and PC names and Wi-Fi name are left out. adeebometer.com	保存在本机，不含用户名、电脑名和 Wi-Fi 名称。adeebometer.com
 one check every	每次检查间隔
 one company: -60%	单一公司：-60%
@@ -2485,8 +2469,6 @@ Off. When on, Chain check and HTTPS check also ask a certificate's issuer whethe
 Reads names from Windows' own DNS cache - no network traffic.	从 Windows 自带的 DNS 缓存读取域名，不产生网络流量。
 Off: connections show bare IP addresses.	关闭：连接中只显示 IP 地址。
 Wi-Fi keeps dropping	Wi-Fi 频繁断线
-Saved in your AppData folder. Nothing leaves this PC.	保存在你的 AppData 文件夹，内容不会离开本机。
-Saved next to AdeeboMeter.exe. Nothing leaves this PC.	保存在 AdeeboMeter.exe 旁边，内容不会离开本机。
 The lightest touch. Router every 30 s, internet every 5 min, Wi-Fi every 2 min (every 10 s while this window is open), no call watching.	最轻量：每 30 s 检查路由器，每 5 min 检查互联网，每 2 min 查询 Wi-Fi（此窗口打开时每 10 s），不监测通话。
 Just the speeds, like DU Meter.	仅速度，类似 DU Meter。
 Speeds plus OK / Busy / Problem.	速度加正常 / 繁忙 / 问题状态。
@@ -3964,7 +3946,6 @@ same mix, same key - same code? You're in	相同数据、相同密钥，算出�
 Hall of Fame	名人堂
 Measuring for one second...	正在测量一秒……
 PACKET JOURNEY	数据包旅程
-Pick a conversation: an app above, or the Journey button on any row in Connections (a game, a call, a download, a printer - anything).	选择一条通信：上方的应用，或“连接”页面任意行的“旅程”按钮。游戏、通话、下载、打印机都可以。
 WHERE THE TIME GOES	时间花在哪里
 The server didn't answer pings - many game and call servers ignore them. Capture the conversation instead: its own packets show the rhythm and the stalls.	服务器没有回应 ping，很多游戏和通话服务器都会忽略它。可以改为抓取该通信，其自身的数据包能显示节奏和停顿。
 THE REAL PACKETS	真实数据包
@@ -3986,12 +3967,10 @@ While it records: 	记录期间：
 Nothing of that kind happened in those 10 seconds. 	这 10 秒内没有出现该类活动。 
 PACKET ANATOMY  ·  WHAT'S INSIDE ONE FULL-SIZE PACKET ON YOUR LINK	数据包结构 · 链路上一个完整大小的数据包包含什么
 Reading the routing table...	正在读取路由表……
-Every packet that leaves your PC is matched against this table. The most specific match wins (the longest prefix - a /24 beats a /0); if two are equally specific, the lowest metric wins. Type an address in the box above and press Enter on this page to see which route it takes.	每个出站包都按此表选择路径，最长前缀优先，例如 /24 胜过 /0；前缀相同时，跃点数值较低的优先。在上方输入地址并按 Enter，可查看实际选择的路由。
 ACTIVE ROUTES (IPv4)  ·  	活动路由（IPv4）·  
 Which program does what, and what each one sends where - live from this PC. Roles come from server names and Microsoft's published Teams ranges (	实时查看本机各程序的作用，以及向哪里发送什么。角色根据服务器名称和 Microsoft 公布的 Teams 地址范围识别（
 HOW A TEAMS CALL CONNECTS	TEAMS 通话如何连接
 HOW OUTLOOK GETS YOUR MAIL	OUTLOOK 如何获取邮件
-Real packets need Wireshark (with Npcap). Everything else on this tab works without it.	真实数据包需要 Wireshark 和 Npcap。此标签页的其他功能无需安装它们。
 Records 6 seconds of your PC's traffic to 	记录本机发往以下目标的流量，持续 6 秒： 
 THE REAL PACKETS  ·  	真实数据包 ·  
 PACKET 	数据包 
@@ -4321,7 +4300,6 @@ in Canadian dollars	以加元计
 in Connections	在“连接”中
 in History	在“历史记录”中
 in your time	你的本地时间
-in your time · worked out on this PC	你的本地时间，由本机换算
 index	指数
 is already a room - pick another name, or remove that one first.	已是房间名称，请换一个，或先移除原来的房间。
 is down	不可用
@@ -4444,7 +4422,6 @@ A device on my network is missing	网络中少了一台设备
 Everything seen on this network	此网络中发现的所有设备
 Pick what it feels like - I check it step by step.	选择你的感受，我会逐步检查。
  (I can't name it)	 （无法识别名称）
-Each fact is labelled: measured, Windows-reported, seen in packets, inferred or unavailable.	每项事实均标注来源：实测、Windows 报告、抓包观察、推断或不可用。
 Report saved - show it	报告已保存，点击查看
 Make a report (PDF)	生成报告（PDF）
 Learn why	了解原因
@@ -4521,7 +4498,6 @@ History is off - turn it on to replay.	历史已关闭，开启后才能回放�
  ending within 30 days	 项将在 30 天内到期
 When your sites' certificates end.	你的网站证书何时到期。
 None ending within 30 days.	没有将在 30 天内到期的项目。
-Your traffic layer by layer, real packets.	逐层查看流量与真实数据包。
 Protocols, Windows inside, every term.	协议、Windows 内部和全部术语。
 Draw a network, break one thing. 	画出网络，模拟一处故障。 
  faults seen.	 个故障已观察。
@@ -4818,7 +4794,6 @@ router and Wi-Fi warnings	路由器与 Wi-Fi 警告
 {0} hidden. No other problem seen.	{0}已隐藏。没有发现其他问题。
 Next problem	下一个问题
 Previous problem	上一个问题
-Router, internet and names measured by AdeeboMeter; traffic as Windows reports it.	路由器、互联网和域名解析由 AdeeboMeter 测量，流量由 Windows 报告。
 Type a place	输入地点
 Type a place and press Enter.	输入地点并按 Enter。
 Where should the weather be for?	需要哪个地点的天气？
@@ -4834,7 +4809,6 @@ Place search server	地点搜索服务器
 What I measured	实测结果
 checked at	检查时间
 checks	项检查
-checks of this PC, your network and your sites. Nothing is changed - each fix opens the Windows screen where you change it.	项本机、网络和网站检查。不会直接更改任何内容，每项修复只打开相应 Windows 设置页面，供你操作。
 connections	条连接
 couldn't check	无法检查
 nothing was changed - each fix opens the Windows screen where you change it.	未做更改，每项修复只打开相应 Windows 设置页面，供你操作。
@@ -4863,10 +4837,8 @@ Your games	你的游戏
 kept 90 days on this PC - click one to see who caused the dips	本机保留 90 天，点击查看每次降速的原因
 ping to each game's nearest server	到各游戏最近服务器的 ping
 starting...	正在开始……
-Click the step again to close it.	再次点击步骤即可收起。
 Follow an app	跟踪应用
 The way to	通往以下目标的路径
-Turn it on and AdeeboMeter notices when something plays and keeps an eye on it. Nothing extra goes on the network until a stream starts.	开启后，AdeeboMeter 会识别播放活动并监测。播放开始前，不增加额外网络请求。
 Point at anything with a small ? beside it, then at the ? - a short explanation opens. The × closes it.	指向旁边带 ? 的项目，再指向 ?，即可打开简短解释。点击 × 关闭。
 Only the name you type goes to {0} to find it - then only its coordinates, to {1}.	查找时仅将你输入的地名发送到 {0}，之后只将坐标发送到 {1}。
 PC version not announced yet	电脑版本尚未公布
@@ -5124,7 +5096,6 @@ Stream quality: who caused each dip. Streams are found by their servers' names -
 Click a row for the full story.	点击一行查看完整情况。
 Click a row for details.	点击一行查看详情。
 Give me a host, an IP or a URL and press Check. Nothing runs until you do.	输入主机名、IP 或网址并点击“检查”，点击前不会运行。
-Type a host, IP or URL and press Check.	输入主机名、IP 或网址，点击“检查”。
 Working through DNS, route, ping, TCP, TLS, HTTP, MTU and path...	正在检查 DNS、路由、ping、TCP、TLS、HTTP、MTU 和路径……
 Poking around...	正在查找线索……
 Running...	正在运行……
@@ -5903,7 +5874,6 @@ Encrypting for {0}...	正在为 {0} 加密……
 Encrypting with a new code (the key takes a second to make)...	正在使用新密码加密（生成密钥需要一秒钟）……
 Finding the STUN server...	正在查找 STUN 服务器……
 Finding the worst day of the week...	正在找出一周中最差的一天……
-Following the packet to {0}...	正在追踪发往 {0} 的数据包……
 Game name	游戏名称
 Gamer pace	玩家模式频率
 Honestly? Hard to roast. {0} is doing okay. For now.	说实话？这都不好吐槽。{0} 表现还行。暂时而已。
@@ -5972,7 +5942,6 @@ Reading {0}%...	正在读取 {0}%……
 Reading {0}...	正在读取 {0}……
 Record Route...	Record Route……
 Recording 6 seconds...	正在录制 6 秒……
-Records 6 seconds of your PC's traffic to {0} while AdeeboMeter opens one connection to it (handshake only - no data is sent), then shows the real packets as a ladder. Click any packet to see every layer explained. The recording is deleted when AdeeboMeter exits.	AdeeboMeter 会向 {0} 建立一个连接（仅握手，不发送数据），同时录制 6 秒你的电脑发往它的流量，然后以阶梯图展示真实的数据包。点击任意数据包即可查看每一层的说明。AdeeboMeter 退出时会删除录制内容。
 Request {0} / {1}	请求 {0} / {1}
 Router delay {0} ms. Your Wi-Fi is buffering its own thoughts.	路由器延迟 {0} ms。你的 Wi-Fi 自己都在转圈加载。
 Router delay {0} ms. Your home network ate. No notes.	路由器延迟 {0} ms。你家网络稳得一批，无可挑剔。
@@ -6370,7 +6339,6 @@ Delay	延迟
 Dropouts	断线
 Earlier looks	之前的查看
 Fastest minute	最快的一分钟
-From History - the last 30 days, for each connection this PC used. Nothing new is measured.	来自历史记录 - 最近 30 天，这台电脑用过的每个连接。不做新的测量。
 History is off in Settings, so there's nothing to compare.	设置中历史记录已关闭，所以没有可比较的内容。
 Not enough History yet - each connection needs at least half an hour.	历史记录还不够 - 每个连接至少需要半小时。
 Nothing in the last 24 hours.	最近 24 小时内没有。
@@ -6687,7 +6655,6 @@ certificate	证书
 site answers	网站有响应
 biggest packet	最大数据包
 the hops	各跳
-FROM INTERNET TRAFFIC	来自网络流量
 1 country	1 个国家
 15 min	15 分钟
 5 min	5 分钟
@@ -6853,17 +6820,14 @@ Big files not changed for 6 months	6 个月没改过的大文件
 Blue: counted ({0})	蓝色：已统计（{0}）
 Can't see 1 folder	有 1 个文件夹看不到
 Can't see {0} folders	有 {0} 个文件夹看不到
-Click a block to go in; a block with nothing more inside opens in Explorer.	点一个方块进入；里面没有更多内容的方块会在资源管理器中打开。
 Data folder	数据文件夹
 Downloads	下载
 Files in this folder	此文件夹中的文件
-Grey: can't see ({0}) - Windows' own space, file-system overhead and folders this account can't read	灰色：看不到（{0}）- Windows 自身占用的空间、文件系统开销和此帐户无法读取的文件夹
 Install	安装
 Install folder	安装文件夹
 Kinds of file	文件类型
 Looking at your storage	正在查看你的存储
 None over 100 MB - nothing forgotten here.	没有超过 100 MB 的 - 这里没有被遗忘的文件。
-Nothing leaves this PC.	任何内容都不会离开这台电脑。
 Oldest first, by when they were last changed. Look before you delete - some are worth keeping.	按最后修改时间，最旧的在前。删除前先看看 - 有些值得保留。
 Open folder	打开文件夹
 My PC › Health clears the ones older than a week, after asking	我的电脑 › 健康会在询问后清除超过一周的文件
@@ -6872,7 +6836,6 @@ Recycle Bin	回收站
 Scan	扫描
 Show all {0}	显示全部 {0} 个
 Show fewer	收起
-Sizes are what the files hold. Links and junctions aren't followed.	大小是文件本身所占的内容。链接和联接点不会跟随。
 Temp files	临时文件
 The first look can take 20 minutes or more on a full drive. You can use the rest of the app meanwhile.	磁盘较满时，首次检查可能需要 20 分钟或更久。期间可以使用应用的其他部分。
 Uninstall in Windows	在 Windows 中卸载
@@ -6933,8 +6896,6 @@ By when each file last changed. Windows and installed programs are left out - th
 Each app's install, data, cache and logs	每个应用的安装、数据、缓存和日志
 Find an app	查找应用
 How old your files are	你的文件有多旧
-Install is counted exactly. Data, cache and logs are the app's folders in AppData and ProgramData, matched by name - about, or "can't see" when none match.	安装大小精确统计。数据、缓存和日志是该应用在 AppData, ProgramData 中按名称匹配的文件夹——显示“约”，没有匹配时显示“看不到”。
-Install sizes are Windows' own estimates until My storage scans this drive.	在“我的存储”扫描此驱动器之前，安装大小是 Windows 自己的估计。
 Logs	日志
 My apps	我的应用
 No app matches that.	没有匹配的应用。
@@ -7006,7 +6967,6 @@ yesterday	昨天
 {0} of {1}	{0} / {1}
 {0} only in the cloud	{0} 仅在云端
 {0} {1}% full	{0} 已满 {1}%
-Checked once a week, slowly in the background. Nothing is deleted for you.	每周在后台缓慢检查一次。不会替您删除任何东西。
 Check my drives every week	每周检查我的磁盘
 line numbers on the right	右侧的行号
 matches with line numbers · passwords and keys masked (the file isn't changed)	带行号的匹配 · 隐藏密码和密钥（文件不会被修改）
@@ -7058,7 +7018,6 @@ fetch the world outage list	获取全球中断列表
 remind you before kickoffs (fetches the fixtures)	开赛前提醒你（会获取赛程）
 watch your broker in the evening session	在晚间交易时段监视你的券商
 Ask	提问
-{0} in Windows is the same files under a second name, counted once.	Windows 中的 {0} 是同一批文件的第二个名称，只计算一次。
 0, 1, 5, 6 or 10	0, 1, 5, 6 或 10
 1 to 31	1 到 31
 1 to 35 (empty = 7)	1 到 35（留空 = 7）
@@ -7694,7 +7653,6 @@ Moved the router? Walk again and compare.	移动了路由器？再走一遍并�
 New walk	新的走动
 No app on record	没有应用记录
 Off: pages show their last answers, with their age, until you press Check again.	关：页面显示上次的结果及其时间，直到您按“重新检查”。
-Only your own router is asked. Kept on this PC.	只询问您自己的路由器。保存在本机。
 Reading the battery's own meter...	正在读取电池自身的读数...
 Reading this PC's parts...	正在读取本机部件...
 Same as the last walk	与上次相同
@@ -7774,7 +7732,6 @@ The connection's quiet - but your PC has something for you below.	连接很平�
 The connection is fine. Your PC has something worth a look below.	连接正常。下面有一项关于你电脑的事值得看看。
 Other currencies' rates	其他货币汇率
 Only for a currency the Bank of Canada doesn't publish (on your list, or your own market's): one request a day at most to open.er-api.com for the day's rate table. No account, nothing about you is sent.	仅针对加拿大银行不公布的货币（你列表中的，或你所在市场的）：每天最多向 open.er-api.com 请求一次当天的汇率表。无需账号，不发送个人信息。
-Install is counted exactly, or is Windows' own estimate ("about") where My storage didn't count its folder. Data, cache and logs are the app's folders in AppData and ProgramData, matched by name - about, or "can't see" when none match.	安装大小精确统计；我的存储未统计其文件夹时，使用 Windows 自己的估计（“约”）。数据、缓存和日志是该应用在 AppData 和 ProgramData 中按名称匹配的文件夹——显示“约”，没有匹配时显示“看不到”。
 at least 1 crash in 30 days	30 天内至少崩溃 1 次
 at least {0} crashes in 30 days	30 天内至少崩溃 {0} 次
 at the check on {0}	在 {0} 的检查时
@@ -7784,7 +7741,6 @@ A newer copy ({0}) starts with Windows, not this one.	随 Windows 启动的是�
 The installed copy (same version) starts with Windows, not this one.	随 Windows 启动的是已安装的副本（相同版本），不是这一份。
 Another copy of AdeeboMeter starts with Windows, not this one.	随 Windows 启动的是 AdeeboMeter 的另一份副本，不是这一份。
 Asking Windows...	正在询问 Windows...
-Counted by Windows for this connection. It can run up to an hour behind.	由 Windows 为此连接统计，最多可能滞后一小时。
 Data by app	各应用的流量
 More apps: {0}	更多应用：{0}
 New this week	本周新增
@@ -7863,7 +7819,6 @@ Each agent this week	本周各智能体
 GPU memory	显存
 GPU memory almost full	显存快满了
 Look at Ollama is off	“查看 Ollama”已关闭
-Measured once a day with the daily checks.	每天随日常检查测量一次。
 My plans	我的套餐
 No agent running now.	现在没有智能体在运行。
 No agent sessions kept yet.	还没有保存智能体会话。
@@ -7924,12 +7879,10 @@ Aimed here: the same as the week before	瞄准这里:与前一周相同
 Aimed here: up from {0}% the week before	瞄准这里:比前一周的 {0}% 上升
 All in History	全部在历史中
 Apps online	联网的应用
-Asked only when you press Check again. Nothing about this PC is sent.	只在你按重新检查时获取。不会发送这台电脑的任何信息。
 Camera and microphone today	今天的摄像头和麦克风
 Changes today	今天的变化
 Couldn't reach the threat snapshot:	无法获取威胁快照:
 Flaws attacked for real, new this week	真实遭到攻击的漏洞,本周新增
-From Windows' own record of each use. Kept 90 days on this PC, never sent.	来自 Windows 自己对每次使用的记录。在这台电脑上保留 90 天,从不发送。
 In use now	正在使用
 Less	较少
 Most attacks are aimed at	攻击最多指向
@@ -7960,7 +7913,6 @@ Share that comes from here	来自这里的占比
 Snapshot of the last 7 days · taken {0}	过去 7 天的快照 · 获取于 {0}
 The attack figures aren't set up on the Live service yet.	Live 服务上还没有设置攻击数据。
 The attack figures were unavailable - try again later.	攻击数据暂不可用——请稍后再试。
-The checkup looks at Windows' 12 locks, this month's Windows fixes and apps with attacked flaws. Nothing is changed.	检查会查看 Windows 的 12 道锁、本月的 Windows 修复以及有被攻击漏洞的应用。不会更改任何内容。
 The threat snapshot didn't look right - kept the last one.	威胁快照看起来不对——保留了上一份。
 This PC's checks	这台电脑的检查
 Today on this PC	今天在这台电脑上
@@ -8037,7 +7989,6 @@ Connected now	现在连接
 Crashes in 30 days	30 天内崩溃
 Data in 30 days	30 天流量
 Last used	上次使用
-Matched by the app's own folder first, then by its name. Nothing new is collected for this page.	先按应用自己的文件夹匹配,再按名称。这个页面不会收集任何新数据。
 Memory that kept growing	持续增长的内存
 Microphone this week	本周麦克风
 Nothing in History names it in 30 days	30 天内历史中没有提到它
@@ -8447,7 +8398,6 @@ not swapping	没有换页
 of base	的基础频率
 of {0} max	最高 {0}
 parked: {0}	停放：{0}
-sensors from NVIDIA's own nvidia-smi	传感器来自 NVIDIA 自带的 nvidia-smi
 shared	共享
 the graphics card and what's inside the PC (reads only)	显卡和电脑内部（只读）
 threads	线程
@@ -8650,7 +8600,6 @@ Connected by {0}, router {1}	通过 {0} 连接，路由器 {1}
 {0} of {1} GB ({2}%)	{0}，共 {1} GB（{2}%）
 {0} down · {1} up	下载 {0} · 上传 {1}
 What's normal here	这里的正常水平
-DATA USAGE AND WHAT'S NORMAL  ·  COUNTED ON THIS PC, NEVER SENT	流量用量与正常水平  ·  只在本机统计，从不发送
 history is off, so only the last 2 hours	历史记录已关闭，所以只有最近 2 小时
 Still learning what's normal here ({0} of 120 minutes).	仍在了解这里的正常水平（{0} / 120 分钟）。
 Normally {0} ms to your router on {1}.	在 {1} 上，到路由器通常是 {0} 毫秒。
@@ -8764,9 +8713,7 @@ not this PC - the rest isn't clear	不是这台电脑：其余原因不明
 not in use	未使用
 Asking Windows about this PC	正在向 Windows 查询这台电脑的信息
 {0} of {1} checks to fix	{1} 项检查中有 {0} 项需修复
-Checked when you press Check again. Nothing is deleted for you.	点“重新检查”时才检查。不会替您删除任何东西。
 Turn on Ask (pilot)	开启 Ask（试用版）
-It answers in words, on this PC. Nothing is sent.	在这台电脑上用文字回答，不发送任何内容。
 The internet was out for a moment at {0}. It works again now.	互联网在 {0} 断了一会儿。现在又正常了。
 The internet was out from {0} to {1}. It works again now.	互联网从 {0} 到 {1} 断开。现在又正常了。
 the internet was out a few minutes ago	几分钟前互联网断开过
@@ -8954,12 +8901,10 @@ WHY IT STARTS	它为什么会启动
 WHERE IT COMES FROM	它来自哪里
 WHAT IT'S DOING RIGHT NOW  ·  MEASURED {0}	它现在在做什么  ·  测量于 {0}
 THE SERVICES LIVING IN THIS {0}	这个 {0} 里运行的服务
-AFTER YOUR CALLS  ·  NUMBERS ONLY, KEPT IN MEMORY UNTIL YOU QUIT - NOTHING IS RECORDED	通话之后  ·  只有数字，退出前保存在内存中 - 不录制任何内容
 NEW DEVICES ON YOUR NETWORK	你网络上的新设备
 WHAT IT SHOWS	它说明什么
 YOUR LINE RIGHT NOW	你的线路现在的情况
 YOUR LAST SPEED TEST	你最近一次测速
-THE REAL WALK (ASKED STRAIGHT FROM THIS PC)	真实的查询过程（直接从这台电脑询问）
 YOUR CONVERSATIONS THE ROUTER IS REMEMBERING RIGHT NOW (A FEW)	路由器现在记住的你的部分连接
 YOUR ROUTE TABLE  ·  {0} LEAVES VIA {1}	你的路由表  ·  {0} 从 {1} 出去
 YOUR ROUTE TABLE  ·  {0} LEAVES VIA THE LOCAL LINK	你的路由表  ·  {0} 从本地链路出去
@@ -9020,10 +8965,8 @@ NEXT	下一步
 WHY	原因
 DO THIS	请这样做
 RULED OUT	已排除
-WI-FI DROPS IN THE LAST 24 HOURS  ·  FROM WINDOWS' OWN LOG	过去 24 小时的 Wi-Fi 断线  ·  来自 Windows 自己的日志
 ADDRESS (DHCP) TROUBLE IN THE LAST 24 HOURS	过去 24 小时的地址（DHCP）问题
 None - your address renewed without a hitch.	没有 - 你的地址顺利续期。
-DEVICES ON YOUR NETWORK  ·  THE ONES YOUR PC HAS TALKED TO (NOTHING IS SCANNED)	你网络上的设备  ·  你的电脑联系过的（不做任何扫描）
 all good	一切正常
 fine, router a bit slow	正常，路由器稍慢
 busy / slow	繁忙 / 缓慢
@@ -9527,23 +9470,18 @@ No account. No tracking. You can switch off everything it sends.	无需账号，
 How to use it	使用方法
 Sealed end to end. The relay passes on messages it can't read.	端到端加密。中继只转发它读不懂的消息。
 Run this PC's checks from your phone, on any network. You allow it here, for 30 minutes at a time.	在任何网络上用手机运行这台电脑的检查。在这里允许，每次 30 分钟。
-Click a game to watch its servers. Nothing is sent until you do.	点击一个游戏即可监测它的服务器。点击之前不会发送任何内容。
 {0} processes from {1} programs. Click one to see what it does.	{1} 个程序的 {0} 个进程。点击查看它的作用。
 Not in the guide	指南中没有
 Checks each step from this PC to the web and names the first that fails. About a minute.	检查从这台电脑到网络的每一步，并指出第一个失败的环节。大约一分钟。
-Also runs in the daily background check. It contacts public sites and your apps' servers. Nothing about this PC is sent.	每日后台检查也会运行。它会联系公共网站和你的应用服务器。不会发送这台电脑的任何信息。
 most helpful first	最有用的在前
 Reads rates from the Bank of Canada, at most once a day, while this page is open or the widget shows a currency.	此页面打开或小组件显示货币时，从加拿大银行读取汇率，每天最多一次。
 Reads rates from the Bank of Canada and open.er-api.com, at most once a day, while this page is open or the widget shows a currency.	此页面打开或小组件显示货币时，从加拿大银行和 open.er-api.com 读取汇率，每天最多一次。
 What this PC saw, next to what was reported.	这台电脑观察到的情况，与公开报告并列。
 Press Check again to get the world's outages.	点按“再次检查”获取全球故障。
-From IODA and the services' status pages, through adeebometer-live.orkoadeeb.workers.dev. Nothing about this PC is sent.	来自 IODA 和各服务的状态页，经由 adeebometer-live.orkoadeeb.workers.dev。不会发送这台电脑的任何信息。
-Measured with a ping, or a timed connection when a server ignores ping. "Estimate" means the cloud region the game runs in.	用 ping 测量；服务器不回应 ping 时用计时连接。“Estimate”表示游戏所在的云区域。
 Windows' Wi-Fi report can take 10 to 15 seconds.	Windows 的 Wi-Fi 报告可能需要 10 到 15 秒。
 Turn on History in Settings to keep an hourly list of nearby networks for 7 days, on this PC.	在设置中打开历史记录，可在这台电脑上保留 7 天的附近网络每小时列表。
 Nothing yet. The first reading comes within the hour. Windows must let desktop apps use your location.	还没有记录。首次读数会在一小时内出现。需要在 Windows 中允许桌面应用使用位置。
 A cable is the steadiest link. If calls still stutter, the problem is further out.	有线连接最稳定。如果通话仍卡顿，问题在更远的地方。
-Every answer says where its facts came from.	每个答案都会说明依据来自哪里。
 memory, disk, start-up, crashes	内存、磁盘、启动、崩溃
 security, Windows fixes, drive, battery	安全、Windows 修补、硬盘、电池
 where it runs, and how fast	运行位置和速度
@@ -9588,3 +9526,29 @@ Something is using your internet.	有程序正在使用您的网络。
 Your network has a problem right now.	您的网络目前有问题。
 This list is from {0}. Press Check again for the latest.	此列表来自 {0}。按“重新检查”获取最新内容。
 PC Care	电脑养护
+Grey: can't see ({0})	灰色：看不到（{0}）
+Made by AdeeboMeter	由 AdeeboMeter 制作
+Saved in your AppData folder.	保存在你的 AppData 文件夹中。
+Saved next to AdeeboMeter.exe.	保存在 AdeeboMeter.exe 旁边。
+Up to an hour behind.	最多滞后一小时。
+Source: IODA and the services' status pages.	来源：IODA 和各服务的状态页。
+Turn it on and AdeeboMeter notices when something plays and keeps an eye on it.	打开后，AdeeboMeter 会在有内容播放时留意它。
+Sizes are estimates until My storage checks this drive.	在“我的存储”检查此驱动器之前，大小为估计值。
+inferred	推断
+"Estimate" means the cloud region the game runs in.	“估计”指游戏所在的云区域。
+"about" is an estimate.	“约”表示估计值。
+AFTER YOUR CALLS	通话之后
+Click a game to watch its servers.	点击游戏以查看其服务器。
+Click a step for more.	点击步骤查看更多。
+DATA USAGE AND WHAT'S NORMAL	数据用量与正常水平
+DEVICES ON YOUR NETWORK	你网络中的设备
+The most specific match wins (a /24 beats a /0). A tie goes to the lowest metric.	最具体的匹配优先（/24 胜过 /0）。相同时，跃点数最低者优先。
+How long each step takes	每一步所需时间
+It answers in words, on this PC.	在这台电脑上用文字回答。
+Open Connections	打开“连接”
+Packet journey	数据包之旅
+Press Journey on any row in Connections.	在“连接”的任意一行按“旅程”。
+THE REAL WALK	实际查询过程
+The last 30 days, for each connection this PC used.	过去 30 天，这台电脑用过的每个连接。
+WI-FI DROPS IN THE LAST 24 HOURS	过去 24 小时的 Wi-Fi 掉线
+checks of this PC, your network and your sites.	项检查：这台电脑、你的网络和你的网站。

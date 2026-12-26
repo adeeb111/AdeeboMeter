@@ -3019,7 +3019,7 @@ namespace AdeeboMeter
             int lv = r.Lv; Color col = lv == 2 ? ShRed : lv == 1 ? ShAmber : lv == 0 ? ShGreen : ShDim;
             OL(c, ""); OL(c, Kit.Sent("FINDING"), ShBlue); OL(c, "  " + (r.Finding == "" ? "(none)" : r.Finding), col);
             OL(c, Kit.Sent("WHAT WAS OBSERVED"), ShBlue);
-            foreach (var o in r.ObservedCopy()) { int l; int.TryParse(o[1], out l); OL(c, "  " + (l == 2 ? "x " : l == 1 ? "! " : l == 0 ? "ok " : "- ") + o[2] + ": " + o[3] + "  [" + Evidence.Label(o[0]) + "]", l == 2 ? ShRed : l == 1 ? ShAmber : l == 0 ? ShFg : ShDim); }
+            foreach (var o in r.ObservedCopy()) { int l; int.TryParse(o[1], out l); OL(c, "  " + (l == 2 ? "x " : l == 1 ? "! " : l == 0 ? "ok " : "- ") + o[2] + ": " + o[3] + (o[0] == "i" ? "  [inferred]" : ""), l == 2 ? ShRed : l == 1 ? ShAmber : l == 0 ? ShFg : ShDim); }
             if (r.NotEst.Count > 0) { OL(c, Kit.Sent("NOT ESTABLISHED"), ShBlue); foreach (var n in r.NotEst) OL(c, "  " + n, ShDim); }
             if (r.Next.Count > 0) { OL(c, Kit.Sent("NEXT"), ShBlue); foreach (var n in r.Next) OL(c, "  > " + n, ShCyan); }
             return ShLevel(lv, "What's wrong?", r.Finding);

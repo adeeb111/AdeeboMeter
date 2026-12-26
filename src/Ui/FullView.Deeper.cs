@@ -25,7 +25,7 @@ namespace AdeeboMeter
         void PaintDeeper(Graphics g)
         {
             Begin(deeperCanvas);
-            float x = 14 * S, w = deeperCanvas.ClientSize.Width - 28 * S, y = 4 * S;
+            float x = 14 * S, w = deeperCanvas.ClientSize.Width - 28 * S - (healthCanvas != null && healthCanvas.VerticalScroll.Visible ? SystemInformation.VerticalScrollBarWidth : 0), y = 4 * S;
             using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(Kit.Sent("LOOK DEEPER"), Draw.fTiny, mb, x + 2 * S, y);
             y += 22 * S;
             int cols = DeeperCols(); float tw = (w - (cols - 1) * 10 * S) / cols, th = 56 * S;

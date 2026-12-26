@@ -254,7 +254,7 @@ namespace AdeeboMeter
                 // memory hunt 13 Dec: one ProcSnap list (names only, no program opened) every 5 s, not Process.GetProcesses();
                 // Process is only the fallback (Mono, Wine), and every Process object is disposed
                 var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-                var snap = ProcSnap.Take();
+                var snap = ProcSnap.Recent(4);
                 if (snap != null) foreach (var sp in snap) names.Add(sp.Name);
                 else foreach (var p in Process.GetProcesses()) using (p) try { names.Add(p.ProcessName); } catch (InvalidOperationException) { }
                 // javaw is any Java program (Eclipse, a server...): it counts as Minecraft only when it runs from Minecraft's own Java
@@ -639,7 +639,7 @@ namespace AdeeboMeter
         static bool HasV4()   /* an IPv4 default route on any adapter that's up - checked once a minute */
         {
             if (Clock.Mono < v4At) return v4Has;
-            try { v4Has = System.Net.NetworkInformation.NetworkInterface.GetAllNetworkInterfaces().Where(n => n.OperationalStatus == System.Net.NetworkInformation.OperationalStatus.Up).Any(n => n.GetIPProperties().GatewayAddresses.Any(g => g.Address.AddressFamily == AddressFamily.InterNetwork && !g.Address.Equals(IPAddress.Any))); }
+            try { v4Has = AdeeboMeter.Nics.All().Where(n => n.OperationalStatus == System.Net.NetworkInformation.OperationalStatus.Up).Any(n => n.GetIPProperties().GatewayAddresses.Any(g => g.Address.AddressFamily == AddressFamily.InterNetwork && !g.Address.Equals(IPAddress.Any))); }
             catch (System.Net.NetworkInformation.NetworkInformationException) { v4Has = true; }
             v4At = Clock.Mono.AddMinutes(1); return v4Has;
         }
@@ -984,7 +984,7 @@ namespace AdeeboMeter
         static HashSet<string> MyAddresses()
         {
             var me = new HashSet<string>();
-            try { foreach (var n in System.Net.NetworkInformation.NetworkInterface.GetAllNetworkInterfaces()) foreach (var u in n.GetIPProperties().UnicastAddresses) me.Add(u.Address.ToString()); }
+            try { foreach (var n in AdeeboMeter.Nics.All()) foreach (var u in n.GetIPProperties().UnicastAddresses) me.Add(u.Address.ToString()); }
             catch (System.Net.NetworkInformation.NetworkInformationException) { }
             return me;
         }

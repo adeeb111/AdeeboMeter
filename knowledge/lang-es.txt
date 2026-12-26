@@ -64,7 +64,6 @@ Gamer	Jugador
 Gamer Zone	Zona de juegos
 General	General
 Got it	Entendido
-HOW LONG EACH STEP TAKES	CUÁNTO TARDA CADA PASO
 History	Historial
 History & data	Historial y datos
 Hover wait on the folded chip	Espera al pasar el cursor sobre el widget plegado
@@ -975,7 +974,6 @@ Find a process	Buscar un proceso
 Search: DNS, TCP, svchost, jitter...	Buscar: DNS, TCP, svchost, jitter...
 Find a feature... mtr, dns, wifi, certificate	Buscar una función: mtr, dns, wifi, certificado
 Your website or mail domain (optional)	Tu sitio web o dominio de correo (opcional)
-Or type a site - e.g. cloudflare.com	O escribe un sitio, por ejemplo cloudflare.com
 Room name - e.g. Kitchen	Habitación, por ejemplo Cocina
 Pre-call check	Prueba antes de llamar
 DNS speed test	Prueba de velocidad DNS
@@ -1169,11 +1167,6 @@ Press Start live capture. Nothing runs until you do.	Pulsa Iniciar captura en vi
 Which apps and conversations use the most traffic	Qué apps y comunicaciones consumen más tráfico
 Call quality (loss, jitter, MOS) and Wireshark's own warnings	Calidad de llamada (pérdida, jitter, MOS) y avisos de Wireshark
 Stays on this PC - nothing is uploaded	Se queda en este PC. No se sube nada
-Follow one connection, box by box	Sigue una conexión, equipo a equipo
-Pick an app above, or type a site, and I'll walk its traffic from this PC out to the far end - seven boxes, each one clickable.	Elige una app arriba o escribe un sitio. Seguiré su tráfico desde este PC hasta el otro extremo: siete cuadros que puedes pulsar.
-The app and the port it uses	La app y el puerto que usa
-Your Wi-Fi or cable, the router and your provider	Tu Wi-Fi o cable, el router y tu proveedor
-How many networks it crosses and who answers at the end	Cuántas redes cruza y quién responde al final
 Your PC. Your network. Human-readable. Agent-ready.	Tu PC. Tu red. Claro para ti. Listo para agentes de IA.
 Preview: some text is still in English. Restart AdeeboMeter to apply the language everywhere.	Vista previa: queda texto en inglés. Reinicia AdeeboMeter para aplicar el idioma en toda la app.
 A few seconds.	Unos segundos.
@@ -1341,7 +1334,6 @@ Choose your view	Elige tu vista
 Classic tabs	Pestañas clásicas
 Clean session	Sesión sin problemas
 Click a stop to see how the packet's labels change along the way. Sizes shown are typical; Packet stack in the Toolbox works out any combination.	Pulsa una parada para ver cómo cambian las etiquetas del paquete. Los tamaños son habituales; Pila de paquetes en Herramientas calcula cualquier combinación.
-Click any step to see what happens to your data there.	Pulsa un paso para ver qué ocurre allí con tus datos.
 Click or press a key for the next colour · Esc to stop	Clic o una tecla para el siguiente color · Esc para terminar
 Click the square to replay that hour.	Pulsa el cuadro para reproducir esa hora.
 ClientHello - the name picks the certificate (SNI)	ClientHello: el nombre elige el certificado (SNI)
@@ -1481,7 +1473,6 @@ Made-up numbers, for learning - not advice.	Números ficticios para aprender, no
 Market-open check (GO / HOLD)	Prueba antes de abrir el mercado (LISTO / ESPERA)
 Market:	Mercado:
 Mbit/s each way, retransmits	Mbit/s en cada sentido, retransmisiones
-Measured = AdeeboMeter measured it. Windows-reported = Windows said so. Inferred = worked out from the rest. Made by AdeeboMeter	Medido = AdeeboMeter lo midió. Informado por Windows = dato de Windows. Deducido = calculado de otros datos. Creado por AdeeboMeter
 Memory: sticks, channels, speed	Memoria: módulos, canales y velocidad
 More voices	Más voces
 More...	Más...
@@ -1504,7 +1495,6 @@ New record: 	Nuevo récord:
 New:	Nuevo:
 Next	Siguiente
 No answer in	Sin respuesta en
-No app has an open TCP connection to the internet right now - type a site above.	Ninguna app tiene ahora una conexión TCP abierta a internet. Escribe un sitio arriba.
 No checks yet today.	Aún no hay pruebas hoy.
 No dips in the last 30 days.	Sin caídas en los últimos 30 días.
 No games today.	No hay partidos hoy.
@@ -1643,7 +1633,6 @@ Show in folder	Mostrar en carpeta
 Show me everything	Mostrarme todo
 Show the QR code	Mostrar código QR
 Show the code?	¿Mostrar el código?
-Shows apps with open TCP connections to internet addresses. UDP (calls, games), local devices and closed ones are in Connections	Muestra apps con conexiones TCP abiertas a internet. UDP (llamadas, juegos), dispositivos locales y conexiones cerradas están en Conexiones
 Sidebar layout	Diseño de barra lateral
 Signal journey lives on the phone (Tools › Signal journey): record its field-test screen while you move. Copy the report there and Send to PC - it lands under From the phone.	Recorrido de señal está en el teléfono (Herramientas › Recorrido de señal). Graba su pantalla de pruebas mientras te mueves. Copia el informe y Enviar al PC: aparecerá en Desde el teléfono.
 Slow PC, fine internet - the hidden reasons	PC lento, internet bien: causas ocultas
@@ -1683,7 +1672,6 @@ Text files	Archivos de texto
 That didn't switch cleanly - your previous view is back, nothing lost.	No se pudo cambiar correctamente. Volviste a la vista anterior sin perder nada.
 That file isn't there any more.	Ese archivo ya no está.
 The 4K check runs a speed test: it downloads and uploads up to 1 GB for 20-30 seconds, and anything else on your line slows down while it runs. Start it?	La prueba 4K descarga y sube hasta 1 GB durante 20-30 segundos. Las demás actividades de tu conexión irán más lentas mientras tanto. ¿Iniciar?
-The app's own connection:	Conexión de la propia app:
 The biggest share is	La mayor parte es
 The busy number is the one games feel when someone else is downloading.	El valor con carga es el que sienten los juegos cuando alguien descarga.
 The worst thing logged in this hour, on this PC:	Lo peor registrado en esta hora, en este PC:
@@ -1708,7 +1696,6 @@ The pipe holds	El enlace admite
 The result travels inside the link itself. Nothing is uploaded, and adeebometer.com never receives it.	El resultado viaja dentro del propio enlace. No se sube nada y adeebometer.com nunca lo recibe.
 The speed test didn't finish: 	La prueba de velocidad no terminó: 
 The surprise is paid from the bucket - not a credit card, and not by selling investments in a dip.	El imprevisto se paga con la reserva, no con tarjeta de crédito ni vendiendo inversiones durante una caída.
-The trace and timing test reach	El trazado y la prueba de tiempos llegan a
 The worst thing logged in this hour:	Lo peor registrado en esta hora:
 Their public key: only they can open it - no code to share	Su clave pública: solo esa persona puede abrirlo, sin compartir código
 This PC (listening)	Este PC (a la escucha)
@@ -1720,7 +1707,6 @@ This code works for	Este código sirve durante
 This file would also:	Este archivo también haría lo siguiente:
 This phone page can't show matching words (it's an older version). Allow it only if it's your phone and you just scanned the code.	Esta página del teléfono es antigua y no muestra las palabras de verificación. Autoriza solo si es tu teléfono y acabas de escanear el código.
 This picture is from the encryption tools - nothing to encrypt	Esta imagen viene de las herramientas de cifrado. No hay nada que cifrar
-This runs the same check as Check a destination: it looks up the name, connects, secures the connection and waits for the first reply. Nothing else is sent.	Hace la misma prueba que Comprobar un destino: busca el nombre, conecta, cifra la conexión y espera la primera respuesta. No envía nada más.
 Three answers, three different problems: open = fine;  refused = the server's there but that service isn't;  no answer = a firewall swallowed it - try from mobile data to see whose.	Tres respuestas, tres problemas: abierto = bien; rechazado = servidor accesible, servicio ausente; sin respuesta = un firewall lo descartó. Prueba con datos móviles para saber de qué lado.
 Ticks behind in a game	Ticks de retraso en un juego
 Time each step to	Medir cada paso hasta
@@ -1822,7 +1808,6 @@ a .p7m can't show a change on the way	un .p7m no detecta cambios durante el env�
 a cable test rules Wi-Fi out	una prueba con cable descarta el Wi-Fi
 a change	un cambio
 a connection in	una conexión en
-a different server than the app's	un servidor distinto al de la app
 a few more routers	unos cuantos routers más
 a made-up name, on purpose	un nombre inventado a propósito
 a referral	una referencia
@@ -2076,7 +2061,6 @@ of them	de ellos
 offset = ((T2-T1) + (T3-T4)) / 2	desfase = ((T2-T1) + (T3-T4)) / 2
 offset = ((T2-T1) + (T3-T4)) / 2 - the trip cancels out	desfase = ((T2-T1) + (T3-T4)) / 2: el viaje se compensa
 on	Sí
-on their own - they can land on a different server	por su cuenta: pueden acabar en otro servidor
 on this PC; your user and PC names and Wi-Fi name are left out. adeebometer.com	en este PC; se omiten tus nombres de usuario, PC y Wi-Fi. adeebometer.com
 one check every	una comprobación cada
 one company: -60%	una empresa: -60%
@@ -2486,8 +2470,6 @@ Off. When on, Chain check and HTTPS check also ask a certificate's issuer whethe
 Reads names from Windows' own DNS cache - no network traffic.	Lee nombres de la caché DNS de Windows, sin tráfico de red.
 Off: connections show bare IP addresses.	Desactivado: las conexiones muestran solo IP.
 Wi-Fi keeps dropping	El Wi-Fi se desconecta
-Saved in your AppData folder. Nothing leaves this PC.	Guardado en tu carpeta AppData. Nada sale de este PC.
-Saved next to AdeeboMeter.exe. Nothing leaves this PC.	Guardado junto a AdeeboMeter.exe. Nada sale de este PC.
 The lightest touch. Router every 30 s, internet every 5 min, Wi-Fi every 2 min (every 10 s while this window is open), no call watching.	Consumo mínimo. Router cada 30 s, internet cada 5 min, Wi-Fi cada 2 min (cada 10 s con esta ventana abierta), sin supervisar llamadas.
 Just the speeds, like DU Meter.	Solo velocidades, como DU Meter.
 Speeds plus OK / Busy / Problem.	Velocidad y Bien / Ocupado / Problema.
@@ -3965,7 +3947,6 @@ same mix, same key - same code? You're in	misma mezcla y clave, ¿mismo código?
 Hall of Fame	Salón de la Fama
 Measuring for one second...	Midiendo durante un segundo...
 PACKET JOURNEY	RECORRIDO DEL PAQUETE
-Pick a conversation: an app above, or the Journey button on any row in Connections (a game, a call, a download, a printer - anything).	Elige una comunicación: una app arriba o Recorrido en una fila de Conexiones (juego, llamada, descarga, impresora o cualquier otra).
 WHERE THE TIME GOES	DÓNDE SE VA EL TIEMPO
 The server didn't answer pings - many game and call servers ignore them. Capture the conversation instead: its own packets show the rhythm and the stalls.	El servidor no respondió al ping. Muchos servidores de juegos y llamadas lo ignoran. Captura la comunicación: sus paquetes muestran el ritmo y las pausas.
 THE REAL PACKETS	LOS PAQUETES REALES
@@ -3987,12 +3968,10 @@ While it records: 	Durante la grabación:
 Nothing of that kind happened in those 10 seconds. 	No ocurrió nada de ese tipo en esos 10 segundos. 
 PACKET ANATOMY  ·  WHAT'S INSIDE ONE FULL-SIZE PACKET ON YOUR LINK	ANATOMÍA DEL PAQUETE · QUÉ CONTIENE UN PAQUETE COMPLETO EN TU ENLACE
 Reading the routing table...	Leyendo la tabla de rutas...
-Every packet that leaves your PC is matched against this table. The most specific match wins (the longest prefix - a /24 beats a /0); if two are equally specific, the lowest metric wins. Type an address in the box above and press Enter on this page to see which route it takes.	Cada paquete saliente se compara con esta tabla. Gana la ruta más específica, el prefijo más largo: /24 gana a /0. A igual prefijo, gana la métrica más baja. Escribe una dirección arriba y pulsa Enter en esta página para ver qué ruta usa.
 ACTIVE ROUTES (IPv4)  ·  	RUTAS ACTIVAS (IPv4) ·  
 Which program does what, and what each one sends where - live from this PC. Roles come from server names and Microsoft's published Teams ranges (	Qué hace cada programa y qué envía a dónde, en vivo desde este PC. Las funciones se deducen de nombres de servidor y rangos Teams publicados por Microsoft (
 HOW A TEAMS CALL CONNECTS	CÓMO CONECTA UNA LLAMADA TEAMS
 HOW OUTLOOK GETS YOUR MAIL	CÓMO RECIBE TU CORREO OUTLOOK
-Real packets need Wireshark (with Npcap). Everything else on this tab works without it.	Los paquetes reales necesitan Wireshark con Npcap. Todo lo demás de esta pestaña funciona sin él.
 Records 6 seconds of your PC's traffic to 	Graba 6 segundos de tráfico del PC hacia 
 THE REAL PACKETS  ·  	LOS PAQUETES REALES ·  
 PACKET 	PAQUETE 
@@ -4323,7 +4302,6 @@ in Canadian dollars	en dólares canadienses
 in Connections	en Conexiones
 in History	en el Historial
 in your time	en tu hora
-in your time · worked out on this PC	en tu hora · calculado en este PC
 index	índice
 is already a room - pick another name, or remove that one first.	ya es una habitación: elige otro nombre o elimina esa primero.
 is down	está caído
@@ -4446,7 +4424,6 @@ A device on my network is missing	Falta un dispositivo en mi red
 Everything seen on this network	Todo lo visto en esta red
 Pick what it feels like - I check it step by step.	Elige cómo se siente: lo reviso paso a paso.
  (I can't name it)	 (no sé decir qué es)
-Each fact is labelled: measured, Windows-reported, seen in packets, inferred or unavailable.	Cada dato va etiquetado: medido, informado por Windows, visto en paquetes, deducido o no disponible.
 Report saved - show it	Informe guardado: mostrarlo
 Make a report (PDF)	Crear un informe (PDF)
 Learn why	Saber por qué
@@ -4523,7 +4500,6 @@ History is off - turn it on to replay.	El historial está apagado: actívalo par
  ending within 30 days	 vencen en 30 días
 When your sites' certificates end.	Cuándo vencen los certificados de tus sitios.
 None ending within 30 days.	Ninguno vence en 30 días.
-Your traffic layer by layer, real packets.	Tu tráfico capa por capa, paquetes reales.
 Protocols, Windows inside, every term.	Protocolos, Windows por dentro, cada término.
 Draw a network, break one thing. 	Dibuja una red, rompe una cosa. 
  faults seen.	 fallos vistos.
@@ -4828,7 +4804,6 @@ router and Wi-Fi warnings	avisos del router y Wi-Fi
 {0} hidden. No other problem seen.	{0}: oculto. No se ve ningún otro problema.
 Next problem	Siguiente problema
 Previous problem	Problema anterior
-Router, internet and names measured by AdeeboMeter; traffic as Windows reports it.	Router, internet y nombres medidos por AdeeboMeter; el tráfico según Windows.
 Type a place	Escribe un lugar
 Type a place and press Enter.	Escribe un lugar y pulsa Intro.
 Where should the weather be for?	¿De dónde quieres el tiempo?
@@ -4844,7 +4819,6 @@ Place search server	Servidor de búsqueda de lugares
 What I measured	Lo que medí
 checked at	comprobado a las
 checks	comprobaciones
-checks of this PC, your network and your sites. Nothing is changed - each fix opens the Windows screen where you change it.	comprobaciones de este PC, tu red y tus sitios. No se cambia nada: cada arreglo abre la pantalla de Windows donde lo cambias.
 connections	conexiones
 couldn't check	sin comprobar
 nothing was changed - each fix opens the Windows screen where you change it.	no se cambió nada: cada arreglo abre la pantalla de Windows donde lo cambias.
@@ -4873,10 +4847,8 @@ Your games	Tus juegos
 kept 90 days on this PC - click one to see who caused the dips	se guarda 90 días en este PC - haz clic para ver quién causó las caídas
 ping to each game's nearest server	ping al servidor más cercano de cada juego
 starting...	iniciando...
-Click the step again to close it.	Haz clic de nuevo en el paso para cerrarlo.
 Follow an app	Seguir una app
 The way to	El camino hasta
-Turn it on and AdeeboMeter notices when something plays and keeps an eye on it. Nothing extra goes on the network until a stream starts.	Actívalo y AdeeboMeter nota cuándo algo se reproduce y lo vigila. Nada extra sale a la red hasta que empieza un stream.
 Point at anything with a small ? beside it, then at the ? - a short explanation opens. The × closes it.	Señala cualquier cosa con un pequeño ? al lado y luego el ?: se abre una breve explicación. La × la cierra.
 Only the name you type goes to {0} to find it - then only its coordinates, to {1}.	Solo el nombre que escribes va a {0} para encontrarlo; después, solo sus coordenadas, a {1}.
 PC version not announced yet	Versión para PC aún no anunciada
@@ -5134,7 +5106,6 @@ Stream quality: who caused each dip. Streams are found by their servers' names -
 Click a row for the full story.	Haz clic en una fila para toda la historia.
 Click a row for details.	Haz clic en una fila para ver detalles.
 Give me a host, an IP or a URL and press Check. Nothing runs until you do.	Dame un host, una IP o una URL y pulsa Comprobar. Nada se ejecuta hasta entonces.
-Type a host, IP or URL and press Check.	Escribe un host, IP o URL y pulsa Comprobar.
 Working through DNS, route, ping, TCP, TLS, HTTP, MTU and path...	Repasando DNS, ruta, ping, TCP, TLS, HTTP, MTU y camino...
 Poking around...	Husmeando...
 Running...	En marcha...
@@ -5911,7 +5882,6 @@ Encrypting for {0}...	Cifrando para {0}...
 Encrypting with a new code (the key takes a second to make)...	Cifrando con un código nuevo (la clave tarda un segundo en crearse)...
 Finding the STUN server...	Buscando el servidor STUN...
 Finding the worst day of the week...	Buscando el peor día de la semana...
-Following the packet to {0}...	Siguiendo el paquete hasta {0}...
 Game name	Nombre del juego
 Gamer pace	Ritmo de jugador
 Honestly? Hard to roast. {0} is doing okay. For now.	¿La verdad? Difícil burlarse. {0} va bien. Por ahora.
@@ -5980,7 +5950,6 @@ Reading {0}%...	Leyendo {0}%...
 Reading {0}...	Leyendo {0}...
 Record Route...	Record Route...
 Recording 6 seconds...	Grabando 6 segundos...
-Records 6 seconds of your PC's traffic to {0} while AdeeboMeter opens one connection to it (handshake only - no data is sent), then shows the real packets as a ladder. Click any packet to see every layer explained. The recording is deleted when AdeeboMeter exits.	Graba 6 segundos del tráfico de tu PC hacia {0} mientras AdeeboMeter abre una conexión con él (solo el handshake, no se envían datos) y luego muestra los paquetes reales como una escalera. Haz clic en cualquier paquete para ver cada capa explicada. La grabación se borra al cerrar AdeeboMeter.
 Request {0} / {1}	Solicitud {0} / {1}
 Router delay {0} ms. Your Wi-Fi is buffering its own thoughts.	Retraso del router: {0} ms. Tu Wi-Fi está cargando hasta sus propios pensamientos.
 Router delay {0} ms. Your home network ate. No notes.	Retraso del router: {0} ms. Tu red de casa la rompió. Sin comentarios.
@@ -6378,7 +6347,6 @@ Delay	Retraso
 Dropouts	Cortes
 Earlier looks	Consultas anteriores
 Fastest minute	Minuto más rápido
-From History - the last 30 days, for each connection this PC used. Nothing new is measured.	Del historial: los últimos 30 días, para cada conexión que usó este PC. No se mide nada nuevo.
 History is off in Settings, so there's nothing to compare.	El historial está desactivado en Ajustes, así que no hay nada que comparar.
 Not enough History yet - each connection needs at least half an hour.	Aún no hay suficiente historial: cada conexión necesita al menos media hora.
 Nothing in the last 24 hours.	Nada en las últimas 24 horas.
@@ -6695,7 +6663,6 @@ certificate	certificado
 site answers	el sitio responde
 biggest packet	paquete más grande
 the hops	los saltos
-FROM INTERNET TRAFFIC	DESDE TRÁFICO DE INTERNET
 1 country	1 país
 15 min	15 min
 5 min	5 min
@@ -6861,17 +6828,14 @@ Big files not changed for 6 months	Archivos grandes sin cambios en 6 meses
 Blue: counted ({0})	Azul: contado ({0})
 Can't see 1 folder	No se ve 1 carpeta
 Can't see {0} folders	No se ven {0} carpetas
-Click a block to go in; a block with nothing more inside opens in Explorer.	Haz clic en un bloque para entrar; un bloque sin nada más dentro se abre en el Explorador.
 Data folder	Carpeta de datos
 Downloads	Descargas
 Files in this folder	Archivos de esta carpeta
-Grey: can't see ({0}) - Windows' own space, file-system overhead and folders this account can't read	Gris: no se ve ({0}) - el espacio propio de Windows, la reserva del sistema de archivos y carpetas que esta cuenta no puede leer
 Install	Instalación
 Install folder	Carpeta de instalación
 Kinds of file	Tipos de archivo
 Looking at your storage	Mirando tu almacenamiento
 None over 100 MB - nothing forgotten here.	Ninguno de más de 100 MB - nada olvidado aquí.
-Nothing leaves this PC.	Nada sale de este PC.
 Oldest first, by when they were last changed. Look before you delete - some are worth keeping.	Los más antiguos primero, según su último cambio. Mira antes de borrar - algunos vale la pena guardarlos.
 Open folder	Abrir carpeta
 My PC › Health clears the ones older than a week, after asking	Mi PC › Salud borra los de más de una semana, después de preguntar
@@ -6880,7 +6844,6 @@ Recycle Bin	Papelera de reciclaje
 Scan	Analizar
 Show all {0}	Mostrar los {0}
 Show fewer	Mostrar menos
-Sizes are what the files hold. Links and junctions aren't followed.	Los tamaños son lo que contienen los archivos. Los vínculos y uniones no se siguen.
 Temp files	Archivos temporales
 The first look can take 20 minutes or more on a full drive. You can use the rest of the app meanwhile.	La primera revisión puede tardar 20 minutos o más en una unidad llena. Mientras tanto puedes usar el resto de la app.
 Uninstall in Windows	Desinstalar en Windows
@@ -6941,8 +6904,6 @@ By when each file last changed. Windows and installed programs are left out - th
 Each app's install, data, cache and logs	Instalación, datos, caché y registros de cada app
 Find an app	Buscar una app
 How old your files are	Qué antigüedad tienen tus archivos
-Install is counted exactly. Data, cache and logs are the app's folders in AppData and ProgramData, matched by name - about, or "can't see" when none match.	La instalación se cuenta exacta. Datos, caché y registros son las carpetas de la app en AppData, ProgramData, emparejadas por nombre: «aprox.», o «no se ve» si ninguna coincide.
-Install sizes are Windows' own estimates until My storage scans this drive.	Los tamaños de instalación son estimaciones de Windows hasta que Mi almacenamiento analice esta unidad.
 Logs	Registros
 My apps	Mis apps
 No app matches that.	Ninguna app coincide.
@@ -7014,7 +6975,6 @@ yesterday	ayer
 {0} of {1}	{0} de {1}
 {0} only in the cloud	{0} solo en la nube
 {0} {1}% full	{0} lleno al {1} %
-Checked once a week, slowly in the background. Nothing is deleted for you.	Se revisa una vez por semana, despacio y en segundo plano. No se borra nada por ti.
 Check my drives every week	Revisar mis unidades cada semana
 line numbers on the right	números de línea a la derecha
 matches with line numbers · passwords and keys masked (the file isn't changed)	coincidencias con números de línea · contraseñas y claves ocultas (el archivo no cambia)
@@ -7066,7 +7026,6 @@ fetch the world outage list	obtener la lista mundial de caídas
 remind you before kickoffs (fetches the fixtures)	avisarte antes de los partidos (obtiene el calendario)
 watch your broker in the evening session	vigilar tu bróker en la sesión vespertina
 Ask	Preguntar
-{0} in Windows is the same files under a second name, counted once.	{0} en Windows son los mismos archivos con un segundo nombre, contados una vez.
 0, 1, 5, 6 or 10	0, 1, 5, 6 o 10
 1 to 31	1 a 31
 1 to 35 (empty = 7)	1 a 35 (vacío = 7)
@@ -7702,7 +7661,6 @@ Moved the router? Walk again and compare.	¿Moviste el router? Recorre de nuevo 
 New walk	Nuevo recorrido
 No app on record	Ninguna app registrada
 Off: pages show their last answers, with their age, until you press Check again.	Desactivado: las páginas muestran sus últimas respuestas, con su antigüedad, hasta que pulses Comprobar de nuevo.
-Only your own router is asked. Kept on this PC.	Solo se pregunta a tu propio router. Se guarda en este PC.
 Reading the battery's own meter...	Leyendo el medidor de la batería...
 Reading this PC's parts...	Leyendo los componentes de este PC...
 Same as the last walk	Igual que en el último recorrido
@@ -7782,7 +7740,6 @@ The connection's quiet - but your PC has something for you below.	La conexión e
 The connection is fine. Your PC has something worth a look below.	La conexión está bien. Tu PC tiene algo que conviene mirar más abajo.
 Other currencies' rates	Tipos de cambio de otras divisas
 Only for a currency the Bank of Canada doesn't publish (on your list, or your own market's): one request a day at most to open.er-api.com for the day's rate table. No account, nothing about you is sent.	Solo para una divisa que el Bank of Canada no publica (de tu lista, o la de tu mercado): como mucho una petición al día a open.er-api.com para la tabla de cambios del día. Sin cuenta, no se envía nada sobre ti.
-Install is counted exactly, or is Windows' own estimate ("about") where My storage didn't count its folder. Data, cache and logs are the app's folders in AppData and ProgramData, matched by name - about, or "can't see" when none match.	La instalación se cuenta exacta, o es la estimación de Windows («aprox.») cuando Mi almacenamiento no contó su carpeta. Datos, caché y registros son las carpetas de la app en AppData y ProgramData, emparejadas por nombre: «aprox.», o «no se ve» si ninguna coincide.
 at least 1 crash in 30 days	al menos 1 fallo en 30 días
 at least {0} crashes in 30 days	al menos {0} fallos en 30 días
 at the check on {0}	en la comprobación del {0}
@@ -7792,7 +7749,6 @@ A newer copy ({0}) starts with Windows, not this one.	Una copia más nueva ({0})
 The installed copy (same version) starts with Windows, not this one.	La copia instalada (misma versión) se inicia con Windows, no esta.
 Another copy of AdeeboMeter starts with Windows, not this one.	Otra copia de AdeeboMeter se inicia con Windows, no esta.
 Asking Windows...	Preguntando a Windows...
-Counted by Windows for this connection. It can run up to an hour behind.	Lo cuenta Windows para esta conexión. Puede ir hasta una hora por detrás.
 Data by app	Datos por aplicación
 More apps: {0}	Más aplicaciones: {0}
 New this week	Nuevo esta semana
@@ -7871,7 +7827,6 @@ Each agent this week	Cada agente esta semana
 GPU memory	Memoria de GPU
 GPU memory almost full	Memoria de GPU casi llena
 Look at Ollama is off	Mirar Ollama está desactivado
-Measured once a day with the daily checks.	Se mide una vez al día con las comprobaciones diarias.
 My plans	Mis planes
 No agent running now.	Ningún agente en marcha ahora.
 No agent sessions kept yet.	Aún no hay sesiones de agentes guardadas.
@@ -7932,12 +7887,10 @@ Aimed here: the same as the week before	Dirigidos aquí: igual que la semana ant
 Aimed here: up from {0}% the week before	Dirigidos aquí: suben desde el {0} % de la semana anterior
 All in History	Todo en el historial
 Apps online	Apps en línea
-Asked only when you press Check again. Nothing about this PC is sent.	Solo se pide al pulsar Comprobar de nuevo. No se envía nada de este PC.
 Camera and microphone today	Cámara y micrófono hoy
 Changes today	Cambios hoy
 Couldn't reach the threat snapshot:	No se pudo obtener la instantánea de amenazas:
 Flaws attacked for real, new this week	Fallos atacados de verdad, nuevos esta semana
-From Windows' own record of each use. Kept 90 days on this PC, never sent.	Del propio registro de Windows de cada uso. Se guarda 90 días en este PC y nunca se envía.
 In use now	En uso ahora
 Less	Menos
 Most attacks are aimed at	La mayoría de los ataques apuntan a
@@ -7968,7 +7921,6 @@ Share that comes from here	Parte que viene de aquí
 Snapshot of the last 7 days · taken {0}	Instantánea de los últimos 7 días · tomada {0}
 The attack figures aren't set up on the Live service yet.	Las cifras de ataques aún no están configuradas en el servicio Live.
 The attack figures were unavailable - try again later.	Las cifras de ataques no estaban disponibles - inténtalo más tarde.
-The checkup looks at Windows' 12 locks, this month's Windows fixes and apps with attacked flaws. Nothing is changed.	La revisión mira los 12 cierres de Windows, los arreglos de este mes y las apps con fallos atacados. No se cambia nada.
 The threat snapshot didn't look right - kept the last one.	La instantánea de amenazas no parecía correcta - se guardó la anterior.
 This PC's checks	Comprobaciones de este PC
 Today on this PC	Hoy en este PC
@@ -8045,7 +7997,6 @@ Connected now	Conectado ahora
 Crashes in 30 days	Cierres inesperados en 30 días
 Data in 30 days	Datos en 30 días
 Last used	Último uso
-Matched by the app's own folder first, then by its name. Nothing new is collected for this page.	Se asocia primero por la carpeta de la app y luego por su nombre. No se recoge nada nuevo para esta página.
 Memory that kept growing	Memoria que no dejó de crecer
 Microphone this week	Micrófono esta semana
 Nothing in History names it in 30 days	Nada en el historial lo nombra en 30 días
@@ -8455,7 +8406,6 @@ not swapping	sin paginar
 of base	de la base
 of {0} max	de {0} máx.
 parked: {0}	aparcados: {0}
-sensors from NVIDIA's own nvidia-smi	sensores del nvidia-smi de NVIDIA
 shared	compartida
 the graphics card and what's inside the PC (reads only)	la tarjeta gráfica y lo que hay dentro del PC (solo lectura)
 threads	hilos
@@ -8658,7 +8608,6 @@ Connected by {0}, router {1}	Conectado por {0}, router {1}
 {0} of {1} GB ({2}%)	{0} de {1} GB ({2} %)
 {0} down · {1} up	{0} de bajada · {1} de subida
 What's normal here	Lo normal aquí
-DATA USAGE AND WHAT'S NORMAL  ·  COUNTED ON THIS PC, NEVER SENT	Datos usados y lo normal  ·  se cuenta en este PC, nunca se envía
 history is off, so only the last 2 hours	el historial está desactivado, así que solo las últimas 2 horas
 Still learning what's normal here ({0} of 120 minutes).	Aún aprendiendo qué es normal aquí ({0} de 120 minutos).
 Normally {0} ms to your router on {1}.	Normalmente {0} ms hasta tu router en {1}.
@@ -8772,9 +8721,7 @@ not this PC - the rest isn't clear	no es este PC; el resto no está claro
 not in use	sin usar
 Asking Windows about this PC	Preguntando a Windows sobre este PC
 {0} of {1} checks to fix	{0} de {1} comprobaciones por arreglar
-Checked when you press Check again. Nothing is deleted for you.	Se revisa cuando pulsas Comprobar de nuevo. No se borra nada por ti.
 Turn on Ask (pilot)	Activar Ask (piloto)
-It answers in words, on this PC. Nothing is sent.	Responde con palabras, en este PC. No se envía nada.
 The internet was out for a moment at {0}. It works again now.	Internet se cortó un momento a las {0}. Ahora vuelve a funcionar.
 The internet was out from {0} to {1}. It works again now.	Internet estuvo cortado de {0} a {1}. Ahora vuelve a funcionar.
 the internet was out a few minutes ago	internet estuvo cortado hace unos minutos
@@ -8962,12 +8909,10 @@ WHY IT STARTS	Por qué se inicia
 WHERE IT COMES FROM	De dónde viene
 WHAT IT'S DOING RIGHT NOW  ·  MEASURED {0}	Lo que hace ahora mismo  ·  medido a las {0}
 THE SERVICES LIVING IN THIS {0}	Los servicios dentro de este {0}
-AFTER YOUR CALLS  ·  NUMBERS ONLY, KEPT IN MEMORY UNTIL YOU QUIT - NOTHING IS RECORDED	Después de tus llamadas  ·  solo números, en memoria hasta que cierres - no se graba nada
 NEW DEVICES ON YOUR NETWORK	Dispositivos nuevos en tu red
 WHAT IT SHOWS	Lo que muestra
 YOUR LINE RIGHT NOW	Tu línea ahora mismo
 YOUR LAST SPEED TEST	Tu última prueba de velocidad
-THE REAL WALK (ASKED STRAIGHT FROM THIS PC)	El recorrido real (consultado directamente desde este PC)
 YOUR CONVERSATIONS THE ROUTER IS REMEMBERING RIGHT NOW (A FEW)	Algunas de tus conversaciones que el router recuerda ahora
 YOUR ROUTE TABLE  ·  {0} LEAVES VIA {1}	Tu tabla de rutas  ·  {0} sale por {1}
 YOUR ROUTE TABLE  ·  {0} LEAVES VIA THE LOCAL LINK	Tu tabla de rutas  ·  {0} sale por el enlace local
@@ -9029,10 +8974,8 @@ WHY	Por qué
 DO THIS	Haz esto
 RULED OUT	Descartado
 Health	Salud
-WI-FI DROPS IN THE LAST 24 HOURS  ·  FROM WINDOWS' OWN LOG	Cortes de Wi-Fi en las últimas 24 horas  ·  del registro de Windows
 ADDRESS (DHCP) TROUBLE IN THE LAST 24 HOURS	Problemas de dirección (DHCP) en las últimas 24 horas
 None - your address renewed without a hitch.	Ninguno: tu dirección se renovó sin problemas.
-DEVICES ON YOUR NETWORK  ·  THE ONES YOUR PC HAS TALKED TO (NOTHING IS SCANNED)	Dispositivos en tu red  ·  con los que tu PC se ha comunicado (no se escanea nada)
 all good	todo bien
 fine, router a bit slow	bien, router algo lento
 busy / slow	ocupado / lento
@@ -9536,23 +9479,18 @@ No account. No tracking. You can switch off everything it sends.	Sin cuenta. Sin
 How to use it	Cómo usarlo
 Sealed end to end. The relay passes on messages it can't read.	Sellado de extremo a extremo. El relé pasa mensajes que no puede leer.
 Run this PC's checks from your phone, on any network. You allow it here, for 30 minutes at a time.	Ejecuta las comprobaciones de este PC desde tu teléfono, en cualquier red. Lo autorizas aquí, 30 minutos cada vez.
-Click a game to watch its servers. Nothing is sent until you do.	Haz clic en un juego para vigilar sus servidores. No se envía nada antes.
 {0} processes from {1} programs. Click one to see what it does.	{0} procesos de {1} programas. Haz clic en uno para ver qué hace.
 Not in the guide	No está en la guía
 Checks each step from this PC to the web and names the first that fails. About a minute.	Comprueba cada paso de este PC a la web y dice cuál falla primero. Un minuto aproximadamente.
-Also runs in the daily background check. It contacts public sites and your apps' servers. Nothing about this PC is sent.	También se ejecuta en la comprobación diaria. Contacta con sitios públicos y los servidores de tus apps. No se envía nada sobre este PC.
 most helpful first	lo más útil primero
 Reads rates from the Bank of Canada, at most once a day, while this page is open or the widget shows a currency.	Lee los tipos del Banco de Canadá, como mucho una vez al día, con esta página abierta o si el widget muestra una moneda.
 Reads rates from the Bank of Canada and open.er-api.com, at most once a day, while this page is open or the widget shows a currency.	Lee los tipos del Banco de Canadá y de open.er-api.com, como mucho una vez al día, con esta página abierta o si el widget muestra una moneda.
 What this PC saw, next to what was reported.	Lo que vio este PC, junto a lo que se informó.
 Press Check again to get the world's outages.	Pulsa Comprobar de nuevo para ver las caídas del mundo.
-From IODA and the services' status pages, through adeebometer-live.orkoadeeb.workers.dev. Nothing about this PC is sent.	De IODA y las páginas de estado de los servicios, a través de adeebometer-live.orkoadeeb.workers.dev. No se envía nada sobre este PC.
-Measured with a ping, or a timed connection when a server ignores ping. "Estimate" means the cloud region the game runs in.	Medido con un ping, o una conexión cronometrada si el servidor ignora el ping. «Estimate» es la región en la nube del juego.
 Windows' Wi-Fi report can take 10 to 15 seconds.	El informe de Wi-Fi de Windows puede tardar de 10 a 15 segundos.
 Turn on History in Settings to keep an hourly list of nearby networks for 7 days, on this PC.	Activa el historial en Ajustes para guardar cada hora las redes cercanas durante 7 días, en este PC.
 Nothing yet. The first reading comes within the hour. Windows must let desktop apps use your location.	Nada todavía. La primera lectura llega en menos de una hora. Windows debe permitir la ubicación a las apps de escritorio.
 A cable is the steadiest link. If calls still stutter, the problem is further out.	El cable es la conexión más estable. Si las llamadas aún se cortan, el problema está más lejos.
-Every answer says where its facts came from.	Cada respuesta dice de dónde salen sus datos.
 memory, disk, start-up, crashes	memoria, disco, inicio, cierres
 security, Windows fixes, drive, battery	seguridad, parches de Windows, disco, batería
 where it runs, and how fast	dónde se ejecuta y a qué velocidad
@@ -9597,3 +9535,29 @@ Something is using your internet.	Algo está usando tu internet.
 Your network has a problem right now.	Tu red tiene un problema ahora mismo.
 This list is from {0}. Press Check again for the latest.	Esta lista es del {0}. Pulsa Comprobar de nuevo para actualizarla.
 PC Care	Cuidado del PC
+Grey: can't see ({0})	Gris: no visible ({0})
+Made by AdeeboMeter	Hecho por AdeeboMeter
+Saved in your AppData folder.	Guardado en tu carpeta AppData.
+Saved next to AdeeboMeter.exe.	Guardado junto a AdeeboMeter.exe.
+Up to an hour behind.	Hasta una hora de retraso.
+Source: IODA and the services' status pages.	Fuente: IODA y las páginas de estado de los servicios.
+Turn it on and AdeeboMeter notices when something plays and keeps an eye on it.	Actívalo y AdeeboMeter nota cuando algo se reproduce y lo vigila.
+Sizes are estimates until My storage checks this drive.	Los tamaños son estimaciones hasta que Mi almacenamiento revise esta unidad.
+inferred	deducido
+"Estimate" means the cloud region the game runs in.	«Estimación» es la región de la nube donde corre el juego.
+"about" is an estimate.	«aprox.» es una estimación.
+AFTER YOUR CALLS	DESPUÉS DE TUS LLAMADAS
+Click a game to watch its servers.	Haz clic en un juego para vigilar sus servidores.
+Click a step for more.	Haz clic en un paso para ver más.
+DATA USAGE AND WHAT'S NORMAL	DATOS USADOS Y LO NORMAL
+DEVICES ON YOUR NETWORK	DISPOSITIVOS EN TU RED
+The most specific match wins (a /24 beats a /0). A tie goes to the lowest metric.	Gana la coincidencia más específica (un /24 vence a un /0). En empate, la métrica más baja.
+How long each step takes	Cuánto tarda cada paso
+It answers in words, on this PC.	Responde con palabras, en este PC.
+Open Connections	Abrir Conexiones
+Packet journey	Viaje del paquete
+Press Journey on any row in Connections.	Pulsa Viaje en cualquier fila de Conexiones.
+THE REAL WALK	EL RECORRIDO REAL
+The last 30 days, for each connection this PC used.	Los últimos 30 días, por cada conexión que usó este PC.
+WI-FI DROPS IN THE LAST 24 HOURS	CORTES DE WI-FI EN LAS ÚLTIMAS 24 HORAS
+checks of this PC, your network and your sites.	comprobaciones de este PC, tu red y tus sitios.

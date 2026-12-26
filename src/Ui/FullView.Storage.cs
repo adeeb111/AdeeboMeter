@@ -34,7 +34,7 @@ namespace AdeeboMeter
             {
                 Prep(e.Graphics); var sp = storageCanvas.AutoScrollPosition; e.Graphics.TranslateTransform(sp.X, sp.Y); Begin(storageCanvas);
                 float x = 24 * S, y = 18 * S, w = storageCanvas.ClientSize.Width - 48 * S;
-                y = Kit.Header(e.Graphics, x, y, w, "disk", "My storage", StorageWhen(Cfg.DriveWeekly), "home") + 10 * S;
+                y = Kit.Header(e.Graphics, x, y, w, "disk", "My storage", "", "home") + 10 * S;
                 y = PaintStorage(e.Graphics, x, y, w, sp); Need(storageCanvas, y + 16 * S);
             };
             Wire(storageCanvas); storagePage.Controls.Add(storageCanvas);
@@ -243,15 +243,9 @@ namespace AdeeboMeter
                     string head = (s.Total > 0 ? L.F("{0} used of {1} · {2} free", Storage.Size(used), Storage.Size(s.Total), Storage.Size(s.Free)) : L.F("{0} counted", Storage.Size(s.Counted))) + CheckDay(s.At, now);
                     g.DrawString(head, Draw.fBodyB, ink, new RectangleF(x, y, w, 24 * S), hnf);
                     y = bar.Bottom + 8 * S;
-                    string legend = (s.Total > 0 && s.Counted > used + used / 100 ? L.F("Blue: counted ({0}) - more than is used, because some files have several names and are counted under each", Storage.Size(s.Counted)) : L.F("Blue: counted ({0})", Storage.Size(s.Counted))) + (unseen > 0 ? "   " + L.F("Grey: can't see ({0}) - Windows' own space, file-system overhead and folders this account can't read", Storage.Size(unseen)) : "");   /* 19 Dec (H2-22): always said when there is grey, and what it holds */
+                    string legend = (s.Total > 0 && s.Counted > used + used / 100 ? L.F("Blue: counted ({0}) - more than is used, because some files have several names and are counted under each", Storage.Size(s.Counted)) : L.F("Blue: counted ({0})", Storage.Size(s.Counted))) + (unseen > 0 ? "   " + L.F("Grey: can't see ({0})", Storage.Size(unseen)) + (s.BlockedCount > 0 ? "   " + string.Format(s.BlockedCount == 1 ? L.T("Can't see 1 folder") : L.T("Can't see {0} folders"), s.BlockedCount.ToString("N0", CultureInfo.CurrentCulture)) : "") : "");   /* 19 Dec (H2-22): always said when there is grey, and what it holds */
                     g.DrawString(legend, Draw.fSmall, sub, new RectangleF(x, y, w, 20 * S), hnf);
                     y += 24 * S;
-                    if (s.BlockedCount > 0)
-                    {
-                        string bt = string.Format(s.BlockedCount == 1 ? L.T("Can't see 1 folder") : L.T("Can't see {0} folders"), s.BlockedCount.ToString("N0", CultureInfo.CurrentCulture)) + ": " + string.Join(", ", s.Blocked.Take(3).Select(b => L.Iso(b))) + (s.BlockedCount > 3 ? " ..." : "");
-                        g.DrawString(bt, Draw.fSmall, mut, new RectangleF(x, y, w, 20 * S), hnf);
-                        y += 24 * S;
-                    }
                     y += 6 * S;
                 }
 
@@ -310,12 +304,9 @@ namespace AdeeboMeter
                 // ---- apps: one line, their own page
                 y = PaintStorageAppsLine(g, x, y, w, ink, sub, cf);
 
-                string foot = L.T("Sizes are what the files hold. Links and junctions aren't followed.")
-                    /* hunt 19 H2-5: what was found under another name (hard links in Windows), counted once - now said */
-                    + (s.Shared > 0 ? " " + L.F("{0} in Windows is the same files under a second name, counted once.", Storage.Size(s.Shared)) : "")
-                    + (s.CloudOnly > 0 ? " " + L.F("{0} is online only (cloud) and takes no space here.", Storage.Size(s.CloudOnly)) : "")
-                    + (s.Lean ? " " + L.T("Memory ran short during the check, so fewer folders are listed; the totals are complete.") : "")
-                    + " " + L.T("Nothing leaves this PC.");
+                string foot = (s.CloudOnly > 0 ? L.F("{0} is online only (cloud) and takes no space here.", Storage.Size(s.CloudOnly)) : "")
+                    + (s.Lean ? " " + L.T("Memory ran short during the check, so fewer folders are listed; the totals are complete.") : "");
+                foot = foot.Trim(); if (foot == "") return y;
                 float fh = Draw.Measure(foot, Draw.fSmall, (int)Math.Min(w, 900 * S)).Height;
                 g.DrawString(foot, Draw.fSmall, mut, SM(new RectangleF(x, y, Math.Min(w, 900 * S), fh + 4)), WrapFmt());
                 return y + fh + 10 * S;
@@ -378,7 +369,7 @@ namespace AdeeboMeter
                 if (!grey) rank++;
             }
             int hidden = cur.Kids.Count(k => k.Bytes == 0 && k.Blocked);   /* 19 Dec (H2-26): folders that couldn't be read at all have no size, so no block - said under the map */
-            g.DrawString(L.T("Click a block to go in; a block with nothing more inside opens in Explorer.") + (hidden > 0 ? "  " + string.Format(L.T("{0} folders here can't be seen."), hidden) : ""), Draw.fTiny, sub, SM(new RectangleF(x, area.Bottom + 4 * S, w, 16 * S)), nf);
+            if (hidden > 0) g.DrawString(string.Format(L.T("{0} folders here can't be seen."), hidden), Draw.fTiny, sub, SM(new RectangleF(x, area.Bottom + 4 * S, w, 16 * S)), nf);
             return area.Bottom + 24 * S;
         }
 

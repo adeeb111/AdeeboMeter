@@ -209,7 +209,7 @@ namespace AdeeboMeter
             try
             {
                 var b = ip.GetAddressBytes();
-                foreach (var n in NetworkInterface.GetAllNetworkInterfaces().Where(n => n.OperationalStatus == OperationalStatus.Up))
+                foreach (var n in AdeeboMeter.Nics.All().Where(n => n.OperationalStatus == OperationalStatus.Up))
                     foreach (var u in n.GetIPProperties().UnicastAddresses.Where(a => a.Address.AddressFamily == AddressFamily.InterNetwork))
                     {
                         int len = u.PrefixLength; if (len <= 0 || len > 32) len = 24; var a = u.Address.GetAddressBytes(); bool same = true;

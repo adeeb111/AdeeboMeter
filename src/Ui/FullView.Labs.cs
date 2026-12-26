@@ -447,7 +447,7 @@ namespace AdeeboMeter
                 Task.Factory.StartNew(() => { List<string[]> r; try { r = Toolkit.Dig(n, "TRACE", "", M); } catch (Exception e) { if (e is OutOfMemoryException) throw; r = new List<string[]> { new[] { "2", "Error", e.Message, "", "u" } }; } try { BeginInvoke((Action)delegate { labBusy = false; labDns = r; labDnsFor = n; LabRefresh(); }); } catch (InvalidOperationException) { labBusy = false; } });
             }, x, y);
             y += 44 * S;
-            if (labDns != null && labDnsFor == name) y = InfoCardOn(h, g, "THE REAL WALK (ASKED STRAIGHT FROM THIS PC)",   /* 19 Dec (T70-6): only the walk for the name picked now */ labDns.Select(r => new[] { r[1], r[2], r[0] }).ToList(), null, x, y, w);
+            if (labDns != null && labDnsFor == name) y = InfoCardOn(h, g, "THE REAL WALK",   /* 19 Dec (T70-6): only the walk for the name picked now */ labDns.Select(r => new[] { r[1], r[2], r[0] }).ToList(), null, x, y, w);
             return y;
         }
 
@@ -533,7 +533,7 @@ namespace AdeeboMeter
             if (routeTable.Count == 0) { return Lead2(g, AdeeboMeter.L.T("Couldn't read the route table just now - it's read again when you come back."), x, y, w); }   /* 19 Dec (T129-3): a route table is never empty - empty is a failed read, never "no route" */
             string gw; lock (M.L) gw = M.Gateway; string target = LS("r.dst", "8.8.8.8");
             var opts = new List<string[]> { new[] { "8.8.8.8", "8.8.8.8 (internet)" }, new[] { gw != "" ? gw : "192.168.1.1", "your router" }, new[] { "10.20.30.40", "10.20.30.40" }, new[] { "172.16.5.5", "172.16.5.5" }, new[] { "224.0.0.251", "224.0.0.251 (multicast)" } };
-            if (storyIp != "" && IPAddress.Parse(storyIp).AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork) opts.Add(new[] { storyIp, "the Network story's server" });
+            if (storyIp != "" && IPAddress.Parse(storyIp).AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork) opts.Add(new[] { storyIp, "the server you followed" });
             Choice(h, g, "r.dst", "Where to", opts.ToArray(), "8.8.8.8", x, y); y += 60 * S;
             IPAddress ip; if (!IPAddress.TryParse(target, out ip)) return y;
             List<Routes.R> matched; var best = Routes.Best(routeTable, ip, out matched);

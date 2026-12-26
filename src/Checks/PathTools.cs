@@ -215,7 +215,7 @@ namespace AdeeboMeter
         public static List<string[]> Overlap()
         {
             var rows = new List<string[]>(); var nets = new List<Tuple<string, uint, uint, bool>>(); var virt = new HashSet<string>(StringComparer.Ordinal); int unreadParts = 0;   /* T129-1 */
-            foreach (var ni in NetworkInterface.GetAllNetworkInterfaces())
+            foreach (var ni in AdeeboMeter.Nics.All())
             {
                 try
                 {

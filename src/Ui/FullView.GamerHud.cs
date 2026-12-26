@@ -29,7 +29,7 @@ namespace AdeeboMeter
             {
                 try
                 {
-                    var names = System.Diagnostics.Process.GetProcesses().Select(p => { try { return p.ProcessName; } catch (Exception e) { if (e is OutOfMemoryException) throw; return ""; } finally { p.Dispose(); } }).ToList();
+                    var snap = ProcSnap.Recent(15); var names = snap == null ? new System.Collections.Generic.List<string>() : snap.Select(p => p.Name).ToList();
                     var hit = GamerTools.Updaters.FirstOrDefault(u => names.Any(n => string.Equals(n, u[0], StringComparison.OrdinalIgnoreCase)));
                     hudBg = hit != null ? hit[1] : "";
                 }

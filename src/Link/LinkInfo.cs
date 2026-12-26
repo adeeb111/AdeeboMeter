@@ -554,7 +554,7 @@ namespace AdeeboMeter
             {
                 try
                 {
-                    nic = NetworkInterface.GetAllNetworkInterfaces().Where(n => n.OperationalStatus == OperationalStatus.Up && n.NetworkInterfaceType != NetworkInterfaceType.Loopback && n.NetworkInterfaceType != NetworkInterfaceType.Tunnel && !Monitor.IsVpn(n))
+                    nic = AdeeboMeter.Nics.All().Where(n => n.OperationalStatus == OperationalStatus.Up && n.NetworkInterfaceType != NetworkInterfaceType.Loopback && n.NetworkInterfaceType != NetworkInterfaceType.Tunnel && !Monitor.IsVpn(n))
                         .OrderByDescending(n => n.NetworkInterfaceType == NetworkInterfaceType.Wireless80211).FirstOrDefault();
                     if (nic != null) { noGw = true; kind = nic.NetworkInterfaceType == NetworkInterfaceType.Wireless80211 ? "Wi-Fi" : "LAN"; }
                 }

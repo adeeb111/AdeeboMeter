@@ -47,7 +47,7 @@ namespace AdeeboMeter
             foreach (var p in Process.GetProcesses()) { try { if (Clients.ContainsKey(p.ProcessName) && !Native.InstalledPlace(p.Id)) continue;   /* T65-1: a same-named file in Downloads isn't the company client */ running.Add(p.ProcessName); } catch (InvalidOperationException) { } catch (System.ComponentModel.Win32Exception) { } finally   /* carry-over: one protected process can't stop the VPN check */ { p.Dispose(); } }
             foreach (var kv in Clients) if (running.Contains(kv.Key) && !i.Products.Contains(kv.Value[0])) { i.Products.Add(kv.Value[0]); if (i.Kind == "" || kv.Value[1].StartsWith("zero", StringComparison.Ordinal)) i.Kind = kv.Value[1]; }
             i.Zero = i.Kind.StartsWith("zero", StringComparison.Ordinal);
-            foreach (var n in NetworkInterface.GetAllNetworkInterfaces())
+            foreach (var n in AdeeboMeter.Nics.All())
             {
                 if (n.OperationalStatus != OperationalStatus.Up || !Monitor.IsVpn(n)) continue;
                 i.AdapterUp = true; i.Adapter = n.Description;

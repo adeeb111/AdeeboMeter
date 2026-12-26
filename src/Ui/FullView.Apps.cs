@@ -227,7 +227,7 @@ namespace AdeeboMeter
         // the running programs: Windows' one list; its slower way where there is none; null when neither answers
         static List<ProcSnap.P> AppsProcs()
         {
-            var l = ProcSnap.Take(); if (l != null) return l;
+            var l = ProcSnap.Recent(2); if (l != null) return l;
             Process[] ps; try { ps = Process.GetProcesses(); } catch (Exception e) { if (e is OutOfMemoryException) throw; return null; }
             l = new List<ProcSnap.P>();
             foreach (var p in ps)
@@ -463,7 +463,7 @@ namespace AdeeboMeter
                 var shown = list.Where(a => a.Known > 0 || a.Install != "").ToList();
                 long sum = shown.Sum(a => a.Known); bool anyEst = shown.Any(AppsEstimated);   /* 19 Dec PC review: a total with an estimate in it is "about" */
                 g.DrawString(string.Format(L.T("{0} apps · {1}"), shown.Count.ToString("N0", CultureInfo.CurrentCulture), AppsSizeText(sum, anyEst)), Draw.fBodyB, ink, new RectangleF(x, y, w, 24 * S), nf);
-                string from = s == null ? L.T("Install sizes are Windows' own estimates until My storage scans this drive.")
+                string from = s == null ? L.T("Sizes are estimates until My storage checks this drive.")
                             : string.Format(L.T("Sizes from My storage's check of {0}, {1}."), L.Iso(string.Join(", ", appsDrives.Select(d => d.TrimEnd('\\')))), s.At.Date == DateTime.Today ? L.T("today") : L.Iso(PcKnows.Day(s.At, DateTime.Now)));
                 g.DrawString(from, Draw.fSmall, sub, new RectangleF(x, y + 24 * S, w, 20 * S), nf);
                 if (s == null)
@@ -578,8 +578,8 @@ namespace AdeeboMeter
                     if (isOpen) ry = PaintAppDetail(g, x + 14 * S, ry, w - 28 * S, a, running ? run : null, ink, sub, mut, blue, nf, rf, cf);
                 }
                 y = card.Bottom + 6 * S;
-                string foot = anyEst ? L.T("Install is counted exactly, or is Windows' own estimate (\"about\") where My storage didn't count its folder. Data, cache and logs are the app's folders in AppData and ProgramData, matched by name - about, or \"can't see\" when none match.")
-                                     : L.T("Install is counted exactly. Data, cache and logs are the app's folders in AppData and ProgramData, matched by name - about, or \"can't see\" when none match.");
+                string foot = anyEst ? L.T("\"about\" is an estimate.")
+                                     : L.T("\"about\" is an estimate.");
                 float fh = Draw.Measure(foot, Draw.fSmall, (int)w).Height;
                 using (var wf = new StringFormat { FormatFlags = dir }) g.DrawString(foot, Draw.fSmall, mut, new RectangleF(x, y, w, fh + 4 * S), wf);
                 y += fh + 6 * S;

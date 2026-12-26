@@ -69,7 +69,7 @@ namespace AdeeboMeter
         public static List<string[]> Dhcp(Monitor m)
         {
             var rows = new List<string[]>(); string id; lock (m.L) id = m.IfaceId;
-            NetworkInterface nic = null; try { nic = NetworkInterface.GetAllNetworkInterfaces().FirstOrDefault(n => n.Id == id); } catch (NetworkInformationException) { }
+            NetworkInterface nic = null; try { nic = AdeeboMeter.Nics.All().FirstOrDefault(n => n.Id == id); } catch (NetworkInformationException) { }
             if (nic == null) { rows.Add(R(2, "Adapter", "no active adapter", "", "w")); return rows; }
             rows.Add(R(3, "Adapter", nic.Name + " · " + nic.Description, "", "w"));
             bool dhcp4 = false; try { var p4 = nic.GetIPProperties().GetIPv4Properties(); dhcp4 = p4 != null && p4.IsDhcpEnabled; } catch (NetworkInformationException) { }
@@ -118,7 +118,7 @@ namespace AdeeboMeter
         }
         static string Life(long s) { return s <= 0 ? "0" : s >= uint.MaxValue ? "forever" : Ago(TimeSpan.FromSeconds(s)); }
         static string Ago(TimeSpan t) { if (t < TimeSpan.Zero) t = TimeSpan.Zero; return t.TotalMinutes < 1 ? (int)t.TotalSeconds + " s" : t.TotalHours < 1 ? (int)t.TotalMinutes + " min" : t.TotalDays < 2 ? t.TotalHours.ToString("0.#", CultureInfo.CurrentCulture) + " h" : t.TotalDays.ToString("0", CultureInfo.CurrentCulture) + " days"; }
-        static bool HasV6() { try { return NetworkInterface.GetAllNetworkInterfaces().Where(n => n.OperationalStatus == OperationalStatus.Up).SelectMany(n => n.GetIPProperties().UnicastAddresses).Any(u => u.Address.AddressFamily == AddressFamily.InterNetworkV6 && !u.Address.IsIPv6LinkLocal && !IPAddress.IsLoopback(u.Address) && !u.Address.ToString().StartsWith("fd", StringComparison.OrdinalIgnoreCase)); } catch { return false; } }
+        static bool HasV6() { try { return AdeeboMeter.Nics.All().Where(n => n.OperationalStatus == OperationalStatus.Up).SelectMany(n => n.GetIPProperties().UnicastAddresses).Any(u => u.Address.AddressFamily == AddressFamily.InterNetworkV6 && !u.Address.IsIPv6LinkLocal && !IPAddress.IsLoopback(u.Address) && !u.Address.ToString().StartsWith("fd", StringComparison.OrdinalIgnoreCase)); } catch { return false; } }
         static IPAddress Resolve6(string host)
         {
             var h = (host ?? "").Trim().Trim('[', ']'); IPAddress a;

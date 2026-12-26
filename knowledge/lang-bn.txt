@@ -64,7 +64,6 @@ Gamer	গেমার
 Gamer Zone	গেমিং জোন
 General	সাধারণ
 Got it	বুঝেছি
-HOW LONG EACH STEP TAKES	কোন ধাপে কত সময় লাগে
 History	ইতিহাস
 History & data	ইতিহাস ও ডেটা
 Hover wait on the folded chip	ভাঁজ করা চিপের ওপর কার্সর রাখার সময়
@@ -975,7 +974,6 @@ Find a process	প্রক্রিয়া খুঁজুন
 Search: DNS, TCP, svchost, jitter...	খুঁজুন: DNS, TCP, svchost, jitter...
 Find a feature... mtr, dns, wifi, certificate	সুবিধা খুঁজুন... mtr, dns, wifi, certificate
 Your website or mail domain (optional)	আপনার সাইট বা ইমেইলের ডোমেইন (ইচ্ছাধীন)
-Or type a site - e.g. cloudflare.com	অথবা সাইট লিখুন—যেমন cloudflare.com
 Room name - e.g. Kitchen	ঘরের নাম—যেমন রান্নাঘর
 Pre-call check	কলের আগের পরীক্ষা
 DNS speed test	DNS গতি পরীক্ষা
@@ -1169,11 +1167,6 @@ Press Start live capture. Nothing runs until you do.	«সরাসরি ক্
 Which apps and conversations use the most traffic	কোন অ্যাপ ও সংযোগ সবচেয়ে বেশি ট্রাফিক ব্যবহার করে
 Call quality (loss, jitter, MOS) and Wireshark's own warnings	কলের মান (লস, জিটার, MOS) ও Wireshark-এর সতর্কতা
 Stays on this PC - nothing is uploaded	এই পিসিতেই থাকে—কিছু আপলোড হয় না
-Follow one connection, box by box	একটি সংযোগের প্রতিটি ধাপ দেখুন
-Pick an app above, or type a site, and I'll walk its traffic from this PC out to the far end - seven boxes, each one clickable.	ওপরে অ্যাপ বাছুন বা সাইট লিখুন। এই পিসি থেকে গন্তব্য পর্যন্ত ট্রাফিকের সাতটি ধাপ দেখাব—প্রতিটিতে ক্লিক করতে পারবেন।
-The app and the port it uses	অ্যাপ ও তার ব্যবহৃত পোর্ট
-Your Wi-Fi or cable, the router and your provider	আপনার Wi-Fi বা কেবল, রাউটার ও সেবাদাতা
-How many networks it crosses and who answers at the end	কতগুলো নেটওয়ার্ক পেরোয়, আর শেষ প্রান্তে কে সাড়া দেয়
 Your PC. Your network. Human-readable. Agent-ready.	আপনার পিসি। আপনার নেটওয়ার্ক। আপনার জন্য সহজ। AI এজেন্টের জন্য তৈরি।
 Preview: some text is still in English. Restart AdeeboMeter to apply the language everywhere.	প্রিভিউ: কিছু লেখা এখনও ইংরেজিতে। সব জায়গায় ভাষা বদলাতে AdeeboMeter আবার চালু করুন।
 A few seconds.	কয়েক সেকেন্ড লাগবে।
@@ -1341,7 +1334,6 @@ Choose your view	আপনার ভিউ বাছুন
 Classic tabs	ক্লাসিক ট্যাব
 Clean session	নতুন সেশন
 Click a stop to see how the packet's labels change along the way. Sizes shown are typical; Packet stack in the Toolbox works out any combination.	ধাপে ক্লিক করে পথে প্যাকেটের লেবেল কীভাবে বদলায় দেখুন। এখানে প্রচলিত আকার দেখানো; টুলবক্সের প্যাকেট স্ট্যাক যেকোনো সমন্বয় হিসাব করে।
-Click any step to see what happens to your data there.	কোনো ধাপে ক্লিক করে সেখানে আপনার ডেটার কী হয় দেখুন।
 Click or press a key for the next colour · Esc to stop	পরের রঙ দেখতে ক্লিক করুন বা কী চাপুন · থামতে Esc
 Click the square to replay that hour.	সেই ঘণ্টা আবার দেখতে ঘরে ক্লিক করুন।
 ClientHello - the name picks the certificate (SNI)	ClientHello — নাম অনুযায়ী সার্টিফিকেট বাছা হয় (SNI)
@@ -1481,7 +1473,6 @@ Made-up numbers, for learning - not advice.	শেখার জন্য কা�
 Market-open check (GO / HOLD)	বাজার খোলার আগে সংযোগ পরীক্ষা (GO / HOLD)
 Market:	বাজার:
 Mbit/s each way, retransmits	প্রতি দিকে Mbit/s, আবার পাঠানো প্যাকেট
-Measured = AdeeboMeter measured it. Windows-reported = Windows said so. Inferred = worked out from the rest. Made by AdeeboMeter	মাপা = AdeeboMeter মেপেছে। Windows-এর তথ্য = Windows জানিয়েছে। হিসাব করা = অন্য তথ্য থেকে বের করা। AdeeboMeter তৈরি করেছে
 Memory: sticks, channels, speed	মেমরি: মডিউল, চ্যানেল, গতি
 More voices	আরও কণ্ঠ
 More...	আরও...
@@ -1504,7 +1495,6 @@ New record: 	নতুন রেকর্ড:
 New:	নতুন:
 Next	পরবর্তী
 No answer in	এত সময়েও উত্তর আসেনি:
-No app has an open TCP connection to the internet right now - type a site above.	এখন কোনো অ্যাপের ইন্টারনেটের সঙ্গে খোলা TCP সংযোগ নেই—ওপরে সাইট লিখুন।
 No checks yet today.	আজ এখনও কোনো পরীক্ষা চালানো হয়নি।
 No dips in the last 30 days.	গত 30 দিনে সংযোগের মান কমেনি।
 No games today.	আজ কোনো ম্যাচ নেই।
@@ -1643,7 +1633,6 @@ Show in folder	ফোল্ডারে দেখুন
 Show me everything	সব দেখান
 Show the QR code	QR কোড দেখান
 Show the code?	কোড দেখাব?
-Shows apps with open TCP connections to internet addresses. UDP (calls, games), local devices and closed ones are in Connections	ইন্টারনেটের ঠিকানায় খোলা TCP সংযোগ থাকা অ্যাপ দেখায়। UDP কল ও গেম, লোকাল ডিভাইস ও বন্ধ সংযোগ «সংযোগ» পাতায় আছে
 Sidebar layout	পাশের বারের বিন্যাস
 Signal journey lives on the phone (Tools › Signal journey): record its field-test screen while you move. Copy the report there and Send to PC - it lands under From the phone.	সিগন্যালের যাত্রা ফোনে আছে (টুল › সিগন্যালের যাত্রা): চলার সময় ফোনের Field Test স্ক্রিন রেকর্ড করুন। রিপোর্ট কপি করে «পিসিতে পাঠান» দিলে «ফোন থেকে» অংশে পাবেন।
 Slow PC, fine internet - the hidden reasons	পিসি ধীর, ইন্টারনেট ঠিক—লুকানো কারণ
@@ -1683,7 +1672,6 @@ Text files	টেক্সট ফাইল
 That didn't switch cleanly - your previous view is back, nothing lost.	ঠিকভাবে বদলায়নি—আগের ভিউ ফিরিয়ে আনা হয়েছে, কিছু হারায়নি।
 That file isn't there any more.	ফাইলটি আর নেই।
 The 4K check runs a speed test: it downloads and uploads up to 1 GB for 20-30 seconds, and anything else on your line slows down while it runs. Start it?	4K পরীক্ষা গতি মাপবে: 20-30 সেকেন্ডে 1 GB পর্যন্ত ডাউনলোড ও আপলোড হবে। এ সময় সংযোগের অন্য কাজ ধীর হবে। শুরু করবেন?
-The app's own connection:	অ্যাপের নিজস্ব সংযোগ:
 The biggest share is	সবচেয়ে বড় অংশ
 The busy number is the one games feel when someone else is downloading.	অন্য কেউ ডাউনলোড করার সময় গেমে যে দেরি বোঝা যায়, সেটিই ব্যস্ত সময়ের সংখ্যা।
 The worst thing logged in this hour, on this PC:	এই ঘণ্টায় এই পিসিতে লেখা সবচেয়ে খারাপ ঘটনা:
@@ -1708,7 +1696,6 @@ The pipe holds	পথটি ধরে
 The result travels inside the link itself. Nothing is uploaded, and adeebometer.com never receives it.	ফল পুরোটা লিঙ্কের ভেতরেই যায়। কিছু আপলোড হয় না, adeebometer.com-ও ফল পায় না।
 The speed test didn't finish: 	গতি পরীক্ষা শেষ হয়নি: 
 The surprise is paid from the bucket - not a credit card, and not by selling investments in a dip.	হঠাৎ খরচ জমা টাকা থেকে যায়—ক্রেডিট কার্ড বা দর কমার সময় বিনিয়োগ বেচে নয়।
-The trace and timing test reach	পথ ও সময়ের পরীক্ষা পৌঁছেছে
 The worst thing logged in this hour:	এই ঘণ্টায় পাওয়া সবচেয়ে খারাপ ঘটনা:
 Their public key: only they can open it - no code to share	তাঁর পাবলিক চাবি: শুধু তিনিই খুলবেন—শেয়ার করার কোড নেই
 This PC (listening)	এই পিসি (শুনছে)
@@ -1720,7 +1707,6 @@ This code works for	এই কোড কাজ করবে
 This file would also:	এই ফাইল আরও যা করবে:
 This phone page can't show matching words (it's an older version). Allow it only if it's your phone and you just scanned the code.	ফোনের এই পাতা পুরোনো, তাই মিলিয়ে দেখার শব্দ দেখাতে পারে না। এটি আপনার ফোন এবং এইমাত্র কোড স্ক্যান করেছেন—শুধু তখনই অনুমতি দিন।
 This picture is from the encryption tools - nothing to encrypt	এটি এনক্রিপশন টুলের ছবি—এনক্রিপ্ট করার কিছু নেই
-This runs the same check as Check a destination: it looks up the name, connects, secures the connection and waits for the first reply. Nothing else is sent.	গন্তব্য পরীক্ষার মতোই নাম খোঁজে, সংযোগ করে, নিরাপদ করে ও প্রথম উত্তরের অপেক্ষা করে। অন্য কিছু পাঠায় না।
 Three answers, three different problems: open = fine;  refused = the server's there but that service isn't;  no answer = a firewall swallowed it - try from mobile data to see whose.	তিন উত্তরে তিন সমস্যা: খোলা = ঠিক; প্রত্যাখ্যান = সার্ভার আছে, পরিষেবা নেই; উত্তর নেই = ফায়ারওয়াল আটকে দিয়েছে। কার দিকে সমস্যা বুঝতে মোবাইল ডেটা দিয়ে দেখুন।
 Ticks behind in a game	গেমে কত টিক পিছিয়ে
 Time each step to	প্রতিটি ধাপের সময় মাপুন, গন্তব্য
@@ -1822,7 +1808,6 @@ a .p7m can't show a change on the way	.p7m পথে ফাইল বদলা�
 a cable test rules Wi-Fi out	কেবল দিয়ে পরীক্ষা করলে Wi-Fi কারণ কি না বোঝা যায়
 a change	একটি পরিবর্তন
 a connection in	সংযোগ হতে সময়
-a different server than the app's	অ্যাপের নিজস্ব সার্ভারের চেয়ে আলাদা
 a few more routers	আরও কয়েকটি রাউটার
 a made-up name, on purpose	ইচ্ছা করে বানানো নাম
 a referral	অন্য সার্ভারের খোঁজ
@@ -2076,7 +2061,6 @@ of them	টি
 offset = ((T2-T1) + (T3-T4)) / 2	সময়ের পার্থক্য = ((T2-T1) + (T3-T4)) / 2
 offset = ((T2-T1) + (T3-T4)) / 2 - the trip cancels out	সময়ের পার্থক্য = ((T2-T1) + (T3-T4)) / 2 — যাত্রার সময় বাদ যায়
 on	চালু
-on their own - they can land on a different server	নিজে থেকে—আলাদা সার্ভারে পৌঁছাতে পারে
 on this PC; your user and PC names and Wi-Fi name are left out. adeebometer.com	এই পিসিতে; আপনার নাম, পিসি ও Wi-Fi-এর নাম বাদ থাকে। adeebometer.com
 one check every	একটি পরীক্ষা প্রতি
 one company: -60%	এক কোম্পানি: -60%
@@ -2486,8 +2470,6 @@ Off. When on, Chain check and HTTPS check also ask a certificate's issuer whethe
 Reads names from Windows' own DNS cache - no network traffic.	Windows-এর নিজস্ব DNS ক্যাশ থেকে নাম পড়ে। নেটওয়ার্কে কিছু পাঠায় না।
 Off: connections show bare IP addresses.	বন্ধ: সংযোগে শুধু IP ঠিকানা দেখায়।
 Wi-Fi keeps dropping	Wi-Fi বারবার বিচ্ছিন্ন হচ্ছে
-Saved in your AppData folder. Nothing leaves this PC.	আপনার AppData ফোল্ডারে সেভ হয়। এই পিসির বাইরে কিছু যায় না।
-Saved next to AdeeboMeter.exe. Nothing leaves this PC.	AdeeboMeter.exe-এর পাশে সেভ হয়। এই পিসির বাইরে কিছু যায় না।
 The lightest touch. Router every 30 s, internet every 5 min, Wi-Fi every 2 min (every 10 s while this window is open), no call watching.	সবচেয়ে হালকা ব্যবহার। রাউটার প্রতি 30 s, ইন্টারনেট প্রতি 5 মিনিট, Wi-Fi প্রতি 2 মিনিট (এই উইন্ডো খোলা থাকলে প্রতি 10 s)। কলের ওপর নজর রাখে না।
 Just the speeds, like DU Meter.	শুধু গতি, DU Meter-এর মতো।
 Speeds plus OK / Busy / Problem.	গতি ও ঠিক আছে / ব্যস্ত / সমস্যা।
@@ -3965,7 +3947,6 @@ same mix, same key - same code? You're in	একই মিশ্রণ, এক�
 Hall of Fame	অবদানের স্বীকৃতি
 Measuring for one second...	এক সেকেন্ড ধরে মাপছে...
 PACKET JOURNEY	প্যাকেটের যাত্রা
-Pick a conversation: an app above, or the Journey button on any row in Connections (a game, a call, a download, a printer - anything).	একটি যোগাযোগ বাছুন: ওপরের অ্যাপ থেকে বা সংযোগের তালিকার যেকোনো লাইনের যাত্রা বোতাম থেকে (গেম, কল, ডাউনলোড, প্রিন্টার, যেকোনো কিছু)।
 WHERE THE TIME GOES	কোন ধাপে কত সময় লাগে
 The server didn't answer pings - many game and call servers ignore them. Capture the conversation instead: its own packets show the rhythm and the stalls.	সার্ভার পিংয়ের উত্তর দেয়নি। অনেক গেম ও কল সার্ভার পিং উপেক্ষা করে। যোগাযোগটি ক্যাপচার করুন, তার নিজের প্যাকেটেই ছন্দ ও আটকে যাওয়া বোঝা যায়।
 THE REAL PACKETS	আসল প্যাকেট
@@ -3987,12 +3968,10 @@ While it records: 	রেকর্ডের সময়:
 Nothing of that kind happened in those 10 seconds. 	ওই 10 সেকেন্ডে এমন কিছু ঘটেনি। 
 PACKET ANATOMY  ·  WHAT'S INSIDE ONE FULL-SIZE PACKET ON YOUR LINK	প্যাকেটের গঠন · আপনার সংযোগে পূর্ণ আকারের প্যাকেটের ভেতরে যা থাকে
 Reading the routing table...	রাউটিং টেবিল পড়ছে...
-Every packet that leaves your PC is matched against this table. The most specific match wins (the longest prefix - a /24 beats a /0); if two are equally specific, the lowest metric wins. Type an address in the box above and press Enter on this page to see which route it takes.	পিসি থেকে বের হওয়া প্রতিটি প্যাকেট এই টেবিলের সঙ্গে মেলায়। সবচেয়ে নির্দিষ্ট রুট জেতে (দীর্ঘতম প্রিফিক্স: /24 জেতে /0-এর চেয়ে)। সমান নির্দিষ্ট হলে কম মেট্রিক জেতে। ওপরের বাক্সে ঠিকানা লিখে এই পাতায় Enter চাপলে কোন রুট নেবে দেখবেন।
 ACTIVE ROUTES (IPv4)  ·  	সক্রিয় রুট (IPv4) ·  
 Which program does what, and what each one sends where - live from this PC. Roles come from server names and Microsoft's published Teams ranges (	কোন প্রোগ্রাম কী করে ও কোথায় কী পাঠায়, এই পিসি থেকে লাইভ। সার্ভারের নাম ও Microsoft-এর প্রকাশিত Teams ঠিকানার পরিসর থেকে ভূমিকা বোঝা হয় (
 HOW A TEAMS CALL CONNECTS	Teams কল কীভাবে সংযুক্ত হয়
 HOW OUTLOOK GETS YOUR MAIL	Outlook কীভাবে আপনার মেইল আনে
-Real packets need Wireshark (with Npcap). Everything else on this tab works without it.	আসল প্যাকেট দেখতে Wireshark (Npcap-সহ) লাগে। এই ট্যাবের বাকি সব সেটি ছাড়াই চলে।
 Records 6 seconds of your PC's traffic to 	পিসির 6 সেকেন্ডের ট্রাফিক রেকর্ড করে, গন্তব্য 
 THE REAL PACKETS  ·  	আসল প্যাকেট ·  
 PACKET 	প্যাকেট 
@@ -4323,7 +4302,6 @@ in Canadian dollars	কানাডীয় ডলারে
 in Connections	কানেকশনসে
 in History	ইতিহাসে
 in your time	আপনার সময়ে
-in your time · worked out on this PC	আপনার সময়ে · এই পিসিতে হিসাব করা
 index	সূচক
 is already a room - pick another name, or remove that one first.	আগেই একটি রুম—অন্য নাম বাছুন, বা আগে ওটি মুছুন।
 is down	বন্ধ হয়ে আছে
@@ -4446,7 +4424,6 @@ A device on my network is missing	আমার নেটওয়ার্কে
 Everything seen on this network	এই নেটওয়ার্কে যা কিছু দেখা গেছে
 Pick what it feels like - I check it step by step.	কেমন লাগছে বাছুন—আমি ধাপে ধাপে পরীক্ষা করব।
  (I can't name it)	 (নাম বলতে পারছি না)
-Each fact is labelled: measured, Windows-reported, seen in packets, inferred or unavailable.	প্রতিটি তথ্যে লেবেল আছে: মাপা, Windows-এর জানানো, প্যাকেটে দেখা, অনুমান বা পাওয়া যায়নি।
 Report saved - show it	রিপোর্ট সংরক্ষিত—দেখান
 Make a report (PDF)	একটি রিপোর্ট তৈরি করুন (PDF)
 Learn why	কারণ জানুন
@@ -4523,7 +4500,6 @@ History is off - turn it on to replay.	ইতিহাস বন্ধ—আব�
  ending within 30 days	 টির মেয়াদ 30 দিনের মধ্যে শেষ
 When your sites' certificates end.	আপনার সাইটগুলোর সার্টিফিকেট কবে শেষ হয়।
 None ending within 30 days.	30 দিনের মধ্যে কোনোটির মেয়াদ শেষ হচ্ছে না।
-Your traffic layer by layer, real packets.	আপনার ট্রাফিক স্তর ধরে ধরে, আসল প্যাকেট।
 Protocols, Windows inside, every term.	প্রোটোকল, Windows-এর ভেতর, প্রতিটি শব্দ।
 Draw a network, break one thing. 	নেটওয়ার্ক আঁকুন, একটি সংযোগে সমস্যা তৈরি করে দেখুন। 
  faults seen.	 টি ত্রুটি দেখা হয়েছে।
@@ -4828,7 +4804,6 @@ router and Wi-Fi warnings	রাউটার ও Wi-Fi সতর্কবার�
 {0} hidden. No other problem seen.	{0} লুকানো। আর কোনো সমস্যা দেখা যায়নি।
 Next problem	পরের সমস্যা
 Previous problem	আগের সমস্যা
-Router, internet and names measured by AdeeboMeter; traffic as Windows reports it.	রাউটার, ইন্টারনেট ও নাম AdeeboMeter মাপে; ট্রাফিক Windows যেমন জানায়।
 Type a place	একটি জায়গার নাম লিখুন
 Type a place and press Enter.	জায়গার নাম লিখে Enter চাপুন।
 Where should the weather be for?	কোন জায়গার আবহাওয়া দেখাবে?
@@ -4844,7 +4819,6 @@ Place search server	জায়গা খোঁজার সার্ভার
 What I measured	আমি যা মেপেছি
 checked at	পরীক্ষা করা হয়েছে
 checks	পরীক্ষা
-checks of this PC, your network and your sites. Nothing is changed - each fix opens the Windows screen where you change it.	এই পিসি, আপনার নেটওয়ার্ক ও সাইটগুলোর পরীক্ষা। কিছুই বদলানো হয় না—প্রতিটি সমাধান Windows-এর সেই স্ক্রিন খোলে যেখানে আপনি বদলান।
 connections	সংযোগ
 couldn't check	পরীক্ষা করা যায়নি
 nothing was changed - each fix opens the Windows screen where you change it.	কিছুই বদলানো হয়নি—প্রতিটি সমাধান Windows-এর সেই স্ক্রিন খোলে যেখানে আপনি বদলান।
@@ -4873,10 +4847,8 @@ Your games	আপনার গেম
 kept 90 days on this PC - click one to see who caused the dips	এই পিসিতে ৯০ দিন রাখা হয় - কে মান কমিয়েছে দেখতে ক্লিক করুন
 ping to each game's nearest server	প্রতিটি গেমের কাছের সার্ভারে পিং
 starting...	শুরু হচ্ছে...
-Click the step again to close it.	বন্ধ করতে ধাপটিতে আবার ক্লিক করুন।
 Follow an app	একটি অ্যাপ অনুসরণ করুন
 The way to	যাওয়ার পথ:
-Turn it on and AdeeboMeter notices when something plays and keeps an eye on it. Nothing extra goes on the network until a stream starts.	চালু করুন, কিছু চললে AdeeboMeter টের পাবে আর নজর রাখবে। স্ট্রিম শুরু না হওয়া পর্যন্ত নেটওয়ার্কে বাড়তি কিছু যায় না।
 Point at anything with a small ? beside it, then at the ? - a short explanation opens. The × closes it.	পাশে ছোট ? আছে এমন কিছুর ওপর পয়েন্টার রাখুন, তারপর ?-এর ওপর - ছোট একটি ব্যাখ্যা খুলবে। × চাপলে বন্ধ হবে।
 Only the name you type goes to {0} to find it - then only its coordinates, to {1}.	আপনি যে নাম লেখেন শুধু সেটিই খুঁজতে {0}-এ যায় - তারপর শুধু তার স্থানাঙ্ক, {1}-এ।
 PC version not announced yet	পিসি সংস্করণ এখনও ঘোষণা হয়নি
@@ -5134,7 +5106,6 @@ Stream quality: who caused each dip. Streams are found by their servers' names -
 Click a row for the full story.	পুরো গল্পের জন্য একটি সারিতে ক্লিক করুন।
 Click a row for details.	বিস্তারিত দেখতে একটি সারিতে ক্লিক করুন।
 Give me a host, an IP or a URL and press Check. Nothing runs until you do.	একটি হোস্ট, IP বা URL দিয়ে যাচাই চাপুন। তার আগে কিছুই চলবে না।
-Type a host, IP or URL and press Check.	একটি হোস্ট, IP বা URL লিখে যাচাই চাপুন।
 Working through DNS, route, ping, TCP, TLS, HTTP, MTU and path...	DNS, রুট, পিং, TCP, TLS, HTTP, MTU আর পথ ধরে এগোনো হচ্ছে...
 Poking around...	খোঁজাখুঁজি চলছে...
 Running...	চলছে...
@@ -5911,7 +5882,6 @@ Encrypting for {0}...	{0}-এর জন্য এনক্রিপ্ট কর
 Encrypting with a new code (the key takes a second to make)...	নতুন কোড দিয়ে এনক্রিপ্ট করা হচ্ছে (কী তৈরি হতে এক সেকেন্ড লাগে)...
 Finding the STUN server...	STUN সার্ভার খোঁজা হচ্ছে...
 Finding the worst day of the week...	সপ্তাহের সবচেয়ে খারাপ দিন খোঁজা হচ্ছে...
-Following the packet to {0}...	{0} পর্যন্ত প্যাকেটের পেছনে যাওয়া হচ্ছে...
 Game name	গেমের নাম
 Gamer pace	গেমারের গতিতে
 Honestly? Hard to roast. {0} is doing okay. For now.	সত্যি বলতে? ঠাট্টা করার মতো কিছু পাচ্ছি না। {0} ভালোই চলছে। আপাতত।
@@ -5980,7 +5950,6 @@ Reading {0}%...	পড়া হচ্ছে {0}%...
 Reading {0}...	{0} পড়া হচ্ছে...
 Record Route...	Record Route...
 Recording 6 seconds...	6 সেকেন্ড রেকর্ড করা হচ্ছে...
-Records 6 seconds of your PC's traffic to {0} while AdeeboMeter opens one connection to it (handshake only - no data is sent), then shows the real packets as a ladder. Click any packet to see every layer explained. The recording is deleted when AdeeboMeter exits.	AdeeboMeter {0}-এর সঙ্গে একটি সংযোগ খোলার সময় (শুধু হ্যান্ডশেক—কোনো ডেটা পাঠানো হয় না) আপনার পিসি থেকে সেখানে যাওয়া 6 সেকেন্ডের ট্রাফিক রেকর্ড করে, তারপর আসল প্যাকেটগুলো সিঁড়ির মতো করে দেখায়। যেকোনো প্যাকেটে ক্লিক করলে প্রতিটি স্তরের ব্যাখ্যা দেখবেন। AdeeboMeter বন্ধ হলে রেকর্ডিং মুছে যায়।
 Request {0} / {1}	অনুরোধ {0} / {1}
 Router delay {0} ms. Your Wi-Fi is buffering its own thoughts.	রাউটারে দেরি {0} ms। আপনার Wi-Fi নিজের চিন্তাই বাফার করছে।
 Router delay {0} ms. Your home network ate. No notes.	রাউটারে দেরি {0} ms। আপনার হোম নেটওয়ার্ক তো ফাটিয়ে দিয়েছে। কিছু বলার নেই।
@@ -6378,7 +6347,6 @@ Delay	দেরি
 Dropouts	বিচ্ছিন্নতা
 Earlier looks	আগের দেখা
 Fastest minute	দ্রুততম মিনিট
-From History - the last 30 days, for each connection this PC used. Nothing new is measured.	ইতিহাস থেকে - শেষ 30 দিন, এই পিসি যে প্রতিটি সংযোগ ব্যবহার করেছে। নতুন কিছু মাপা হয় না।
 History is off in Settings, so there's nothing to compare.	সেটিংসে ইতিহাস বন্ধ, তাই তুলনা করার কিছু নেই।
 Not enough History yet - each connection needs at least half an hour.	এখনও যথেষ্ট ইতিহাস নেই - প্রতিটি সংযোগে অন্তত আধা ঘণ্টা লাগে।
 Nothing in the last 24 hours.	শেষ 24 ঘণ্টায় কিছু নেই।
@@ -6695,7 +6663,6 @@ certificate	সার্টিফিকেট
 site answers	সাইট সাড়া দেয়
 biggest packet	সবচেয়ে বড় প্যাকেট
 the hops	হপগুলো
-FROM INTERNET TRAFFIC	ইন্টারনেট ট্রাফিক থেকে
 1 country	1টি দেশ
 15 min	15 মিনিট
 5 min	5 মিনিট
@@ -6861,17 +6828,14 @@ Big files not changed for 6 months	6 মাস ধরে বদলায়ন�
 Blue: counted ({0})	নীল: গোনা হয়েছে ({0})
 Can't see 1 folder	1টি ফোল্ডার দেখা যাচ্ছে না
 Can't see {0} folders	{0}টি ফোল্ডার দেখা যাচ্ছে না
-Click a block to go in; a block with nothing more inside opens in Explorer.	ভেতরে যেতে একটি ব্লকে ক্লিক করুন; ভেতরে আর কিছু না থাকলে ব্লকটি এক্সপ্লোরারে খোলে।
 Data folder	ডেটা ফোল্ডার
 Downloads	ডাউনলোড
 Files in this folder	এই ফোল্ডারের ফাইল
-Grey: can't see ({0}) - Windows' own space, file-system overhead and folders this account can't read	ধূসর: দেখা যাচ্ছে না ({0}) - Windows-এর নিজের জায়গা, ফাইল সিস্টেমের নিজের অংশ আর যে ফোল্ডার এই অ্যাকাউন্ট পড়তে পারে না
 Install	ইনস্টল
 Install folder	ইনস্টল ফোল্ডার
 Kinds of file	ফাইলের ধরন
 Looking at your storage	আপনার স্টোরেজ দেখা হচ্ছে
 None over 100 MB - nothing forgotten here.	100 MB-এর বেশি কিছু নেই - এখানে কিছু ভুলে থাকা নেই।
-Nothing leaves this PC.	এই পিসি থেকে কিছুই বাইরে যায় না।
 Oldest first, by when they were last changed. Look before you delete - some are worth keeping.	সবচেয়ে পুরোনোটি আগে, শেষ কবে বদলেছে সেই অনুযায়ী। মোছার আগে দেখে নিন - কিছু রেখে দেওয়ার মতো।
 Open folder	ফোল্ডার খুলুন
 My PC › Health clears the ones older than a week, after asking	আমার পিসি › স্বাস্থ্য এক সপ্তাহের বেশি পুরোনোগুলো মোছে, জিজ্ঞেস করার পরে
@@ -6880,7 +6844,6 @@ Recycle Bin	রিসাইকেল বিন
 Scan	স্ক্যান
 Show all {0}	সব {0}টি দেখান
 Show fewer	কম দেখান
-Sizes are what the files hold. Links and junctions aren't followed.	আকার মানে ফাইলগুলোতে যা আছে। লিংক ও জাংশন অনুসরণ করা হয় না।
 Temp files	টেম্প ফাইল
 The first look can take 20 minutes or more on a full drive. You can use the rest of the app meanwhile.	ভরা ড্রাইভে প্রথমবার দেখতে 20 মিনিট বা তার বেশি লাগতে পারে। এর মধ্যে অ্যাপের বাকি অংশ ব্যবহার করতে পারেন।
 Uninstall in Windows	Windows-এ আনইনস্টল
@@ -6941,8 +6904,6 @@ By when each file last changed. Windows and installed programs are left out - th
 Each app's install, data, cache and logs	প্রতিটি অ্যাপের ইনস্টল, ডেটা, ক্যাশ ও লগ
 Find an app	অ্যাপ খুঁজুন
 How old your files are	আপনার ফাইলগুলো কত পুরোনো
-Install is counted exactly. Data, cache and logs are the app's folders in AppData and ProgramData, matched by name - about, or "can't see" when none match.	ইনস্টল ঠিকঠাক গোনা হয়। ডেটা, ক্যাশ ও লগ হলো AppData, ProgramData-তে অ্যাপের ফোল্ডার, নাম মিলিয়ে - "প্রায়", বা না মিললে "দেখা যায় না"।
-Install sizes are Windows' own estimates until My storage scans this drive.	আমার স্টোরেজ এই ড্রাইভ স্ক্যান না করা পর্যন্ত ইনস্টলের মাপ Windows-এর নিজের আনুমানিক হিসাব।
 Logs	লগ
 My apps	আমার অ্যাপ
 No app matches that.	কোনো অ্যাপ মেলেনি।
@@ -7014,7 +6975,6 @@ yesterday	গতকাল
 {0} of {1}	{1}-এর মধ্যে {0}
 {0} only in the cloud	শুধু ক্লাউডে {0}
 {0} {1}% full	{0} {1}% পূর্ণ
-Checked once a week, slowly in the background. Nothing is deleted for you.	সপ্তাহে একবার ধীরে ধীরে পটভূমিতে পরীক্ষা হয়। আপনার হয়ে কিছুই মোছা হয় না।
 Check my drives every week	প্রতি সপ্তাহে আমার ড্রাইভ পরীক্ষা
 line numbers on the right	ডানে লাইন নম্বর
 matches with line numbers · passwords and keys masked (the file isn't changed)	লাইন নম্বরসহ মিল · পাসওয়ার্ড ও কী লুকানো (ফাইল বদলায় না)
@@ -7066,7 +7026,6 @@ fetch the world outage list	বিশ্বের বিভ্রাটের �
 remind you before kickoffs (fetches the fixtures)	খেলা শুরুর আগে মনে করিয়ে দেওয়া (সূচি আনে)
 watch your broker in the evening session	সন্ধ্যার সেশনে আপনার ব্রোকার দেখা
 Ask	জিজ্ঞাসা
-{0} in Windows is the same files under a second name, counted once.	Windows-এ {0} একই ফাইল দ্বিতীয় নামে, একবারই গোনা হয়েছে।
 0, 1, 5, 6 or 10	0, 1, 5, 6 বা 10
 1 to 31	1 থেকে 31
 1 to 35 (empty = 7)	1 থেকে 35 (খালি = 7)
@@ -7702,7 +7661,6 @@ Moved the router? Walk again and compare.	রাউটার সরিয়ে�
 New walk	নতুন হাঁটা
 No app on record	কোনো অ্যাপের রেকর্ড নেই
 Off: pages show their last answers, with their age, until you press Check again.	বন্ধ: আপনি “আবার পরীক্ষা করুন” না চাপা পর্যন্ত পাতাগুলো শেষ উত্তর ও তার বয়স দেখায়।
-Only your own router is asked. Kept on this PC.	শুধু আপনার নিজের রাউটারকে জিজ্ঞাসা করা হয়। এই পিসিতেই থাকে।
 Reading the battery's own meter...	ব্যাটারির নিজস্ব মিটার পড়া হচ্ছে...
 Reading this PC's parts...	এই পিসির যন্ত্রাংশ পড়া হচ্ছে...
 Same as the last walk	আগের হাঁটার মতোই
@@ -7782,7 +7740,6 @@ The connection's quiet - but your PC has something for you below.	সংযো�
 The connection is fine. Your PC has something worth a look below.	সংযোগ ঠিক আছে। নিচে আপনার পিসির একটি বিষয় দেখে নেওয়ার মতো।
 Other currencies' rates	অন্য মুদ্রার হার
 Only for a currency the Bank of Canada doesn't publish (on your list, or your own market's): one request a day at most to open.er-api.com for the day's rate table. No account, nothing about you is sent.	শুধু Bank of Canada যে মুদ্রা প্রকাশ করে না তার জন্য (আপনার তালিকায়, বা আপনার নিজের বাজারের): দিনের হারের তালিকার জন্য open.er-api.com-এ দিনে সর্বোচ্চ একটি অনুরোধ। কোনো অ্যাকাউন্ট নেই, আপনার সম্পর্কে কিছু পাঠানো হয় না।
-Install is counted exactly, or is Windows' own estimate ("about") where My storage didn't count its folder. Data, cache and logs are the app's folders in AppData and ProgramData, matched by name - about, or "can't see" when none match.	ইনস্টল ঠিকঠাক গোনা হয়, অথবা যেখানে আমার স্টোরেজ তার ফোল্ডার গোনেনি সেখানে Windows-এর নিজের আন্দাজ ("প্রায়")। ডেটা, ক্যাশ ও লগ হলো AppData ও ProgramData-তে অ্যাপের ফোল্ডার, নাম মিলিয়ে - "প্রায়", বা না মিললে "দেখা যায় না"।
 at least 1 crash in 30 days	30 দিনে অন্তত 1 বার ক্র্যাশ
 at least {0} crashes in 30 days	30 দিনে অন্তত {0} বার ক্র্যাশ
 at the check on {0}	{0}-এর যাচাইয়ে
@@ -7792,7 +7749,6 @@ A newer copy ({0}) starts with Windows, not this one.	একটি নতুন 
 The installed copy (same version) starts with Windows, not this one.	ইনস্টল করা কপিটি (একই সংস্করণ) Windows-এর সঙ্গে চালু হয়, এটি নয়।
 Another copy of AdeeboMeter starts with Windows, not this one.	AdeeboMeter-এর আরেকটি কপি Windows-এর সঙ্গে চালু হয়, এটি নয়।
 Asking Windows...	Windows-কে জিজ্ঞেস করা হচ্ছে...
-Counted by Windows for this connection. It can run up to an hour behind.	এই সংযোগের জন্য Windows নিজে গোনে। এক ঘণ্টা পর্যন্ত পিছিয়ে থাকতে পারে।
 Data by app	অ্যাপ অনুযায়ী ডেটা
 More apps: {0}	আরও অ্যাপ: {0}
 New this week	এই সপ্তাহে নতুন
@@ -7871,7 +7827,6 @@ Each agent this week	এই সপ্তাহে প্রতিটি এজ�
 GPU memory	GPU মেমরি
 GPU memory almost full	GPU মেমরি প্রায় পূর্ণ
 Look at Ollama is off	Ollama দেখা বন্ধ
-Measured once a day with the daily checks.	প্রতিদিনের পরীক্ষার সাথে দিনে একবার মাপা হয়।
 My plans	আমার প্ল্যান
 No agent running now.	এখন কোনো এজেন্ট চলছে না।
 No agent sessions kept yet.	এখনো কোনো এজেন্ট সেশন রাখা হয়নি।
@@ -7932,12 +7887,10 @@ Aimed here: the same as the week before	এখানে লক্ষ্য: আ�
 Aimed here: up from {0}% the week before	এখানে লক্ষ্য: আগের সপ্তাহের {0}% থেকে বেড়েছে
 All in History	সব ইতিহাসে
 Apps online	অনলাইনে থাকা অ্যাপ
-Asked only when you press Check again. Nothing about this PC is sent.	শুধু আবার পরীক্ষা করুন চাপলে চাওয়া হয়। এই পিসির কিছুই পাঠানো হয় না।
 Camera and microphone today	আজ ক্যামেরা ও মাইক্রোফোন
 Changes today	আজকের পরিবর্তন
 Couldn't reach the threat snapshot:	হুমকির স্ন্যাপশট পাওয়া যায়নি:
 Flaws attacked for real, new this week	সত্যিই আক্রান্ত ত্রুটি, এই সপ্তাহে নতুন
-From Windows' own record of each use. Kept 90 days on this PC, never sent.	প্রতিটি ব্যবহারের Windows-এর নিজস্ব রেকর্ড থেকে। এই পিসিতে 90 দিন রাখা হয়, কখনো পাঠানো হয় না।
 In use now	এখন ব্যবহার হচ্ছে
 Less	কম
 Most attacks are aimed at	বেশিরভাগ আক্রমণের লক্ষ্য
@@ -7968,7 +7921,6 @@ Share that comes from here	এখান থেকে আসা ভাগ
 Snapshot of the last 7 days · taken {0}	গত 7 দিনের স্ন্যাপশট · নেওয়া হয়েছে {0}
 The attack figures aren't set up on the Live service yet.	Live সেবায় আক্রমণের সংখ্যা এখনো চালু করা হয়নি।
 The attack figures were unavailable - try again later.	আক্রমণের সংখ্যা পাওয়া যায়নি - পরে আবার চেষ্টা করুন।
-The checkup looks at Windows' 12 locks, this month's Windows fixes and apps with attacked flaws. Nothing is changed.	চেকআপ দেখে Windows-এর 12টি তালা, এ মাসের Windows ফিক্স আর আক্রান্ত ত্রুটিওয়ালা অ্যাপ। কিছুই বদলানো হয় না।
 The threat snapshot didn't look right - kept the last one.	হুমকির স্ন্যাপশট ঠিক মনে হয়নি - আগেরটি রাখা হয়েছে।
 This PC's checks	এই পিসির পরীক্ষা
 Today on this PC	আজ এই পিসিতে
@@ -8045,7 +7997,6 @@ Connected now	এখন সংযুক্ত
 Crashes in 30 days	30 দিনে ক্র্যাশ
 Data in 30 days	30 দিনে ডেটা
 Last used	শেষ ব্যবহার
-Matched by the app's own folder first, then by its name. Nothing new is collected for this page.	প্রথমে অ্যাপের নিজের ফোল্ডার, তারপর নাম দিয়ে মেলানো। এই পাতার জন্য নতুন কিছু সংগ্রহ করা হয় না।
 Memory that kept growing	ক্রমাগত বাড়তে থাকা মেমরি
 Microphone this week	এই সপ্তাহে মাইক্রোফোন
 Nothing in History names it in 30 days	30 দিনে ইতিহাসে এর নাম নেই
@@ -8455,7 +8406,6 @@ not swapping	সোয়াপ হচ্ছে না
 of base	বেসের
 of {0} max	সর্বোচ্চ {0}-এর
 parked: {0}	পার্ক করা: {0}
-sensors from NVIDIA's own nvidia-smi	সেন্সর NVIDIA-র নিজস্ব nvidia-smi থেকে
 shared	শেয়ার করা
 the graphics card and what's inside the PC (reads only)	গ্রাফিক্স কার্ড আর পিসির ভেতরে কী আছে (শুধু পড়ে)
 threads	থ্রেড
@@ -8658,7 +8608,6 @@ Connected by {0}, router {1}	{0} দিয়ে সংযুক্ত, রা�
 {0} of {1} GB ({2}%)	{1} GB-এর মধ্যে {0} ({2}%)
 {0} down · {1} up	{0} ডাউনলোড · {1} আপলোড
 What's normal here	এখানে যা স্বাভাবিক
-DATA USAGE AND WHAT'S NORMAL  ·  COUNTED ON THIS PC, NEVER SENT	ডেটা ব্যবহার আর যা স্বাভাবিক  ·  এই পিসিতেই গোনা হয়, কখনো পাঠানো হয় না
 history is off, so only the last 2 hours	ইতিহাস বন্ধ, তাই শুধু শেষ ২ ঘণ্টা
 Still learning what's normal here ({0} of 120 minutes).	এখানে কী স্বাভাবিক তা এখনো শিখছে (120 মিনিটের মধ্যে {0})।
 Normally {0} ms to your router on {1}.	{1}-এ সাধারণত রাউটার পর্যন্ত {0} ms।
@@ -8772,9 +8721,7 @@ not this PC - the rest isn't clear	এই পিসি নয়—বাকি�
 not in use	ব্যবহার হচ্ছে না
 Asking Windows about this PC	এই পিসি সম্পর্কে Windows-কে জিজ্ঞাসা করা হচ্ছে
 {0} of {1} checks to fix	{1}টি পরীক্ষার মধ্যে {0}টি ঠিক করতে হবে
-Checked when you press Check again. Nothing is deleted for you.	"আবার পরীক্ষা করুন" চাপলে পরীক্ষা হয়। আপনার হয়ে কিছুই মোছা হয় না।
 Turn on Ask (pilot)	Ask চালু করুন (পরীক্ষামূলক)
-It answers in words, on this PC. Nothing is sent.	এই পিসিতেই কথায় উত্তর দেয়। কিছুই পাঠানো হয় না।
 The internet was out for a moment at {0}. It works again now.	{0}-এ ইন্টারনেট অল্প সময়ের জন্য বন্ধ ছিল। এখন আবার কাজ করছে।
 The internet was out from {0} to {1}. It works again now.	{0} থেকে {1} পর্যন্ত ইন্টারনেট বন্ধ ছিল। এখন আবার কাজ করছে।
 the internet was out a few minutes ago	কয়েক মিনিট আগে ইন্টারনেট বন্ধ ছিল
@@ -8962,12 +8909,10 @@ WHY IT STARTS	কেন এটি চালু হয়
 WHERE IT COMES FROM	এটি কোথা থেকে আসে
 WHAT IT'S DOING RIGHT NOW  ·  MEASURED {0}	এখন এটি কী করছে  ·  মাপা হয়েছে {0}
 THE SERVICES LIVING IN THIS {0}	এই {0}-এর ভেতরের পরিষেবাগুলো
-AFTER YOUR CALLS  ·  NUMBERS ONLY, KEPT IN MEMORY UNTIL YOU QUIT - NOTHING IS RECORDED	আপনার কলের পরে  ·  শুধু সংখ্যা, বন্ধ না করা পর্যন্ত মেমরিতে থাকে - কিছুই রেকর্ড হয় না
 NEW DEVICES ON YOUR NETWORK	আপনার নেটওয়ার্কে নতুন ডিভাইস
 WHAT IT SHOWS	এটি যা দেখায়
 YOUR LINE RIGHT NOW	এখন আপনার লাইন
 YOUR LAST SPEED TEST	আপনার শেষ গতি পরীক্ষা
-THE REAL WALK (ASKED STRAIGHT FROM THIS PC)	আসল পথ (সরাসরি এই পিসি থেকে জিজ্ঞাসা করা)
 YOUR CONVERSATIONS THE ROUTER IS REMEMBERING RIGHT NOW (A FEW)	রাউটার এখন আপনার যে সংযোগগুলো মনে রাখছে (কয়েকটি)
 YOUR ROUTE TABLE  ·  {0} LEAVES VIA {1}	আপনার রুট টেবিল  ·  {0} বের হয় {1} দিয়ে
 YOUR ROUTE TABLE  ·  {0} LEAVES VIA THE LOCAL LINK	আপনার রুট টেবিল  ·  {0} বের হয় স্থানীয় লিংক দিয়ে
@@ -9029,10 +8974,8 @@ WHY	কেন
 DO THIS	এটি করুন
 RULED OUT	বাদ দেওয়া হয়েছে
 Health	স্বাস্থ্য
-WI-FI DROPS IN THE LAST 24 HOURS  ·  FROM WINDOWS' OWN LOG	গত ২৪ ঘণ্টায় ওয়াই-ফাই বিচ্ছিন্নতা  ·  উইন্ডোজের নিজস্ব লগ থেকে
 ADDRESS (DHCP) TROUBLE IN THE LAST 24 HOURS	গত ২৪ ঘণ্টায় ঠিকানার (DHCP) সমস্যা
 None - your address renewed without a hitch.	কিছু নেই - আপনার ঠিকানা কোনো ঝামেলা ছাড়াই নবায়ন হয়েছে।
-DEVICES ON YOUR NETWORK  ·  THE ONES YOUR PC HAS TALKED TO (NOTHING IS SCANNED)	আপনার নেটওয়ার্কের ডিভাইস  ·  যেগুলোর সাথে আপনার পিসি যোগাযোগ করেছে (কিছুই স্ক্যান করা হয় না)
 all good	সব ঠিক আছে
 fine, router a bit slow	ঠিক আছে, রাউটার একটু ধীর
 busy / slow	ব্যস্ত / ধীর
@@ -9536,23 +9479,18 @@ No account. No tracking. You can switch off everything it sends.	অ্যাক
 How to use it	কীভাবে ব্যবহার করবেন
 Sealed end to end. The relay passes on messages it can't read.	এক প্রান্ত থেকে অন্য প্রান্ত পর্যন্ত সিল করা। রিলে যে বার্তা পৌঁছায় তা পড়তে পারে না।
 Run this PC's checks from your phone, on any network. You allow it here, for 30 minutes at a time.	যেকোনো নেটওয়ার্ক থেকে ফোনে এই পিসির চেক চালান। অনুমতি এখানে দেবেন, প্রতিবার 30 মিনিটের জন্য।
-Click a game to watch its servers. Nothing is sent until you do.	সার্ভার দেখতে একটি গেমে ক্লিক করুন। তার আগে কিছু পাঠানো হয় না।
 {0} processes from {1} programs. Click one to see what it does.	{1}টি প্রোগ্রামের {0}টি প্রসেস। কী করে দেখতে একটিতে ক্লিক করুন।
 Not in the guide	গাইডে নেই
 Checks each step from this PC to the web and names the first that fails. About a minute.	এই পিসি থেকে ওয়েব পর্যন্ত প্রতিটি ধাপ দেখে প্রথম কোনটি ব্যর্থ তা জানায়। প্রায় এক মিনিট।
-Also runs in the daily background check. It contacts public sites and your apps' servers. Nothing about this PC is sent.	প্রতিদিনের ব্যাকগ্রাউন্ড চেকেও চলে। এটি পাবলিক সাইট ও আপনার অ্যাপের সার্ভারে যোগাযোগ করে। এই পিসি সম্পর্কে কিছু পাঠানো হয় না।
 most helpful first	সবচেয়ে কাজের আগে
 Reads rates from the Bank of Canada, at most once a day, while this page is open or the widget shows a currency.	এই পাতা খোলা থাকলে বা উইজেটে মুদ্রা দেখালে ব্যাংক অব কানাডা থেকে দিনে সর্বোচ্চ একবার হার পড়ে।
 Reads rates from the Bank of Canada and open.er-api.com, at most once a day, while this page is open or the widget shows a currency.	এই পাতা খোলা থাকলে বা উইজেটে মুদ্রা দেখালে ব্যাংক অব কানাডা ও open.er-api.com থেকে দিনে সর্বোচ্চ একবার হার পড়ে।
 What this PC saw, next to what was reported.	এই পিসি যা দেখেছে, আর যা জানানো হয়েছে, পাশাপাশি।
 Press Check again to get the world's outages.	বিশ্বের বিভ্রাট দেখতে আবার চেক করুন চাপুন।
-From IODA and the services' status pages, through adeebometer-live.orkoadeeb.workers.dev. Nothing about this PC is sent.	IODA ও সার্ভিসগুলোর স্ট্যাটাস পাতা থেকে, adeebometer-live.orkoadeeb.workers.dev-এর মাধ্যমে। এই পিসি সম্পর্কে কিছু পাঠানো হয় না।
-Measured with a ping, or a timed connection when a server ignores ping. "Estimate" means the cloud region the game runs in.	পিং দিয়ে মাপা, সার্ভার পিং উপেক্ষা করলে সময় মাপা সংযোগ দিয়ে। "Estimate" মানে গেমটি যে ক্লাউড অঞ্চলে চলে।
 Windows' Wi-Fi report can take 10 to 15 seconds.	Windows-এর Wi-Fi রিপোর্টে 10 থেকে 15 সেকেন্ড লাগতে পারে।
 Turn on History in Settings to keep an hourly list of nearby networks for 7 days, on this PC.	সেটিংসে ইতিহাস চালু করলে কাছের নেটওয়ার্কের ঘণ্টাপ্রতি তালিকা 7 দিন এই পিসিতে থাকবে।
 Nothing yet. The first reading comes within the hour. Windows must let desktop apps use your location.	এখনো কিছু নেই। প্রথম তথ্য এক ঘণ্টার মধ্যে আসবে। ডেস্কটপ অ্যাপকে লোকেশন ব্যবহারের অনুমতি Windows-এ দিতে হবে।
 A cable is the steadiest link. If calls still stutter, the problem is further out.	তারের সংযোগ সবচেয়ে স্থির। কল তবু আটকালে সমস্যা আরও দূরে।
-Every answer says where its facts came from.	প্রতিটি উত্তরে তথ্যের উৎস বলা থাকে।
 memory, disk, start-up, crashes	মেমরি, ডিস্ক, স্টার্ট-আপ, ক্র্যাশ
 security, Windows fixes, drive, battery	নিরাপত্তা, Windows ফিক্স, ড্রাইভ, ব্যাটারি
 where it runs, and how fast	কোথায় চলে, কত দ্রুত
@@ -9597,3 +9535,29 @@ Something is using your internet.	কিছু একটা আপনার ই�
 Your network has a problem right now.	এই মুহূর্তে আপনার নেটওয়ার্কে একটা সমস্যা আছে।
 This list is from {0}. Press Check again for the latest.	এই তালিকা {0}-এর। সর্বশেষটা পেতে আবার পরীক্ষা করুন চাপুন।
 PC Care	পিসি কেয়ার
+Grey: can't see ({0})	ধূসর: দেখা যায় না ({0})
+Made by AdeeboMeter	তৈরি করেছে AdeeboMeter
+Saved in your AppData folder.	আপনার AppData ফোল্ডারে সংরক্ষিত।
+Saved next to AdeeboMeter.exe.	AdeeboMeter.exe-এর পাশে সংরক্ষিত।
+Up to an hour behind.	এক ঘণ্টা পর্যন্ত পিছিয়ে থাকতে পারে।
+Source: IODA and the services' status pages.	উৎস: IODA এবং সেবাগুলোর স্ট্যাটাস পেজ।
+Turn it on and AdeeboMeter notices when something plays and keeps an eye on it.	চালু করলে কিছু চললেই AdeeboMeter তা খেয়াল করে নজর রাখে।
+Sizes are estimates until My storage checks this drive.	স্টোরেজ পাতা এই ড্রাইভ পরীক্ষা না করা পর্যন্ত আকারগুলো আনুমানিক।
+inferred	অনুমিত
+"Estimate" means the cloud region the game runs in.	"আনুমানিক" মানে গেমটি যে ক্লাউড অঞ্চলে চলে।
+"about" is an estimate.	"প্রায়" মানে আনুমানিক।
+AFTER YOUR CALLS	আপনার কলের পরে
+Click a game to watch its servers.	সার্ভার দেখতে একটি গেমে ক্লিক করুন।
+Click a step for more.	আরও জানতে একটি ধাপে ক্লিক করুন।
+DATA USAGE AND WHAT'S NORMAL	ডেটা ব্যবহার ও স্বাভাবিক মাত্রা
+DEVICES ON YOUR NETWORK	আপনার নেটওয়ার্কের ডিভাইস
+The most specific match wins (a /24 beats a /0). A tie goes to the lowest metric.	সবচেয়ে নির্দিষ্ট মিলটি জেতে (/24, /0-কে হারায়)। সমান হলে সর্বনিম্ন মেট্রিক জেতে।
+How long each step takes	প্রতিটি ধাপে কত সময় লাগে
+It answers in words, on this PC.	এই পিসিতেই কথায় উত্তর দেয়।
+Open Connections	সংযোগ খুলুন
+Packet journey	প্যাকেটের যাত্রা
+Press Journey on any row in Connections.	সংযোগের যেকোনো সারিতে যাত্রা চাপুন।
+THE REAL WALK	আসল পথ
+The last 30 days, for each connection this PC used.	গত ৩০ দিন, এই পিসির প্রতিটি সংযোগের জন্য।
+WI-FI DROPS IN THE LAST 24 HOURS	গত ২৪ ঘণ্টায় ওয়াই-ফাই বিচ্ছিন্নতা
+checks of this PC, your network and your sites.	এই পিসি, আপনার নেটওয়ার্ক ও সাইটের পরীক্ষা।

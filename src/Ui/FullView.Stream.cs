@@ -67,7 +67,7 @@ namespace AdeeboMeter
                 string head = !Cfg.Streams ? L.T("Streaming is switched off.") : ns0 != null ? L.T("Playing now") + ": " + ns0.What : L.T("Nothing is playing right now.");
                 string lead = ns0 != null ? L.T("Each dip is listed below, with what caused it.") : L.T("Start a video in any app or browser. Each dip shows up here, with what caused it.");
                 string miss = !Cfg.Streams || ns0 != null ? "" : Streams.Manual != "" ? L.T("Watching: ") + Streams.Manual + L.T(" (stop)") : L.T("Something is playing? Tell me what");   /* 26 Dec (Adeeb: "looks cluttered"): one card says nothing plays; it was four */
-                if (!Cfg.Streams) lead = L.T("Turn it on and AdeeboMeter notices when something plays and keeps an eye on it. Nothing extra goes on the network until a stream starts.");   /* v8: said once, in the top card */
+                if (!Cfg.Streams) lead = L.T("Turn it on and AdeeboMeter notices when something plays and keeps an eye on it.");   /* v8: said once, in the top card */
                 string tb = L.T(!Cfg.Streams ? L.T("Turn it on") : SpeedTest.Busy ? "Testing..." : L.T("Can I stream 4K right now?")); var tbs = g.MeasureString(tb, Draw.fBtn);
                 float cardH = 0;
                 {

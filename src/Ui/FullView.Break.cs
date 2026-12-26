@@ -185,8 +185,7 @@ namespace AdeeboMeter
                     }
                 y = card.Bottom + 12 * S;
             }
-            using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(L.T("Also runs in the daily background check. It contacts public sites and your apps' servers. Nothing about this PC is sent."), Draw.fSmall, mb, new RectangleF(x, y, Math.Min(w, 900 * S), 56 * S));
-            return y + 62 * S;
+            return y;
         }
         // "Full check: 1 problem (Names) · 1 to look at (Addressing)" - or all fine, or how many were skipped
         internal static string LayerSummary(LayerResult lr)

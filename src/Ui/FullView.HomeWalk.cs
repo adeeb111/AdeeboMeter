@@ -128,7 +128,7 @@ namespace AdeeboMeter
                 }
                 y += ((i + cols - 1) / cols) * (rh + gap) + 6 * S;
                 if (now.Rooms.Count > 0 && !walkBusy) { var nr = MkBtn(g, L.T("New walk"), x, y, false); Act(labCanvas, nr, WalkNew, L.T("New walk")); g.DrawString(L.T("Moved the router? Walk again and compare."), Draw.fSmall, mut, nr.Right + 12 * S, y + 8 * S); y += 48 * S; }
-                g.DrawString(L.T("Only your own router is asked. Kept on this PC."), Draw.fSmall, mut, x, y); y += 26 * S;
+                
             }
             return y;
         }

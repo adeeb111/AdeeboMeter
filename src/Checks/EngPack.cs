@@ -207,7 +207,7 @@ namespace AdeeboMeter
         {
             var rows = new List<string[]>(); string ifId, gw, dnsSrv; lock (m.L) { ifId = m.IfaceId; gw = m.Gateway; dnsSrv = m.DnsServer; }
             NetworkInterface nic = null;
-            try { nic = NetworkInterface.GetAllNetworkInterfaces().FirstOrDefault(n => n.Id == ifId) ?? NetworkInterface.GetAllNetworkInterfaces().FirstOrDefault(n => n.OperationalStatus == OperationalStatus.Up && n.NetworkInterfaceType != NetworkInterfaceType.Loopback && !Monitor.IsVpn(n)); }
+            try { nic = AdeeboMeter.Nics.All().FirstOrDefault(n => n.Id == ifId) ?? AdeeboMeter.Nics.All().FirstOrDefault(n => n.OperationalStatus == OperationalStatus.Up && n.NetworkInterfaceType != NetworkInterfaceType.Loopback && !Monitor.IsVpn(n)); }
             catch (NetworkInformationException) { }
             string stopAt = "";
             // 1. link

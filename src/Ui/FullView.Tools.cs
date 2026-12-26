@@ -76,7 +76,7 @@ namespace AdeeboMeter
                     float rh = Math.Max(36 * S, dh + ah + 16 * S);
                     Draw.LvDot(g, lv, x, y + 10 * S, 11 * S, 11 * S);
                     g.DrawString(row[1], Draw.fBodyB, ink, new RectangleF(x + 22 * S, y + 6 * S, nameW - 26 * S, rh));
-                    { string ev = Evidence.For(toolWhich, row); float nh = Draw.Measure(row[1], Draw.fBodyB, (int)(nameW - 26 * S)).Height, ew = Evidence.Pill(g, ev, x + 22 * S, y + 8 * S + nh, toolAt); Hint(healthCanvas, new RectangleF(x + 22 * S, y + 6 * S + nh, ew, 20 * S), Evidence.Key(ev)); rh = Math.Max(rh, nh + 34 * S); }
+                    if (Cfg.Details) { string ev = Evidence.For(toolWhich, row); float nh = Draw.Measure(row[1], Draw.fBodyB, (int)(nameW - 26 * S)).Height, ew = Evidence.Pill(g, ev, x + 22 * S, y + 8 * S + nh, toolAt); Hint(healthCanvas, new RectangleF(x + 22 * S, y + 6 * S + nh, ew, 20 * S), Evidence.Key(ev)); rh = Math.Max(rh, nh + 34 * S); }
                     using (var vb = new SolidBrush(lv == 3 ? Theme.Ink : Theme.LvText(lv))) g.DrawString(row[2], Draw.fBodyB, vb, new RectangleF(x + nameW, y + 6 * S, w - nameW, dh + 4));
                     if (adv != "") g.DrawString(adv, Draw.fBody, sub, new RectangleF(x + nameW, y + 8 * S + dh, w - nameW, ah + 4));
                     if (row.Length > 5 && row[5].StartsWith("fix:", StringComparison.Ordinal))

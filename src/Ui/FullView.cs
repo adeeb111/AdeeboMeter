@@ -247,12 +247,11 @@ namespace AdeeboMeter
             pinBtn.Click += delegate { TogglePin(); };
             destBox.Box.TextChanged += delegate { SyncPinBtn(); };
             destBar.Controls.Add(destBox); destBar.Controls.Add(checkBtn); destBar.Controls.Add(pinBtn);
-            var storyGo = new PillButton("Network story", PillButton.K.Chip) { Action = true, Margin = new Padding(Sc(8), Sc(3), 0, 0) }; storyGo.Click += delegate { string t = destBox.Box.Text.Trim(); GoTab("travel"); if (t != "") { travelBox.Box.Text = t; StorySite(); } }; destBar.Controls.Add(storyGo);
             foreach (var t in new[] { "mtu|MTU per hop", "mtr|MTR", "ret|The way back", "owners|Who carries it" })
             {
                 var p = t.Split('|'); var b = new PillButton(L.T(p[1]), PillButton.K.Chip) { Action = true, Tag = p[0], Margin = new Padding(Sc(8), Sc(3), 0, 0) };
                 b.Click += delegate(object s, EventArgs e) { string id = (string)((Control)s).Tag; tab = "toolbox"; ShowTab(); SelectTool(id); };
-                destBar.Controls.Add(b);
+                b.Visible = false; destMore.Add(b); destBar.Controls.Add(b);   /* 26 Dec: they go deeper into a result, so they come with one */
             }
             pinBar = new FlowLayoutPanel { Dock = DockStyle.Top, Height = Sc(42), BackColor = Theme.Page, Padding = new Padding(Sc(14), Sc(4), 0, 0), WrapContents = false };
             destCanvas = new DB { Name = "destCanvas", Dock = DockStyle.Fill, BackColor = Theme.Page, AutoScroll = true };
@@ -458,7 +457,7 @@ namespace AdeeboMeter
                 ReleaseExtras();   /* the picture animation, calculator, journey, lab, replay and switch timers, and cached bitmaps (FullView.Export.cs) */
                 Knowledge.Hold = false; if (watchdog != null) watchdog.Dispose(); FreezeCard.Off(); M.ProcsTab = false; timer.Stop(); timer.Dispose(); tipTimer.Stop(); tipTimer.Dispose();
                 try { if (tip.IsHandleCreated) tip.Close(); } catch { } tip.Dispose(); LiveOff(true); list.ReleaseAll(); procs = new List<AppStat>(); pinResults = null;
-                foreach (var l in subBtns.Values) foreach (var c in l) if (!c.IsDisposed) c.Dispose(); subBtns.Clear(); connSnap = new List<Conn>(); treeRows = null; treeBy = null; svcs = null; startups = null; realPkts = null; realDecode = null; chatPkts = null; learnPkts = null; m365Rows = null; routeTable = null; travelDest = null; guideRun = null; replayDay = null; if (tbRun0 != null) tbRun0.Stop = true; mtuHops = null; mtrHops = null; tbRows = null; if (replayBmp != null) { replayBmp.Dispose(); replayBmp = null; } };
+                foreach (var l in subBtns.Values) foreach (var c in l) if (!c.IsDisposed) c.Dispose(); subBtns.Clear(); connSnap = new List<Conn>(); treeRows = null; treeBy = null; svcs = null; startups = null; realPkts = null; realDecode = null; chatPkts = null; learnPkts = null; m365Rows = null; routeTable = null; guideRun = null; replayDay = null; if (tbRun0 != null) tbRun0.Stop = true; mtuHops = null; mtrHops = null; tbRows = null; if (replayBmp != null) { replayBmp.Dispose(); replayBmp = null; } };
             Load += delegate { ApplyTheme(); };
         }
 
@@ -680,7 +679,7 @@ namespace AdeeboMeter
         // 26 Dec (Adeeb: "see where we can simplify"): pages that show more of another page have no tab of their own. They open from that
         // page and lead back to it: page, the page it belongs to
         internal static readonly Dictionary<string, string> Under = new Dictionary<string, string>(StringComparer.Ordinal) {
-            { "gpu", "hw" }, { "health", "care" }, { "live", "conn" }, { "passport", "apps" }, { "secview", "security" }, { "travel", "dest" } };
+            { "gpu", "hw" }, { "health", "care" }, { "live", "conn" }, { "passport", "apps" }, { "secview", "security" }, { "travel", "conn" } };
         internal static string TabOf(string page) { string p; return Under.TryGetValue(page, out p) ? p : page; }
         static string SecOf(string page) { page = TabOf(page); foreach (var sc in Secs) for (int i = 2; i < sc.Length; i++) if (sc[i] == page) return sc[0]; return ""; }
         internal static IEnumerable<KeyValuePair<string, string[]>> PageNames() { return tabNames; }   /* Ask pilot: the pages, as MindBot's app map */
@@ -689,7 +688,7 @@ namespace AdeeboMeter
             { "conn", new[] { "Connections", "Connections" } }, { "link", new[] { "Your Wi-Fi", "Wi-Fi" } }, { "procs", new[] { "What's running", "Running" } }, { "live", new[] { "Live capture", "Live" } },
             { "guide", new[] { "What's wrong?", "Problem" } }, { "dest", new[] { "Check a destination", "Destination" } }, { "outages", new[] { "World outages", "Outages" } }, { "mynet", new[] { "Internet traffic", "Traffic" } }, { "break", new[] { "Where's the break?", "Break" } }, { "health", new[] { "More checks", "More checks" } }, { "gpu", new[] { "Graphics card", "Graphics card" } }, { "hw", new[] { "Hardware", "Hardware" } },
             { "shell", new[] { "Terminal", "Shell" } }, { "lab", new[] { "Network Lab", "Lab" } }, { "doctor", new[] { "Network Doctor", "Doctor" } }, { "care", new[] { "Health", "Health" } }, { "storage", new[] { "My storage", "Storage" } }, { "apps", new[] { "All apps", "All apps" } }, { "passport", new[] { "Passport", "Passport" } }, { "flows", new[] { "Flow", "Flow" } }, { "startup", new[] { "Start-up", "Start-up" } }, { "toolbox", new[] { "Toolbox", "Toolbox" } }, { "gamer", new[] { "Your games", "Games" } }, { "stream", new[] { "Your streams", "Streams" } }, { "strcheck", new[] { "Stream check", "Check" } }, { "sports", new[] { "Scores", "Scores" } }, { "trade", new[] { "Prices", "Prices" } }, { "trsave", new[] { "Money", "Money" } }, { "trline", new[] { "Your line", "Line" } }, { "outlook", new[] { "Outlook", "Outlook" } }, { "security", new[] { "Checkup", "Checkup" } }, { "secview", new[] { "What changed", "What changed" } }, { "privacy", new[] { "Privacy", "Privacy" } }, { "world", new[] { "World", "World" } },
-            { "travel", new[] { "Network story", "Story" } },
+            { "travel", new[] { "Packet journey", "Packet journey" } },
             { "replay", new[] { "Replay", "Replay" } }, { "changes", new[] { "What's happened", "Happened" } },
             { "ai", new[] { "Agents", "Agents" } },
             { "learn", new[] { "Lessons", "Lessons" } }, { "windows", new[] { "Inside Windows", "Windows" } }, { "phone", new[] { "Your phone", "Phone" } } };
@@ -898,7 +897,7 @@ namespace AdeeboMeter
                 } SumTick(); if (tab == "changes") { var ne = M.Events.Recent(1); string ck = (ne.Count > 0 ? ne[0].T.Ticks + ne[0].Text : "") + "|" + DateTime.Now.Minute + "|" + Notes.Version; if (ck != changesKey) { changesKey = ck; changesCanvas.Invalidate(); } } if (tab == "overview") OverviewTick(); NowTick(); }   /* What changed: only when an event arrives (and once a minute for its "x min ago") */
             if (pointsFlashUntil != DateTime.MinValue) { SyncPointsBtn(); if (DateTime.Now > pointsFlashUntil) pointsFlashUntil = DateTime.MinValue; }
             if (LearnPending && !learnTimed && (DateTime.Now - learnAt).TotalSeconds >= 15) { learnTimed = true; learnInfo.Invalidate(); }   /* a topic being read: one repaint when the 15 s mark lands, not one a second */
-            bool connsUsed = tab == "travel" || tab == "lab" || SecOf(tab) == "pc";   /* 28 Nov (perf): only these read the list (My PC's tab strip shows its count) - elsewhere the 10 s refresh (tables, DNS cache, a sort on this thread) was for nobody */
+            bool connsUsed = tab == "travel" || tab == "dest" || tab == "conn" || tab == "lab" || SecOf(tab) == "pc";   /* 28 Nov (perf): only these read the list (My PC's tab strip shows its count) - elsewhere the 10 s refresh (tables, DNS cache, a sort on this thread) was for nobody */
             if (connsUsed && (DateTime.UtcNow - lastConns).TotalSeconds >= (tab == "conn" || tab == "travel" || tab == "procs" && procSel != null ? 2 : 10)) RefreshConns(false);   /* What's running needs the table only for the program picked (release check: the busiest idle page) */   /* the full connection list only refreshes fast where it is shown */
             if (++footTick % 2 == 0 || selfMem == 0) { SelfStats();   /* v8: "0 MB" until the second tick - read at once */ string fk = selfCpu.ToString("0", CultureInfo.InvariantCulture) + "|" + (selfMem >> 22) + "|" + live.Running + (liveView != null ? liveView.TsharkMB.ToString(CultureInfo.InvariantCulture) : ""); if (fk != footKey) { footKey = fk; footer.Invalidate(); } }
             if ((destRunning || pinRunning) && footTick % 2 == 0 && tab == "dest") { string dk = DestKey(dest) + "#" + (pinResults == null ? "" : string.Join(";", pinResults.Select(DestKey))); if (dk != destKey) { destKey = dk; destCanvas.Invalidate(); } }   /* bug-hunt ML-145 + hunters17: once a second at most, and only when a step, a note or a card moved - not the whole page every tick */
@@ -996,7 +995,7 @@ namespace AdeeboMeter
             { var __bz = Busy.Begin("Listing connections"); try { 
                 List<Conn> l = null;
                 try { if (names && Cfg.IpNames) M.RefreshIpNames(); l = M.Connections(true); list.ReadFailed = false; } catch (Exception e) { list.ReadFailed = true; Program.Log("conns: " + e.Message); }
-                try { if (!IsDisposed) BeginInvoke((Action)delegate { refreshing = false; if (l != null && !IsDisposed) { list.Merge(l); connSnap = l; if (tab == "travel" && storyTarget == "") { int hs = 0; foreach (var z in l) hs = unchecked(hs + (z.Key + z.State + z.Host).GetHashCode()); string tvk = l.Count + "|" + hs;   /* bug-hunt ML-139: an order-free sum - no join or sort of every connection */ if (tvk != travelKey) { travelKey = tvk; travelCanvas.Invalidate(); } } } }); else refreshing = false; } catch { refreshing = false; }
+                try { if (!IsDisposed) BeginInvoke((Action)delegate { refreshing = false; if (l != null && !IsDisposed) { list.Merge(l); connSnap = l; if (tab == "dest" && dest == null) { int hs = 0; foreach (var z in l) hs = unchecked(hs + (z.Key + z.State + z.Host).GetHashCode()); string tvk = l.Count + "|" + hs;   /* bug-hunt ML-139: an order-free sum - no join or sort of every connection */ if (tvk != travelKey) { travelKey = tvk; destCanvas.Invalidate(); } } } }); else refreshing = false; } catch { refreshing = false; }
             } finally { __bz.End(); } });
         }
 
@@ -1139,7 +1138,7 @@ namespace AdeeboMeter
                 jSess = new Journey.Session(jFlow, Journey.Sample()); jKind = "realtime"; jPlay = 1.62; jPing = new[] { 31.0, 33, 30, 41, 32, 30, 55, 31, 30, 34 };
                 jNotes = Journey.Explain(jFlow, jSess.Snapshot(), jKind, true); jScrollTo = true; travelCanvas.Invalidate();
             }
-            else if (page == "travel" && destIn != null) { travelBox.Box.Text = destIn; StorySite(); }
+            else if (page == "travel" && destIn != null) CheckSite(destIn);
             if (page == "toolbox" && destIn != null) { var parts = destIn.Split('|'); SelectTool(parts[0]); for (int i = 1; i < parts.Length && i - 1 < tbBoxes.Count; i++) if (tbBoxes[i - 1] != null) tbBoxes[i - 1].Box.Text = parts[i]; StartTool(); }
             if (page == "learn" && destIn != null) { learnSel = destIn.StartsWith("lab:", StringComparison.Ordinal) || destIn.StartsWith("game:", StringComparison.Ordinal) ? destIn : destIn == "home" ? "" : "topic:" + destIn; learnInfo.Invalidate(); learnList.Invalidate(); }
             if (page == "replay" && destIn != null) { double f; if (double.TryParse(destIn, NumberStyles.Float, CultureInfo.InvariantCulture, out f)) ReplayAt(f); }
@@ -1706,7 +1705,7 @@ namespace AdeeboMeter
             if (destRunning) return;
             string input = destBox.Box.Text; destKept = null;
             string rk = (input ?? "").Trim(); if (rk.Length > 0 && rk.Length < 120) { destRecent.Remove(rk); destRecent.Insert(0, rk); if (destRecent.Count > 6) destRecent.RemoveAt(6); }   /* this session only, never saved */
-            dest = new DestResult(); pinResults = null; destRunning = true; checkBtn.Enabled = false; destCanvas.Invalidate();
+            dest = new DestResult(); pinResults = null; realPkts = null; realDecode = null; realErr = ""; destRunning = true; checkBtn.Enabled = false; destCanvas.Invalidate();
             var r = dest;
             Task.Factory.StartNew(() =>
             { var __bz = Busy.Begin(L.T("Checking the destination")); try { 

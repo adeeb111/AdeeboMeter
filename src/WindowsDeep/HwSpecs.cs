@@ -128,7 +128,7 @@ namespace AdeeboMeter
         {
             try
             {
-                var up = NetworkInterface.GetAllNetworkInterfaces().Where(n => n.OperationalStatus == OperationalStatus.Up && n.NetworkInterfaceType != NetworkInterfaceType.Loopback && n.GetIPProperties().GatewayAddresses.Any(gw => gw.Address != null && !gw.Address.Equals(System.Net.IPAddress.Any))).ToList();
+                var up = AdeeboMeter.Nics.All().Where(n => n.OperationalStatus == OperationalStatus.Up && n.NetworkInterfaceType != NetworkInterfaceType.Loopback && n.GetIPProperties().GatewayAddresses.Any(gw => gw.Address != null && !gw.Address.Equals(System.Net.IPAddress.Any))).ToList();
                 uint idx; NetworkInterface best = null;
                 if (GetBestInterface(0x08080808u, out idx) == 0) best = up.FirstOrDefault(n => { try { var p4 = n.GetIPProperties().GetIPv4Properties(); return p4 != null && p4.Index == idx; } catch (NetworkInformationException) { return false; } });
                 if (best == null) best = up.OrderByDescending(n => n.Speed).FirstOrDefault();

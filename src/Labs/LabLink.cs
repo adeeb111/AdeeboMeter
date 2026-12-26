@@ -26,7 +26,7 @@ namespace AdeeboMeter
             string id, kind; lock (m.L) { id = m.IfaceId; kind = m.AdapterKind; }
             try
             {
-                foreach (var n in NetworkInterface.GetAllNetworkInterfaces())
+                foreach (var n in AdeeboMeter.Nics.All())
                     if (n.Id == id && (n.NetworkInterfaceType == NetworkInterfaceType.Wwanpp || n.NetworkInterfaceType == NetworkInterfaceType.Wwanpp2)) return "cell";
             }
             catch (NetworkInformationException) { }

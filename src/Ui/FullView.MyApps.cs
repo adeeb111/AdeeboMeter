@@ -205,7 +205,6 @@ namespace AdeeboMeter
                 }
                 MsLink(g, passportCanvas, L.T("All in History") + " ›", hc.X + 16 * S, hc.Bottom - 26 * S, delegate { MsGo("changes"); });
                 y = Math.Max(ly, hc.Bottom) + 12 * S;
-                Txt(g, L.T("Matched by the app's own folder first, then by its name. Nothing new is collected for this page."), Draw.fSmall, muted, x, y); y += 30 * S;
             }
             Need(passportCanvas, y);
         }

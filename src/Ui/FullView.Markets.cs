@@ -551,7 +551,7 @@ namespace AdeeboMeter
             bool nowIn = nowL >= from && nowL <= to;
             float lab = 170 * S, bx = x + 16 * S + lab, bw = w - 32 * S - lab - 96 * S, rh = 28 * S;   /* the pills sit right of the bars */
             float h = 70 * S + MarketData.Exchanges.Length * rh + 64 * S; var r = new RectangleF(x, y, w, h); Paper.Desk(g, r);
-            Paper.DeskTitle(g, x + 16 * S, y + 12 * S, "The World's Trading Day", L.T("in your time · worked out on this PC"));
+            Paper.DeskTitle(g, x + 16 * S, y + 12 * S, "The World's Trading Day", L.T("in your time"));
             float ty = y + 54 * S;
             for (int hh = 0; hh <= 24; hh += 4) { var t = from.AddHours(hh); string lbl = t.ToString(AdeeboMeter.Draw.Loc("h tt"), CultureInfo.CurrentCulture); var ls = g.MeasureString(lbl, Draw.fTiny); MkText(g, lbl, Draw.fTiny, Paper.Muted, Math.Min(bx + bw * hh / 24 - ls.Width / 2, bx + bw - ls.Width), ty); }
             ty += 20 * S;

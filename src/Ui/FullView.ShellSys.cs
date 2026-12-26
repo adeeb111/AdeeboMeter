@@ -557,7 +557,7 @@ namespace AdeeboMeter
         int IpAddr(ShCtx c, string mode, bool stats, bool json, string fam)
         {
             int n = 0; var all = new List<object>();
-            foreach (var ni in NetworkInterface.GetAllNetworkInterfaces())
+            foreach (var ni in AdeeboMeter.Nics.All())
             {
                 IPInterfaceProperties ip; try { ip = ni.GetIPProperties(); } catch (NetworkInformationException) { continue; }
                 int idx = -1, mtu = 0;
@@ -590,7 +590,7 @@ namespace AdeeboMeter
         {
             var all = new List<object>();
             var names = new Dictionary<uint, string>();
-            foreach (var ni in NetworkInterface.GetAllNetworkInterfaces()) try { var v4 = ni.GetIPProperties().GetIPv4Properties(); if (v4 != null) names[(uint)v4.Index] = ni.Name; } catch (NetworkInformationException) { }
+            foreach (var ni in AdeeboMeter.Nics.All()) try { var v4 = ni.GetIPProperties().GetIPv4Properties(); if (v4 != null) names[(uint)v4.Index] = ni.Name; } catch (NetworkInformationException) { }
             int size = 0; GetIpForwardTable(IntPtr.Zero, ref size, true); if (size <= 0) { Err(c, "ip route: Windows didn't hand over the routing table"); return 1; }
             IntPtr b = Marshal.AllocHGlobal(size);
             try

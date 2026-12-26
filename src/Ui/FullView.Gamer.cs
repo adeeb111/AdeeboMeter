@@ -81,7 +81,7 @@ namespace AdeeboMeter
                 string head = pg != null ? (Cfg.GameFast ? L.F("Playing {0} · up to {1} servers checked once a second", pg.Name, GamePing.MaxServers) : L.F("Playing {0} · checked every {1} s (once a second is off in Settings)", pg.Name, Math.Max(1, Cfg.GameBgSec))) : mon.Count == 0 ? L.T("Pick a game to watch") : (Cfg.GameBgSec > 0 ? L.F("Watching in the background every {0} s", Cfg.GameBgSec) : L.T("Watching in the background is off in Settings"));
                 g.DrawString(head, Draw.fTitle, ink, x, y); y += 32 * S;
                 // Review-2: say what was found - "already here" read as detected when none were
-                string lead = mon.Count == 0 ? L.T("Click a game to watch its servers. Nothing is sent until you do.") : (Cfg.GameAuto ? L.T("Click another game to add it. Watching starts by itself when a game you added opens.") : L.T("Click another game to add it. Starting by itself is off in Settings."));
+                string lead = mon.Count == 0 ? L.T("Click a game to watch its servers.") : (Cfg.GameAuto ? L.T("Click another game to add it. Watching starts by itself when a game you added opens.") : L.T("Click another game to add it. Starting by itself is off in Settings."));
                 var lh = Draw.Measure(lead, Draw.fBody, (int)w).Height; g.DrawString(lead, Draw.fBody, sub, new RectangleF(x, y, w, lh + 4)); y += lh + 10 * S;
                 if (gamerNote != "") { var nh = Draw.Measure(gamerNote, Draw.fSmall, (int)w).Height; g.DrawString(gamerNote, Draw.fSmall, blue, new RectangleF(x, y, w, nh + 4)); y += nh + 10 * S; }
 
@@ -170,7 +170,7 @@ namespace AdeeboMeter
                     }
                 }
                 y += 8 * S;
-                string foot = L.T("Measured with a ping, or a timed connection when a server ignores ping. \"Estimate\" means the cloud region the game runs in.");
+                string foot = L.T("\"Estimate\" means the cloud region the game runs in.");
                 var fh = Draw.Measure(foot, Draw.fSmall, (int)w).Height; g.DrawString(foot, Draw.fSmall, muted, new RectangleF(x, y, w, fh + 4)); y += fh + 16 * S;
             }
             y = PaintWidgetSuggest(g, gamerCanvas, x, y, w, "gamer", "Your game's ping and whose lag it is, in the corner while you play.");

@@ -52,7 +52,16 @@ namespace AdeeboMeter
         const int WmiSec = 10; [ThreadStatic] static bool wmiLate;
         static string NoAnswer(string otherwise) { return NoAnswer(wmiLate, otherwise); }
         internal static string NoAnswer(bool late, string otherwise) { return late ? "Windows didn't answer within " + WmiSec + " seconds" : otherwise; }
+        // 26 Dec: three checks ask the same question within a second or two: asked once, the answer shared for 20 seconds
+        static readonly Dictionary<string, KeyValuePair<long, List<Dictionary<string, object>>>> wmiKept = new Dictionary<string, KeyValuePair<long, List<Dictionary<string, object>>>>(StringComparer.Ordinal);
         static List<Dictionary<string, object>> Wmi(string scope, string query)
+        {
+            string key = scope + "|" + query; KeyValuePair<long, List<Dictionary<string, object>>> had; long now = Clock.Mono.Ticks;
+            lock (wmiKept) { if (wmiKept.TryGetValue(key, out had) && now - had.Key < 20 * TimeSpan.TicksPerSecond) { wmiLate = false; return had.Value; } if (wmiKept.Count > 8) wmiKept.Clear(); }
+            var l = WmiAsk(scope, query); if (l != null) lock (wmiKept) wmiKept[key] = new KeyValuePair<long, List<Dictionary<string, object>>>(Clock.Mono.Ticks, l);
+            return l;
+        }
+        static List<Dictionary<string, object>> WmiAsk(string scope, string query)
         {
             var l = new List<Dictionary<string, object>>(); wmiLate = false; var took = Stopwatch.StartNew();
             try
@@ -228,7 +237,7 @@ namespace AdeeboMeter
         {
             bool llmnr = RegInt(LM, @"SOFTWARE\Policies\Microsoft\Windows NT\DNSClient", "EnableMulticast", 1) != 0, mdns = RegInt(LM, @"SYSTEM\CurrentControlSet\Services\Dnscache\Parameters", "EnableMDNS", 1) != 0;
             // bug-hunt L-31: every connected adapter, not just the main one - NetBIOS on any of them answers
-            bool nb = false; int nbO = 2; NetworkInterface[] nics; bool nicsUnread = false; try { nics = NetworkInterface.GetAllNetworkInterfaces(); } catch (NetworkInformationException) { nics = new NetworkInterface[0]; nicsUnread = true; }
+            bool nb = false; int nbO = 2; NetworkInterface[] nics; bool nicsUnread = false; try { nics = AdeeboMeter.Nics.All(); } catch (NetworkInformationException) { nics = new NetworkInterface[0]; nicsUnread = true; }
             foreach (var nic in nics.Where(x => x.OperationalStatus == OperationalStatus.Up && x.NetworkInterfaceType != NetworkInterfaceType.Loopback && x.NetworkInterfaceType != NetworkInterfaceType.Tunnel))
             { int o = RegInt(LM, @"SYSTEM\CurrentControlSet\Services\NetBT\Parameters\Interfaces\Tcpip_" + nic.Id, "NetbiosOptions", 0); if (o != 2) { nb = true; if (nbO != 1) nbO = o; } }   /* 0: the DHCP server decides */
             var on = new List<string>(); if (llmnr) on.Add("LLMNR"); if (nb) on.Add(nbO == 0 ? "NetBIOS (as the DHCP server says - usually on)" : "NetBIOS"); if (mdns) on.Add("mDNS");
@@ -680,7 +689,7 @@ namespace AdeeboMeter
         {
             bool vpn; string dns; lock (m.L) { vpn = m.VpnUp; dns = m.DnsServer; }
             if (!vpn) return One(3, "DNS while on VPN", "no VPN on right now", "Run the checkup again while connected to your VPN.", null);
-            var vnics = NetworkInterface.GetAllNetworkInterfaces().Where(n => n.OperationalStatus == OperationalStatus.Up && Monitor.IsVpn(n)).ToList();
+            var vnics = AdeeboMeter.Nics.All().Where(n => n.OperationalStatus == OperationalStatus.Up && Monitor.IsVpn(n)).ToList();
             var vdns = new HashSet<string>(vnics.SelectMany(n => n.GetIPProperties().DnsAddresses.Select(a => a.ToString())));
             string first = (dns ?? "").Split(',')[0].Trim();
             if (first == "") return One(3, "DNS while on VPN", "couldn't tell - no DNS server recorded for this network yet", "", null);
@@ -848,9 +857,22 @@ namespace AdeeboMeter
                 var c = (string[])r.Clone(); c[0] = h[0]; return c;
             }).ToList();
         }
+        // 26 Dec (Adeeb: "one reading, shown in multiple places"): in the background run PC security, Unwanted programs and My Security
+        // ask many of the same checks (Windows Update and the task list take about 4 seconds each) - read once, used by all three.
+        // Only on the background run's own threads: a check someone presses is always read fresh
+        [ThreadStatic] internal static bool Share;
+        static readonly Dictionary<string, KeyValuePair<long, List<string[]>>> shared = new Dictionary<string, KeyValuePair<long, List<string[]>>>(StringComparer.Ordinal);
+        internal static void Unshare() { lock (shared) shared.Clear(); }
         public static List<string[]> RunOne(Check c, Monitor m, List<string> sites)
         {
-            try { var r = c.Run(m, sites ?? new List<string>()); return r != null && r.Count > 0 ? r : One(3, c.Title, "no result", "", null); }
+            KeyValuePair<long, List<string[]>> had; long now = Clock.Mono.Ticks;
+            if (Share && sites == null) lock (shared) if (shared.TryGetValue(c.Id, out had) && now - had.Key < 15 * TimeSpan.TicksPerMinute) return had.Value.Select(z => (string[])z.Clone()).ToList();
+            try
+            {
+                var r = c.Run(m, sites ?? new List<string>()); if (r == null || r.Count == 0) return One(3, c.Title, "no result", "", null);
+                if (Share && sites == null && !r.Any(z => z.Length > 4 && z[4] == "u")) lock (shared) shared[c.Id] = new KeyValuePair<long, List<string[]>>(Clock.Mono.Ticks, r.Select(z => (string[])z.Clone()).ToList());   /* "couldn't read it" is asked again */
+                return r;
+            }
             catch (Exception e) { Program.Log("security " + c.Id + ": " + e); return One(3, c.Title, "couldn't check - " + Draw.Trunc(e.Message, 80), "", null); }
         }
     }

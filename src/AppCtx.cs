@@ -1123,10 +1123,14 @@ namespace AdeeboMeter
         // a shell pipeline or a report may need the room while it's being used); closing it trims anyway.
         internal static bool DailyTrim(double hours, bool open, double idleSec) { return hours >= 24 && idleSec >= 300 && (!open || idleSec >= 1800); }
         DateTime memAt, memTrimAt, dayTrimAt; long memLogged, memTrimMb; int memTrims;
+        // 26 Dec: with only the corner showing the clean-up starts at 72 MB (the target is 64): a copy at 96 was under the budget, so never cleaned
+        internal static int TrimFrom(bool open) { return open ? 99 : 72; }
         void MemoryTick()
         {
             PcEvents.Tick();   /* restarts, shutdowns, updates, drives filling up - into the 7-day history */
             LeakWatch.Tick();   /* once an hour: handles, GDI, USER, threads and memory to the log, and whether they keep climbing */
+            // 26 Dec: what a background run used goes back when it ends, with only the corner showing - not at the budget's edge
+            if (SoftRun.Ended && !SoftRun.Running && !(full != null && !full.IsDisposed && full.Visible)) { SoftRun.Ended = false; FreeMemory(); }
             if ((DateTime.UtcNow - memAt).TotalMinutes < 5) return; memAt = DateTime.UtcNow;
             History.TidyDataSoon();   /* review: old lab drawings and reports are tidied every 6 h even with History off */
             // 22 Dec (Adeeb: "protected from overtime garbage"): all of this was skipped while the window was open, so one left open for
@@ -1135,13 +1139,13 @@ namespace AdeeboMeter
             bool open = full != null && !full.IsDisposed && full.Visible && full.WindowState != FormWindowState.Minimized; double idle = DriveCheck.IdleSeconds();
             if (dayTrimAt == DateTime.MinValue) dayTrimAt = Clock.Mono; if (DailyTrim((Clock.Mono - dayTrimAt).TotalHours, open, idle)) { dayTrimAt = Clock.Mono; FreeMemory(); return; }
             if (open && idle < 60) return;
-            long mb = Native.PrivateBytes() >> 20; if (mb < 99) { memTrimMb = 0; memTrims = 0; return; }
+            long mb = Native.PrivateBytes() >> 20; if (mb < TrimFrom(open)) { memTrimMb = 0; memTrims = 0; return; }
             // review (perf): a trim that freed nothing waits 30 minutes. review r2: still over after trims - each wait doubles (5, 10, 20... up
             // to 4 h): every trim is a blocking full GC, and the working set it empties comes back from the disk
             if (memTrimMb > 0 && mb >= memTrimMb && (DateTime.UtcNow - memTrimAt).TotalMinutes < 30) return;
             if (memTrims > 0 && (DateTime.UtcNow - memTrimAt).TotalMinutes < Math.Min(240, 5 << Math.Min(memTrims, 6))) return;
             memTrimMb = mb; memTrimAt = DateTime.UtcNow; memTrims++;
-            if (mb > memLogged + 10) { memLogged = mb; Program.Log("memory: " + mb + " MB with the view " + (open ? "open" : "closed") + " - over the 99 MB budget, trimmed"); }
+            if (mb >= 99 && mb > memLogged + 10) { memLogged = mb; Program.Log("memory: " + mb + " MB with the view " + (open ? "open" : "closed") + " - over the 99 MB budget, trimmed"); }
             FreeMemory();
         }
         // a screen's scale changed (Settings > Display, a dock or monitor plugged in or out) or the window went to a screen with

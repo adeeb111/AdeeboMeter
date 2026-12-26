@@ -194,39 +194,8 @@ namespace AdeeboMeter
             using (var ink = new SolidBrush(Theme.Ink)) using (var sub = new SolidBrush(Theme.Sub)) using (var muted = new SolidBrush(Theme.Muted))
             using (var nowrap = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
             {
-                // ---- the checkup's locks (21 Dec, Adeeb: the ring is the Checkup's own - here only the count, beside the title)
-                int lockCols = w - 36 * S > 620 * S ? 4 : w - 36 * S > 420 * S ? 3 : 2, lockRows = d == null ? 3 : (SecLocks.Length + lockCols - 1) / lockCols;   /* Rosa 7: a narrow window has more rows - the link below was drawn over the last one */
-                var box = new RectangleF(x, y, w, (172 + Math.Max(0, lockRows - 3) * 32) * S); Kit.Box(g, box, 14 * S);
-                float lx = box.X + 18 * S, lw = box.Right - 18 * S - lx, ly = box.Y + 16 * S;
-                string lt = L.T("Windows' locks"); Txt(g, lt, Draw.fBodyB, sub, lx, ly);
-                if (d != null) { string nn = d.Locks.Count(v => v == 0) + "/" + d.Locks.Length + " " + L.T("locks fine"); Txt(g, nn, Draw.fSmall, muted, lx + g.MeasureString(lt, Draw.fBodyB).Width + 10 * S, ly); }
-                string at = secBusy ? L.T("Reading...") : d == null ? L.T("Not checked yet") : string.Format(L.T("checked {0}"), MsWhen(SecOldest() != DateTime.MinValue ? SecOldest() : d.At));
-                /* 1.1.9 (21 Dec, Adeeb: "Check again is still good but it needs to be visible"): Security's own Check again, as a button beside the time */
-                string rf = L.T("Check again"); float rfw = secBusy ? 0 : g.MeasureString(rf, Draw.fBody).Width + 28 * S;
-                if (!secBusy) { var rb = AgainBtn(g, rf, box.Right - 18 * S - rfw, ly - 6 * S); Act(secviewCanvas, rb, delegate { SecRun(null, true); secviewCanvas.Invalidate(); }, rf); }
-                var ats = g.MeasureString(at, Draw.fSmall); Txt(g, at, Draw.fSmall, muted, box.Right - 18 * S - rfw - (secBusy ? 0 : 10 * S) - ats.Width, ly + 1 * S);
-                ly += 28 * S;
-                if (d != null)
-                {
-                    int cols = lockCols; float cg = 6 * S, chw = (lw - (cols - 1) * cg) / cols, chh = 26 * S;
-                    for (int i = 0; i < SecLocks.Length; i++)
-                    {
-                        var r = new RectangleF(lx + (i % cols) * (chw + cg), ly + (i / cols) * (chh + cg), chw, chh); int lv = d.Locks[i];
-                        Theme.Fill(g, r, 8 * S, lv == 1 || lv == 2 ? Theme.LvSoft(lv) : Theme.Soft);
-                        Draw.LvDot(g, lv, r.X + 9 * S, r.Y + r.Height / 2 - 4 * S, 8 * S, 8 * S);
-                        using (var cb = new SolidBrush(lv == 1 || lv == 2 ? Theme.LvText(lv) : Theme.Ink)) Txt(g, L.T(SecLocks[i][1]), Draw.fSmall, cb, new RectangleF(r.X + 23 * S, r.Y + (r.Height - Draw.fSmall.GetHeight(g)) / 2, r.Width - 28 * S, Draw.fSmall.GetHeight(g) + 2), nowrap);
-                        ActNamed(secviewCanvas, r, delegate { MsGo("security"); }, L.T(SecLocks[i][1]));
-                    }
-                    MsLink(g, secviewCanvas, L.T("Open the checkup") + " ›", lx, box.Bottom - 26 * S, delegate { MsGo("security"); });
-                }
-                else
-                {
-                    using (var two = new StringFormat { Trimming = StringTrimming.EllipsisWord }) Txt(g, L.T("The checkup looks at Windows' 12 locks, this month's Windows fixes and apps with attacked flaws. Nothing is changed."), Draw.fSmall, muted, new RectangleF(lx, ly, lw, 40 * S), two);
-                    var br = new RectangleF(lx, ly + 48 * S, g.MeasureString(L.T("Run the checkup"), Draw.fBtn).Width + 28 * S, 34 * S);
-                    Theme.Fill(g, br, 10 * S, Theme.Blue); using (var wb = new SolidBrush(Theme.OnBlue)) Txt(g, L.T("Run the checkup"), Draw.fBtn, wb, br.X + 14 * S, br.Y + (br.Height - Draw.fBtn.GetHeight(g)) / 2);
-                    Act(secviewCanvas, br, delegate { MsGo("security"); SecRun(null); }, L.T("Run the checkup"));
-                }
-                y = box.Bottom + 14 * S;
+                // 26 Dec: this page opens from the Checkup, which shows the locks - here only when it was read, and its button
+                y = KeptLine(g, secviewCanvas, x, y, w, d == null ? DateTime.MinValue : SecOldest() != DateTime.MinValue ? SecOldest() : d.At, secBusy, delegate { SecRun(null, true); secviewCanvas.Invalidate(); });
 
                 // ---- two columns: what changed | today, camera and mic, the PC checks
                 bool wide = w >= 860 * S; float lw2 = wide ? (w - 14 * S) * 0.58f : w, rx = wide ? x + lw2 + 14 * S : x, rw = wide ? w - lw2 - 14 * S : w;
@@ -381,7 +350,6 @@ namespace AdeeboMeter
                 if (msLoc.Count == 0) Txt(g, L.T("No app on record"), Draw.fSmall, muted, lc.X + 16 * S, ly);
                 foreach (var u in msLoc.Take(6)) { Txt(g, u.App, Draw.fSmall, ink, new RectangleF(lc.X + 16 * S, ly, lc.Width * 0.45f, 18 * S), nowrap); Txt(g, u.Now ? L.T("using it now") : L.T("last used") + " " + PcKnows.When(u.At, now), Draw.fSmall, muted, lc.X + 16 * S + lc.Width * 0.45f, ly); ly += 26 * S; }
                 y = lc.Bottom + 12 * S;
-                Txt(g, L.T("From Windows' own record of each use. Kept 90 days on this PC, never sent."), Draw.fSmall, muted, x, y); y += 30 * S;
             }
             Need(privacyCanvas, y);
         }
@@ -430,8 +398,8 @@ namespace AdeeboMeter
                 var sb = new RectangleF(x, y, w, 58 * S); Kit.Box(g, sb, 14 * S);
                 Ico(g, "world", new RectangleF(sb.X + 16 * S, sb.Y + 19 * S, 20 * S, 20 * S), Theme.Sub);
                 string head = snap == null ? L.T("No snapshot yet") : string.Format(L.T("Snapshot of the last 7 days · taken {0}"), MsWhen(snap.Fetched));
-                Txt(g, head, Draw.fBodyB, ink, new RectangleF(sb.X + 46 * S, sb.Y + 10 * S, sb.Width - 200 * S, 20 * S), nowrap);
-                string note = thrMsg != "" ? thrMsg : snap != null && snap.NotSetUp ? L.T("The attack figures aren't set up on the Live service yet.") : snap != null && snap.Why != "" ? L.T("The attack figures were unavailable - try again later.") : L.T("Asked only when you press Check again. Nothing about this PC is sent.");
+                Txt(g, head, Draw.fBodyB, ink, new RectangleF(sb.X + 46 * S, sb.Y + (thrMsg == "" && (snap == null || !snap.NotSetUp && snap.Why == "") ? 19 : 10) * S, sb.Width - 200 * S, 20 * S), nowrap);
+                string note = thrMsg != "" ? thrMsg : snap != null && snap.NotSetUp ? L.T("The attack figures aren't set up on the Live service yet.") : snap != null && snap.Why != "" ? L.T("The attack figures were unavailable - try again later.") : "";
                 using (var nb = new SolidBrush(thrMsg != "" ? Theme.LvText(1) : Theme.Muted)) Txt(g, note, Draw.fSmall, nb, new RectangleF(sb.X + 46 * S, sb.Y + 31 * S, sb.Width - 200 * S, 18 * S), nowrap);
                 if (WorldThreats.Allowed)
                 {
