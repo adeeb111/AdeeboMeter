@@ -187,6 +187,15 @@ namespace AdeeboMeter
             while (bar * (bigH + 1) + Caption + MoreRow > mid && bigH > 26) bigH -= 1;
             fitBar = Math.Max(1, Math.Min(bar, (int)((mid - Caption - MoreRow) / (bigH + 1))));
         }
+        // the rows with their captions in a bar h high (below the logo); false: no room for the captions, they go. Nothing under "More":
+        // its caption's room goes to the rows - and comes back when rows fold away, or Settings went below the window's edge
+        internal static bool NavPlan(int rows, int sub, int caps, float h, out float bigH, out float smallH, out int fitBar, out int fitMore)
+        {
+            float all = h + (sub == 0 ? 24 : 0); NavFit(rows, sub, all - caps * 23, out bigH, out smallH, out fitBar, out fitMore); if (fitBar >= rows && fitMore >= sub) return true;
+            if (caps > 0) NavFit(rows, sub, all, out bigH, out smallH, out fitBar, out fitMore);
+            if (fitBar < rows && sub == 0) NavFit(rows, 0, h, out bigH, out smallH, out fitBar, out fitMore);
+            return caps == 0;
+        }
         internal const float NavBrand = 42;   /* the logo and the name above the rows (25 Dec), at 100 % */
         static readonly string[][] NavGroups = { new[] { "", "home" }, new[] { "Mine", "check", "pc", "myapps", "sec" }, new[] { "Tools", "toolbox", "shell", "lab" }, new[] { "", "time", "learn", "calc", "reports" }, new[] { "Good for", "gamer", "stream", "trade", "ai" } };   /* 25 Dec (Adeeb: "they look unrelated to our app"): each answers one question - is your internet and PC good enough for this? */
         // where a caption goes: the first row of each group. An order of your own that mixes the groups gets none
@@ -233,12 +242,9 @@ namespace AdeeboMeter
             // 25 Dec (2.0): what isn't on the bar sits under one "More" row that opens and closes in place. Too little height for that
             // row: it all goes to the "More..." menu, as before
             bool fold = more.Count > 0, open = fold && (Cfg.NavOpen == 1 || Cfg.NavOpen == 0 && !Cfg.Simple); int rowsN = bar.Count + (fold ? 1 : 0), subN = open ? more.Count : 0;
-            float hAll = r.Height / S - NavBrand + (subN == 0 ? 24 : 0);
             // 25 Dec: the sections under short captions (Mine, Tools, Follow) - only in the order they come in, and only when the rows
             // don't have to shrink below 30 px or fold for them
-            var caps = NavCaps(bar); int capN = caps.Count; NavFit(rowsN, subN, hAll - capN * 23, out bigH, out smallH, out fitBar, out fitMore);
-            if (capN > 0 && (fitBar < rowsN || fitMore < subN)) { caps.Clear(); NavFit(rowsN, subN, hAll, out bigH, out smallH, out fitBar, out fitMore); }
-            if (fitBar < rowsN && subN == 0) NavFit(rowsN, 0, hAll - 24, out bigH, out smallH, out fitBar, out fitMore);   /* rows fold away: "More" gets its caption back, and Settings stays above the window's edge */
+            var caps = NavCaps(bar); if (!NavPlan(rowsN, subN, caps.Count, r.Height / S - NavBrand, out bigH, out smallH, out fitBar, out fitMore)) caps.Clear();
             if (fitBar < rowsN) { fold = open = false; fitMore = 0; fitBar = Math.Min(fitBar, bar.Count); }
             bigH = Math.Min(bigH, 34); smallH = Math.Min(smallH, 32); int[] lvs = NavLevels(); navHidden = bar.Skip(fitBar).ToList();
             Action<string, bool> row = (id, small) =>

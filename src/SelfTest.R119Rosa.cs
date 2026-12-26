@@ -97,6 +97,18 @@ namespace AdeeboMeter
                 }
                 end(bad);
             });
+            T("r200: a low window keeps Settings on the side bar, and Home reopens on its answer", () =>
+            {
+                var bad = new List<string>();
+                foreach (var rows in new[] { 1, 7, 12, 15, 18 }) foreach (var sub in new[] { 0, 6 }) foreach (var caps in new[] { 0, 4 }) foreach (var h in new[] { 420f, 480f, 528f, 570f, 640f, 800f, 1200f })
+                {
+                    float b, s; int fb, fm; bool kept = FullView.NavPlan(rows, sub, caps, h, out b, out s, out fb, out fm); bool folds = fb < rows || fm < sub;
+                    float used = 14 + fb * (b + 1) + fm * (s + 1) + (kept ? caps * 23 : 0) + (sub > 0 || folds ? 24 : 0) + (folds ? 38 : 0) + 88;
+                    if (used > h + 0.5f || fb < 1) bad.Add(rows + "+" + sub + " rows, " + caps + " captions in " + h + ": " + used + " high");
+                }
+                var fv = new FullView(null, M); try { if (!fv.TestHomeReopens()) bad.Add("Home reopened on the problem tiles"); } finally { fv.Dispose(); }
+                end(bad);
+            });
             T("r119 rosa: 'off' only when off, 'just started' instead of 0 hours, Bangla says it", () =>
             {
                 var bad = new List<string>(); int keep = Cfg.NetSec; bool hist = Cfg.History; string was = L.Code;

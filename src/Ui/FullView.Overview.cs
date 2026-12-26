@@ -142,6 +142,7 @@ namespace AdeeboMeter
             return null;
         }
         // ---------- 2.0: the two buttons under the plate, and what is folded away
+        internal bool TestHomeReopens() { tab = "overview"; homeWrong = true; ShowPage("care"); ShowPage("overview"); return !homeWrong; }   /* self-test (26 Dec) */
         bool homeWrong;   /* the problem tiles are open (this window only: Home always starts with its answer) */
         void HomeButton(Graphics g, RectangleF r, string text, string icon, bool dark, int arrow, Action go)
         {
