@@ -1203,7 +1203,7 @@ Phone	Téléphone
 Search	Rechercher
 Streaming	Diffusion en continu
 This PC	Ce PC
-Trading	Négociation
+Trading	Bourse
 Turn on	Activer
 When	Quand
 You	Vous
@@ -1740,7 +1740,7 @@ Toronto closed today	Toronto fermé aujourd’hui
 Toronto closes early today, 13:00 Eastern	Toronto ferme à 13:00, heure de l’Est
 Toronto open	Toronto ouvert
 Total	Total
-Trading session tape	Chronologie de négociation
+Trading session tape	Chronologie de la séance de Bourse
 Turn Sports off	Désactiver Sports
 Turn it on	Activer
 Type a number, an IPv4 address or a mask.	Entrez un nombre, une IPv4 ou un masque.
@@ -5305,7 +5305,7 @@ guaranteed 30% a month!	30 % garantis par mois!
 (sends crypto)	(envoie des cryptos)
 (blocks you)	(vous bloque)
 Play "Spot the scam" in Games.	Jouez à « Repérez l'arnaque » dans Jeux.
-What your connection means for trading	Ce que votre connexion signifie pour la négociation
+What your connection means for trading	Ce que votre connexion signifie pour la Bourse
 The network carries the order; it doesn't fill it.	Le réseau transporte l'ordre; il ne l'exécute pas.
 What can AdeeboMeter's broker check NOT tell you?	Que NE peut PAS vous dire la vérification du courtier d'AdeeboMeter?
 How fast the broker actually fills your order	À quelle vitesse le courtier exécute vraiment votre ordre
@@ -6150,10 +6150,10 @@ Streamer + Trader	Streamer + Trader
 Your PC and internet, nothing extra. Speed + status in the corner.	Votre PC et Internet, rien de plus. Vitesse + état dans le coin.
 The Gamer Zone and the games you add, watched. Their ping in the corner.	La Zone joueur et les jeux que vous ajoutez, surveillés. Leur ping dans le coin.
 Streaming quality and whose fault a dip was. Speed + status in the corner.	La qualité de diffusion et le responsable de chaque baisse. Vitesse + état dans le coin.
-Your line to your broker and its delay, on the Trading page. Speed + status in the corner.	Votre ligne vers votre courtier et son délai, sur la page Négociation. Vitesse + état dans le coin.
+Your line to your broker and its delay, on the Trading page. Speed + status in the corner.	Votre ligne vers votre courtier et son délai, sur la page Bourse. Vitesse + état dans le coin.
 The teams you follow: live scores, what's next and the stream quality. The score in the corner.	Les équipes que vous suivez : pointages en direct, prochains matchs et qualité du flux. Le pointage dans le coin.
 Tools first: extra numbers on, the PC-to-internet strip, the engineer's card in the corner.	Les outils d'abord : chiffres supplémentaires, bande PC-Internet, carte d'ingénieur dans le coin.
-Every page up front - gaming, streaming and trading too. The corner follows what you're doing.	Toutes les pages d'emblée - jeux, diffusion et négociation aussi. Le coin suit ce que vous faites.
+Every page up front - gaming, streaming and trading too. The corner follows what you're doing.	Toutes les pages d'emblée - jeux, diffusion et Bourse aussi. Le coin suit ce que vous faites.
 Your games and your streams. The corner follows what you're doing.	Vos jeux et vos diffusions. Le coin suit ce que vous faites.
 Your games and your broker - or learning to trade. The corner follows what you're doing.	Vos jeux et votre courtier - ou apprendre à trader. Le coin suit ce que vous faites.
 Your streams and your broker. Speed + status in the corner.	Vos diffusions et votre courtier. Vitesse + état dans le coin.
@@ -8367,7 +8367,7 @@ once it's back	une fois revenu
 right away	tout de suite
 {0} of {1} runs today	{0} sur {1} exécutions aujourd'hui
 {0} of {1} runs today. Events while it runs are counted in its result, not queued.	{0} sur {1} exécutions aujourd'hui. Les événements pendant qu'il tourne sont comptés dans son résultat, pas mis en attente.
-Internet drops	Internet coupe
+Internet drops	Coupures internet
 Wi-Fi drops	Le Wi-Fi coupe
 Router stops answering	Le routeur ne répond plus
 Connection keeps bouncing	La connexion n'arrête pas de tomber
@@ -9388,7 +9388,7 @@ Your broker answers a bit slowly.	Votre courtier répond un peu lentement.
 Your broker didn't answer.	Votre courtier n'a pas répondu.
 Check a stream	Vérifier un flux
 Good for	Bon pour
-Show Trading	Afficher Négociation
+Show Trading	Afficher Bourse
 Show Gaming	Afficher Jeux
 A lost piece holds an order up.	Un morceau perdu retarde un ordre.
 Does a download slow your orders?	Un téléchargement ralentit-il vos ordres ?
@@ -9482,7 +9482,7 @@ Internet is slow	Internet est lent
 Pages take ages	Les pages mettent une éternité
 Stops and starts	Ça coupe et ça revient
 Works, then doesn't	Ça marche, puis non
-Videos buffer	Les vidéos chargent
+Videos buffer	Vidéos saccadées
 They stop and spin	Elles s'arrêtent et tournent
 Not in the list	Absent de la liste
 One website is broken	Un seul site ne marche pas
@@ -9496,3 +9496,4 @@ Loud or hot	Bruyant ou chaud
 Something works hard	Quelque chose travaille fort
 Fine yesterday	Ça marchait hier
 What changed?	Qu'est-ce qui a changé ?
+4G/5G	4G/5G

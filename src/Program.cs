@@ -619,6 +619,8 @@ namespace AdeeboMeter
             var l = NavClean(v).Split(',').ToList(); var x = NavExtras.Where(l.Contains).ToList(); l.RemoveAll(x.Contains);
             if (!l.Contains("calc") && l.Count + x.Count < NavMax) { int at = l.IndexOf("learn"); l.Insert(at < 0 ? l.Count : at + 1, "calc"); } return string.Join(",", l.Concat(x));
         }
+        // a page switched on joins the bar (Sports lives in Streaming)
+        public static void NavShow(string sec) { if (sec == "sports") sec = "stream"; if (!NavClean(Nav).Split(',').Contains(sec)) Nav = NavClean(Nav + "," + sec); }
         public static string NavClean(string v)
         {
             var l = new List<string> { "home" };

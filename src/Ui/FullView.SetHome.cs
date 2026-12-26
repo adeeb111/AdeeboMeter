@@ -120,7 +120,7 @@ namespace AdeeboMeter
         internal static void ApplyUses(ICollection<string> uses, Action<string> setMode)
         {
             if (uses.Count == 0) return;   /* nothing picked: leave everything shown */
-            Cfg.SetOff("stream", !uses.Contains("stream")); Cfg.SetOff("trade", !uses.Contains("trade")); Cfg.SetOff("gamer", !uses.Contains("game"));
+            Cfg.SetOff("stream", !uses.Contains("stream")); if (!uses.Contains("stream")) Cfg.SetOff("sports", true);   /* one section since 25 Dec: either of the two keeps it showing */ Cfg.SetOff("trade", !uses.Contains("trade")); Cfg.SetOff("gamer", !uses.Contains("game"));
             if (uses.Contains("calls")) Cfg.Call = true;
             if (uses.Contains("fix") && setMode != null) setMode("pro");
         }

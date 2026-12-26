@@ -49,7 +49,7 @@ namespace AdeeboMeter
                 y = MkLine(g, x, y, w); Need(tradeCanvas, y); return;
             }
             MarketsFetch(""); y = MkMarketBar(g, x, y, w);
-            if (!Cfg.TradeFx || Policy.NoOnline) { y = MkTurnOn(g, x, y, w); if (tab == "trade") y = MkWorld(g, x, y, w); }   /* the world's hours are worked out on this PC */
+            if (!Cfg.TradeFx || Policy.NoOnline) { y = MkTurnOn(g, x, y, w); if (tab == "trade") y = MkWorld(g, x, y, w); else if (tab == "trsave") y = MkCasual(g, x, y, w); }   /* the world's hours are worked out on this PC */
             else if (tab == "trsave")
             {
                 y = MkCasual(g, x, y, w); float tw = (w - 2 * 16 * S) / 3;

@@ -364,7 +364,9 @@ namespace AdeeboMeter
                     new[] { "Your router", gwOff || M.GwPing.Values(6).Length == 0 ? none(gwOff) : gwQuiet ? L.T("not measured") : ms(gw), gwQuiet ? L.T("doesn't answer ping") : plain(lvGw, "your router answers quickly", "your router is a little slow", "your router is slow or not answering"), lvGw.ToString(CultureInfo.InvariantCulture), "path.LAN", "wifi" },
                     new[] { "Name lookups", dnsBad ? L.T("no answer") : double.IsNaN(dns) ? none(netOff) : ms(dns), plain(lvDns, "website addresses are found quickly", "new sites are slow to start", "sites may not open"), lvDns.ToString(CultureInfo.InvariantCulture), "path.DNS", "dns" },
                     new[] { "The internet", netOff || M.NetPing.Values(6).Length == 0 ? none(netOff) : ms(net), plain(lvNet, "the internet answers quickly", "a little slow to answer", "very slow or not answering"), lvNet.ToString(CultureInfo.InvariantCulture), "path.Internet", "internet" } };
-                if (!Cfg.Details) tiles = PlainStops(tiles, kind, sig, gate == "" && !vpn, held || diskHot || memHot ? pcMain : "");
+                // 25 Dec: the judge's verdict on each leg counts too (loss, the provider, names) - the pings alone said "Fine" under a headline that named a problem
+                string way = M.Adapter == "" ? "" : kind; JudgeStops(tiles, s0.Path, SumLoss(s0));
+                if (!Cfg.Details) tiles = PlainStops(tiles, way, sig, gate == "" && !vpn, held || diskHot || memHot ? pcMain : "");
                 var rects = PaintStops(g, tiles, ix, ty, iw, th);
                 if (rects.Length > 0) { var pr = rects[0]; ActNamed(overviewCanvas, pr, delegate { if (pcHidden) UnhideProblem(); else { tab = "procs"; ShowTab(); } }, L.T("This PC")); }
                 string netLine = (kind == "Wi-Fi" ? L.T("On Wi-Fi") + (ssid != "" ? " \"" + ssid + "\"" : " " + L.T("(name hidden - location is off)")) + (sig >= 0 ? " · " + L.T("signal") + " " + sig + "%" : "") : L.T("On") + " " + kind) + (speed != "" ? " · " + L.T("link") + " " + speed : "") + (vpn ? " · " + L.T("VPN on") : "");
@@ -375,15 +377,23 @@ namespace AdeeboMeter
                 using (var nf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap | (nrtl ? StringFormatFlags.DirectionRightToLeft : 0), Alignment = nrtl ? StringAlignment.Far : StringAlignment.Near, Trimming = StringTrimming.EllipsisCharacter }) g.DrawString(netLine, Draw.fSmall, muted, new RectangleF(ix, ny + 4 * S, iw, 22 * S), nf);
             }
         }
+        // the level of each reading is the worse of its own number and what the shared judgement says of that leg (path: PC, router, provider, names, internet)
+        internal static void JudgeStops(string[][] rd, int[] path, double loss)
+        {
+            if (path == null || path.Length < 5) return; Func<int, bool> bad = v => v == 1 || v == 2;
+            Action<int, int, string> up = (i, lv, why) => { int now = int.Parse(rd[i][3], CultureInfo.InvariantCulture); if (!bad(lv) || bad(now) && now >= lv) return; rd[i][3] = lv.ToString(CultureInfo.InvariantCulture); rd[i][2] = L.T(why); };
+            up(1, path[1], "The trouble is between this PC and your router."); up(2, path[3], "The trouble is with finding websites by name.");
+            int o = bad(path[4]) && (!bad(path[2]) || path[4] > path[2]) ? 4 : 2; up(3, path[o], o == 2 ? "The trouble is at your provider." : loss >= 1 ? "Some of what you send never arrives." : "The trouble is out on the internet, past your router.");
+        }
         // 25 Dec (2.0): the way out in words - this PC, the Wi-Fi or cable, the router, the internet. A number shows only where it is the
         // trouble; with Extra numbers for engineers on, the readings stay. rd: the readings (PC, router, names, internet)
         internal static string[][] PlainStops(string[][] rd, string kind, int sig, bool noLink, string pcWhy)
         {
             Func<string[], int> lvl = t => int.Parse(t[3], CultureInfo.InvariantCulture); Func<int, string> num = v => v.ToString(CultureInfo.InvariantCulture);
             Func<string[], string, string, string[]> say = (t, name, icon) => { int lv = lvl(t); return new[] { name, lv == 0 ? L.T("Fine") : lv == 1 ? L.T("Slow") : lv == 2 ? L.T("Problem") : t[1], lv == 1 || lv == 2 ? t[2] : "", t[3], t[4], icon }; };
-            var pc = say(rd[0], "This PC", "laptop"); int pl = lvl(rd[0]); if (pl == 1 || pl == 2) pc[1] = pcWhy != "" ? pcWhy : L.T(pl == 2 ? "Very busy" : "Busy");
-            bool wifi = kind == "Wi-Fi"; string lw = noLink ? L.T("Not connected") : !wifi ? L.T("Connected") : sig < 0 ? L.T("Connected") : L.T(sig >= 60 ? "Strong" : sig >= 40 ? "Fair" : "Weak");
-            var link = new[] { wifi ? "Wi-Fi" : "Connection", lw, "", num(noLink ? 2 : wifi && sig >= 0 && sig < 40 ? 1 : 0), "path.LAN", wifi ? "wifi" : "switch" };
+            var pc = say(rd[0], "This PC", "laptop"); int pl = lvl(rd[0]); if (pl == 1 || pl == 2) pc[1] = pcWhy != "" ? pcWhy : L.T(pl == 2 ? "Very busy" : "Busy"); else if (pl == 3) pc[1] = L.T("not yet");   /* the first seconds: never "-CPU" */
+            bool wifi = kind == "Wi-Fi", cell = kind == "Cellular" || kind == "Mobile", known = kind != ""; string lw = noLink ? L.T("Not connected") : !known ? L.T("not yet") : !wifi || sig < 0 ? L.T("Connected") : L.T(sig >= 60 ? "Strong" : sig >= 40 ? "Fair" : "Weak");
+            var link = new[] { wifi ? "Wi-Fi" : cell ? "4G/5G" : "Connection", lw, "", num(noLink ? 2 : !known ? 3 : wifi && sig >= 0 && sig < 40 ? 1 : 0), "path.LAN", wifi ? "wifi" : cell ? "tower" : "switch" };
             var net = say(rd[3], "Internet", "internet"); int nl = lvl(rd[3]), dl = lvl(rd[2]); if ((dl == 1 || dl == 2) && !(nl >= dl && nl <= 2)) { net[1] = L.T(dl == 2 ? "Problem" : "Slow"); net[2] = rd[2][2]; net[3] = rd[2][3]; }   /* names that fail are the internet's trouble to anyone reading this */
             return new[] { pc, link, say(rd[1], "Router", "cpe"), net };
         }

@@ -9485,3 +9485,4 @@ Loud or hot	صاخب أو ساخن
 Something works hard	شيء ما يُجهد الجهاز
 Fine yesterday	كان جيدًا بالأمس
 What changed?	ما الذي تغيّر؟
+4G/5G	4G/5G

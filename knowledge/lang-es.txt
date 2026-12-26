@@ -9471,7 +9471,7 @@ Internet is slow	Internet va lento
 Pages take ages	Las páginas tardan mucho
 Stops and starts	Va y viene
 Works, then doesn't	Funciona y luego no
-Videos buffer	Los vídeos se cargan
+Videos buffer	Vídeos a trompicones
 They stop and spin	Se paran y dan vueltas
 Not in the list	No está en la lista
 One website is broken	Falla un solo sitio
@@ -9485,3 +9485,4 @@ Loud or hot	Ruidoso o caliente
 Something works hard	Algo trabaja mucho
 Fine yesterday	Ayer iba bien
 What changed?	¿Qué cambió?
+4G/5G	4G/5G

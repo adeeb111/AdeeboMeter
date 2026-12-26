@@ -9476,3 +9476,4 @@ Loud or hot	噪音大或发热
 Something works hard	有程序在高负荷运行
 Fine yesterday	昨天还好好的
 What changed?	发生了什么变化？
+4G/5G	4G/5G

@@ -237,6 +237,7 @@ namespace AdeeboMeter
             // don't have to shrink below 30 px or fold for them
             var caps = NavCaps(bar); int capN = caps.Count; NavFit(rowsN, subN, hAll - capN * 23, out bigH, out smallH, out fitBar, out fitMore);
             if (capN > 0 && (fitBar < rowsN || fitMore < subN)) { caps.Clear(); NavFit(rowsN, subN, hAll, out bigH, out smallH, out fitBar, out fitMore); }
+            if (fitBar < rowsN && subN == 0) NavFit(rowsN, 0, hAll - 24, out bigH, out smallH, out fitBar, out fitMore);   /* rows fold away: "More" gets its caption back, and Settings stays above the window's edge */
             if (fitBar < rowsN) { fold = open = false; fitMore = 0; fitBar = Math.Min(fitBar, bar.Count); }
             bigH = Math.Min(bigH, 34); smallH = Math.Min(smallH, 32); int[] lvs = NavLevels(); navHidden = bar.Skip(fitBar).ToList();
             Action<string, bool> row = (id, small) =>

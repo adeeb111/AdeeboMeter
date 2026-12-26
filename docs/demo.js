@@ -68,10 +68,10 @@
 
   /* sections and pages, in the app's order */
   var SECS = [
-    ["home", "home", ["overview", "guide"]], ["check", "world", ["mynet", "break", "outages", "dest", "travel"]],
-    ["pc", "cpu", ["care", "storage", "health", "gpu", "hw", "doctor", "procs", "link", "live"]], ["myapps", "app", ["apps", "passport", "startup"]], ["sec", "shield", ["secview", "conn", "privacy", "security", "world"]],
-    ["time", "time", ["changes", "replay"]], ["toolbox", "tool", ["toolbox", "flows"]],
-    ["gamer", "game", ["gamer"]], ["stream", "play", ["stream", "sports"]], ["trade", "traffic", ["trade"]], ["ai", "ai", ["ai"]],
+    ["home", "home", ["overview", "guide"]], ["check", "world", ["sumnet", "mynet", "break", "outages", "dest", "travel"]],
+    ["pc", "cpu", ["sumpc", "care", "storage", "health", "gpu", "hw", "doctor", "procs", "link", "live"]], ["myapps", "app", ["sumapps", "apps", "passport", "startup"]], ["sec", "shield", ["sumsec", "secview", "conn", "privacy", "security", "world"]],
+    ["time", "time", ["sumtime", "changes", "replay"]], ["toolbox", "tool", ["toolbox", "flows"]],
+    ["gamer", "game", ["sumgamer", "gamer"]], ["stream", "play", ["sumstream", "stream", "sports"]], ["trade", "traffic", ["sumtrade", "trade"]], ["ai", "ai", ["sumai", "ai"]],
     ["shell", "shell", ["shell"]], ["lab", "lab", ["lab"]], ["learn", "learn", ["learn", "windows"]], ["calc", "calc", ["calc"]]
   ];
   /* the side bar, as the app has it: the sections, what the PC is good for, and More, which opens in place */
@@ -83,8 +83,9 @@
   }
   function secName(id) { return { home: T("Home"), toolbox: T("Toolbox"), check: T("My Internet"), pc: T("My PC"), myapps: T("My Apps"), sec: T("My Security"), shell: T("Terminal"), lab: T("Lab"), ai: T("AI & Agents"), stream: T("Streaming"), sports: T("Sports"), trade: T("Trading"), gamer: T("Gaming"), time: T("History"), learn: T("Learn"), calc: T("Calculators") }[id]; }
   function pageName(id) {
+    if (id.slice(0, 3) === "sum") return T("Summary");
     return { overview: T("Today"), guide: T("What's wrong?"), toolbox: T("Toolbox"), flows: T("My checks"), mynet: T("Internet traffic"), "break": T("Where's the break?"), outages: T("World outages"), dest: T("Check a destination"), travel: T("Network story"), care: T("PC Care"), storage: T("My storage"), health: T("Health"), gpu: T("GPU"), hw: T("Hardware"), doctor: T("Network Doctor"), procs: T("What's running"), link: T("Your Wi-Fi"), live: T("Live capture"),
-      apps: T("All apps"), passport: T("Passport"), startup: T("Start-up"), secview: T("Overview"), conn: T("Connections"), privacy: T("Privacy"), security: T("Checkup"), world: T("World"), shell: T("Terminal"), lab: T("Network Lab"), ai: T("AI & Agents"), stream: T("Streaming"), sports: T("Sports"), trade: T("Markets"), gamer: T("Gamer Zone"), outlook: T("Outlook"), changes: T("What's happened"), replay: T("Replay"), learn: T("Topics"), windows: T("Inside Windows"), phone: T("Your phone"), settings: T("Settings"), calc: T("Calculators") }[id];
+      apps: T("All apps"), passport: T("Passport"), startup: T("Start-up"), secview: T("Details"), conn: T("Connections"), privacy: T("Privacy"), security: T("Checkup"), world: T("World"), shell: T("Terminal"), lab: T("Network Lab"), ai: T("Agents"), stream: T("Your streams"), sports: T("Scores"), trade: T("Prices"), gamer: T("Your games"), outlook: T("Outlook"), changes: T("What's happened"), replay: T("Replay"), learn: T("Lessons"), windows: T("Inside Windows"), phone: T("Your phone"), settings: T("Settings"), calc: T("Calculators") }[id];
   }
   function secOf(p) { for (var i = 0; i < SECS.length; i++) if (SECS[i][2].indexOf(p) >= 0) return SECS[i]; return null; }
   var cur = "overview", arg = "", S = {}, timers = [];
@@ -123,7 +124,7 @@
   /* ---- Home */
   P.overview = function () {
     var on = S.ask, stops = [["pc", T("This PC"), T("Fine")], ["wifi", "Wi-Fi", T("Strong")], ["cpe", T("Router"), T("Fine")], ["world", T("Internet"), T("Fine")]],
-      sums = [["world", 0, T("Your internet is working well."), T("My Internet") + "  ·  " + T("It answers quickly and nothing gets lost."), "break"], ["cpu", 1, T("Your PC is fine. One thing is worth a look."), T("My PC") + "  ·  " + pageName("storage"), "storage"], ["app", 0, T("Your apps look fine."), T("My Apps"), "apps"], ["shield", 1, T("One thing to fix on this PC."), T("My Security"), "security"], ["time", 0, T("No problems seen so far today."), T("History"), "changes"]];
+      sums = [["world", 0, T("Your internet is working well."), T("My Internet") + "  ·  " + T("It answers quickly and nothing gets lost."), "sumnet"], ["cpu", 1, T("Your PC is fine. One thing is worth a look."), T("My PC") + "  ·  " + pageName("storage"), "sumpc"], ["app", 1, T("{0} apps are worth a look.", 2), T("My Apps"), "sumapps"], ["shield", 1, T("One thing to fix on this PC."), T("My Security"), "sumsec"], ["time", 0, T("A quiet day."), T("History") + "  ·  " + T("No problems seen so far today."), "sumtime"]];
     return '<section class="plate">' + dial(-50) + "<div><h2>" + esc(T("The connection's quiet - but your PC has something for you below.")) + '</h2><div class="way">' + stops.map(function (x) { return '<div><span class="st4">' + ic(x[0]) + "</span><small>" + esc(x[1]) + "</small><b>" + esc(x[2]) + "</b></div>"; }).join("") + "</div></div></section>" +
       '<div class="askr"><button type="button" class="ask" data-ask aria-expanded="' + !!on + '">' + ic("warn") + esc(on ? T("What do you see?") : T("Something feels wrong?")) + ic("down", on ? "arrup" : "") + '</button><button type="button" class="full" data-do="mypc">' + esc(T("Full checkup")) + '</button></div><div id="out"></div>' +
       (on ? grid(3, problems().map(function (x) { return tile(x[0], "", x[2], x[3], x[4][0] === "@" ? 'go="' + x[4].slice(1) + '"' : 'do="' + x[4] + '"'); }), "mt") :
@@ -183,6 +184,62 @@
   P.flows = function () {
     var on = S.flow || (S.flow = { 0: 1 }), a = [["time", T("Morning health"), T("Internet, PC, storage and security in one report."), T("Every day at {0}", clock(480))], ["report", T("Weekly provider report"), T("Your provider's week: dropouts, delay and speed."), T("Every week")], ["game", T("Game ready"), T("Delay, loss and what runs in the background."), T("When a game starts")], ["call", T("Call ready"), T("Internet, Teams' path and your headset before a call."), T("When a call starts")], ["disk", T("Storage guard"), T("Free space, and what grew since yesterday."), T("Every day at {0}", clock(1200))], ["lock", T("VPN before and after"), T("Delay and loss with the VPN, and whether it's the slow part."), T("When a VPN connects")], ["route", T("Lag spike"), T("Right after a lag spike: the path, the delay and what else is busy."), T("When a game has a lag spike")], ["world", T("Why did it drop?"), T("Router, internet and names right after a dropout."), T("When the internet drops")]];
     return title("check", "", T("My checks"), T("Use one as it is, or open it and change it. Assistants can run them too."), '<span class="mu">' + esc(T("{0} on", Object.keys(on).length)) + "</span>") + grid(4, a.map(function (x, n) { return card(ic(x[0]) + esc(x[1]), '<p class="su" style="min-height:38px">' + esc(x[2]) + '</p><div class="row mt"><span class="mu">' + esc(x[3]) + '</span><button type="button" class="lk e" data-flow="' + n + '">' + esc(on[n] ? T("On") : T("Use it")) + "</button></div>", on[n] ? "sel" : ""); }));
+  };
+
+  /* ---- the Summary each section opens with, as in the app: one sentence, cards, then a line for each thing behind them.
+     cards: icon, name, word, line, figure, level, page, bar. rows: icon, level, sentence, line, page */
+  function say(lv, h, sub, b, act, cards, list) {
+    function deck(a) { return grid(a.length, a.map(function (x) { return '<button type="button" class="c sc" data-go="' + x[6] + '"><span class="sh">' + ic(x[0]) + "<b>" + esc(x[1]) + "</b><i dir=\"ltr\">" + esc(x[4]) + '</i></span><strong class="' + ["", "wa-t", "no-t", "mu"][x[5]] + '">' + esc(x[2]) + "</strong><small><bdi>" + esc(x[3]) + "</bdi></small>" + (x[7] === undefined ? "" : bar(x[7], "var(--ink)")) + "</button>"; }), "k mt"); }
+    return '<section class="plate sp">' + dial([-50, 0, 50][lv]) + "<div><h2>" + esc(h) + "</h2>" + (sub ? "<p>" + esc(sub) + "</p>" : "") + "</div>" + (b ? '<button type="button" class="pb" data-' + act + ">" + esc(b) + "</button>" : "") + "</section>" +
+      (cards.length > 4 ? '<p class="gn">' + esc(T("Your internet")) + "</p>" + deck(cards.slice(0, 3)) + '<p class="gn">' + esc(T("Your PC")) + "</p>" + deck(cards.slice(3)) : deck(cards)) +
+      '<div class="c sums mt">' + list.map(function (x) { return '<button type="button" class="li" data-go="' + x[4] + '"><span class="ic" style="--c:' + [C.green, C.amber, C.red, C.grey][x[1]] + '">' + ic(x[0]) + "</span><span><b>" + esc(x[2]) + "</b><small><bdi>" + esc(x[3]) + "</bdi></small></span>" + ic("go", "e flip") + "</button>"; }).join("") + "</div>";
+  }
+  function pcCards(third) { return [["cpu", T("Processor"), T("Plenty of room"), T("It's barely working."), "16%", 0, "procs", 16], ["chart", T("Memory"), T("Plenty free"), T("{0} holds the most.", "Ollama"), "58%", 0, "procs", 58], third]; }
+  function gpuCard() { return ["cpu", T("Graphics card"), T("Plenty of room"), "Example RTX 12 GB", "34%", 0, "gpu", 34]; }
+  P.sumnet = function () {
+    return say(0, T("Your internet is working well."), T("It answers quickly and nothing gets lost."), T("Speed test"), 'go="toolbox:speedtest"',
+      [["traffic", T("Speed"), T("Fast"), T("From your last speed test."), "180 Mb/s", 0, "toolbox:speedtest"], ["time", T("Answers in"), T("Quick"), T("Pages start right away."), "18 ms", 0, "break"], ["chart", T("Steady"), T("Nothing lost"), T("Everything sent arrives."), "0%", 0, "break"], ["wifi", T("Your Wi-Fi"), T("Strong"), T("You're close enough to the router."), "86%", 0, "link", 86]],
+      [["call", 0, T("Video calls"), T("They should stay smooth."), "break"], ["game", 0, T("Online games"), T("Quick enough for fast games."), "break"], ["play", 0, T("Films in 4K"), T("About {0} at the same time.", 7), "toolbox:speedtest"], ["disk", 0, T("Big downloads"), T("A 50 GB game takes about {0}.", T("{0} minutes", 37)), "toolbox:speedtest"], ["chart", 3, T("{0} used the most internet this week", "Microsoft Edge"), "5.2 GB", "mynet"], ["world", 3, T("A website won't open?"), T("See if it's you or the site."), "dest"]]);
+  };
+  P.sumpc = function () {
+    return say(1, T("Your PC is fine. One thing is worth a look."), T("Storage") + ": " + T("{0} free", "64 GB"), T("Show me"), 'go="storage"',
+      [["cpu", T("Speed"), T("Plenty of room"), T("It's barely working."), "16%", 0, "procs", 16], ["chart", T("Memory"), T("Plenty free"), T("{0} holds the most.", "Ollama"), "58%", 0, "hw", 58], ["disk", T("Space"), T("Getting full"), T("The drive Windows is on."), "88%", 1, "storage", 88], ["bolt", T("Battery"), T("Charging"), "", "80%", 0, "health", 80]],
+      [["disk", 1, T("Storage"), T("{0} free", "64 GB"), "storage"], ["cpu", 0, T("The rest is fine"), [T("Speed"), T("Battery and sleep"), T("Devices"), "Windows", T("Stability"), T("Start-up")].join(", "), "care"], ["report", 3, T("Check my PC"), T("Speed, disk, battery, stability - one report"), "health"]]);
+  };
+  P.sumapps = function () {
+    return say(1, T("{0} apps are worth a look.", 2), "Video Editor, Space Drift", T("Show me"), 'go="passport:4"',
+      [["app", T("Installed"), T("{0} apps", 64), T("{0} used this week", 21), "", 0, "apps"], ["disk", T("Room"), "132 GB", T("{0} takes the most room.", "Space Drift"), "", 0, "apps"], ["time", T("Start with Windows"), T("{0} apps", 5), T("Fewer means a quicker start."), "", 0, "startup"], ["shield", T("Worth a look"), T("{0} apps", 2), "Video Editor", "", 1, "apps"]],
+      [["disk", 3, T("{0} takes the most room", "Space Drift"), "48 GB", "passport:2"], ["time", 3, T("{0} apps start with Windows", 5), "Microsoft Teams, OneDrive, Music Player, AdeeboMeter, Photo Studio Helper", "startup"], ["learn", 3, T("Every app on this PC"), T("Its size, what it does and who made it."), "apps"]]);
+  };
+  P.sumsec = function () {
+    return say(1, T("One thing to fix on this PC."), T("Start with: {0}", "BitLocker"), T("Open the checkup"), 'go="security"',
+      [["lock", T("Windows' locks"), T("One is open"), T("Antivirus, firewall, updates and more."), "11/12", 1, "security", 92], ["cam", T("Camera"), T("Not in use"), T("Used today by {0}", "Teams"), "", 0, "privacy"], ["mic", T("Microphone"), T("Not in use"), T("Used today by {0}", "Teams"), "", 0, "privacy"], ["time", T("Last 24 hours"), T("{0} changes", 3), T("One is worth a look"), "", 1, "secview"]],
+      [["lock", 1, "BitLocker", T("Open the checkup"), "security"], ["lock", 0, T("{0} of Windows' locks are fine", 11), [T("Antivirus"), T("Firewall"), T("Updates"), T("Secure Boot")].join(", "), "security"], ["world", 3, T("Who your PC is talking to"), T("Every app that is online now."), "conn"]]);
+  };
+  P.sumtime = function () {
+    return say(0, T("A quiet day."), T("No problems seen so far today."), "", "",
+      [["world", T("Internet drops"), T("None today"), T("It stayed up."), "", 0, "changes"], ["warn", T("Problems"), T("None today"), "", "", 0, "changes"], ["question", T("Worth a look"), T("None today"), "", "", 0, "changes"], ["traffic", T("Internet used"), "2.4 GB", T("Today, on this network."), "", 0, "mynet"]],
+      [["time", 2, T("Yesterday"), T("One problem."), "changes"], ["play", 3, T("Replay any minute of today"), T("See what your internet and PC were doing then."), "replay"]]);
+  };
+  P.sumgamer = function () {
+    return say(0, T("Ready to play."), T("Your internet answers fast and steady.") + "  ·  " + T("Your PC is ready."), T("Get ready to play"), 'go="toolbox:prematch"',
+      [["time", T("Delay"), T("Quick"), T("How long a move takes to arrive."), "18 ms", 0, "gamer"], ["chart", T("Steady"), T("Steady"), T("Jumps feel like lag."), "2 ms", 0, "gamer"], ["bolt", T("Lag spikes"), T("None today"), "", "", 0, "gamer"]].concat(pcCards(gpuCard())),
+      [["game", 0, "Valorant", T("Quick enough for fast games."), "gamer"], ["traffic", 3, T("Does a download make you lag?"), T("Tests your line while it is busy."), "toolbox:bloat"], ["cpu", 3, T("Is it the graphics card?"), T("Its heat, memory and how hard it works."), "gpu"], ["question", 3, T("Did it feel slow?"), T("Find out if it was the PC, the internet or the app."), "toolbox:feltslow"]]);
+  };
+  P.sumstream = function () {
+    return say(0, T("Your internet is ready for 4K."), T("Your evenings run smoothly.") + "  ·  " + T("Your PC is ready."), T("Check a stream"), 'go="toolbox:stream"',
+      [["play", T("Picture"), "4K", T("The best your internet can carry."), "180 Mb/s", 0, "toolbox:speedtest"], ["time", T("Evenings"), T("Smooth"), T("6 to 11 pm, the last week."), "", 0, "replay"], ["world", T("Your stream link"), T("Not tested"), T("Paste a link to test it."), "", 3, "toolbox:stream"]].concat(pcCards(gpuCard())),
+      [["world", 3, T("Test a stream link"), T("Which quality will play, and how to make it better."), "toolbox:stream"], ["play", 0, "Example TV 4K", T("No dips."), "stream"], ["star", 0, "North FC 2 - 1 South FC", T("Live") + "  ·  78'", "sports"], ["question", 3, T("Did it feel slow?"), T("Find out if it was the PC, the internet or the app."), "toolbox:feltslow"]]);
+  };
+  P.sumtrade = function () {
+    return say(0, T("Your broker answers quickly."), "broker.example.com  ·  24 ms  ·  " + T("Your PC is ready."), T("Show me"), 'go="trade"',
+      [["chart", T("Your line"), T("Quick"), T("Between you and your broker."), "24 ms", 0, "trade"], ["chart", T("Steady"), T("Nothing lost"), T("A lost piece holds an order up."), "", 0, "link"], ["time", T("This week"), T("One dip"), "", "", 1, "trade"]].concat(pcCards(["time", T("Restart"), T("None waiting"), T("Windows restarts to finish updates."), "", 0, "care"])),
+      [["traffic", 3, T("Does a download slow your orders?"), T("Tests your line while it is busy."), "toolbox:bloat"], ["chart", 3, T("Prices"), T("Your companies, currencies and the world's markets."), "trade"], ["question", 3, T("Did it feel slow?"), T("Find out if it was the PC, the internet or the app."), "toolbox:feltslow"]]);
+  };
+  P.sumai = function () {
+    return say(0, T("{0} AI agents are running.", 3), T("Free for heavy work"), T("Show me"), 'go="ai:1"',
+      [["server", T("Working now"), T("{0} agents", 2), "", "", 0, "ai:1"], ["cpu", T("Processor"), T("Barely used"), T("What agents use of it."), "13%", 0, "ai", 13], ["chart", T("Memory"), "7.1 GB", T("Held by agents."), "", 0, "ai"], ["bolt", T("Room for more"), T("Yes"), "", "", 0, "ai:4"]],
+      [["ai", 3, "Claude Code", T("Working"), "ai:1"], ["ai", 3, "Ollama", T("Working"), "ai:1"], ["ai", 3, "Codex", T("Waiting"), "ai:1"], ["time", 3, T("What they did today"), T("Each agent's hours and events."), "ai:2"], ["calc", 3, T("What they cost"), T("Your plans and the power they use."), "ai:3"], ["bolt", 3, T("Can this PC run more?"), T("Which models fit, and how fast."), "ai:4"]]);
   };
 
   /* ---- My Internet */

@@ -282,7 +282,8 @@ namespace AdeeboMeter
             }
             y = r.Bottom + 16 * S;
             // where the scores come from
-            var sr = new RectangleF(x, y, w, 290 * S); Paper.Desk(g, sr);
+            float chipX = x + 16 * S; int chipRows = 1; foreach (var lg in MyMarket.Leagues) { float cw = g.MeasureString(L.T(lg[1]) + (MyMarket.LeadLeague(lg[0]) ? " \u2605" : ""), Draw.fSmall).Width + 24 * S; if (chipX + cw > x + w - 16 * S) { chipX = x + 16 * S; chipRows++; } chipX += cw + 8 * S; }
+            var sr = new RectangleF(x, y, w, (254 + chipRows * 36) * S); Paper.Desk(g, sr);   /* as tall as the leagues need: their second row hung over the edge */
             float sy = Paper.DeskTitle(g, x + 16 * S, y + 12 * S, "Where the Scores Come From", L.T("fetched only while a Sports page is open, every 5 minutes at most")) + 8 * S;
             foreach (var src in new[] { new[] { "hockey", L.T("Hockey · the NHL's public feed") }, new[] { "football", Sports.HasKey("football") ? L.T("Football · football-data.org") : L.T("Football · ESPN's scoreboards (or your own key)") }, new[] { "cricket", L.T("Cricket · CricketData") }, new[] { "news", L.T("Headlines · BBC Sport") } })
             {
@@ -291,7 +292,7 @@ namespace AdeeboMeter
                 string st = src[0] == "hockey" || src[0] == "news" ? L.T("no key needed") : keyed ? L.T("your key is set") : src[0] == "football" ? L.T("no key needed - a key gives more leagues") : L.T("needs your free key");   /* R2-046: football works without a key (ESPN) */
                 if (src[0] == "football" && !keyed) keyed = true;
                 MkSpText(g, st, Paper.BodyB, keyed ? Paper.Up : Paper.Amber, x + w * 0.5f, sy);
-                if (src[0] == "football" || src[0] == "cricket") { var kb = MkSpButton(g, keyed ? L.T("Change key...") : L.T("Add my key..."), x + w - 170 * S, sy - 8 * S, false); string sp = src[0]; Act(sportsCanvas, kb, delegate { AskSportKey(sp); sportsCanvas.Invalidate(); }); }
+                if (src[0] == "football" || src[0] == "cricket") { var kb = MkSpButton(g, Sports.HasKey(src[0]) ? L.T("Change key...") : L.T("Add my key..."), x + w - 170 * S, sy - 8 * S, false); string sp = src[0]; Act(sportsCanvas, kb, delegate { AskSportKey(sp); sportsCanvas.Invalidate(); }); }
                 sy += 40 * S;
             }
             // 1.1.7 (D7): the football leagues - your market's lead (marked), the classic ones, and any other you turn on

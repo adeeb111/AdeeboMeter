@@ -86,7 +86,7 @@ namespace AdeeboMeter
             var last = WatchKit.Recent("stream").FirstOrDefault(); if (last == null) return new SayRow { Head = L.T("Nothing is playing."), Line = L.T("Play something and it is noticed by itself."), Btn = btn, Go = go };
             return new SayRow { Lv = last.Dips.Count > 0 ? 1 : Heard(last) ? 0 : 3, Head = last.Dips.Count > 0 ? Count1(last.Dips.Count, "Your last stream dipped once.", "Your last stream dipped {0} times.") : L.T(Heard(last) ? "Your last stream was smooth." : "Nothing is playing."), Line = last.What + ", " + MsWhen(last.Start), Btn = btn, Go = go };
         }
-        SayCard FilmCard() { bool tested; double d = CanCarry(out tested); bool no = double.IsNaN(d); return Card("play", "Picture", no ? NotYet : d >= 25 ? "4K" : d >= 8 ? "HD" : L.T("Low"), no ? L.T("A speed test tells.") : L.T(tested ? "The best your internet can carry." : "What your internet carried this week."), no ? "" : Draw.Fmt(d, d < 10 ? "0.0" : "0", " Mb/s"), no ? 3 : d >= 8 ? 0 : 1, delegate { FixGo("run:speedtest"); }); }
+        SayCard FilmCard() { bool tested; double d = CanCarry(out tested); bool no = double.IsNaN(d); return Card("play", "Picture", no ? NotYet : d >= 25 ? "4K" : d >= 8 ? "HD" : L.T("Low"), no ? L.T("A speed test tells.") : L.T(tested ? "The best your internet can carry." : "What your internet carried this week."), no ? "" : Draw.Fmt(d, d < 10 ? "0.0" : "0", " Mb/s"), no || snap.Offline ? 3 : d >= 8 ? 0 : 1, delegate { FixGo("run:speedtest"); }); }
         List<SayCard> CardsStream()
         {
             var all = WatchKit.Recent("stream"); var week = all.Where(s => s.Start >= DateTime.Now.AddDays(-7)).ToList(); var last = all.FirstOrDefault(); Action go = delegate { GoTab("stream"); }; int dips = week.Sum(s => s.Dips.Count);
@@ -109,10 +109,10 @@ namespace AdeeboMeter
         SayRow HeadGamer() { return WithPc(HeadGamerNet(), "game"); }
         SayRow HeadGamerNet()
         {
-            string id = GamePing.Me.Playing; var pg = id == null ? null : Games.All.FirstOrDefault(z => z.Id == id); Action page = delegate { GoTab("gamer"); };
+            if (snap.Offline) return HeadNet(); string id = GamePing.Me.Playing; var pg = id == null ? null : Games.All.FirstOrDefault(z => z.Id == id); Action page = delegate { GoTab("gamer"); };
             if (pg != null) { int lv; string ms = GameNow(pg, out lv); return new SayRow { Lv = lv, Head = L.F(lv == 0 ? "{0} is running well." : lv == 1 ? "{0} has a small delay." : lv == 2 ? "{0} is lagging." : "You're playing {0}.", pg.Name), Line = ms, Btn = L.T("Show me"), Go = page }; }
-            var s = snap; int g = s.Offline ? 2 : GameLv(SumPing(s), s.Jitter, SumLoss(s));
-            return new SayRow { Lv = g, Head = L.T(s.Offline ? "You're offline." : g == 3 ? "Checking your internet..." : g == 0 ? "Ready to play." : g == 1 ? "Fine for most games." : "Games will lag right now."), Line = L.T(g == 0 ? "Your internet answers fast and steady." : g == 1 ? "Fast shooters may feel a little slow." : g == 2 ? "Your internet is too slow or loses too much." : ""), Btn = L.T("Get ready to play"), Go = delegate { FixGo("run:prematch"); } };
+            var s = snap; int g = GameLv(SumPing(s), s.Jitter, SumLoss(s));
+            return new SayRow { Lv = g, Head = L.T(g == 3 ? "Checking your internet..." : g == 0 ? "Ready to play." : g == 1 ? "Fine for most games." : "Games will lag right now."), Line = L.T(g == 0 ? "Your internet answers fast and steady." : g == 1 ? "Fast shooters may feel a little slow." : g == 2 ? "Your internet is too slow or loses too much." : ""), Btn = L.T("Get ready to play"), Go = delegate { FixGo("run:prematch"); } };
         }
         List<SayCard> CardsGamer() { return BothCards(CardsGamerNet(), "game"); }
         List<SayCard> CardsGamerNet()
@@ -159,7 +159,8 @@ namespace AdeeboMeter
         SayRow HeadWatch() { return WithPc(HeadWatchNet(), "video"); }
         SayRow HeadWatchNet()
         {
-            if (Cfg.Streams && !Cfg.Off("stream") && StreamNow() != null) return HeadStream();
+            var line = HeadNet(); if (snap.Offline) return line; if (Cfg.Streams && !Cfg.Off("stream") && StreamNow() != null) return HeadStream();
+            if (line.Lv == 2) return line;   /* what a speed test found this morning says nothing while the internet has a problem */
             bool tested; double d = CanCarry(out tested); var k = StreamKept(); bool ev = EveningsKnown(k), slow = ev && k.EvBad * 100 >= k.EvMin * 5; Action chk = delegate { GoTab("strcheck"); }; string btn = L.T("Check a stream");
             string when = !ev ? "" : L.T(slow ? "Your evenings are often slow, so a film may stop." : "Your evenings run smoothly.");
             if (double.IsNaN(d)) return ev ? new SayRow { Lv = slow ? 1 : 0, Head = L.T(slow ? "Streams may stop in the evening." : "Your evenings are good for streaming."), Line = L.T("A speed test tells the best picture."), Btn = btn, Go = chk } : new SayRow { Head = L.T("Your streaming hasn't been checked yet."), Line = L.T("It is checked by itself once a day."), Btn = btn, Go = chk };
@@ -195,9 +196,9 @@ namespace AdeeboMeter
             // 25 Dec (Adeeb: "and for market the line check"): the line to your broker first, the market's hours and prices after
             Action page = delegate { GoTab("trline"); }, look = delegate { LineCheck.Check(null); GoTab("trline"); };
             if (Cfg.TradeHost == "") return new SayRow { Head = L.T("Pick your broker."), Line = L.T("Its line is then checked by itself once a day."), Btn = L.T("Pick your broker"), Go = page };
-            var r = LineNow(); string b = BrokerName(Cfg.TradeHost); if (LineCheck.Checking) return new SayRow { Head = L.T("Checking your line..."), Line = b };
+            if (snap.Offline) return HeadNet(); var r = LineNow(); string b = BrokerName(Cfg.TradeHost); if (LineCheck.Checking) return new SayRow { Head = L.T("Checking your line..."), Line = b };
             if (r.Score >= 0) return new SayRow { Lv = r.Score >= 80 ? 0 : r.Score >= 55 ? 1 : 2, Head = L.T(r.Verdict), Line = L.T(r.Line), Btn = L.T("Show me"), Go = page };
-            var d = LineKept(); if (d == null) return new SayRow { Head = L.T("Your line hasn't been checked yet."), Line = b, Btn = L.T("Check my line"), Go = look };
+            var line = HeadNet(); if (line.Lv == 2) return line; var d = LineKept(); if (d == null) return new SayRow { Head = L.T("Your line hasn't been checked yet."), Line = b, Btn = L.T("Check my line"), Go = look };
             return new SayRow { Lv = PageKeep.LineLv(d), Head = LineSay(d), Line = b + "  \u00b7  " + LineWhen(d), Btn = L.T("Check again"), Go = look };
         }
         SayRow MarketSay()
@@ -219,7 +220,7 @@ namespace AdeeboMeter
         }
         List<SayRow> RowsTrade()
         {
-            var rows = PcRows("trade"); rows.Add(ReadyRow("trade")); var mk = MarketSay(); mk.Icon = "clock"; mk.Lv = 3; mk.Btn = ""; mk.Go = delegate { MkGo("world"); }; rows.Add(mk);
+            var rows = PcRows("trade"); rows.Add(ReadyRow("trade")); var mk = MarketSay(); mk.Icon = "clock"; mk.Lv = 3; mk.Btn = ""; mk.Go = delegate { MkGo("world"); }; if (mk.Line != "") rows.Add(mk);   /* no exchange known for this market: nothing to say */
             rows.Add(new SayRow { Icon = "traffic", Head = L.T("Does a download slow your orders?"), Line = L.T("Tests your line while it is busy."), Go = delegate { FixGo("tool:bloat"); } });
             rows.Add(new SayRow { Icon = "chart", Head = L.T("Prices"), Line = L.T("Your companies, currencies and the world's markets."), Go = delegate { GoTab("trade"); } }); rows.Add(FeltRow());
             rows.Add(new SayRow { Icon = "calc", Head = L.T("Your money"), Line = L.T("How savings grow, rates and prices."), Go = delegate { GoTab("trsave"); } });

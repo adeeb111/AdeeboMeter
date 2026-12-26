@@ -2246,6 +2246,19 @@ namespace AdeeboMeter
                     Func<string, string, string, string[]> rd = (n, sub, lv) => new[] { n, "9 ms", sub, lv, "k", "i" };
                     var ps1 = FullView.PlainStops(new[] { rd("This PC", "", "0"), rd("Your router", "", "0"), rd("Name lookups", "names", "2"), rd("The internet", "", "0") }, "Ethernet", -1, false, "");
                     if (ps1.Length != 4 || ps1[0][1] != L.T("Fine") || ps1[1][0] != "Connection" || ps1[3][3] != "2" || ps1[3][2] != "names" || ps1.Any(z => z.Length != 6)) throw new InvalidOperationException("Home's stops: " + string.Join(" / ", ps1.Select(z => string.Join("|", z))));
+                    // 25 Dec: the judge's verdict reaches the stops (they said "Fine" under "Your internet has a problem"), and an unread or mobile link says so
+                    Func<int[], double, string> stops = (path, loss) => { var t = new[] { rd("This PC", "", "0"), rd("Your router", "", "0"), rd("Name lookups", "", "0"), rd("The internet", "", "0") }; FullView.JudgeStops(t, path, loss); return string.Join("", FullView.PlainStops(t, "Ethernet", -1, false, "").Select(z => z[3])) + (t[3][2] == "" ? "" : "!"); };
+                    string js = stops(new[] { 0, 0, 0, 0, 0 }, 0) + " " + stops(new[] { 0, 0, 0, 0, 2 }, 20) + " " + stops(new[] { 0, 0, 2, 0, 0 }, 0) + " " + stops(new[] { 0, 0, 0, 2, 0 }, 0) + " " + stops(new[] { 0, 2, 0, 0, 0 }, 0) + " " + stops(new[] { 0, 3, 3, 3, 3 }, 0);
+                    if (js != "0000 0002! 0002! 0002 0020 0000") throw new InvalidOperationException("the judge on Home's stops: " + js);
+                    var calm4 = new[] { rd("This PC", "", "3"), rd("Your router", "", "0"), rd("Name lookups", "", "0"), rd("The internet", "", "0") }; var pc4 = FullView.PlainStops(calm4, "Cellular", -1, false, ""); var pu4 = FullView.PlainStops(calm4, "", -1, false, "");
+                    if (pc4[1][0] != "4G/5G" || pc4[1][3] != "0" || pu4[1][3] != "3" || pu4[1][1] != L.T("not yet") || pu4[0][1] != L.T("not yet")) throw new InvalidOperationException("the link in words: " + string.Join("|", pc4[1]) + " / " + string.Join("|", pu4[1]) + " / " + pu4[0][1]);
+                    // a page switched on is on the bar; games without streaming bring no Streaming; a low window keeps its foot
+                    string nav4 = Cfg.Nav; try { Cfg.Nav = "home,check,pc"; Cfg.NavShow("gamer"); Cfg.NavShow("sports"); Cfg.NavShow("gamer"); if (Cfg.Nav != "home,check,pc,gamer,stream") throw new InvalidOperationException("switched on, on the bar: " + Cfg.Nav); }
+                    finally { Cfg.Nav = nav4; }
+                    FullView.ApplyUses(new[] { "game", "fix" }, null); if (!Cfg.Off("stream") || !Cfg.Off("sports") || Cfg.Off("gamer")) throw new InvalidOperationException("games and fixing: " + Cfg.HiddenSecs);
+                    // the PC's Summary says what the PC struggles with now, not only what was checked yesterday
+                    var hot4 = new Situation.Result(); hot4.Found.Add(new Situation.Finding { K = Situation.Kind.Memory, P = Situation.Part.Pc, Lv = 2 }); var sn4 = new Snap { Level = 2, Cpu = 20, Mem = 95, Disk = 5, Sit = hot4 }; sn4.Path = new[] { 2, 0, 0, 0, 0 };
+                    var now4 = FullView.PcNow(sn4); if (now4 == null || now4.Lv != 2 || now4.Head != L.T("Your PC's memory is nearly full.")) throw new InvalidOperationException("a full memory on My PC: " + (now4 == null ? "nothing" : now4.Head)); sn4.Path = new[] { 0, 0, 0, 0, 0 }; if (FullView.PcNow(sn4) != null) throw new InvalidOperationException("a calm PC has something to say");
                     foreach (var b in Views.BuiltIn) if (Views.Default(b[0]) == null) throw new InvalidOperationException("no defaults for " + b[0]);
                 }
                 finally { Views.Load(line0); Cfg.View = view0; Views.Put(st0); Policy.Apply(); }

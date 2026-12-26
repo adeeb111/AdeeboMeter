@@ -9485,3 +9485,4 @@ Loud or hot	শব্দ বেশি বা গরম
 Something works hard	কিছু একটা বেশি চাপ দিচ্ছে
 Fine yesterday	গতকাল ঠিক ছিল
 What changed?	কী বদলেছে?
+4G/5G	4G/5G
