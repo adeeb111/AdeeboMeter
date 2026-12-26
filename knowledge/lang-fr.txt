@@ -258,7 +258,7 @@ Donate	Faire un don
 Other amount	Autre montant
 PayPal, in Canadian dollars. Nothing about you is sent by AdeeboMeter.	PayPal, en dollars canadiens. AdeeboMeter n'envoie rien sur vous.
 Delete all saved history?	Supprimer tout l'historique enregistré ?
-days of history are deleted for good - this can't be undone. The Neighbour wars log and saved replays go too.	jours d'historique sont supprimés définitivement - impossible d'annuler. Le journal Neighbour wars et les relectures enregistrées partent aussi.
+days of history are deleted for good - this can't be undone. The Neighbour wars log, saved replays and the last answers on every page go too. Your settings, pins and saved links stay.	jours d'historique sont supprimés définitivement, sans retour possible. Le journal Neighbour wars, les relectures enregistrées et les dernières réponses de chaque page partent aussi. Vos réglages, épingles et liens enregistrés restent.
  tool matches	 outil correspond
  tools match	 outils correspondent
 All	Tout
@@ -9503,10 +9503,10 @@ While a game you added is open, the widget becomes the gamer card and stays over
 Where the widget sits while a game you added is open. Drag it while you play to move only this one.	Où se place le widget quand un jeu ajouté est ouvert. Déplacez-le en jouant pour ne changer que celle-ci.
 Chill is easy-going, Roast teases the gear, Hype cheers, Support is kind, Bossy gives orders, Emo is relatable.	Chill est relax, Roast taquine le matériel, Hype encourage, Support est gentil, Bossy donne des ordres, Emo vous comprend.
 How long to rest the mouse on the widget before it brightens or opens.	Combien de temps laisser la souris sur le widget avant qu'il s'éclaire ou s'ouvre.
-Only inside a check you start: one tiny request to Windows' own test page, to catch hotel and airport sign-in pages.	Seulement dans une vérification que vous lancez : une petite requête à la page de test de Windows, pour repérer les pages de connexion d'hôtel et d'aéroport.
+One tiny request to Windows' own test page, to catch hotel and airport sign-in pages: in a check you start, in the quiet daily check, and every few minutes on a network where nothing answers a ping.	Une petite requête à la page de test de Windows, pour repérer les pages de connexion d'hôtel et d'aéroport : dans une vérification que vous lancez, dans la vérification discrète du jour, et toutes les quelques minutes sur un réseau où rien ne répond au ping.
 Bottom right, the default. To move it, rest the mouse on it for a moment, then drag. A click opens AdeeboMeter.	En bas à droite, par défaut. Pour le déplacer, laissez la souris dessus un instant, puis glissez. Un clic ouvre AdeeboMeter.
 You have {0}. Check now opens the website to compare. AdeeboMeter doesn't check by itself.	Vous avez {0}. Vérifier ouvre le site pour comparer. AdeeboMeter ne vérifie pas tout seul.
-Only inside a check you start (What's wrong? and the full checkup): one request to the same test page Windows itself uses (msftconnecttest.com).	Seulement pendant une vérification que vous lancez (Qu'est-ce qui ne va pas ? et le bilan complet) : une requête à la page de test qu'utilise Windows lui-même (msftconnecttest.com).
+One request to the same test page Windows itself uses (msftconnecttest.com): in a check you start, in the quiet daily check, and every few minutes on a network where nothing answers a ping.	Une requête à la page de test qu'utilise Windows lui-même (msftconnecttest.com) : dans une vérification que vous lancez, dans la vérification discrète du jour, et toutes les quelques minutes sur un réseau où rien ne répond au ping.
 Playing {0} · up to {1} servers checked once a second	{0} en cours · jusqu'à {1} serveurs vérifiés chaque seconde
 Playing {0} · checked every {1} s (once a second is off in Settings)	{0} en cours · vérifié toutes les {1} s (chaque seconde est désactivé dans les Paramètres)
 Watching in the background every {0} s	Surveillance en arrière-plan toutes les {0} s
@@ -9576,3 +9576,5 @@ Blue: typical ping to the internet. Red bars: connection drops that day. A dot o
 Ask isn't in this copy. Extract the whole zip from adeebometer.com, open AdeeboMeter.exe there and choose Reinstall.	Ask n'est pas dans cette copie. Extrayez tout le zip d'adeebometer.com, ouvrez AdeeboMeter.exe à cet endroit et choisissez Réinstaller.
 Copying Ask...	Copie d'Ask...
 Ask wasn't in this copy. To add it, extract the whole zip, open AdeeboMeter.exe there and choose Reinstall.	Ask n'était pas dans cette copie. Pour l'ajouter, extrayez tout le zip, ouvrez AdeeboMeter.exe à cet endroit et choisissez Réinstaller.
+Quiet daily check	Vérification discrète du jour
+Once a day, to have My Internet ready: one name lookup (www.microsoft.com) and timed connections (no data) to 1.1.1.1, 8.8.8.8, 9.9.9.9 and up to three servers your own programs are using. The rest of it reads this PC.	Une fois par jour, pour que Mon Internet soit prêt : une recherche de nom (www.microsoft.com) et des connexions chronométrées (sans données) vers 1.1.1.1, 8.8.8.8, 9.9.9.9 et trois serveurs au plus que vos programmes utilisent déjà. Le reste ne lit que ce PC.

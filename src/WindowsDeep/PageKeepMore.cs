@@ -18,7 +18,8 @@ namespace AdeeboMeter
     {
         // what is worked out from History or shows what was used: "Delete all saved history now" takes these too
         internal static readonly string[] FromHistory = { "doctor", "compare", "secday", "passport", "appuse", "mynet", "bytes", "gpu", "dest", "stream" };
-        internal static void ForgetHistory() { ToolMemory.Forget(FromHistory.Select(z => Prefix + z)); }
+        /* 26 Dec: every kept answer, not only those worked out from History - they hold Wi-Fi names, addresses and program folders. The next quiet run makes them again */
+        internal static void ForgetHistory() { ToolMemory.Forget(FromHistory.Select(z => Prefix + z).Concat(SoftRun.Jobs.Select(j => j.Id)).Concat(ToolMemory.Kept()).Distinct().ToList()); }
 
         // ================================================================== Streaming: what your internet carried this week, how its evenings
         // went (both from History - no traffic of its own), and whether the server of your newest saved link answers. No video is downloaded

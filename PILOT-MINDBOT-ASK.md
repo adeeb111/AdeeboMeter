@@ -31,7 +31,7 @@ The window is called **Ask** (tray item "Ask (pilot)"). Code names (`AskWindow`,
 - Resting: 3 minutes with another window active (or minimized) and the browser closes (0 MB); coming back wakes it in
   under half a second and the chat is all there. Never while a call is being answered or a Run card waits.
 - To rebuild the page or move the pin: clean MindBot checkout at the commit you want, `npm install` there, then
-  `node tools/ask/build.mjs C:\Users\ahasa\MindBot`. It writes ask/mindbot, ask/app.js, ask/mindbot.css and the pin.
+  `node tools/ask/build.mjs C:\path\to\MindBot`. It writes ask/mindbot, ask/app.js, ask/mindbot.css and the pin.
   `--page` before the path rebuilds only app.js and mindbot.css, from the pinned commit.
   `node tools/ask/build.mjs --check` checks ask/mindbot against the pin (Git Bash's sha256sum can't: it writes
   " *./path"). .gitattributes keeps those built files byte for byte, so the check holds on every checkout.

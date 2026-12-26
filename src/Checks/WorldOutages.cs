@@ -89,6 +89,7 @@ namespace AdeeboMeter
         public sealed class LogLine { public DateTime At; public int Countries, Nets, Services; public bool Provider, Country; }
         // review 2 Dec: the Map tab paints this - read once, again only after a Refresh wrote a line
         static List<LogLine> logCache; static int logCacheN;
+        internal static void ForgetLog() { Store.Delete("outages-log.txt"); lock (k) logCache = null; }
         public static List<LogLine> Log(int n)
         {
             lock (k) if (logCache != null && logCacheN == n) return logCache;

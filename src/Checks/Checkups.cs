@@ -197,6 +197,7 @@ namespace AdeeboMeter
             catch (IOException e) { Program.Log("tool memory: " + e.Message); return false; } catch (UnauthorizedAccessException e) { Program.Log("tool memory: " + e.Message); return false; }
         }
         static readonly object saving = new object(); static long saveSeq, written;
+        internal static List<string> Kept() { lock (k) { Load(); return mem.Keys.ToList(); } }
         // 22 Dec: "Delete all saved history now" takes the pages worked out from it too - off the memory and the disk, now
         internal static void Forget(IEnumerable<string> ids)
         {

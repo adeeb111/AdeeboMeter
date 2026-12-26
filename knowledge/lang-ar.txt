@@ -258,7 +258,7 @@ Donate	تبرّع
 Other amount	مبلغ آخر
 PayPal, in Canadian dollars. Nothing about you is sent by AdeeboMeter.	PayPal، بالدولار الكندي. لا يرسل AdeeboMeter أي شيء عنك.
 Delete all saved history?	هل تريد حذف كل السجل المحفوظ؟
-days of history are deleted for good - this can't be undone. The Neighbour wars log and saved replays go too.	أيام من السجل ستُحذف نهائيًا. لا يمكن التراجع. ويُحذف أيضًا سجل Neighbour wars والإعادات المحفوظة.
+days of history are deleted for good - this can't be undone. The Neighbour wars log, saved replays and the last answers on every page go too. Your settings, pins and saved links stay.	أيام من السجل ستُحذف نهائيًا. لا يمكن التراجع. ويُحذف أيضًا سجل Neighbour wars والإعادات المحفوظة وآخر الإجابات في كل صفحة. تبقى إعداداتك والعناصر المثبتة والروابط المحفوظة.
  tool matches	 أداة مطابقة
  tools match	 أدوات مطابقة
 All	الكل
@@ -9492,10 +9492,10 @@ While a game you added is open, the widget becomes the gamer card and stays over
 Where the widget sits while a game you added is open. Drag it while you play to move only this one.	مكان الأداة أثناء فتح لعبة أضفتها. اسحبها أثناء اللعب لتغيير هذا المكان فقط.
 Chill is easy-going, Roast teases the gear, Hype cheers, Support is kind, Bossy gives orders, Emo is relatable.	Chill هادئ، Roast يمازح الأجهزة، Hype يشجع، Support لطيف، Bossy يعطي الأوامر، Emo يشبهك.
 How long to rest the mouse on the widget before it brightens or opens.	مدة إبقاء الفأرة على الأداة قبل أن تضيء أو تفتح.
-Only inside a check you start: one tiny request to Windows' own test page, to catch hotel and airport sign-in pages.	فقط ضمن فحص تبدأه: طلب صغير واحد إلى صفحة اختبار Windows لاكتشاف صفحات الدخول في الفنادق والمطارات.
+One tiny request to Windows' own test page, to catch hotel and airport sign-in pages: in a check you start, in the quiet daily check, and every few minutes on a network where nothing answers a ping.	طلب صغير واحد إلى صفحة اختبار Windows، لاكتشاف صفحات تسجيل الدخول في الفنادق والمطارات: ضمن فحص تبدؤه أنت، وضمن الفحص اليومي الهادئ، وكل بضع دقائق على شبكة لا يرد فيها شيء على ping.
 Bottom right, the default. To move it, rest the mouse on it for a moment, then drag. A click opens AdeeboMeter.	أسفل اليمين، الوضع الافتراضي. لنقلها أبقِ الفأرة عليها لحظة ثم اسحب. النقرة تفتح AdeeboMeter.
 You have {0}. Check now opens the website to compare. AdeeboMeter doesn't check by itself.	لديك {0}. يفتح «تحقق الآن» الموقع للمقارنة. لا يتحقق AdeeboMeter من تلقاء نفسه.
-Only inside a check you start (What's wrong? and the full checkup): one request to the same test page Windows itself uses (msftconnecttest.com).	فقط ضمن فحص تبدؤه أنت (ما المشكلة؟ والفحص الكامل): طلب واحد إلى صفحة الاختبار نفسها التي يستخدمها Windows ‏(msftconnecttest.com).
+One request to the same test page Windows itself uses (msftconnecttest.com): in a check you start, in the quiet daily check, and every few minutes on a network where nothing answers a ping.	طلب واحد إلى صفحة الاختبار التي يستخدمها Windows نفسه (msftconnecttest.com): ضمن فحص تبدؤه أنت، وضمن الفحص اليومي الهادئ، وكل بضع دقائق على شبكة لا يرد فيها شيء على ping.
 Playing {0} · up to {1} servers checked once a second	تلعب {0} · يُفحص حتى {1} من الخوادم كل ثانية
 Playing {0} · checked every {1} s (once a second is off in Settings)	تلعب {0} · فحص كل {1} ث (الفحص كل ثانية متوقف في الإعدادات)
 Watching in the background every {0} s	مراقبة في الخلفية كل {0} ث
@@ -9565,3 +9565,5 @@ Blue: typical ping to the internet. Red bars: connection drops that day. A dot o
 Ask isn't in this copy. Extract the whole zip from adeebometer.com, open AdeeboMeter.exe there and choose Reinstall.	لا يوجد Ask في هذه النسخة. استخرج ملف zip كاملًا من adeebometer.com، وافتح AdeeboMeter.exe من هناك واختر إعادة التثبيت.
 Copying Ask...	جارٍ نسخ Ask...
 Ask wasn't in this copy. To add it, extract the whole zip, open AdeeboMeter.exe there and choose Reinstall.	لم يكن Ask في هذه النسخة. لإضافته، استخرج ملف zip كاملًا، وافتح AdeeboMeter.exe من هناك واختر إعادة التثبيت.
+Quiet daily check	الفحص اليومي الهادئ
+Once a day, to have My Internet ready: one name lookup (www.microsoft.com) and timed connections (no data) to 1.1.1.1, 8.8.8.8, 9.9.9.9 and up to three servers your own programs are using. The rest of it reads this PC.	مرة في اليوم، ليكون قسم الإنترنت جاهزًا: بحث واحد عن اسم (www.microsoft.com) واتصالات مؤقتة (بلا بيانات) إلى 1.1.1.1 و8.8.8.8 و9.9.9.9 وثلاثة خوادم على الأكثر تستخدمها برامجك الآن. أما الباقي فيقرأ هذا الكمبيوتر فقط.
