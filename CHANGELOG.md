@@ -2,6 +2,26 @@
 
 Facts only: what each version reads, shows and checks. Created by Adeeb Khan.
 
+## 2.0.0 (not released yet)
+
+A simpler app: every section opens with a plain answer, and the details are one click away.
+
+### New
+- A Summary tab comes first in My Internet, My PC, My Apps, My Security, History, Gaming, Streaming, Trading and AI: one sentence, a few cards, and lines that open the full pages. The full pages are still there.
+- Home is the answer, one "Something feels wrong?" button, one Full checkup and a line for each section. The rest is under More details.
+- Gaming, Streaming and Trading judge the PC as well as the internet, and the weaker of the two decides the answer.
+- The stream check and the line to your broker are read once a day in the quiet daily run, for the ones you use.
+
+### Changed
+- One look on every page: cards without outlines, one blue, grouped side bar.
+- The Toolbox opens on questions. Calculators have a page of their own. Lab and Terminal have the same look as the rest.
+- Learn is short lessons, one idea a step.
+- Sports is part of Streaming. Sports and Trading have fewer pages.
+- A major alarm waits in History's line on Home.
+
+### Fixed
+- The app could close by itself when a menu was open while its window went away.
+
 ## 1.1.9 (2026-12-22)
 
 Your PC. Your network. Human-readable. Agent-ready. Your apps, your security and your AI agents get their own pages, pages open with an answer already there, and history keeps itself.
