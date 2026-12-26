@@ -9573,4 +9573,6 @@ Watch each step	Suivre chaque étape
 This list is from {0}.	Cette liste date de {0}.
 Turn them on to see your teams here. Fetched only while Scores is open.	Activez-les pour voir vos équipes ici. Récupérés seulement quand Scores est ouvert.
 Blue: typical ping to the internet. Red bars: connection drops that day. A dot on top: something changed that day. Click a day to replay it.	Bleu : ping habituel vers Internet. Barres rouges : coupures ce jour-là. Un point au-dessus : quelque chose a changé ce jour-là. Cliquez sur un jour pour le revoir.
-Ask isn't in this copy. Get the zip from adeebometer.com and install it again.	Ask n'est pas dans cette copie. Prenez le zip sur adeebometer.com et réinstallez.
+Ask isn't in this copy. Extract the whole zip from adeebometer.com, open AdeeboMeter.exe there and choose Reinstall.	Ask n'est pas dans cette copie. Extrayez tout le zip d'adeebometer.com, ouvrez AdeeboMeter.exe à cet endroit et choisissez Réinstaller.
+Copying Ask...	Copie d'Ask...
+Ask wasn't in this copy. To add it, extract the whole zip, open AdeeboMeter.exe there and choose Reinstall.	Ask n'était pas dans cette copie. Pour l'ajouter, extrayez tout le zip, ouvrez AdeeboMeter.exe à cet endroit et choisissez Réinstaller.

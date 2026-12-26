@@ -3,7 +3,10 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Security.Cryptography;
+using System.Text;
+using Microsoft.Win32.SafeHandles;
 
 namespace AdeeboMeter
 {
@@ -41,9 +44,33 @@ namespace AdeeboMeter
             if (string.Equals(Path.GetFullPath(from), Path.GetFullPath(to), StringComparison.OrdinalIgnoreCase) || Whole(to)) return true;
             if (!Whole(from)) return false;
             string part = to + ".part"; if (Directory.Exists(part)) Directory.Delete(part, true);
-            foreach (var z in Listed()) { string t = At(part, z.Key); Directory.CreateDirectory(Path.GetDirectoryName(t)); File.Copy(At(from, z.Key), t, true); Setup.Unmark(t); }
-            if (Directory.Exists(to)) Directory.Delete(to, true);
-            Directory.Move(part, to); return true;
+            foreach (var z in Listed()) { string t = At(part, z.Key); Directory.CreateDirectory(Path.GetDirectoryName(t)); File.Copy(At(from, z.Key), t, true); File.SetAttributes(t, FileAttributes.Normal); Setup.Unmark(t); }   /* read-only files couldn't be removed later */
+            string old = to + ".old"; if (Directory.Exists(old)) Directory.Delete(old, true);
+            if (Directory.Exists(to)) Directory.Move(to, old);   /* a file in use stops it here, with the folder still whole */
+            Directory.Move(part, to);
+            try { if (Directory.Exists(old)) Directory.Delete(old, true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+            return true;
+        }
+        // the page's folder beside this program. winget starts it through a link in another folder: then it is beside the file the link names
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)] static extern int GetFinalPathNameByHandle(SafeFileHandle f, StringBuilder path, int size, int flags);
+        internal static string Beside(string exe)
+        {
+            try
+            {
+                if ((File.GetAttributes(exe) & FileAttributes.ReparsePoint) != 0)
+                    using (var f = new FileStream(exe, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+                    {
+                        var b = new StringBuilder(1024); int n = GetFinalPathNameByHandle(f.SafeFileHandle, b, b.Capacity, 0);
+                        if (n > 0 && n < b.Capacity) { string p = b.ToString(); if (p.StartsWith(@"\\?\", StringComparison.Ordinal) && !p.StartsWith(@"\\?\UNC", StringComparison.Ordinal)) exe = p.Substring(4); }
+                    }
+            }
+            catch (IOException) { } catch (UnauthorizedAccessException) { }
+            return Path.Combine(Path.GetDirectoryName(exe), Dir);
+        }
+        // the copy earlier versions unpacked from the program (about 13 MB)
+        internal static void DropUnpacked()
+        {
+            try { string old = Path.Combine(Program.DataDir, "ask-page"); if (Directory.Exists(old)) Directory.Delete(old, true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
         }
         static readonly object k = new object(); static string found;
         // the folder to open, or null. Reads every file once a run - not on the window's thread
@@ -54,10 +81,8 @@ namespace AdeeboMeter
                 lock (k)
                 {
                     if (found != null) return found;
-                    string here = Path.Combine(Program.Dir, Dir); if (!Whole(here)) return null;
-                    /* the copy earlier versions unpacked from the program (about 13 MB) */
-                    try { string old = Path.Combine(Program.DataDir, "ask-page"); if (Directory.Exists(old)) Directory.Delete(old, true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
-                    return found = here;
+                    string here = Beside(System.Windows.Forms.Application.ExecutablePath); if (!Whole(here)) return null;
+                    DropUnpacked(); return found = here;
                 }
             }
         }

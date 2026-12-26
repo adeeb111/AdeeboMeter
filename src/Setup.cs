@@ -209,6 +209,7 @@ namespace AdeeboMeter
             catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("file type: " + e.Message); }
         }
         static string wasExe, wasVer, wasRunning;   /* what was installed, and what ran, before this update */
+        internal static bool WithoutAsk;   /* the last install had no Ask folder to copy: opened from inside the zip, Windows takes out the program alone */
         // The install itself. step(text, 0..1) reports progress. Returns the installed exe. The files are SetupFiles.Update; the
         // older version stays until the new one has run a while (Tidy), so there is always a program to go back to
         public static string Install(bool autoStart, Action<string, float> step)
@@ -227,10 +228,16 @@ namespace AdeeboMeter
             string exe = SetupFiles.Update(Base, Program.Version, self, wasExe == null ? null : Path.GetDirectoryName(wasExe), RunSettings(), Path.Combine(Program.LocalDir, SetupFiles.Settings), autoStart,
                 x => { step("Adding it to Start and to Settings > Apps...", 0.7f); Point(x, Program.Version); }, z => { if (z == "exe") step("Bringing your settings along...", 0.5f); });
             // the Ask page beside the program; from the same version installed earlier when this copy came alone. Without it everything else works
+            step("Copying Ask...", 0.8f); WithoutAsk = true;
             try
             {
                 string ask = Path.Combine(Path.GetDirectoryName(exe), AskFiles.Dir);
-                if (!AskFiles.Copy(Path.Combine(Path.GetDirectoryName(self), AskFiles.Dir), ask) && (wasExe == null || !AskFiles.Copy(Path.Combine(Path.GetDirectoryName(wasExe), AskFiles.Dir), ask))) Program.Log("installed without Ask: its folder isn't beside this copy");
+                if (!AskFiles.Copy(AskFiles.Beside(self), ask) && (wasExe == null || !AskFiles.Copy(Path.Combine(Path.GetDirectoryName(wasExe), AskFiles.Dir), ask))) Program.Log("installed without Ask: its folder isn't beside this copy");
+                else
+                {
+                    WithoutAsk = false; long all = new FileInfo(exe).Length + new DirectoryInfo(ask).GetFiles("*", SearchOption.AllDirectories).Sum(f => f.Length);
+                    using (var k = Registry.CurrentUser.OpenSubKey(UninstallKey, true)) if (k != null) k.SetValue("EstimatedSize", (int)(all / 1024 + 1), RegistryValueKind.DWord);
+                }
             }
             catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; Program.Log("installed without Ask: " + e.Message); }
             if (!autoStart)
@@ -270,7 +277,7 @@ namespace AdeeboMeter
                     tidy.Dispose(); string v, exe, me = Application.ExecutablePath; Installed(out v, out exe);
                     if (!string.Equals(exe, me, StringComparison.OrdinalIgnoreCase) || !SetupFiles.Versions(Base).Any(d => !Under(Program.Dir, d))) return;
                     if (File.Exists(Shortcut)) MakeShortcut(me);   /* it may still name the older one; if that can't be changed, nothing is removed */
-                    string run = RunExe(); SetupFiles.Tidy(Base, Program.Version, d => run != null && Under(run, d), Cfg.McpLevel > 0, null);
+                    AskFiles.DropUnpacked(); string run = RunExe(); SetupFiles.Tidy(Base, Program.Version, d => run != null && Under(run, d), Cfg.McpLevel > 0, null);
                 }
                 catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("older versions left for now: " + e.Message); }
             }, null, 180000, Timeout.Infinite);
@@ -554,6 +561,7 @@ namespace AdeeboMeter
                 Center(g, "You're all set.", fTag, Theme.Green, y, W); y += fTag.Height + 22 * S;
                 Center(g, "AdeeboMeter is now in the bottom-right corner of your screen, and in your Start menu.", fBody, Theme.Sub, y, W); y += 70 * S;
                 Center(g, "Click its tray icon, or press Ctrl+Alt+A, for the full story.", fSmall, Theme.Muted, y, W); y += 34 * S;
+                if (Setup.WithoutAsk) { Center(g, "Ask wasn't in this copy. To add it, extract the whole zip, open AdeeboMeter.exe there and choose Reinstall.", fSmall, Theme.Ink, y, W); y += 48 * S; }
                 // where to look: a little screen with the card in its corner
                 var scr = new RectangleF((W - 150 * S) / 2, y, 150 * S, 92 * S);
                 Theme.Fill(g, scr, 8 * S, Theme.Soft); Theme.Stroke(g, scr, 8 * S, Theme.Line, 1.5f * S);

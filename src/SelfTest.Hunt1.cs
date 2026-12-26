@@ -87,6 +87,11 @@ namespace AdeeboMeter
                     if (!AskFiles.Copy(from, a) || !AskFiles.Whole(a) || System.IO.Directory.GetFiles(a, "*", System.IO.SearchOption.AllDirectories).Length != l.Count) throw new InvalidOperationException("the copy isn't whole");
                     System.IO.File.AppendAllText(System.IO.Path.Combine(a, "index.html"), " "); if (AskFiles.Whole(a) || AskFiles.Copy(a, b) || System.IO.Directory.Exists(b)) throw new InvalidOperationException("a changed page was taken");
                     if (!AskFiles.Copy(from, a) || !AskFiles.Whole(a)) throw new InvalidOperationException("a changed page wasn't replaced");
+                    if (System.IO.Directory.Exists(a + ".old") || System.IO.Directory.Exists(a + ".part")) throw new InvalidOperationException("the copy left its working folders behind");
+                    string ro = System.IO.Path.Combine(a, "index.html"); System.IO.File.SetAttributes(ro, System.IO.FileAttributes.ReadOnly);
+                    try { if (!AskFiles.Copy(a, b) || (System.IO.File.GetAttributes(System.IO.Path.Combine(b, "index.html")) & System.IO.FileAttributes.ReadOnly) != 0) throw new InvalidOperationException("a read-only source gave a copy that can't be removed"); }
+                    finally { System.IO.File.SetAttributes(ro, System.IO.FileAttributes.Normal); }
+                    if (AskFiles.Beside(System.IO.Path.Combine(Program.Dir, "AdeeboMeter.exe")) != from) throw new InvalidOperationException("the folder beside the program isn't found");
                 }
                 finally { if (System.IO.Directory.Exists(tmp)) System.IO.Directory.Delete(tmp, true); }
             });

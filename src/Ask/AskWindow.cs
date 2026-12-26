@@ -111,7 +111,7 @@ namespace AdeeboMeter
         void StartView(string folder)
         {
             if (IsDisposed) return;
-            if (folder == null || !File.Exists(Path.Combine(folder, "index.html"))) { fail = L.T("Ask isn't in this copy. Get the zip from adeebometer.com and install it again."); Invalidate(); return; }
+            if (folder == null || !File.Exists(Path.Combine(folder, "index.html"))) { fail = L.T("Ask isn't in this copy. Extract the whole zip from adeebometer.com, open AdeeboMeter.exe there and choose Reinstall."); Invalidate(); return; }
             kept = folder; resting = false; fail = null;
             view = new WebView2Host(Handle, folder, waking ? "index.html#wake" : "index.html"); waking = false;   /* #wake: the page keeps the chat it had */
             view.Message = OnMessage;
@@ -277,8 +277,6 @@ namespace AdeeboMeter
         }
         int asking;   /* calls waiting for Run / Not now (the idle rest waits for them) */
         public bool Asking { get { return showing != null; } }
-        internal void BenchAskFirst(string call) { AskFirst(-1.0, call, new Dictionary<string, object>()); }   /* the bench pictures the strip (id -1: no page waits for it) */
-        internal void BenchAnswer(bool yes) { Answer(yes); }
 
         // ---------- the approval strip: one call at a time, Run held for a second (a click already on its way can't land on
         // it), Esc or 60 s is Not now. The page can't reach it: it's AdeeboMeter's own controls, outside the view.

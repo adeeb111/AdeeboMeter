@@ -9562,4 +9562,6 @@ Watch each step	راقب كل خطوة
 This list is from {0}.	هذه القائمة من {0}.
 Turn them on to see your teams here. Fetched only while Scores is open.	فعّلها لرؤية فرقك هنا. تُجلب فقط أثناء فتح النتائج.
 Blue: typical ping to the internet. Red bars: connection drops that day. A dot on top: something changed that day. Click a day to replay it.	الأزرق: زمن الاستجابة المعتاد للإنترنت. الأشرطة الحمراء: انقطاعات ذلك اليوم. نقطة في الأعلى: تغيّر شيء ذلك اليوم. انقر يومًا لإعادة عرضه.
-Ask isn't in this copy. Get the zip from adeebometer.com and install it again.	لا يوجد Ask في هذه النسخة. نزّل ملف zip من adeebometer.com وثبّته من جديد.
+Ask isn't in this copy. Extract the whole zip from adeebometer.com, open AdeeboMeter.exe there and choose Reinstall.	لا يوجد Ask في هذه النسخة. استخرج ملف zip كاملًا من adeebometer.com، وافتح AdeeboMeter.exe من هناك واختر إعادة التثبيت.
+Copying Ask...	جارٍ نسخ Ask...
+Ask wasn't in this copy. To add it, extract the whole zip, open AdeeboMeter.exe there and choose Reinstall.	لم يكن Ask في هذه النسخة. لإضافته، استخرج ملف zip كاملًا، وافتح AdeeboMeter.exe من هناك واختر إعادة التثبيت.

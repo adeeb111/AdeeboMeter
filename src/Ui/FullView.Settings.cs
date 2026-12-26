@@ -42,7 +42,6 @@ namespace AdeeboMeter
         // ---------- Settings
         static readonly string[] SetS0 = { "balanced", "Balanced", AdeeboMeter.L.N("The default - every check close. Router every 2 s, internet every 15 s: notices trouble within seconds.") };
         static readonly string[] SetSG = { "gamer", "Gamer", AdeeboMeter.L.N("Checks close together. In the background, your games' best regions every 10 s (5 servers); while you play, up to 16 servers every second.") };
-        static readonly string[] SetMode = { "Simple", "Pro" };
         /* review 1.1.6 U3 #5: the label can arrive translated - match the English key or its translation */
         static readonly string[] PolicyLabels = { "View", "Internet and DNS check", "BGP and who owns the network", "Switch them off by themselves after", "Day's numbers", "Game ping in the background", "Servers watched in the background", "Every second while a game is open", "Start when a game opens", "Live capture stops after" };
         static bool PolicyLocks(string label)

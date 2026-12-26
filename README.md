@@ -41,7 +41,7 @@ It's available in English, French, Spanish, Arabic, Bengali and Chinese.
 ## Install
 
 1. Get it from the [Microsoft Store](https://apps.microsoft.com/detail/9PFGXJPL9CLJ), which keeps it updated, or download the zip from [Releases](../../releases).
-2. If you took the zip, open AdeeboMeter.exe and choose Install. It installs only for you and doesn't need admin rights.
+2. If you took the zip, extract all of it, then open AdeeboMeter.exe and choose Install. It installs only for you and doesn't need admin rights.
 3. Look at the bottom-right corner of your screen.
 
 Please don't download it from anywhere else. Malicious ads often push fake copies of network tools. GitHub Actions builds every release from this source, and each release lists its SHA-256. To check a file, run `Get-FileHash AdeeboMeter.exe` in PowerShell and compare it with the release page. The signer in Properties > Digital Signatures is Open Source Developer MdAhasanul Adeeb Khan.

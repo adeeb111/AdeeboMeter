@@ -9553,4 +9553,6 @@ Watch each step	观察每一步
 This list is from {0}.	此列表来自 {0}。
 Turn them on to see your teams here. Fetched only while Scores is open.	开启后可在此查看你的球队。仅在“比分”打开时获取。
 Blue: typical ping to the internet. Red bars: connection drops that day. A dot on top: something changed that day. Click a day to replay it.	蓝色：到互联网的典型延迟。红条：当天的断线。顶部圆点：当天有变化。点击某天可回放。
-Ask isn't in this copy. Get the zip from adeebometer.com and install it again.	此副本不含 Ask。请从 adeebometer.com 下载 zip 并重新安装。
+Ask isn't in this copy. Extract the whole zip from adeebometer.com, open AdeeboMeter.exe there and choose Reinstall.	此副本不含 Ask。请从 adeebometer.com 解压整个 zip，打开其中的 AdeeboMeter.exe 并选择“重新安装”。
+Copying Ask...	正在复制 Ask...
+Ask wasn't in this copy. To add it, extract the whole zip, open AdeeboMeter.exe there and choose Reinstall.	此副本不含 Ask。如需添加，请解压整个 zip，打开其中的 AdeeboMeter.exe 并选择“重新安装”。
