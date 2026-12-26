@@ -25,7 +25,13 @@ namespace AdeeboMeter
         static string FileOf(DateTime t) { return Path.Combine(Ledger.Dir, "daily-" + t.ToString("yyyy-MM", CultureInfo.InvariantCulture) + ".csv"); }
         static string One(string s, int max) { s = (s ?? "").Replace('\r', ' ').Replace('\n', ' ').Replace(',', ';').Trim(); return s.Length > max ? s.Substring(0, max) : s; }
         // "34 GB free", "34.5 GB free" and "33 GB free" are the same line for the diff; "On" and "Off" are not
-        internal static string Shape(string v) { return System.Text.RegularExpressions.Regex.Replace(v ?? "", @"[0-9][0-9.,:]*", "#"); }
+        internal static string Shape(string v) { return System.Text.RegularExpressions.Regex.Replace(System.Text.RegularExpressions.Regex.Replace(v ?? "", @"[0-9][0-9.,:]*|\b(today|yesterday|AM|PM|Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\b", "#"), @"#([\s;,]*#)+", "#"); }   /* a date is a number too: "arrived today" tomorrow says "arrived yesterday" */
+        // the same things in another order aren't a change ("5 · Copilot; Edge" and "5 · Edge; Copilot")
+        internal static bool SameThings(string a, string b)
+        {
+            Func<string, string> k1 = v => string.Join("|", Shape(v).Split(new[] { ';', '·', ',' }).Select(z => z.Trim()).Where(z => z != "").OrderBy(z => z, StringComparer.Ordinal));
+            return Shape(a) == Shape(b) || k1(a) == k1(b);
+        }
         static void Ensure()
         {
             if (last != null) return;
@@ -64,7 +70,7 @@ namespace AdeeboMeter
                     if (!before.TryGetValue(kv.Key, out was)) { if (listy) made.Add(Say(check, lv, "New: " + kv.Key + (kv.Value[1] != "" ? " - " + kv.Value[1] : ""), check == "startup" ? "startup" : null)); continue; }
                     int lw = Lv(was[0]);
                     if (lw != lv && (lv <= 2 || lw <= 2)) made.Add(Say(check, lv, Named(kv.Key) + (was[1] != "" ? was[1] : Level(lw)) + " -> " + (kv.Value[1] != "" ? kv.Value[1] : Level(lv)), sec && lv == 2 && lw != 2 ? "security" : null));
-                    else if (listy && Shape(was[1]) != Shape(kv.Value[1])) made.Add(Say(check, Math.Max(0, Math.Min(2, lv)), Named(kv.Key) + was[1] + " -> " + kv.Value[1], null));
+                    else if (listy && !SameThings(was[1], kv.Value[1])) made.Add(Say(check, lv, Named(kv.Key) + was[1] + " -> " + kv.Value[1], null));
                     if (made.Count >= 10) break;
                 }
                 if (listy && made.Count < 10) foreach (var kv in before) if (!cur.ContainsKey(kv.Key)) { made.Add(Say(check, 0, "Gone: " + kv.Key, null)); if (made.Count >= 10) break; }

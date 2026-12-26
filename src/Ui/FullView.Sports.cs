@@ -24,10 +24,9 @@ namespace AdeeboMeter
         {
             if (serifHead != null && serifAt == S && serifLang == L.Code) return;   /* rebuilt for another scale, and (review 5 Dec) another language - Arabic -> English stayed in Segoe UI */
             foreach (var f in new[] { serifHead, serifLead, serifBody, serifSmall }) if (f != null) f.Dispose(); serifAt = S; serifLang = L.Code;
-            // Georgia ships with Windows; if a PC lacks it, Windows picks its own serif
-            string sf = L.IsRtl || L.Code == "bn" || L.Code == "zh" ? Draw.LangFamily : Draw.fBig.FontFamily.Name;   /* 28 Nov: Georgia has no Chinese, Bengali or Arabic */
-            serifHead = new Font(sf, 26 * S, FontStyle.Bold, GraphicsUnit.Pixel); serifLead = new Font(sf, 22 * S, FontStyle.Bold, GraphicsUnit.Pixel);
-            serifBody = new Font(sf, 15 * S, FontStyle.Bold, GraphicsUnit.Pixel); serifSmall = new Font(sf, 13 * S, FontStyle.Regular, GraphicsUnit.Pixel);
+            /* 26 Dec: the app's own fonts, by family and not by name - Windows doesn't know their names and drew Arial */
+            serifHead = new Font(Draw.fBig.FontFamily, 26 * S, Draw.fBig.Style, GraphicsUnit.Pixel); serifLead = new Font(Draw.fBig.FontFamily, 22 * S, Draw.fBig.Style, GraphicsUnit.Pixel);
+            serifBody = new Font(Draw.fHead.FontFamily, 15 * S, Draw.fHead.Style, GraphicsUnit.Pixel); serifSmall = new Font(Draw.fSmall.FontFamily, 13 * S, Draw.fSmall.Style, GraphicsUnit.Pixel);
         }
         Panel BuildSportsPage()
         {

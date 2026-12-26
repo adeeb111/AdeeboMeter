@@ -6414,7 +6414,7 @@ Your IT team turned online lookups off.	فريق تقنية المعلومات �
 Your country	بلدك
 an outage in that country	انقطاع في ذلك البلد
 countries	دول
-draw My internet once	ارسم إنترنتي مرة واحدة
+open My internet first	افتح الإنترنت الخاص بي أولاً
 draw My internet once so it knows your provider	ارسم إنترنتي مرة ليعرف مزوّدك
 fine now · {0} outage(s) today	جيد الآن · {0} انقطاع اليوم
 fine right now	جيد الآن
@@ -8073,7 +8073,6 @@ not in Windows' count for this connection	ليس في عدّ Windows لهذا ا
 not seen running in 30 days	لم يُرَ يعمل خلال 30 يومًا
 not used	لم يُستخدم
 port	المنفذ
-there since AdeeboMeter started watching	موجود منذ بدأ AdeeboMeter المراقبة
 turned off	متوقف
 used {0}× · {1} min	استُخدم {0}× · {1} د
 version	الإصدار
@@ -8324,7 +8323,7 @@ Runs while it's happening.	يعمل أثناء حدوثه.
 Waits until the line has been steady a minute, then runs once for all of it - it can test the router and the internet then.	ينتظر حتى تستقر الخطّ دقيقة، ثم يعمل مرة واحدة لكل ما حدث - فيمكنه حينها اختبار الموجّه والإنترنت.
 When Wi-Fi drops	عند انقطاع الواي فاي
 When a call has trouble	عند تعثّر مكالمة
-When a game has a lag spike	عند ارتفاع مفاجئ في تأخير لعبة
+When a game lags	عند ارتفاع مفاجئ في تأخير لعبة
 When the connection keeps bouncing	عند تقطّع الاتصال مرارًا
 When the internet drops	عند انقطاع الإنترنت
 When the router stops answering	عند توقف الموجّه عن الرد
@@ -8418,7 +8417,7 @@ Up since	يعمل منذ
 Waiting to run	في انتظار التشغيل
 Weights + context memory + the runtime, roughly. A real model file's size wins over this.	الأوزان + ذاكرة السياق + المحرك، تقريبًا. حجم ملف النموذج الحقيقي هو الأصح.
 What it's doing	ما الذي تفعله
-When GPU memory fills up	عندما تكاد تمتلئ ذاكرة الرسوميات
+When the GPU fills up	عندما تكاد تمتلئ ذاكرة الرسوميات
 When the graphics card runs hot	عندما تسخن بطاقة الرسوميات
 Who holds the graphics memory	من يشغل ذاكرة الرسوميات
 Wi-Fi link	وصلة واي فاي
@@ -9584,3 +9583,7 @@ Watching in the background every {0} s	مراقبة في الخلفية كل {0}
 Watching in the background is off in Settings	المراقبة في الخلفية متوقفة في الإعدادات
 Click another game to add it. Watching starts by itself when a game you added opens.	انقر لعبة أخرى لإضافتها. تبدأ المراقبة تلقائيًا عند فتح لعبة أضفتها.
 Click another game to add it. Starting by itself is off in Settings.	انقر لعبة أخرى لإضافتها. البدء التلقائي متوقف في الإعدادات.
+Changes with too few days of History around them aren't compared.	لا تُقارَن التغييرات التي حولها أيام قليلة جدًا من السجل.
+{0} copies	{0} نسخ
+Open then	كانت مفتوحة
+Not readable here: {0}	لا يمكن قراءته هنا: {0}

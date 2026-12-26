@@ -243,6 +243,7 @@ namespace AdeeboMeter
                 Tuple.Create("lock", L.T("Secure web"), pct(v.Secure, kept), "", kept == 0 ? 0f : v.Secure / (float)kept),
                 Tuple.Create("route", "IPv6", pct(v.V6, fam), "", fam == 0 ? 0f : v.V6 / (float)fam) };
             float tw = (pw - 10 * S) / 2, th = 76 * S;
+            if (was != "" && g.MeasureString(tiles[0].Item2, Draw.fSmall).Width > tw - 34 * S) tiles[0] = Tuple.Create(tiles[0].Item1, L.T("Open then"), tiles[0].Item3, tiles[0].Item4, tiles[0].Item5);   /* the time is under the map too */
             using (var ink = new SolidBrush(Theme.Ink)) using (var mut = new SolidBrush(Theme.Muted)) using (var nf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter })
             {
                 for (int i = 0; i < tiles.Length; i++)

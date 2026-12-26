@@ -378,7 +378,10 @@ namespace AdeeboMeter
                     Tuple.Create(L.T("Slot link"), s.MaxWidth > 0 ? "PCIe " + s.LinkGen + ".0 x" + s.LinkWidth : "—", s.MaxWidth > 0 ? (double)(s.LinkGen * s.LinkWidth) / Math.Max(1, s.MaxGen * s.MaxWidth) : double.NaN, s.MaxWidth > 0 && (s.LinkWidth < s.MaxWidth || s.LinkGen < s.MaxGen) ? (s.Busy >= 30 ? 1 : 3) : 0, s.MaxWidth <= 0 ? L.T("not readable here") : s.LinkWidth >= s.MaxWidth && s.LinkGen >= s.MaxGen ? L.T("best the card can do") : s.Busy < 30 ? L.T("lowered while idle") : string.Format(L.T("can do {0}"), s.MaxGen + ".0 x" + s.MaxWidth)),
                     Tuple.Create(L.T("Held back by"), s.Held == "" ? "—" : L.T(GpuNow.HeldWords(s.Held)), s.Held == "power" ? (double.IsNaN(s.Watts) || double.IsNaN(s.WattLimit) ? 1 : s.Watts / s.WattLimit) : double.NaN, s.Held == "heat" || s.Held == "hardware" ? 1 : 0, s.Held == "" ? noSensor2 : s.Held == "power" ? L.T("not heat") : ""),
                     Tuple.Create(L.T("Driver"), s.Driver == "" ? "—" : s.Driver, double.NaN, 0, s.Rebar == 1 ? L.T("Resizable BAR on") : s.Rebar == 0 ? L.T("Resizable BAR off") : "") };
-                int rowsN = (cells.Count + dcols - 1) / dcols; det.Height = 46 * S + rowsN * 70 * S; Kit.Box(g, det, 14 * S);
+                /* 26 Dec: "not readable here" stood under six dashes on built-in graphics - what can't be read is named once */
+                string cant = ""; if (!s.NeedsSmi()) { cant = string.Join(", ", cells.Where(c => c.Item2 == "—").Select(c => c.Item1)); cells.RemoveAll(c => c.Item2 == "—"); if (cant != "") cant = L.F("Not readable here: {0}", cant); }
+                int rowsN = (cells.Count + dcols - 1) / dcols; det.Height = 46 * S + rowsN * 70 * S + (cant != "" ? 26 * S : 0); Kit.Box(g, det, 14 * S);
+                if (cant != "") g.DrawString(cant, Draw.fSmall, muted, new RectangleF(det.X + 16 * S, det.Bottom - 32 * S, det.Width - 32 * S, 20 * S), nowrap);
                 MsLabel(g, "settings", L.T("Details"), det.X + 16 * S, det.Y + 14 * S);
                 var hwl = L.T("Hardware") + " ›"; MsLink(g, gpuCanvas, hwl, det.Right - 16 * S - g.MeasureString(hwl, Draw.fSmall).Width, det.Y + 15 * S, delegate { MsGo("hw"); });
                 for (int i = 0; i < cells.Count; i++)

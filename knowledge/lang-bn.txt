@@ -6414,7 +6414,7 @@ Your IT team turned online lookups off.	আপনার আইটি দল অ�
 Your country	আপনার দেশ
 an outage in that country	সেই দেশে বিভ্রাট
 countries	দেশ
-draw My internet once	একবার আমার ইন্টারনেট আঁকুন
+open My internet first	আগে আমার ইন্টারনেট খুলুন
 draw My internet once so it knows your provider	একবার আমার ইন্টারনেট আঁকুন যাতে আপনার প্রোভাইডার জানা যায়
 fine now · {0} outage(s) today	এখন ঠিক · আজ {0}টি বিভ্রাট
 fine right now	এই মুহূর্তে ঠিক
@@ -8073,7 +8073,6 @@ not in Windows' count for this connection	এই সংযোগের Windows �
 not seen running in 30 days	30 দিনে চলতে দেখা যায়নি
 not used	ব্যবহার হয়নি
 port	পোর্ট
-there since AdeeboMeter started watching	AdeeboMeter নজর শুরু করার সময় থেকেই আছে
 turned off	বন্ধ করা
 used {0}× · {1} min	{0}× ব্যবহার · {1} মিনিট
 version	সংস্করণ
@@ -8324,7 +8323,7 @@ Runs while it's happening.	ঘটনা চলাকালীন চলে।
 Waits until the line has been steady a minute, then runs once for all of it - it can test the router and the internet then.	লাইন এক মিনিট স্থির হওয়া পর্যন্ত অপেক্ষা করে, তারপর সবকিছুর জন্য একবার চলে - তখন রাউটার ও ইন্টারনেট পরীক্ষা করা যায়।
 When Wi-Fi drops	Wi-Fi চলে গেলে
 When a call has trouble	কলে সমস্যা হলে
-When a game has a lag spike	গেমে ল্যাগ স্পাইক হলে
+When a game lags	গেমে ল্যাগ স্পাইক হলে
 When the connection keeps bouncing	সংযোগ বারবার পড়ে গেলে
 When the internet drops	ইন্টারনেট চলে গেলে
 When the router stops answering	রাউটার সাড়া না দিলে
@@ -8418,7 +8417,7 @@ Up since	চালু হয়েছে
 Waiting to run	চলার অপেক্ষায়
 Weights + context memory + the runtime, roughly. A real model file's size wins over this.	ওয়েট + কনটেক্সট মেমরি + রানটাইম, মোটামুটি। আসল মডেল ফাইলের আকারই সঠিক।
 What it's doing	এটি কী করছে
-When GPU memory fills up	গ্রাফিক্স মেমরি প্রায় ভরে গেলে
+When the GPU fills up	গ্রাফিক্স মেমরি প্রায় ভরে গেলে
 When the graphics card runs hot	গ্রাফিক্স কার্ড গরম হলে
 Who holds the graphics memory	গ্রাফিক্স মেমরি কে দখল করেছে
 Wi-Fi link	Wi-Fi লিংক
@@ -9584,3 +9583,7 @@ Watching in the background every {0} s	প্রতি {0} সেকেন্ড
 Watching in the background is off in Settings	ব্যাকগ্রাউন্ডে নজর রাখা সেটিংসে বন্ধ
 Click another game to add it. Watching starts by itself when a game you added opens.	যোগ করতে আরেকটি গেমে ক্লিক করুন। আপনার যোগ করা গেম খুললে নজর রাখা নিজে থেকেই শুরু হয়।
 Click another game to add it. Starting by itself is off in Settings.	যোগ করতে আরেকটি গেমে ক্লিক করুন। নিজে থেকে শুরু হওয়া সেটিংসে বন্ধ।
+Changes with too few days of History around them aren't compared.	যেসব পরিবর্তনের আশেপাশে ইতিহাসের দিন খুব কম, সেগুলো তুলনা করা হয় না।
+{0} copies	{0}টি কপি
+Open then	তখন খোলা
+Not readable here: {0}	এখানে পড়া যায় না: {0}

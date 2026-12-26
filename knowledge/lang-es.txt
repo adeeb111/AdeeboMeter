@@ -6414,7 +6414,7 @@ Your IT team turned online lookups off.	Tu equipo de TI desactivó las búsqueda
 Your country	Tu país
 an outage in that country	una caída en ese país
 countries	países
-draw My internet once	dibuja Mi internet una vez
+open My internet first	abre primero Mi internet
 draw My internet once so it knows your provider	dibuja Mi internet una vez para que sepa tu proveedor
 fine now · {0} outage(s) today	bien ahora · {0} caída(s) hoy
 fine right now	bien ahora mismo
@@ -8073,7 +8073,6 @@ not in Windows' count for this connection	no está en el recuento de Windows par
 not seen running in 30 days	no se ha visto en marcha en 30 días
 not used	sin usar
 port	puerto
-there since AdeeboMeter started watching	ahí desde que AdeeboMeter empezó a vigilar
 turned off	desactivado
 used {0}× · {1} min	usado {0}× · {1} min
 version	versión
@@ -8324,7 +8323,7 @@ Runs while it's happening.	Corre mientras está pasando.
 Waits until the line has been steady a minute, then runs once for all of it - it can test the router and the internet then.	Espera a que la línea esté estable un minuto y luego corre una vez por todo - entonces puede probar el router e internet.
 When Wi-Fi drops	Cuando se cae el Wi-Fi
 When a call has trouble	Cuando una llamada falla
-When a game has a lag spike	Cuando un juego tiene un pico de lag
+When a game lags	Cuando un juego va con lag
 When the connection keeps bouncing	Cuando la conexión no para de caerse
 When the internet drops	Cuando se cae internet
 When the router stops answering	Cuando el router deja de responder
@@ -8418,7 +8417,7 @@ Up since	Encendido desde
 Waiting to run	Esperando para ejecutarse
 Weights + context memory + the runtime, roughly. A real model file's size wins over this.	Pesos + memoria del contexto + el motor, aproximadamente. El tamaño real de un archivo de modelo manda sobre esto.
 What it's doing	Lo que está haciendo
-When GPU memory fills up	Cuando la memoria gráfica está casi llena
+When the GPU fills up	Cuando la memoria gráfica está casi llena
 When the graphics card runs hot	Cuando la tarjeta gráfica se calienta
 Who holds the graphics memory	Quién ocupa la memoria gráfica
 Wi-Fi link	Enlace Wi-Fi
@@ -9584,3 +9583,7 @@ Watching in the background every {0} s	Vigilando en segundo plano cada {0} s
 Watching in the background is off in Settings	La vigilancia en segundo plano está desactivada en Ajustes
 Click another game to add it. Watching starts by itself when a game you added opens.	Haz clic en otro juego para añadirlo. La vigilancia empieza sola cuando se abre un juego añadido.
 Click another game to add it. Starting by itself is off in Settings.	Haz clic en otro juego para añadirlo. El inicio automático está desactivado en Ajustes.
+Changes with too few days of History around them aren't compared.	Los cambios con muy pocos días de historial alrededor no se comparan.
+{0} copies	{0} copias
+Open then	Abiertas entonces
+Not readable here: {0}	No se puede leer aquí: {0}

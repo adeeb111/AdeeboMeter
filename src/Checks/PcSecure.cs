@@ -174,7 +174,7 @@ namespace AdeeboMeter
                 var hit = recent.Where(k => Names(a, k)).OrderByDescending(k => k.Added).ToList(); if (hit.Count == 0) continue;
                 var last = hit[0]; bool after = a.Installed != DateTime.MinValue && a.Installed >= last.Added;
                 found.Add(after ? R(3, a.Name, hit.Count + (hit.Count == 1 ? " flaw" : " flaws") + " on CISA's list this year - installed or updated " + a.Installed.ToString("d MMM", CultureInfo.InvariantCulture) + ", after the newest one was listed", "That date alone doesn't prove the fix is in - check it's the maker's latest version.", "i", "")   /* final check: an install date isn't the fixed version */
-                    : R(1, a.Name, hit.Count + (hit.Count == 1 ? " flaw" : " flaws") + " on CISA's list this year (newest " + last.Cve + ", " + last.Added.ToString("d MMM", CultureInfo.InvariantCulture) + ") - check you have the latest version", "Most apps update from their own Help › About page or the maker's website.", "i", ""));
+                    : R(1, a.Name, hit.Count + (hit.Count == 1 ? " flaw" : " flaws") + " on CISA's list this year (newest " + last.Cve + ", " + last.Added.ToString("d MMM", CultureInfo.InvariantCulture) + ") - check you have the latest version", found.Any(r => r[0] == "1") ? "" : "Most apps update from their own Help › About page or the maker's website.", "i", ""));
             }
             var ordered = found.OrderBy(r => r[0] == "1" ? 0 : 1).ToList(); int room = Math.Max(0, 12 - rows.Count);
             rows.AddRange(ordered.Take(room));

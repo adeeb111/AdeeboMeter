@@ -145,7 +145,7 @@ namespace AdeeboMeter
                         if (a.Name == procSel) Theme.Fill(g, new RectangleF(rr.X, rr.Y + 1 * S, rr.Width, rr.Height - 3 * S), 10 * S, Theme.BlueSoft);
                         Theme.Fill(g, new RectangleF(x, y + rh / 2 - 5 * S, 10 * S, 10 * S), 5 * S, i.E == null ? Theme.Grey : i.E.Close == 2 ? Theme.Red : i.E.Close == 3 ? Theme.C("#8250DF") : i.E.Close == 1 ? Theme.Amber : Theme.Green);
                         string title = i.E != null ? i.E.Friendly : a.Name;
-                        string subl = (i.E != null ? i.E.Tag : "not in the guide - click to see what the file says") + (a.Count > 1 ? "   ·   " + a.Count + " copies" : "");
+                        string subl = (i.E != null ? i.E.Tag : L.T("Not in the guide")) + (a.Count > 1 ? "   ·   " + L.F("{0} copies", a.Count) : "");
                         float tx = x + 20 * S, tw = w - 20 * S - 150 * S;
                         g.DrawString(title + (i.E != null && !string.Equals(i.E.Friendly, a.Name, StringComparison.OrdinalIgnoreCase) ? "  (" + a.Name + ")" : ""), Draw.fBodyB, ink, new RectangleF(tx, y + 5 * S, tw, 18 * S), nowrap);
                         g.DrawString(subl, Draw.fSmall, muted, new RectangleF(tx, y + 23 * S, tw, 18 * S), nowrap);

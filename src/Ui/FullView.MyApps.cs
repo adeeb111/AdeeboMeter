@@ -266,7 +266,7 @@ namespace AdeeboMeter
                     float tx = ic.Right + 10 * S, tw2 = Math.Max(10 * S, r.Right - 12 * S - tx);
                     Txt(g, a.Name, Draw.fBodyB, ink, new RectangleF(tx, r.Y + 13 * S, tw2, 20 * S), nowrap);
                     int lv; string line = PassTileLine(a, u, out lv);
-                    using (var lb = new SolidBrush(lv == 1 || lv == 2 ? Theme.LvText(lv) : Theme.Muted)) Txt(g, line ?? "", Draw.fSmall, lb, new RectangleF(tx, r.Y + 36 * S, tw2, 18 * S), nowrap);
+                    using (var lb = new SolidBrush(lv == 1 || lv == 2 ? Theme.LvText(1) : Theme.Muted)) Txt(g, line ?? "", Draw.fSmall, lb, new RectangleF(tx, r.Y + 36 * S, tw2, 18 * S), nowrap);
                     var a1 = a; Act(passportCanvas, r, delegate { OpenPassport(a1); }, a.Name);
                     passTiles.Add(Tuple.Create(r, a));
                 }
@@ -573,7 +573,7 @@ namespace AdeeboMeter
                     using (var nb = new SolidBrush(it.Off ? Theme.Muted : Theme.Ink)) Txt(g, StartupShown(it.Name), Draw.fBodyB, nb, new RectangleF(card.X + 32 * S, ry + 5 * S, card.Width * 0.4f, 20 * S), nowrap);
                     string sub2 = string.Join(" · ", new[] { it.Bucket == "Store" ? L.T("Microsoft Store app") : "", System.IO.Path.GetFileName(it.Exe ?? ""), signer == null ? "" : signer == "?" ? L.T("file not found") : signer == "" ? L.T("no signature in its file") : signer, many[StartupGroup(it, isNew)] > 1 ? L.F("{0} entries for the same program", many[StartupGroup(it, isNew)]) : "" }.Where(z => z != ""));
                     Txt(g, sub2, Draw.fSmall, muted, new RectangleF(card.X + 32 * S, ry + 25 * S, card.Width * 0.5f, 18 * S), nowrap);
-                    string right = it.Off ? L.T("turned off") : isNew ? string.Format(L.T("new since {0}"), MsWhen(seen)) : row.age == 1 ? L.T("there since AdeeboMeter started watching") : row.age == 3 ? L.T("First seen") + " " + MsWhen(seen) : "";
+                    string right = it.Off ? L.T("turned off") : isNew ? string.Format(L.T("new since {0}"), MsWhen(seen)) : row.age == 3 ? L.T("First seen") + " " + MsWhen(seen) : "";
                     var rs = g.MeasureString(right, Draw.fSmall); using (var rb = new SolidBrush(isNew && !it.Off ? Theme.LvText(1) : Theme.Muted)) Txt(g, right, Draw.fSmall, rb, card.Right - 16 * S - rs.Width, ry + 14 * S);
                     /* QA-014, 068, 069: the whole row, named, and by the program's full path. A shortcut and a program that isn't found go by name */
                     string full = it.Bucket == "StartupFolder" ? "" : StartupFull(it), leaf = System.IO.Path.GetFileNameWithoutExtension(it.Exe ?? ""), want = full.IndexOf('\\') >= 0 || leaf == "" ? it.Name : leaf;

@@ -387,6 +387,8 @@ namespace AdeeboMeter
                 }
                 if (healthAt != DateTime.MinValue) { using (var kb = new SolidBrush(!healthRunning && Clock.Age(healthAt).TotalHours > PageKeep.ReadyHours ? Theme.LvText(1) : Theme.Muted)) g.DrawString(KeptText(healthAt, healthRunning, DateTime.Now), Draw.fSmall, kb, x, y + 4 * S); y += 28 * S; }
                 float nameW = 250 * S;
+                /* 26 Dec: the rows sit on a card, like every other list */
+                Kit.Box(g, new RectangleF(x, y, w, 12 * S + health.Sum(z => Math.Max(52 * S, Draw.Measure(L.T(z[3]), Draw.fBody, (int)(w - 28 * S - nameW - 30 * S)).Height + 18 * S) + 4 * S)), 12 * S); x += 14 * S; w -= 28 * S; y += 6 * S;
                 foreach (var row in health)
                 {
                     int lv = int.Parse(row[0], CultureInfo.InvariantCulture);
@@ -399,9 +401,9 @@ namespace AdeeboMeter
                     Hint(healthCanvas, new RectangleF(x, y, nameW, rh), "hc." + (row[1].StartsWith("Disk", StringComparison.Ordinal) ? "Disk" : row[1]));
                     g.DrawString(row[2], Draw.fMonoS, sub, new RectangleF(x + 26 * S, y + 30 * S, nameW - 30 * S, 16 * S), nowrap);   /* 26 Dec: under the pill, not behind it */
                     g.DrawString(advT, Draw.fBody, sub, new RectangleF(x + nameW + 10 * S, y + 8 * S, w - nameW - 20 * S, ah + 4));
-                    y += rh; g.DrawLine(line, x, y, x + w, y); y += 4 * S;
+                    y += rh; if (!ReferenceEquals(row, health[health.Count - 1])) g.DrawLine(line, x, y, x + w, y); y += 4 * S;
                 }
-                var need = new Size(0, (int)(y + 20 * S));
+                var need = new Size(0, (int)(y + 26 * S));
                 SetNeed(healthCanvas, need);
             }
         }

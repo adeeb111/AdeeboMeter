@@ -164,7 +164,7 @@ namespace AdeeboMeter
             {
                 using (var ib = new SolidBrush(Theme.Ink)) g.DrawString(L.T("The way out, step by step"), Draw.fBodyB, ib, x, y + 4 * S);
                 y += 30 * S;
-                var card = new RectangleF(x, y, Math.Min(w, 760 * S), 6 * 44 * S + 8 * S); Kit.Box(g, card, 12 * S);
+                var card = new RectangleF(x, y, w, 6 * 44 * S + 8 * S); Kit.Box(g, card, 12 * S);
                 float py = y + 4 * S, px = x + 16 * S, pw = card.Width - 32 * S;
                 using (var ink = new SolidBrush(Theme.Ink)) using (var lp = new Pen(Theme.Line2))
                 using (var nf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter })

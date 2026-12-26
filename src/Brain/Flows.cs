@@ -155,9 +155,9 @@ namespace AdeeboMeter
                     case "wifidrop": return L.T("When Wi-Fi drops");
                     case "router": return L.T("When the router stops answering");
                     case "bounce": return L.T("When the connection keeps bouncing");
-                    case "lag": return L.T("When a game has a lag spike");
+                    case "lag": return L.T("When a game lags");
                     case "calltrouble": return L.T("When a call has trouble");
-                    case "gpumem": return L.T("When GPU memory fills up");
+                    case "gpumem": return L.T("When the GPU fills up");
                     case "gpuhot": return L.T("When the graphics card runs hot");
                     case "call": return L.T("When a call starts");
                     case "app": return string.Format(L.T("When {0} starts"), Arg);

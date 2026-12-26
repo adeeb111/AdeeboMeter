@@ -368,8 +368,11 @@ namespace AdeeboMeter
 
                 // header: what this PC sends right now
                 if (q.Length == 0 && setSec == "") y = Kit.Header(g, x, y, w, "settings", "Settings", "", "home") - 4 * S;
-                string now = SendingNow();
-                var nhh = Draw.Measure(now, Draw.fSmall, (int)w).Height; g.DrawString(now, Draw.fSmall, sub, new RectangleF(x, y, w, nhh + 4)); y += nhh + 12 * S;
+                if (q.Length == 0 && (setSec == "" || setSec == "Background checks" || setSec == "Privacy & online lookups"))   /* 26 Dec: where it's about, not over every group */
+                {
+                    string now = SendingNow();
+                    var nhh = Draw.Measure(now, Draw.fSmall, (int)w).Height; g.DrawString(now, Draw.fSmall, sub, new RectangleF(x, y, w, nhh + 4)); y += nhh + 12 * S;
+                }
 
                 if (q.Length > 0)
                 {
@@ -563,13 +566,14 @@ namespace AdeeboMeter
                 {
                     float lw = g.MeasureString(label, Draw.fBodyB).Width; string tgt = AdeeboMeter.L.T(tag); float tgw = g.MeasureString(tgt, Draw.fTiny).Width + 12 * S;
                     // bug-hunt L-160: no room for the word - its first letter in the same colour, never nothing
+                    if (lw + tgw + 16 * S >= tw && tgt.IndexOf(' ') > 1) { tgt = tgt.Substring(0, tgt.IndexOf(' ')); tgw = g.MeasureString(tgt, Draw.fTiny).Width + 12 * S; }   /* its first word, when that fits */
                     if (lw + tgw + 16 * S >= tw && tgt.Length > 0) { tgt = tgt.Substring(0, 1); tgw = g.MeasureString(tgt, Draw.fTiny).Width + 10 * S; }
                     if (lw + tgw + 16 * S < tw)
                     {
                         Color tc = tag == TagNet || tag == TagGame ? Theme.Amber : tag == TagLan ? Theme.Blue : tag == TagOnline ? Theme.Orange : tag == TagWin ? Theme.Grey : Theme.Green;
                         var tr = new RectangleF(rtl ? tx + tw - lw - tgw - 10 * S : tx + lw + 10 * S, y + 2 * S, tgw, 17 * S);
                         Theme.Fill(g, tr, 6 * S, Color.FromArgb(Theme.Dark ? 60 : 36, tc));
-                        using (var tbr = new SolidBrush(Theme.Dark ? Theme.Ink : tc)) using (var csf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center }) g.DrawString(tgt, Draw.fTiny, tbr, tr, csf);
+                        using (var tbr = new SolidBrush(Theme.Dark ? Theme.Ink : tag == TagWin ? Theme.Sub : Kit.Mix(tc, Theme.Ink, 0.35f))) using (var csf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center }) g.DrawString(tgt, Draw.fTiny, tbr, tr, csf);
                     }
                 }
                 var hr = new RectangleF(tx, y + 20 * S, tw, hh + 4);

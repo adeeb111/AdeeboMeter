@@ -169,7 +169,7 @@ namespace AdeeboMeter
             if (snap != null)
             {
                 bool stale = Clock.Age(snap.Fetched).TotalHours >= 2;   /* 19 Dec (T23-2): a time ahead is never fresh */   /* IDEA-001: a list 2 h+ old doesn't vouch for now */
-                rows.Add(Tuple.Create(asn == "" ? 3 : mineNet != null ? 4 : stale ? 3 : 0, L.T("Your provider"), asn == "" ? L.T("draw My internet once") : mineNet != null ? string.Format(L.T("reported since {0}"), OutWhen(mineNet.Start)) : stale ? L.T("nothing on that list") : L.T("nothing reported")));
+                rows.Add(Tuple.Create(asn == "" ? 3 : mineNet != null ? 4 : stale ? 3 : 0, L.T("Your provider"), asn == "" ? L.T("open My internet first") : mineNet != null ? string.Format(L.T("reported since {0}"), OutWhen(mineNet.Start)) : stale ? L.T("nothing on that list") : L.T("nothing reported")));
                 if (mineCc != null) rows.Add(Tuple.Create(4, mineCc.Name, string.Format(L.T("reported since {0}"), OutWhen(mineCc.Start))));
                 foreach (var c in snap.Countries.Where(e => e != mineCc).Take(3)) rows.Add(Tuple.Create(4, c.Name, string.Format(L.T("since {0} · {1}"), OutWhen(c.Start), OutLen(c.Min))));
                 foreach (var s2 in snap.Services.Take(3)) rows.Add(Tuple.Create(5, s2.Name, s2.Desc));
@@ -242,7 +242,7 @@ namespace AdeeboMeter
             Func<DateTime, float> X = t => barX + (float)Math.Max(0, Math.Min(1, (t - from).TotalMinutes / 1440.0)) * barW;
             var lanes = new[] {
                 Tuple.Create("pc", L.T("Seen here"), L.T("this PC's own checks"), here.Select(o => Tuple.Create(o.From, o.Ongoing ? to : o.To, Theme.Red)).ToList()),
-                Tuple.Create("route", L.T("Your provider"), asn == "" ? L.T("draw My internet once") : L.T("reported publicly"), prov.Select(e => Tuple.Create(e.Start, e.End, OutPurple)).ToList()),
+                Tuple.Create("route", L.T("Your provider"), asn == "" ? L.T("open My internet first") : L.T("reported publicly"), prov.Select(e => Tuple.Create(e.Start, e.End, OutPurple)).ToList()),
                 Tuple.Create("globe", CountryName(cc), L.T("reported publicly"), ctry.Select(e => Tuple.Create(e.Start, e.End, OutPurple)).ToList()),
                 Tuple.Create("cloud", L.T("Big services"), L.T("their status pages, now"), snap == null ? new List<Tuple<DateTime, DateTime, Color>>() : snap.Services.Select(s2 => Tuple.Create(snap.At.AddMinutes(-20), snap.At, OutPurple)).Take(1).ToList()) };
             foreach (var ln in lanes)

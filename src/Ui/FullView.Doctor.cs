@@ -149,10 +149,12 @@ namespace AdeeboMeter
                     var all = r.Changes.Where(c => c.Kind != "restart").ToList(); var list = all.Take(40).ToList();
                     if (r.LogErr) { g.DrawString(L.T("Couldn't read the Windows event log, so updates, drivers, crashes and new hardware may be missing here."), Draw.fSmall, muted, new RectangleF(x, y, w, 36 * S)); y += 38 * S; }   /* QA 29 Nov CORE-ML11 */
                     if (list.Count == 0 && !r.LogErr) { g.DrawString(L.T("No updates, drivers, hardware or settings changes in the last two weeks."), Draw.fBody, muted, x, y); y += 30 * S; }
+                    float x0 = x, w0 = w, listTop = y;
+                    if (list.Count > 0) { Kit.Box(g, new RectangleF(x, y, w, 16 * S + list.Sum(c => c.F != null && (c.F.Lv == 1 || c.F.Lv == 2) ? 50 * S : 30 * S)), 12 * S); x += 16 * S; w -= 32 * S; y += 8 * S; }
                     using (var line = new Pen(Theme.Line2))
                         foreach (var c in list)
                         {
-                            float rh = 30 * S; bool f2 = c.F != null && c.F.Lv >= 1;
+                            float rh = 30 * S; bool f2 = c.F != null && (c.F.Lv == 1 || c.F.Lv == 2);   /* 26 Dec: "not enough History" stood under nearly every row - said once, below */
                             if (f2) rh += 20 * S;
                             g.DrawString(c.DayOnly ? c.T.ToString(AdeeboMeter.Draw.Loc("ddd d MMM"), CultureInfo.CurrentCulture) : c.T.ToString(AdeeboMeter.Draw.Loc("ddd d MMM HH:mm"), CultureInfo.CurrentCulture), Draw.fSmall, muted, x, y + 7 * S);   /* a snapshot difference has no time - none is made up */
                             string kn = L.T(DocKind(c.Kind)); var kr = new RectangleF(x + 150 * S, y + 5 * S, g.MeasureString(kn, Draw.fTiny).Width + 16 * S, 20 * S);
@@ -160,8 +162,10 @@ namespace AdeeboMeter
                             using (var tb = new SolidBrush(c == r.Suspect ? Theme.LvText(2) : Theme.Ink)) g.DrawString(c.What, c == r.Suspect ? Draw.fBodyB : Draw.fBody, tb, new RectangleF(kr.Right + 10 * S, y + 5 * S, x + w - kr.Right - 10 * S, 22 * S), nowrap);
                             if (f2) using (var fb = new SolidBrush(Theme.LvText(c.F.Lv))) g.DrawString(L.T("After it:") + " " + c.F.Text, Draw.fSmall, fb, new RectangleF(kr.Right + 10 * S, y + 28 * S, x + w - kr.Right - 10 * S, 18 * S), nowrap);
                             DateTime t = c.T; Act(doctorCanvas, new RectangleF(x, y, w, rh), delegate { DocOpenDay(t); }); Hint(doctorCanvas, new RectangleF(x, y, w, rh), "doctor.change");
-                            y += rh; g.DrawLine(line, x, y, x + w, y);
+                            y += rh; if (!ReferenceEquals(c, list[list.Count - 1])) g.DrawLine(line, x, y, x + w, y);
                         }
+                    x = x0; w = w0; if (y > listTop) y += 16 * S;
+                    if (list.Any(c => c.F != null && c.F.Lv == 3)) { g.DrawString(L.T("Changes with too few days of History around them aren't compared."), Draw.fSmall, muted, new RectangleF(x, y, w, 20 * S), nowrap); y += 24 * S; }
                     if (all.Count > list.Count) { g.DrawString(string.Format(L.T("...and {0} more"), all.Count - list.Count), Draw.fSmall, muted, x, y + 6 * S); y += 26 * S; }   /* QA 29 Nov CORE-ML8 */
                     y += 22 * S;
                 }

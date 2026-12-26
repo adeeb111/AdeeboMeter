@@ -40,6 +40,8 @@ namespace AdeeboMeter
                 if (!rows.Any(r => r[1] == "Google Chrome" && r[0] == "1")) bad.Add("a Chromium Mojo flaw didn't reach Chrome");
                 var ms = PcSecure.Parse("{\"vulnerabilities\":[{\"cveID\":\"CVE-2026-8\",\"vendorProject\":\"Microsoft\",\"product\":\"Microsoft\",\"vulnerabilityName\":\"Microsoft Exchange Server XSS\",\"dateAdded\":\"2026-11-20\"}]}");
                 if (PcSecure.AppRows(new List<PcSecure.App> { new PcSecure.App { Name = "Microsoft OneDrive", Version = "25.1", Installed = new DateTime(2026, 10, 1) } }, ms, now, true).Any(r => r[1] == "Microsoft OneDrive")) bad.Add("an Exchange flaw was put on OneDrive");
+                /* 26 Dec: a list in another order, or a date a day later, was logged as a change - and as a problem */
+                if (!Daily.SameThings("5 · Copilot; Edge; VeraXfer", "5 · Edge; VeraXfer; Copilot") || !Daily.SameThings("plugged in · arrived yesterday 9:53 AM", "plugged in · arrived Dec 24; 2026 9:53 AM") || Daily.SameThings("2 · Copilot; Edge", "2 · Copilot; Git")) bad.Add("the same things in another order");
                 if (Daily.Named("Disk C:") != "Disk C: " || Daily.Named("Firewall") != "Firewall: ") bad.Add("a drive's name with two colons");
                 // a damaged saved list reads as no list, never a crash
                 foreach (var junk in new[] { "{\"vulnerabilities\":[{\"cveID\":\"x\",\"dateAdded\":\"2026-01-01\"", new string('[', 5000), "{\"vulnerabilities\":{}}", "\uFEFF" })

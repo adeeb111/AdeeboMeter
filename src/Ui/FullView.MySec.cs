@@ -422,7 +422,7 @@ namespace AdeeboMeter
             g.TranslateTransform(worldCanvas.AutoScrollPosition.X, worldCanvas.AutoScrollPosition.Y);
             float x = 22 * S, y = 16 * S, w = worldCanvas.ClientSize.Width - 44 * S; Begin(worldCanvas);
             var snap = WorldThreats.Last(); bool have = snap != null && !snap.NotSetUp && snap.Target.Count > 0;
-            y = MsHead(g, worldCanvas, x, y, w, L.T("World"), have ? L.T("Snapshot") : "", 3);
+            y = MsHead(g, worldCanvas, x, y, w, L.T("World"), have && !SideLook ? L.T("Snapshot") : "", 3);   /* 26 Dec: the bar right under it says "Snapshot of the last 7 days" */
             using (var ink = new SolidBrush(Theme.Ink)) using (var sub = new SolidBrush(Theme.Sub)) using (var muted = new SolidBrush(Theme.Muted))
             using (var nowrap = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
             {

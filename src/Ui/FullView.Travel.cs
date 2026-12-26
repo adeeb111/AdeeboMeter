@@ -127,8 +127,9 @@ namespace AdeeboMeter
                 for (int i = 0; i < actors.Length; i++) using (var c = new StringFormat(dir(actors[i])) { Alignment = StringAlignment.Center }) g.DrawString(Draw.Trunc(actors[i], 26), Draw.fBodyB, ink, new RectangleF(x + i * colW, y, colW, nameH), c);
             y += nameH - 20 * S;
             // 22 Dec: words longer than their arrow go on more lines, and that step gets the room - they were cut at the arrow's end
+            Func<string, float, float> room1 = (t, span) => Math.Max(span, Math.Min(span + 24 * S, t.Split(' ').Max(z => g.MeasureString(z, Draw.fSmall).Width) + 3 * S));   /* 26 Dec: "Windows" was broken in two - its longest word sets the least width */
             var tall = new float[steps.Count];
-            for (int i = 0; i < steps.Count; i++) { int a0 = int.Parse(steps[i][0], CultureInfo.InvariantCulture), b0 = int.Parse(steps[i][1], CultureInfo.InvariantCulture); if (a0 != b0) tall[i] = Math.Max(0, Math.Min(6 * 17 * S, Draw.Measure(steps[i][2], Draw.fSmall, (int)(Math.Abs(b0 - a0) * colW - 10 * S)).Height) - 18 * S); }
+            for (int i = 0; i < steps.Count; i++) { int a0 = int.Parse(steps[i][0], CultureInfo.InvariantCulture), b0 = int.Parse(steps[i][1], CultureInfo.InvariantCulture); if (a0 != b0) tall[i] = Math.Max(0, Math.Min(6 * 17 * S, Draw.Measure(steps[i][2], Draw.fSmall, (int)room1(steps[i][2], Math.Abs(b0 - a0) * colW - 10 * S)).Height) - 18 * S); }
             float top = y + 24 * S, bottom = top + steps.Count * rowH + tall.Sum() + 8 * S; int sn = 0;
             using (var lp = new Pen(Theme.Line, 2 * S)) for (int i = 0; i < actors.Length; i++) { float cx = x + i * colW + colW / 2; g.DrawLine(lp, cx, top, cx, bottom); }
             float sy = top + 16 * S;
@@ -149,7 +150,9 @@ namespace AdeeboMeter
                 }
                 using (var p = new Pen(a < b ? Theme.Blue : Theme.Green, 2 * S)) { p.CustomEndCap = Cap45; g.DrawLine(p, x1, sy, x2 + (a < b ? -4 * S : 4 * S), sy); }
                 using (var sub = new SolidBrush(Theme.Sub)) using (var c = new StringFormat(dir(st[2])) { Alignment = StringAlignment.Center })
-                    g.DrawString(st[2], Draw.fSmall, sub, new RectangleF(Math.Min(x1, x2) + 4 * S, sy - 17 * S - more, Math.Abs(x2 - x1) - 8 * S, 17 * S + more), c);
+                {
+                    float lw = room1(st[2], Math.Abs(x2 - x1) - 8 * S); g.DrawString(st[2], Draw.fSmall, sub, new RectangleF((x1 + x2 - lw) / 2, sy - 17 * S - more, lw, 17 * S + more), c);
+                }
                 if (st[3] != "") using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(st[3], Draw.fMonoS, mb, Math.Max(x1, x2) + 8 * S, sy - 8 * S);
                 sy += rowH;
             }

@@ -6426,7 +6426,7 @@ Your IT team turned online lookups off.	Votre équipe informatique a désactivé
 Your country	Votre pays
 an outage in that country	une panne dans ce pays
 countries	pays
-draw My internet once	dessinez Mon Internet une fois
+open My internet first	ouvrez d'abord Mon Internet
 draw My internet once so it knows your provider	dessinez Mon Internet une fois pour qu’il connaisse votre fournisseur
 fine now · {0} outage(s) today	bien maintenant · {0} panne(s) aujourd’hui
 fine right now	bien en ce moment
@@ -8085,7 +8085,6 @@ not in Windows' count for this connection	absent du décompte Windows pour cette
 not seen running in 30 days	pas vu en marche depuis 30 jours
 not used	pas utilisé
 port	port
-there since AdeeboMeter started watching	présent depuis le début de la surveillance
 turned off	désactivé
 used {0}× · {1} min	utilisé {0}× · {1} min
 version	version
@@ -8336,7 +8335,7 @@ Runs while it's happening.	Tourne pendant que ça se produit.
 Waits until the line has been steady a minute, then runs once for all of it - it can test the router and the internet then.	Attend que la ligne soit stable une minute, puis tourne une fois pour le tout - il peut alors tester le routeur et internet.
 When Wi-Fi drops	Quand le Wi-Fi coupe
 When a call has trouble	Quand un appel a des problèmes
-When a game has a lag spike	Quand un jeu a un pic de latence
+When a game lags	Quand un jeu a un pic de latence
 When the connection keeps bouncing	Quand la connexion n'arrête pas de tomber
 When the internet drops	Quand internet coupe
 When the router stops answering	Quand le routeur ne répond plus
@@ -8430,7 +8429,7 @@ Up since	Allumé depuis
 Waiting to run	En attente d'exécution
 Weights + context memory + the runtime, roughly. A real model file's size wins over this.	Poids + mémoire du contexte + le moteur, en gros. La taille réelle d'un fichier de modèle l'emporte.
 What it's doing	Ce qu'elle fait
-When GPU memory fills up	Quand la mémoire graphique est presque pleine
+When the GPU fills up	Quand la mémoire graphique est presque pleine
 When the graphics card runs hot	Quand la carte graphique chauffe
 Who holds the graphics memory	Qui occupe la mémoire graphique
 Wi-Fi link	Lien Wi-Fi
@@ -9595,3 +9594,7 @@ Watching in the background every {0} s	Surveillance en arrière-plan toutes les 
 Watching in the background is off in Settings	La surveillance en arrière-plan est désactivée dans les Paramètres
 Click another game to add it. Watching starts by itself when a game you added opens.	Cliquez sur un autre jeu pour l'ajouter. La surveillance démarre seule quand un jeu ajouté s'ouvre.
 Click another game to add it. Starting by itself is off in Settings.	Cliquez sur un autre jeu pour l'ajouter. Le démarrage automatique est désactivé dans les Paramètres.
+Changes with too few days of History around them aren't compared.	Les changements avec trop peu de jours d'historique autour ne sont pas comparés.
+{0} copies	{0} copies
+Open then	Ouvertes alors
+Not readable here: {0}	Non lisible ici : {0}

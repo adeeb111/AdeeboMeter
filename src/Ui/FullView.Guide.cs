@@ -139,10 +139,11 @@ namespace AdeeboMeter
             { "game", new[] { "game", "q.traffic" } }, { "slow-pc", new[] { "cpu", "q.windows" } }, { "healthy", new[] { "shield", "q.windows" } }, { "after-update", new[] { "windows", "q.windows" } },
             { "before-call", new[] { "phone", "q.join" } }, { "all", new[] { "check", "home" } }
         };
+        static string CapFirst(string s) { return string.IsNullOrEmpty(s) ? s : char.ToUpper(s[0], CultureInfo.CurrentCulture) + s.Substring(1); }
         List<string[]> ProblemItems()
         {
             var l = new List<string[]>();
-            foreach (var d in Checkups.All()) { string[] lk; if (!CkLook.TryGetValue(d.Id, out lk)) lk = new[] { "check", "home" }; l.Add(new[] { "ck", d.Id, lk[0], L.T(d.Title), L.T(d.Blurb), lk[1] }); }
+            foreach (var d in Checkups.All()) { string[] lk; if (!CkLook.TryGetValue(d.Id, out lk)) lk = new[] { "check", "home" }; l.Add(new[] { "ck", d.Id, lk[0], L.T(d.Title), CapFirst(L.T(d.Blurb)), lk[1] }); }
             int at = Math.Max(0, l.FindIndex(i => i[1] == "all"));
             foreach (var gid in new[] { "drops", "vpn" })
             {

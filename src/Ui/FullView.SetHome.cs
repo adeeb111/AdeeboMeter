@@ -15,7 +15,7 @@ namespace AdeeboMeter
         {
             { "General", new[] { "settings", "home", "How should the app look and start?" } },
             { "Widget", new[] { "app", "dest", "How should the corner widget look?" } },
-            { "Weather", new[] { "time", "home", "Weather on the buddy and the widget?" } },
+            { "Weather", new[] { "outlook", "home", "Weather on the buddy and the widget?" } },
             { "Companion", new[] { "mood", "mine", "How should the buddy talk?" } },
             { "Navigation", new[] { "layout", "learn", "How do you want to get around?" } },
             { "Background checks", new[] { "speed", "time", "How much should it watch?" } },
@@ -103,7 +103,10 @@ namespace AdeeboMeter
                 if (on) Kit.Icon(g, "check", new RectangleF(r.Right - 26 * S, r.Y + 10 * S, 16 * S, 16 * S), Kit.Accent(acc));
                 if (theme) ThemeSwatch(g, new RectangleF(r.X + 14 * S, r.Y + 46 * S, 56 * S, 22 * S), i - 1);
                 using (var b = new SolidBrush(on ? Kit.Ink(acc) : Theme.Ink)) using (var sf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter })
-                    g.DrawString(L.T(it.Opts[i]), Draw.fHead, b, new RectangleF(r.X + 14 * S, theme ? r.Y + 14 * S : r.Y + (ch - 22 * S) / 2, r.Width - 44 * S, 24 * S), sf);
+                {
+                    string ot = L.T(it.Opts[i]); float ow = r.Width - (on ? 44 : 22) * S; var of = g.MeasureString(ot, Draw.fHead).Width <= ow ? Draw.fHead : Draw.fBodyB;   /* "Gamer + Streamer" was cut */
+                    g.DrawString(ot, of, b, new RectangleF(r.X + 14 * S, theme ? r.Y + 14 * S : r.Y + (ch - 22 * S) / 2, ow, 24 * S), sf);
+                }
                 int k = i; var set = it.Set; ActNamed(settingsCanvas, r, delegate { set(k); settingsCanvas.Invalidate(); }, L.T(it.Opts[i]));
             }
             y += ((n + cols - 1) / cols) * (ch + 10 * S);

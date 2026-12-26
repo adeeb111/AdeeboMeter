@@ -1289,7 +1289,7 @@ namespace AdeeboMeter
                 if (tbRows == null && !tbBusy && mtuHops == null && e != null) { string ew = plain ? e.What : e.Tag + " " + e.What; float h0 = Draw.Measure(ew, Draw.fBody, (int)w).Height; g.DrawString(ew, Draw.fBody, sub, new RectangleF(x, y, w, h0 + 4)); y += h0 + 12 * S; }
                 if (tbRows == null && !tbBusy && mtuHops == null)
                 {
-                    string d = Duration(tbSel, Inputs());
+                    string d = IsCalc(tbSel) ? "" : Duration(tbSel, Inputs());   /* a calculator answers at once */
                     if (d != "") { string dl = L.T("Takes {0}.").Replace("{0}", L.T(d)) + "  " + L.T("Press F1 on anything for what it means."); float dh = Draw.Measure(dl, Draw.fSmall, (int)w).Height; g.DrawString(dl, Draw.fSmall, muted, new RectangleF(x, y, w, dh + 4)); y += dh + 10 * S; }
                 }
                 if ((tbSel == "owners" || tbSel == "asexplore") && !Online.On)

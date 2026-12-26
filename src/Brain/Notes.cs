@@ -42,7 +42,7 @@ namespace AdeeboMeter
 
         static N Put(DateTime t, string kind, int lv, string title, string text, string act, string more, string held, bool quiet, string key)
         {
-            var n = new N { T = t, Kind = kind ?? "", Lv = Math.Max(0, Math.Min(3, lv)), Title = One(title), Text = One(text), Act = act ?? "", More = One(more), Held = held ?? "", Quiet = quiet, Key = key ?? "" };
+            var n = new N { T = t, Kind = kind ?? "", Lv = Math.Max(0, Math.Min(3, lv)), Title = One(title).Replace(" -> ", " \u2192 "), Text = One(text), Act = act ?? "", More = One(more), Held = held ?? "", Quiet = quiet, Key = key ?? "" };
             n.Times.Add(t);
             if (t < DateTime.Now.AddDays(-KeepDays)) return n;
             lock (k)

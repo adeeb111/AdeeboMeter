@@ -293,11 +293,12 @@ namespace AdeeboMeter
                 // 28 Nov (self-test: 3.1 whole pages in 5 s after opening): the answer repaints only from this section down, and only when it changed
                 Task.Factory.StartNew(() => { AirLog.Wars r = null; try { r = AirLog.Analyse(AirLog.Load()); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("wars: " + e.Message); } try { BeginInvoke((Action)delegate { warsBusy = false; bool same = r == null && wars == null; wars = r; if (same) return; int top = (int)Math.Max(0, warsTop); if (warsTop < 0) linkCanvas.Invalidate(); else if (top >= linkCanvas.ClientSize.Height) linkCanvas.Invalidate(new Rectangle(0, linkCanvas.ClientSize.Height - 1, linkCanvas.ClientSize.Width, 1)); /* off screen: one line, so the paint still updates the scroll height */ else linkCanvas.Invalidate(new Rectangle(0, top, linkCanvas.ClientSize.Width, linkCanvas.ClientSize.Height - top)); }); } catch (InvalidOperationException) { warsBusy = false; } });
             }
-            using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(Kit.Sent("NEIGHBOUR WARS  ·  7 DAYS ON YOUR AIR") + (wars != null && Cfg.History && wars.Nets.Count > 10 ? "  ·  10 / " + wars.Nets.Count : ""), Draw.fTiny, mb, x, y);
-            Hint(linkCanvas, new RectangleF(x, y - 2 * S, w, 18 * S), "link.WARS"); y += 22 * S;
-            var wr = wars;
-            if (!Cfg.History) return Lead(g, AdeeboMeter.L.T("Turn on History in Settings to keep an hourly list of nearby networks for 7 days, on this PC."), x, y, w, true);
-            if (wr == null || wr.Nets.Count == 0 || wr.MyChannel <= 0) return Lead(g, AdeeboMeter.L.T("Nothing yet. The first reading comes within the hour. Windows must let desktop apps use your location."), x, y, w, true);
+            /* 26 Dec: on a card, like the parts above it */
+            var wr = wars; string none = !Cfg.History ? AdeeboMeter.L.T("Turn on History in Settings to keep an hourly list of nearby networks for 7 days, on this PC.") : wr == null || wr.Nets.Count == 0 || wr.MyChannel <= 0 ? AdeeboMeter.L.T("Nothing yet. The first reading comes within the hour. Windows must let desktop apps use your location.") : null;
+            var box = new RectangleF(x, y, w, 44 * S + (none != null ? 0 : (20 + Math.Min(10, wr.Nets.Count) * 24 + 34 + 18 + 4) * S) + Draw.Measure(L.T(none ?? wr.Verdict), Draw.fBody, (int)(w - 28 * S)).Height); Kit.Box(g, box); x += 14 * S; w -= 28 * S;
+            using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(Kit.Sent("NEIGHBOUR WARS  ·  7 DAYS ON YOUR AIR") + (wars != null && Cfg.History && wars.Nets.Count > 10 ? "  ·  10 / " + wars.Nets.Count : ""), Draw.fTiny, mb, x, y + 12 * S);
+            Hint(linkCanvas, new RectangleF(x, y, w, 26 * S), "link.WARS"); y += 34 * S;
+            if (none != null) { Lead(g, none, x, y, w, true); return box.Bottom + 16 * S; }
             var days = wr.DaysSeen.Skip(Math.Max(0, wr.DaysSeen.Count - 7)).ToList();
             float nameW = Math.Min(240 * S, w * 0.3f), infoW = Math.Min(230 * S, w * 0.28f), dayW = Math.Max(30 * S, (w - nameW - infoW) / Math.Max(1, days.Count));
             using (var muted = new SolidBrush(Theme.Muted)) using (var sub = new SolidBrush(Theme.Sub)) using (var amb = new SolidBrush(Theme.LvText(1))) using (var c = new StringFormat { Alignment = StringAlignment.Center })
@@ -333,7 +334,7 @@ namespace AdeeboMeter
                 y += 34 * S;
                 g.DrawString(L.T("filled = strongest on your channel that day · ring = on your channel · dot = heard here"), Draw.fTiny, muted, x, y); y += 18 * S;
             }
-            return Lead(g, wr.Verdict, x, y + 4 * S, w, false);
+            Lead(g, wr.Verdict, x, y + 4 * S, w, false); return box.Bottom + 16 * S;
         }
     }
 }

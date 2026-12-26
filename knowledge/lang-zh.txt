@@ -6406,7 +6406,7 @@ Your IT team turned online lookups off.	你的 IT 团队关闭了在线查询。
 Your country	你的国家
 an outage in that country	该国家有中断
 countries	个国家
-draw My internet once	先绘制一次“我的互联网”
+open My internet first	先打开“我的互联网”
 draw My internet once so it knows your provider	先绘制一次“我的互联网”，以识别你的运营商
 fine now · {0} outage(s) today	现在正常 · 今天 {0} 次中断
 fine right now	目前正常
@@ -8065,7 +8065,6 @@ not in Windows' count for this connection	不在 Windows 对此连接的统计�
 not seen running in 30 days	30 天内没见它运行
 not used	未使用
 port	端口
-there since AdeeboMeter started watching	AdeeboMeter 开始监视时就已存在
 turned off	已关闭
 used {0}× · {1} min	使用 {0} 次 · {1} 分钟
 version	版本
@@ -8316,7 +8315,7 @@ Runs while it's happening.	在发生时运行。
 Waits until the line has been steady a minute, then runs once for all of it - it can test the router and the internet then.	等线路稳定一分钟后，为这一串只运行一次 - 那时才能测路由器和网络。
 When Wi-Fi drops	Wi-Fi 断开时
 When a call has trouble	通话出问题时
-When a game has a lag spike	游戏卡顿尖峰时
+When a game lags	游戏卡顿尖峰时
 When the connection keeps bouncing	连接反复掉线时
 When the internet drops	网络断开时
 When the router stops answering	路由器不回应时
@@ -8410,7 +8409,7 @@ Up since	开机时间
 Waiting to run	等待运行
 Weights + context memory + the runtime, roughly. A real model file's size wins over this.	权重 + 上下文内存 + 运行时，大致估算。以实际模型文件大小为准。
 What it's doing	它在做什么
-When GPU memory fills up	显存快满时
+When the GPU fills up	显存快满时
 When the graphics card runs hot	显卡过热时
 Who holds the graphics memory	谁占用了显存
 Wi-Fi link	Wi-Fi 连接
@@ -9575,3 +9574,7 @@ Watching in the background every {0} s	后台监测,每 {0} 秒一次
 Watching in the background is off in Settings	后台监测已在设置中关闭
 Click another game to add it. Watching starts by itself when a game you added opens.	点击另一个游戏即可添加。你添加的游戏打开时会自动开始监测。
 Click another game to add it. Starting by itself is off in Settings.	点击另一个游戏即可添加。自动开始已在设置中关闭。
+Changes with too few days of History around them aren't compared.	前后历史记录天数太少的更改不做比较。
+{0} copies	{0} 个副本
+Open then	当时打开
+Not readable here: {0}	此处无法读取：{0}
