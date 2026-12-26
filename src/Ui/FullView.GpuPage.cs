@@ -33,6 +33,7 @@ namespace AdeeboMeter
             if (gpuPage == null) return;
             gpuPage.Visible = tab == "gpu"; hwPage.Visible = tab == "hw";
             if (tab == "gpu") { gpuSigs = null; gpuSaidAt = DateTime.MinValue; KeptShow("gpu"); GpuNow.Touch(); GpuHistLoad(); }
+            if (tab != "hw" && HwLive.Last == null && SecOf(tab) == "pc") HwLive.Refresh();   /* 26 Dec: the first reading takes over a second (two samples) - ready before Hardware is opened, one page away */
             if (tab == "hw") { hwSig = ""; hwSaidAt = DateTime.MinValue; HwLive.Touch(); GpuNow.Touch(); HwFactsLoad(false); }
         }
         // the 1 s tick: keep what's shown fresh, a reading every 5 s (the readers run on their own threads); redraw only when a

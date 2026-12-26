@@ -81,7 +81,8 @@ namespace AdeeboMeter
             }
             if (get("Content-Type") != "") rows.Add(new[] { "Content", Draw.Trunc(get("Content-Type").Split(';')[0], 40) });
             DateTime when; if (DateTime.TryParse(get("Date"), CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out when))
-            { long agedS; long.TryParse(get("Age"), NumberStyles.Integer, CultureInfo.InvariantCulture, out agedS); double off = (DateTime.UtcNow - when).TotalMinutes - Math.Max(0, Math.Min(agedS, 86400 * 365)) / 60.0;   /* a cached answer's Date is old by its Age */
+            { long agedS; long.TryParse(get("Age"), NumberStyles.Integer, CultureInfo.InvariantCulture, out agedS); double raw = (DateTime.UtcNow - when).TotalMinutes, off = raw - Math.Max(0, Math.Min(agedS, 86400 * 365)) / 60.0;   /* a cached answer's Date is old by its Age */
+              if (Math.Abs(raw) < Math.Abs(off)) off = raw;   /* 26 Dec: Cloudflare sends today's Date with the saved copy's Age - example.com said this PC was 168 min behind */
               if (Math.Abs(off) >= 2) rows.Add(new[] { "Clock vs this server", "this PC is " + Math.Abs(off).ToString("0", CultureInfo.InvariantCulture) + " min " + (off > 0 ? "ahead of" : "behind") + " the server - a server's clock can be wrong too; the Clock check (ntp) tells which", "1" }); }   /* 19 Dec (H4-13): which way, and not blamed on this PC from one header */
             return rows;
         }
@@ -323,7 +324,7 @@ namespace AdeeboMeter
             // 5. TLS - TLS 1.2 / 1.3 only, and real Windows certificate validation (never TLS 1.0/1.1, never skip certificate checks).
             // The callback only *records* the certificate and the verdict so they can be reported; it returns Windows' own answer,
             // so an untrusted certificate ends the handshake and nothing at all is sent to that server.
-            bool tlsStalled = false, tlsUntrusted = false, tlsFailed = false, tlsLegacy = false, tlsLegacySure = false; Stream stream = new NetworkStream(sock, true);
+            bool byAddr = false, tlsStalled = false, tlsUntrusted = false, tlsFailed = false, tlsLegacy = false, tlsLegacySure = false; Stream stream = new NetworkStream(sock, true);
             if (tls)
             {
                 SslPolicyErrors errs = SslPolicyErrors.None; X509Certificate2 cert = null; var why = new TlsWhy.Found();
@@ -339,6 +340,7 @@ namespace AdeeboMeter
                 bool done = false; string tErr = ""; int tCode = 0;
                 try { done = task.Wait(8000); } catch (AggregateException ae) { Exception ie = ae; while (ie.InnerException != null) ie = ie.InnerException; tErr = ie.Message; var w32 = ie as System.ComponentModel.Win32Exception; tCode = w32 != null ? w32.NativeErrorCode : ie.HResult; done = true; }
                 tlsUntrusted = cert != null && errs != SslPolicyErrors.None;
+                byAddr = tlsUntrusted && errs == SslPolicyErrors.RemoteCertificateNameMismatch && IPAddress.TryParse(host, out lit);   /* 26 Dec: a bare address never matches a certificate's name - it was a red "the secure lock fails" for a healthy server. Still not signed in to: nothing is sent */
                 if (!done) { tlsStalled = true; step(4, 2, "stalls"); try { sock.Close(); } catch { } try { task.Wait(2000); } catch { } try { ssl.Dispose(); } catch { } stream = Stream.Null; }
                 else if (tlsUntrusted || tErr == "")
                 {
@@ -347,14 +349,14 @@ namespace AdeeboMeter
                     if (tlsUntrusted) r.CertWhy = why.Say.StartsWith("it's signed", StringComparison.Ordinal) ? "the certificate is" + why.Say.Substring(4) : why.Say;   /* 22 Dec: the one reader's words (TlsWhy) */
                     r.TlsMs = sw.Elapsed.TotalMilliseconds; r.TlsProto = proto; r.TlsIssuer = cert != null ? cert.GetNameInfo(X509NameType.SimpleName, true) : "";
                     bool inspSure = false; if (cert != null && !tlsUntrusted) r.Inspected = Inspection.InspectedBy(cert, out inspSure);
-                    step(4, tlsUntrusted ? 2 : days < 14 ? 1 : 0, tlsUntrusted ? "untrusted" : proto + " · " + sw.Elapsed.TotalMilliseconds.ToString("0", CultureInfo.CurrentCulture) + " ms");
+                    step(4, tlsUntrusted && !byAddr ? 2 : days < 14 ? 1 : 0, byAddr ? "by address" : tlsUntrusted ? "untrusted" : proto + " · " + r.TlsMs.ToString("0", CultureInfo.CurrentCulture) + " ms");
                     if (cert != null)
                         r.AddCard("TLS CERTIFICATE", new List<string[]> {
                             new[] { "Name", Draw.Trunc(cert.GetNameInfo(X509NameType.SimpleName, false), 32) },
-                            new[] { "Issuer", Draw.Trunc(cert.GetNameInfo(X509NameType.SimpleName, true), 32), tlsUntrusted ? "2" : "0" },
+                            new[] { "Issuer", Draw.Trunc(cert.GetNameInfo(X509NameType.SimpleName, true), 32), tlsUntrusted && !byAddr ? "2" : "0" },
                             new[] { "Expires", DateTime.Now > cert.NotAfter ? CertChain.ExpiredAgo(cert.NotAfter, DateTime.Now) : "in " + CertChain.Until(cert.NotAfter - DateTime.Now), DateTime.Now > cert.NotAfter ? "2" : days < 14 ? "1" : "0" },
                             new[] { "Version", tlsUntrusted ? "not completed" : proto },
-                            new[] { "Trusted by Windows", tlsUntrusted ? "no - " + Draw.Trunc(why.Say, 90) : "yes", tlsUntrusted ? "2" : "0" },
+                            new[] { "Trusted by Windows", byAddr ? "yes, but the name can't be checked: you gave an address" : tlsUntrusted ? "no - " + Draw.Trunc(why.Say, 90) : "yes", tlsUntrusted && !byAddr ? "2" : "0" },
                             new[] { "Encryption", tlsUntrusted ? "-" : string.Join(" · ", CertChain.PartsFrom(ssl, cert, proto).Select(p => p[1]).Where(p => p != "-")) },
                             new[] { "Inspected on the way", r.Inspected == "" && !inspSure ? "can't tell - the chain doesn't reach a root this PC knows" : r.Inspected == "" ? "no - straight to the server" :   /* 19 Dec (T4-5) */ Voice.P("yes - your company inspects HTTPS (" + Draw.Trunc(r.Inspected, 20) + "). Not a fault.", "yes - by " + Draw.Trunc(r.Inspected, 26) + " (a company proxy)"), r.Inspected != "" ? "1" : inspSure ? "0" : "3" } });
                     // a certificate out of its dates: is it the site, or this PC's clock? (one HEAD to Windows' own test page)
@@ -488,6 +490,7 @@ namespace AdeeboMeter
             Who(r, m, addrs);
             if (tlsStalled && mtu > 0 && mtu < 1492) Finish(   /* 19 Dec (H4-11): 1492 is PPPoE's normal size - a stall there has another cause */r, 2, Voice.Red("Classic MTU black hole: small packets walk through, big ones vanish. Path MTU is " + mtu + " - TLS stalls at the certificate.", "Path MTU is " + mtu + "; large packets are dropped, so TLS stalls. Check MSS clamping on the path."));
             else if (tlsStalled) Finish(r, 2, Voice.Red("TCP connects, then TLS just... stops. Something in the middle is holding the handshake - a proxy, a firewall, or an MTU problem.", "TLS handshake stalls after TCP connects (proxy, firewall or MTU)."));
+            else if (byAddr) Finish(r, 0, "The server answers. " + r.CertWhy.Substring(0, 1).ToUpperInvariant() + r.CertWhy.Substring(1) + " - normal when you check an address; use the name to check the whole way.");
             else if (tlsUntrusted) Finish(r, 2, Voice.Red("Gets to the door but the bouncer won't let you in: " + r.CertWhy + ".", "The connection opens, but the secure lock fails: " + r.CertWhy + "."));
             else if (tlsFailed && tlsLegacy && tlsLegacySure) Finish(r, 2, Voice.Red("TCP is fine, but the server won't do TLS 1.2 or newer - it's stuck in the past (TLS 1.0 / 1.1). That's on the server.", "TLS handshake failed: the server likely supports only TLS 1.0/1.1."));
             else if (tlsFailed && tlsLegacy) Finish(r, 2, Voice.Red("TCP is fine, but the secure handshake broke - an old TLS version on the server, or a proxy or filter in between cutting it.", "TLS handshake failed: an old TLS version, or something in the path broke the handshake."));

@@ -34,7 +34,7 @@ namespace AdeeboMeter
             JReset();
             storyApp = c.Proc; storyIp = c.RemoteIp ?? ""; storyPort = c.RemotePort; storyLocal = c.LocalPort; storyUdp = (c.Proto ?? "").StartsWith("UDP", StringComparison.Ordinal); storyBox = -1; realPkts = null; realDecode = null; realErr = "";
             storyTarget = storyIp != "" ? (c.Host != "" && c.Host != c.RemoteIp ? c.Host : c.RemoteIp) + (c.RemotePort != 443 ? ":" + c.RemotePort : "") : (c.Proc ?? "app") + " (UDP " + c.LocalPort + ")";
-            ShowPage("travel"); jScrollTo = true; travelCanvas.Invalidate();
+            if (tab != "travel") journeyFrom = tab; ShowPage("travel"); jScrollTo = true; travelCanvas.Invalidate();
         }
         bool jScrollTo; string jHeld;
         string jLabNote;   /* what went wrong opening the Network Lab, shown beside its link */

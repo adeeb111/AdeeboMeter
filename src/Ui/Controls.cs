@@ -593,7 +593,7 @@ namespace AdeeboMeter
             Controls.Add(cueLbl); Controls.Add(Box); cueLbl.BringToFront();
             // review 5 Dec: a language change gives the box another type (Draw.SwapFonts) - its text stays centred in the new line height
             Box.FontChanged += delegate { int lh = label != "" ? (int)(18 * Draw.S) : 0; Padding = new Padding(Padding.Left, Math.Max(2, (int)((36 * Draw.S - Box.PreferredHeight) / 2) - 1) + lh, Padding.Right, Padding.Bottom); };
-            Action sync = delegate { cueLbl.Visible = !Box.Focused && Box.TextLength == 0; };
+            Action sync = delegate { cueLbl.Visible = !Box.Focused && Box.TextLength == 0; if (Box.Focused && Box.TextLength == 0) Native.SendMessage(Box.Handle, 0x1501, (IntPtr)1, cueLbl.Text); };   /* 26 Dec: EM_SETCUEBANNER - the hint stays, beside the cursor, until something is typed */
             Box.GotFocus += delegate { sync(); }; Box.LostFocus += delegate { sync(); }; Box.TextChanged += delegate { sync(); };
             Click += delegate { Box.Focus(); };
         }
@@ -773,7 +773,12 @@ namespace AdeeboMeter
                     x += cols[4] + 8 * S;
                     g.DrawString(Age(r, now), Draw.fMonoS, sub, x, cy - 7 * S);
                     x += cols[5] + 8 * S;
-                    if (i != hover && c.Key != selKey) continue;   /* row actions only on the hovered or selected row */
+                    bool act = i == hover || c.Key == selKey;   /* the filled buttons on the row pointed at or selected; 26 Dec: Journey also shows, quietly, on each app's first row - it could only be found by pointing */
+                    if (!act)
+                    {
+                        if (firstOfApp && Journeyable(c)) using (var b = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) g.DrawString(L.T("Journey"), Draw.fSmall, b, new RectangleF(x, cy - 13 * S, 66 * S, 26 * S), center);
+                        continue;
+                    }
                     bool can = CanSniff && c.State != "BOUND";
                     bool jn = Journeyable(c); var jr = new RectangleF(x, cy - 13 * S, 66 * S, 26 * S);
                     Theme.Fill(g, jr, Kit.RSm * S, jn ? Theme.BlueSoft : Theme.Line2);

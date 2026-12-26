@@ -77,20 +77,6 @@ namespace AdeeboMeter
         }
         // a result without a line of its own: how it went, in general words (the rows say the specifics)
         internal static string GeneralKey(int worst, bool calc) { return calc || worst == 3 ? "tool.done" : worst >= 2 ? "tool.fail" : worst == 1 ? "tool.warn" : "tool.ok"; }
-        // Check a destination: the same one line while it checks and when it's done
-        string destBuddyFor, destBuddyText = "";
-        float PaintDestBuddy(Graphics g, DestResult d, float x, float y, float w)
-        {
-            if (d == null) { PageLine(destCanvas, false); return y; }
-            string k = (d.Done ? "done|" + d.Level : "busy") + "|" + d.GetHashCode() + "|" + Lines.Who() + "|" + Lines.Chat + "|" + Voice.Serious;
-            if (destBuddyFor != k)
-            {
-                destBuddyFor = k;
-                destBuddyText = !d.Done ? (Lines.Speaks("state") ? Lines.Line("busy", null) : "")
-                              : Lines.Speaks(d.Level >= 2 ? "problem" : "state") ? Lines.Line(GeneralKey(Math.Max(0, Math.Min(2, d.Level)), false), null) : "";
-            }
-            return DrawBuddy(g, "dest", destCanvas, destBuddyText, x, y, w);
-        }
         static int WorstLevel(List<string[]> rows)
         {
             int worst = 0, lv; bool judged = false, unknown = false;

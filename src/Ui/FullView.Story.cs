@@ -89,7 +89,7 @@ namespace AdeeboMeter
                 }
                 y += 30 * S;
                 var slow = parts.OrderByDescending(p => p.Item2).First();
-                using (var ib = new SolidBrush(Theme.Ink)) g.DrawString(ms(total) + " from name to first byte. Most of it: " + slow.Item1 + (slow.Item1.StartsWith("Connect", StringComparison.Ordinal) ? " - that's distance to the server." : slow.Item1.StartsWith("First", StringComparison.Ordinal) ? " - the server thinking." : "."), Draw.fBody, ib, new RectangleF(x, y, w, 40 * S));
+                using (var ib = new SolidBrush(Theme.Ink)) g.DrawString(ms(total) + " in all. Most of it: " + slow.Item1 + (slow.Item1.StartsWith("Connect", StringComparison.Ordinal) ? " - that's distance to the server." : slow.Item1.StartsWith("First", StringComparison.Ordinal) ? " - the server thinking." : "."), Draw.fBody, ib, new RectangleF(x, y, w, 40 * S));
                 y += 30 * S;
             }
             return y + 14 * S;

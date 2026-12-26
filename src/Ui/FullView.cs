@@ -679,7 +679,7 @@ namespace AdeeboMeter
         // 26 Dec (Adeeb: "see where we can simplify"): pages that show more of another page have no tab of their own. They open from that
         // page and lead back to it: page, the page it belongs to
         internal static readonly Dictionary<string, string> Under = new Dictionary<string, string>(StringComparer.Ordinal) {
-            { "gpu", "hw" }, { "health", "care" }, { "live", "conn" }, { "passport", "apps" }, { "secview", "security" }, { "travel", "conn" } };
+            { "gpu", "hw" }, { "health", "care" }, { "live", "conn" }, { "passport", "apps" }, { "secview", "security" }, { "travel", "dest" } };
         internal static string TabOf(string page) { string p; return Under.TryGetValue(page, out p) ? p : page; }
         static string SecOf(string page) { page = TabOf(page); foreach (var sc in Secs) for (int i = 2; i < sc.Length; i++) if (sc[i] == page) return sc[0]; return ""; }
         internal static IEnumerable<KeyValuePair<string, string[]>> PageNames() { return tabNames; }   /* Ask pilot: the pages, as MindBot's app map */

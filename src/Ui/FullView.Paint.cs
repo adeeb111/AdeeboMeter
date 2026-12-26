@@ -294,7 +294,7 @@ namespace AdeeboMeter
             else Theme.Fill(g, vb, 10 * S, bg);
             if (d != null) using (var b = new SolidBrush(fg)) { g.DrawString(Kit.Sent(title), Draw.fBodyB, b, x + 16 * S, y + 12 * S); g.DrawString(verdict, vf, b, new RectangleF(x + 16 * S, y + 34 * S, w - 32 * S, vh + 4)); }
             y += vb.Height + 20 * S;
-            y = PaintDestBuddy(g, d, x, y - 8 * S, w);
+            y -= 8 * S;
             if (d == null || keptD)
             {
                 // one tap to check again: this session's checks and your pinned places (PLAN 11.5)
