@@ -151,6 +151,7 @@ namespace AdeeboMeter
     {
         public static string PathOf(string name) { return Path.Combine(Program.DataDir, name); }
         public static void Delete(string name) { lock (unread) unread.Remove(name); try { var p = PathOf(name); if (File.Exists(p)) File.Delete(p); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("forget " + name + ": " + e.Message); } }
+        static readonly System.Text.RegularExpressions.Regex HalfCopy = new System.Text.RegularExpressions.Regex(@"\.[0-9a-f]{12}\.tmp$", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
         // hunt 19 H10-5: "Delete all saved history" - what Brain learned from it goes too (usage, normal, apps and devices seen)
         // returns how many files couldn't go: one held open by another program never stops the rest, and is said (22 Dec)
         public static int ForgetAll()
@@ -158,7 +159,13 @@ namespace AdeeboMeter
             Usage.Forget(); Baseline.Forget(); Watch.Forget(); SecWatch.Forget(); Devices.Forget(); Picks.ForgetInventory(); Outages.ForgetMine();
             var gone = new List<string> { "usage.txt", "baselines.txt", "seen-apps.txt", "devices.txt", "device-nets.txt", "inventory.txt", "daily-last.txt", "daily-disk.txt", "incident-notes.txt" };   /* deleted above or by the page's button: looked at again below */
             foreach (var f in new[] { "walk.txt", "watched-devices.txt", "charger.txt", "ai-speed.txt", "ai-tokens-pos.txt", "ai-tokens-ids.txt", "space.txt", "app-versions.txt", "sites-last.txt" }) { Delete(f); gone.Add(f); }   /* the AI speed tests, and where the token counts had got to, are history too */
+            // 26 Dec: what checks and the Lab logged by day, and half-written copies a crash left behind. What you made yourself stays: pins, links, hosts, names
+            WorldOutages.ForgetLog(); gone.Add("outages-log.txt");
+            foreach (var f in new[] { "board-log.txt", "streamchecks.txt", "before-after.txt", @"lab\path-log.txt", @"lab\paths.txt", @"lab\lab.html" }) { Delete(f); gone.Add(f); }
             int left = gone.Count(f => File.Exists(PathOf(f)));
+            foreach (var d in new[] { Program.DataDir, PathOf("lab") })
+                try { if (Directory.Exists(d)) foreach (var f in Directory.GetFiles(d, "*.tmp")) if (HalfCopy.IsMatch(f) && (DateTime.UtcNow - File.GetLastWriteTimeUtc(f)).TotalSeconds > 60) File.Delete(f); }
+                catch (IOException e) { left++; Program.Log("forget: " + e.Message); } catch (UnauthorizedAccessException e) { left++; Program.Log("forget: " + e.Message); }
             try { foreach (var f in Directory.GetFiles(Program.DataDir, "storage-*")) try { File.Delete(f); } catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; left++; Program.Log("forget " + Path.GetFileName(f) + ": " + e.Message); } }
             catch (IOException e) { left++; Program.Log("forget: " + e.Message); } catch (UnauthorizedAccessException e) { left++; Program.Log("forget: " + e.Message); }
             return left;   /* 19 Dec (H2-29): the kept walks of your drives (file names in them) go too */

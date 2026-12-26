@@ -258,7 +258,7 @@ Donate	দান করুন
 Other amount	অন্য পরিমাণ
 PayPal, in Canadian dollars. Nothing about you is sent by AdeeboMeter.	PayPal-এ কানাডীয় ডলারে। AdeeboMeter আপনার কোনো তথ্য পাঠায় না।
 Delete all saved history?	সব সংরক্ষিত ইতিহাস মুছবেন?
-days of history are deleted for good - this can't be undone. The Neighbour wars log and saved replays go too.	দিনের সংরক্ষিত ইতিহাস চিরতরে মুছে যাবে। আর ফেরানো যাবে না। Neighbour wars লগ আর সংরক্ষিত রিপ্লেও মুছে যাবে।
+days of history are deleted for good - this can't be undone. The Neighbour wars log, saved replays and the last answers on every page go too. Your settings, pins and saved links stay.	দিনের সংরক্ষিত ইতিহাস চিরতরে মুছে যাবে। আর ফেরানো যাবে না। Neighbour wars লগ, সংরক্ষিত রিপ্লে আর প্রতিটি পেজের শেষ উত্তরও মুছে যাবে। আপনার সেটিংস, পিন ও সংরক্ষিত লিংক থাকবে।
  tool matches	 টুল মিলেছে
  tools match	 টুল মিলেছে
 All	সব
@@ -9492,10 +9492,10 @@ While a game you added is open, the widget becomes the gamer card and stays over
 Where the widget sits while a game you added is open. Drag it while you play to move only this one.	যোগ করা গেম খোলা থাকলে উইজেট কোথায় থাকবে। খেলার সময় টেনে শুধু এটিই সরান।
 Chill is easy-going, Roast teases the gear, Hype cheers, Support is kind, Bossy gives orders, Emo is relatable.	Chill সহজ, Roast যন্ত্র নিয়ে মজা করে, Hype উৎসাহ দেয়, Support সদয়, Bossy হুকুম দেয়, Emo আপনার মতো।
 How long to rest the mouse on the widget before it brightens or opens.	উইজেট উজ্জ্বল হওয়া বা খোলার আগে মাউস কতক্ষণ রাখতে হবে।
-Only inside a check you start: one tiny request to Windows' own test page, to catch hotel and airport sign-in pages.	শুধু আপনার শুরু করা চেকে: হোটেল ও বিমানবন্দরের সাইন-ইন পাতা ধরতে Windows-এর টেস্ট পাতায় একটি ছোট অনুরোধ।
+One tiny request to Windows' own test page, to catch hotel and airport sign-in pages: in a check you start, in the quiet daily check, and every few minutes on a network where nothing answers a ping.	হোটেল ও বিমানবন্দরের সাইন-ইন পেজ ধরতে Windows-এর নিজের পরীক্ষার পেজে একটি ছোট অনুরোধ: আপনার শুরু করা যাচাইয়ে, দিনের নীরব যাচাইয়ে, আর যে নেটওয়ার্কে কিছুই ping-এর উত্তর দেয় না সেখানে কয়েক মিনিট পরপর।
 Bottom right, the default. To move it, rest the mouse on it for a moment, then drag. A click opens AdeeboMeter.	নিচে ডানে, ডিফল্ট। সরাতে মাউস একটু রেখে টানুন। ক্লিক করলে AdeeboMeter খোলে।
 You have {0}. Check now opens the website to compare. AdeeboMeter doesn't check by itself.	আপনার আছে {0}। এখন দেখুন চাপলে তুলনার জন্য ওয়েবসাইট খোলে। AdeeboMeter নিজে থেকে দেখে না।
-Only inside a check you start (What's wrong? and the full checkup): one request to the same test page Windows itself uses (msftconnecttest.com).	শুধু আপনার শুরু করা যাচাইয়ের ভেতরে (কী সমস্যা? ও পূর্ণ পরীক্ষা): Windows নিজে যে পরীক্ষার পেজ ব্যবহার করে সেখানে একটি অনুরোধ (msftconnecttest.com)।
+One request to the same test page Windows itself uses (msftconnecttest.com): in a check you start, in the quiet daily check, and every few minutes on a network where nothing answers a ping.	Windows নিজে যে পরীক্ষার পেজ ব্যবহার করে (msftconnecttest.com) সেখানে একটি অনুরোধ: আপনার শুরু করা যাচাইয়ে, দিনের নীরব যাচাইয়ে, আর যে নেটওয়ার্কে কিছুই ping-এর উত্তর দেয় না সেখানে কয়েক মিনিট পরপর।
 Playing {0} · up to {1} servers checked once a second	{0} খেলছেন · সর্বোচ্চ {1}টি সার্ভার প্রতি সেকেন্ডে পরীক্ষা হয়
 Playing {0} · checked every {1} s (once a second is off in Settings)	{0} খেলছেন · প্রতি {1} সেকেন্ডে পরীক্ষা হয় (প্রতি সেকেন্ডে পরীক্ষা সেটিংসে বন্ধ)
 Watching in the background every {0} s	প্রতি {0} সেকেন্ডে ব্যাকগ্রাউন্ডে নজর রাখছে
@@ -9565,3 +9565,5 @@ Blue: typical ping to the internet. Red bars: connection drops that day. A dot o
 Ask isn't in this copy. Extract the whole zip from adeebometer.com, open AdeeboMeter.exe there and choose Reinstall.	এই কপিতে Ask নেই। adeebometer.com-এর পুরো zip এক্সট্র্যাক্ট করুন, সেখানকার AdeeboMeter.exe খুলে আবার ইনস্টল করুন বেছে নিন।
 Copying Ask...	Ask কপি হচ্ছে...
 Ask wasn't in this copy. To add it, extract the whole zip, open AdeeboMeter.exe there and choose Reinstall.	এই কপিতে Ask ছিল না। যোগ করতে পুরো zip এক্সট্র্যাক্ট করুন, সেখানকার AdeeboMeter.exe খুলে আবার ইনস্টল করুন বেছে নিন।
+Quiet daily check	দিনের নীরব যাচাই
+Once a day, to have My Internet ready: one name lookup (www.microsoft.com) and timed connections (no data) to 1.1.1.1, 8.8.8.8, 9.9.9.9 and up to three servers your own programs are using. The rest of it reads this PC.	দিনে একবার, যাতে ইন্টারনেট পেজ তৈরি থাকে: একটি নাম খোঁজা (www.microsoft.com) এবং 1.1.1.1, 8.8.8.8, 9.9.9.9 আর আপনার প্রোগ্রামগুলো এখন ব্যবহার করছে এমন সর্বোচ্চ তিনটি সার্ভারে সময় মাপা সংযোগ (কোনো ডেটা নয়)। বাকিটা শুধু এই PC পড়ে।

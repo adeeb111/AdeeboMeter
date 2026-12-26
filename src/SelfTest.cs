@@ -2199,8 +2199,8 @@ namespace AdeeboMeter
                 }
                 finally { Cfg.HiddenSecs = hid0; Cfg.Call = call0; }
                 // the bug report keeps nothing personal
-                string scr = BugReport.Scrub(@"open C:\Users\ahasa\Documents\x.txt on DESKTOP-ABC1 by ahasa: 192.168.1.20 fe80:0:0:0:1:2:3:4 aa:bb:cc:dd:ee:ff me@mail.com", "ahasa", "DESKTOP-ABC1");
-                foreach (var leak in new[] { "ahasa", "DESKTOP-ABC1", "192.168", "aa:bb", "me@mail", "fe80" }) if (scr.IndexOf(leak, StringComparison.OrdinalIgnoreCase) >= 0) throw new InvalidOperationException("bug report leaks " + leak + ": " + scr);
+                string scr = BugReport.Scrub(@"open C:\Users\samplename\Documents\x.txt on DESKTOP-ABC1 by samplename: 192.168.1.20 fe80:0:0:0:1:2:3:4 aa:bb:cc:dd:ee:ff me@mail.com", "samplename", "DESKTOP-ABC1");
+                foreach (var leak in new[] { "samplename", "DESKTOP-ABC1", "192.168", "aa:bb", "me@mail", "fe80" }) if (scr.IndexOf(leak, StringComparison.OrdinalIgnoreCase) >= 0) throw new InvalidOperationException("bug report leaks " + leak + ": " + scr);
                 var bt = BugReport.Text("trade"); if (bt.IndexOf(Program.Version, StringComparison.Ordinal) < 0 || bt.IndexOf("Page: trade", StringComparison.Ordinal) < 0) throw new InvalidOperationException("bug report text");
             });
             T("views: switching keeps each view's own changes, yours are made and removed, junk is ignored", () =>
