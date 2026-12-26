@@ -64,7 +64,7 @@ namespace AdeeboMeter
             // and jitter or loss not measured yet keeps it from a green ready
             if (vlv == 0)
             {
-                int jl = double.IsNaN(s.Jitter) ? 3 : s.Jitter > 20 ? 2 : s.Jitter > 8 ? 1 : 0, ll = double.IsNaN(s.LossPct) ? 3 : s.LossPct > 0 ? 1 : 0, wl = kind == "Wi-Fi" ? (sig < 0 ? 3 : sig < 60 ? 1 : 0) : 0;
+                int jl = double.IsNaN(s.Jitter) ? 3 : s.Jitter >= 50 ? 2 : s.Jitter >= 20 ? 1 : 0, ll = double.IsNaN(s.LossPct) ? 3 : s.LossPct > 0 ? 1 : 0, wl = kind == "Wi-Fi" ? (sig < 0 ? 3 : sig < 60 ? 1 : 0) : 0;
                 string why = plv == 1 ? L.T("ping") : jl >= 1 && jl < 3 ? L.T("jitter") : ll == 1 ? L.T("lost packets") : wl == 1 ? L.T("weak Wi-Fi") : "";
                 if (why != "") { shown = Kit.Sent(L.T("READY, WITH CARE - ")) + why; vlv = jl == 2 ? 2 : 1; }
                 else if (jl == 3 || ll == 3) { shown = Kit.Sent(L.T("READY? JITTER AND LOSS AREN'T MEASURED YET")); vlv = 3; }
@@ -83,7 +83,7 @@ namespace AdeeboMeter
                 Draw.Str(g, shown, Draw.fBodyB, vb, new RectangleF(px + 14 * S, y + h - 31 * S, leftW - 14 * S, 20 * S), ef);
             // the four readings in columns, each a label over its value; a value is coloured only when it isn't fine
             var stats = new[] {
-                Tuple.Create("Jitter", double.IsNaN(s.Jitter) ? "-" : Ms(s.Jitter) + " ms", double.IsNaN(s.Jitter) ? 3 : s.Jitter > 20 ? 2 : s.Jitter > 8 ? 1 : 0),
+                Tuple.Create("Jitter", double.IsNaN(s.Jitter) ? "-" : Ms(s.Jitter) + " ms", double.IsNaN(s.Jitter) ? 3 : s.Jitter >= 50 ? 2 : s.Jitter >= 20 ? 1 : 0),
                 Tuple.Create("Lost", double.IsNaN(s.LossPct) ? "-" : s.LossPct.ToString("0.#", CultureInfo.InvariantCulture) + "%", double.IsNaN(s.LossPct) ? 3 : s.LossPct > 2 ? 2 : s.LossPct > 0 ? 1 : 0),
                 Tuple.Create(kind == "Wi-Fi" ? "Wi-Fi" : "Link", kind == "Wi-Fi" ? (sig >= 0 ? sig + "%" : L.T("signal hidden")) : kind == "LAN" ? L.T("Cable") : (string.IsNullOrEmpty(kind) ? "-" : kind), string.IsNullOrEmpty(kind) ? 3 : kind == "Wi-Fi" && sig >= 0 && sig < 60 ? 1 : 0),
                 Tuple.Create("Background", win ? L.T("updating") : busy ? L.T("busy line") : L.T("quiet"), bg != "" || busy ? 1 : 0) };
