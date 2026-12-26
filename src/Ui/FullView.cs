@@ -313,7 +313,6 @@ namespace AdeeboMeter
             procSearch = new RoundBox(Sc(300), Draw.fBody, L.T("Find a process or app"));
             procSearch.Box.TextChanged += delegate { procList.AutoScrollPosition = Point.Empty; procList.Invalidate(); };
             pbar.Controls.Add(procSearch);
-            pbar.Controls.Add(new Label { Text = Voice.P("Click anything for the plain-English story. I only explain - I never close anything.", "Click a process for its explanation. AdeeboMeter never closes processes."), AutoSize = true, ForeColor = Theme.Muted, Font = Draw.fSmall, Margin = new Padding(Sc(4), Sc(10), 0, 0) });
             var split = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1, BackColor = Theme.Page };
             split.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 52)); split.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 48));
             procList = new DB { Name = "procList", Dock = DockStyle.Fill, BackColor = Theme.Page, AutoScroll = true, Margin = new Padding(0) };

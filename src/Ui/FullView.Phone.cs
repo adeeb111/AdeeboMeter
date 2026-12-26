@@ -147,7 +147,10 @@ namespace AdeeboMeter
             Begin(phoneCanvas); phLive = RectangleF.Empty;
             g.TranslateTransform(phoneCanvas.AutoScrollPosition.X, phoneCanvas.AutoScrollPosition.Y);
             float W = phoneCanvas.ClientSize.Width, x = 32 * S, y = 24 * S, w = W - 64 * S;
-            y = Kit.Header(g, x, y, w, "g:phone", "Your phone", "Everything this PC does with your phone, in one place. Sealed end to end: the relay passes on messages it can't read.", "home") + 8 * S;
+            y = Kit.Header(g, x, y, w, "g:phone", "Your phone", "Sealed end to end. The relay passes on messages it can't read.", "home") + 8 * S;
+            // 26 Dec (Adeeb: "looks cluttered"): with no phone linked or remembered and nothing received, the page is only the way to link one
+            int known; try { known = RemotePhones.All().Count + RemotePhones.Unreadable; } catch (Exception e) { if (e is OutOfMemoryException) throw; known = 0; }
+            if (!PhoneOn() && known == 0 && PhoneHub.Inbox.Count == 0) { float uy = PaintPhoneLink(g, x, y, Math.Min(w, 560 * S)); Need(phoneCanvas, uy + 30 * S); return; }
             bool two = w > 900 * S; float lw = two ? Math.Min(440 * S, w * 0.42f) : w, rx = two ? x + lw + 24 * S : x, rw = two ? w - lw - 24 * S : w;
             float ly = PaintPhoneLink(g, x, y, lw);
             float ry = PaintPhoneUse(g, rx, two ? y : ly + 8 * S, rw);
@@ -225,7 +228,7 @@ namespace AdeeboMeter
             else
             {
                 using (var b = new SolidBrush(Theme.Ink)) g.DrawString(L.T("Link your phone"), Draw.fHead, b, ix, ly); ly += 32 * S;
-                ly = PhText(g, L.T("See this PC and run its checks from your phone - on mobile data or any Wi-Fi. No account. One phone at a time, 30 minutes, and nothing happens until you press Allow here."), Draw.fBody, Theme.Sub, ix, ly, iw);
+                ly = PhText(g, L.T("Run this PC's checks from your phone, on any network. You allow it here, for 30 minutes at a time."), Draw.fBody, Theme.Sub, ix, ly, iw);
                 string lastWhy = r != null ? r.Why : Remote.LastWhy;
                 if (lastWhy != "" && lastWhy != "you ended it on this PC") ly = PhText(g, L.T("Last session ended") + ": " + L.T(lastWhy), Draw.fSmall, lastWhy.StartsWith("couldn't", StringComparison.Ordinal) || lastWhy.StartsWith("Your IT", StringComparison.Ordinal) ? Theme.LvText(1) : Theme.Muted, ix, ly, iw);
                 ly += 4 * S; var sb = PhBtn(g, ix, ly, L.T("Show the QR code"), 1, delegate { if (PhoneHub.Start != null) PhoneHub.Start(); }); ly = sb.Bottom;
@@ -237,6 +240,7 @@ namespace AdeeboMeter
 
             // remembered phones
             List<RemotePhones.P> ph; try { ph = RemotePhones.All(); } catch (Exception e) { if (e is OutOfMemoryException) throw; ph = new List<RemotePhones.P>(); }
+            if (ph.Count == 0 && RemotePhones.Unreadable == 0) return y;
             PhBack(g, "rc", x, y, w); var rc = new RectangleF(x, y, w, 10); float ry = PhHead(g, "REMEMBERED PHONES", x + 22 * S, y + 18 * S);
             if (RemotePhones.Unreadable > 0) ry = PhText(g, RemotePhones.Unreadable + " " + L.T("remembered phone(s) couldn't be read (the list was damaged, or this is another Windows account) - remember them again from the phone."), Draw.fBody, Theme.LvText(1), x + 22 * S, ry, w - 44 * S);
             if (ph.Count == 0) ry = PhText(g, L.T("None yet. Once linked, a phone can ask to be remembered (Face ID or a fingerprint) and come back without a code."), Draw.fBody, Theme.Sub, x + 22 * S, ry, w - 44 * S);

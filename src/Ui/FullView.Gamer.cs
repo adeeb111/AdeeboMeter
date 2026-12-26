@@ -68,7 +68,7 @@ namespace AdeeboMeter
             Begin(gamerCanvas);
             float x = 18 * S, y = 16 * S, w = gamerCanvas.ClientSize.Width - 36 * S;
             y = Kit.Header(g, x, y, w, NavIcon("gamer"), "Gamer Zone", "Your games, their servers, and your ping", "home");   /* design 3 */
-            y = PaintGamerHud(g, x, y, w); y = TryThis(g, gamerCanvas, "gamer", x, y, w, false);
+            y = PaintGamerHud(g, x, y, w);
             y = PaintReady(g, gamerCanvas, "gamer", x, y, w);
             y = PaintGamerGpu(g, x, y, w);   /* 21 Dec (Adeeb, the GPU view): is it the graphics card? */   /* 2 Dec: Ready to play? above the game list (review: it split "Pick a game") */   /* 24 Nov: no NOW line - the status chips at the top already say it */
             var games = Games.All; var mon = Games.Monitored(); var inst = GameFinder.Installed(games, delegate { try { if (IsHandleCreated && !IsDisposed) BeginInvoke((Action)delegate { gamerCanvas.Invalidate(); }); } catch (InvalidOperationException) { } });
@@ -81,7 +81,7 @@ namespace AdeeboMeter
                 string head = pg != null ? "Playing " + pg.Name + (Cfg.GameFast ? " · up to " + GamePing.MaxServers + " servers checked once a second" : " · checked every " + Math.Max(1, Cfg.GameBgSec) + " s (once a second is off in Settings)") : mon.Count == 0 ? L.T("Pick a game to watch") : "Watching in the background " + (Cfg.GameBgSec > 0 ? "every " + Cfg.GameBgSec + " s" : "(off in Settings)");
                 g.DrawString(head, Draw.fTitle, ink, x, y); y += 32 * S;
                 // Review-2: say what was found - "already here" read as detected when none were
-                string lead = mon.Count == 0 ? (inst.Count > 0 ? inst.Count + (inst.Count == 1 ? " game was" : " games were") + " found on this PC (marked \"Detected on this PC\"). Click one to start monitoring it - nothing is sent to a game company's servers until you do." : L.T("No supported game found on this PC. Click one to watch its servers anyway. Nothing is sent until you do.")) : "Click another game to add it. Monitoring starts by itself whenever a game you added opens" + (Cfg.GameAuto ? "." : " (that's off in Settings).");
+                string lead = mon.Count == 0 ? L.T("Click a game to watch its servers. Nothing is sent until you do.") : "Click another game to add it. Monitoring starts by itself whenever a game you added opens" + (Cfg.GameAuto ? "." : " (that's off in Settings).");
                 var lh = Draw.Measure(lead, Draw.fBody, (int)w).Height; g.DrawString(lead, Draw.fBody, sub, new RectangleF(x, y, w, lh + 4)); y += lh + 10 * S;
                 if (gamerNote != "") { var nh = Draw.Measure(gamerNote, Draw.fSmall, (int)w).Height; g.DrawString(gamerNote, Draw.fSmall, blue, new RectangleF(x, y, w, nh + 4)); y += nh + 10 * S; }
 
@@ -170,7 +170,7 @@ namespace AdeeboMeter
                     }
                 }
                 y += 8 * S;
-                string foot = "How it measures: a ping, or a timed TCP connection when a server ignores ping - never game traffic. \"Estimate\" rows measure the cloud region the game runs in; Valve rows are Valve's own servers. At most " + GamePing.MaxServers + " servers while you play (16 on the Gamer preset), " + GamePing.MaxPerSecond + " probes a second.";
+                string foot = L.T("Measured with a ping, or a timed connection when a server ignores ping. \"Estimate\" means the cloud region the game runs in.");
                 var fh = Draw.Measure(foot, Draw.fSmall, (int)w).Height; g.DrawString(foot, Draw.fSmall, muted, new RectangleF(x, y, w, fh + 4)); y += fh + 16 * S;
             }
             y = PaintWidgetSuggest(g, gamerCanvas, x, y, w, "gamer", "Your game's ping and whose lag it is, in the corner while you play.");

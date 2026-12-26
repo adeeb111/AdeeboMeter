@@ -157,7 +157,7 @@ namespace AdeeboMeter
                     case "bounce": return L.T("When the connection keeps bouncing");
                     case "lag": return L.T("When a game has a lag spike");
                     case "calltrouble": return L.T("When a call has trouble");
-                    case "gpumem": return L.T("When graphics memory is nearly full");
+                    case "gpumem": return L.T("When GPU memory fills up");
                     case "gpuhot": return L.T("When the graphics card runs hot");
                     case "call": return L.T("When a call starts");
                     case "app": return string.Format(L.T("When {0} starts"), Arg);

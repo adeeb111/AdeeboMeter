@@ -678,7 +678,6 @@ namespace AdeeboMeter
                 Theme.Logo(g, new RectangleF(x, y, 56 * S, 56 * S), true);
                 g.DrawString(AdeeboMeter.L.T("AdeeboMeter"), Draw.fHero, ink, x + 70 * S, y - 2 * S);
                 g.DrawString(AdeeboMeter.L.T(Program.Tagline), Draw.fHead, blue, x + 72 * S, y + 38 * S);
-                using (var sb0 = new SolidBrush(Theme.Sub)) g.DrawString(AdeeboMeter.L.T("Monitor, diagnose, automate, visualize, learn."), Draw.fBody, sb0, x + 72 * S, y + 62 * S);   /* 24 Nov: what it does, under the promise */
                 // found a bug? the report is put on the clipboard, the person pastes and sends it themselves
                 {
                     string bt = AdeeboMeter.L.T((DateTime.Now - bugCopied).TotalSeconds < 6 ? AdeeboMeter.L.T("Copied - paste it into the page that opened") : AdeeboMeter.L.T("Found a bug? Report it")); var bs = g.MeasureString(bt, Draw.fBodyB);
@@ -690,22 +689,23 @@ namespace AdeeboMeter
                     }, bt);
                 }
                 y += 100 * S;
-                y = Para(g, AdeeboMeter.L.T("It watches your connection every second and tells you what's wrong and what to do."), x, y, w, sub, Draw.fBody);
-                y = Para(g, AdeeboMeter.L.T("No account. No tracking. Accepts no connections from the network. Everything it sends is listed below, and you can switch each one off."), x, y, w, ink, Draw.fBodyB);
+                y = Para(g, AdeeboMeter.L.T("No account. No tracking. You can switch off everything it sends."), x, y, w, ink, Draw.fBody);
 
-                y = Sec(y); y = AboutHead(g, "1", AdeeboMeter.L.T("The corner widget"), x, y, w);
+                // 26 Dec (Adeeb: "looks cluttered"): the long parts are closed until you open them
+                y = Sec(y); if (AboutFold(g, "use", AdeeboMeter.L.T("How to use it"), x, ref y, w)) {
+                y = AboutSub(g, AdeeboMeter.L.T("The corner widget"), x, y);
                 y = Para(g, AdeeboMeter.L.T("A faded card in the corner: is everything OK, plus CPU, memory, disk and network. Clicks pass through it. When a window covers it, it folds into a small chip; rest the mouse on it to open."), x, y, w, sub, Draw.fBody);
 
-                y = Sec(y); y = AboutHead(g, "2", "Getting around", x, y, w);
+                y = AboutSub(g, AdeeboMeter.L.T("Getting around"), x, y);
                 y = Rows(g, AboutNav, x, y, w);
 
-                y = Sec(y); y = AboutHead(g, "3", AdeeboMeter.L.T("Is it me or the network?"), x, y, w);
+                y = AboutSub(g, AdeeboMeter.L.T("Is it me or the network?"), x, y);
                 y = Para(g, AdeeboMeter.L.T("The five dots follow your traffic: your PC, Wi-Fi or cable, your provider (or VPN), DNS and the internet. The first dot that isn't green is where the trouble starts."), x, y, w, sub, Draw.fBody);
 
-                y = Sec(y); y = AboutHead(g, "4", AdeeboMeter.L.T("What each tab does"), x, y, w);
-                y = Rows(g, AboutTabs, x, y, w);
+                y = AboutSub(g, AdeeboMeter.L.T("What each tab does"), x, y);
+                y = Rows(g, AboutTabs, x, y, w); }
 
-                y = Sec(y); y = AboutHead(g, "5", AdeeboMeter.L.T("What leaves your PC - and what never does"), x, y, w);
+                y = Sec(y); if (AboutFold(g, "leaves", AdeeboMeter.L.T("What leaves your PC - and what never does"), x, ref y, w)) {
                 Func<int, string> every = sec => sec <= 0 ? AdeeboMeter.L.T("Off") : string.Format(AdeeboMeter.L.T(sec >= 60 ? "every {0} min" : "every {0} s"), sec >= 60 ? sec / 60 : sec);
                 var leaves = new List<string[]> {
                     new[] { "Router ping", Cfg.GwSec > 0 ? AdeeboMeter.L.T("A tiny ping to your own router, ") + every(Cfg.GwSec) + AdeeboMeter.L.T(" (every ") + (Cfg.GwSec >= 30 ? 5 : 2) + AdeeboMeter.L.T(" s while this window is open). Stays on your local network.") : "Off.", Cfg.GwSec > 0 ? "0" : "-1" },
@@ -754,14 +754,12 @@ namespace AdeeboMeter
                 var setLink = new RectangleF(x, y, 260 * S, 22 * S);
                 g.DrawString(AdeeboMeter.L.T("Change any of these in Settings  >"), Draw.fBodyB, blue, setLink.X, setLink.Y);
                 ActNamed(aboutCanvas, setLink, delegate { tab = "settings"; ShowTab(); }, AdeeboMeter.L.T("Change any of these in Settings  >").Trim('>', ' '));
-                y += 34 * S;
+                y += 34 * S; }
 
-                y = Sec(y); y = AboutHead(g, "6", AdeeboMeter.L.T("Built to be trusted"), x, y, w);
-                y = Rows(g, AboutTrust, x, y, w);
+                y = Sec(y); if (AboutFold(g, "trust", AdeeboMeter.L.T("Built to be trusted"), x, ref y, w)) y = Rows(g, AboutTrust, x, y, w);
 
                 // community and support: links that open in the browser - AdeeboMeter itself sends nothing
-                y += 6 * S;
-                y = Sec(y); y = AboutHead(g, "7", AdeeboMeter.L.T("Community and support"), x, y, w);
+                y = Sec(y); y = AboutHead(g, "", AdeeboMeter.L.T("Community and support"), x, y, w);
                 g.DrawString(AdeeboMeter.L.T("AdeeboMeter is free and open source. A report goes only when you press Send in its box."), Draw.fBody, sub, new RectangleF(x, y, w, 24 * S)); y += 32 * S;
                 foreach (var lk in AboutLinks)
                 {
@@ -813,11 +811,21 @@ namespace AdeeboMeter
         {
             float S = Draw.S; y += 18 * S;
             var c = new RectangleF(x, y, 26 * S, 26 * S);
-            Theme.Fill(g, c, 13 * S, Theme.BlueSoft);
+            if (num != "") Theme.Fill(g, c, 13 * S, Theme.BlueSoft);
             using (var b = new SolidBrush(Theme.Dark ? Theme.Ink : Theme.BlueDark)) using (var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center }) g.DrawString(num, Draw.fBodyB, b, c, sf);
-            using (var b = new SolidBrush(Theme.Ink)) g.DrawString(AdeeboMeter.L.T(title), Draw.fTitle, b, x + 38 * S, y + 1 * S);
+            using (var b = new SolidBrush(Theme.Ink)) g.DrawString(AdeeboMeter.L.T(title), Draw.fTitle, b, num == "" ? x - 2 * S : x + 38 * S, y + 1 * S);
             return y + 38 * S;
         }
+        // a part of About that opens and closes: its name and an arrow; true while it's open
+        readonly HashSet<string> aboutOpen = new HashSet<string>(StringComparer.Ordinal);
+        bool AboutFold(Graphics g, string id, string title, float x, ref float y, float w)
+        {
+            bool open = aboutOpen.Contains(id); var r = new RectangleF(x - 22 * S, y + 2 * S, w + 44 * S, 62 * S); y = AboutHead(g, "", title, x, y, w);
+            float cx = x + w - 8 * S, cy = r.Y + r.Height / 2 - 1 * S, a = 5 * S; using (var p = new Pen(Theme.Muted, 1.8f * S)) g.DrawLines(p, open ? new[] { new PointF(cx - a, cy + a / 2), new PointF(cx, cy - a / 2), new PointF(cx + a, cy + a / 2) } : new[] { new PointF(cx - a, cy - a / 2), new PointF(cx, cy + a / 2), new PointF(cx + a, cy - a / 2) });
+            ActNamed(aboutCanvas, r, delegate { if (!aboutOpen.Remove(id)) aboutOpen.Add(id); aboutCanvas.Invalidate(); }, AdeeboMeter.L.T(open ? "Close" : "Open") + ": " + title);
+            if (open) y += 6 * S; return open;
+        }
+        static float AboutSub(Graphics g, string t, float x, float y) { using (var b = new SolidBrush(Theme.Ink)) g.DrawString(t, Draw.fHead, b, x - 1 * Draw.S, y + 4 * Draw.S); return y + 32 * Draw.S; }
         static float Rows(Graphics g, IEnumerable<string[]> rows, float x, float y, float w)
         {
             float S = Draw.S, lw = 190 * S;

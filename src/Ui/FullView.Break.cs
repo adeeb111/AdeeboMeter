@@ -83,7 +83,7 @@ namespace AdeeboMeter
             // ---- the verdict (or what pressing does), the button on the right
             string head = r == null ? L.T("Find where your connection breaks") : prev ? ro.Verdict : !r.Done ? L.T("Looking for the break...") : r.Verdict;
             string sure = r != null && r.Done && r.Basis != "" ? (r.Sure ? L.T("Confirmed") : L.T("Likely")) + " · " + r.Basis + ". " : "";   /* IDEA-001: how sure, and on what */
-            string body = r == null ? L.T("One press walks out from this PC - router, provider, name lookups, big sites, your apps' servers - and names the first step that fails. Then it checks every layer, link to web, with the tools the app already has. About a minute.") : !r.Done ? "" : r.Why;
+            string body = r == null ? L.T("Checks each step from this PC to the web and names the first that fails. About a minute.") : !r.Done ? "" : r.Why;
             if (r != null && r.Done && lr != null && !lr.Done) body = (body + " " + L.T("Now checking layer by layer") + (lr.Status != "" ? ": " + lr.Status : "...")).Trim();
             if (r != null && r.Done && lr != null && lr.Done) body = (body + " " + LayerSummary(lr)).Trim();   /* the full check's own line, so the headline never hides a problem tile */
             if (sure != "") body = sure + body;
@@ -96,7 +96,7 @@ namespace AdeeboMeter
             bw = g.MeasureString(bl, Draw.fBody).Width + 28 * S;
             float tw = w - bw - 48 * S, bh = body == "" ? 0 : Draw.Measure(body, Draw.fSmall, (int)tw).Height, hh = Math.Max(26 * S, Draw.Measure(head, Draw.fHead, (int)tw).Height);   /* a long French or Arabic verdict wraps, never cut (review 5 Dec) */
             var vb = new RectangleF(x, y, w, Math.Max(64 * S, 18 * S + hh + bh + 22 * S));
-            Color bg = lv == -2 ? Theme.BlueSoft : lv == 3 ? Theme.Soft : Theme.LvSoft(lv), fg = lv == -2 ? Theme.BlueDark : lv == 3 ? Theme.Ink : Theme.LvText(lv);
+            Color bg = lv == -2 ? Theme.BlueSoft : lv == 3 ? Theme.Card : Theme.LvSoft(lv), fg = lv == -2 ? Theme.BlueDark : lv == 3 ? Theme.Ink : Theme.LvText(lv);
             Theme.Fill(g, vb, 12 * S, bg);
             using (var b = new SolidBrush(fg)) g.DrawString(head, Draw.fHead, b, new RectangleF(x + 16 * S, y + 12 * S, tw, hh + 2));
             if (body != "") using (var b = new SolidBrush(lv == 3 ? Theme.Sub : fg)) g.DrawString(body, Draw.fSmall, b, new RectangleF(x + 16 * S, y + 14 * S + hh, tw, bh + 4));
@@ -185,7 +185,7 @@ namespace AdeeboMeter
                     }
                 y = card.Bottom + 12 * S;
             }
-            using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(L.T("Runs when you press it, and in the daily background check. The big sites are public servers reached by address; the layers use a well-known site; your apps' servers are the busiest ones Internet traffic saw. Nothing about this PC is sent."), Draw.fSmall, mb, new RectangleF(x, y, Math.Min(w, 900 * S), 56 * S));
+            using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(L.T("Also runs in the daily background check. It contacts public sites and your apps' servers. Nothing about this PC is sent."), Draw.fSmall, mb, new RectangleF(x, y, Math.Min(w, 900 * S), 56 * S));
             return y + 62 * S;
         }
         // "Full check: 1 problem (Names) · 1 to look at (Addressing)" - or all fine, or how many were skipped

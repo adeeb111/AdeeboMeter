@@ -8444,7 +8444,7 @@ Up since	Encendido desde
 Waiting to run	Esperando para ejecutarse
 Weights + context memory + the runtime, roughly. A real model file's size wins over this.	Pesos + memoria del contexto + el motor, aproximadamente. El tamaño real de un archivo de modelo manda sobre esto.
 What it's doing	Lo que está haciendo
-When graphics memory is nearly full	Cuando la memoria gráfica está casi llena
+When GPU memory fills up	Cuando la memoria gráfica está casi llena
 When the graphics card runs hot	Cuando la tarjeta gráfica se calienta
 Who holds the graphics memory	Quién ocupa la memoria gráfica
 Wi-Fi link	Enlace Wi-Fi
@@ -9538,3 +9538,42 @@ Why you need it	Para qué sirve
 If it weren't there	Si no estuviera
 Nothing for this day yet	Aún no hay nada de este día
 This takes a few seconds.	Tarda unos segundos.
+Reads scores from the NHL and ESPN, and headlines from BBC Sport, every 5 minutes while this page is open.	Lee los resultados de la NHL y ESPN, y los titulares de BBC Sport, cada 5 minutos mientras esta página está abierta.
+Follow Leafs, TOR, Arsenal or India, and their games come first.	Sigue a Leafs, TOR, Arsenal o India y sus partidos saldrán primero.
+Hockey: NHL. Headlines: BBC Sport.	Hockey: NHL. Titulares: BBC Sport.
+Football · ESPN	Fútbol · ESPN
+a key adds more leagues	una clave añade más ligas
+Each dip is listed below, with what caused it.	Cada bajón aparece abajo, con su causa.
+Start a video in any app or browser. Each dip shows up here, with what caused it.	Pon un vídeo en cualquier app o navegador. Cada bajón aparece aquí, con su causa.
+Something is playing? Tell me what	¿Hay algo en marcha? Dime qué
+Choose a place to see its forecast.	Elige un lugar para ver su pronóstico.
+Day {0} of 5. The chart needs 5 days.	Día {0} de 5. El gráfico necesita 5 días.
+Nothing planned.	Nada previsto.
+why the internet is slow	por qué va lento internet
+ping, jitter and lag	ping, jitter y lag
+TCP, routing and subnets	TCP, rutas y subredes
+Try a tool's example, then run it	Mira el ejemplo de una herramienta y úsala
+Run it again after 10 minutes	Repítela tras 10 minutos
+Finish a Learn topic	Termina un tema de Aprender
+Answer its question first try	Acierta su pregunta a la primera
+Solve a lab challenge	Resuelve un reto del laboratorio
+Get 5 or 10 subnets in a row	Acierta 5 o 10 subredes seguidas
+Open a page for the first time	Abre una página por primera vez
+Pick a badge above, or search, to see its features.	Elige una insignia arriba, o busca, para ver sus funciones.
+No flows yet. Pick a ready-made one below.	Aún no hay flujos. Elige uno ya hecho abajo.
+No account. No tracking. You can switch off everything it sends.	Sin cuenta. Sin rastreo. Puedes desactivar todo lo que envía.
+How to use it	Cómo usarlo
+Sealed end to end. The relay passes on messages it can't read.	Sellado de extremo a extremo. El relé pasa mensajes que no puede leer.
+Run this PC's checks from your phone, on any network. You allow it here, for 30 minutes at a time.	Ejecuta las comprobaciones de este PC desde tu teléfono, en cualquier red. Lo autorizas aquí, 30 minutos cada vez.
+Click a game to watch its servers. Nothing is sent until you do.	Haz clic en un juego para vigilar sus servidores. No se envía nada antes.
+{0} processes from {1} programs. Click one to see what it does.	{0} procesos de {1} programas. Haz clic en uno para ver qué hace.
+Not in the guide	No está en la guía
+Checks each step from this PC to the web and names the first that fails. About a minute.	Comprueba cada paso de este PC a la web y dice cuál falla primero. Un minuto aproximadamente.
+Also runs in the daily background check. It contacts public sites and your apps' servers. Nothing about this PC is sent.	También se ejecuta en la comprobación diaria. Contacta con sitios públicos y los servidores de tus apps. No se envía nada sobre este PC.
+most helpful first	lo más útil primero
+Reads rates from the Bank of Canada, at most once a day, while this page is open or the widget shows a currency.	Lee los tipos del Banco de Canadá, como mucho una vez al día, con esta página abierta o si el widget muestra una moneda.
+Reads rates from the Bank of Canada and open.er-api.com, at most once a day, while this page is open or the widget shows a currency.	Lee los tipos del Banco de Canadá y de open.er-api.com, como mucho una vez al día, con esta página abierta o si el widget muestra una moneda.
+What this PC saw, next to what was reported.	Lo que vio este PC, junto a lo que se informó.
+Press Check again to get the world's outages.	Pulsa Comprobar de nuevo para ver las caídas del mundo.
+From IODA and the services' status pages, through adeebometer-live.orkoadeeb.workers.dev. Nothing about this PC is sent.	De IODA y las páginas de estado de los servicios, a través de adeebometer-live.orkoadeeb.workers.dev. No se envía nada sobre este PC.
+Measured with a ping, or a timed connection when a server ignores ping. "Estimate" means the cloud region the game runs in.	Medido con un ping, o una conexión cronometrada si el servidor ignora el ping. «Estimate» es la región en la nube del juego.

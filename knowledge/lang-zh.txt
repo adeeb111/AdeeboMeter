@@ -8436,7 +8436,7 @@ Up since	开机时间
 Waiting to run	等待运行
 Weights + context memory + the runtime, roughly. A real model file's size wins over this.	权重 + 上下文内存 + 运行时，大致估算。以实际模型文件大小为准。
 What it's doing	它在做什么
-When graphics memory is nearly full	显存快满时
+When GPU memory fills up	显存快满时
 When the graphics card runs hot	显卡过热时
 Who holds the graphics memory	谁占用了显存
 Wi-Fi link	Wi-Fi 连接
@@ -9529,3 +9529,42 @@ Why you need it	为什么需要它
 If it weren't there	如果没有它
 Nothing for this day yet	这一天还没有记录
 This takes a few seconds.	这需要几秒钟。
+Reads scores from the NHL and ESPN, and headlines from BBC Sport, every 5 minutes while this page is open.	此页面打开时，每 5 分钟读取 NHL 和 ESPN 的比分以及 BBC Sport 的头条。
+Follow Leafs, TOR, Arsenal or India, and their games come first.	关注 Leafs、TOR、Arsenal 或 India，它们的比赛会排在最前。
+Hockey: NHL. Headlines: BBC Sport.	冰球：NHL。头条：BBC Sport。
+Football · ESPN	足球 · ESPN
+a key adds more leagues	使用密钥可增加联赛
+Each dip is listed below, with what caused it.	每次卡顿及其原因都列在下方。
+Start a video in any app or browser. Each dip shows up here, with what caused it.	在任意应用或浏览器中播放视频。每次卡顿及其原因都会显示在这里。
+Something is playing? Tell me what	正在播放什么？告诉我
+Choose a place to see its forecast.	选择一个地点查看天气预报。
+Day {0} of 5. The chart needs 5 days.	第 {0} 天，共 5 天。图表需要 5 天的数据。
+Nothing planned.	暂无安排。
+why the internet is slow	网络为什么慢
+ping, jitter and lag	延迟、抖动和卡顿
+TCP, routing and subnets	TCP、路由和子网
+Try a tool's example, then run it	先看工具示例，再运行它
+Run it again after 10 minutes	10 分钟后再运行一次
+Finish a Learn topic	学完一个主题
+Answer its question first try	一次答对它的问题
+Solve a lab challenge	完成一个实验挑战
+Get 5 or 10 subnets in a row	连续答对 5 或 10 道子网题
+Open a page for the first time	首次打开一个页面
+Pick a badge above, or search, to see its features.	点选上方徽章或搜索，查看相关功能。
+No flows yet. Pick a ready-made one below.	还没有流程。从下面选一个现成的。
+No account. No tracking. You can switch off everything it sends.	无需账号，不跟踪。它发送的内容都可以关闭。
+How to use it	使用方法
+Sealed end to end. The relay passes on messages it can't read.	端到端加密。中继只转发它读不懂的消息。
+Run this PC's checks from your phone, on any network. You allow it here, for 30 minutes at a time.	在任何网络上用手机运行这台电脑的检查。在这里允许，每次 30 分钟。
+Click a game to watch its servers. Nothing is sent until you do.	点击一个游戏即可监测它的服务器。点击之前不会发送任何内容。
+{0} processes from {1} programs. Click one to see what it does.	{1} 个程序的 {0} 个进程。点击查看它的作用。
+Not in the guide	指南中没有
+Checks each step from this PC to the web and names the first that fails. About a minute.	检查从这台电脑到网络的每一步，并指出第一个失败的环节。大约一分钟。
+Also runs in the daily background check. It contacts public sites and your apps' servers. Nothing about this PC is sent.	每日后台检查也会运行。它会联系公共网站和你的应用服务器。不会发送这台电脑的任何信息。
+most helpful first	最有用的在前
+Reads rates from the Bank of Canada, at most once a day, while this page is open or the widget shows a currency.	此页面打开或小组件显示货币时，从加拿大银行读取汇率，每天最多一次。
+Reads rates from the Bank of Canada and open.er-api.com, at most once a day, while this page is open or the widget shows a currency.	此页面打开或小组件显示货币时，从加拿大银行和 open.er-api.com 读取汇率，每天最多一次。
+What this PC saw, next to what was reported.	这台电脑观察到的情况，与公开报告并列。
+Press Check again to get the world's outages.	点按“再次检查”获取全球故障。
+From IODA and the services' status pages, through adeebometer-live.orkoadeeb.workers.dev. Nothing about this PC is sent.	来自 IODA 和各服务的状态页，经由 adeebometer-live.orkoadeeb.workers.dev。不会发送这台电脑的任何信息。
+Measured with a ping, or a timed connection when a server ignores ping. "Estimate" means the cloud region the game runs in.	用 ping 测量；服务器不回应 ping 时用计时连接。“Estimate”表示游戏所在的云区域。

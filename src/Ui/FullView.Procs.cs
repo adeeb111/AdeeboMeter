@@ -187,17 +187,15 @@ namespace AdeeboMeter
             var a = procs.FirstOrDefault(p => p.Name == procSel);
             if (a == null)
             {
-                int total = procs.Sum(p => p.Count), known = procs.Count(p => Explain.Find(p.Name) != null || Explain.Find(Monitor.RawOf(p.Name)) != null);
-                var intro = new Explain.Entry
+                int total = procs.Sum(p => p.Count);
+                // 26 Dec (Adeeb: "looks cluttered"): one line, and what the dots mean
+                using (var ink = new SolidBrush(Theme.Ink)) using (var sub = new SolidBrush(Theme.Sub))
                 {
-                    Friendly = Voice.P("Meet the crew running your PC.", "What's running on this PC"), Close = -1,
-                    Tag = L.F("{0} processes, grouped into {1} programs. I know {2} of them by heart.", total, procs.Count, known),
-                    What = L.T("Every program on your PC is one or more 'processes' - a running copy with its own memory. Windows itself is dozens of them, each with one job."),
-                    How = L.T("Click a row on the left to see what it does and whether it's safe to close."),
-                    Why = L.T("Once you know who's who, Task Manager stops being scary - and you'll know exactly what to close when the PC is struggling."),
-                    Without = L.T("Coloured dots: green = safe to close, amber = leave it (OK to restart), red = Windows needs it, purple = managed by IT, grey = not in my guide.")
-                };
-                y = ExplainPaint.Paint(g, intro, x, y, w, false);
+                    string head = L.T("What's running on this PC"), line = L.F("{0} processes from {1} programs. Click one to see what it does.", total, procs.Count);
+                    float hh = Draw.Measure(head, Draw.fTitle, (int)w).Height, lh = Draw.Measure(line, Draw.fBody, (int)w).Height; g.DrawString(head, Draw.fTitle, ink, new RectangleF(x, y, w, hh + 4)); y += hh + 4 * S; g.DrawString(line, Draw.fBody, sub, new RectangleF(x, y, w, lh + 4)); y += lh + 18 * S;
+                    foreach (var d in new[] { Tuple.Create(Theme.Green, "Safe to close"), Tuple.Create(Theme.Amber, "Best left running"), Tuple.Create(Theme.Red, "Don't close it"), Tuple.Create(Theme.C("#8250DF"), "Managed by your IT team"), Tuple.Create(Theme.Grey, "Not in the guide") })
+                    { Theme.Fill(g, new RectangleF(x + 2 * S, y + 5 * S, 10 * S, 10 * S), 5 * S, d.Item1); g.DrawString(L.T(d.Item2), Draw.fBody, sub, x + 22 * S, y); y += 28 * S; }
+                }
             }
             else
             {

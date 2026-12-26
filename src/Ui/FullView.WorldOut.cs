@@ -74,7 +74,7 @@ namespace AdeeboMeter
             using (var ink = new SolidBrush(Theme.Ink)) using (var sub = new SolidBrush(Theme.Sub)) using (var muted = new SolidBrush(Theme.Muted))
             using (var nowrap = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
             {
-                y = Kit.Header(g, x, y, w, "outlook", "World outages", "What this PC saw, next to what was reported publicly - kept apart, so you know which is which.", "home") + 6 * S;   /* design 3 */
+                y = Kit.Header(g, x, y, w, "outlook", "World outages", "What this PC saw, next to what was reported.", "home") + 6 * S;   /* design 3 */
                 // the tabs, and Refresh on the right (the only thing that fetches)
                 float tx = x;
                 foreach (var t in new[] { new[] { "map", "Map" }, new[] { "day", "Last 24 hours" }, new[] { "compare", "Compare my connections" } })
@@ -214,7 +214,7 @@ namespace AdeeboMeter
                     py += 46 * S;
                 }
             y = Math.Max(box.Bottom, side.Bottom) + 14 * S;
-            if (snap == null) { g.DrawString(WorldOutages.Allowed ? L.T("Press Refresh to get the world's outages - one request to adeebometer-live.orkoadeeb.workers.dev, nothing about this PC sent.") : L.T("The world's outages come only when you turn on the outage map and press Refresh. Until then this page shows what this PC saw."), Draw.fSmall, muted, new RectangleF(x, y, w, 40 * S)); y += 40 * S; }
+            if (snap == null) { g.DrawString(WorldOutages.Allowed ? L.T("Press Check again to get the world's outages.") : "", Draw.fSmall, muted, new RectangleF(x, y, w, 22 * S)); if (WorldOutages.Allowed) y += 24 * S; }
             // the earlier looks: one line each, kept on this PC
             var log = WorldOutages.Log(5);
             if (log.Count > 1)
@@ -226,7 +226,7 @@ namespace AdeeboMeter
                     using (var lb = new SolidBrush(l.Provider ? Theme.LvText(2) : Theme.Sub)) g.DrawString(t, Draw.fSmall, lb, new RectangleF(x, y, w, 18 * S), nowrap); y += 22 * S;
                 }
             }
-            g.DrawString(L.T("Reported outages: IODA (Georgia Tech) and the services' own status pages, through adeebometer-live.orkoadeeb.workers.dev. A network can be out for some of its customers and not others."), Draw.fSmall, muted, new RectangleF(x, y + 6 * S, w, 40 * S));
+            g.DrawString(L.T("From IODA and the services' status pages, through adeebometer-live.orkoadeeb.workers.dev. Nothing about this PC is sent."), Draw.fSmall, muted, new RectangleF(x, y + 6 * S, w, 40 * S));
             return y + 46 * S;
         }
 

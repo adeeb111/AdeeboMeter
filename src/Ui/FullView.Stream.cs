@@ -51,7 +51,6 @@ namespace AdeeboMeter
             Begin(streamCanvas);
             float x = 18 * S, y = 16 * S, w = streamCanvas.ClientSize.Width - 36 * S;
             y = Kit.Header(g, x, y, w, NavIcon("stream"), "Streaming", "Your streams, and what spoils them", "home");   /* design 3: the same header on every page */
-            y = TryThis(g, streamCanvas, "stream", x, y, w, false);
             y = NowLine(g, streamCanvas, x, y, w);   /* back 24 Nov (Adeeb): the router ping and a busy PC are what spoil a stream */
             var all = WatchKit.Recent("stream");
             if (streamSel != "")
@@ -66,16 +65,22 @@ namespace AdeeboMeter
                 // does, and the 4K question as the card's button; your team's live score sits under it when there is one
                 WatchKit.Session ns0 = null; lock (Streams.k) if (Streams.Now != null) ns0 = Streams.Now.S;
                 string head = !Cfg.Streams ? L.T("Streaming is switched off.") : ns0 != null ? L.T("Playing now") + ": " + ns0.What : L.T("Nothing is playing right now.");
-                string lead = Voice.P("Is the buffering you, your Wi-Fi, your provider - or the stream? When something plays, in an app or a browser, I notice and keep an eye on it.", "Stream quality: who caused each dip. Streams are found by their servers' names - tabs and titles are never read.");
+                string lead = ns0 != null ? L.T("Each dip is listed below, with what caused it.") : L.T("Start a video in any app or browser. Each dip shows up here, with what caused it.");
+                string miss = !Cfg.Streams || ns0 != null ? "" : Streams.Manual != "" ? L.T("Watching: ") + Streams.Manual + L.T(" (stop)") : L.T("Something is playing? Tell me what");   /* 26 Dec (Adeeb: "looks cluttered"): one card says nothing plays; it was four */
                 if (!Cfg.Streams) lead = L.T("Turn it on and AdeeboMeter notices when something plays and keeps an eye on it. Nothing extra goes on the network until a stream starts.");   /* v8: said once, in the top card */
                 string tb = L.T(!Cfg.Streams ? L.T("Turn it on") : SpeedTest.Busy ? "Testing..." : L.T("Can I stream 4K right now?")); var tbs = g.MeasureString(tb, Draw.fBtn);
                 float cardH = 0;
                 {
                     var tbr0 = new RectangleF(0, 0, tbs.Width + 28 * S, 38 * S); float tw = Math.Max(120 * S, w - 40 * S - tbr0.Width - 16 * S);   /* review L-13: never a negative width */
-                    float hh = Draw.Measure(head, Draw.fBig, (int)tw).Height, lh = Draw.Measure(lead, Draw.fSmall, (int)tw).Height; cardH = Math.Max(78 * S, 16 * S + hh + 4 * S + lh + 16 * S);
+                    float hh = Draw.Measure(head, Draw.fBig, (int)tw).Height, lh = Draw.Measure(lead, Draw.fSmall, (int)tw).Height; float mh = miss == "" ? 0 : Draw.fBodyB.GetHeight(g) + 8 * S; cardH = Math.Max(78 * S, 16 * S + hh + 4 * S + lh + mh + 16 * S);
                     Kit.Box(g, new RectangleF(x, y, w, cardH), 14 * S);
                     g.DrawString(head, Draw.fBig, ink, new RectangleF(x + 20 * S, y + 16 * S, tw, hh + 4));
                     g.DrawString(lead, Draw.fSmall, sub, new RectangleF(x + 20 * S, y + 20 * S + hh, tw, lh + 4));
+                    if (miss != "")
+                    {
+                        float my = y + 28 * S + hh + lh; var ms = g.MeasureString(miss, Draw.fBodyB); var mr = new RectangleF(x + 20 * S, my, ms.Width, ms.Height); using (var mb = new SolidBrush(Theme.BlueText)) g.DrawString(miss, Draw.fBodyB, mb, mr.X, mr.Y);
+                        Act(streamCanvas, mr, delegate { if (Streams.Manual != "") { Streams.SetManual(""); streamCanvas.Invalidate(); } else AskWatching(new Point((int)mr.X, (int)(mr.Bottom + streamCanvas.AutoScrollPosition.Y))); }, miss);
+                    }
                     var tbr = new RectangleF(x + w - 20 * S - tbr0.Width, y + (cardH - 38 * S) / 2, tbr0.Width, 38 * S);
                     if (!Cfg.Streams)
                     {   /* switched off: the card's one button turns it on (was a second "switched off" card under this one) */
@@ -110,10 +115,10 @@ namespace AdeeboMeter
                     WatchKit.Session ns = null; lock (Streams.k) if (Streams.Now != null && Streams.Now.S != null) ns = Streams.Now.S.Copy();
                     var ld = ns != null && ns.Dips.Count > 0 ? ns.Dips.Last() : null;
                     if (ld != null && (DateTime.Now - ld.T).TotalMinutes < 3) y = PaintModeLine(g, "stream.dip", L.T(WatchKit.BlameName(ld.Blame, Streams.FarName)) + ".", true, x, y, w);
-                    else y = PaintModeLine(g, ns != null ? "stream.on" : "stream.none", ns != null ? ns.What : null, false, x, y, w);
+                    else if (ns != null) y = PaintModeLine(g, "stream.on", ns.What, false, x, y, w);
                 }
                 if (stream4k) y = PaintStream4K(g, x, y, w);
-                float sy0 = y; y = PaintStreamNow(g, x, y, w); LiveCard(streamCanvas, "st.now", new RectangleF(x - 4 * S, sy0, w + 8 * S, y - sy0 - 14 * S), y, gg => PaintStreamNow(gg, x, sy0, w));   /* a new sample redraws only this card (StreamTick); 22 px under it, its shadow takes 6 */
+                float sy0 = y; y = PaintStreamNow(g, x, y, w); if (y > sy0) LiveCard(streamCanvas, "st.now", new RectangleF(x - 4 * S, sy0, w + 8 * S, y - sy0 - 14 * S), y, gg => PaintStreamNow(gg, x, sy0, w));   /* a new sample redraws only this card (StreamTick); 22 px under it, its shadow takes 6 */
                 // the records
                 if (all.Count > 0)
                 {
@@ -136,11 +141,9 @@ namespace AdeeboMeter
                     y += 22 * S;
                     y = PaintStreamPatterns(g, all, x, y, w);
                 }
-                else y = Kit.Empty(g, x, y, w, "time", "stream", L.T("No streams recorded yet"), L.T("Play a match, a show or a live channel for a couple of minutes. Every dip shows up here, with whose fault it was."), StreamPoints);
             }
             Need(streamCanvas, y + 10 * S);
         }
-        static readonly string[] StreamPoints = { L.N("YouTube, Netflix, Prime Video, Hulu, Disney+, Max, Twitch, Crunchyroll, Hotstar, DAZN and more - in an app or a browser"), L.N("IPTV and network video in VLC, Kodi and other players"), L.N("Kept on this PC for 90 days; about 2 KB a stream") };   /* English here, translated where drawn (Kit.Empty) */
 
         float PaintStreamNow(Graphics g, float x, float y, float w)
         {
@@ -150,15 +153,7 @@ namespace AdeeboMeter
             {
                 if (s == null)
                 {
-                    string who = L.T("Recognised by their servers' names: ") + string.Join(", ", Streams.Known.Take(12).Select(z => z.Name)) + L.T(", IPTV players and more."); float wh = Draw.Measure(who, Draw.fSmall, (int)(w - 360 * S)).Height;
-                    var card = new RectangleF(x, y, w, Math.Max(96 * S, 60 * S + wh)); Kit.Box(g, card);
-                    g.DrawString(L.T("Nothing streaming right now"), Draw.fName, ink, x + 20 * S, y + 16 * S);
-                    g.DrawString(who, Draw.fSmall, sub, new RectangleF(x + 20 * S, y + 44 * S, w - 360 * S, wh + 4));
-                    string mt = Streams.Manual != "" ? L.T("Watching: ") + Streams.Manual + L.T(" (stop)") : L.T("Not listed? Tell it what you're watching"); var ms = g.MeasureString(mt, Draw.fBodyB);
-                    var mr = new RectangleF(card.Right - ms.Width - 40 * S, y + 30 * S, ms.Width + 24 * S, 34 * S); Theme.Fill(g, mr, Kit.RBtn * S, Kit.Soft("stream"));
-                    using (var mb = new SolidBrush(Kit.Ink("stream"))) g.DrawString(mt, Draw.fBodyB, mb, mr.X + 12 * S, mr.Y + (34 * S - ms.Height) / 2);
-                    Act(streamCanvas, mr, delegate { if (Streams.Manual != "") { Streams.SetManual(""); streamCanvas.Invalidate(); } else AskWatching(new Point((int)mr.X, (int)(mr.Bottom + streamCanvas.AutoScrollPosition.Y))); }, mt);
-                    return card.Bottom + 22 * S;
+                    return y;   /* the card on top says nothing plays */
                 }
                 var last = samples.LastOrDefault(); var tally = s.Tally();
                 int lv = s.Dips.Count > 0 ? 1 : Heard(s) ? 0 : 3; float h = 236 * S;

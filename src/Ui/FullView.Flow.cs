@@ -488,6 +488,7 @@ namespace AdeeboMeter
             if (!now && Flows.Ver == flowInfosVer && Clock.Age(flowInfosAt).TotalSeconds < 20) return;
             flowInfosVer = Flows.Ver; flowInfosAt = DateTime.Now; flowInfos = Flows.List();
         }
+        string flowReadyOpen = "";   /* the ready-made flow that is open */
         void PaintFlowList(Graphics g)
         {
             g.TranslateTransform(flowList.AutoScrollPosition.X, flowList.AutoScrollPosition.Y); Begin(flowList);
@@ -499,7 +500,7 @@ namespace AdeeboMeter
                 float c1 = card.X + 16 * S, c2 = card.X + w * 0.30f, c3 = card.X + w * 0.55f, c4 = card.Right - 230 * S, c5 = card.Right - 84 * S;
                 g.DrawString(L.T("Flow"), Draw.fSmall, mut, c1, card.Y + 12 * S); g.DrawString(L.T("When it runs"), Draw.fSmall, mut, c2, card.Y + 12 * S); g.DrawString(L.T("Last run"), Draw.fSmall, mut, c3, card.Y + 12 * S); g.DrawString(L.T("Next"), Draw.fSmall, mut, c4, card.Y + 12 * S); g.DrawString(L.T("On"), Draw.fSmall, mut, c5, card.Y + 12 * S);
                 float ry = card.Y + 38 * S;
-                if (infos.Count == 0) g.DrawString(L.T("No flows yet - start from a ready-made one below, or + New flow."), Draw.fSmall, mut, c1, ry + 16 * S);
+                if (infos.Count == 0) g.DrawString(L.T("No flows yet. Pick a ready-made one below."), Draw.fSmall, mut, c1, ry + 16 * S);
                 foreach (var f in infos)
                 {
                     using (var ln = new Pen(Theme.Line2)) g.DrawLine(ln, card.X + 12 * S, ry, card.Right - 12 * S, ry);
@@ -521,24 +522,29 @@ namespace AdeeboMeter
                     ry += rowH;
                 }
                 y = card.Bottom + 22 * S;
-                g.DrawString(L.T("Ready-made"), Draw.fBodyB, sub, x, y); var hs = g.MeasureString(L.T("Ready-made"), Draw.fBodyB);
-                g.DrawString(L.T("Use one as it is, or open it and change it. Assistants can run them too."), Draw.fSmall, mut, x + hs.Width + 10 * S, y); y += 30 * S;
-                int cols = w >= 900 * S ? 4 : w >= 640 * S ? 3 : 2; float gap = 12 * S, cw = (w - (cols - 1) * gap) / cols, ch = 128 * S;
-                using (var when = new StringFormat { LineAlignment = StringAlignment.Far, FormatFlags = StringFormatFlags.LineLimit, Trimming = StringTrimming.EllipsisWord })   /* 26 Dec: "When graphics memory is nea" - two lines when it needs them */
-                using (var two = new StringFormat { FormatFlags = StringFormatFlags.LineLimit | (L.IsRtl ? StringFormatFlags.DirectionRightToLeft : 0), Trimming = StringTrimming.EllipsisWord })   /* two whole lines, never half of a third */
-                for (int i = 0; i < Flows.Ready.Length; i++)
+                g.DrawString(L.T("Ready-made"), Draw.fBodyB, sub, x, y); y += 28 * S;
+                // 26 Dec (Adeeb: "looks cluttered"): a ready-made one is its icon, its name and when it runs. A click opens it: what it does, and Use it
+                int cols = w >= 900 * S ? 4 : w >= 640 * S ? 3 : 2; float gap = 12 * S, cw = (w - (cols - 1) * gap) / cols, ch = 64 * S;
+                for (int i = 0; i < Flows.Ready.Length; i += cols)
                 {
-                    var r = Flows.Ready[i]; var t = Flows.Trig.Parse(r[1]) ?? new Flows.Trig();
-                    var cr = new RectangleF(x + (i % cols) * (cw + gap), y + (i / cols) * (ch + gap), cw, ch); Kit.Box(g, cr, 12 * S);
-                    var tile = new RectangleF(cr.X + 14 * S, cr.Y + 12 * S, 28 * S, 28 * S); Theme.Fill(g, tile, 8 * S, Theme.Soft); Glyphs.Draw(g, FlowWhenIcon(t), new RectangleF(tile.X + 6 * S, tile.Y + 6 * S, 16 * S, 16 * S), Theme.Sub);
-                    g.DrawString(L.T(Flows.ReadyTitle(r[0])), Draw.fBodyB, ink, new RectangleF(tile.Right + 8 * S, cr.Y + 16 * S, cr.Width - 60 * S, 20 * S), nw);
-                    g.DrawString(L.T(r[2]), Draw.fSmall, sub, new RectangleF(cr.X + 14 * S, cr.Y + 46 * S, cr.Width - 28 * S, 2 * Draw.fSmall.GetHeight(g) + 2), two);
-                    string uw = L.T("Use it"); var us = g.MeasureString(uw, Draw.fSmall);
-                    g.DrawString(t.Say(), Draw.fSmall, mut, new RectangleF(cr.X + 14 * S, cr.Bottom - 10 * S - 2 * Draw.fSmall.GetHeight(g), cr.Width - us.Width - 36 * S, 2 * Draw.fSmall.GetHeight(g) + 2), when);
-                    var ur = new RectangleF(cr.Right - 14 * S - us.Width, cr.Bottom - 26 * S, us.Width, 18 * S); using (var bb = new SolidBrush(Theme.BlueText)) g.DrawString(uw, Draw.fSmall, bb, ur.X, ur.Y);
-                    string id = r[0]; Act(flowList, cr, delegate { FlowUseReady(id); }, L.T(Flows.ReadyTitle(r[0])) + " - " + uw);
+                    int open = -1;
+                    for (int k = i; k < Math.Min(i + cols, Flows.Ready.Length); k++)
+                    {
+                        var r = Flows.Ready[k]; var t = Flows.Trig.Parse(r[1]) ?? new Flows.Trig(); string id = r[0], title = L.T(Flows.ReadyTitle(id)); bool on = flowReadyOpen == id; if (on) open = k;
+                        var cr = new RectangleF(x + (k - i) * (cw + gap), y, cw, ch); Kit.Box(g, cr); if (on) Theme.Stroke(g, cr, Kit.RLg * S, Theme.BlueLine, 1.5f * S);
+                        var tile = new RectangleF(cr.X + 14 * S, cr.Y + 15 * S, 34 * S, 34 * S); Theme.Fill(g, tile, 10 * S, Theme.Soft); Glyphs.Draw(g, FlowWhenIcon(t), new RectangleF(tile.X + 8 * S, tile.Y + 8 * S, 18 * S, 18 * S), Theme.BlueText);
+                        float tx = tile.Right + 12 * S, tw = cr.Right - 12 * S - tx;
+                        g.DrawString(title, Draw.fBodyB, ink, new RectangleF(tx, cr.Y + 13 * S, tw, 20 * S), nw); g.DrawString(t.Say(), Draw.fSmall, mut, new RectangleF(tx, cr.Y + 34 * S, tw, 18 * S), nw);
+                        Act(flowList, cr, delegate { flowReadyOpen = flowReadyOpen == id ? "" : id; flowList.Invalidate(); }, title + ". " + t.Say());
+                    }
+                    y += ch + gap;
+                    if (open < 0) continue;
+                    var o = Flows.Ready[open]; string what = L.T(o[2]), uw = L.T("Use it"), oid = o[0]; float ub = g.MeasureString(uw, Draw.fBody).Width + 28 * S, ow = w - ub - 52 * S, oh = Draw.Measure(what, Draw.fBody, (int)ow).Height;
+                    var or = new RectangleF(x, y, w, Math.Max(56 * S, oh + 28 * S)); Theme.Fill(g, or, Kit.RLg * S, Theme.BlueSoft); g.DrawString(what, Draw.fBody, sub, new RectangleF(x + 18 * S, y + (or.Height - oh) / 2, ow, oh + 4));
+                    var ur = MkBtn(g, uw, or.Right - 18 * S - ub, y + (or.Height - 32 * S) / 2, true); Act(flowList, ur, delegate { flowReadyOpen = ""; FlowUseReady(oid); }, uw + ": " + L.T(Flows.ReadyTitle(oid)));
+                    y = or.Bottom + gap;
                 }
-                y += ((Flows.Ready.Length + cols - 1) / cols) * (ch + gap) + 10 * S;
+                y += 10 * S;
             }
             Need(flowList, y);
         }

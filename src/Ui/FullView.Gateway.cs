@@ -185,7 +185,7 @@ namespace AdeeboMeter
         string nowKey = "";
         void NowTick()
         {
-            Control c = tab == "stream" ? (Control)streamCanvas : tab == "trline" ? (Control)tradeCanvas : null;
+            Control c = tab == "stream" ? streamCanvas : null;
             if (c == null) return;
             int sig; lock (M.L) sig = M.WifiSignal;
             Func<double, string> r = v => double.IsNaN(v) ? "-" : Math.Round(v).ToString(CultureInfo.InvariantCulture);

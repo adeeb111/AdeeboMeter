@@ -47,12 +47,12 @@ namespace AdeeboMeter
         bool SpNeedsOn(Graphics g, float x, float y, float w)
         {
             if (Cfg.Sports && !Policy.NoOnline) return true;
-            string say = Policy.NoOnline ? L.T("Off - your IT team turned online lookups off.") : L.T("Off until you turn it on. Then, while this page is open: hockey scores from the NHL, football from ESPN's public scoreboards (or football-data.org with your own free key), cricket with your own free key, and BBC Sport's headlines - every 5 minutes at most.");
+            string say = Policy.NoOnline ? L.T("Off - your IT team turned online lookups off.") : L.T("Reads scores from the NHL and ESPN, and headlines from BBC Sport, every 5 minutes while this page is open.");
             float sayH = g.MeasureString(say, Paper.Body, (int)(w - 220 * S)).Height;   /* 22 Dec (outside test): the last line was cut in half in a narrow window */
-            var r = new RectangleF(x, y, w, Math.Max(120 * S, 64 * S + sayH)); Paper.Desk(g, r);
+            var r = new RectangleF(x, y, w, Math.Max(96 * S, 64 * S + sayH)); Paper.Desk(g, r);
             Paper.DeskTitle(g, x + 18 * S, y + 14 * S, L.T("Scores and headlines"), null);
             using (var ib = new SolidBrush(Paper.Ink)) g.DrawString(say, Paper.Body, ib, new RectangleF(x + 18 * S, y + 50 * S, w - 220 * S, sayH + 4 * S));
-            if (!Policy.NoOnline) { var br = MkBtn(g, L.T("Turn on"), x + w - 46 * S - g.MeasureString(L.T("Turn on"), Draw.fBody).Width, y + 46 * S, true); Act(sportsCanvas, br, delegate { Cfg.Sports = true; Cfg.Save(); sportsCanvas.Invalidate(); }, L.T("Turn on")); }
+            if (!Policy.NoOnline) { var br = MkBtn(g, L.T("Turn on"), x + w - 46 * S - g.MeasureString(L.T("Turn on"), Draw.fBody).Width, y + (r.Height - 32 * S) / 2, true); Act(sportsCanvas, br, delegate { Cfg.Sports = true; Cfg.Save(); sportsCanvas.Invalidate(); }, L.T("Turn on")); }
             spOffH = r.Height; return false;
         }
         float spOffH;
@@ -237,11 +237,11 @@ namespace AdeeboMeter
             var teams = Sports.Teams();
             /* QA 1.1.7 CORE-L10: a team just removed with × keeps its row for a few seconds, with Undo */
             int goneAt = spGone != null && DateTime.Now < spGoneUntil ? Math.Min(spGoneAt, teams.Count) : -1;
-            var r = new RectangleF(x, y, w, 110 * S + Math.Max(1, teams.Count + (goneAt >= 0 ? 1 : 0)) * 64 * S); Paper.Desk(g, r);
-            Paper.DeskTitle(g, x + 16 * S, y + 12 * S, "The Teams You Follow", L.T("their games come first everywhere: Overview, the corner, Streaming"));
+            int nRows = teams.Count + (goneAt >= 0 ? 1 : 0); var r = new RectangleF(x, y, w, nRows == 0 ? 96 * S : 72 * S + nRows * 64 * S); Paper.Desk(g, r);
+            Paper.DeskTitle(g, x + 16 * S, y + 12 * S, "The Teams You Follow", null);
             var fb = MkSpButton(g, "+ " + L.T("Follow a team..."), x + w - 16 * S - g.MeasureString("+ " + L.T("Follow a team..."), Draw.fBtn).Width - 28 * S, y + 12 * S, true); Act(sportsCanvas, fb, AskTeams, L.T("Follow a team..."));
             float ty = y + 62 * S;
-            if (teams.Count == 0 && goneAt < 0) MkSpText(g, L.T("None yet: names or short codes work - Leafs, TOR, Arsenal, India."), Paper.Body, Paper.Ink, x + 16 * S, ty + 10 * S);
+            if (teams.Count == 0 && goneAt < 0) MkSpText(g, L.T("Follow Leafs, TOR, Arsenal or India, and their games come first."), Paper.Body, Paper.Muted, x + 18 * S, ty - 8 * S);
             for (int ti = 0; ti <= teams.Count; ti++)
             {
                 if (ti == goneAt)
@@ -281,15 +281,17 @@ namespace AdeeboMeter
                 ty += 64 * S;
             }
             y = r.Bottom + 16 * S;
-            // where the scores come from
+            // where the scores come from. 26 Dec (Adeeb: "this one looks cluttered"): keys and leagues only once scores are on
+            if (!Cfg.Sports || Policy.NoOnline) return y;
             float chipX = x + 16 * S; int chipRows = 1; foreach (var lg in MyMarket.Leagues) { float cw = g.MeasureString(L.T(lg[1]) + (MyMarket.LeadLeague(lg[0]) ? " \u2605" : ""), Draw.fSmall).Width + 24 * S; if (chipX + cw > x + w - 16 * S) { chipX = x + 16 * S; chipRows++; } chipX += cw + 8 * S; }
-            var sr = new RectangleF(x, y, w, (254 + chipRows * 36) * S); Paper.Desk(g, sr);   /* as tall as the leagues need: their second row hung over the edge */
-            float sy = Paper.DeskTitle(g, x + 16 * S, y + 12 * S, "Where the Scores Come From", L.T("fetched only while a Sports page is open, every 5 minutes at most")) + 8 * S;
-            foreach (var src in new[] { new[] { "hockey", L.T("Hockey · the NHL's public feed") }, new[] { "football", Sports.HasKey("football") ? L.T("Football · football-data.org") : L.T("Football · ESPN's scoreboards (or your own key)") }, new[] { "cricket", L.T("Cricket · CricketData") }, new[] { "news", L.T("Headlines · BBC Sport") } })
+            var sr = new RectangleF(x, y, w, (206 + chipRows * 36) * S); Paper.Desk(g, sr);   /* as tall as the leagues need: their second row hung over the edge */
+            float sy = Paper.DeskTitle(g, x + 16 * S, y + 12 * S, "Where the Scores Come From", null) + 8 * S;
+            MkSpText(g, L.T("Hockey: NHL. Headlines: BBC Sport."), Paper.Body, Paper.Ink, x + 16 * S, sy); sy += 38 * S;
+            foreach (var src in new[] { new[] { "football", Sports.HasKey("football") ? L.T("Football · football-data.org") : L.T("Football · ESPN") }, new[] { "cricket", L.T("Cricket · CricketData") } })
             {
                 MkSpText(g, src[1], Paper.Body, Paper.Ink, x + 16 * S, sy);
                 bool keyed = src[0] == "hockey" || src[0] == "news" || Sports.HasKey(src[0]);
-                string st = src[0] == "hockey" || src[0] == "news" ? L.T("no key needed") : keyed ? L.T("your key is set") : src[0] == "football" ? L.T("no key needed - a key gives more leagues") : L.T("needs your free key");   /* R2-046: football works without a key (ESPN) */
+                string st = src[0] == "hockey" || src[0] == "news" ? L.T("no key needed") : keyed ? L.T("your key is set") : src[0] == "football" ? L.T("a key adds more leagues") : L.T("needs your free key");   /* R2-046: football works without a key (ESPN) */
                 if (src[0] == "football" && !keyed) keyed = true;
                 using (var kc = new SolidBrush(keyed ? Paper.Up : Paper.Amber)) using (var kf = new StringFormat { Trimming = StringTrimming.EllipsisWord, LineAlignment = StringAlignment.Center }) { bool btn = src[0] == "football" || src[0] == "cricket"; g.DrawString(st, Paper.BodyB, kc, new RectangleF(x + w * 0.5f, sy - 10 * S, w * 0.5f - (btn ? 184 : 16) * S, 40 * S), kf); }   /* beside its button, on two lines when it must */
                 if (src[0] == "football" || src[0] == "cricket") { var kb = MkSpButton(g, Sports.HasKey(src[0]) ? L.T("Change key...") : L.T("Add my key..."), x + w - 170 * S, sy - 8 * S, false); string sp = src[0]; Act(sportsCanvas, kb, delegate { AskSportKey(sp); sportsCanvas.Invalidate(); }); }

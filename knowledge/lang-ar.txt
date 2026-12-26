@@ -8444,7 +8444,7 @@ Up since	يعمل منذ
 Waiting to run	في انتظار التشغيل
 Weights + context memory + the runtime, roughly. A real model file's size wins over this.	الأوزان + ذاكرة السياق + المحرك، تقريبًا. حجم ملف النموذج الحقيقي هو الأصح.
 What it's doing	ما الذي تفعله
-When graphics memory is nearly full	عندما تكاد تمتلئ ذاكرة الرسوميات
+When GPU memory fills up	عندما تكاد تمتلئ ذاكرة الرسوميات
 When the graphics card runs hot	عندما تسخن بطاقة الرسوميات
 Who holds the graphics memory	من يشغل ذاكرة الرسوميات
 Wi-Fi link	وصلة واي فاي
@@ -9538,3 +9538,42 @@ Why you need it	لماذا تحتاجه
 If it weren't there	لو لم يكن موجودًا
 Nothing for this day yet	لا شيء لهذا اليوم بعد
 This takes a few seconds.	يستغرق هذا بضع ثوانٍ.
+Reads scores from the NHL and ESPN, and headlines from BBC Sport, every 5 minutes while this page is open.	يقرأ النتائج من NHL وESPN والعناوين من BBC Sport كل 5 دقائق ما دامت هذه الصفحة مفتوحة.
+Follow Leafs, TOR, Arsenal or India, and their games come first.	تابع Leafs أو TOR أو Arsenal أو India لتظهر مبارياتها أولًا.
+Hockey: NHL. Headlines: BBC Sport.	الهوكي: NHL. العناوين: BBC Sport.
+Football · ESPN	كرة القدم · ESPN
+a key adds more leagues	المفتاح يضيف دوريات أكثر
+Each dip is listed below, with what caused it.	كل انخفاض مذكور أدناه مع سببه.
+Start a video in any app or browser. Each dip shows up here, with what caused it.	شغّل فيديو في أي تطبيق أو متصفح. يظهر كل انخفاض هنا مع سببه.
+Something is playing? Tell me what	هل يعمل شيء الآن؟ أخبرني ما هو
+Choose a place to see its forecast.	اختر مكانًا لترى توقعاته.
+Day {0} of 5. The chart needs 5 days.	اليوم {0} من 5. يحتاج الرسم إلى 5 أيام.
+Nothing planned.	لا شيء مخطط.
+why the internet is slow	لماذا الإنترنت بطيء
+ping, jitter and lag	ping والتذبذب والتأخر
+TCP, routing and subnets	TCP والتوجيه والشبكات الفرعية
+Try a tool's example, then run it	جرّب مثال أداة ثم شغّلها
+Run it again after 10 minutes	شغّلها ثانية بعد 10 دقائق
+Finish a Learn topic	أكمل موضوعًا في قسم التعلّم
+Answer its question first try	أجب عن سؤاله من أول مرة
+Solve a lab challenge	حل تحديًا في المختبر
+Get 5 or 10 subnets in a row	أصب 5 أو 10 شبكات فرعية متتالية
+Open a page for the first time	افتح صفحة لأول مرة
+Pick a badge above, or search, to see its features.	اختر شارة أعلاه أو ابحث لترى ميزاتها.
+No flows yet. Pick a ready-made one below.	لا توجد مسارات بعد. اختر واحدًا جاهزًا أدناه.
+No account. No tracking. You can switch off everything it sends.	لا حساب ولا تتبع. يمكنك إيقاف كل ما يرسله.
+How to use it	كيفية استخدامه
+Sealed end to end. The relay passes on messages it can't read.	مختوم من طرف إلى طرف. ينقل المرحّل رسائل لا يستطيع قراءتها.
+Run this PC's checks from your phone, on any network. You allow it here, for 30 minutes at a time.	شغّل فحوص هذا الكمبيوتر من هاتفك على أي شبكة. تسمح بذلك هنا لمدة 30 دقيقة في كل مرة.
+Click a game to watch its servers. Nothing is sent until you do.	انقر لعبة لمراقبة خوادمها. لا يُرسل شيء قبل ذلك.
+{0} processes from {1} programs. Click one to see what it does.	{0} عملية من {1} برنامج. انقر أيًا منها لترى ما يفعله.
+Not in the guide	ليس في الدليل
+Checks each step from this PC to the web and names the first that fails. About a minute.	يفحص كل خطوة من هذا الكمبيوتر إلى الويب ويذكر أول خطوة تفشل. نحو دقيقة.
+Also runs in the daily background check. It contacts public sites and your apps' servers. Nothing about this PC is sent.	يعمل أيضًا في الفحص اليومي بالخلفية. يتصل بمواقع عامة وبخوادم تطبيقاتك. لا يُرسل شيء عن هذا الكمبيوتر.
+most helpful first	الأكثر فائدة أولًا
+Reads rates from the Bank of Canada, at most once a day, while this page is open or the widget shows a currency.	يقرأ الأسعار من بنك كندا، مرة يوميًا على الأكثر، ما دامت هذه الصفحة مفتوحة أو تعرض الأداة عملة.
+Reads rates from the Bank of Canada and open.er-api.com, at most once a day, while this page is open or the widget shows a currency.	يقرأ الأسعار من بنك كندا وopen.er-api.com، مرة يوميًا على الأكثر، ما دامت هذه الصفحة مفتوحة أو تعرض الأداة عملة.
+What this PC saw, next to what was reported.	ما رآه هذا الكمبيوتر بجانب ما أُبلغ عنه.
+Press Check again to get the world's outages.	اضغط «تحقق مجددًا» لجلب أعطال العالم.
+From IODA and the services' status pages, through adeebometer-live.orkoadeeb.workers.dev. Nothing about this PC is sent.	من IODA وصفحات حالة الخدمات عبر adeebometer-live.orkoadeeb.workers.dev. لا يُرسل شيء عن هذا الكمبيوتر.
+Measured with a ping, or a timed connection when a server ignores ping. "Estimate" means the cloud region the game runs in.	يُقاس بـ ping، أو باتصال موقوت إذا تجاهل الخادم ping. «Estimate» تعني المنطقة السحابية التي تعمل فيها اللعبة.

@@ -159,9 +159,9 @@ namespace AdeeboMeter
         sealed class PathDef { public string Id, Title, Tag; public string[] Keys; }
         static readonly PathDef[] Paths =
         {
-            new PathDef { Id = "home", Title = "Home user", Tag = "why the internet feels slow, and what to do about it", Keys = new[] { "learn.osi", "learn.open-website", "learn.dns", "learn.dhcp", "learn.wifi", "learn.speed-vs-delay", "learn.background-chatter", "page.guide", "speedtest", "hotel", "usb", "winupdate", "lab.airtime" } },
-            new PathDef { Id = "gamer", Title = "Gamer", Tag = "ping, jitter and lag - where every millisecond goes", Keys = new[] { "learn.udp", "learn.speed-vs-delay", "learn.streaming-vs-calls", "page.gamer", "ping", "lag", "bloat", "gamecompare", "lab.bloat", "lab.jitter", "lab.game" } },
-            new PathDef { Id = "engineer", Title = "Network engineer", Tag = "TCP, MTU, routing and subnets - from the packets up", Keys = new[] { "learn.tcp", "learn.mtu", "learn.nat", "learn.ipv6", "learn.bgp", "mtr", "mtu", "subnet", "vlsm", "lab.tcp", "lab.mtu", "lab.route", "quiz.10", "journey.explain" } },
+            new PathDef { Id = "home", Title = "Home user", Tag = "why the internet is slow", Keys = new[] { "learn.osi", "learn.open-website", "learn.dns", "learn.dhcp", "learn.wifi", "learn.speed-vs-delay", "learn.background-chatter", "page.guide", "speedtest", "hotel", "usb", "winupdate", "lab.airtime" } },
+            new PathDef { Id = "gamer", Title = "Gamer", Tag = "ping, jitter and lag", Keys = new[] { "learn.udp", "learn.speed-vs-delay", "learn.streaming-vs-calls", "page.gamer", "ping", "lag", "bloat", "gamecompare", "lab.bloat", "lab.jitter", "lab.game" } },
+            new PathDef { Id = "engineer", Title = "Network engineer", Tag = "TCP, routing and subnets", Keys = new[] { "learn.tcp", "learn.mtu", "learn.nat", "learn.ipv6", "learn.bgp", "mtr", "mtu", "subnet", "vlsm", "lab.tcp", "lab.mtu", "lab.route", "quiz.10", "journey.explain" } },
         };
         public static IEnumerable<string> PathKeys { get { return Paths.SelectMany(p => p.Keys); } }   /* the self-test checks every one exists */
         // is this a points key something on the Points page can earn? (the self-test runs every path step through it)
@@ -250,9 +250,10 @@ namespace AdeeboMeter
         static readonly Dictionary<string, string> BadgeIcons = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) {
             { "Network", "route" }, { "Devices", "devices" }, { "Traffic Lab", "traffic" }, { "Engineer", "tool" }, { "Hardware nerds", "cpu" }, { "The PC", "cpu" },   /* bug-hunt ML-89: every Toolbox section has its own; the old "Security" group is gone */ { "Windows", "windows" }, { "Learn", "learn" },
             { "Games", "game" }, { "Challenges", "star" }, { "Check yourself", "check" }, { "Learning paths", "go" }, { "Pages", "home" } };
+        string ptOpen = ""; bool ptShow;   /* the badge whose features are listed; ptShow: just picked, so bring its list into view */
         float PaintBadges(Graphics g, float x, float y, float w)
         {
-            var groups = PtAll().Where(i => i.Group != "" && !Points.NoEarn.Contains(i.Key) && !Points.Me.Tried(i.Key)).GroupBy(i => i.Group).ToList();   /* T91-3: tools that earn nothing never count against a badge */ if (groups.Count == 0) return y;
+            var groups = PtAll().Where(i => i.Group != "" && !Points.NoEarn.Contains(i.Key) && !Points.Me.Tried(i.Key)).GroupBy(i => i.Group).ToList();   /* 26 Dec: a badge opens its own list under the page - all of them at once were 700 rows; T91-3: tools that earn nothing never count against a badge */ if (groups.Count == 0) return y;
             using (var muted = new SolidBrush(Theme.Muted)) g.DrawString(Kit.Sent("BADGES"), Draw.fBodyB, muted, x, y); y += 26 * S; float x0 = x, y0 = y, w0 = w; x += 12 * S; w -= 24 * S; y += 12 * S;
             float bw = 104 * S, bh = 128 * S; int per = Math.Max(1, (int)((w + 10 * S) / (bw + 10 * S))); int k = 0; Kit.Box(g, new RectangleF(x0, y0, w0, ((groups.Count + per - 1) / per) * (bh + 10 * S) + 10 * S));   /* two lines for a name: "Hardware nerds" was cut to "Hardware ner…" (1.1.6 walk) */
             using (var ink = new SolidBrush(Theme.Ink)) using (var muted = new SolidBrush(Theme.Muted))
@@ -262,6 +263,8 @@ namespace AdeeboMeter
                     int all = gr.Count(), done = gr.Count(i => Points.Me.Has(i.Key)); bool full = done == all && all > 0, some = done > 0;
                     var r = new RectangleF(x + (k % per) * (bw + 10 * S), y + (k / per) * (bh + 10 * S), bw, bh);
                     var c = new RectangleF(r.X + (bw - 56 * S) / 2, r.Y + 6 * S, 56 * S, 56 * S);
+                    string gk = gr.Key; bool open = gk == ptOpen; if (open) Theme.Fill(g, new RectangleF(r.X + 2 * S, r.Y, bw - 4 * S, bh), 14 * S, Theme.BlueSoft);
+                    ActNamed(pointsCanvas, r, delegate { ptOpen = gk == ptOpen ? "" : gk; ptShow = ptOpen != ""; pointsCanvas.Invalidate(); }, L.T(gk) + " " + done + " / " + all);
                     using (var fb = new SolidBrush(full ? Theme.LvSoft(1) : some ? Kit.Soft("learn") : Theme.Soft)) g.FillEllipse(fb, c);
                     using (var tp = new Pen(full ? Theme.Amber : Theme.Track, 3 * S)) g.DrawEllipse(tp, c);
                     if (some && !full) using (var ap = new Pen(Kit.Accent("learn"), 3 * S)) g.DrawArc(ap, c, -90, 360f * done / all);
@@ -311,14 +314,15 @@ namespace AdeeboMeter
                     if (award && awardFile != "") y = PaintAwardSent(g, x, y, w, ink, sub, blue);
                     y = PaintBadges(g, x, y, w);
                     // how to earn
-                    g.DrawString(Kit.Sent("HOW TO EARN"), Draw.fBodyB, muted, x, y); y += 26 * S; var ways = new[] { new[] { "Open a tool's Example, then run it for real", "+2, or +4 for the longer tests" }, new[] { "Run a tool marked replay again, 10 minutes or more later", "+2, once" /* T94-3: Points.ReplayPts */ }, new[] { "Read a Learn topic to the end", "+2" }, new[] { "Answer its Check yourself question right first time", "+2" }, new[] { "Meet a lab's challenge", "+4" }, new[] { "Subnetting practice: 5 in a row, then 10 in a row", "+3, then +5" }, new[] { "Explain a packet journey of your own", "+3" }, new[] { "Use a page for the first time", "+2" }, new[] { "Finish a learning path", "+10" }, new[] { "Reach " + Points.AwardAt, "the Adeebo Award" } };
-                    Kit.Box(g, new RectangleF(x, y, w, ways.Length * 26 * S + 22 * S)); y += 12 * S;
-                    foreach (var h in ways)
+                    g.DrawString(Kit.Sent("HOW TO EARN"), Draw.fBodyB, muted, x, y); y += 26 * S; var ways = new[] { new[] { "Try a tool's example, then run it", "+2, +4" }, new[] { "Run it again after 10 minutes", "+2" /* T94-3: Points.ReplayPts */ }, new[] { "Finish a Learn topic", "+2" }, new[] { "Answer its question first try", "+2" }, new[] { "Solve a lab challenge", "+4" }, new[] { "Get 5 or 10 subnets in a row", "+3, +5" }, new[] { "Explain a packet journey", "+3" }, new[] { "Open a page for the first time", "+2" }, new[] { "Finish a learning path", "+10" }, new[] { "Reach " + Points.AwardAt, "the Adeebo Award" } };
+                    int wcols = w >= 640 * S ? 2 : 1, wrows = (ways.Length + wcols - 1) / wcols; float ww = (w - 36 * S - (wcols - 1) * 32 * S) / wcols;   /* 26 Dec (Adeeb: "looks cluttered"): short, and in two columns */
+                    Kit.Box(g, new RectangleF(x, y, w, wrows * 28 * S + 22 * S)); y += 12 * S;
+                    for (int hi = 0; hi < ways.Length; hi++)
                     {
-                        g.DrawString(L.T(h[0]), Draw.fBody, ink, new RectangleF(x + 18 * S, y, Math.Min(420 * S, w * 0.6f) - 24 * S, 22 * S), nowrap); g.DrawString(L.T(h[1]), Draw.fBodyB, green, new RectangleF(x + Math.Min(420 * S, w * 0.6f), y, w - Math.Min(420 * S, w * 0.6f) - 10 * S, 22 * S), nowrap); y += 26 * S;
+                        var h = ways[hi]; float hx = x + 18 * S + (hi / wrows) * (ww + 32 * S), hy = y + (hi % wrows) * 28 * S; string pt = L.T(h[1]); float hw = g.MeasureString(pt, Draw.fBodyB).Width;
+                        g.DrawString(L.T(h[0]), Draw.fBody, ink, new RectangleF(hx, hy, ww - hw - 10 * S, 22 * S), nowrap); g.DrawString(pt, Draw.fBodyB, green, hx + ww - hw, hy);
                     }
-                    y += 16 * S;
-                    g.DrawString(L.T("Kept on this PC only. Every feature is below - Go takes you straight there."), Draw.fSmall, muted, x, y + 4 * S); y += 34 * S;
+                    y += wrows * 28 * S + 28 * S;
                     // learning paths: progress for each
                     g.DrawString(Kit.Sent("LEARNING PATHS"), Draw.fBodyB, muted, x, y); y += 26 * S;
                     var byKey = PtAll().GroupBy(i => i.Key).ToDictionary(gr => gr.Key, gr => gr.First());
@@ -341,7 +345,9 @@ namespace AdeeboMeter
                 }
                 // every feature, grouped
                 x += 14 * S; w -= 28 * S;   /* each group is a card as wide as the ones above */
-                var items = PtFiltered().ToList(); float rh = 30 * S, tagX = x + Math.Min(300 * S, w * 0.34f), ptsX = x + w - 150 * S;
+                if (!searching && ptOpen == "") { g.DrawString(L.T("Pick a badge above, or search, to see its features."), Draw.fBody, sub, x - 14 * S, y); Need(pointsCanvas, y + 34 * S); return; }
+                if (ptShow) { ptShow = false; float at = y - 8 * S; BeginInvoke((Action)delegate { if (!pointsCanvas.IsDisposed) pointsCanvas.AutoScrollPosition = new Point(0, (int)at); }); }
+                var items = PtFiltered().Where(i => searching || i.Group == ptOpen).ToList(); float rh = 30 * S, tagX = x + Math.Min(300 * S, w * 0.34f), ptsX = x + w - 150 * S;
                 if (items.Count == 0) { g.DrawString(L.T("Nothing matches - try another word."), Draw.fBody, sub, x, y); y += 30 * S; }
                 foreach (var grp in items.GroupBy(i => i.Group))
                 {

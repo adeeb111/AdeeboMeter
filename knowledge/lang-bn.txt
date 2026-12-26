@@ -8444,7 +8444,7 @@ Up since	চালু হয়েছে
 Waiting to run	চলার অপেক্ষায়
 Weights + context memory + the runtime, roughly. A real model file's size wins over this.	ওয়েট + কনটেক্সট মেমরি + রানটাইম, মোটামুটি। আসল মডেল ফাইলের আকারই সঠিক।
 What it's doing	এটি কী করছে
-When graphics memory is nearly full	গ্রাফিক্স মেমরি প্রায় ভরে গেলে
+When GPU memory fills up	গ্রাফিক্স মেমরি প্রায় ভরে গেলে
 When the graphics card runs hot	গ্রাফিক্স কার্ড গরম হলে
 Who holds the graphics memory	গ্রাফিক্স মেমরি কে দখল করেছে
 Wi-Fi link	Wi-Fi লিংক
@@ -9538,3 +9538,42 @@ Why you need it	কেন দরকার
 If it weren't there	না থাকলে
 Nothing for this day yet	এই দিনের জন্য এখনো কিছু নেই
 This takes a few seconds.	এতে কয়েক সেকেন্ড লাগে।
+Reads scores from the NHL and ESPN, and headlines from BBC Sport, every 5 minutes while this page is open.	এই পাতা খোলা থাকলে প্রতি ৫ মিনিটে NHL ও ESPN থেকে স্কোর এবং BBC Sport থেকে শিরোনাম পড়ে।
+Follow Leafs, TOR, Arsenal or India, and their games come first.	Leafs, TOR, Arsenal বা India অনুসরণ করুন, তাদের খেলা আগে দেখাবে।
+Hockey: NHL. Headlines: BBC Sport.	হকি: NHL। শিরোনাম: BBC Sport।
+Football · ESPN	ফুটবল · ESPN
+a key adds more leagues	একটি কী আরও লিগ যোগ করে
+Each dip is listed below, with what caused it.	প্রতিটি বাধা কারণসহ নিচে দেখানো হয়।
+Start a video in any app or browser. Each dip shows up here, with what caused it.	যেকোনো অ্যাপ বা ব্রাউজারে ভিডিও চালান। প্রতিটি বাধা কারণসহ এখানে দেখাবে।
+Something is playing? Tell me what	কিছু চলছে? কী চলছে বলুন
+Choose a place to see its forecast.	পূর্বাভাস দেখতে একটি জায়গা বাছুন।
+Day {0} of 5. The chart needs 5 days.	৫ দিনের মধ্যে {0} দিন। চার্টের জন্য ৫ দিন লাগে।
+Nothing planned.	কিছু নির্ধারিত নেই।
+why the internet is slow	ইন্টারনেট কেন ধীর
+ping, jitter and lag	পিং, জিটার ও ল্যাগ
+TCP, routing and subnets	TCP, রাউটিং ও সাবনেট
+Try a tool's example, then run it	টুলের উদাহরণ দেখে সেটি চালান
+Run it again after 10 minutes	১০ মিনিট পর আবার চালান
+Finish a Learn topic	শেখার একটি বিষয় শেষ করুন
+Answer its question first try	প্রথমবারেই প্রশ্নের উত্তর দিন
+Solve a lab challenge	ল্যাবের একটি চ্যালেঞ্জ সমাধান করুন
+Get 5 or 10 subnets in a row	টানা ৫ বা ১০টি সাবনেট ঠিক করুন
+Open a page for the first time	প্রথমবার একটি পাতা খুলুন
+Pick a badge above, or search, to see its features.	বৈশিষ্ট্য দেখতে ওপরের একটি ব্যাজ বাছুন বা খুঁজুন।
+No flows yet. Pick a ready-made one below.	এখনো কোনো ফ্লো নেই। নিচের তৈরি একটি বাছুন।
+No account. No tracking. You can switch off everything it sends.	অ্যাকাউন্ট নেই। ট্র্যাকিং নেই। এটি যা পাঠায় সবই বন্ধ করতে পারেন।
+How to use it	কীভাবে ব্যবহার করবেন
+Sealed end to end. The relay passes on messages it can't read.	এক প্রান্ত থেকে অন্য প্রান্ত পর্যন্ত সিল করা। রিলে যে বার্তা পৌঁছায় তা পড়তে পারে না।
+Run this PC's checks from your phone, on any network. You allow it here, for 30 minutes at a time.	যেকোনো নেটওয়ার্ক থেকে ফোনে এই পিসির চেক চালান। অনুমতি এখানে দেবেন, প্রতিবার 30 মিনিটের জন্য।
+Click a game to watch its servers. Nothing is sent until you do.	সার্ভার দেখতে একটি গেমে ক্লিক করুন। তার আগে কিছু পাঠানো হয় না।
+{0} processes from {1} programs. Click one to see what it does.	{1}টি প্রোগ্রামের {0}টি প্রসেস। কী করে দেখতে একটিতে ক্লিক করুন।
+Not in the guide	গাইডে নেই
+Checks each step from this PC to the web and names the first that fails. About a minute.	এই পিসি থেকে ওয়েব পর্যন্ত প্রতিটি ধাপ দেখে প্রথম কোনটি ব্যর্থ তা জানায়। প্রায় এক মিনিট।
+Also runs in the daily background check. It contacts public sites and your apps' servers. Nothing about this PC is sent.	প্রতিদিনের ব্যাকগ্রাউন্ড চেকেও চলে। এটি পাবলিক সাইট ও আপনার অ্যাপের সার্ভারে যোগাযোগ করে। এই পিসি সম্পর্কে কিছু পাঠানো হয় না।
+most helpful first	সবচেয়ে কাজের আগে
+Reads rates from the Bank of Canada, at most once a day, while this page is open or the widget shows a currency.	এই পাতা খোলা থাকলে বা উইজেটে মুদ্রা দেখালে ব্যাংক অব কানাডা থেকে দিনে সর্বোচ্চ একবার হার পড়ে।
+Reads rates from the Bank of Canada and open.er-api.com, at most once a day, while this page is open or the widget shows a currency.	এই পাতা খোলা থাকলে বা উইজেটে মুদ্রা দেখালে ব্যাংক অব কানাডা ও open.er-api.com থেকে দিনে সর্বোচ্চ একবার হার পড়ে।
+What this PC saw, next to what was reported.	এই পিসি যা দেখেছে, আর যা জানানো হয়েছে, পাশাপাশি।
+Press Check again to get the world's outages.	বিশ্বের বিভ্রাট দেখতে আবার চেক করুন চাপুন।
+From IODA and the services' status pages, through adeebometer-live.orkoadeeb.workers.dev. Nothing about this PC is sent.	IODA ও সার্ভিসগুলোর স্ট্যাটাস পাতা থেকে, adeebometer-live.orkoadeeb.workers.dev-এর মাধ্যমে। এই পিসি সম্পর্কে কিছু পাঠানো হয় না।
+Measured with a ping, or a timed connection when a server ignores ping. "Estimate" means the cloud region the game runs in.	পিং দিয়ে মাপা, সার্ভার পিং উপেক্ষা করলে সময় মাপা সংযোগ দিয়ে। "Estimate" মানে গেমটি যে ক্লাউড অঞ্চলে চলে।

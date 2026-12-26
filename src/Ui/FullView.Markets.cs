@@ -44,9 +44,7 @@ namespace AdeeboMeter
             float x = 22 * S, y = 18 * S, w = tradeCanvas.ClientSize.Width - 44 * S;
             if (tab == "trline")
             {
-                y = NowLine(g, tradeCanvas, x, y, w);   /* router, internet, Wi-Fi and how busy the PC is, live (back 24 Nov) */
-                y = PaintReady(g, tradeCanvas, "trade", x, y, w);   /* 2 Dec: Ready for the open? - the line to your broker, your clock, the order's trip */
-                y = MkLine(g, x, y, w); Need(tradeCanvas, y); return;
+                y = MkLine(g, x, y, w); y = PaintReady(g, tradeCanvas, "trade", x, y, w); Need(tradeCanvas, y); return;   /* 26 Dec: the score first; Ready for the open? after it */
             }
             MarketsFetch(""); y = MkMarketBar(g, x, y, w);
             if (!Cfg.TradeFx || Policy.NoOnline) { y = MkTurnOn(g, x, y, w); if (tab == "trade") y = MkWorld(g, x, y, w); else if (tab == "trsave") y = MkCasual(g, x, y, w); }   /* the world's hours are worked out on this PC */
@@ -61,7 +59,7 @@ namespace AdeeboMeter
                 Func<string, Func<float, float>, float, float> part = (id, paint, py) => { mkAt[id] = py; float b = paint(py); if (b > top && py < end) MarketsFetch(id); return b; };   /* prices with a key are asked only for the part on the screen */
                 y = part("follow", a => MkCompaniesDesk(g, x, a, w), y); y = part("fx", a => MkCurrencies(g, x, a, w), y); y = part("commod", a => MkCommodities(g, x, a, w), y); y = part("world", a => MkWorld(g, x, a, w), y);
             }
-            y = TryThis(g, tradeCanvas, "trade", x, y + 6 * S, w, true);
+            y += 6 * S;
             y = PaintWidgetSuggest(g, tradeCanvas, x, y, w, "markets", "Your symbols in the corner all day, with how the day is going.");
             using (var mb = new SolidBrush(Paper.Muted)) { string foot = L.T("Numbers only - AdeeboMeter never tells you what to buy or sell."); var fs = g.MeasureString(foot, Paper.Italic); g.DrawString(foot, Paper.Italic, mb, x + (w - fs.Width) / 2, y + 6 * S); y += fs.Height + 30 * S; }
             Need(tradeCanvas, y);
@@ -108,13 +106,13 @@ namespace AdeeboMeter
 
         float MkTurnOn(Graphics g, float x, float y, float w)
         {
-            string say = Policy.NoOnline ? L.T("Off - your IT team turned online lookups off.") : MyMarket.Canada ? L.T("From the Bank of Canada: official, free, no account. Fetched while this page is open or the widget shows a currency, at most once after each day's update. Off until you turn it on.")
-                : L.T("Bank of Canada rates turned into your currency, with open.er-api.com for the ones it doesn't list: free, no account. Fetched while this page is open or the widget shows a currency, at most once a day. Off until you turn it on.");
+            string say = Policy.NoOnline ? L.T("Off - your IT team turned online lookups off.") : MyMarket.Canada ? L.T("Reads rates from the Bank of Canada, at most once a day, while this page is open or the widget shows a currency.")
+                : L.T("Reads rates from the Bank of Canada and open.er-api.com, at most once a day, while this page is open or the widget shows a currency.");
             float sayH = g.MeasureString(say, Paper.Body, (int)(w - 220 * S)).Height;   /* 22 Dec (outside test): the last line was cut in half in a narrow window */
-            var r = new RectangleF(x, y, w, Math.Max(120 * S, 64 * S + sayH)); Paper.Desk(g, r);
+            var r = new RectangleF(x, y, w, Math.Max(96 * S, 64 * S + sayH)); Paper.Desk(g, r);
             Paper.DeskTitle(g, x + 18 * S, y + 14 * S, MyMarket.Canada ? L.T("Currencies, commodities and Canada's rates") : L.T("Currencies and commodities"), null);
             using (var ink = new SolidBrush(Paper.Ink)) g.DrawString(say, Paper.Body, ink, new RectangleF(x + 18 * S, y + 50 * S, w - 220 * S, sayH + 4 * S));
-            if (!Policy.NoOnline) { var br = MkBtn(g, L.T("Turn on"), x + w - 46 * S - g.MeasureString(L.T("Turn on"), Draw.fBody).Width, y + 46 * S, true); Act(tradeCanvas, br, delegate { Cfg.TradeFx = true; Cfg.Save(); tradeCanvas.Invalidate(); }, L.T("Turn on")); }
+            if (!Policy.NoOnline) { var br = MkBtn(g, L.T("Turn on"), x + w - 46 * S - g.MeasureString(L.T("Turn on"), Draw.fBody).Width, y + (r.Height - 32 * S) / 2, true); Act(tradeCanvas, br, delegate { Cfg.TradeFx = true; Cfg.Save(); tradeCanvas.Invalidate(); }, L.T("Turn on")); }
             return r.Bottom + 16 * S;
         }
 
@@ -799,8 +797,8 @@ namespace AdeeboMeter
         // ---------- Line Check: the verdict and the tips, then the broker watch itself
         float MkLine(Graphics g, float x, float y, float w)
         {
-            var lr = LineNow(); var kd = lr.Score < 0 && !LineCheck.Checking ? LineKept() : null; float lw = Math.Max(300 * S, w * 0.34f);
-            var tips = lr.Tips; float th = 70 * S + Math.Max(1, tips.Count) * 64 * S;
+            var lr = LineNow(); var kd = lr.Score < 0 && !LineCheck.Checking ? LineKept() : null; var tips = lr.Tips; bool solo = tips.Count == 0; float lw = solo ? w : Math.Max(300 * S, w * 0.34f);   /* 26 Dec: nothing to advise - no empty card beside the score */
+            float th = 70 * S + Math.Max(1, tips.Count) * 64 * S;
             float h = Math.Max(330 * S, th); var vr = new RectangleF(x, y, lw, h); Paper.Desk(g, vr);
             var ring = new RectangleF(x + (lw - 160 * S) / 2, y + 22 * S, 160 * S, 160 * S); Paper.Ring(g, ring, LineCheck.Checking ? -1 : lr.Score);
             string v = LineCheck.Checking ? L.T("Checking your line...") : kd != null ? LineSay(kd) : L.T(lr.Verdict); var vs = g.MeasureString(v, Paper.Head2); MkText(g, v, Paper.Head2, Paper.Head, x + (lw - vs.Width) / 2, ring.Bottom + 12 * S);
@@ -812,9 +810,9 @@ namespace AdeeboMeter
                 MkText(g, bt, Draw.fBtn, LineCheck.Checking ? Paper.Muted : Paper.OnFill(Paper.Act), br.X + 18 * S, br.Y + (br.Height - bs.Height) / 2);
                 Act(tradeCanvas, br, delegate { LineCheck.Check(() => { try { if (!IsDisposed) BeginInvoke((Action)delegate { tradeCanvas.Invalidate(); }); } catch (Exception e) { if (!(e is InvalidOperationException || e is ObjectDisposedException)) throw; } }); tradeCanvas.Invalidate(); });
             }
+            if (solo) return PaintLineDetail(g, x, vr.Bottom + 18 * S, w);
             float tx = x + lw + 16 * S, tw = w - lw - 16 * S; var tr = new RectangleF(tx, y, tw, h); Paper.Desk(g, tr);
-            float ty = Paper.DeskTitle(g, tx + 16 * S, y + 12 * S, "How to Make It Better", L.T("most helpful first · each from something measured")) + 4 * S;
-            if (tips.Count == 0) MkText(g, lr.Score < 0 || Cfg.TradeHost == "" ? L.T("Nothing measured yet - pick your broker and press Check my line.") : L.T("Nothing to fix: every check came back fine."), Paper.Body, Paper.Ink, tx + 16 * S, ty);   /* review 1.1.6 D1 #6 */
+            float ty = Paper.DeskTitle(g, tx + 16 * S, y + 12 * S, "How to Make It Better", L.T("most helpful first")) + 4 * S;
             MkTips(g, tips, tx, ty, tw);
             y = Math.Max(vr.Bottom, tr.Bottom) + 18 * S;
             return PaintLineDetail(g, x, y, w);
