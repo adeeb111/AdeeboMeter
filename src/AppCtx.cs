@@ -272,8 +272,7 @@ namespace AdeeboMeter
             Cost.Stop("start.rest", cs0);
             Setup.TidySoon();
             Warm.Soon(() => !(M.Latest.Cpu < 50));   /* 21 Dec: the big window's first opening */
-            if (Program.AskBenchRun) { var b = new System.Windows.Forms.Timer { Interval = 500 }; b.Tick += delegate { b.Stop(); b.Dispose(); AskBench.Run(M, marshal, Quit); }; b.Start(); }
-            else if (Program.AskOpen) { var a = new System.Windows.Forms.Timer { Interval = 1500 }; a.Tick += delegate { a.Stop(); a.Dispose(); AskWindow.Show(M); }; a.Start(); }
+            if (Program.AskOpen) { var a = new System.Windows.Forms.Timer { Interval = 1500 }; a.Tick += delegate { a.Stop(); a.Dispose(); AskWindow.Show(M); }; a.Start(); }
             else if (Program.SoakMin > 0) { var go = new System.Windows.Forms.Timer { Interval = 3000 }; go.Tick += delegate { go.Stop(); go.Dispose(); StartSoak(); }; go.Start(); }
             else if (openFirst && !Program.Restarted && Program.StartView == null && Program.StartFile == null)
             {

@@ -55,7 +55,7 @@ $signed = Sha $exe
 Write-Host "3/6 Rebuilding $win around the signed exe ..."
 $un = Join-Path $work "unzip"; Expand-Archive (Join-Path $work $win) $un
 Copy-Item $exe (Join-Path $un "AdeeboMeter\AdeeboMeter.exe") -Force
-$inner = Get-ChildItem (Join-Path $un "AdeeboMeter") -File | Where-Object { $_.Name -ne "SHA256SUMS" } | Sort-Object Name | ForEach-Object { "$(Sha $_.FullName)  $($_.Name)" }   # every file, as release.ps1 writes it (L-166)
+$app = (Resolve-Path (Join-Path $un "AdeeboMeter")).Path; $inner = Get-ChildItem $app -File -Recurse | Where-Object { $_.Name -ne "SHA256SUMS" } | Sort-Object FullName | ForEach-Object { "$(Sha $_.FullName)  $($_.FullName.Substring($app.Length + 1).Replace('\', '/'))" }   # every file, as release.ps1 writes it (L-166)
 [IO.File]::WriteAllText((Join-Path $un "AdeeboMeter\SHA256SUMS"), (($inner -join "`n") + "`n"))
 $out = Join-Path $work "out"; New-Item -ItemType Directory -Force $out | Out-Null
 # Zip by hand, not Compress-Archive: Windows PowerShell 5.1 writes "AdeeboMeter\file" entries (backslashes), which the zip

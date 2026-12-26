@@ -161,7 +161,7 @@ namespace AdeeboMeter
                 if (new FileInfo(part).Length != new FileInfo(from).Length) throw new IOException("the copy isn't whole");
                 // the installed copy is the one you chose to keep: it doesn't need the downloaded copy's "from the internet" mark
                 // (Mark-of-the-Web) - that would warn again at every start from the new place
-                DeleteFileW(part + ":Zone.Identifier"); at("part");
+                Unmark(part); at("part");
                 if (!File.Exists(to)) { File.Move(part, to); return; }
                 if (!InUse(to)) { File.Replace(part, to, null, true); return; }
                 Directory.CreateDirectory(asideDir); string aside = Path.Combine(asideDir, "old-" + DateTime.UtcNow.Ticks.ToString(CultureInfo.InvariantCulture) + ".exe");
@@ -170,6 +170,7 @@ namespace AdeeboMeter
             }
             catch (Exception e) { if (e is IOException || e is UnauthorizedAccessException) try { File.Delete(part); } catch (IOException) { } catch (UnauthorizedAccessException) { } throw; }
         }
+        internal static void Unmark(string file) { DeleteFileW(file + ":Zone.Identifier"); }
         // a running program refuses to be opened for writing
         internal static bool InUse(string exe) { try { using (new FileStream(exe, FileMode.Open, FileAccess.ReadWrite, FileShare.ReadWrite | FileShare.Delete)) return false; } catch (IOException) { return true; } catch (UnauthorizedAccessException) { return true; } }
         // 21 Dec: path recordings (mtr\*.csv, PathTools.SaveCsv) are kept beside the exe - they move to the new version's folder,
@@ -215,7 +216,7 @@ namespace AdeeboMeter
             step("Making room...", 0.1f);
             wasRunning = null; Installed(out wasVer, out wasExe); string self = Application.ExecutablePath;
             foreach (var p in Single.Others()) using (p) try { if (wasRunning == null) wasRunning = p.MainModule.FileName; } catch (Exception e) { if (e is OutOfMemoryException) throw; }
-            Directory.CreateDirectory(Base); long need = new FileInfo(self).Length + (10 << 20);
+            Directory.CreateDirectory(Base); long need = new FileInfo(self).Length + (40 << 20);   /* the program, the Ask folder and some room */
             if (new DriveInfo(Path.GetPathRoot(Path.GetFullPath(Base))).AvailableFreeSpace < need) { wasRunning = null; throw new IOException("disk full", unchecked((int)0x80070070)); }   /* before anything is stopped */
             // 22 Dec (outside test): the settings were read after the old version was stopped. Held by another program then, the update
             // gave up and started 1.1.8 again, which couldn't read them either: a first start, and history older than its 3 days gone
@@ -225,6 +226,13 @@ namespace AdeeboMeter
             // review 1.1.6 P1 #8: also the settings a "run from here" copy kept (they live in %LOCALAPPDATA%\AdeeboMeter)
             string exe = SetupFiles.Update(Base, Program.Version, self, wasExe == null ? null : Path.GetDirectoryName(wasExe), RunSettings(), Path.Combine(Program.LocalDir, SetupFiles.Settings), autoStart,
                 x => { step("Adding it to Start and to Settings > Apps...", 0.7f); Point(x, Program.Version); }, z => { if (z == "exe") step("Bringing your settings along...", 0.5f); });
+            // the Ask page beside the program; from the same version installed earlier when this copy came alone. Without it everything else works
+            try
+            {
+                string ask = Path.Combine(Path.GetDirectoryName(exe), AskFiles.Dir);
+                if (!AskFiles.Copy(Path.Combine(Path.GetDirectoryName(self), AskFiles.Dir), ask) && (wasExe == null || !AskFiles.Copy(Path.Combine(Path.GetDirectoryName(wasExe), AskFiles.Dir), ask))) Program.Log("installed without Ask: its folder isn't beside this copy");
+            }
+            catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; Program.Log("installed without Ask: " + e.Message); }
             if (!autoStart)
                 try { using (var k = Registry.CurrentUser.OpenSubKey(RunKey, true)) if (k != null && k.GetValue("AdeeboMeter") != null) k.DeleteValue("AdeeboMeter"); } catch { }
             Program.Log("installed " + Program.Version + " to " + Path.GetDirectoryName(exe));

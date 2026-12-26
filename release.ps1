@@ -59,8 +59,8 @@ if (-not $NoBuild) {
     $o = [IO.File]::Create($gz); $z = New-Object IO.Compression.GZipStream($o, [IO.Compression.CompressionLevel]::Optimal)
     $z.Write($b, 0, $b.Length); $z.Close(); $o.Close()
     $res += "/resource:$gz,AdeeboMeter.lab.html.gz"
-    # the Ask page (ask\) rides in the exe too, as in build_exe.cmd: an installed copy unpacks it on its first open (AskWindow.Folder)
-    if (Test-Path ask\index.html) { & "$here\tools\ask\pack.ps1"; $res += "/resource:obj\ask.zip,AdeeboMeter.ask.zip" }
+    # the Ask page (ask\) is a folder beside the exe; the exe holds the list of its files and their SHA-256 (AskFiles.cs)
+    if (Test-Path ask\index.html) { & "$here\tools\ask\pack.ps1"; $res += "/resource:obj\ask.sum,AdeeboMeter.ask.sum" }
     # the emoji faces (assets\emoji, Twemoji, CC-BY 4.0 - assets\emoji\CREDIT.txt): small PNGs, already compressed
     foreach ($k in Get-ChildItem assets\emoji\*.png) { $res += "/resource:assets\emoji\$($k.Name),AdeeboMeter.emoji.$($k.BaseName).png" }
     # the Hall of Fame key (the Adeebo Award's claim code): from the HOF_KEY secret on GitHub's build, or secrets\hof.key
@@ -91,13 +91,14 @@ if (-not (Test-Path AdeeboMeter.exe)) { throw "No AdeeboMeter.exe here - build i
 $exeVer = (Get-Item AdeeboMeter.exe).VersionInfo.ProductVersion
 if ($exeVer -ne $ver -and -not $exeVer.StartsWith("$ver.")) { throw "AdeeboMeter.exe says version $exeVer, this release is $ver - build it again" }
 Copy-Item AdeeboMeter.exe $stage
+if (Test-Path ask\index.html) { & "$here\tools\ask\pack.ps1" -Stage (Join-Path $stage "ask") }
 $t = (Get-Content -Raw "assets\READ ME.txt").Replace("__VERSION__", $ver) -replace "`r?`n", "`r`n"
 [IO.File]::WriteAllText((Join-Path $stage "READ ME.txt"), $t, (New-Object Text.UTF8Encoding $false))
 Copy-Item "LICENSE" (Join-Path $stage "LICENSE.txt")
 Copy-Item "docs\AdeeboMeter-Theory-of-Everything.pdf" (Join-Path $stage "AdeeboMeter - Theory of Everything.pdf")
 $exeSum = Sha (Join-Path $stage "AdeeboMeter.exe")
 # bug-hunt L-166: every file in the folder, not only the exe
-$inner = Get-ChildItem $stage -File | Where-Object { $_.Name -ne "SHA256SUMS" } | Sort-Object Name | ForEach-Object { "$(Sha $_.FullName)  $($_.Name)" }
+$inner = Get-ChildItem $stage -File -Recurse | Where-Object { $_.Name -ne "SHA256SUMS" } | Sort-Object FullName | ForEach-Object { "$(Sha $_.FullName)  $($_.FullName.Substring($stage.Length + 1).Replace('\', '/'))" }
 [IO.File]::WriteAllText((Join-Path $stage "SHA256SUMS"), (($inner -join "`n") + "`n"))   # LF, like dist\SHA256SUMS: sha256sum -c works on Linux, Git Bash and WSL
 
 $win = Join-Path $dist "AdeeboMeter-$ver-win64.zip"
@@ -132,7 +133,7 @@ $notes = @"
 | | File | For |
 |---|---|---|
 | ⭐ | **[$winName](https://github.com/adeeb111/AdeeboMeter/releases/download/v$ver/$winName)** ($winMB) | Everyone — the app, a READ ME and the Theory of Everything PDF |
-| | [AdeeboMeter.exe](https://github.com/adeeb111/AdeeboMeter/releases/download/v$ver/AdeeboMeter.exe) | The app alone |
+| | [AdeeboMeter.exe](https://github.com/adeeb111/AdeeboMeter/releases/download/v$ver/AdeeboMeter.exe) | The app without Ask |
 | | [$srcName](https://github.com/adeeb111/AdeeboMeter/releases/download/v$ver/$srcName) | Source code |
 
 **Install in ten seconds:** open the zip → double-click **AdeeboMeter.exe** → **Install**. It installs just for you — no administrator rights — and starts in the bottom-right corner of your screen.

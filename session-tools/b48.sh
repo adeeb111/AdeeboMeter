@@ -7,7 +7,11 @@ R=""
 for f in knowledge/*.txt; do n=$(basename $f .txt); python3 -c "import gzip;open('$O/$n.gz','wb').write(gzip.compress(open('$f','rb').read(),9))"; R="$R -resource:$O/$n.gz,AdeeboMeter.knowledge.$n.gz"; done
 for f in assets/fonts/*.ttf; do n=$(basename $f .ttf); python3 -c "import gzip;open('$O/$n.ttf.gz','wb').write(gzip.compress(open('$f','rb').read(),9))"; R="$R -resource:$O/$n.ttf.gz,AdeeboMeter.font.$n.gz"; done
 python3 -c "import gzip;open('$O/lab.html.gz','wb').write(gzip.compress(open('docs/lab.html','rb').read(),9))"; R="$R -resource:$O/lab.html.gz,AdeeboMeter.lab.html.gz"   # the Network Lab page (LabLink.cs)
-[ -f ask/index.html ] && python3 -c "import zipfile,os;z=zipfile.ZipFile('$O/ask.zip','w',zipfile.ZIP_DEFLATED,compresslevel=9);[z.write(os.path.join(d,f),os.path.relpath(os.path.join(d,f),'ask').replace(os.sep,'/')) for d,_,fs in sorted(os.walk('ask')) for f in sorted(fs) if not f.endswith('.d.ts') and not os.path.relpath(d,'ask').replace(os.sep,'/').startswith('mindbot/types')];z.close()" && R="$R -resource:$O/ask.zip,AdeeboMeter.ask.zip"   # the Ask page (tools/ask/pack.ps1 on Windows)
+[ -f ask/index.html ] && python3 -c "
+import os,hashlib
+o=[os.path.relpath(os.path.join(d,f),'ask').replace(os.sep,'/') for d,_,fs in os.walk('ask') for f in fs]
+o=sorted(n for n in o if not n.endswith('.d.ts') and not n.startswith('mindbot/types/') and n!='mindbot/ui.js')
+open('$O/ask.sum','w').write(''.join(hashlib.sha256(open('ask/'+n,'rb').read()).hexdigest()+'  '+n+'\n' for n in o))" && R="$R -resource:$O/ask.sum,AdeeboMeter.ask.sum" && T=$(dirname ${1:-/tmp/am48.exe}) && rm -rf $T/ask && cp -r ask $T/ask   # the Ask page beside the exe (tools/ask/pack.ps1 on Windows)
 for f in assets/emoji/*.png; do n=$(basename $f .png); R="$R -resource:$f,AdeeboMeter.emoji.$n.png"; done
 HK=""
 if [ -s secrets/hof.key ]; then python3 -c "

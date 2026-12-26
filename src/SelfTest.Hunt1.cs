@@ -75,15 +75,20 @@ namespace AdeeboMeter
                 finally { Cfg.AskOn = was; fv.Close(); fv.Dispose(); }
                 if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
             });
-            T("ask: the page is packed in the exe and unpacks whole", () =>
+            T("ask: the page beside the program is this version's, whole - a changed one is never opened, and an install takes it along", () =>
             {
-                string dir = AskWindow.Unpack();
-                if (dir == null) throw new InvalidOperationException("no AdeeboMeter.ask.zip in the exe, or it didn't unpack");
-                foreach (var f in new[] { "index.html", "app.js", "adeeboask.js", "adeeboask.css", "mindbot.css", "questions.txt", "mindbot/index.js", "mindbot/package.json", ".unpacked" })
-                    if (!System.IO.File.Exists(System.IO.Path.Combine(dir, f.Replace('/', System.IO.Path.DirectorySeparatorChar)))) throw new InvalidOperationException("unpacked page lacks " + f);
-                if (System.IO.Directory.GetFiles(dir, "*.d.ts", System.IO.SearchOption.AllDirectories).Length > 0) throw new InvalidOperationException("type files were packed");
-                string probe = System.IO.Path.Combine(dir, "index.html"); DateTime made = System.IO.File.GetLastWriteTimeUtc(probe), stamp = System.IO.File.GetLastWriteTimeUtc(System.IO.Path.Combine(dir, ".unpacked")), born = System.IO.File.GetCreationTimeUtc(probe); string again = AskWindow.Unpack();   /* the files themselves, not the time: a busy PC took 983 ms to look */
-                if (again != dir || made != System.IO.File.GetLastWriteTimeUtc(probe) || born != System.IO.File.GetCreationTimeUtc(probe) || stamp != System.IO.File.GetLastWriteTimeUtc(System.IO.Path.Combine(dir, ".unpacked"))) throw new InvalidOperationException("a second open unpacked again");
+                var l = AskFiles.Listed(); string from = System.IO.Path.Combine(Program.Dir, AskFiles.Dir);
+                foreach (var f in new[] { "index.html", "app.js", "adeeboask.js", "adeeboask.css", "mindbot.css", "questions.txt", "mindbot/index.js", "mindbot/package.json" }) if (!l.Any(z => z.Key == f)) throw new InvalidOperationException("the list lacks " + f);
+                if (l.Any(z => z.Key.EndsWith(".d.ts", StringComparison.Ordinal))) throw new InvalidOperationException("type files are listed");
+                if (!AskFiles.Whole(from)) throw new InvalidOperationException("the ask folder isn't beside this program, or isn't this version's");
+                string tmp = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "am-ask-" + Guid.NewGuid().ToString("N")), a = System.IO.Path.Combine(tmp, "a"), b = System.IO.Path.Combine(tmp, "b");
+                try
+                {
+                    if (!AskFiles.Copy(from, a) || !AskFiles.Whole(a) || System.IO.Directory.GetFiles(a, "*", System.IO.SearchOption.AllDirectories).Length != l.Count) throw new InvalidOperationException("the copy isn't whole");
+                    System.IO.File.AppendAllText(System.IO.Path.Combine(a, "index.html"), " "); if (AskFiles.Whole(a) || AskFiles.Copy(a, b) || System.IO.Directory.Exists(b)) throw new InvalidOperationException("a changed page was taken");
+                    if (!AskFiles.Copy(from, a) || !AskFiles.Whole(a)) throw new InvalidOperationException("a changed page wasn't replaced");
+                }
+                finally { if (System.IO.Directory.Exists(tmp)) System.IO.Directory.Delete(tmp, true); }
             });
             // Ask: "what is my ip" and the like, read from the live sampler; the public address is never looked up from the chat
             T("ask: my ip, router, dns, link and Wi-Fi read from the live numbers", () =>

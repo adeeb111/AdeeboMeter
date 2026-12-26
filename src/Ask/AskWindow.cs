@@ -22,8 +22,7 @@ namespace AdeeboMeter
         readonly Monitor M; WebView2Host view; string fail;
         public readonly Stopwatch Since = Stopwatch.StartNew();
         public double ReadyMs = -1;
-        internal static bool BenchProfile;   /* set by the bench before it opens Ask: a profile of its own, emptied each run */
-        public bool Bench;   /* the bench drives it: approvals are answered Yes for the calls it lists, and it says so */
+        internal bool Bench;   /* the self-test drives it: never shown, nothing is remembered */
         public Action<Dictionary<string, object>> FromPage;   /* the bench listens to what the page reports */
         static AskWindow open;
         public static Action<string> OpenPage;   /* set by AppCtx: opens a page of the full window (Ask's "Open ..." chips) */
@@ -99,82 +98,25 @@ namespace AdeeboMeter
             idle.Tick += (o, e) => { idle.Stop(); Rest(); };
         }
 
-        // where the page is: the copy inside the exe (build_exe.cmd packs it), otherwise the ask folder next to the exe, unpacked once per build into DataDir\ask-page\<stamp> - an installed
-        // AdeeboMeter is the exe alone. Null when neither is there. Not on the window thread the first time (it unpacks).
-        public static string Folder
-        {
-            get
-            {
-                // security hunt 13 Dec: the copy inside the exe first - an "ask" folder dropped next to a copy run from Downloads (an
-                // unzipped archive) would have been served with the whole bridge; the side folder serves only an exe without one
-                lock (unpackLock) { if (unpacked == null) unpacked = Unpack(); if (unpacked != null) return unpacked; }
-                string here = Path.Combine(Path.GetDirectoryName(Application.ExecutablePath) ?? ".", "ask");
-                return File.Exists(Path.Combine(here, "index.html")) ? here : null;
-            }
-        }
-        static readonly object unpackLock = new object(); static string unpacked;
-        internal static string Unpack()   /* internal: the self-test checks it */
-        {
-            byte[] zip;
-            using (var rs = typeof(AskWindow).Assembly.GetManifestResourceStream("AdeeboMeter.ask.zip"))
-            {
-                if (rs == null) return null;
-                using (var ms = new MemoryStream()) { rs.CopyTo(ms); zip = ms.ToArray(); }
-            }
-            string stamp; using (var h = System.Security.Cryptography.SHA256.Create()) stamp = BitConverter.ToString(h.ComputeHash(zip), 0, 6).Replace("-", "").ToLowerInvariant();
-            string root = Path.Combine(Program.DataDir, "ask-page"), dir = Path.Combine(root, stamp);
-            if (File.Exists(Path.Combine(dir, ".unpacked"))) return dir;
-            var sw = Stopwatch.StartNew();
-            string tmp = dir + ".tmp" + System.Threading.Thread.CurrentThread.ManagedThreadId.ToString(CultureInfo.InvariantCulture);
-            try
-            {
-                if (Directory.Exists(tmp)) Directory.Delete(tmp, true);
-                string full = Path.GetFullPath(tmp) + Path.DirectorySeparatorChar;
-                using (var za = new System.IO.Compression.ZipArchive(new MemoryStream(zip), System.IO.Compression.ZipArchiveMode.Read))
-                    foreach (var en in za.Entries)
-                    {
-                        if (en.FullName.EndsWith("/", StringComparison.Ordinal)) continue;
-                        string to = Path.GetFullPath(Path.Combine(tmp, en.FullName.Replace('/', Path.DirectorySeparatorChar)));
-                        if (!to.StartsWith(full, StringComparison.OrdinalIgnoreCase)) continue;   /* never outside the folder */
-                        Directory.CreateDirectory(Path.GetDirectoryName(to));
-                        using (var s = en.Open()) using (var f = File.Create(to)) s.CopyTo(f);
-                    }
-                File.WriteAllText(Path.Combine(tmp, ".unpacked"), stamp);
-                if (Directory.Exists(dir)) Directory.Delete(dir, true);
-                Directory.Move(tmp, dir);
-                /* an older build's copy goes */
-                foreach (var old in Directory.GetDirectories(root)) if (!string.Equals(old, dir, StringComparison.OrdinalIgnoreCase)) try { Directory.Delete(old, true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
-                Program.Log("ask: page unpacked from the exe in " + sw.ElapsedMilliseconds + " ms (" + stamp + ")");
-                return dir;
-            }
-            catch (Exception e)
-            {
-                if (!(e is IOException || e is UnauthorizedAccessException || e is InvalidDataException)) throw;
-                Program.Log("ask: couldn't unpack the page - " + e.Message);
-                try { if (Directory.Exists(tmp)) Directory.Delete(tmp, true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
-                return null;
-            }
-        }
-
         protected override void OnShown(EventArgs e)
         {
             base.OnShown(e);
             Task.Factory.StartNew(() =>
             {
                 string f = null;
-                try { f = Folder; } catch (Exception x) { if (x is OutOfMemoryException) throw; Program.Log("ask: page folder - " + x.Message); }
+                try { f = AskFiles.Folder; } catch (Exception x) { if (x is OutOfMemoryException) throw; Program.Log("ask: page folder - " + x.Message); }
                 try { if (!IsDisposed) BeginInvoke((Action)(() => StartView(f))); } catch (InvalidOperationException) { }
             });
         }
         void StartView(string folder)
         {
             if (IsDisposed) return;
-            if (folder == null || !File.Exists(Path.Combine(folder, "index.html"))) { fail = "The Ask page isn't in this AdeeboMeter.exe or next to it (the ask folder)."; Invalidate(); return; }
+            if (folder == null || !File.Exists(Path.Combine(folder, "index.html"))) { fail = L.T("Ask isn't in this copy. Get the zip from adeebometer.com and install it again."); Invalidate(); return; }
             kept = folder; resting = false; fail = null;
             view = new WebView2Host(Handle, folder, waking ? "index.html#wake" : "index.html"); waking = false;   /* #wake: the page keeps the chat it had */
             view.Message = OnMessage;
             view.Failed = why => { fail = why; Invalidate(); };
-            string data = Path.Combine(Program.DataDir, BenchProfile ? "ask-webview-bench" : "ask-webview");   /* 21 Dec: the bench has its own - its questions were kept in your Ask's memory */
+            string data = Path.Combine(Program.DataDir, "ask-webview");
             try { Directory.CreateDirectory(data); } catch (Exception x) { if (!(x is IOException || x is UnauthorizedAccessException)) throw; }
             var sw = Stopwatch.StartNew(); view.Start(data); Program.Log("ask open: Start " + sw.ElapsedMilliseconds + " ms, window shown " + Since.ElapsedMilliseconds + " ms after it was made");
         }
@@ -194,7 +136,7 @@ namespace AdeeboMeter
         {
             base.OnFormClosed(e);
             var at = WindowState == FormWindowState.Normal ? Bounds : RestoreBounds;
-            if (!Bench && !BenchProfile && at.Width > 0) { string s = string.Format(CultureInfo.InvariantCulture, "{0},{1},{2},{3}", at.X, at.Y, at.Width, at.Height); if (s != Cfg.AskAt) { Cfg.AskAt = s; Cfg.Save(); } }
+            if (!Bench && at.Width > 0) { string s = string.Format(CultureInfo.InvariantCulture, "{0},{1},{2},{3}", at.X, at.Y, at.Width, at.Height); if (s != Cfg.AskAt) { Cfg.AskAt = s; Cfg.Save(); } }
             if (open == this) open = null;
             idle.Stop(); trim.Stop(); stripTick.Stop(); waitingOk.Clear(); showing = null; asking = 0; StopJobs();   /* nothing waits or runs on for a closed window */
             CloseView();

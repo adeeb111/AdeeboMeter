@@ -71,7 +71,7 @@ The corner widget takes no clicks except in move mode, never steals focus and st
 - `src/SelfTest*.cs` - the self-test.
 - `src/WindowsDeep/Storage.cs` + `src/Ui/FullView.Storage.cs` - My storage; `src/WindowsDeep/DriveCheck.cs` - the weekly drive check (scheduler, pacing, history) and `src/Ui/FullView.StorageCheck.cs` - what it shows; `src/Ui/FullView.Apps.cs` - My apps (reads the same kept scan). `src/Brain/Ask.cs` + `knowledge/ask.txt` -
   Ctrl+K questions. What's happened is the `changes` page id (History).
-- Branch `integration/mindbot-ask` - the AdeeboAsk pilot on MindBot (WebView2 window, `--askbench`, `MINDBOT-BUGS.md`).
+- Branch `integration/mindbot-ask` - the AdeeboAsk pilot on MindBot (WebView2 window, `MINDBOT-BUGS.md`).
   Not merged into dev; MindBot's own code is never edited here.
 - Tool result rows: `{lv, name, val, adv, ev[, act]}`; lv -1 = section header. `act`: `tool:id|prefill`, `run:id`,
   `guide:id`, `checkup`, `copy:`, `show:`, or a page id - `FixGo` in `FullView.Overview.cs` routes them.

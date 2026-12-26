@@ -43,6 +43,8 @@ foreach ($arch in "x64", "arm64") {
   if ($LASTEXITCODE -ne 0) { throw "makepri createconfig failed" }
   & "$bin\makepri.exe" new /pr $stage /cf $cfg /mn (Join-Path $stage "AppxManifest.xml") /of (Join-Path $stage "resources.pri") /o
   if ($LASTEXITCODE -ne 0) { throw "makepri new failed" }
+  # the Ask page, after makepri: it would read the page's file names as resources of the app
+  if (Test-Path ask\index.html) { & "$root\tools\ask\pack.ps1" -Stage (Join-Path $stage "ask") }
   & "$bin\makeappx.exe" pack /d $stage /p (Join-Path $parts "AdeeboMeter-$ver-$arch.msix") /o
   if ($LASTEXITCODE -ne 0) { throw "makeappx pack ($arch) failed" }
 }

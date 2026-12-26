@@ -9562,3 +9562,4 @@ Watch each step	প্রতিটি ধাপ দেখুন
 This list is from {0}.	এই তালিকাটি {0}-এর।
 Turn them on to see your teams here. Fetched only while Scores is open.	আপনার দল এখানে দেখতে চালু করুন। শুধু স্কোর খোলা থাকলে আনা হয়।
 Blue: typical ping to the internet. Red bars: connection drops that day. A dot on top: something changed that day. Click a day to replay it.	নীল: ইন্টারনেটে সাধারণ পিং। লাল দণ্ড: সেদিনের সংযোগ বিচ্ছিন্নতা। উপরে বিন্দু: সেদিন কিছু বদলেছিল। রিপ্লে করতে একটি দিনে ক্লিক করুন।
+Ask isn't in this copy. Get the zip from adeebometer.com and install it again.	এই কপিতে Ask নেই। adeebometer.com থেকে zip নিয়ে আবার ইনস্টল করুন।

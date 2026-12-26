@@ -27,9 +27,9 @@ powershell -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference='
 for %%F in (assets\fonts\*.ttf) do >> "%RSP%" echo /resource:obj\%%~nF.ttf.gz,AdeeboMeter.font.%%~nF.gz
 powershell -NoProfile -ExecutionPolicy Bypass -Command "$b=[IO.File]::ReadAllBytes('docs\lab.html'); $o=[IO.File]::Create('obj\lab.html.gz'); $z=New-Object IO.Compression.GZipStream($o,[IO.Compression.CompressionLevel]::Optimal); $z.Write($b,0,$b.Length); $z.Close(); $o.Close()" || goto fail
 >> "%RSP%" echo /resource:obj\lab.html.gz,AdeeboMeter.lab.html.gz
-rem the Ask page (ask\) rides in the exe too: an installed copy has no ask\ folder, so the window unpacks it once
+rem the Ask page (ask\) stays a folder beside the exe; the exe holds the list of its files and their SHA-256
 if exist ask\index.html ( powershell -NoProfile -ExecutionPolicy Bypass -File tools\ask\pack.ps1 || goto fail
-  >> "%RSP%" echo /resource:obj\ask.zip,AdeeboMeter.ask.zip )
+  >> "%RSP%" echo /resource:obj\ask.sum,AdeeboMeter.ask.sum )
 for %%F in (assets\emoji\*.png) do >> "%RSP%" echo /resource:assets\emoji\%%~nF.png,AdeeboMeter.emoji.%%~nF.png
 "%CSC%" @"%RSP%" || goto fail
 rem fingerprint of YOUR build (the compiler stamps a fresh id into every build, so it differs from the releases).

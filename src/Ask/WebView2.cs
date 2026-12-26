@@ -125,9 +125,9 @@ namespace AdeeboMeter
             if (f == IntPtr.Zero) { Fail("This WebView2 Runtime (" + ver + ") is one AdeeboMeter can't start."); return; }
             var create = (CreateEnvFn)Marshal.GetDelegateForFunctionPointer(f, typeof(CreateEnvFn));
             /* fewer, smaller browser processes: the runtime reads its extra arguments from this variable when it starts the
-               browser; set only until the environment exists, then the old value is back (AM_ASK_ARGS overrides, for the bench) */
+               browser; set only until the environment exists, then the old value is back */
             const string ArgsVar = "WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS";
-            string oldArgs = Environment.GetEnvironmentVariable(ArgsVar), args = (Program.AskBenchRun ? Environment.GetEnvironmentVariable("AM_ASK_ARGS") : null) ?? LeanArgs;
+            string oldArgs = Environment.GetEnvironmentVariable(ArgsVar), args = LeanArgs;
             Environment.SetEnvironmentVariable(ArgsVar, args); Program.Log("ask open: browser arguments " + args);
             Action restore = () => Environment.SetEnvironmentVariable(ArgsVar, oldArgs);
             var onEnv = H((hr, e) => { restore(); if ((int)(long)hr < 0 || e == IntPtr.Zero) { Fail("WebView2 didn't start (0x" + ((int)(long)hr).ToString("X8") + ")."); return; } AddRef(e); env = e; MakeController(); });

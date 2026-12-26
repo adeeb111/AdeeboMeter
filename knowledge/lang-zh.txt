@@ -9553,3 +9553,4 @@ Watch each step	观察每一步
 This list is from {0}.	此列表来自 {0}。
 Turn them on to see your teams here. Fetched only while Scores is open.	开启后可在此查看你的球队。仅在“比分”打开时获取。
 Blue: typical ping to the internet. Red bars: connection drops that day. A dot on top: something changed that day. Click a day to replay it.	蓝色：到互联网的典型延迟。红条：当天的断线。顶部圆点：当天有变化。点击某天可回放。
+Ask isn't in this copy. Get the zip from adeebometer.com and install it again.	此副本不含 Ask。请从 adeebometer.com 下载 zip 并重新安装。
