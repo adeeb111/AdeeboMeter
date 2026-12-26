@@ -9510,7 +9510,7 @@ One program, svchost.exe, runs many Windows services.	برنامج واحد، sv
 What starts by itself when you sign in.	ما يبدأ وحده عند تسجيل دخولك.
 The programs people ask about most.	البرامج التي يسأل عنها الناس أكثر.
 Nothing by that name.	لا شيء بهذا الاسم.
-1 service	خدمة واحدة
+1 service	1 خدمة
 {0} services	{0} خدمات
 {0} running	{0} قيد التشغيل
 since {0}	منذ {0}
