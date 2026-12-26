@@ -1,7 +1,6 @@
 // Ask pilot (12 Dec 2026): the smallest WebView2 host AdeeboMeter needs, with no SDK files shipped. It loads
-// EmbeddedBrowserWebView.dll from the WebView2 Runtime already on the PC (Windows 10 and 11 have it) and calls the
-// runtime's COM interfaces through their vtables, the way the open WebView2 loaders do (webview/webview, go-webview2).
-// Only the calls the pilot uses are declared; slot numbers are WebView2.h's order.
+// EmbeddedBrowserWebView.dll from the WebView2 Runtime already on the PC (Windows 10 and 11 have it) and talks to it
+// through its COM interfaces, declared below with the ids and order of WebView2.h (_3, _4 ... are members not used here).
 // The page is served from one folder through a virtual host name; every other request is refused and counted, so
 // "zero network calls" is measured, not assumed.
 using System;
@@ -18,8 +17,9 @@ namespace AdeeboMeter
 
         // ---------- the runtime
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)] static extern IntPtr LoadLibraryW(string path);
-        [DllImport("kernel32.dll", CharSet = CharSet.Ansi, SetLastError = true)] static extern IntPtr GetProcAddress(IntPtr mod, string name);
-        [UnmanagedFunctionPointer(CallingConvention.StdCall)] delegate int CreateEnvFn([MarshalAs(UnmanagedType.U1)] bool checkRunning, int runtimeType, [MarshalAs(UnmanagedType.LPWStr)] string userData, IntPtr options, IntPtr handler);
+        // Start loads this file from the runtime's own folder first; by name it is then the loaded one
+        [DllImport("EmbeddedBrowserWebView.dll"), DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        static extern int CreateWebViewEnvironmentWithOptionsInternal([MarshalAs(UnmanagedType.U1)] bool checkRunning, int runtimeType, [MarshalAs(UnmanagedType.LPWStr)] string userData, IntPtr options, IEnvDone done);
 
         // the installed runtime's folder (EdgeUpdate's EBWebView value), machine-wide first, then this user's
         public static string RuntimeDir(out string version)
@@ -49,63 +49,200 @@ namespace AdeeboMeter
             return System.IO.Path.Combine(System.IO.Path.Combine(System.IO.Path.Combine(dir, "EBWebView"), arch), "EmbeddedBrowserWebView.dll");
         }
 
-        // ---------- vtable calls
-        static T Slot<T>(IntPtr obj, int slot) where T : class
-        {
-            IntPtr vt = Marshal.ReadIntPtr(obj);
-            return (T)(object)Marshal.GetDelegateForFunctionPointer(Marshal.ReadIntPtr(vt, slot * IntPtr.Size), typeof(T));
-        }
-        [UnmanagedFunctionPointer(CallingConvention.StdCall)] delegate int QiFn(IntPtr self, ref Guid iid, out IntPtr obj);
-        [UnmanagedFunctionPointer(CallingConvention.StdCall)] delegate uint RefFn(IntPtr self);
-        [UnmanagedFunctionPointer(CallingConvention.StdCall)] delegate int OutPtrFn(IntPtr self, out IntPtr v);
-        [UnmanagedFunctionPointer(CallingConvention.StdCall)] delegate int OutUIntFn(IntPtr self, out uint v);
-        [UnmanagedFunctionPointer(CallingConvention.StdCall)] delegate int StrFn(IntPtr self, [MarshalAs(UnmanagedType.LPWStr)] string s);
-        [UnmanagedFunctionPointer(CallingConvention.StdCall)] delegate int IntFn(IntPtr self, int v);
-        [UnmanagedFunctionPointer(CallingConvention.StdCall)] delegate int VoidFn(IntPtr self);
-        [UnmanagedFunctionPointer(CallingConvention.StdCall)] delegate int PtrFn(IntPtr self, IntPtr v);
-        [UnmanagedFunctionPointer(CallingConvention.StdCall)] delegate int RectFn(IntPtr self, RECT r);
-        [UnmanagedFunctionPointer(CallingConvention.StdCall)] delegate int AddFn(IntPtr self, IntPtr handler, out long token);
-        [UnmanagedFunctionPointer(CallingConvention.StdCall)] delegate int FilterFn(IntPtr self, [MarshalAs(UnmanagedType.LPWStr)] string uri, int context);
-        [UnmanagedFunctionPointer(CallingConvention.StdCall)] delegate int HwndFn(IntPtr self, IntPtr hwnd, IntPtr handler);
-        [UnmanagedFunctionPointer(CallingConvention.StdCall)] delegate int MapFn(IntPtr self, [MarshalAs(UnmanagedType.LPWStr)] string host, [MarshalAs(UnmanagedType.LPWStr)] string folder, int access);
-        [UnmanagedFunctionPointer(CallingConvention.StdCall)] delegate int RespFn(IntPtr self, IntPtr content, int status, [MarshalAs(UnmanagedType.LPWStr)] string reason, [MarshalAs(UnmanagedType.LPWStr)] string headers, out IntPtr response);
+        // ---------- the runtime's interfaces
         [StructLayout(LayoutKind.Sequential)] public struct RECT { public int Left, Top, Right, Bottom; }
-
-        static void Release(ref IntPtr p) { if (p != IntPtr.Zero) { Slot<RefFn>(p, 2)(p); p = IntPtr.Zero; } }
-        static void AddRef(IntPtr p) { if (p != IntPtr.Zero) Slot<RefFn>(p, 1)(p); }
-        static string TakeString(IntPtr s) { if (s == IntPtr.Zero) return null; try { return Marshal.PtrToStringUni(s); } finally { Marshal.FreeCoTaskMem(s); } }
-
-        // a COM object of our own with one Invoke: the runtime holds it while it may call it, we free it when the host closes
-        [UnmanagedFunctionPointer(CallingConvention.StdCall)] delegate int QiRawFn(IntPtr self, IntPtr iid, IntPtr obj);
-        [UnmanagedFunctionPointer(CallingConvention.StdCall)] delegate int InvokeFn(IntPtr self, IntPtr a, IntPtr b);
-        sealed class Handler
+        [ComImport, Guid("b96d755e-0319-4e92-a296-23436f46a1fc"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+        internal interface IEnv
         {
-            public IntPtr Ptr; IntPtr vtable; readonly QiRawFn qi; readonly RefFn addRef, release; readonly InvokeFn invoke;
-            public Handler(Action<IntPtr, IntPtr> on)
+            [PreserveSig] int CreateCoreWebView2Controller(IntPtr hwnd, IViewDone done);
+            [PreserveSig] int CreateWebResourceResponse(IntPtr content, int status, [MarshalAs(UnmanagedType.LPWStr)] string reason, [MarshalAs(UnmanagedType.LPWStr)] string headers, [MarshalAs(UnmanagedType.IUnknown)] out object response);
+        }
+        [ComImport, Guid("4d00c0d1-9434-4eb6-8078-8697a560334f"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+        internal interface IViewCtl
+        {
+            void _3();
+            [PreserveSig] int put_IsVisible(int on);
+            void _5();
+            [PreserveSig] int put_Bounds(RECT r);
+            void _7(); void _8(); void _9(); void _10(); void _11(); void _12(); void _13(); void _14(); void _15(); void _16(); void _17(); void _18(); void _19(); void _20();
+            void _21(); void _22(); void _23();
+            [PreserveSig] int Close();
+            [PreserveSig] int get_CoreWebView2(out IView view);
+        }
+        [ComImport, Guid("e562e4f0-d7fa-43ac-8d71-c05150499f00"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+        internal interface ISettings
+        {
+            void _3(); void _4(); void _5();
+            [PreserveSig] int put_IsWebMessageEnabled(int on);
+            void _7();
+            [PreserveSig] int put_AreDefaultScriptDialogsEnabled(int on);
+            void _9();
+            [PreserveSig] int put_IsStatusBarEnabled(int on);
+            void _11();
+            [PreserveSig] int put_AreDevToolsEnabled(int on);
+            void _13();
+            [PreserveSig] int put_AreDefaultContextMenusEnabled(int on);
+            void _15();
+            [PreserveSig] int put_AreHostObjectsAllowed(int on);
+            void _17();
+            [PreserveSig] int put_IsZoomControlEnabled(int on);
+        }
+        [ComImport, Guid("76eceacb-0462-4d94-ac83-423a6793775e"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+        internal interface IView
+        {
+            [PreserveSig] int get_Settings(out ISettings s);
+            void _4();
+            [PreserveSig] int Navigate([MarshalAs(UnmanagedType.LPWStr)] string uri);
+            void _6();
+            [PreserveSig] int add_NavigationStarting(IOnNavigate h, out long token);
+            [PreserveSig] int remove_NavigationStarting(long token);
+            void _9(); void _10(); void _11(); void _12(); void _13(); void _14(); void _15(); void _16(); void _17(); void _18(); void _19(); void _20(); void _21(); void _22();
+            void _23(); void _24();
+            [PreserveSig] int add_ProcessFailed(IOnFailed h, out long token);
+            [PreserveSig] int remove_ProcessFailed(long token);
+            void _27(); void _28(); void _29(); void _30(); void _31(); void _32();
+            [PreserveSig] int PostWebMessageAsString([MarshalAs(UnmanagedType.LPWStr)] string s);
+            [PreserveSig] int add_WebMessageReceived(IOnMessage h, out long token);
+            [PreserveSig] int remove_WebMessageReceived(long token);
+            void _36();
+            [PreserveSig] int get_BrowserProcessId(out uint pid);
+            void _38(); void _39(); void _40(); void _41(); void _42(); void _43();
+            [PreserveSig] int add_NewWindowRequested(IOnNewWindow h, out long token);
+            [PreserveSig] int remove_NewWindowRequested(long token);
+            void _46(); void _47(); void _48(); void _49(); void _50(); void _51(); void _52(); void _53(); void _54();
+            [PreserveSig] int add_WebResourceRequested(IOnRequest h, out long token);
+            [PreserveSig] int remove_WebResourceRequested(long token);
+            [PreserveSig] int AddWebResourceRequestedFilter([MarshalAs(UnmanagedType.LPWStr)] string uri, int context);
+        }
+        [ComImport, Guid("a0d6df20-3b92-416d-aa0c-437a9c727857"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+        internal interface IView3
+        {
+            void _3(); void _4(); void _5(); void _6(); void _7(); void _8(); void _9(); void _10(); void _11(); void _12(); void _13(); void _14(); void _15(); void _16();
+            void _17(); void _18(); void _19(); void _20(); void _21(); void _22(); void _23(); void _24(); void _25(); void _26(); void _27(); void _28(); void _29(); void _30();
+            void _31(); void _32(); void _33(); void _34(); void _35(); void _36(); void _37(); void _38(); void _39(); void _40(); void _41(); void _42(); void _43(); void _44();
+            void _45(); void _46(); void _47(); void _48(); void _49(); void _50(); void _51(); void _52(); void _53(); void _54(); void _55(); void _56(); void _57(); void _58();
+            void _59(); void _60(); void _61(); void _62(); void _63(); void _64(); void _65(); void _66(); void _67(); void _68(); void _69(); void _70();
+            [PreserveSig] int SetVirtualHostNameToFolderMapping([MarshalAs(UnmanagedType.LPWStr)] string host, [MarshalAs(UnmanagedType.LPWStr)] string folder, int access);
+        }
+        [ComImport, Guid("6921f954-79b0-437f-a997-c85811897c68"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+        internal interface IView19
+        {
+            void _3(); void _4(); void _5(); void _6(); void _7(); void _8(); void _9(); void _10(); void _11(); void _12(); void _13(); void _14(); void _15(); void _16();
+            void _17(); void _18(); void _19(); void _20(); void _21(); void _22(); void _23(); void _24(); void _25(); void _26(); void _27(); void _28(); void _29(); void _30();
+            void _31(); void _32(); void _33(); void _34(); void _35(); void _36(); void _37(); void _38(); void _39(); void _40(); void _41(); void _42(); void _43(); void _44();
+            void _45(); void _46(); void _47(); void _48(); void _49(); void _50(); void _51(); void _52(); void _53(); void _54(); void _55(); void _56(); void _57(); void _58();
+            void _59(); void _60(); void _61(); void _62(); void _63(); void _64(); void _65(); void _66(); void _67(); void _68(); void _69(); void _70(); void _71(); void _72();
+            void _73(); void _74(); void _75(); void _76(); void _77(); void _78(); void _79(); void _80(); void _81(); void _82(); void _83(); void _84(); void _85(); void _86();
+            void _87(); void _88(); void _89(); void _90(); void _91(); void _92(); void _93(); void _94(); void _95(); void _96(); void _97(); void _98(); void _99(); void _100();
+            void _101(); void _102(); void _103(); void _104(); void _105(); void _106(); void _107(); void _108(); void _109(); void _110(); void _111(); void _112(); void _113(); void _114();
+            void _115(); void _116(); void _117(); void _118();
+            [PreserveSig] int get_MemoryUsageTargetLevel(out uint level);
+            [PreserveSig] int put_MemoryUsageTargetLevel(int level);
+        }
+        [ComImport, Guid("0f99a40c-e962-4207-9e92-e3d542eff849"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+        internal interface IMessageArgs
+        {
+            void _3(); void _4();
+            [PreserveSig] int TryGetWebMessageAsString([MarshalAs(UnmanagedType.LPWStr)] out string s);
+        }
+        [ComImport, Guid("34acb11c-fc37-4418-9132-f9c21d1eafb9"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+        internal interface INewWindowArgs
+        {
+            void _3(); void _4(); void _5();
+            [PreserveSig] int put_Handled(int on);
+        }
+        [ComImport, Guid("5b495469-e119-438a-9b18-7604f25f2e49"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+        internal interface INavigateArgs
+        {
+            [PreserveSig] int get_Uri([MarshalAs(UnmanagedType.LPWStr)] out string uri);
+            void _4(); void _5(); void _6(); void _7();
+            [PreserveSig] int put_Cancel(int on);
+        }
+        [ComImport, Guid("453e667f-12c7-49d4-be6d-ddbe7956f57a"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+        internal interface IRequestArgs
+        {
+            [PreserveSig] int get_Request(out IRequest request);
+            void _4();
+            [PreserveSig] int put_Response([MarshalAs(UnmanagedType.IUnknown)] object response);
+        }
+        [ComImport, Guid("97055cd4-512c-4264-8b5f-e3f446cea6a5"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+        internal interface IRequest
+        {
+            [PreserveSig] int get_Uri([MarshalAs(UnmanagedType.LPWStr)] out string uri);
+        }
+        [ComImport, Guid("4e8a3389-c9d8-4bd2-b6b5-124fee6cc14d"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+        internal interface IEnvDone
+        {
+            [PreserveSig] int Invoke(int hr, IEnv env);
+        }
+        [ComImport, Guid("6c4819f3-c9b7-4260-8127-c9f5bde7f68c"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+        internal interface IViewDone
+        {
+            [PreserveSig] int Invoke(int hr, IViewCtl ctl);
+        }
+        [ComImport, Guid("ab00b74c-15f1-4646-80e8-e76341d25d71"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+        internal interface IOnRequest
+        {
+            [PreserveSig] int Invoke(IntPtr sender, IRequestArgs args);
+        }
+        [ComImport, Guid("57213f19-00e6-49fa-8e07-898ea01ecbd2"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+        internal interface IOnMessage
+        {
+            [PreserveSig] int Invoke(IntPtr sender, IMessageArgs args);
+        }
+        [ComImport, Guid("79e0aea4-990b-42d9-aa1d-0fcc2e5bc7f1"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+        internal interface IOnFailed
+        {
+            [PreserveSig] int Invoke(IntPtr sender, IntPtr args);
+        }
+        [ComImport, Guid("d4c185fe-c81c-4989-97af-2d3fa7ab5651"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+        internal interface IOnNewWindow
+        {
+            [PreserveSig] int Invoke(IntPtr sender, INewWindowArgs args);
+        }
+        [ComImport, Guid("9adbe429-f36d-432b-9ddc-f8881fbd76e3"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+        internal interface IOnNavigate
+        {
+            [PreserveSig] int Invoke(IntPtr sender, INavigateArgs args);
+        }
+
+        // what the runtime calls back: it holds this object as long as it may still call it
+        sealed class Sink : IEnvDone, IViewDone, IOnRequest, IOnMessage, IOnFailed, IOnNewWindow, IOnNavigate
+        {
+            readonly WebView2Host h; public Action Restore = () => { };
+            public Sink(WebView2Host host) { h = host; }
+            static int Do(Action a, object args)
             {
-                qi = (self, iid, obj) => { if (obj != IntPtr.Zero) Marshal.WriteIntPtr(obj, self); return 0; };
-                addRef = self => 1; release = self => 1;
-                invoke = (self, a, b) => { try { on(a, b); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("ask webview: " + e.Message); } return 0; };
-                vtable = Marshal.AllocHGlobal(IntPtr.Size * 4);
-                Marshal.WriteIntPtr(vtable, 0, Marshal.GetFunctionPointerForDelegate(qi));
-                Marshal.WriteIntPtr(vtable, IntPtr.Size, Marshal.GetFunctionPointerForDelegate(addRef));
-                Marshal.WriteIntPtr(vtable, IntPtr.Size * 2, Marshal.GetFunctionPointerForDelegate(release));
-                Marshal.WriteIntPtr(vtable, IntPtr.Size * 3, Marshal.GetFunctionPointerForDelegate(invoke));
-                Ptr = Marshal.AllocHGlobal(IntPtr.Size); Marshal.WriteIntPtr(Ptr, vtable);
+                try { a(); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("ask webview: " + e.Message); }
+                finally { if (args != null) Marshal.ReleaseComObject(args); }
+                return 0;
             }
-            public void Free() { if (Ptr != IntPtr.Zero) { Marshal.FreeHGlobal(Ptr); Marshal.FreeHGlobal(vtable); Ptr = vtable = IntPtr.Zero; } }
+            int IEnvDone.Invoke(int hr, IEnv env) { return Do(() => { Restore(); if (hr < 0 || env == null) { h.Fail("WebView2 didn't start (0x" + hr.ToString("X8") + ")."); return; } h.env = env; h.MakeController(); }, null); }
+            int IViewDone.Invoke(int hr, IViewCtl ctl) { return Do(() => { if (hr < 0 || ctl == null) { h.NoView(hr); return; } h.Made(ctl); }, null); }
+            int IOnRequest.Invoke(IntPtr sender, IRequestArgs args) { return Do(() => h.OnRequest(args), args); }
+            int IOnMessage.Invoke(IntPtr sender, IMessageArgs args) { return Do(() => { string m; if (args.TryGetWebMessageAsString(out m) < 0) return; var f = h.Message; if (m != null && f != null) f(m); }, args); }
+            int IOnFailed.Invoke(IntPtr sender, IntPtr args) { return Do(() => h.Fail("The Ask view stopped (its process ended)."), null); }
+            int IOnNewWindow.Invoke(IntPtr sender, INewWindowArgs args) { return Do(() => { args.put_Handled(1); h.Blocked++; Program.Log("ask: refused a new window"); }, args); }   /* handled with no window = none opens */
+            int IOnNavigate.Invoke(IntPtr sender, INavigateArgs args)
+            {
+                return Do(() =>
+                {
+                    string uri; if (args.get_Uri(out uri) < 0) uri = null;
+                    if (uri != null && (uri.StartsWith(Origin, StringComparison.OrdinalIgnoreCase) || uri == "about:blank")) return;
+                    args.put_Cancel(1); h.Blocked++; Program.Log("ask: refused to leave the page");
+                }, args);
+            }
         }
 
         // ---------- one browser view in one window
-        IntPtr env, ctl, wv; readonly List<Handler> handlers = new List<Handler>(); readonly List<KeyValuePair<int, long>> tokens = new List<KeyValuePair<int, long>>();
+        IEnv env; IViewCtl ctl; IView wv; readonly Sink sink; readonly List<Action> unhook = new List<Action>();
         readonly IntPtr hwnd; readonly string folder; readonly string startPage;
         public Action<string> Message; public Action<string> Failed;
         public int Blocked; public readonly List<string> BlockedHosts = new List<string>();
         public uint BrowserPid;
         public bool Closed { get; private set; }
 
-        public WebView2Host(IntPtr hwnd, string folder, string startPage) { this.hwnd = hwnd; this.folder = folder; this.startPage = startPage; }
-        Handler H(Action<IntPtr, IntPtr> on) { var h = new Handler(on); handlers.Add(h); return h; }
+        public WebView2Host(IntPtr hwnd, string folder, string startPage) { this.hwnd = hwnd; this.folder = folder; this.startPage = startPage; sink = new Sink(this); }
 
         // one small page needs one browser process: no separate renderer, GPU, network or storage process, software drawing,
         // and a small JS engine (12 Dec bench, peak while answering: 196 MB in 6 processes -> about 85 MB in 2)
@@ -113,7 +250,28 @@ namespace AdeeboMeter
         // starts the runtime on this thread; Failed is called if it can't (the page itself says when it is ready)
         readonly System.Diagnostics.Stopwatch since = System.Diagnostics.Stopwatch.StartNew();
         void Took(string what, System.Diagnostics.Stopwatch sw) { Program.Log("ask open: " + what + " " + sw.ElapsedMilliseconds + " ms (at " + since.ElapsedMilliseconds + " ms)"); }   /* where the window thread spends its time while opening */
+        // 26 Dec: a new view beside the last one's browser, still closing, got "busy" and no view about one time in ten. So it waits
+        // until that browser is gone (10 s at most), and tries once more if there is still no view
+        static uint last;
+        static bool Leaving()
+        {
+            if (last == 0) return false;
+            try { using (var p = System.Diagnostics.Process.GetProcessById((int)last)) if (p.ProcessName == "msedgewebview2" && !p.HasExited) return true; }
+            catch (Exception e) { if (!(e is ArgumentException || e is InvalidOperationException || e is System.ComponentModel.Win32Exception)) throw; }
+            last = 0; return false;
+        }
         public void Start(string userData)
+        {
+            this.userData = userData; if (!Leaving()) { Open(); return; }
+            var w = System.Diagnostics.Stopwatch.StartNew(); var t = new System.Windows.Forms.Timer { Interval = 100 };
+            t.Tick += delegate
+            {
+                if (!Closed && Leaving() && w.ElapsedMilliseconds < 10000) return;
+                t.Stop(); t.Dispose(); if (Closed) return; Took("waited for the last browser to close", w); Open();
+            };
+            t.Start();
+        }
+        void Open()
         {
             var sw0 = System.Diagnostics.Stopwatch.StartNew();
             string ver, dir = RuntimeDir(out ver);
@@ -121,17 +279,16 @@ namespace AdeeboMeter
             string dll = ClientDll(dir);
             IntPtr mod = LoadLibraryW(dll); Took("runtime folder + LoadLibrary", sw0);
             if (mod == IntPtr.Zero) { Fail("Couldn't load the WebView2 Runtime " + ver + " (error " + Marshal.GetLastWin32Error() + ")."); return; }
-            IntPtr f = GetProcAddress(mod, "CreateWebViewEnvironmentWithOptionsInternal");
-            if (f == IntPtr.Zero) { Fail("This WebView2 Runtime (" + ver + ") is one AdeeboMeter can't start."); return; }
-            var create = (CreateEnvFn)Marshal.GetDelegateForFunctionPointer(f, typeof(CreateEnvFn));
             /* fewer, smaller browser processes: the runtime reads its extra arguments from this variable when it starts the
                browser; set only until the environment exists, then the old value is back */
             const string ArgsVar = "WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS";
             string oldArgs = Environment.GetEnvironmentVariable(ArgsVar), args = LeanArgs;
             Environment.SetEnvironmentVariable(ArgsVar, args); Program.Log("ask open: browser arguments " + args);
             Action restore = () => Environment.SetEnvironmentVariable(ArgsVar, oldArgs);
-            var onEnv = H((hr, e) => { restore(); if ((int)(long)hr < 0 || e == IntPtr.Zero) { Fail("WebView2 didn't start (0x" + ((int)(long)hr).ToString("X8") + ")."); return; } AddRef(e); env = e; MakeController(); });
-            var sw1 = System.Diagnostics.Stopwatch.StartNew(); int r = create(true, 0, userData, IntPtr.Zero, onEnv.Ptr); Took("create environment (call)", sw1);
+            sink.Restore = restore; var sw1 = System.Diagnostics.Stopwatch.StartNew(); int r;
+            try { r = CreateWebViewEnvironmentWithOptionsInternal(true, 0, userData, IntPtr.Zero, sink); }
+            catch (Exception e) { if (!(e is EntryPointNotFoundException || e is DllNotFoundException || e is BadImageFormatException)) throw; restore(); Fail("This WebView2 Runtime (" + ver + ") is one AdeeboMeter can't start."); return; }
+            Took("create environment (call)", sw1);
             if (r < 0) { restore(); Fail("WebView2 didn't start (0x" + r.ToString("X8") + ")."); }
         }
         void Fail(string why) { Program.Log("ask webview: " + why); var f = Failed; if (f != null) f(why); }
@@ -139,18 +296,13 @@ namespace AdeeboMeter
         // MemoryUsageTargetLevel = Low; with again, back to Normal first, so the runtime purges its caches once more
         string SetLow(bool again)
         {
-            if (wv == IntPtr.Zero || Closed) return "no view";
-            var iid19 = new Guid("6921F954-79B0-437F-A997-C85811897C68"); IntPtr wv19;
-            if (Slot<QiFn>(wv, 0)(wv, ref iid19, out wv19) < 0 || wv19 == IntPtr.Zero) return "- this runtime has no ICoreWebView2_19";
-            try
-            {
-                uint lv0 = 99, lv1 = 99;
-                if (Slot<OutUIntFn>(wv19, 119)(wv19, out lv0) < 0 || lv0 > 1) return "not set (" + lv0 + ")";   /* read first: a wrong slot count changes nothing */
-                if (again && lv0 == 1) Slot<IntFn>(wv19, 120)(wv19, 0);
-                bool ok = Slot<IntFn>(wv19, 120)(wv19, 1) >= 0 && Slot<OutUIntFn>(wv19, 119)(wv19, out lv1) >= 0 && lv1 == 1;
-                return ok ? "on" : "not set (" + lv0 + "/" + lv1 + ")";
-            }
-            finally { Release(ref wv19); }
+            if (wv == null || Closed) return "no view";
+            var v = wv as IView19; if (v == null) return "- this runtime has no ICoreWebView2_19";
+            uint lv0, lv1;
+            if (v.get_MemoryUsageTargetLevel(out lv0) < 0 || lv0 > 1) return "not set (" + lv0 + ")";
+            if (again && lv0 == 1) v.put_MemoryUsageTargetLevel(0);
+            bool ok = v.put_MemoryUsageTargetLevel(1) >= 0; ok = v.get_MemoryUsageTargetLevel(out lv1) >= 0 && lv1 == 1 && ok;
+            return ok ? "on" : "not set (" + lv0 + "/" + lv1 + ")";
         }
         // after an answer, once Ask is quiet: the browser drops the caches the answer filled
         public void Trim() { var sw = System.Diagnostics.Stopwatch.StartNew(); string r = SetLow(true); Program.Log("ask: trimmed (" + r + ") in " + sw.ElapsedMilliseconds + " ms"); }
@@ -158,109 +310,93 @@ namespace AdeeboMeter
         void MakeController()
         {
             if (Closed) return;
-            var onCtl = H((hr, c) =>
-            {
-                if ((int)(long)hr < 0 || c == IntPtr.Zero) { Fail("WebView2 couldn't make its view (0x" + ((int)(long)hr).ToString("X8") + ")."); return; }
-                if (Closed) return;
-                AddRef(c); ctl = c; var sw2 = System.Diagnostics.Stopwatch.StartNew();
-                IntPtr w; Slot<OutPtrFn>(ctl, 25)(ctl, out w); wv = w;   /* ICoreWebView2Controller::get_CoreWebView2 */
-                Setup(); Took("view made, set up and navigating", sw2);
-            });
-            int r = Slot<HwndFn>(env, 3)(env, hwnd, onCtl.Ptr);   /* ICoreWebView2Environment::CreateCoreWebView2Controller */
-            if (r < 0) Fail("WebView2 couldn't make its view (0x" + r.ToString("X8") + ").");
+            int r = env.CreateCoreWebView2Controller(hwnd, sink);
+            if (r < 0) NoView(r);
+        }
+        bool twice; string userData;
+        void NoView(int hr)
+        {
+            if (Closed) return;
+            if (twice) { Fail("WebView2 couldn't make its view (0x" + hr.ToString("X8") + ")."); return; }
+            twice = true; Program.Log("ask open: no view (0x" + hr.ToString("X8") + ") - trying once more");
+            if (env != null) { Marshal.ReleaseComObject(env); env = null; }
+            var t = new System.Windows.Forms.Timer { Interval = 1000 }; t.Tick += delegate { t.Stop(); t.Dispose(); if (!Closed) Start(userData); }; t.Start();
+        }
+        void Made(IViewCtl c)
+        {
+            if (Closed) { c.Close(); Marshal.ReleaseComObject(c); return; }
+            ctl = c; var sw2 = System.Diagnostics.Stopwatch.StartNew();
+            if (ctl.get_CoreWebView2(out wv) < 0 || wv == null) { Fail("WebView2 couldn't make its view."); return; }
+            Setup(); Took("view made, set up and navigating", sw2);
         }
 
         void Setup()
         {
-            IntPtr s; Slot<OutPtrFn>(wv, 3)(wv, out s);   /* get_Settings */
-            if (s != IntPtr.Zero)
+            ISettings s;
+            if (wv.get_Settings(out s) >= 0 && s != null)
             {
-                Slot<IntFn>(s, 6)(s, 1);    /* web messages on: the bridge */
-                Slot<IntFn>(s, 8)(s, 0);    /* no alert/confirm/prompt dialogs: no pop-ups */
-                Slot<IntFn>(s, 10)(s, 0);   /* no status bar */
-                Slot<IntFn>(s, 12)(s, 0);   /* no DevTools */
-                Slot<IntFn>(s, 14)(s, 0);   /* no browser right-click menu */
-                Slot<IntFn>(s, 16)(s, 0);   /* no host objects: the page reaches C# only by messages */
-                Slot<IntFn>(s, 18)(s, 0);   /* no Ctrl+wheel zoom */
-                Release(ref s);
+                s.put_IsWebMessageEnabled(1);   /* the bridge */
+                s.put_AreDefaultScriptDialogsEnabled(0);   /* no alert/confirm/prompt: no pop-ups */
+                s.put_IsStatusBarEnabled(0); s.put_AreDevToolsEnabled(0); s.put_AreDefaultContextMenusEnabled(0);
+                s.put_AreHostObjectsAllowed(0);   /* the page reaches C# only by messages */
+                s.put_IsZoomControlEnabled(0); Marshal.ReleaseComObject(s);
             }
-            uint pid; if (Slot<OutUIntFn>(wv, 37)(wv, out pid) >= 0) BrowserPid = pid;
-            // the folder, served under the virtual host (ICoreWebView2_3::SetVirtualHostNameToFolderMapping, access: deny CORS)
-            var iid3 = new Guid("A0D6DF20-3B92-416D-AA0C-437A9C727857"); IntPtr wv3;
-            if (Slot<QiFn>(wv, 0)(wv, ref iid3, out wv3) < 0 || wv3 == IntPtr.Zero) { Fail("This WebView2 Runtime is too old for Ask (needs 1.0.864 or newer)."); return; }
-            int mr = Slot<MapFn>(wv3, 71)(wv3, Host, folder, 2); Release(ref wv3);
+            uint pid; if (wv.get_BrowserProcessId(out pid) >= 0) BrowserPid = pid;
+            // the folder, served under the virtual host (access 2: deny CORS)
+            var v3 = wv as IView3; if (v3 == null) { Fail("This WebView2 Runtime is too old for Ask (needs 1.0.864 or newer)."); return; }
+            int mr = v3.SetVirtualHostNameToFolderMapping(Host, folder, 2);
             if (mr < 0) { Fail("Couldn't serve the Ask page (0x" + mr.ToString("X8") + ")."); return; }
-            // ICoreWebView2_19 MemoryUsageTargetLevel = Low (1): the runtime keeps less in memory. Slots counted along
-            // ICoreWebView2_2.._19 (get 119, put 120); read first and read back, so a wrong count changes nothing
-            string lv = SetLow(false); Program.Log("ask open: memory target low " + lv);
+            Program.Log("ask open: memory target low " + SetLow(false));
             // every request is seen; any that isn't this folder is refused and counted
-            Slot<FilterFn>(wv, 57)(wv, "*", 0);   /* AddWebResourceRequestedFilter, all kinds */
-            Add(55, H((sender, args) => OnRequest(args)));
-            Add(34, H((sender, args) =>   /* add_WebMessageReceived */
-            {
-                IntPtr p; if (Slot<OutPtrFn>(args, 5)(args, out p) < 0) return;   /* TryGetWebMessageAsString */
-                string m = TakeString(p); var h = Message; if (m != null && h != null) h(m);
-            }));
-            Add(25, H((sender, args) => Fail("The Ask view stopped (its process ended).")));   /* add_ProcessFailed */
+            var v = wv; long t1, t2, t3, t4, t5; v.AddWebResourceRequestedFilter("*", 0);   /* all kinds */
+            if (v.add_WebResourceRequested(sink, out t1) >= 0) unhook.Add(() => v.remove_WebResourceRequested(t1));
+            if (v.add_WebMessageReceived(sink, out t2) >= 0) unhook.Add(() => v.remove_WebMessageReceived(t2));
+            if (v.add_ProcessFailed(sink, out t3) >= 0) unhook.Add(() => v.remove_ProcessFailed(t3));
             // security hunt 13 Dec: no window of its own (window.open, a target=_blank link) and no page but this folder - a new
             // window would have been the runtime's, outside the request filter
-            Add(44, H((sender, args) => { Slot<IntFn>(args, 6)(args, 1); Blocked++; Program.Log("ask: refused a new window"); }));   /* add_NewWindowRequested: put_Handled(TRUE) with no window = none opens */
-            Add(7, H((sender, args) =>   /* add_NavigationStarting */
-            {
-                IntPtr pu; string uri = null; if (Slot<OutPtrFn>(args, 3)(args, out pu) >= 0) uri = TakeString(pu);   /* get_Uri */
-                if (uri != null && (uri.StartsWith(Origin, StringComparison.OrdinalIgnoreCase) || uri == "about:blank")) return;
-                Slot<IntFn>(args, 8)(args, 1); Blocked++; Program.Log("ask: refused to leave the page");   /* put_Cancel(TRUE) */
-            }));
-            Resize(); Slot<IntFn>(ctl, 4)(ctl, 1);   /* put_IsVisible */
-            Slot<StrFn>(wv, 5)(wv, Origin + startPage);   /* Navigate */
+            if (v.add_NewWindowRequested(sink, out t4) >= 0) unhook.Add(() => v.remove_NewWindowRequested(t4));
+            if (v.add_NavigationStarting(sink, out t5) >= 0) unhook.Add(() => v.remove_NavigationStarting(t5));
+            Resize(); ctl.put_IsVisible(1); v.Navigate(Origin + startPage);
         }
-        void Add(int slot, Handler h) { long t; if (Slot<AddFn>(wv, slot)(wv, h.Ptr, out t) >= 0) tokens.Add(new KeyValuePair<int, long>(slot + 1, t)); }
 
-        void OnRequest(IntPtr args)
+        void OnRequest(IRequestArgs args)
         {
-            IntPtr req; if (Slot<OutPtrFn>(args, 3)(args, out req) < 0 || req == IntPtr.Zero) return;   /* get_Request */
-            IntPtr pu; string uri = null; if (Slot<OutPtrFn>(req, 3)(req, out pu) >= 0) uri = TakeString(pu);   /* get_Uri */
-            Release(ref req);
+            IRequest req; if (args.get_Request(out req) < 0 || req == null) return;
+            string uri; if (req.get_Uri(out uri) < 0) uri = null; Marshal.ReleaseComObject(req);
             if (uri != null && uri.StartsWith(Origin, StringComparison.OrdinalIgnoreCase)) return;   /* the page's own folder */
             Blocked++;
             string host = "?"; Uri u; if (uri != null && Uri.TryCreate(uri, UriKind.Absolute, out u)) host = u.Scheme + "://" + u.Host;
             lock (BlockedHosts) if (BlockedHosts.Count < 20 && !BlockedHosts.Contains(host)) BlockedHosts.Add(host);
             Program.Log("ask: refused a request to " + host);
-            IntPtr resp; if (Slot<RespFn>(env, 4)(env, IntPtr.Zero, 403, "Blocked by AdeeboMeter", "", out resp) >= 0 && resp != IntPtr.Zero)   /* CreateWebResourceResponse */
-            {
-                Slot<PtrFn>(args, 5)(args, resp);   /* put_Response */
-                Release(ref resp);
-            }
+            object resp; if (env.CreateWebResourceResponse(IntPtr.Zero, 403, "Blocked by AdeeboMeter", "", out resp) >= 0 && resp != null) { args.put_Response(resp); Marshal.ReleaseComObject(resp); }
         }
 
         public int BottomInset;   /* pixels at the bottom the page leaves to the window (AskWindow's approval strip) */
         public void Resize()
         {
-            if (ctl == IntPtr.Zero || Closed) return;
+            if (ctl == null || Closed) return;
             RECT r; GetClientRect(hwnd, out r);
             r.Bottom = Math.Max(r.Top, r.Bottom - BottomInset);   /* room for the window's own approval strip */
-            Slot<RectFn>(ctl, 6)(ctl, r);   /* put_Bounds */
+            ctl.put_Bounds(r);
         }
         [DllImport("user32.dll")] static extern bool GetClientRect(IntPtr h, out RECT r);
 
         // to the page, as a string it JSON.parses
-        public bool Post(string json) { if (wv == IntPtr.Zero || Closed) return false; return Slot<StrFn>(wv, 33)(wv, json) >= 0; }   /* PostWebMessageAsString */
+        public bool Post(string json) { return wv != null && !Closed && wv.PostWebMessageAsString(json) >= 0; }
 
         // closes the view and lets go of the runtime: the browser processes end once nothing holds them
         public void Dispose()
         {
-            if (Closed) return; Closed = true;
+            if (Closed) return; Closed = true; if (BrowserPid != 0) last = BrowserPid;
             try
             {
-                if (wv != IntPtr.Zero) foreach (var t in tokens) { long tk = t.Value; Slot<AddRemove>(wv, t.Key)(wv, tk); }
-                if (ctl != IntPtr.Zero) Slot<VoidFn>(ctl, 24)(ctl);   /* Close */
+                foreach (var u in unhook) u();
+                if (ctl != null) ctl.Close();
             }
             catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("ask webview close: " + e.Message); }
-            Release(ref wv); Release(ref ctl); Release(ref env);
-            tokens.Clear();
-            /* the handlers' memory is freed later, after the runtime can no longer call them (AskWindow frees them on a timer) */
+            unhook.Clear();
+            foreach (object o in new object[] { wv, ctl, env }) if (o != null) Marshal.FinalReleaseComObject(o);
+            wv = null; ctl = null; env = null;
         }
-        [UnmanagedFunctionPointer(CallingConvention.StdCall)] delegate int AddRemove(IntPtr self, long token);
-        public void FreeHandlers() { foreach (var h in handlers) h.Free(); handlers.Clear(); }
     }
 }

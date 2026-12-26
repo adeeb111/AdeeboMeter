@@ -53,9 +53,9 @@ namespace AdeeboMeter
         // AppInstance.GetActivatedEventArgs().Kind; -1: Windows has nothing to say about this start
         internal static int StartKind()
         {
-            IntPtr f = IntPtr.Zero, a = IntPtr.Zero; bool owed = WinCall.Begin();
-            try { f = WinCall.Factory("Windows.ApplicationModel.AppInstance", "9d11e77f-9ea6-47af-a6ec-46784c5ba254"); a = WinCall.Ptr(f, 7); return a == IntPtr.Zero ? -1 : WinCall.Int(a, 6); }
-            finally { WinCall.Free(ref a); WinCall.Free(ref f); WinCall.End(owed); }
+            WinCall.IAppInstance f = null; WinCall.IActivated a = null; int kind; bool owed = WinCall.Begin();
+            try { f = WinCall.Factory<WinCall.IAppInstance>("Windows.ApplicationModel.AppInstance"); WinCall.Ok(f.GetActivatedEventArgs(out a)); if (a == null) return -1; WinCall.Ok(a.Kind(out kind)); return kind; }
+            finally { WinCall.Free(a); WinCall.Free(f); WinCall.End(owed); }
         }
         internal static bool IsSignIn(object kind) { return kind != null && Convert.ToInt32(kind, System.Globalization.CultureInfo.InvariantCulture) == StartupTaskKind; }
         // a second start by the startup task: true = end now, without a word; false = go on. Nothing running (the lock is a dead

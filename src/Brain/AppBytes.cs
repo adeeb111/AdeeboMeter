@@ -57,12 +57,12 @@ namespace AdeeboMeter
 
         internal static View Read(DateTimeOffset now)
         {
-            var v = new View { At = now.LocalDateTime }; IntPtr f = IntPtr.Zero, p = IntPtr.Zero; var op = new IntPtr[4]; bool owed = false;
+            var v = new View { At = now.LocalDateTime }; WinCall.INetwork f = null; WinCall.IProfile p = null; var op = new WinCall.IUsageAsked[4]; bool owed = false;
             try
             {
-                owed = WinCall.Begin(); f = WinCall.Factory(Ns + ".NetworkInformation", "5074f851-950d-4165-9c15-365619481eea");
-                p = WinCall.Ptr(f, 7); if (p == IntPtr.Zero) { v.State = State.Offline; return v; }   /* GetInternetConnectionProfile */
-                IntPtr named = WinCall.As(p, "71ba143c-598e-49d0-84eb-8febaedcc195"); try { v.Net = Program.Plain(WinCall.Text(named, 6)).Trim(); } finally { WinCall.Free(ref named); }
+                owed = WinCall.Begin(); f = WinCall.Factory<WinCall.INetwork>("Windows.Networking.Connectivity.NetworkInformation");
+                WinCall.Ok(f.GetInternetConnectionProfile(out p)); if (p == null) { v.State = State.Offline; return v; }
+                string name; WinCall.Ok(p.ProfileName(out name)); v.Net = Program.Plain(name).Trim();
                 var today = new DateTimeOffset(now.LocalDateTime.Date);
                 /* 26 Dec: on a busy PC Windows takes 10 to 15 s for each - all four are asked at once, then waited for */
                 op[0] = Begin(p, today, now); op[1] = Begin(p, now.AddDays(-7), now); op[2] = Begin(p, now.AddDays(-30), now.AddDays(-7)); op[3] = Begin(p, now.AddDays(-30), now);
@@ -74,35 +74,32 @@ namespace AdeeboMeter
                 var x = e; v.State = State.Refused; v.Slow = x is TimeoutException; v.Why = Draw.Trunc(x.Message, 120); v.Wiring = x is MissingMemberException || x is TypeLoadException || x is ArgumentException || x is InvalidCastException || x is NullReferenceException;
                 Program.Log("data by app: " + x.GetType().Name + " " + x.Message);
             }
-            finally { for (int i = 0; i < 4; i++) WinCall.Drop(ref op[i]); WinCall.Free(ref p); WinCall.Free(ref f); WinCall.End(owed); }
+            finally { for (int i = 0; i < 4; i++) WinCall.Drop(op[i]); WinCall.Free(p); WinCall.Free(f); WinCall.End(owed); }
             return v;
         }
 
         // ---------- Windows' side
-        const string Ns = "Windows.Networking.Connectivity";
-        // GetAttributedNetworkUsageAsync(from, to, states): times are file times; the states are two numbers, both 0 = don't care
-        [System.Runtime.InteropServices.UnmanagedFunctionPointer(System.Runtime.InteropServices.CallingConvention.StdCall)] delegate int UsageFn(IntPtr self, long from, long to, long states, out IntPtr op);
         const int WaitMs = 60000;   /* on its own thread; a busy PC took up to 31 s */
-        static IntPtr Begin(IntPtr profile, DateTimeOffset from, DateTimeOffset to)
+        static WinCall.IUsageAsked Begin(WinCall.IProfile profile, DateTimeOffset from, DateTimeOffset to)
         {
-            IntPtr op = IntPtr.Zero; if (to <= from) return op; IntPtr p3 = WinCall.As(profile, "578c2528-4cd9-4161-8045-201cfd5b115c");
-            try { WinCall.Ok(WinCall.Slot<UsageFn>(p3, 6)(p3, from.ToFileTime(), to.ToFileTime(), 0, out op)); return op; } finally { WinCall.Free(ref p3); }
+            WinCall.IUsageAsked op = null; if (to > from) WinCall.Ok(((WinCall.IProfileUsage)profile).GetAttributedNetworkUsageAsync(from.ToFileTime(), to.ToFileTime(), 0, out op)); return op;
         }
-        static List<KeyValuePair<string, long[]>> Take(IntPtr op)
+        static List<KeyValuePair<string, long[]>> Take(WinCall.IUsageAsked op)
         {
-            var l = new List<KeyValuePair<string, long[]>>(); if (op == IntPtr.Zero) return l; IntPtr all = WinCall.Wait(op, WaitMs); if (all == IntPtr.Zero) return l;
+            var l = new List<KeyValuePair<string, long[]>>(); if (op == null) return l;
+            WinCall.IUsageList all; WinCall.Wait(op, WaitMs); WinCall.Ok(op.GetResults(out all)); if (all == null) return l;
             try
             {
-                int n = WinCall.Int(all, 7); var at = WinCall.Slot<WinCall.AtPtr>(all, 6);
+                int n; WinCall.Ok(all.Size(out n));
                 for (int i = 0; i < n; i++)
                 {
-                    IntPtr o; WinCall.Ok(at(all, i, out o));
-                    try { l.Add(new KeyValuePair<string, long[]>(WinCall.Text(o, 8), new[] { Num(WinCall.Long(o, 7)), Num(WinCall.Long(o, 6)) })); }   /* 8 whose, 7 received, 6 sent */
-                    finally { WinCall.Free(ref o); }
+                    WinCall.IUsage o; string who; ulong got, sent; WinCall.Ok(all.GetAt(i, out o));
+                    try { WinCall.Ok(o.AttributionName(out who)); WinCall.Ok(o.BytesReceived(out got)); WinCall.Ok(o.BytesSent(out sent)); l.Add(new KeyValuePair<string, long[]>(who, new[] { Num(got), Num(sent) })); }
+                    finally { WinCall.Free(o); }
                 }
                 return l;
             }
-            finally { WinCall.Free(ref all); }
+            finally { WinCall.Free(all); }
         }
         static long Num(ulong d) { return d >= long.MaxValue / 4 ? long.MaxValue / 4 : (long)d; }
 

@@ -144,10 +144,7 @@ namespace AdeeboMeter
         void CloseView()
         {
             var v = view; view = null;
-            if (v == null) return;
-            v.Dispose();
-            // the runtime may still call a handler for a moment while it shuts down: their memory goes 30 s later
-            var t = new Timer { Interval = 30000 }; t.Tick += delegate { t.Stop(); t.Dispose(); v.FreeHandlers(); }; t.Start();
+            if (v != null) v.Dispose();
         }
 
         // ---------------------------------------------------------------- resting
