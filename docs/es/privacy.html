@@ -44,7 +44,7 @@ footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);color:v
 <!--sitebar--><nav class="sitebar" id="sitebar" aria-label="Site"><a class="sb-brand" href="/es/"><img src="/img/logo.svg" width="24" height="24" alt=""><span>Adeebo<b>Meter</b></span></a></nav><script src="/site.js"></script><!--/sitebar-->
 <main>
 <h1>Política de privacidad</h1>
-<p class="date">Aplicación y sitio web de AdeeboMeter · actualizado el 19 de diciembre de 2026</p>
+<p class="date">Aplicación y sitio web de AdeeboMeter · actualizado el 26 de diciembre de 2026</p>
 
 <div class="short"><p><b>La aplicación para Windows</b> no recoge nada para su desarrollador: sin cuenta, sin telemetría, sin analíticas. Algunas funciones que actives envían una dirección pública a un servicio externo; todas aparecen abajo. Todo lo que aprende se queda en tu PC y nunca acepta conexiones desde fuera. Sus únicos servidores son tres pequeños relés (Cloudflare Workers) que llevan lo que tú decides enviar: un informe, el enlace con tu teléfono, el servicio Live de la app del teléfono. No guardan nada, salvo un informe que envíes (publicado como incidencia pública) y, durante un día, un hash irreversible de tu dirección de internet para contar los envíos.</p></div>
 
@@ -81,6 +81,7 @@ footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);color:v
   <li><b>Revisión de discos</b> (<code>storage-C</code>, un archivo por disco): nombres y tamaños de carpetas y de los archivos más grandes, para mostrar qué ocupa espacio en Mi almacenamiento. No se abre ningún archivo. Una revisión nueva sustituye a la anterior.</li>
   <li><b>Qué ha pasado</b> (carpeta <code>ledger</code>, solo con el historial activado): los problemas con su inicio y su fin, los cambios en este PC, y qué programas se usaron, cuánto tiempo y cuánto consumieron. Problemas y cambios se guardan un año, programas 6 meses; se cambia en Ajustes.</li>
   <li><b>Mi seguridad</b> (<code>secwatch.txt</code>, <code>camuse.txt</code>): qué programas usaron la cámara o el micrófono y cuándo, según Windows, y qué cambió en tus ajustes de seguridad. Nunca una imagen ni un sonido.</li>
+  <li><b>Ask:</b> tu chat y lo que Ask recuerda de ti se quedan en este PC, en la carpeta <code>ask-webview</code>. <i>Forget everything</i> en Ask los borra.</li>
   <li><b>Agentes de IA y flujos</b>: cuándo trabajaron los programas de IA y qué usaron en este PC, y qué hicieron tus flujos. Nunca lo que tú o un agente escribisteis.</li>
   <li><b>Capturas</b> y <b>resultados guardados</b>, solo los que eliges crear o guardar.</li>
 </ul>
@@ -95,7 +96,8 @@ footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);color:v
   <li><b>Ping al router:</b> un ping pequeño a tu router cada pocos segundos, solo en tu red local.</li>
   <li><b>Internet y DNS:</b> Un ping a <code>1.1.1.1</code> (o <code>8.8.8.8</code>) cada 15 segundos en Equilibrado, cada 5 minutos en Mínimo consumo, y una consulta DNS como máximo por minuto. Si bloquean ping, mide una conexión al puerto 443 y la cierra al instante. Desactivarlo impide tráfico de internet en segundo plano.</li>
   <li><b>Nombre del proveedor:</b> una vez por red, trazado corto de 6 saltos hacia <code>1.1.1.1</code> y búsqueda inversa de nombre para identificar el proveedor.</li>
-  <li><b>Página de acceso:</b> solo dentro de una comprobación que inicias (¿Qué pasa? y la revisión completa), una petición a la página de prueba que usa el propio Windows (<code>msftconnecttest.com</code>).</li>
+  <li><b>Página de acceso:</b> una petición a la página de prueba que usa el propio Windows (<code>msftconnecttest.com</code>): en una comprobación que inicias, en la comprobación diaria discreta y cada pocos minutos en una red donde nada responde al ping.</li>
+  <li><b>Comprobación diaria discreta:</b> una vez al día, para que las páginas se abran con una respuesta: una consulta de nombre (<code>www.microsoft.com</code>) y conexiones cronometradas (sin datos) a <code>1.1.1.1</code>, <code>8.8.8.8</code>, <code>9.9.9.9</code>, sus direcciones IPv6 y como máximo tres servidores que ya usan tus programas. Si guardaste un enlace de streaming o elegiste un bróker, cinco conexiones al servidor de ese enlace y diez al bróker. El resto solo lee este PC. Se desactiva en Ajustes.</li>
   <li><b>Destino fijado:</b> un ping cada 30 segundos al destino fijado, solo si lo activas.</li>
   <li><b>Zona de juegos:</b> nada hasta pulsar un juego. Después, pings o conexiones medidas a sus regiones. La lista Valve de <code>api.steampowered.com</code> solo se obtiene al añadir un juego Valve o pulsar Actualizar.</li>
 

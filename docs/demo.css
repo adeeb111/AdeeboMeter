@@ -169,3 +169,9 @@ svg.i.arrup{transform:rotate(180deg)}.sums{padding:5px 14px;border-color:var(--c
 .li>.lk{flex:none;white-space:nowrap}
 [dir=rtl] :is(b.num,.tree small,.ft span){direction:ltr;unicode-bidi:isolate}
 @media (hover:hover) and (pointer:fine){.site .home:hover{background:#F1F4F8}}
+
+/* inside the home page (demo.html?embed=1): only the app window, no site bar, desktop or taskbar */
+.embed .site,.embed .bar,.embed .dicon,.embed .wall,.embed .tip{display:none}
+.embed .win{inset:0;max-width:none;border-radius:0;box-shadow:none}
+.embed .wid{cursor:pointer}
+.embed .tb button{display:none}

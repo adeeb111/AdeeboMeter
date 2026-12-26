@@ -44,7 +44,7 @@ footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);color:v
 <!--sitebar--><nav class="sitebar" id="sitebar" aria-label="Site"><a class="sb-brand" href="/zh/"><img src="/img/logo.svg" width="24" height="24" alt=""><span>Adeebo<b>Meter</b></span></a></nav><script src="/site.js"></script><!--/sitebar-->
 <main>
 <h1>隐私政策</h1>
-<p class="date">AdeeboMeter 应用和网站 · 最后更新于 2026 年 12 月 19 日</p>
+<p class="date">AdeeboMeter 应用和网站 · 最后更新于 2026 年 12 月 26 日</p>
 
 <div class="short"><p><b>Windows 应用</b> 不为开发者收集任何内容：没有账号、没有遥测、没有分析。你开启的少数功能会把一个公共地址发给外部服务——全部列在下面。它了解到的一切都留在你的电脑上，也从不接受来自任何地方的连接。它仅有的服务器是三个小型中继（Cloudflare Workers），只传送你选择发送的内容——报告、手机连接、手机应用的 Live 服务。它们什么都不保留，除了你发送的报告（会作为公开问题发布），以及为统计发送次数而保留一天的网络地址单向哈希。</p></div>
 
@@ -81,6 +81,7 @@ footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);color:v
   <li><b>磁盘检查</b>（<code>storage-C</code>，每个磁盘一个文件）：文件夹和最大文件的名称与大小，用于在“我的存储”中显示空间占用。不会打开任何文件。新的检查会替换旧的。</li>
   <li><b>发生了什么</b>（<code>ledger</code> 文件夹，仅在历史记录开启时）：问题及其开始和结束时间、本机的变化，以及运行过的程序、时长和占用。问题和变化保留一年，程序保留 6 个月；可在设置中更改。</li>
   <li><b>我的安全</b>（<code>secwatch.txt</code>、<code>camuse.txt</code>）：根据 Windows 的记录，哪些程序在何时使用过摄像头或麦克风，以及安全设置的变化。绝不保存图像或声音。</li>
+  <li><b>Ask：</b> 你的聊天和 Ask 记住的内容都留在这台电脑的 <code>ask-webview</code> 文件夹中。在 Ask 中选择 <i>Forget everything</i> 即可删除。</li>
   <li><b>AI 代理和流程</b>：AI 程序何时工作、在本机占用多少，以及你的流程做了什么。绝不保存你或代理写的内容。</li>
   <li><b>抓包文件</b> 和 <b>和已保存的结果</b>，但仅限你选择制作或保存的内容。</li>
 </ul>
@@ -95,7 +96,8 @@ footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);color:v
   <li><b>路由器ping：</b> 每隔几秒向你自己的路由器发送一次很小的 ping，只在本地网络内。</li>
   <li><b>互联网和 DNS 检查：</b> 向 <code>1.1.1.1</code> （或者 <code>8.8.8.8</code>）发送一次 ping，Balanced 每 15 秒一次（Penny 每 5 分钟一次），并且最多每分钟做一次域名查询。在阻止 ping 的网络上，改为对同一地址的 443 端口做一次计时连接并立即关闭。设为“关闭”后，后台不会向互联网发送任何内容。</li>
   <li><b>运营商名称：</b> 每个网络一次，向以下地址做简短追踪（6 跳）： <code>1.1.1.1</code> ，并做一次反向域名查询，以得知运营商名称。</li>
-  <li><b>登录页面检查：</b> 仅在你发起的“出了什么问题？”或全面检查中，向 Windows 同款测试页面发一次请求（<code>msftconnecttest.com</code>).</li>
+  <li><b>登录页面检查：</b> 向 Windows 自己使用的测试页面（<code>msftconnecttest.com</code>）发一次请求：在你发起的检查中、每天的安静检查中，以及在没有任何设备回应 ping 的网络上每隔几分钟一次。</li>
+  <li><b>每日安静检查：</b> 每天一次，让页面打开时就有结果：一次域名查询（<code>www.microsoft.com</code>），以及到 <code>1.1.1.1</code>、<code>8.8.8.8</code>、<code>9.9.9.9</code>、它们的 IPv6 地址和你的程序正在使用的最多三台服务器的计时连接（不传数据）。如果你保存了直播链接或选择了券商，还有到该链接服务器的五次连接和到券商的十次连接。其余部分只读取这台电脑。可在设置中关闭。</li>
   <li><b>固定目标监测：</b> 仅在你开启后，每 30 秒向固定的目标 ping 一次。</li>
   <li><b>游戏专区：</b> 在你点击游戏之前什么都不发送。之后对该游戏的各地区进行 ping（或计时连接）；Valve 服务器列表来自 <code>api.steampowered.com</code> 仅当你添加 Valve 游戏或按“刷新”时。</li>
 

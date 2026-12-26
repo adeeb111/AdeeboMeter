@@ -44,7 +44,7 @@ footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);color:v
 <!--sitebar--><nav class="sitebar" id="sitebar" aria-label="Site"><a class="sb-brand" href="/"><img src="/img/logo.svg" width="24" height="24" alt=""><span>Adeebo<b>Meter</b></span></a></nav><script src="/site.js"></script><!--/sitebar-->
 <main>
 <h1>Privacy Policy</h1>
-<p class="date">AdeeboMeter app and website · last updated 22 December 2026</p>
+<p class="date">AdeeboMeter app and website · last updated 26 December 2026</p>
 
 <div class="short"><p><b>The Windows app</b> collects nothing for its developer: no account, no telemetry, no analytics. A few features you turn on send a public address to an outside service - all listed below. Everything it learns stays on your PC, and it never accepts a connection from anywhere. Its only servers are three small relays (Cloudflare Workers) that carry what you choose to send - a report, your phone link, the phone app's Live service. They keep nothing, except a report you send - filed as a public issue - and, for one day, a one-way hash of your internet address to count sends.</p></div>
 
@@ -81,6 +81,7 @@ footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);color:v
   <li><b>Drive check</b> (<code>storage-C</code> and one file per drive): the names and sizes of folders and of the biggest files, so My storage can show what takes space. No file is opened. A new check replaces the old one.</li>
   <li><b>What happened</b> (the <code>ledger</code> folder, only while History is on): problems with their start and end, changes to this PC, and which programs ran, for how long and how much they used. Problems and changes are kept a year, programs 6 months; both can be changed in Settings.</li>
   <li><b>My Security</b> (<code>secwatch.txt</code>, <code>camuse.txt</code>): which programs used the camera or microphone and when, as Windows lists it, and what changed in your security settings. Never a picture or a sound.</li>
+  <li><b>Ask:</b> your chat and what Ask remembers about you stay on this PC, in the <code>ask-webview</code> folder. <i>Forget everything</i> in Ask deletes them.</li>
   <li><b>AI agents and flows</b>: when AI programs worked and what they used on this PC, and what your flows did. Never what you or an agent wrote.</li>
   <li><b>Captures</b> and <b>saved results</b>, but only the ones you choose to make or save.</li>
 </ul>
@@ -95,7 +96,8 @@ footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);color:v
   <li><b>Router ping:</b> a tiny ping to your own router every few seconds. It stays on your local network.</li>
   <li><b>Internet and DNS check:</b> one ping to <code>1.1.1.1</code> (or <code>8.8.8.8</code>) every 15 seconds on Balanced (every 5 minutes on Penny), and one name lookup at most once a minute. On networks that block ping, a timed connection to port 443 of the same address instead, closed at once. Set it to Off and nothing goes to the internet in the background.</li>
   <li><b>Provider name:</b> once per network, a short trace (6 hops) toward <code>1.1.1.1</code> and a reverse name lookup, to name your provider.</li>
-  <li><b>Sign-in page check:</b> only inside a check you start (What's wrong? and the full checkup), one request to the test page Windows itself uses (<code>msftconnecttest.com</code>).</li>
+  <li><b>Sign-in page check:</b> one request to the test page Windows itself uses (<code>msftconnecttest.com</code>): in a check you start, in the quiet daily check, and every few minutes on a network where nothing answers a ping.</li>
+  <li><b>Quiet daily check:</b> once a day, so the pages open with an answer: one name lookup (<code>www.microsoft.com</code>) and timed connections (no data) to <code>1.1.1.1</code>, <code>8.8.8.8</code>, <code>9.9.9.9</code>, their IPv6 addresses, and up to three servers your own programs are using. If you saved a stream link or picked a broker, five connections to that link's server and ten to the broker. The rest of it reads this PC. Off in Settings.</li>
   <li><b>Pinned destination watch:</b> one ping every 30 seconds to a destination you pinned, only if you switch it on.</li>
   <li><b>Gamer Zone:</b> nothing until you click a game. Then pings (or timed connections) to that game's regions; the Valve server list from <code>api.steampowered.com</code> only when you add a Valve game or press Refresh.</li>
 

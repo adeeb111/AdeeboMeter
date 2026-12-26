@@ -22,7 +22,7 @@
     var sy = h / 141, paths = "";
     W.forEach(function (c) {
       if (c[0] === "Antarctica") return; var d1 = "";
-      c[4].split(";").forEach(function (ring) {
+      c[4].split(";").forEach(function (ring) { if (!ring) return;   /* a place with no outline */
         var x = 0, y = 0, pts = []; ring.split(" ").forEach(function (q) { var a = q.split(","); x += +a[0]; y += +a[1]; pts.push([x / 10, y / 10]); });
         var wrap = pts.some(function (p, i) { return i && Math.abs(p[0] - pts[i - 1][0]) > 180; });
         [0, wrap ? -360 : null].forEach(function (shift) {

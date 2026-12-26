@@ -44,7 +44,7 @@ footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);color:v
 <!--sitebar--><nav class="sitebar" id="sitebar" aria-label="Site"><a class="sb-brand" href="/fr/"><img src="/img/logo.svg" width="24" height="24" alt=""><span>Adeebo<b>Meter</b></span></a></nav><script src="/site.js"></script><!--/sitebar-->
 <main>
 <h1>Politique de confidentialité</h1>
-<p class="date">Application et site Web AdeeboMeter · mise à jour le 19 décembre 2026</p>
+<p class="date">Application et site Web AdeeboMeter · mise à jour le 26 décembre 2026</p>
 
 <div class="short"><p><b>L’application Windows</b> ne recueille rien pour son développeur : aucun compte, aucune télémétrie, aucune analytique. Quelques fonctions que vous activez envoient une adresse publique à un service extérieur - toutes listées ci-dessous. Tout ce qu’elle apprend reste sur votre PC, et elle n’accepte jamais de connexion venue de l’extérieur. Ses seuls serveurs sont trois petits relais (Cloudflare Workers) qui transportent ce que vous choisissez d’envoyer - un rapport, le lien avec votre téléphone, le service Live de l’app mobile. Ils ne gardent rien, sauf un rapport que vous envoyez - publié comme ticket public - et, pendant un jour, une empreinte irréversible de votre adresse Internet pour compter les envois.</p></div>
 
@@ -81,6 +81,7 @@ footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);color:v
   <li><b>Vérification des disques</b> (<code>storage-C</code>, un fichier par disque) : noms et tailles des dossiers et des plus gros fichiers, pour montrer ce qui prend de la place dans Mon stockage. Aucun fichier n’est ouvert. Une nouvelle vérification remplace l’ancienne.</li>
   <li><b>Ce qui s’est passé</b> (dossier <code>ledger</code>, seulement avec l’historique activé) : les problèmes avec leur début et leur fin, les changements sur ce PC, et les programmes lancés, leur durée et ce qu’ils ont utilisé. Problèmes et changements gardés un an, programmes 6 mois ; modifiable dans Paramètres.</li>
   <li><b>Ma sécurité</b> (<code>secwatch.txt</code>, <code>camuse.txt</code>) : quels programmes ont utilisé la caméra ou le micro et quand, selon Windows, et ce qui a changé dans vos réglages de sécurité. Jamais d’image ni de son.</li>
+  <li><b>Ask :</b> votre conversation et ce qu’Ask retient de vous restent sur ce PC, dans le dossier <code>ask-webview</code>. <i>Forget everything</i> dans Ask les supprime.</li>
   <li><b>Agents IA et flux</b> : quand les programmes d’IA ont travaillé et ce qu’ils ont utilisé sur ce PC, et ce que vos flux ont fait. Jamais ce que vous ou un agent avez écrit.</li>
   <li><b>Captures</b> et <b>résultats enregistrés</b>, seulement ceux que vous choisissez de créer ou garder.</li>
 </ul>
@@ -95,7 +96,8 @@ footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);color:v
   <li><b>Ping du routeur :</b> un petit ping au routeur toutes les quelques secondes, sur votre réseau local.</li>
   <li><b>Vérification Internet et DNS :</b> un ping vers <code>1.1.1.1</code> (ou <code>8.8.8.8</code>) toutes les 15 secondes en Balanced ou 5 minutes en Penny, et au plus une recherche DNS par minute. Si les pings sont bloqués, une connexion chronométrée au port 443 est ouverte puis fermée immédiatement. Le réglage Désactivé arrête ces échanges Internet.</li>
   <li><b>Nom du fournisseur :</b> une fois par réseau, une trace de 6 sauts vers <code>1.1.1.1</code> et une recherche inverse pour identifier le fournisseur.</li>
-  <li><b>Test de page de connexion :</b> seulement pendant une vérification que vous lancez (Qu’est-ce qui ne va pas ? et le bilan complet), une requête à la page de test que Windows utilise lui-même (<code>msftconnecttest.com</code>).</li>
+  <li><b>Test de page de connexion :</b> une requête à la page de test que Windows utilise lui-même (<code>msftconnecttest.com</code>) : dans une vérification que vous lancez, dans la vérification discrète du jour, et toutes les quelques minutes sur un réseau où rien ne répond au ping.</li>
+  <li><b>Vérification discrète du jour :</b> une fois par jour, pour que les pages s’ouvrent avec une réponse : une recherche de nom (<code>www.microsoft.com</code>) et des connexions chronométrées (sans données) vers <code>1.1.1.1</code>, <code>8.8.8.8</code>, <code>9.9.9.9</code>, leurs adresses IPv6 et trois serveurs au plus que vos programmes utilisent déjà. Si vous avez enregistré un lien de flux ou choisi un courtier, cinq connexions au serveur de ce lien et dix au courtier. Le reste ne lit que ce PC. Se désactive dans les Réglages.</li>
   <li><b>Surveillance de destination :</b> un ping toutes les 30 secondes vers la destination épinglée, si activée.</li>
   <li><b>Zone Gamer :</b> rien avant de choisir un jeu. Ensuite, pings ou connexions vers ses régions; liste des serveurs Valve depuis <code>api.steampowered.com</code> seulement à l’ajout d’un jeu Valve ou avec Actualiser.</li>
 

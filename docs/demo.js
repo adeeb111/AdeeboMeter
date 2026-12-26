@@ -4,6 +4,8 @@
 (function () {
   "use strict";
   var W = {}, LANG = "en", D = document, KIT = null, ROWS = {}, root = D.documentElement;
+  var EMBED = /[?&]embed=1(&|$)/.test(location.search);
+  if (EMBED) root.classList.add("embed");
   var LANGS = [["en", "English"], ["fr", "Français"], ["es", "Español"], ["ar", "العربية"], ["bn", "বাংলা"], ["zh", "简体中文"]];
   function T(s) { var a = arguments, r = W[s] || s; return a.length < 2 ? r : r.replace(/\{(\d)\}/g, function (x, n) { return LANG === "ar" ? "\u2066" + a[+n + 1] + "\u2069" : a[+n + 1]; }); }
   function $(s, e) { return (e || D).querySelector(s); }
@@ -254,7 +256,7 @@
     var kind = el.getAttribute("data-map"), to = { US: 9, IE: 5, NL: 4, DE: 3, SG: 2, CA: 12 }, bad = { VE: 1, TD: 1 }, aim = { US: 9, GB: 5, IN: 4, DE: 4, BR: 3, FR: 3, JP: 3, CA: 3, AU: 2, ES: 2 }, s = "";
     window.DEMO_WORLD.forEach(function (c) {
       if (c[0] === "Antarctica") return; var d = "", k = kind === "out" ? bad : kind === "aim" ? aim : to, v = k[c[5]];
-      c[4].split(";").forEach(function (ring) {
+      c[4].split(";").forEach(function (ring) { if (!ring) return;   /* a place with no outline */
         var x = 0, y = 0, pts = [], wrap = false; ring.split(" ").forEach(function (q, i) { var a = q.split(","); x += +a[0]; y += +a[1]; if (i && Math.abs(x / 10 - pts[i - 1][0]) > 180) wrap = true; pts.push([x / 10, y / 10]); });
         d += pts.map(function (p, i) { var lo = wrap && p[0] < 0 ? p[0] + 360 : p[0]; return (i ? "L" : "M") + ((lo + 180) * 2.7778).toFixed(1) + " " + ((83 - p[1]) * 2.780).toFixed(1); }).join("") + "Z";
       });
@@ -481,7 +483,7 @@
   function redraw() { var b = $("#body"), y = b.scrollTop; page(); b.scrollTop = y; }
   function go(to, keep) {
     var a = to.split(":"); cur = has(a[0]) ? a[0] : "overview"; arg = a[1] || ""; if (cur === "storage") S.disk = undefined;
-    $("#side").classList.remove("open"); show_(true); page(); if (!keep) { var u = "#" + to; if (location.hash !== u) try { history.pushState(null, "", u); } catch (e) { return; } }
+    $("#side").classList.remove("open"); show_(true); page(); if (!keep && !EMBED) { var u = "#" + to; if (location.hash !== u) try { history.pushState(null, "", u); } catch (e) { return; } }
   }
   function show_(on) { $("#win").hidden = !on; $("#wid").hidden = on; $("#say").hidden = true; $("#task").classList.toggle("on", on); }
   function widget() {
@@ -540,6 +542,7 @@
     var b = e.target.closest("button,[data-cut],#wid"); if (e.target.id === "pal") return shut();
     if (!b) { if (!e.target.closest(".pop")) pop(); if (!e.target.closest("#side")) $("#side").classList.remove("open"); return; }
     var d = b.dataset;
+    if (b.id === "wid" && EMBED) { go(cur, true); return; }
     if (b.id === "wid") { $("#say").hidden = false; $("#say").textContent = T("The corner widget lets your clicks through. Open the app from its icon by the clock."); return; }
     if (d.pop) return pop(b, d.pop); pop();
     if (d.hit) { shut(); return go(d.hit); }
@@ -550,6 +553,7 @@
     if (d.open) { location.href = d.open; return; }
     if ("flip" in d) return look(root.dataset.look === "dark" ? "light" : "dark");
     if ("corner" in d) return corner();
+    if ("max" in d && EMBED) { try { top.location.href = "/demo.html?lang=" + LANG + "#" + cur + (arg ? ":" + arg : ""); } catch (x) { open("/demo.html#" + cur); } return; }
     if ("max" in d) return $("#win").classList.toggle("max");
     if ("menu" in d) { $("#side").classList.toggle("open"); e.stopPropagation(); return; }
     if ("find" in d) return find();
@@ -587,7 +591,9 @@
     if (e.key === "Escape" && open) { if ($(".pop")) return pop(); if ($("#side").classList.contains("open")) return $("#side").classList.remove("open"); return corner(); }
     if (e.key === "/" && !typing && open) { e.preventDefault(); find(); }
   });
-  addEventListener("popstate", function () { go(location.hash.slice(1) || "overview", true); });
+  var popped = null;   /* a new page in the address tells both: drawn once */
+  addEventListener("popstate", function () { popped = location.hash; setTimeout(function () { popped = null; }, 50); go(location.hash.slice(1) || "overview", true); });
+  addEventListener("hashchange", function () { if (location.hash === popped) return; go(location.hash.slice(1) || "overview", true); });
 
   var want = new URLSearchParams(location.search).get("lang") || store("am-demo-lang") || "en";
   root.dataset.look = store("am-demo-look") === "light" ? "light" : "dark";
