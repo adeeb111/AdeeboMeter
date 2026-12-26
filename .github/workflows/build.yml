@@ -65,6 +65,22 @@ jobs:
             Get-ChildItem -Recurse -Include AdeeboMeter.log, AdeeboMeter-crash.txt -ErrorAction SilentlyContinue | ForEach-Object { "--- " + $_.Name; Get-Content $_ -Tail 40 }
           }
           if ($p.ExitCode -ne 0) { throw "self-test failed (exit $($p.ExitCode))" }
+      # 26 Dec: Defender wrongly calls the unsigned exe a trojan (Wacatac, !ml). Only when a commit message asks for it with
+      # [report zip]: the tested exe in a zip with a password, kept 3 days, to send to Microsoft as a false alarm. Not a release
+      - name: Zip for Microsoft's false-alarm form
+        if: github.event_name == 'push' && contains(github.event.head_commit.message, '[report zip]')
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force report | Out-Null
+          7z a -tzip -pinfected report/AdeeboMeter-false-alarm.zip ./AdeeboMeter.exe
+          if ($LASTEXITCODE -ne 0) { throw "the zip failed" }
+          (Get-FileHash ./AdeeboMeter.exe -Algorithm SHA256).Hash
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9   # v7.0.2
+        if: hashFiles('report/AdeeboMeter-false-alarm.zip') != ''
+        with:
+          path: report/AdeeboMeter-false-alarm.zip
+          archive: false
+          retention-days: 3
       # hunt-5: a release also gets the deep test (every tool with hostile input, leaks, the penny rule) - a failure stops it,
       # and so does a run the time cap cuts short (hunters17: INCOMPLETE is not a pass)
       - name: Deep test (releases only)
