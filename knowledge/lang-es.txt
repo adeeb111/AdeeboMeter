@@ -5687,7 +5687,7 @@ redrawn at once	redibujada al instante
 Tray icon	Icono de la bandeja
 dashed outline - drag it where you like	contorno discontinuo: arrástralo donde quieras
 Open Settings and change the buddy - its next line is in the new voice.	Abre Ajustes y cambia el compañero: su próxima frase sale con la nueva voz.
-A view (Everyday, Gamer, Streaming, Trading, Troubleshooting) picks which pages show and how often the app checks. Quiet hours keep pop-ups away while you sleep or work. The app uses very little of your PC; Settings can make it use even less.	Una vista (Diario, Gamer, Streaming, Trading, Diagnóstico) elige qué páginas se muestran y cada cuánto comprueba la app. Las horas tranquilas evitan avisos mientras duermes o trabajas. La app usa muy poco tu PC; Ajustes puede reducirlo aún más.
+A view (Everyday, Gamer, Streaming, Trading, Engineer) picks which pages show and how often the app checks. Quiet hours keep pop-ups away while you sleep or work. The app uses very little of your PC; Settings can make it use even less.	Una vista (Diario, Gamer, Streaming, Trading, Ingeniero) elige qué páginas se muestran y cada cuánto comprueba la app. Las horas tranquilas evitan avisos mientras duermes o trabajas. La app usa muy poco tu PC; Ajustes puede reducirlo aún más.
 From a red dot to a report you can send your provider.	De un punto rojo a un informe que puedes enviar a tu proveedor.
 Your provider says the problem is your Wi-Fi. What does AdeeboMeter give you to show them?	Tu proveedor dice que el problema es tu Wi-Fi. ¿Qué te da AdeeboMeter para demostrarlo?
 Report for my provider - the path step by step, the bad hours and a message to paste	Informe para mi proveedor: la ruta paso a paso, las malas horas y un mensaje para pegar
@@ -6135,7 +6135,7 @@ Sports fan	Fan del deporte
 Gamer + Streamer	Jugador + Streamer
 Gamer + Trader	Jugador + Trader
 Streamer + Trader	Streamer + Trader
-Your PC and internet with the lightest checks. Speed + status in the corner.	Tu PC e internet con las comprobaciones más ligeras. Velocidad + estado en la esquina.
+Your PC and internet, nothing extra. Speed + status in the corner.	Tu PC e internet, nada más. Velocidad + estado en la esquina.
 The Gamer Zone and the games you add, watched. Their ping in the corner.	La zona de juegos y los juegos que añadas, vigilados. Su ping en la esquina.
 Streaming quality and whose fault a dip was. Speed + status in the corner.	Calidad del streaming y de quién fue la culpa de cada caída. Velocidad + estado en la esquina.
 Your line to your broker and its delay, on the Trading page. Speed + status in the corner.	Tu conexión con tu bróker y su retraso, en la página Mercados. Velocidad + estado en la esquina.
@@ -6648,7 +6648,7 @@ PAST YOUR ROUTER	MÁS ALLÁ DE TU ROUTER
 Your home network	Tu red doméstica
 The far end	El otro extremo
 Work calls	Llamadas de trabajo
-Troubleshooting	Resolver problemas
+Advanced diagnostics	Diagnóstico avanzado
 Just the speeds, like DU Meter	Solo las velocidades, como DU Meter
 Speeds plus OK / Busy / Problem	Velocidades más OK / Ocupado / Problema
 The verdict, dots, CPU and speed	El veredicto, los puntos, la CPU y la velocidad

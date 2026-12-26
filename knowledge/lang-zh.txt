@@ -5680,7 +5680,7 @@ redrawn at once	立即重绘
 Tray icon	托盘图标
 dashed outline - drag it where you like	虚线框——拖到你喜欢的位置
 Open Settings and change the buddy - its next line is in the new voice.	打开设置，换一个小伙伴——它的下一句话就是新的语气。
-A view (Everyday, Gamer, Streaming, Trading, Troubleshooting) picks which pages show and how often the app checks. Quiet hours keep pop-ups away while you sleep or work. The app uses very little of your PC; Settings can make it use even less.	视图（日常、游戏、直播、交易、排障）决定显示哪些页面以及检查的频率。免打扰时段让你睡觉或工作时不受弹窗打扰。应用占用电脑资源很少，在设置里还能更少。
+A view (Everyday, Gamer, Streaming, Trading, Engineer) picks which pages show and how often the app checks. Quiet hours keep pop-ups away while you sleep or work. The app uses very little of your PC; Settings can make it use even less.	视图（日常、游戏、直播、交易、工程师）决定显示哪些页面以及检查的频率。免打扰时段让你睡觉或工作时不受弹窗打扰。应用占用电脑资源很少，在设置里还能更少。
 From a red dot to a report you can send your provider.	从一个红点，到一份可以发给运营商的报告。
 Your provider says the problem is your Wi-Fi. What does AdeeboMeter give you to show them?	运营商说问题出在你的 Wi-Fi。AdeeboMeter 能给你什么拿给他们看？
 Report for my provider - the path step by step, the bad hours and a message to paste	给网络运营商的报告：逐步的路径、出问题的时段和一段可粘贴的文字
@@ -6127,7 +6127,7 @@ Sports fan	体育迷
 Gamer + Streamer	玩家 + 主播
 Gamer + Trader	玩家 + 交易者
 Streamer + Trader	主播 + 交易者
-Your PC and internet with the lightest checks. Speed + status in the corner.	以最轻量的检查监测你的电脑和互联网。角落显示速度与状态。
+Your PC and internet, nothing extra. Speed + status in the corner.	只看你的电脑和网络，没有多余内容。角落显示速度和状态。
 The Gamer Zone and the games you add, watched. Their ping in the corner.	监测游戏专区和你添加的游戏。角落显示它们的 ping。
 Streaming quality and whose fault a dip was. Speed + status in the corner.	直播质量，以及画质下降该怪谁。角落显示速度与状态。
 Your line to your broker and its delay, on the Trading page. Speed + status in the corner.	在交易页面监测你到券商的线路及其延迟。角落显示速度与状态。
@@ -6640,7 +6640,7 @@ PAST YOUR ROUTER	路由器之外
 Your home network	你的家庭网络
 The far end	对端
 Work calls	工作通话
-Troubleshooting	故障排查
+Advanced diagnostics	高级诊断
 Just the speeds, like DU Meter	只显示速度，像 DU Meter 一样
 Speeds plus OK / Busy / Problem	速度加上 正常 / 繁忙 / 有问题
 The verdict, dots, CPU and speed	结论、圆点、CPU 和速度

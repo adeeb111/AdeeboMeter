@@ -23,10 +23,10 @@ fault it is and what to do. When you want more, one click opens everything behin
 1. **Get it** from the Microsoft Store (easiest, signed, updates itself) or the website's download button.
 2. **Open it.** A copy started from a new folder offers *Install*, *Just run it from here* or *Update*. No administrator
    rights are ever needed.
-3. **Answer four quick questions** (what you mostly use the PC for, how the corner widget should look, how much to watch,
-   how the buddy should talk). They pick a starting **view** - you can change everything later. *Skip* is always there.
-4. **Four short welcome cards** follow: what it does, getting around, changing things, when something's wrong. Each has
-   *Skip*; Settings > General > *Welcome cards* brings them back.
+3. **Answer one question**: what you use this PC for. Pick all that fit, then *Start*. It picks a starting **view** - you can
+   change everything later in Settings. *Skip* gives you Everyday.
+4. **Home opens.** New to it? Learn > *Using AdeeboMeter* has four short lessons: what it does, getting around, changing
+   things, when something's wrong.
 5. The widget appears bottom-right. That's it - it now watches by itself.
 
 ---
@@ -73,23 +73,26 @@ fault it is and what to do. When you want more, one click opens everything behin
  │ My PC        │                              the page                                                │
  │ My Apps      │                                                                                      │
  │ My Security  │                                                                                      │
- │ Toolbox      │                                                                                      │
- │ Terminal     │                                                                                      │
- │ Lab          │                                                                                      │
- │ Gamer · Streaming · Markets · Sports · Outlook   (the view pages; a view decides which show)       │
- │ AI & Agents  │                                                                                      │
  │ History      │                                                                                      │
- │ Learn        │                                                                                      │
- │ Settings  ♥  │                                                                                      │
+ │ Toolbox      │                                                                                      │
+ │ Gaming · Streaming · Trading · AI & Agents       (the view pages; a view decides which show)        │
+ │ More  ▾      │  opens in place: Terminal, Lab, Learn, Calculators                                   │
+ │ Your phone   │                                                                                      │
+ │ Settings     │                                                                                      │
  ├──────────────┴──────────────────────────────────────────────────────────────────────────────────────┤
  │ AdeeboMeter itself  CPU · memory of its 99 MB budget          version · promises  (or: ⠹ waiting on …) │
  └──────────────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-The sidebar groups pages by what people look for: **Home**, **My Internet**, **My PC**, **My Apps**, **My Security**, then the
-**Toolbox**, **Terminal** and **Lab**, the view pages (Gamer, Streaming, Markets, Sports, Outlook), **AI & Agents**, **History** and **Learn**. Your view decides which
-view pages show; every page still opens from search or a link. The heart beside Settings is the Community card - who makes
-AdeeboMeter, its promises and the ways to help.
+The sidebar groups pages by what people look for: **Home**, **My Internet**, **My PC**, **My Apps**, **My Security**, then
+**History** and the **Toolbox**, and the pages your view adds (Gaming, Streaming, Trading, AI & Agents). **More** opens in place
+with Terminal, Lab, Learn and Calculators. The Engineer and Everything views show the whole list. Every page also opens from
+search or a link.
+
+**Home** answers first: one sentence and the way out of your PC (this PC, Wi-Fi or cable, router, internet), each as *Fine*, *Slow*
+or *Problem*. **Something feels wrong?** opens twelve common problems - tap what you see. **Full checkup** looks at everything. Under
+them, one line for each section opens it. A drive filling up, a watched host that is down or a certificate about to end shows
+there by itself. **More details** holds the live numbers, the speed test, your week, today and the outlook.
 
 | Control | What it does |
 |---|---|
@@ -443,7 +446,7 @@ sends** sums up everything that leaves your PC.
 - **Ask (pilot)** - the small chat window for questions about this PC. Off until you turn it on; it sends nothing.
 - **Home network for assistants** - off by default: checks an assistant starts can't reach this PC or your home network.
 - **Updates** - *Check now*.
-- **Welcome cards** - brings the four first-start cards back.
+- **Welcome cards** - shows four short cards on Home: what it does, getting around, changing things, when something's wrong.
 
 **Hover wait** (Settings > Widget): how long the mouse rests before the widget brightens - 0.45, 0.8 (default) or 1.2 s.
 

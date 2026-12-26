@@ -36,7 +36,7 @@ line: Settings is at the bottom of the left side, or right-click the tray icon. 
 breaks: The widget never takes clicks, so you can't drag it by accident. To move it, rest the mouse on it until a dashed outline appears, then drag - or use the tray menu's Move widget.
 ladder: You > Settings: a different language | Settings > Window: redrawn at once | You > Tray icon: Move widget | Widget > You: dashed outline - drag it where you like
 try: Open Settings and change the buddy - its next line is in the new voice.
-more: A view (Everyday, Gamer, Streaming, Trading, Troubleshooting) picks which pages show and how often the app checks. Quiet hours keep pop-ups away while you sleep or work. The app uses very little of your PC; Settings can make it use even less.
+more: A view (Everyday, Gamer, Streaming, Trading, Engineer) picks which pages show and how often the app checks. Quiet hours keep pop-ups away while you sleep or work. The app uses very little of your PC; Settings can make it use even less.
 
 == use-wrong
 title: When something's wrong

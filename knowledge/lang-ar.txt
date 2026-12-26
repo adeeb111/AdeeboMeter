@@ -5687,7 +5687,7 @@ redrawn at once	تُعاد رسمها فورًا
 Tray icon	أيقونة شريط المهام
 dashed outline - drag it where you like	إطار منقّط - اسحبها حيث تشاء
 Open Settings and change the buddy - its next line is in the new voice.	افتح الإعدادات وغيّر الرفيق - سطره التالي بالصوت الجديد.
-A view (Everyday, Gamer, Streaming, Trading, Troubleshooting) picks which pages show and how often the app checks. Quiet hours keep pop-ups away while you sleep or work. The app uses very little of your PC; Settings can make it use even less.	تختار طريقة العرض (اليومي، اللاعب، البث، التداول، استكشاف الأعطال) الصفحات الظاهرة وعدد مرات الفحص. وتُبعد ساعات الهدوء النوافذ المنبثقة أثناء نومك أو عملك. يستهلك التطبيق القليل جدًا من حاسوبك، ويمكن للإعدادات تقليله أكثر.
+A view (Everyday, Gamer, Streaming, Trading, Engineer) picks which pages show and how often the app checks. Quiet hours keep pop-ups away while you sleep or work. The app uses very little of your PC; Settings can make it use even less.	تختار طريقة العرض (اليومي، اللاعب، البث، التداول، للمختصين) الصفحات الظاهرة وعدد مرات الفحص. وتُبعد ساعات الهدوء النوافذ المنبثقة أثناء نومك أو عملك. يستهلك التطبيق القليل جدًا من حاسوبك، ويمكن للإعدادات تقليله أكثر.
 From a red dot to a report you can send your provider.	من نقطة حمراء إلى تقرير يمكنك إرساله إلى مزوّد الإنترنت.
 Your provider says the problem is your Wi-Fi. What does AdeeboMeter give you to show them?	يقول مزوّدك إن المشكلة في Wi-Fi لديك. ماذا يقدّم لك AdeeboMeter لتريهم؟
 Report for my provider - the path step by step, the bad hours and a message to paste	تقرير لمزوّد الإنترنت - المسار خطوة بخطوة والساعات السيئة ورسالة للصق
@@ -6135,7 +6135,7 @@ Sports fan	عشاق الرياضة
 Gamer + Streamer	الألعاب + البث
 Gamer + Trader	الألعاب + التداول
 Streamer + Trader	البث + التداول
-Your PC and internet with the lightest checks. Speed + status in the corner.	الكمبيوتر والإنترنت بأخف الفحوصات. السرعة + الحالة في الزاوية.
+Your PC and internet, nothing extra. Speed + status in the corner.	جهازك والإنترنت، بلا إضافات. السرعة + الحالة في الزاوية.
 The Gamer Zone and the games you add, watched. Their ping in the corner.	منطقة الألعاب والألعاب التي تضيفها، تحت المراقبة. زمن استجابتها في الزاوية.
 Streaming quality and whose fault a dip was. Speed + status in the corner.	جودة البث ومن المسؤول عن أي هبوط. السرعة + الحالة في الزاوية.
 Your line to your broker and its delay, on the Trading page. Speed + status in the corner.	خطك إلى وسيطك وتأخيره، في صفحة التداول. السرعة + الحالة في الزاوية.
@@ -6648,7 +6648,7 @@ PAST YOUR ROUTER	بعد الموجّه
 Your home network	شبكتك المنزلية
 The far end	الطرف الآخر
 Work calls	مكالمات العمل
-Troubleshooting	استكشاف الأعطال
+Advanced diagnostics	تشخيص متقدم
 Just the speeds, like DU Meter	السرعات فقط، مثل DU Meter
 Speeds plus OK / Busy / Problem	السرعات مع سليم / مشغول / مشكلة
 The verdict, dots, CPU and speed	الحكم والنقاط والمعالج والسرعة

@@ -5699,7 +5699,7 @@ redrawn at once	redessinée aussitôt
 Tray icon	Icône de la zone de notification
 dashed outline - drag it where you like	contour pointillé - glissez-le où vous voulez
 Open Settings and change the buddy - its next line is in the new voice.	Ouvrez les Paramètres et changez de compagnon - sa prochaine phrase est dans la nouvelle voix.
-A view (Everyday, Gamer, Streaming, Trading, Troubleshooting) picks which pages show and how often the app checks. Quiet hours keep pop-ups away while you sleep or work. The app uses very little of your PC; Settings can make it use even less.	Une vue (Quotidien, Joueur, Streaming, Trading, Dépannage) choisit les pages affichées et la fréquence des vérifications. Les heures calmes écartent les fenêtres pendant que vous dormez ou travaillez. L’application utilise très peu votre PC ; les Paramètres peuvent réduire encore.
+A view (Everyday, Gamer, Streaming, Trading, Engineer) picks which pages show and how often the app checks. Quiet hours keep pop-ups away while you sleep or work. The app uses very little of your PC; Settings can make it use even less.	Une vue (Quotidien, Joueur, Streaming, Trading, Ingénieur) choisit les pages affichées et la fréquence des vérifications. Les heures calmes écartent les fenêtres pendant que vous dormez ou travaillez. L’application utilise très peu votre PC ; les Paramètres peuvent réduire encore.
 From a red dot to a report you can send your provider.	D'un point rouge à un rapport à envoyer à votre fournisseur.
 Your provider says the problem is your Wi-Fi. What does AdeeboMeter give you to show them?	Votre fournisseur dit que le problème vient de votre Wi-Fi. Que vous donne AdeeboMeter pour le lui montrer ?
 Report for my provider - the path step by step, the bad hours and a message to paste	Rapport pour mon fournisseur : le chemin étape par étape, les mauvaises heures et un message à coller
@@ -6147,7 +6147,7 @@ Sports fan	Amateur de sports
 Gamer + Streamer	Joueur + Streamer
 Gamer + Trader	Joueur + Trader
 Streamer + Trader	Streamer + Trader
-Your PC and internet with the lightest checks. Speed + status in the corner.	Votre PC et Internet avec les vérifications les plus légères. Vitesse + état dans le coin.
+Your PC and internet, nothing extra. Speed + status in the corner.	Votre PC et Internet, rien de plus. Vitesse + état dans le coin.
 The Gamer Zone and the games you add, watched. Their ping in the corner.	La Zone joueur et les jeux que vous ajoutez, surveillés. Leur ping dans le coin.
 Streaming quality and whose fault a dip was. Speed + status in the corner.	La qualité de diffusion et le responsable de chaque baisse. Vitesse + état dans le coin.
 Your line to your broker and its delay, on the Trading page. Speed + status in the corner.	Votre ligne vers votre courtier et son délai, sur la page Négociation. Vitesse + état dans le coin.
@@ -6660,7 +6660,7 @@ PAST YOUR ROUTER	APRÈS VOTRE ROUTEUR
 Your home network	Votre réseau maison
 The far end	L'autre bout
 Work calls	Appels de travail
-Troubleshooting	Dépannage
+Advanced diagnostics	Diagnostic avancé
 Just the speeds, like DU Meter	Juste les vitesses, comme DU Meter
 Speeds plus OK / Busy / Problem	Vitesses plus OK / Occupé / Problème
 The verdict, dots, CPU and speed	Le verdict, les points, le CPU et la vitesse

@@ -2195,7 +2195,7 @@ namespace AdeeboMeter
                     Cfg.HiddenSecs = ""; FullView.ApplyUses(new HashSet<string> { "stream", "calls" }, null);
                     if (Cfg.Off("stream") || !Cfg.Off("trade") || !Cfg.Off("gamer") || !Cfg.Call) throw new InvalidOperationException("first question: " + Cfg.HiddenSecs);
                     Cfg.HiddenSecs = ""; FullView.ApplyUses(new HashSet<string>(), null); if (Cfg.HiddenSecs != "") throw new InvalidOperationException("nothing picked must hide nothing");
-                    if (FullView.SuggestedPreset(new HashSet<string> { "game", "stream" }, false) != "gamer" || FullView.SuggestedPreset(new HashSet<string> { "check" }, false) != "penny" || FullView.SuggestedPreset(new HashSet<string> { "trade" }, false) != "balanced")   /* the PC's own power aside (a light PC is told Penny) */ throw new InvalidOperationException("suggested pace");
+                    if (FullView.SuggestedPreset(new HashSet<string> { "game", "stream" }, false) != "gamer" || FullView.SuggestedPreset(new HashSet<string> { "check" }, false) != "balanced" || FullView.SuggestedPreset(new HashSet<string>(), false) != "balanced" || FullView.SuggestedPreset(new HashSet<string> { "check" }, true) != "penny" || FullView.SuggestedPreset(new HashSet<string> { "trade" }, false) != "balanced")   /* the PC's own power aside (a light PC is told Penny) */ throw new InvalidOperationException("suggested pace");
                 }
                 finally { Cfg.HiddenSecs = hid0; Cfg.Call = call0; }
                 // the bug report keeps nothing personal
@@ -2216,7 +2216,7 @@ namespace AdeeboMeter
                     Views.Switch("engineer"); if (Cfg.Mode != "pro" || !Cfg.Details || Cfg.HiddenSecs != "ai") throw new InvalidOperationException("engineer view");
                     Views.Switch("gamer"); if (Cfg.Off("trade")) throw new InvalidOperationException("the Gamer view forgot Trading was turned on");
                     Views.Reset("gamer"); if (!Cfg.Off("trade")) throw new InvalidOperationException("reset the Gamer view");
-                    Views.Switch("everyday"); if (Cfg.Preset != "penny" || !Cfg.Off("gamer") || Cfg.Mode != "simple") throw new InvalidOperationException("everyday view");
+                    Views.Switch("everyday"); if (Cfg.Preset != (Program.LowEnd ? "penny" : "balanced") || !Cfg.Off("gamer") || Cfg.Mode != "simple") throw new InvalidOperationException("everyday view");
                     string mine = Views.Make("Gaming + trading"); if (mine == null || Cfg.View != mine || Views.NameOf(mine) != "Gaming + trading") throw new InvalidOperationException("make a view");
                     if (Views.Make("  ") != null) throw new InvalidOperationException("an empty name must not make a view");
                     string saved = Views.Line(); Views.Load(saved); if (Views.Line() != saved || !Views.All().Any(v => v[0] == mine)) throw new InvalidOperationException("views must survive a restart: " + saved);
@@ -2237,6 +2237,8 @@ namespace AdeeboMeter
                         Views.Load(""); Cfg.View = ""; Cfg.SetupDone = false; FullView.SetupApply(new HashSet<string>());
                         if (Cfg.View != "everyday" || Cfg.Nav != "home,check,pc,myapps,sec,time,toolbox" || !Cfg.SetupDone || FullView.TipDue(Cfg.SetupDone, Cfg.WelcomeStep, Cfg.SeenTip) || Cfg.WelcomeStep < 4) throw new InvalidOperationException("Skip: " + Cfg.View + " " + Cfg.Nav);
                         if (string.Join(",", FullView.NavMore()) != "shell,lab,learn,calc") throw new InvalidOperationException("under More: " + string.Join(",", FullView.NavMore()));
+                        string skipPace = Cfg.Preset + Cfg.GwSec + "/" + Cfg.NetSec + "/" + Cfg.WifiSec + "/" + Cfg.AppsSec; Views.Load(""); Cfg.View = ""; FullView.SetupApply(new HashSet<string> { "check" });
+                        if (Cfg.View != "everyday" || Cfg.Preset + Cfg.GwSec + "/" + Cfg.NetSec + "/" + Cfg.WifiSec + "/" + Cfg.AppsSec != skipPace) throw new InvalidOperationException("Skip and Everyday watch at a different pace: " + skipPace);
                         FullView.SetupApply(new HashSet<string> { "check", "calls", "game" }); if (Cfg.View != "gamer" || !FullView.NavBar().Contains("gamer") || !Cfg.Call || Cfg.Off("gamer")) throw new InvalidOperationException("Gaming and calls: " + Cfg.View + " " + Cfg.Nav);
                     }
                     finally { Cfg.SetupDone = sd0; Cfg.SeenTip = tip0; Cfg.WelcomeStep = ws0; }

@@ -5687,7 +5687,7 @@ redrawn at once	সঙ্গে সঙ্গে নতুন করে আঁক
 Tray icon	ট্রে আইকন
 dashed outline - drag it where you like	ড্যাশ রেখা - যেখানে চান টেনে নিন
 Open Settings and change the buddy - its next line is in the new voice.	সেটিংস খুলে সঙ্গী বদলান - তার পরের লাইন নতুন সুরে।
-A view (Everyday, Gamer, Streaming, Trading, Troubleshooting) picks which pages show and how often the app checks. Quiet hours keep pop-ups away while you sleep or work. The app uses very little of your PC; Settings can make it use even less.	একটি ভিউ (প্রতিদিন, গেমার, স্ট্রিমিং, ট্রেডিং, সমস্যা সমাধান) ঠিক করে কোন পাতা দেখাবে আর অ্যাপ কত ঘন ঘন চেক করবে। নীরব সময় ঘুম বা কাজের সময় পপ-আপ দূরে রাখে। অ্যাপ পিসির খুব সামান্য ব্যবহার করে; সেটিংসে আরও কমানো যায়।
+A view (Everyday, Gamer, Streaming, Trading, Engineer) picks which pages show and how often the app checks. Quiet hours keep pop-ups away while you sleep or work. The app uses very little of your PC; Settings can make it use even less.	একটি ভিউ (প্রতিদিন, গেমার, স্ট্রিমিং, ট্রেডিং, ইঞ্জিনিয়ার) ঠিক করে কোন পাতা দেখাবে আর অ্যাপ কত ঘন ঘন চেক করবে। নীরব সময় ঘুম বা কাজের সময় পপ-আপ দূরে রাখে। অ্যাপ পিসির খুব সামান্য ব্যবহার করে; সেটিংসে আরও কমানো যায়।
 From a red dot to a report you can send your provider.	একটি লাল বিন্দু থেকে এমন রিপোর্ট, যা সেবাদাতাকে পাঠাতে পারেন।
 Your provider says the problem is your Wi-Fi. What does AdeeboMeter give you to show them?	প্রোভাইডার বলছে সমস্যা আপনার ওয়াই-ফাইয়ে। তাদের দেখাতে AdeeboMeter কী দেয়?
 Report for my provider - the path step by step, the bad hours and a message to paste	আমার ইন্টারনেট সেবাদাতার জন্য রিপোর্ট - ধাপে ধাপে পথ, খারাপ সময় আর পেস্ট করার বার্তা
@@ -6135,7 +6135,7 @@ Sports fan	খেলাপ্রেমী
 Gamer + Streamer	Gamer + স্ট্রিমার
 Gamer + Trader	Gamer + ট্রেডার
 Streamer + Trader	স্ট্রিমার + ট্রেডার
-Your PC and internet with the lightest checks. Speed + status in the corner.	সবচেয়ে হালকা পরীক্ষায় আপনার পিসি ও ইন্টারনেট। কোণে গতি + অবস্থা।
+Your PC and internet, nothing extra. Speed + status in the corner.	আপনার পিসি আর ইন্টারনেট, বাড়তি কিছু নয়। কোণে গতি + অবস্থা।
 The Gamer Zone and the games you add, watched. Their ping in the corner.	গেমিং জোন আর আপনার যোগ করা গেমগুলোর ওপর নজর। কোণে তাদের পিং।
 Streaming quality and whose fault a dip was. Speed + status in the corner.	স্ট্রিমিংয়ের মান, আর মান কমলে দোষটা কার। কোণে গতি + অবস্থা।
 Your line to your broker and its delay, on the Trading page. Speed + status in the corner.	ট্রেডিং পাতায় ব্রোকার পর্যন্ত আপনার সংযোগ ও তার দেরি। কোণে গতি + অবস্থা।
@@ -6648,7 +6648,7 @@ PAST YOUR ROUTER	রাউটারের ওপারে
 Your home network	আপনার বাসার নেটওয়ার্ক
 The far end	অপর প্রান্ত
 Work calls	কাজের কল
-Troubleshooting	সমস্যা সমাধান
+Advanced diagnostics	উন্নত ডায়াগনস্টিক
 Just the speeds, like DU Meter	শুধু গতি, DU Meter-এর মতো
 Speeds plus OK / Busy / Problem	গতির সাথে ঠিক / ব্যস্ত / সমস্যা
 The verdict, dots, CPU and speed	সিদ্ধান্ত, বিন্দু, CPU আর গতি

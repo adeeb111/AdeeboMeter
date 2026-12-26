@@ -13,7 +13,7 @@ namespace AdeeboMeter
     static class Views
     {
         public static readonly string[][] BuiltIn = {
-            new[] { "everyday", "Everyday", "Your PC and internet with the lightest checks. Speed + status in the corner." },
+            new[] { "everyday", "Everyday", "Your PC and internet, nothing extra. Speed + status in the corner." },
             new[] { "gamer", "Gamer", "The Gamer Zone and the games you add, watched. Their ping in the corner." },
             new[] { "streamer", "Streamer", "Streaming quality and whose fault a dip was. Speed + status in the corner." },
             new[] { "trader", "Trader", "Your line to your broker and its delay, on the Trading page. Speed + status in the corner." },
@@ -50,7 +50,7 @@ namespace AdeeboMeter
             State s; string hideAll = "stream,trade,gamer,sports,ai";   /* 22 Dec (Adeeb): AI & Agents is its own view too - shown only there and in Everything */
             switch (id)
             {
-                case "everyday": s = new State { Hidden = hideAll, Widget = "speedstatus", Nav = Short }; Pace(s, "penny"); break;
+                case "everyday": s = new State { Hidden = hideAll, Widget = "speedstatus", Nav = Short }; Pace(s, Program.LowEnd ? "penny" : "balanced"); break;   /* 25 Dec: the pace the first question gives it too */
                 case "gamer": s = new State { Hidden = "stream,trade,sports,ai", Widget = "gamer", Nav = Short + ",gamer" }; Pace(s, "gamer"); break;
                 case "streamer": s = new State { Hidden = "trade,gamer,sports,ai", Widget = "speedstatus", Nav = Short + ",stream" }; Pace(s, "balanced"); break;
                 case "trader": s = new State { Hidden = "stream,gamer,sports,ai", Widget = "speedstatus", Nav = Short + ",trade" }; Pace(s, "balanced"); break;

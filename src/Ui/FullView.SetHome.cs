@@ -115,7 +115,7 @@ namespace AdeeboMeter
         // that person needs (the rest stay one switch away in Settings › Navigation) and picks the pace; the widget's look, the pace
         // and the buddy were three more questions until 2.0 - they start with what suits the answer, and Settings changes them.
         readonly HashSet<string> setupUses = new HashSet<string>(Cfg.SetupUses.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries), StringComparer.Ordinal);   /* and its picks (QA 29 Nov CORE-ML3) */
-        internal static readonly string[][] SetupUses = { new[] { "check", "Everyday", "house" }, new[] { "calls", "Work calls", "phone" }, new[] { "game", "Gaming", "game" }, new[] { "stream", "Streaming", "play" }, new[] { "trade", "Trading", "chart" }, new[] { "fix", "Troubleshooting", "tool" } };
+        internal static readonly string[][] SetupUses = { new[] { "check", "Everyday", "house" }, new[] { "calls", "Work calls", "phone" }, new[] { "game", "Gaming", "game" }, new[] { "stream", "Streaming", "play" }, new[] { "trade", "Trading", "chart" }, new[] { "fix", "Advanced diagnostics", "tool" } };
         // what the first answer does: the sections that fit, calls on if chosen, every tool for troubleshooters
         internal static void ApplyUses(ICollection<string> uses, Action<string> setMode)
         {
@@ -124,9 +124,9 @@ namespace AdeeboMeter
             if (uses.Contains("calls")) Cfg.Call = true;
             if (uses.Contains("fix") && setMode != null) setMode("pro");
         }
-        // the pace that suits the answer: games want Gamer, a light look wants Penny
+        // the pace that suits the answer: games want Gamer, a light PC Penny, everything else Balanced
         internal static string SuggestedPreset(ICollection<string> uses) { return SuggestedPreset(uses, Program.LowEnd); }
-        internal static string SuggestedPreset(ICollection<string> uses, bool lowEnd) { return uses.Contains("game") && !lowEnd ? "gamer" : lowEnd || uses.Count > 0 && uses.All(u => u == "check") ? "penny" : "balanced"; }   /* 1.1.8: a light PC is suggested Penny */
+        internal static string SuggestedPreset(ICollection<string> uses, bool lowEnd) { return uses.Contains("game") && !lowEnd ? "gamer" : lowEnd ? "penny" : "balanced"; }   /* 25 Dec: Everyday and Skip are the same - an internet check every 5 minutes missed the short drops */   /* 1.1.8: a light PC is suggested Penny */
         // ---------- the welcome (28 Nov, a user review: "hard to use for non-networking audiences"): four short cards on Home after
         // setup - what it does, getting around, changing things, when something's wrong. Next / Back / Skip on every card; each
         // links to its Learn lesson. Once only (Settings › General › "Show the welcome again" brings it back).
@@ -216,7 +216,7 @@ namespace AdeeboMeter
         internal static void SetupApply(ICollection<string> uses)
         {
             Views.Switch(uses.Count == 0 ? "everyday" : Views.FromUses(uses)); ApplyUses(uses, m => Cfg.Mode = m);
-            Cfg.ApplyPreset(SuggestedPreset(uses)); if (uses.Count > 0) Cfg.Call = uses.Contains("calls");   /* 19 Dec (T8-9): the pace never undoes the answer - calls stay as picked */
+            Cfg.ApplyPreset(SuggestedPreset(uses)); if (uses.Contains("calls")) Cfg.Call = true;   /* the pace never undoes the answer; not picking calls leaves the pace's own choice, as Skip does */
             Cfg.SetupDone = true; Cfg.WelcomeStep = 4; Cfg.SeenTip = true; Policy.Apply();
         }
         // self-test: every setting lives under a question, every big card names a real setting, every question has a summary

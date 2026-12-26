@@ -153,6 +153,19 @@ namespace AdeeboMeter
             if (arrow != 0) Chevron(g, new PointF(at(ic + tw + 8 * S, 12 * S) + 6 * S, r.Y + r.Height / 2), arrow > 0, ink);
             ActNamed(overviewCanvas, r, go, text);
         }
+        // what needs you is never folded away: a slowdown that began with a Windows update, a watched host that is down, a certificate
+        // about to end. Nothing to say: nothing drawn
+        float PaintHomeAlerts(Graphics g, float x, float y, float w)
+        {
+            string ub = UpdateBreak.Strong;
+            if (ub != "")
+            {
+                var ur = new RectangleF(x, y, w, 34 * S); Theme.Fill(g, ur, 10 * S, Theme.LvSoft(1));
+                using (var tb = new SolidBrush(Theme.LvText(1))) using (var nw = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap }) g.DrawString(ub + "  ›", Draw.fBodyB, tb, new RectangleF(x + 14 * S, y + 8 * S, w - 28 * S, 20 * S), nw);
+                ActNamed(overviewCanvas, ur, delegate { tab = "toolbox"; ShowTab(); EnsureToolbox(); OpenTool("winupdate"); }, ub); y += 44 * S;
+            }
+            int watching; return PaintWatch(g, x, y, w, out watching);
+        }
         float PaintHomeAsk(Graphics g, float x, float y, float w)
         {
             string a = L.T(homeWrong ? "What do you see?" : "Something feels wrong?"), b = L.T("Full checkup"); float h = 52 * S, gap = 12 * S, bw = Math.Max(170 * S, g.MeasureString(b, Draw.fBtn).Width + 48 * S);
@@ -463,6 +476,7 @@ namespace AdeeboMeter
                 if (homeWrong) { y = PaintFrontDoor(g, x, y, w); OvLap("front"); }   /* the problem tiles (FullView.Case.cs) */
                 else { y = PaintHomeSums(g, x, y, w); OvLap("sums"); }
                 y = PaintHomeDisk(g, x, y + 8 * S, w) - 8 * S; y = PaintFinding(g, x, y, w); OvLap("pc");   /* only when there is one: a drive filling up, a finding */
+                y = PaintHomeAlerts(g, x, y, w); OvLap("alerts");
                 y = PaintMoreToggle(g, x, y, w);
                 if (!Cfg.HomeMore) { SetNeed(overviewCanvas, new Size(0, (int)(y + 12 * S))); return; }
                 y = PaintHomeTiles(g, x, y, w); OvLap("tiles");
@@ -478,19 +492,6 @@ namespace AdeeboMeter
                 }
                 y += 10 * S;
 
-
-                // a Windows update that lines up with a lasting slowdown (only when strong and still there)
-                string ub = UpdateBreak.Strong; OvLap("fix");
-                if (ub != "")
-                {
-                    var ur = new RectangleF(x, y, w, 34 * S); Theme.Fill(g, ur, 10 * S, Theme.LvSoft(1));
-                    using (var tb = new SolidBrush(Theme.LvText(1))) using (var nw = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap }) g.DrawString(ub + "  ›", Draw.fBodyB, tb, new RectangleF(x + 14 * S, y + 8 * S, w - 28 * S, 20 * S), nw);
-                    ActNamed(overviewCanvas, ur, delegate { tab = "toolbox"; ShowTab(); EnsureToolbox(); OpenTool("winupdate"); }, ub); y += 44 * S;
-                }
-                // 28 Nov (Adeeb): "Needs attention" is gone from Home - the verdict on top already says what's wrong now, and every
-                // event is in History › What changed. A watched host that's down still shows here (it's yours to act on).
-                int watching; y = PaintWatch(g, x, y, w, out watching); OvLap("watch");
-                if (watching > 0) y += 14 * S;
 
                 // your week, everything together (only once there's a record)
                 y = PaintWeek(g, x, y, w); OvLap("week");
