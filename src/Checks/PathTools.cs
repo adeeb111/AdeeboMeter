@@ -263,17 +263,26 @@ namespace AdeeboMeter
         static int Bits(uint m) { int n = 0; while ((m & 0x80000000) != 0) { n++; m <<= 1; } return n; }
 
         // ---------- IPv6 vs IPv4 to the same site
+        static double Middle(List<double> l) { return l.Count == 0 ? double.NaN : l.OrderBy(z => z).ElementAt(l.Count / 2); }
         public static List<string[]> Ip46(string host)
         {
             var rows = new List<string[]>(); IPAddress[] all;
             try { all = Resolve.Strict(host); } catch (Exception e) { rows.Add(new[] { "2", "Name", host + ": " + e.Message, "", "m" }); return rows; }
             var v4 = all.FirstOrDefault(a => a.AddressFamily == AddressFamily.InterNetwork); var v6 = all.FirstOrDefault(a => a.AddressFamily == AddressFamily.InterNetworkV6);
-            double t4 = v4 == null ? double.NaN : Connect(v4, 443, 3000), t6 = v6 == null ? double.NaN : Connect(v6, 443, 3000);
+            /* 26 Dec: one connect each blamed the route for one slow moment - the middle of five, in turns; one that never connects is asked twice */
+            var g4 = new List<double>(); var g6 = new List<double>(); int no4 = 0, no6 = 0;
+            for (int i = 0; i < 5; i++)
+            {
+                if (v4 != null && (g4.Count > 0 || no4 < 2)) { double t = Connect(v4, 443, 3000); if (double.IsNaN(t)) no4++; else g4.Add(t); }
+                if (v6 != null && (g6.Count > 0 || no6 < 2)) { double t = Connect(v6, 443, 3000); if (double.IsNaN(t)) no6++; else g6.Add(t); }
+                if (no4 + no6 > 4) break;
+            }
+            double t4 = Middle(g4), t6 = Middle(g6);
             rows.Add(new[] { v4 == null ? "3" : double.IsNaN(t4) ? "2" : "0", "IPv4", v4 == null ? "the site has no IPv4 address" : double.IsNaN(t4) ? "couldn't connect to " + v4 : F(t4) + " ms to " + v4, "", "m" });
             rows.Add(new[] { v6 == null ? "3" : double.IsNaN(t6) ? "2" : "0", "IPv6", v6 == null ? "the site has no IPv6 address (or your PC has no IPv6 DNS answer)" : double.IsNaN(t6) ? "couldn't connect to " + v6 : F(t6) + " ms to " + v6, "", "m" });
             // every combination: has v4 / v6, and whether each connected
             bool ok4 = !double.IsNaN(t4), ok6 = !double.IsNaN(t6); string verdict; int vl;
-            if (ok4 && ok6) { verdict = t6 > t4 + 30 ? "Both work, but IPv6 is slower by " + F(t6 - t4) + " ms - its route takes a detour." : t4 > t6 + 30 ? "Both work, but IPv4 is slower by " + F(t4 - t6) + " ms - its route takes a detour (often a carrier's shared address, CGNAT)." : "Both work about equally well."; vl = t6 > t4 + 30 || t4 > t6 + 30 ? 1 : 0; }   /* T91-7: the other direction too */
+            if (ok4 && ok6) { verdict = t6 > t4 + 30 ? "Both work, but IPv6 is slower by " + F(t6 - t4) + " ms (the middle of five connects) - its route may take a detour." : t4 > t6 + 30 ? "Both work, but IPv4 is slower by " + F(t4 - t6) + " ms (the middle of five connects) - its route may take a detour, such as a carrier's shared address (CGNAT)." : "Both work about equally well."; vl = t6 > t4 + 30 || t4 > t6 + 30 ? 1 : 0; }   /* T91-7: the other direction too */
             else if (ok4 && v6 != null) { verdict = "IPv6 is broken here: the PC tries it first and waits before falling back to IPv4 - sites feel slow to start. Fix: the router's IPv6 settings, or ask your provider."; vl = 2; }
             else if (ok4) { verdict = "Only IPv4 here - nothing to compare."; vl = 0; }
             else if (ok6 && v4 != null) { verdict = "IPv4 is broken here, IPv6 works - anything without IPv6 fails. Check the router, or ask your provider."; vl = 2; }

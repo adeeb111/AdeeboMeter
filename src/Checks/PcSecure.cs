@@ -23,7 +23,7 @@ namespace AdeeboMeter
     static class PcSecure
     {
         public sealed class Kev { public string Cve = "", Vendor = "", Product = "", Name = ""; public DateTime Added; public bool Ransom; }
-        public sealed class App { public string Name = "", Version = ""; public DateTime Installed; }
+        public sealed class App { public string Name = "", Version = "", Publisher = ""; public DateTime Installed; }
         public const string KevUrl = "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json";
         static string KevFile { get { return Path.Combine(Program.DataDir, "kev.json"); } }
         public static bool Applies { get { return (Cfg.SecLists == "weekly" || Cfg.SecLists == "daily") && !Policy.NoOnline; } }
@@ -122,7 +122,7 @@ namespace AdeeboMeter
                                         if (a == null) continue; string n = Convert.ToString(a.GetValue("DisplayName", ""), CultureInfo.InvariantCulture).Trim(); if (n == "" || n.Length > 200) continue;
                                         DateTime t; DateTime.TryParseExact(Convert.ToString(a.GetValue("InstallDate", ""), CultureInfo.InvariantCulture), "yyyyMMdd", CultureInfo.InvariantCulture, DateTimeStyles.None, out t);
                                         string ver = Convert.ToString(a.GetValue("DisplayVersion", ""), CultureInfo.InvariantCulture).Trim();
-                                        if (seen.Add(n + "|" + ver)) l.Add(new App { Name = n, Version = ver, Installed = t });   /* 19 Dec (T53-1): a second copy at another version is its own entry - an old one can't hide behind the new */
+                                        if (seen.Add(n + "|" + ver)) l.Add(new App { Name = n, Version = ver, Installed = t, Publisher = Convert.ToString(a.GetValue("Publisher", ""), CultureInfo.InvariantCulture).Trim() });   /* 19 Dec (T53-1): a second copy at another version is its own entry - an old one can't hide behind the new */
                                     }
                     }
                     catch (Exception e) { if (!(e is System.Security.SecurityException || e is UnauthorizedAccessException || e is IOException)) throw; Program.Log("pcsecure apps: " + e.Message); }
@@ -142,12 +142,19 @@ namespace AdeeboMeter
             for (int i = 0; i < Math.Max(pa.Count, pb.Count); i++) { long x = i < pa.Count ? pa[i] : 0, y = i < pb.Count ? pb[i] : 0; if (x != y) return x.CompareTo(y); }
             return 0;
         }
+        // 26 Dec: words any maker uses - "Core" (Drupal's) blamed Python's Core Interpreter, "Client" and "Server" (TrueConf's) VMware and SQL
+        static readonly HashSet<string> AnyMakers = new HashSet<string>(StringComparer.Ordinal) { "core", "client", "server", "framework", "platform", "manager", "desktop", "reader", "player", "viewer", "browser", "agent", "studio", "tools", "toolkit", "runtime", "engine", "library", "driver", "drivers", "kernel", "service", "services", "console", "portal", "gateway", "connect", "remote", "backup", "monitor", "updater", "installer", "plugin", "suite", "workspace", "security", "antivirus", "firewall", "router", "mobile", "cloud", "office", "mail", "messenger" };
+        static bool ByMaker(App a, Kev k)
+        {
+            string v = Regex.Split(k.Vendor.ToLowerInvariant().Trim(), @"[\s,]+")[0]; return v.Length > 1 && Regex.IsMatch((a.Name + " " + a.Publisher).ToLowerInvariant(), @"\b" + Regex.Escape(v) + @"\b");
+        }
         internal static bool Names(App a, Kev k)
         {
             string n = a.Name.ToLowerInvariant(), p = k.Product.ToLowerInvariant().Trim();
             string[] al; if (Alias.TryGetValue(p.StartsWith("chromium", StringComparison.Ordinal) ? "chromium" : p, out al)) return al.Any(x => n.StartsWith(x, StringComparison.Ordinal));   /* every "Chromium ..." part (V8, Mojo, Skia, ANGLE) is Chrome's and Edge's too */
             if (p == "microsoft") return false;   /* 26 Dec: the list filed an Exchange Server flaw under the product "Microsoft" - OneDrive and Visual J# were blamed for it */
             if (p.Length < 4 || p == "windows" || k.Vendor.Equals("Microsoft", StringComparison.OrdinalIgnoreCase) && (p.StartsWith("windows", StringComparison.Ordinal) || p.StartsWith("win32k", StringComparison.Ordinal))) return false;   /* Windows itself is S2 */
+            if (AnyMakers.Contains(p) && !ByMaker(a, k) || p == "sql server" && n.Contains("compact")) return false;
             for (int i = n.IndexOf(p, StringComparison.Ordinal); i >= 0; i = n.IndexOf(p, i + 1, StringComparison.Ordinal))   /* a whole word: "zoom" in "Zoom Workplace", not in "Zoomify" - no regex, 3,000 apps x the year's list */
             {
                 bool start = i == 0 || n[i - 1] == ' ' || n[i - 1] == '(', end = i + p.Length == n.Length || n[i + p.Length] == ' ' || n[i + p.Length] == '(' || char.IsDigit(n[i + p.Length]);
@@ -216,9 +223,10 @@ namespace AdeeboMeter
             bool listOff = rows.Any(r => r.Length > 2 && r[1] == "CISA's list" && r[2].StartsWith("off", StringComparison.Ordinal));
             int unk = rows.Count(r => Lv(r) == 3 && r.Length > 2 && r[1] != "CISA's list" && !r[2].StartsWith("off", StringComparison.Ordinal) && !(listOff && r[2].StartsWith("no list yet", StringComparison.Ordinal))
                 && ((r.Length > 4 && r[4] == "u") || r[2].IndexOf("too old", StringComparison.Ordinal) >= 0 || r[2].StartsWith("no list", StringComparison.Ordinal) || r[2].IndexOf("couldn't", StringComparison.OrdinalIgnoreCase) >= 0 || r[2].IndexOf("didn't say", StringComparison.Ordinal) >= 0 || r[2].IndexOf("didn't answer", StringComparison.Ordinal) >= 0));
+            int must = bad.Count(r => Lv(r) == 2);   /* 26 Dec: "10 things to fix" counted eight that only ask for a look */
             string v = bad.Count == 0 && stopped ? "Stopped early - nothing risky in what was checked, but not every part ran"   /* 19 Dec (T15-12) */
                 : bad.Count == 0 ? (listOff ? "Nothing risky found in its settings or its Windows fixes - your apps aren't compared with CISA's list (Security lists is off)" : "Nothing risky found in its settings, its Windows fixes or your apps") + (unk > 0 ? " - but " + unk + (unk == 1 ? " part couldn't be checked" : " parts couldn't be checked") : "")
-                : Lv(bad[0]) == 2 ? bad.Count + (bad.Count == 1 ? " thing to fix" : " things to fix") + " - the most important: " + bad[0][1] + ": " + bad[0][2]
+                : Lv(bad[0]) == 2 ? must + (must == 1 ? " thing to fix" : " things to fix") + (bad.Count > must ? ", " + (bad.Count - must) + " to look at" : "") + " - the most important: " + bad[0][1] + ": " + bad[0][2]
                 : bad.Count + (bad.Count == 1 ? " small thing" : " small things") + " to look at - first: " + bad[0][1] + ": " + bad[0][2];
             var top = new List<string[]>();
             if (stopped) top.Add(R(3, "Stopped", "the check was stopped before it finished - the rows below are what it had", "", "i", ""));

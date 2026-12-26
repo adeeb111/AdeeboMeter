@@ -645,6 +645,26 @@ namespace AdeeboMeter
                         IPInterfaceProperties ipa; try { ipa = n.GetIPProperties(); } catch (NetworkInformationException) { continue; }
                         if (ipa.UnicastAddresses.Any(u => u.Address.AddressFamily == AddressFamily.InterNetwork && u.Address.GetAddressBytes()[0] == 169 && u.Address.GetAddressBytes()[1] == 254)) { apipa = n.Name; break; }
                     }
+                /* 26 Dec: what Windows is asked is asked before the lock - Home waited 0.4 s for it */
+                int mtu = 0, vmtu = 0; string dns = "", lip = ""; NetworkInformationException gone = null;
+                if (best != null) try { mtu = best.GetIPProperties().GetIPv4Properties().Mtu; } catch (Exception e) { if (e is OutOfMemoryException) throw; }
+                if (vpn != null) try { vmtu = vpn.GetIPProperties().GetIPv4Properties().Mtu; } catch (Exception e) { if (e is OutOfMemoryException) throw; }
+                try
+                {
+                    if ((vpn ?? best) != null)
+                    {
+                        var ds = (vpn ?? best).GetIPProperties().DnsAddresses;
+                        var d = ds.FirstOrDefault(z => z.AddressFamily == AddressFamily.InterNetwork) ?? ds.FirstOrDefault(z => z.AddressFamily == AddressFamily.InterNetworkV6 && !z.IsIPv6LinkLocal && !z.IsIPv6SiteLocal);   /* 20 Dec: an IPv6-only network has a DNS server too */
+                        if (d != null) dns = d.ToString();
+                    }
+                    if (best != null)
+                    {
+                        var us = best.GetIPProperties().UnicastAddresses.Select(z => z.Address).ToList();
+                        var u = us.FirstOrDefault(z => z.AddressFamily == AddressFamily.InterNetwork) ?? us.FirstOrDefault(z => z.AddressFamily == AddressFamily.InterNetworkV6 && !z.IsIPv6LinkLocal && !z.IsIPv6Teredo);   /* 20 Dec: IPv6 only - the PC's own global address, never the link-local one */
+                        if (u != null) lip = u.ToString();
+                    }
+                }
+                catch (NetworkInformationException e) { gone = e; }   /* the adapter went away meanwhile: said below, as before */
                 lock (L)
                 {
                     if (!LinkRead) { LinkRead = true; linkReadAt = Clock.Mono; } Apipa = apipa;
@@ -655,26 +675,13 @@ namespace AdeeboMeter
                         Adapter = best.Name; AdapterKind = best.NetworkInterfaceType == NetworkInterfaceType.Wireless80211 ? "Wi-Fi" : "LAN";
                         LinkSpeed = best.Speed > 0 ? (best.Speed >= 1000000000 ? (best.Speed / 1e9).ToString("0.#", CultureInfo.CurrentCulture) + " Gb/s" : (best.Speed / 1e6).ToString("0", CultureInfo.CurrentCulture) + " Mb/s") : "";
                         Gateway = gw; Gateway6 = gw6; IfaceId = best.Id;
-                        try { PrimaryMtu = best.GetIPProperties().GetIPv4Properties().Mtu; } catch { PrimaryMtu = 0; }
+                        PrimaryMtu = mtu;
                     }
                     else { Adapter = ""; Gateway = ""; Gateway6 = ""; LinkSpeed = ""; IfaceId = ""; }
-                    vpnIdx = vpnIx; VpnUp = vpn != null; VpnName = vpn != null ? vpn.Description : ""; VpnMtu = 0; vpnIds.Sort(StringComparer.Ordinal); VpnSet = string.Join(",", vpnIds); PhysUp = phys;
-                    if (vpn != null) try { VpnMtu = vpn.GetIPProperties().GetIPv4Properties().Mtu; } catch { }
-                    var dnsFrom = vpn ?? best; DnsServer = "";
-                    if (dnsFrom != null)
-                        foreach (var d in dnsFrom.GetIPProperties().DnsAddresses)
-                            if (d.AddressFamily == AddressFamily.InterNetwork) { DnsServer = d.ToString(); break; }
-                    if (DnsServer == "" && dnsFrom != null)   /* 20 Dec: an IPv6-only network has a DNS server too */
-                        foreach (var d in dnsFrom.GetIPProperties().DnsAddresses)
-                            if (d.AddressFamily == AddressFamily.InterNetworkV6 && !d.IsIPv6LinkLocal && !d.IsIPv6SiteLocal) { DnsServer = d.ToString(); break; }
-                    LocalIp = "";
-                    if (best != null)
-                        foreach (var ua in best.GetIPProperties().UnicastAddresses)
-                            if (ua.Address.AddressFamily == AddressFamily.InterNetwork) { LocalIp = ua.Address.ToString(); break; }
-                    if (LocalIp == "" && best != null)   /* 20 Dec: IPv6 only - the PC's own global address, never the link-local one */
-                        foreach (var ua in best.GetIPProperties().UnicastAddresses)
-                            if (ua.Address.AddressFamily == AddressFamily.InterNetworkV6 && !ua.Address.IsIPv6LinkLocal && !ua.Address.IsIPv6Teredo) { LocalIp = ua.Address.ToString(); break; }
+                    vpnIdx = vpnIx; VpnUp = vpn != null; VpnName = vpn != null ? vpn.Description : ""; VpnMtu = vmtu; vpnIds.Sort(StringComparer.Ordinal); VpnSet = string.Join(",", vpnIds); PhysUp = phys;
+                    if (gone == null) { DnsServer = dns; LocalIp = lip; }
                 }
+                if (gone != null) throw gone;
                 string a2, k2, g2, d2, v2, ip2; bool vp2; lock (L) { a2 = Adapter; k2 = AdapterKind; g2 = Gateway; d2 = DnsServer; vp2 = VpnUp; v2 = VpnName; ip2 = LocalIp; }
                 IfEvents(a2, k2, g2, d2, vp2, v2, ip2);
                 try { var c = new DriveInfo("C"); string cf = (c.AvailableFreeSpace / 1073741824.0).ToString("0", CultureInfo.CurrentCulture) + " GB free of " + (c.TotalSize / 1073741824.0).ToString("0", CultureInfo.CurrentCulture) + " GB"; lock (L) CFree = cf; } catch { }

@@ -64,8 +64,8 @@ namespace AdeeboMeter
                     break;
                 case "dhcp":
                     {
-                        // bug-hunt ML-207: SysTools.Dhcp's rows - "Address" (ip / mask), "DHCP server", "Router (option 3)", "DNS (option 6)", "Obtained", "Expires" (or "never")
-                        string addr = RV("Address"), ip = Or(Regex.Match(addr, @"^[\d.]+").Value, ran ? "" : "192.168.1.20"), srv = Or(RV("DHCP server"), L.T("DHCP server (your router)")), gw = RV("Router (option 3)"), dns = RV("DNS (option 6)"), exp = RV("Expires"), got = RV("Obtained");
+                        // bug-hunt ML-207: SysTools.Dhcp's rows - "Address" (ip / mask), "DHCP server", "Router (option 3)", "DNS (option 6)", "Given or renewed", "Expires" (or "never")
+                        string addr = RV("Address"), ip = Or(Regex.Match(addr, @"^[\d.]+").Value, ran ? "" : "192.168.1.20"), srv = Or(RV("DHCP server"), L.T("DHCP server (your router)")), gw = RV("Router (option 3)"), dns = RV("DNS (option 6)"), exp = RV("Expires"), got = RV("Given or renewed");
                         bool stat = RV("IPv4").StartsWith("set by hand", StringComparison.Ordinal), self = ip.StartsWith("169.254", StringComparison.Ordinal);
                         who = new[] { L.T("This PC"), srv };
                         if (stat) { s.Add(X(0, 0, L.T("(no DHCP - the address is set by hand)"), "", double.NaN)); cap = Kit.Sent("THIS PC'S ADDRESS IS FIXED"); foot = "A fixed address never asks a DHCP server - nothing to renew."; break; }

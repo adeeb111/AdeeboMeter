@@ -406,6 +406,7 @@ namespace AdeeboMeter
             lock (ik)
             {
                 var mine = inv.Where(x => x.Net == net).OrderByDescending(x => x.Watch).ThenByDescending(x => here.Contains(x.Mac)).ThenByDescending(x => x.Last).ToList();
+                var vm = new HashSet<string>(StringComparer.Ordinal); mine.RemoveAll(x => x.Label == "" && (x.Mac ?? "").Replace("-", ":").StartsWith("00:15:5D", StringComparison.OrdinalIgnoreCase) && !vm.Add(x.Ip));   /* 26 Dec: WSL and Hyper-V take a new hardware address at each start - one virtual PC was ten devices */
                 int nHere = mine.Count(x => here.Contains(x.Mac)), nKnown = mine.Count(x => ids.ContainsKey(x.Ip) || dns.ContainsKey(x.Ip) || x.Label != "");
                 rows.Insert(0, R(3, Brain.NetLabel, mine.Count + " devices seen here" + (mine.Count > 200 ? " (the first 200 shown)" : "") + " · " + nHere + " here now · " + nKnown + " told us who they are" + (DevWatch.Count > 0 ? " · watching " + DevWatch.Count : ""),
                     "Names come from the devices themselves (Bonjour, UPnP) and your router; nothing is logged in to or changed. Phones and laptops often hide behind a random address. Watch one: type its address or label in the Watch box.", "i"));

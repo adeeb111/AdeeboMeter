@@ -9567,3 +9567,5 @@ Copying Ask...	Ask কপি হচ্ছে...
 Ask wasn't in this copy. To add it, extract the whole zip, open AdeeboMeter.exe there and choose Reinstall.	এই কপিতে Ask ছিল না। যোগ করতে পুরো zip এক্সট্র্যাক্ট করুন, সেখানকার AdeeboMeter.exe খুলে আবার ইনস্টল করুন বেছে নিন।
 Quiet daily check	দিনের নীরব যাচাই
 Once a day, to have My Internet ready: one name lookup (www.microsoft.com) and timed connections (no data) to 1.1.1.1, 8.8.8.8, 9.9.9.9 and up to three servers your own programs are using. The rest of it reads this PC.	দিনে একবার, যাতে ইন্টারনেট পেজ তৈরি থাকে: একটি নাম খোঁজা (www.microsoft.com) এবং 1.1.1.1, 8.8.8.8, 9.9.9.9 আর আপনার প্রোগ্রামগুলো এখন ব্যবহার করছে এমন সর্বোচ্চ তিনটি সার্ভারে সময় মাপা সংযোগ (কোনো ডেটা নয়)। বাকিটা শুধু এই PC পড়ে।
+{0} of {1} install days could be compared: none changed your connection. The rest have too little History around them	{1}টি ইনস্টলের দিনের মধ্যে {0}টি তুলনা করা গেছে: কোনোটিই আপনার সংযোগ বদলায়নি। বাকিগুলোর আশেপাশে ইতিহাস খুব কম
+Windows is slow to answer right now. Check again in a minute.	Windows এখন ধীরে উত্তর দিচ্ছে। এক মিনিট পরে আবার দেখুন।

@@ -21,7 +21,7 @@ namespace AdeeboMeter
         public sealed class Row { public string Name = ""; public long Down, Up; public bool New; public long All { get { return Down + Up; } } }
         public sealed class View
         {
-            public State State; public string Net = "", Why = ""; public bool Wiring;   /* Wiring: a Windows type or call wasn't there - ours to fix, the self-test fails on it */
+            public State State; public string Net = "", Why = ""; public bool Slow; /* no answer in time - not a refusal */ public bool Wiring;   /* Wiring: a Windows type or call wasn't there - ours to fix, the self-test fails on it */
             public List<Row>[] Days = { new List<Row>(), new List<Row>(), new List<Row>() };   /* today, 7 days, 30 days - biggest first */
             public DateTime At;
         }
@@ -40,7 +40,7 @@ namespace AdeeboMeter
             {
                 View v = null;
                 try { v = Read(DateTimeOffset.Now); }
-                finally { lock (k) { busy = false; if (ep != ToolMemory.Epoch) v = null;   /* 22 Dec: asked before "Delete all saved history" - its answer came after it and was kept again */ if (v != null) view = v; if (v == null || v.State != State.Ready) asked = DateTime.MinValue; } Version++; }   /* 20 Dec: only a real answer starts the 5 minutes - Offline or Refused asks again on the next look (reconnected) */
+                finally { lock (k) { busy = false; if (ep != ToolMemory.Epoch) v = null;   /* 22 Dec: asked before "Delete all saved history" - its answer came after it and was kept again */ if (v != null && !(v.Slow && view.State == State.Ready)) view = v;   /* 26 Dec: a slow moment never takes a good answer away */ if (v == null || v.State != State.Ready) asked = DateTime.MinValue; } Version++; }   /* 20 Dec: only a real answer starts the 5 minutes - Offline or Refused asks again on the next look (reconnected) */
             }, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
         }
 
@@ -50,28 +50,31 @@ namespace AdeeboMeter
         {
             Refresh(); var sw = System.Diagnostics.Stopwatch.StartNew();
             while (Busy && sw.ElapsedMilliseconds < waitMs) Thread.Sleep(100);
-            return Current;
+            var v = Current; if (v.State == State.Ready || v.State == State.Offline) return v;
+            var r = ToolMemory.Latest(PageKeep.Prefix + "bytes", 7 * 1440); var kept = r == null ? null : PageKeep.ToBytes(PageKeep.Unrow<PageKeep.Bytes>(r), r.At);   /* 26 Dec: Windows still hasn't answered - the last count, not none */
+            return kept ?? v;
         }
 
         internal static View Read(DateTimeOffset now)
         {
-            var v = new View { At = now.LocalDateTime }; IntPtr f = IntPtr.Zero, p = IntPtr.Zero; bool owed = false;
+            var v = new View { At = now.LocalDateTime }; IntPtr f = IntPtr.Zero, p = IntPtr.Zero; var op = new IntPtr[4]; bool owed = false;
             try
             {
                 owed = WinCall.Begin(); f = WinCall.Factory(Ns + ".NetworkInformation", "5074f851-950d-4165-9c15-365619481eea");
                 p = WinCall.Ptr(f, 7); if (p == IntPtr.Zero) { v.State = State.Offline; return v; }   /* GetInternetConnectionProfile */
                 IntPtr named = WinCall.As(p, "71ba143c-598e-49d0-84eb-8febaedcc195"); try { v.Net = Program.Plain(WinCall.Text(named, 6)).Trim(); } finally { WinCall.Free(ref named); }
                 var today = new DateTimeOffset(now.LocalDateTime.Date);
-                var t = Ask(p, today, now); var week = Ask(p, now.AddDays(-7), now); var before = Ask(p, now.AddDays(-30), now.AddDays(-7)); var month = Ask(p, now.AddDays(-30), now);
-                v.Days = Judge(t, week, before, month); v.State = State.Ready;
+                /* 26 Dec: on a busy PC Windows takes 10 to 15 s for each - all four are asked at once, then waited for */
+                op[0] = Begin(p, today, now); op[1] = Begin(p, now.AddDays(-7), now); op[2] = Begin(p, now.AddDays(-30), now.AddDays(-7)); op[3] = Begin(p, now.AddDays(-30), now);
+                v.Days = Judge(Take(op[0]), Take(op[1]), Take(op[2]), Take(op[3])); v.State = State.Ready;
             }
             catch (Exception e)
             {
                 if (e is OutOfMemoryException) throw;
-                var x = e; v.State = State.Refused; v.Why = Draw.Trunc(x.Message, 120); v.Wiring = x is MissingMemberException || x is TypeLoadException || x is ArgumentException || x is InvalidCastException || x is NullReferenceException;
+                var x = e; v.State = State.Refused; v.Slow = x is TimeoutException; v.Why = Draw.Trunc(x.Message, 120); v.Wiring = x is MissingMemberException || x is TypeLoadException || x is ArgumentException || x is InvalidCastException || x is NullReferenceException;
                 Program.Log("data by app: " + x.GetType().Name + " " + x.Message);
             }
-            finally { WinCall.Free(ref p); WinCall.Free(ref f); WinCall.End(owed); }
+            finally { for (int i = 0; i < 4; i++) WinCall.Drop(ref op[i]); WinCall.Free(ref p); WinCall.Free(ref f); WinCall.End(owed); }
             return v;
         }
 
@@ -79,13 +82,18 @@ namespace AdeeboMeter
         const string Ns = "Windows.Networking.Connectivity";
         // GetAttributedNetworkUsageAsync(from, to, states): times are file times; the states are two numbers, both 0 = don't care
         [System.Runtime.InteropServices.UnmanagedFunctionPointer(System.Runtime.InteropServices.CallingConvention.StdCall)] delegate int UsageFn(IntPtr self, long from, long to, long states, out IntPtr op);
-        static List<KeyValuePair<string, long[]>> Ask(IntPtr profile, DateTimeOffset from, DateTimeOffset to)
+        const int WaitMs = 60000;   /* on its own thread; a busy PC took up to 31 s */
+        static IntPtr Begin(IntPtr profile, DateTimeOffset from, DateTimeOffset to)
         {
-            var l = new List<KeyValuePair<string, long[]>>(); if (to <= from) return l; IntPtr p3 = IntPtr.Zero, op = IntPtr.Zero, all = IntPtr.Zero;
+            IntPtr op = IntPtr.Zero; if (to <= from) return op; IntPtr p3 = WinCall.As(profile, "578c2528-4cd9-4161-8045-201cfd5b115c");
+            try { WinCall.Ok(WinCall.Slot<UsageFn>(p3, 6)(p3, from.ToFileTime(), to.ToFileTime(), 0, out op)); return op; } finally { WinCall.Free(ref p3); }
+        }
+        static List<KeyValuePair<string, long[]>> Take(IntPtr op)
+        {
+            var l = new List<KeyValuePair<string, long[]>>(); if (op == IntPtr.Zero) return l; IntPtr all = WinCall.Wait(op, WaitMs); if (all == IntPtr.Zero) return l;
             try
             {
-                p3 = WinCall.As(profile, "578c2528-4cd9-4161-8045-201cfd5b115c"); WinCall.Ok(WinCall.Slot<UsageFn>(p3, 6)(p3, from.ToFileTime(), to.ToFileTime(), 0, out op));
-                all = WinCall.Wait(op, 15000); if (all == IntPtr.Zero) return l; int n = WinCall.Int(all, 7); var at = WinCall.Slot<WinCall.AtPtr>(all, 6);
+                int n = WinCall.Int(all, 7); var at = WinCall.Slot<WinCall.AtPtr>(all, 6);
                 for (int i = 0; i < n; i++)
                 {
                     IntPtr o; WinCall.Ok(at(all, i, out o));
@@ -94,7 +102,7 @@ namespace AdeeboMeter
                 }
                 return l;
             }
-            finally { WinCall.Free(ref all); WinCall.Free(ref op); WinCall.Free(ref p3); }
+            finally { WinCall.Free(ref all); }
         }
         static long Num(ulong d) { return d >= long.MaxValue / 4 ? long.MaxValue / 4 : (long)d; }
 

@@ -9558,3 +9558,5 @@ Copying Ask...	正在复制 Ask...
 Ask wasn't in this copy. To add it, extract the whole zip, open AdeeboMeter.exe there and choose Reinstall.	此副本不含 Ask。如需添加，请解压整个 zip，打开其中的 AdeeboMeter.exe 并选择“重新安装”。
 Quiet daily check	每日安静检查
 Once a day, to have My Internet ready: one name lookup (www.microsoft.com) and timed connections (no data) to 1.1.1.1, 8.8.8.8, 9.9.9.9 and up to three servers your own programs are using. The rest of it reads this PC.	每天一次，让“我的网络”提前准备好：一次域名查询（www.microsoft.com），以及到 1.1.1.1、8.8.8.8、9.9.9.9 和你的程序正在使用的最多三台服务器的计时连接（不传数据）。其余部分只读取这台电脑。
+{0} of {1} install days could be compared: none changed your connection. The rest have too little History around them	{1} 个安装日中有 {0} 个可以比较：都没有影响你的连接。其余的前后历史记录太少
+Windows is slow to answer right now. Check again in a minute.	Windows 现在响应较慢。一分钟后再检查。

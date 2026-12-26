@@ -1126,7 +1126,9 @@ namespace AdeeboMeter
         // date: -u (UTC), -d / --date (a given date), -R, -I, +FORMAT with the strftime letters people use
         int ShDate(List<string> a, ShCtx c)
         {
-            a = new List<string>(a); bool utc = a.Remove("-u") | a.Remove("--utc") | a.Remove("--universal"); string given = OptVal(a, "-d", OptVal(a, "--date", null));
+            a = new List<string>(a); bool utc = a.Remove("-u") | a.Remove("--utc") | a.Remove("--universal"); string zone; lock (Env.Vars) Env.Vars.TryGetValue("TZ", out zone); zone = (zone ?? "").Trim();
+            if (!utc && Regex.IsMatch(zone, @"^(Etc/)?(UTC|GMT|Z)0?$", RegexOptions.IgnoreCase)) utc = true; else if (!utc && zone != "") Err(c, "date: TZ=" + zone + " isn't known here (only UTC) - this PC's own time is shown");
+            string given = OptVal(a, "-d", OptVal(a, "--date", null));
             DateTimeOffset t = utc ? DateTimeOffset.UtcNow : DateTimeOffset.Now;
             if (given != null) { DateTimeOffset g; long ep; if (given.StartsWith("@", StringComparison.Ordinal) && long.TryParse(given.Substring(1), out ep)) { if (ep < -62135596800L || ep > 253402300799L) { Err(c, "date: '" + given + "' is outside years 1-9999"); return 1; } t = DateTimeOffset.FromUnixTimeSeconds(ep); }   /* 20 Dec: it threw */ else if (given == "yesterday") t = t.AddDays(-1); else if (given == "tomorrow") t = t.AddDays(1); else if (DateTimeOffset.TryParse(given, CultureInfo.InvariantCulture, DateTimeStyles.AssumeLocal, out g) && AgentInput.RealDay(given, g.DateTime)) t = g; else { Err(c, "date: invalid date '" + given + "'"); return 1; } if (utc) t = t.ToUniversalTime(); else t = t.ToLocalTime(); }
             string fmt = a.FirstOrDefault(z => z.StartsWith("+", StringComparison.Ordinal));

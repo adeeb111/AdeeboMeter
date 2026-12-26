@@ -33,7 +33,8 @@ namespace AdeeboMeter
         public static event Action<string, Storage.Scan> Finished;   /* raised on the walk's thread */
         static Func<double> cpuNow = () => double.NaN, diskNow = () => double.NaN;
         static DateTime nextLook = DateTime.MinValue; static volatile bool looking;
-        public static bool Busy { get { return looking || Running != ""; } }   /* 20 Dec: also while it decides which drive - the soft run waited only for Running */
+        static volatile bool holding;   /* 26 Dec: the walk waits (you are at the PC) - the pages' own checks may go meanwhile, and it waits for them */
+        public static bool Busy { get { return looking || Running != "" && !holding; } }   /* 20 Dec: also while it decides which drive - the soft run waited only for Running */
 
         // the corner's sampler gives the CPU and disk load (it runs anyway); without it those checks are skipped
         static Monitor mon;
@@ -187,7 +188,7 @@ namespace AdeeboMeter
                 if ((DateTime.UtcNow - lastAsk).TotalMilliseconds < 1000) return lastAnswer;   /* asked at most once a second */
                 lastAsk = DateTime.UtcNow;
                 int wait = 0;
-                if (Presenting()) wait = 5000;   /* a game or full-screen app: both wait */
+                if (!Manual && SoftRun.Running) wait = 3000; else if (Presenting()) wait = 5000;   /* a game or full-screen app: both wait */
                 else if (!Manual)
                 {
                     if (catchUp) wait = Gentle() ? 0 : 5000;
@@ -197,7 +198,7 @@ namespace AdeeboMeter
                 }
                 p.Duty = DutyFor(Manual, Saving(), IdleSeconds());
                 if (DateTime.UtcNow >= nextSay) { nextSay = DateTime.UtcNow.AddMinutes(10); Program.Log("drive check: " + drive + " " + p.Files + " files so far" + (wait > 0 ? ", waiting: the PC is in use, busy or on battery" : "")); }
-                lastAnswer = wait; return wait;
+                lastAnswer = wait; holding = wait > 0; return wait;
             };
             p.Duty = DutyFor(manual, false, late ? 0 : 60);
             new Thread(() =>

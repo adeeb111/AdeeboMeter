@@ -489,7 +489,8 @@ namespace AdeeboMeter
         {
             var rows = new List<string[]>(); var a = Icmp.Resolve4(target);
             if (a == null) { rows.Add(R(2, "Target", Icmp.Why(target, "couldn't find " + target + " (IPv4)"), "", "u")); return rows; }
-            int n, iv; if (!int.TryParse(countIn, out n)) n = 200; if (!int.TryParse(ivIn, out iv)) iv = 200; n = Math.Max(10, Math.Min(2000, n)); iv = Math.Max(20, Math.Min(5000, iv));
+            int n, iv; if (!int.TryParse(countIn, out n)) n = 200; if (!int.TryParse(ivIn, out iv)) iv = 200; int asked = n; n = Math.Max(10, Math.Min(2000, n)); iv = Math.Max(20, Math.Min(5000, iv));
+            if (asked != n) rows.Add(R(3, "How many", n + " pings sent, not " + asked + " - it works from 10 to 2,000", "", "i"));
             run.SeriesUnit = "ms"; var all = Stopwatch.StartNew(); var at = new List<double>();
             for (int i = 0; i < n && !run.Stop; i++)
             {
@@ -1072,7 +1073,8 @@ namespace AdeeboMeter
         public static List<string[]> Subnet(string input, string inside) { return Subnet(input, inside, "", null); }
         public static List<string[]> Subnet(string input, string inside, string gateway, Monitor m)
         {
-            var rows = new List<string[]>(); string s = (input ?? "").Trim(); int prefix = -1;
+            var rows = new List<string[]>(); string s = (input ?? "").Trim(); int prefix = -1; string g0 = (gateway ?? "").Trim();
+            if (s != "" && s.IndexOfAny(new[] { '/', ' ' }) < 0 && Regex.IsMatch(g0, @"^255(\.\d{1,3}){3}$")) { s += " " + g0; gateway = ""; }   /* 26 Dec: "10.1.2.3 255.255.240.0" typed in the Terminal: the mask, not a gateway */
             if (s == "" && m != null)
             {   /* empty = this PC's own address, mask and gateway - read from the adapter, nothing sent */
                 NetworkInterface nic; string gwNow; lock (m.L) { nic = m.Primary; gwNow = m.Gateway; }

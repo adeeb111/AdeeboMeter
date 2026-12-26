@@ -80,31 +80,44 @@ namespace AdeeboMeter
             if (!Cfg.History || Cfg.Paused || Report.Active) return;
             try { Away.Minute(DateTime.Now, DriveCheck.IdleSeconds()); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("away: " + e.Message); }
             if (!Cfg.SecWatch) return;
-            lock (k)
+            /* 26 Dec (speed test: Start-up and My Security waited up to 4.9 s for this round): Windows is asked outside the lock the pages
+               use; the lock is held only to compare and note. One round at a time */
+            if (!System.Threading.Monitor.TryEnter(round)) return;
+            try
             {
-                Load();
-                try { Remote(RemoteNowRead()); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("remote watch: " + e.Message); }
-                try { Cams(PcKnowsUses()); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("camera watch: " + e.Message); }
+                Step("remote", delegate { bool now = RemoteNowRead(); return () => Remote(now); });
+                Step("camera", delegate { var uses = PcKnowsUses(); return () => Cams(uses); });
                 if (Clock.Since(lastListen).TotalMinutes >= 5)
                 {
-                    lastListen = DateTime.UtcNow;
-                    List<Conn> all = null;
-                    try { Dictionary<int, string> names; lock (m.L) names = m.PidNames; all = Tables.Tcp(true, names, true); Listeners(all); RdpIn(all); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("listen watch: " + e.Message); }
-                    if (Clock.Since(lastSign).TotalMinutes >= 15 && all != null) { lastSign = DateTime.UtcNow; try { Signers(all); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("signer watch: " + e.Message); } }
+                    lastListen = DateTime.UtcNow; List<Conn> all = null;
+                    Step("listen", delegate { Dictionary<int, string> names; lock (m.L) names = m.PidNames; all = Tables.Tcp(true, names, true); return () => { Listeners(all); RdpIn(all); }; });
+                    if (Clock.Since(lastSign).TotalMinutes >= 15 && all != null) { lastSign = DateTime.UtcNow; Step("signer", delegate { Signers(all); return null; }); }
                 }
                 if (Clock.Since(lastSlow).TotalMinutes >= 15)
                 {
                     lastSlow = DateTime.UtcNow;
-                    try { var p = ProxyReg.Get(); if (p.Read) Proxy(p.On, p.Server, p.Pac); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("proxy watch: " + e.Message); }
-                    try { Hosts(ReadHosts()); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("hosts watch: " + e.Message); }
-                    try { var o = Security.Run("netsh.exe", "wlan show interfaces", 8000); var fl = o == null ? null : LinkInfo.Fields(LinkInfo.ActiveBlock(o)); string ssid = "", auth = ""; if (fl != null && fl.TryGetValue("SSID", out ssid) && fl.TryGetValue("Authentication", out auth)) Wifi(ssid.Trim(), auth.Trim()); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("wifi watch: " + e.Message); }
-                    try { var st = AdeeboMeter.Startup.List().Where(z => !z.Off && z.Name != "").ToList(); StartupSeen(st); StartupKeys(st); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("startup watch: " + e.Message); }
+                    Step("proxy", delegate { var p = ProxyReg.Get(); return p.Read ? () => Proxy(p.On, p.Server, p.Pac) : (Action)null; });
+                    Step("hosts", delegate { string h = ReadHosts(); return () => Hosts(h); });
+                    Step("wifi", delegate
+                    {
+                        var o = Security.Run("netsh.exe", "wlan show interfaces", 8000); var fl = o == null ? null : LinkInfo.Fields(LinkInfo.ActiveBlock(o)); string ssid = "", auth = "";
+                        return fl != null && fl.TryGetValue("SSID", out ssid) && fl.TryGetValue("Authentication", out auth) ? () => Wifi(ssid.Trim(), auth.Trim()) : (Action)null;
+                    });
+                    Step("startup", delegate { var st = AdeeboMeter.Startup.List().Where(z => !z.Off && z.Name != "").ToList(); return () => { StartupSeen(st); StartupKeys(st); }; });
                     if (DateTime.Now.Minute < 15 || upVer < 0) AppBytes.Refresh();   /* about once an hour: Windows' own per-app count, asked off this thread */
                 }
                 int v = AppBytes.Version;
-                if (v != upVer && !AppBytes.Busy) { upVer = v; try { Uploads(AppBytes.Current); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("upload watch: " + e.Message); } }
-                Save();
+                if (v != upVer && !AppBytes.Busy) { upVer = v; Step("upload", delegate { var now = AppBytes.Current; return () => Uploads(now); }); }
+                lock (k) { Load(); Save(); }
             }
+            finally { System.Threading.Monitor.Exit(round); }
+        }
+        static readonly object round = new object();
+        // one look: read (no lock held), then note what it found (null: nothing to note)
+        static void Step(string what, Func<Action> read)
+        {
+            try { var note = read(); if (note != null) lock (k) { Load(); note(); } }
+            catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log(what + " watch: " + e.Message); }
         }
         static List<PcKnows.Use> PcKnowsUses() { var l = new List<PcKnows.Use>(); foreach (var s in Senses) l.AddRange(PcKnows.Uses(s[0])); return l; }
 
@@ -277,9 +290,13 @@ namespace AdeeboMeter
         }
         internal static void SignerSeen(string path, string stamp, Func<string> signer)
         {
-            LoadSigs(); Sig s;
-            if (sigs.TryGetValue(path, out s) && s.Stamp == stamp) return;
-            string now = signer() ?? ""; string app = Path.GetFileName(path);
+            Sig s; lock (k) { LoadSigs(); if (sigs.TryGetValue(path, out s) && s.Stamp == stamp) return; }
+            string now = signer() ?? "", app = Path.GetFileName(path);   /* reading a signature is slow: outside the lock */
+            lock (k) SignerNote(path, stamp, now, app, s);
+        }
+        static void SignerNote(string path, string stamp, string now, string app, Sig s)
+        {
+            LoadSigs();
             if (s != null && s.Signer != "" && !s.Signer.Equals(now, StringComparison.OrdinalIgnoreCase))
             {
                 if (now == "") Say("security", 2, app + " is no longer signed", "It was signed by " + s.Signer + ". After an update this file has no valid signature - if you didn't update it, look at it.", "conn");

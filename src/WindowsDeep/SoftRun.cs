@@ -81,6 +81,14 @@ namespace AdeeboMeter
         static readonly HashSet<string> stuck = new HashSet<string>(StringComparer.Ordinal);
         static readonly HashSet<string> slowToday = new HashSet<string>(StringComparer.Ordinal);   /* 20 Dec: ran out of time today - not asked again until tomorrow, and the last good answer stays */
         public static void Wire(Monitor m) { mon = m; }
+        // 26 Dec: today's minutes used so far, kept - a restart gave the day another five
+        internal const string UsedFile = "softrun.txt"; static bool usedRead;
+        static void Used()
+        {
+            if (usedRead) return; usedRead = true; long d; double s; var r = Store.Read(UsedFile, 2).FirstOrDefault();
+            if (r != null && r.Length >= 2 && long.TryParse(r[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out d) && d == DateTime.Today.Ticks && double.TryParse(r[1], NumberStyles.Float, CultureInfo.InvariantCulture, out s) && s > 0) { usedDay = DateTime.Today; usedSec = s; }
+        }
+        static void KeepUsed() { try { Store.Write(UsedFile, new[] { new[] { usedDay.Ticks.ToString(CultureInfo.InvariantCulture), usedSec.ToString("0", CultureInfo.InvariantCulture) } }); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("soft run: " + e.Message); } }
 
         // which checks still need today's answer, oldest (or never run) first. now: the PC's clock; hour < 0: "while I'm away",
         // otherwise an answer from before today's hour isn't today's, and nothing is due before it
@@ -97,7 +105,7 @@ namespace AdeeboMeter
         // the drives' catch-up goes after this one: nothing late is left, or today's minutes are used
         internal static bool CaughtUp()
         {
-            if (!ToolMemory.Ready || Running) return false; if (usedDay == DateTime.Today && usedSec >= Cfg.SoftMin * 60 - 5) return true;
+            if (!ToolMemory.Ready || Running) return false; Used(); if (usedDay == DateTime.Today && usedSec >= Cfg.SoftMin * 60 - 5) return true;
             var l = Late(Ids(), KeptAt, DateTime.Now); lock (slowToday) l.RemoveAll(slowToday.Contains); return l.Count == 0;
         }
         // 22 Dec: a new install until nearly every check has an answer. It was "until the first one has": after 15 of 68 the rest waited
@@ -115,7 +123,7 @@ namespace AdeeboMeter
             if (!HourCame(DateTime.Now, Cfg.SoftHour)) return;
             bool away = Cfg.SoftHour < 0, late = false, settled = DriveCheck.SettledIn(fresh ? 2 : 10);   /* a new install: the pages are ready within minutes */
             if (!DriveCheck.Quiet(away ? 300 : 0)) { if (!settled || !DriveCheck.Gentle()) return; late = true; away = false; }
-            if (usedDay != DateTime.Today) { usedDay = DateTime.Today; usedSec = 0; lock (slowToday) slowToday.Clear(); }
+            Used(); if (usedDay != DateTime.Today) { usedDay = DateTime.Today; usedSec = 0; lock (slowToday) slowToday.Clear(); }
             if (usedSec >= Cfg.SoftMin * 60) return;
             var due = late ? Late(Ids(), KeptAt, DateTime.Now) : Due(Ids(), KeptAt, DateTime.Now, Cfg.SoftHour); lock (slowToday) due.RemoveAll(slowToday.Contains); if (due.Count == 0) return;
             Running = true;
@@ -124,7 +132,7 @@ namespace AdeeboMeter
                 int done = 0;
                 try { done = Go(due, away, late); }
                 catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("soft run: " + e.Message); }   /* a thread's escaped error would close the app */
-                finally { Now = ""; Running = false; if (done >= due.Count) Security.Unshare();   /* cut short: the next part still uses the answers, 15 minutes at most */ Ended = true; Program.Log((late ? "soft run (catching up): " : "soft run: ") + done + " of " + due.Count + " checks, " + (int)usedSec + " s used today" + (took.Count > 0 ? "; seconds each: " + string.Join(", ", took) : "")); took.Clear(); }
+                finally { Now = ""; KeepUsed(); Running = false; if (done >= due.Count) Security.Unshare();   /* cut short: the next part still uses the answers, 15 minutes at most */ Ended = true; Program.Log((late ? "soft run (catching up): " : "soft run: ") + done + " of " + due.Count + " checks, " + (int)usedSec + " s used today" + (took.Count > 0 ? "; seconds each: " + string.Join(", ", took) : "")); took.Clear(); }
             }) { IsBackground = true, Name = "soft run" }.StartLow(ThreadPriority.Lowest);
         }
         static DateTime drivesOn = DateTime.MinValue;

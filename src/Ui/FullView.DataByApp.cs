@@ -46,13 +46,13 @@ namespace AdeeboMeter
                 }
                 if (!list)
                 {
-                    string t = v.State == AppBytes.State.Offline ? L.T("Not connected. The counts are for the connection in use.") : v.State == AppBytes.State.Refused ? L.T("Windows didn't give the counts on this PC.") : v.State == AppBytes.State.Idle ? L.T("Asking Windows...") : v.At.Date < DateTime.Today && v.At != DateTime.MinValue ? KeptText(v.At, AppBytes.Busy, DateTime.Now) : L.T("Nothing counted yet");
+                    string t = v.State == AppBytes.State.Offline ? L.T("Not connected. The counts are for the connection in use.") : v.Slow ? L.T("Windows is slow to answer right now. Check again in a minute.") : v.State == AppBytes.State.Refused ? L.T("Windows didn't give the counts on this PC.") : v.State == AppBytes.State.Idle ? L.T("Asking Windows...") : v.At.Date < DateTime.Today && v.At != DateTime.MinValue ? KeptText(v.At, AppBytes.Busy, DateTime.Now) : L.T("Nothing counted yet");
                     /* 22 Dec: an empty or refused answer needs Check again most */
                     string ag0 = L.T(AppBytes.Busy ? "Reading..." : "Check again"); var as0 = g.MeasureString(ag0, Draw.fBody); var ar0 = new RectangleF(px + pw - as0.Width - 2, py, as0.Width + 2, 24 * S);
                     T(t, Draw.fBody, mut, new RectangleF(px, py, Math.Max(40 * S, ar0.X - px - 12 * S), 24 * S), nf); T(ag0, Draw.fBody, AppBytes.Busy ? mut : lb, ar0, null);
                     if (!AppBytes.Busy) Act(mynetCanvas, M(ar0), delegate { AppBytes.Refresh(true); mynetCanvas.Invalidate(); }, L.T("Data by app") + " · " + ag0);
                     py += 30 * S;
-                    if (v.State == AppBytes.State.Refused)
+                    if (v.State == AppBytes.State.Refused && !v.Slow)
                     {
                         string o = L.T("Open Windows' own list") + (L.IsRtl ? " ‹" : " ›"); var os = g.MeasureString(o, Draw.fBody); var or = new RectangleF(px, py, os.Width + 2, os.Height); T(o, Draw.fBody, lb, or, null); or = M(or);
                         Act(mynetCanvas, or, delegate { SecFix("ms-settings:datausage"); }, L.T("Open Windows' own list")); py += 26 * S;

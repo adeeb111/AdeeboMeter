@@ -179,7 +179,7 @@ namespace AdeeboMeter
                 double max = win * 8 / rtt;
                 rows.Add(R(max < bps ? 1 : 0, "With a " + ByteSize(win) + " window", "at most " + Bits(Math.Min(max, bps)) + (max < bps ? " - the window, not the link, is the limit" : " - enough to fill the link"), "Throughput ≤ window ÷ round trip.", "i"));   /* FRESH-006 */
             }
-            rows.Add(R(3, "One stream, 64 KB window", "at most " + Bits(65535 * 8 / rtt), "Why old apps and some VPNs crawl on long links.", "i"));
+            rows.Add(R(3, "One stream, no scaling", "a window of 65,535 bytes: at most " + Bits(65535 * 8 / rtt), "Why old apps and some VPNs crawl on long links.", "i"));
             return rows;
         }
 

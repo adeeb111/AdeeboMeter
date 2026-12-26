@@ -134,7 +134,7 @@ namespace AdeeboMeter
         {
             var rows = new List<string[]>(); string b = (block ?? "").Trim(); int slash = b.IndexOf('/'); IPAddress ip; int pre;
             if (slash < 0 || (ip = V4(b.Substring(0, slash))) == null || !int.TryParse(b.Substring(slash + 1), NumberStyles.None, CultureInfo.InvariantCulture, out pre) || pre > 30)
-            { rows.Add(R(2, "Network", "type an IPv4 block, e.g. 10.0.0.0/22", "", "u")); return rows; }
+            { int two; rows.Add(R(2, "Network", slash > 0 && V4(b.Substring(0, slash)) != null && int.TryParse(b.Substring(slash + 1), NumberStyles.None, CultureInfo.InvariantCulture, out two) && (two == 31 || two == 32) ? "/" + two + " is too small to split - type a bigger block, e.g. 10.0.0.0/22" : "type an IPv4 block, e.g. 10.0.0.0/22", "", "u")); return rows; }
             var tight = Regex.Match(sizes ?? "", @"(?<![0-9,.])[1-9][0-9]{0,2}(?:,[0-9]{3})+(?![0-9,.])");   /* "1,500" - one subnet of 1500, or 1 and 500? */
             if (tight.Success && tight.Length <= 10 && int.Parse(tight.Value.Replace(",", ""), CultureInfo.InvariantCulture) <= 16777214) { rows.Add(R(2, "Sizes", "\"" + tight.Value + "\" could be one size or a list - type " + tight.Value.Replace(",", "") + ", or " + tight.Value.Replace(",", ", "), "", "u")); return rows; }
             var need = new List<int>(); foreach (var w in (sizes ?? "").Split(new[] { ',', ' ', ';', '\n', '\r', '\t' }, StringSplitOptions.RemoveEmptyEntries)) { int n; if (!int.TryParse(w, NumberStyles.None, CultureInfo.InvariantCulture, out n) || n < 1 || n > 16777214) { rows.Add(R(2, "Sizes", "\"" + w + "\" isn't a host count - type e.g. 200, 60, 12, 2", "", "u")); return rows; } need.Add(n); }
@@ -275,7 +275,8 @@ namespace AdeeboMeter
         public static List<string[]> Number(string text)
         {
             var rows = new List<string[]>(); string t = (text ?? "").Trim().Replace("_", ""); ulong v; string from;
-            if (!ParseNum(t, out v, out from)) { rows.Add(R(2, "Input", "type a number: 200, 0xC8, 0b11001000, C8h, an IPv4 address (10.1.2.3) or a MAC (00:11:22:aa:bb:cc)", "", "u")); return rows; }
+            bool read = ParseNum(t, out v, out from); if (!read && Regex.IsMatch(t, "^[0-9 ,]{20,}$")) { rows.Add(R(2, "Input", "too big - this works up to 64 bits (18446744073709551615)", "", "u")); return rows; }
+            if (!read) { rows.Add(R(2, "Input", "type a number: 200, 0xC8, 0b11001000, C8h, an IPv4 address (10.1.2.3) or a MAC (00:11:22:aa:bb:cc)", "", "u")); return rows; }
             rows.Add(R(3, "Read as", from, "", "i"));
             rows.Add(R(0, "Decimal", v.ToString(CultureInfo.InvariantCulture), "", "i"));
             rows.Add(R(0, "Hex", "0x" + v.ToString("X", CultureInfo.InvariantCulture), "", "i"));

@@ -9567,3 +9567,5 @@ Copying Ask...	جارٍ نسخ Ask...
 Ask wasn't in this copy. To add it, extract the whole zip, open AdeeboMeter.exe there and choose Reinstall.	لم يكن Ask في هذه النسخة. لإضافته، استخرج ملف zip كاملًا، وافتح AdeeboMeter.exe من هناك واختر إعادة التثبيت.
 Quiet daily check	الفحص اليومي الهادئ
 Once a day, to have My Internet ready: one name lookup (www.microsoft.com) and timed connections (no data) to 1.1.1.1, 8.8.8.8, 9.9.9.9 and up to three servers your own programs are using. The rest of it reads this PC.	مرة في اليوم، ليكون قسم الإنترنت جاهزًا: بحث واحد عن اسم (www.microsoft.com) واتصالات مؤقتة (بلا بيانات) إلى 1.1.1.1 و8.8.8.8 و9.9.9.9 وثلاثة خوادم على الأكثر تستخدمها برامجك الآن. أما الباقي فيقرأ هذا الكمبيوتر فقط.
+{0} of {1} install days could be compared: none changed your connection. The rest have too little History around them	أمكنت مقارنة {0} من أصل {1} من أيام التثبيت: لم يغيّر أي منها اتصالك. أما الباقي فالسجل حوله قليل جدًا
+Windows is slow to answer right now. Check again in a minute.	Windows بطيء في الرد الآن. تحقق مجددًا بعد دقيقة.

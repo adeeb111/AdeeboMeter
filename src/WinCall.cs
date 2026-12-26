@@ -47,6 +47,14 @@ namespace AdeeboMeter
             try { int n; IntPtr b = WindowsGetStringRawBuffer(h, out n); return Marshal.PtrToStringUni(b, n); } finally { WindowsDeleteString(h); }
         }
         // waits for an answer Windows works on (IAsyncInfo: 7 its state, 8 its error, 9 stop); the answer itself is slot 8 of op
+        // a question no longer needed: told to stop if it still runs, then let go
+        internal static void Drop(ref IntPtr op)
+        {
+            if (op == IntPtr.Zero) return; IntPtr info = IntPtr.Zero;
+            try { info = As(op, "00000036-0000-0000-c000-000000000046"); if (Int(info, 7) == 0) Slot<NoArg>(info, 9)(info); }
+            catch (Exception e) { if (e is OutOfMemoryException) throw; }
+            finally { Free(ref info); Free(ref op); }
+        }
         internal static IntPtr Wait(IntPtr op, int ms)
         {
             IntPtr info = As(op, "00000036-0000-0000-c000-000000000046");

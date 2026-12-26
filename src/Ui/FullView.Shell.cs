@@ -3266,6 +3266,7 @@ namespace AdeeboMeter
             }
             bool needs = t.Inputs.Length > 0 && t.Inputs[0] != "" && t.Inputs[0].IndexOf("optional", StringComparison.OrdinalIgnoreCase) < 0 && t.Inputs[0].IndexOf("empty", StringComparison.OrdinalIgnoreCase) < 0;
             if (needs && args.Count == 0) { Err(c, "usage: " + t.Id + " " + string.Join(" ", t.Inputs.Where(h => h != "").Select(h => "<" + BoxLabel(h).ToLowerInvariant().Replace(' ', '-') + ">"))); var ex0 = Examples.Get(t.Id); if (ex0 != null && ex0.In.Any(z => z != "")) OL(json ? c.To(new ShOut { Cap = new StringBuilder(), Job = c.Job }) : c, "e.g.   " + t.Id + " " + string.Join(" ", ex0.In.Select(z => z == "" ? "-" : z.Contains(" ") ? "\"" + z + "\"" : z)), ShDim); return 2; }
+            if (args.Count > 0 && t.Inputs.All(h => h == "")) OL(c, t.Id + " takes no input - this is about this PC", ShAmber);   /* 26 Dec: "overlap 10.0.0.0/8 11.0.0.0/8" answered about something else */
             // test traffic: you say it's your network - asked here, or once for a whole script (source x.sh --yes)
             bool gate = LabGate.Contains(t.Id) || SenderGate.Contains(t.Id) || t.Id == "sweep", yes = !gate || c.Yes || (yesArg && !c.Script);
             if (gate && !yes)
