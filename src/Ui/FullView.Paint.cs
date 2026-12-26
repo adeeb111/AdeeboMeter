@@ -551,11 +551,11 @@ namespace AdeeboMeter
             return y + 44 * S;
         }
         // One day at a glance: the verdict as a coloured band, router latency and Wi-Fi signal as lines, events as ticks.
-        static float PaintDayChart(Graphics g, History.Day d, float x, float y, float w)
+        static float PaintDayChart(Graphics g, History.Day d, float x, float y, float w, bool onCard = false)
         {
             float h = 150 * S; var card = new RectangleF(x, y, w, h + 46 * S);
             if (d == null || d.M == null || Kit.BadRect(card) || w < 80 * S) return y + (Kit.BadRect(card) ? 0 : card.Height + 14 * S);   /* 2 Dec: no history or no room - nothing to draw, and never a NaN shape */
-            Kit.Box(g, card);
+            if (!onCard) Kit.Box(g, card);
             using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(Kit.Sent("THE DAY AT A GLANCE  ·  BAND = VERDICT, BLUE = ROUTER DELAY (MS), GREEN = WI-FI SIGNAL (%)"), Draw.fTiny, mb, x + 14 * S, y + 12 * S);
             float px = x + 40 * S, pw = w - 60 * S, top = y + 34 * S, bandY = top + h - 18 * S, ph = h - 30 * S;
             Func<double, float> X = sec => px + (float)(sec / 86400.0) * pw;

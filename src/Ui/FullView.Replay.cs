@@ -233,7 +233,7 @@ namespace AdeeboMeter
                 {
                     if (replayBmp != null) replayBmp.Dispose();
                     replayBmp = new Bitmap(Math.Max(1, (int)w), Math.Max(1, (int)chh)); replayKey = key;
-                    using (var bg = Graphics.FromImage(replayBmp)) { Prep(bg); bg.Clear(Theme.Page); PaintDayChart(bg, data, 0, 0, w); }
+                    using (var bg = Graphics.FromImage(replayBmp)) { Prep(bg); bg.Clear(Theme.Card); PaintDayChart(bg, data, 0, 0, w, true); }   /* 26 Dec: already on a card - a second one left grey corners */
                 }
                 g.DrawImageUnscaled(replayBmp, (int)x, (int)y);
                 float px = x + 40 * S, pw = w - 60 * S, top = y + 34 * S, bandY = top + 150 * S - 18 * S;

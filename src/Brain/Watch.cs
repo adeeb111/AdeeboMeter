@@ -214,7 +214,7 @@ namespace AdeeboMeter
                         bool odd = where == "downloads" || where == "temp" || path.IndexOf("\\Downloads\\", StringComparison.OrdinalIgnoreCase) >= 0 || path.IndexOf("\\Temp\\", StringComparison.OrdinalIgnoreCase) >= 0;
                         bool noPublisher = facts.Length > 1 && string.IsNullOrEmpty(facts[1]);
                         // temp-folder updaters are normal while it's still learning this PC: amber then, red afterwards
-                        if (odd) Add(Learning ? 1 : 2, c0.Proc, path, c0.Proc + " went online from " + (path.IndexOf("Downloads", StringComparison.OrdinalIgnoreCase) >= 0 ? "your Downloads folder" : "a temporary folder"), "Installed programs run from Program Files. If you didn't just download it, check what it is.", HowToBlock(path), "procs");
+                        if (odd) Add(Learning ? 1 : 2, c0.Proc, path, (c0.Proc.StartsWith("pid ", StringComparison.Ordinal) ? Path.GetFileName(path) : c0.Proc) + " went online from " + (path.IndexOf("Downloads", StringComparison.OrdinalIgnoreCase) >= 0 ? "your Downloads folder" : "a temporary folder"), "Installed programs run from Program Files. If you didn't just download it, check what it is.", HowToBlock(path), "procs");
                         else if (!Learning) Add(noPublisher ? 2 : 1, c0.Proc, path, c0.Proc + " went online for the first time", "It talked to " + Draw.Trunc(c0.Host != "" ? c0.Host : c0.RemoteIp, 40) + "." + (noPublisher ? " Its file isn't signed by a publisher." : "") + " Expected if you just installed or updated it. If not, look it up before you trust it.", HowToBlock(path), "procs");
                     }
                     if (atNight && !night.Contains(path))
