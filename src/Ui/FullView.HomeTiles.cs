@@ -26,7 +26,6 @@ namespace AdeeboMeter
         RectangleF[] PaintStops(Graphics g, string[][] stops, float x, float y, float w, float h)
         {
             int n = stops.Length; float slot = w / n, box = 54 * S; bool rtl = L.IsRtl; var rects = new RectangleF[n];
-            var icons = new[] { "laptop", "wifi", "dns", "internet" };
             Func<int, float> cx = i => x + (rtl ? n - 1 - i : i) * slot + slot / 2;
             for (int i = 0; i < n - 1; i++)
             {
@@ -43,7 +42,7 @@ namespace AdeeboMeter
                     var br = new RectangleF(c - box / 2, y, box, box); rects[i] = new RectangleF(c - slot / 2 + 3 * S, y, slot - 6 * S, h);
                     Theme.Fill(g, br, 17 * S, Kit.Mix(OvPlate, OvInk, 0.14f));
                     Theme.Stroke(g, RectangleF.Inflate(br, -1 * S, -1 * S), 16 * S, lv >= 0 && lv <= 2 ? OvLv(lv) : Kit.Mix(OvPlate, OvInk, 0.4f), 2.2f * S);
-                    if (i < icons.Length) Glyphs.Draw(g, icons[i], new RectangleF(c - 13 * S, y + box / 2 - 13 * S, 26 * S, 26 * S), OvInk);
+                    Glyphs.Draw(g, t[5], new RectangleF(c - 13 * S, y + box / 2 - 13 * S, 26 * S, 26 * S), OvInk);
                     float ly = y + box + 7 * S, lh = Draw.fBodyB.GetHeight(g);
                     g.DrawString(L.T(t[0]), Draw.fSmall, soft, new RectangleF(c - slot / 2, ly, slot, lh + 2), mid);
                     g.DrawString(t[1], Draw.fTitle, ink, new RectangleF(c - slot / 2, ly + 16 * S, slot, Draw.fTitle.GetHeight(g) + 2), mid);

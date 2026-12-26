@@ -530,8 +530,6 @@ namespace AdeeboMeter
         // a Store app's task is watched from its own first look on: one that was there then is neither new nor there "since the start"
         internal static int StartupAgeOf(Startup.Item it, DateTime seen, DateTime watchFrom, DateTime storeFrom, DateTime now)
         { if (it.Bucket != "Store") return StartupAge(seen, watchFrom, now); int a = StartupAge(seen, storeFrom, now); return a == 1 && storeFrom > watchFrom.AddDays(1) ? 0 : a; }
-        // the program's full path: a bare name ("SecurityHealthSystray.exe") is Windows' own, in System32
-        internal static string StartupFullOf(Startup.Item it) { return StartupFull(it); }
         static string StartupFull(Startup.Item it)
         {
             string p = Startup.PathOf(it.Command ?? "");

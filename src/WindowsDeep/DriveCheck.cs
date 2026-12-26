@@ -165,7 +165,6 @@ namespace AdeeboMeter
             catch (Exception e) { if (e is OutOfMemoryException) throw; }
             return null;
         }
-        public static DateTime NextCheck(string drive) { var at = LastCheck(drive); return at == null ? DateTime.Now : NextCheckAfter(at.Value); }
         public static DateTime NextCheckAfter(DateTime at) { return at.AddDays(WeekDays); }
 
         // the pace: how many times as long as it worked the walk sleeps. Scan now about 40% of one core; nobody at the PC a third; while

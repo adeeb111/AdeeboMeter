@@ -102,6 +102,7 @@ namespace AdeeboMeter
                 foreach (var t in Knowledge.Learn()) { var ls = FullView.LessonSteps(t); if (ls[0] != "idea" || ls.Count < 3) throw new InvalidOperationException("lesson " + t.Id + " has " + ls.Count + " steps"); if (FullView.LessonMsgs(t["ladder"]).Any(m => m[2] == "")) throw new InvalidOperationException("lesson " + t.Id + ": a message without words"); }
                 if (FullView.DownTime(50, 100).IndexOf("67", StringComparison.Ordinal) < 0) throw new InvalidOperationException("50 GB at 100 Mb/s: " + FullView.DownTime(50, 100));
             });
+            T("titles in capitals become sentences: e.g. stays e.g.", () => { foreach (var z in new[] { new[] { "HOW AN ADDRESS SPLITS - E.G. A HOME NETWORK", "How an address splits - e.g. a home network" }, new[] { "ONE THING. THEN ANOTHER", "One thing. Then another" }, new[] { "IS IT FAST? YES", "Is it fast? Yes" } }) if (Kit.Sent(z[0]) != z[1] && L.Code == "en") throw new InvalidOperationException(Kit.Sent(z[0])); });
             T("is this PC up to it: a game, a film and a trade each have their own limits, and the weaker of PC and internet leads", () =>
             {
                 Func<string, PcFit.In, string> ask = (use, x) => string.Join(" ", PcFit.Judge(use, x).Select(f => f.Id + f.Lv + (f.Soft ? "s" : ""))); var bad = new List<string>();

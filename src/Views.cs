@@ -42,25 +42,28 @@ namespace AdeeboMeter
         static string WidgetOk(string w) { return w != null && w != "" && AdeeboMeter.Corner.Known(w) ? w : "auto"; }   /* 19 Dec (T8-4): every style Settings offers (Markets, Data use, Weather, My widget too) - the same list wstyle accepts */
         // a ready-made view as it starts (the person's changes are kept on top of it)
         // 28 Nov (Adeeb: "why do I see sports in game and other places"): Sports is hideable now - shown only in its own view and in Everything
+        // 25 Dec (2.0, Adeeb: "we are simplifying"): the short bar - the person's own sections, History and the Toolbox. Terminal, Lab,
+        // Learn and Calculators are under More, one click away. Engineer and Everything keep the whole list
+        const string Short = "home,check,pc,myapps,sec,time,toolbox"; static bool LongBar(string id) { return id == "engineer" || id == "everything"; }
         public static State Default(string id)
         {
             State s; string hideAll = "stream,trade,gamer,sports,ai";   /* 22 Dec (Adeeb): AI & Agents is its own view too - shown only there and in Everything */
             switch (id)
             {
-                case "everyday": s = new State { Hidden = hideAll, Widget = "speedstatus", Nav = "home,check,pc,myapps,sec,toolbox,shell,lab,time,learn" }; Pace(s, "penny"); break;
-                case "gamer": s = new State { Hidden = "stream,trade,sports,ai", Widget = "gamer", Nav = "home,check,pc,myapps,sec,gamer,toolbox,shell,lab,time,learn" }; Pace(s, "gamer"); break;
-                case "streamer": s = new State { Hidden = "trade,gamer,sports,ai", Widget = "speedstatus", Nav = "home,check,pc,myapps,sec,stream,toolbox,shell,lab,time,learn" }; Pace(s, "balanced"); break;
-                case "trader": s = new State { Hidden = "stream,gamer,sports,ai", Widget = "speedstatus", Nav = "home,check,pc,myapps,sec,trade,toolbox,shell,lab,time,learn" }; Pace(s, "balanced"); break;
-                case "sports": s = new State { Hidden = "stream,trade,gamer,ai", Widget = "sports", Nav = "home,check,pc,myapps,sec,sports,toolbox,shell,lab,time,learn" }; Pace(s, "balanced"); break;
-                case "ai": s = new State { Hidden = "stream,trade,gamer,sports", Widget = "speedstatus", Nav = "home,ai,check,pc,myapps,sec,toolbox,shell,lab,time,learn" }; Pace(s, "balanced"); break;
+                case "everyday": s = new State { Hidden = hideAll, Widget = "speedstatus", Nav = Short }; Pace(s, "penny"); break;
+                case "gamer": s = new State { Hidden = "stream,trade,sports,ai", Widget = "gamer", Nav = Short + ",gamer" }; Pace(s, "gamer"); break;
+                case "streamer": s = new State { Hidden = "trade,gamer,sports,ai", Widget = "speedstatus", Nav = Short + ",stream" }; Pace(s, "balanced"); break;
+                case "trader": s = new State { Hidden = "stream,gamer,sports,ai", Widget = "speedstatus", Nav = Short + ",trade" }; Pace(s, "balanced"); break;
+                case "sports": s = new State { Hidden = "stream,trade,gamer,ai", Widget = "sports", Nav = Short + ",sports" }; Pace(s, "balanced"); break;
+                case "ai": s = new State { Hidden = "stream,trade,gamer,sports", Widget = "speedstatus", Nav = Short + ",ai" }; Pace(s, "balanced"); break;
                 case "engineer": s = new State { Mode = "pro", Hidden = "ai", Widget = "engineer", Details = true, Nav = "home,toolbox,shell,lab,check,pc,myapps,sec,time,learn" }; Pace(s, "balanced"); break;
                 case "everything": s = new State { Mode = "pro", Hidden = "", Widget = "auto", Nav = "home,check,pc,myapps,sec,gamer,stream,trade,sports,toolbox,shell,lab,ai,time,learn" }; Pace(s, "balanced"); break;   /* 21 Dec (Adeeb): AI & Agents in Everything, always */
-                case "play-watch": s = new State { Hidden = "trade,sports,ai", Widget = "auto", Nav = "home,check,pc,myapps,sec,gamer,stream,toolbox,shell,lab,time,learn" }; Pace(s, "gamer"); break;
-                case "play-trade": s = new State { Hidden = "stream,sports,ai", Widget = "auto", Nav = "home,check,pc,myapps,sec,gamer,trade,toolbox,shell,lab,time,learn" }; Pace(s, "gamer"); break;
-                case "watch-trade": s = new State { Hidden = "gamer,sports,ai", Widget = "speedstatus", Nav = "home,check,pc,myapps,sec,stream,trade,toolbox,shell,lab,time,learn" }; Pace(s, "balanced"); break;
+                case "play-watch": s = new State { Hidden = "trade,sports,ai", Widget = "auto", Nav = Short + ",gamer,stream" }; Pace(s, "gamer"); break;
+                case "play-trade": s = new State { Hidden = "stream,sports,ai", Widget = "auto", Nav = Short + ",gamer,trade" }; Pace(s, "gamer"); break;
+                case "watch-trade": s = new State { Hidden = "gamer,sports,ai", Widget = "speedstatus", Nav = Short + ",stream,trade" }; Pace(s, "balanced"); break;
                 default: return null;
             }
-            s.Nav = Cfg.NavOrder(s.Nav); return s;
+            s.Nav = LongBar(id) ? Cfg.NavOrder(s.Nav) : Cfg.NavClean(s.Nav); return s;
         }
         static void Pace(State s, string preset)
         {
@@ -120,6 +123,18 @@ namespace AdeeboMeter
             bool shows = id == "everything" || id == "ai"; var h = hidden.Split(',').Where(z => z != "" && z != "ai").ToList(); if (!shows) h.Add("ai"); hidden = string.Join(",", h);
             var l = nav.Split(',').Where(z => z != "").ToList(); if (l.Count == 0 || !shows || l.Contains("ai") || l.Count >= Cfg.NavMax) return;
             l.Add("ai"); nav = Cfg.NavOrder(string.Join(",", l));
+        }
+        // once: a ready-made view whose bar is still the long one it came with gets the short one. A bar someone arranged, and a view
+        // of their own, stay as they are
+        public static void MigrateShort()
+        {
+            lock (k) foreach (var id in kept.Keys.ToList()) { var s = State.Parse(kept[id][1]); if (s == null) continue; string n = Shorter(id, s.Nav); if (n != s.Nav) { s.Nav = n; kept[id] = new[] { kept[id][0], s.Line() }; } }
+            Cfg.Nav = Shorter(Cfg.View, Cfg.Nav);
+        }
+        internal static string Shorter(string id, string nav)
+        {
+            if (!IsBuiltIn(id) || LongBar(id)) return nav; string now = Default(id).Nav;
+            return nav == now.Replace("time,toolbox", "toolbox,shell,lab,time,learn,calc") ? now : nav;
         }
         static bool IdOk(string id) { return id.Length > 0 && id.Length <= 24 && id.All(c => (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '-'); }
         internal static string Clean(string n) { n = new string((n ?? "").Where(c => !char.IsControl(c) && c != '~' && c != '|' && c != '/').ToArray()).Trim(); return n.Length > 30 ? n.Substring(0, 30) : n; }

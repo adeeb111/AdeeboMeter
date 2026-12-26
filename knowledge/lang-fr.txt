@@ -40,7 +40,6 @@ Check a destination	Vérifier une destination
 Check for updates  >	Vérifier les mises à jour  >
 Checks you start	Vérifications que vous lancez
 Companion	Compagnon
-My PC feels slow	Mon PC semble lent
 Connections	Connexions
 Corner widget size	Taille du widget
 Dark	Sombre
@@ -54,7 +53,6 @@ Everyday	Quotidien
 Export settings...	Exporter les paramètres...
 Export...	Exporter...
 FINDING	CONSTAT
-Fan is loud or it's hot	Le ventilateur souffle ou ça chauffe
 Finish walk test	Terminer le test de pièces
 Follow	Suivre
 Follow Windows	Comme Windows
@@ -66,7 +64,6 @@ Gamer Zone	Zone joueur
 General	Général
 Got it	Compris
 HOW LONG EACH STEP TAKES	DURÉE DE CHAQUE ÉTAPE
-HOW WOULD YOU LIKE ADEEBOMETER?	COMMENT VOULEZ-VOUS ADEEBOMETER ?
 Health	Santé
 History	Historique
 History & data	Historique et données
@@ -74,16 +71,13 @@ Hover wait on the folded chip	Délai de survol sur la pastille
 How long a row's Sniff button captures before opening Wireshark.	Durée de capture du bouton Sniff avant d'ouvrir Wireshark.
 How strongly the corner widget shows when you're not hovering it.	Visibilité du widget quand la souris n'est pas dessus.
 How visible	Visibilité
-I have no internet	Je n'ai pas Internet
 I'm running out of storage	Je manque d'espace disque
 Import settings...	Importer des paramètres...
 Import...	Importer...
 Inside Windows	Dans Windows
 Internet and DNS check	Vérification Internet et DNS
-Internet stops and starts	Internet coupe et revient
 Investigate	Enquêter
 Investigate a problem	Enquêter sur un problème
-It was fine yesterday	Ça marchait hier
 Keep game history for	Garder l'historique des jeux
 Keep history for	Garder l'historique
 Lag graph for streaming	Graphique de lag pour le stream
@@ -113,7 +107,6 @@ Not sure what's wrong	Je ne sais pas ce qui cloche
 Off	Désactivé
 On	Activé
 Online lookups on	Recherches en ligne activées
-Only one website is broken	Un seul site ne marche pas
 Open ›	Ouvrir ›
 Overview	Aperçu
 PROTOCOL HIERARCHY (BY PACKETS)	HIÉRARCHIE DES PROTOCOLES (PAR PAQUETS)
@@ -167,7 +160,6 @@ TODAY	AUJOURD'HUI
 TOP BY CPU	TOP PROCESSEUR
 TOP BY MEMORY	TOP MÉMOIRE
 Teams call detection	Détection des appels Teams
-Teams, Zoom, WhatsApp cut out	Teams, Zoom, WhatsApp coupent
 Test these now	Tester maintenant
 Test under load...	Tester sous charge...
 The default - every check close. Router every 2 s, internet every 15 s: notices trouble within seconds.	Par défaut - chaque contrôle de près. Routeur toutes les 2 s, internet toutes les 15 s : repère un problème en quelques secondes.
@@ -192,24 +184,15 @@ Widget	Widget
 Widget style	Style du widget
 Windows	Windows
 Windows counters · no admin	Compteurs Windows · sans admin
-You can switch any time in Settings › General.	Vous pouvez changer à tout moment dans Paramètres › Général.
-YouTube, Netflix stop and spin	YouTube, Netflix s'arrêtent et tournent
 Your PC	Votre PC
 Your Wi-Fi	Votre Wi-Fi
 everything else works	tout le reste fonctionne
-everything takes a long time	tout prend du temps
 measure	mesurer
-nothing opens - works even when you can't google it	rien ne s'ouvre - fonctionne même sans Google
 opens the website in your browser - AdeeboMeter itself never checks	ouvre le site dans votre navigateur - AdeeboMeter ne vérifie jamais lui-même
-something is working hard	quelque chose travaille fort
 the network isn't in the list	le réseau n'est pas dans la liste
 tshark is the heaviest thing AdeeboMeter can run, so it always stops by itself.	tshark est ce qu'AdeeboMeter peut lancer de plus lourd, alors il s'arrête toujours tout seul.
-what changed since then?	qu'est-ce qui a changé depuis ?
-works, then doesn't, then works	ça marche, puis non, puis oui
 Test my speed	Tester ma vitesse
 Stop	Arrêter
-The everyday pages: Home, My Internet, My PC, the Toolbox and Learn.	Les pages de tous les jours : Accueil, Mon Internet, Mon PC, la Boîte à outils et Apprendre.
-Every page: also History, My Apps, My Security and AI & Agents.	Toutes les pages : aussi Historique, Mes applis, Ma sécurité et IA et agents.
 Network	Réseau
 Devices	Appareils
 Traffic Lab	Labo de trafic
@@ -1141,7 +1124,6 @@ Credits	Crédits
 Try it	Essayer
 Full checkup	Bilan complet
 Run full checkup	Lancer le bilan complet
-Include a speed test (up to 1 GB)	Inclure un test de vitesse (jusqu'à 1 Go)
 This PC, its disks and apps, your Wi-Fi, router, internet and names - one report, biggest problem first.	Ce PC, ses disques et applis, votre Wi-Fi, routeur, internet et noms - un rapport, le plus gros problème d'abord.
 See it  ›	Voir  ›
 Speed only	Vitesse seulement
@@ -1169,7 +1151,6 @@ What should it remember?	Que doit-il retenir ?
 What may it ask the internet?	Que peut-il demander à internet ?
 For engineers: capture limits	Pour les ingénieurs : limites de capture
 Skip	Passer
-All of this can be changed any time in Settings.	Tout ceci peut être changé à tout moment dans les Réglages.
 Plain - no jokes	Neutre - sans blagues
 checks a minute	vérifications par minute
 Neon	Néon
@@ -1529,7 +1510,6 @@ Narrowest pipe:	Limite la plus étroite :
 Neighbour Advertisement: me	Neighbour Advertisement : moi
 Neighbour Solicitation: who has fe80::1?	Neighbour Solicitation : qui a fe80::1?
 New code	Nouveau code
-New look: sections down the left, search on top, a live meter. Prefer the Classic tabs?	Nouvelle présentation : sections à gauche, recherche en haut et mesures en direct. Vous préférez les onglets classiques?
 New record: 	Nouvel enregistrement : 
 New:	Nouveau :
 Next	Suivant
@@ -1603,7 +1583,6 @@ Pay yourself first: move the 20% on payday.	Épargne d’abord : transfert des 2
 Penny - the lightest touch	Penny : le plus léger
 Phones take files up to 100 MB from here.	Le téléphone accepte jusqu’à 100 Mo ici.
 Pick a day	Choisir un jour
-Pick all that fit. You'll only see the pages you need - the rest stay one switch away in Settings.	Choisissez vos usages. Les autres pages restent accessibles dans Paramètres.
 Picture (PNG)	Image PNG
 Picture copied - paste it into a chat, a mail or a document	Image copiée; collez dans une conversation, un courriel ou un document
 Plain words: no jokes, just what's happening.	Des mots directs, sans blagues.
@@ -1689,7 +1668,6 @@ Starting the speed test...	Démarrage du test de débit...
 Still recording the conversation above. You picked	Capture encore active. Vous avez choisi
 Stop watching	Arrêter la surveillance
 Stopped.	Arrêté.
-Suits you	Adapté à vous
 Switching to 	Passage à 
 TAKES	DURÉE
 TALKS LIKE - HOVER TO HEAR ONE	FAÇON DE PARLER, SURVOLER POUR ENTENDRE
@@ -1813,7 +1791,6 @@ What $100 buys, year by year, at 3% inflation (today to 10 years)	Pouvoir d’ac
 What AdeeboMeter recorded	Mesures conservées par AdeeboMeter
 What are you watching? (only for your own records)	Que regardez-vous? Pour votre historique seulement
 What changed on my server?	Changements sur mon serveur
-What do you use your internet for?	Quels sont vos usages d’Internet?
 What's locked with the public half only the private half opens.	Seule la clé privée ouvre ce qui est chiffré avec la publique.
 What's on my clipboard	Mon presse-papiers
 Why is this PC struggling? (step by step)	Pourquoi ce PC peine-t-il? Étape par étape
@@ -2758,7 +2735,6 @@ Follow a team...	Suivre une équipe...
 Football · football-data.org	Soccer · football-data.org
 From ESPN's free scoreboards, updated once a day.	Des tableaux de pointage gratuits d'ESPN, mis à jour une fois par jour.
 From the Bank of Canada: official, free, no account. Fetched while this page is open or the widget shows a currency, at most once after each day's update. Off until you turn it on.	De la Banque du Canada : officiel, gratuit, sans compte. Récupéré quand cette page est ouverte ou que le widget affiche une devise, au plus une fois après chaque mise à jour quotidienne. Désactivé jusqu'à ce que vous l'activiez.
-From your Financial Modeling Prep key · delayed while markets are open	De votre clé Financial Modeling Prep · en différé pendant que les marchés sont ouverts
 GO TO	ALLER À
 Good	Bon
 Got as far as:	S'est rendu jusqu'à :
@@ -2888,7 +2864,6 @@ Test your stream link (recommended).	Testez le lien de votre flux (recommandé).
 Tested	Testé
 Testing...	Test en cours...
 That doesn't look like a key: letters and digits only.	Ça ne ressemble pas à une clé : lettres et chiffres seulement.
-That spot was removed - nothing to rename.	Cet endroit a été retiré : rien à renommer.
 The Week in Numbers	La semaine en chiffres
 The forecast is on its way...	Les prévisions arrivent...
 The groups arrive from the Bank of Canada in a moment.	Les groupes arrivent de la Banque du Canada dans un instant.
@@ -2909,7 +2884,6 @@ Unpin	Désépingler
 Unsteady	Instable
 Update:	Mise à jour :
 Verdict	Verdict
-WHAT'S GOING ON?  ·  TAP WHAT YOU SEE	QUE SE PASSE-T-IL?  ·  TOUCHEZ CE QUE VOUS VOYEZ
 Watch out	Attention
 Weather is off: your IT team turned online lookups off.	La météo est désactivée : votre équipe TI a désactivé les recherches en ligne.
 Week	Semaine
@@ -2928,7 +2902,6 @@ Yearly growth (%)	Croissance annuelle (%)
 Years	Années
 Yesterday	Hier
 You got	Vous avez obtenu
-Your Financial Modeling Prep key (free at financialmodelingprep.com) - kept encrypted on this PC	Votre clé Financial Modeling Prep (gratuite sur financialmodelingprep.com), gardée chiffrée sur ce PC
 Your PC is busy: close heavy apps.	Votre PC est occupé : fermez les applis lourdes.
 Your PC is ready for streaming.	Votre PC est prêt pour la diffusion.
 Your network	Votre réseau
@@ -2997,7 +2970,6 @@ loonie weaker	huard plus faible
 mail to it would travel unencrypted	le courriel vers lui voyagerait sans chiffrement
 mail would travel unencrypted	le courriel voyagerait sans chiffrement
 more hops	sauts de plus
-more in What changed	plus dans Ce qui a changé
 more now	plus maintenant
 most helpful first · each from something measured	les plus utiles d'abord · chacun tiré d'une mesure
 needs	il faut
@@ -3236,9 +3208,6 @@ Add my own server...	Ajouter mon propre serveur...
 closest speed server	serveur de vitesse le plus proche
 I can't name it	Je ne sais pas le nommer
 pages take ages	les pages prennent une éternité
-ping spikes, rubber-banding	pics de ping, retours en arrière
-Running out of space	Je manque d'espace
-the drive is full or Windows warns about it	le disque est plein ou Windows vous avertit
 the VPN may be the slow part	le VPN est peut-être la partie lente
 how much of the delay is the VPN tunnel, and whether everything goes through it	quelle part du délai vient du tunnel VPN, et si tout passe par lui
 it works at home but not on VPN or at work	ça marche à la maison mais pas sur le VPN ou au travail
@@ -3273,8 +3242,6 @@ not yet	pas encore
 Your traffic	Votre trafic
 On Wi-Fi	Sur le Wi-Fi
 Finding the closest...	Recherche du plus proche...
-Nothing. Boring is good.	Rien. Ennuyeux, c'est bien.
-Nothing in the last 2 hours.	Rien dans les 2 dernières heures.
 Used today on this network: 	Utilisé aujourd'hui sur ce réseau : 
 See this moment in History	Voir ce moment dans l'Historique
 Name, route, door, lock and answer for any site.	Nom, route, porte, cadenas et réponse pour n'importe quel site.
@@ -3283,7 +3250,6 @@ History is off - turn it on to replay.	L'historique est désactivé : activez-le
  ending within 30 days	 expirent d'ici 30 jours
 When your sites' certificates end.	Quand les certificats de vos sites expirent.
 None ending within 30 days.	Aucun n'expire d'ici 30 jours.
-This PC's locks, your network and sites.	Les cadenas de ce PC, votre réseau et vos sites.
 Your traffic layer by layer, real packets.	Votre trafic couche par couche, de vrais paquets.
 Protocols, Windows inside, every term.	Protocoles, Windows de l'intérieur, chaque terme.
 Draw a network, break one thing. 	Dessinez un réseau, brisez une chose. 
@@ -3492,21 +3458,15 @@ ping your pinned addresses in the background	pinguer vos adresses épinglées en
 check these games' servers in the background: 	vérifier les serveurs de ces jeux en arrière-plan : 
 replace your pinned addresses with: 	remplacer vos adresses épinglées par : 
 
-A lab drawing someone sent you (.json)	Un schéma du labo qu'on vous a envoyé (.json)
 Network Lab drawings	Schémas du Labo réseau
 An empty page - pick devices and click to place them	Une page vide - choisissez des appareils et cliquez pour les placer
 Couldn't read that file:	Impossible de lire ce fichier :
-Draw your network, see the path a packet takes, then break one thing and watch where it fails. A drawing opens in its own window; everything stays on this PC.	Dessinez votre réseau, voyez le chemin d'un paquet, puis cassez une chose et regardez où ça échoue. Un schéma s'ouvre dans sa propre fenêtre ; tout reste sur ce PC.
-EXAMPLES - A TYPICAL HOME, READY TO BREAK	EXEMPLES - UN FOYER TYPIQUE, PRÊT À CASSER
 New diagram	Nouveau schéma
-None yet - every drawing you change in the lab is kept here (on this PC).	Aucun pour l'instant - chaque schéma modifié dans le labo est gardé ici (sur ce PC).
 Open a file...	Ouvrir un fichier...
 Open a lab drawing	Ouvrir un schéma du labo
-Pick a fault - DNS, MTU, loss, a wrong gateway - and watch where the packet dies	Choisissez une panne - DNS, MTU, pertes, mauvaise passerelle - et regardez où le paquet meurt
 Run a trace or MTR first	Lancez d'abord un trace ou un MTR
 That file is over 2 MB - too big for a lab drawing.	Ce fichier dépasse 2 Mo - trop gros pour un schéma du labo.
 That file isn't a lab drawing.	Ce fichier n'est pas un schéma du labo.
-The lab window needs Microsoft Edge (it's in Windows). One lab window at a time: opening another closes the last, and keeps what you drew.	La fenêtre du labo a besoin de Microsoft Edge (il est dans Windows). Une seule fenêtre de labo à la fois : en ouvrir une autre ferme la précédente et garde ce que vous avez dessiné.
 YOUR DIAGRAMS	VOS SCHÉMAS
 YOUR NETWORK, AS ADEEBOMETER SEES IT	VOTRE RÉSEAU, TEL QU'ADEEBOMETER LE VOIT
 ask them	leur demander
@@ -3577,7 +3537,6 @@ Never show	Ne plus jamais afficher
 Only once a phone is remembered: a waiting room at AdeeboMeter's relay so the phone can find this PC (sealed - the relay can't read it), and once an hour one request to the relay for the time, so both sides pick the same room.	Seulement une fois un téléphone mémorisé : une salle d'attente sur le relais d'AdeeboMeter pour que le téléphone trouve ce PC (scellée - le relais ne peut pas la lire), et une fois par heure une demande de l'heure au relais, pour que les deux côtés choisissent la même salle.
 Open AdeeboMeter	Ouvrir AdeeboMeter
 See what's running	Voir ce qui tourne
-Step {0} of 4	Étape {0} sur 4
 The network is fine.	Le réseau va bien.
 a waiting room for your phone, and a clock check once an hour	une salle d'attente pour votre téléphone, et une vérification de l'heure une fois par heure
 disk	disque
@@ -3708,7 +3667,6 @@ Open as script	Ouvrir en script
 Open in Network Lab	Ouvrir dans le Labo réseau
 Monitor, diagnose, automate, visualize, learn.	Surveiller, diagnostiquer, automatiser, visualiser, apprendre.
 Finish	Terminer
-Windows took the keyboard (Win, Alt+Tab or a notification) - click here to carry on.	Windows a pris le clavier (Win, Alt+Tab ou une notification) - cliquez ici pour continuer.
 Arabic text reads right to left.	L’arabe se lit de droite à gauche.
 Added as "My match" and watched from now on.	Ajouté comme « Mon match » et surveillé à partir de maintenant.
 An app	Une appli
@@ -3807,7 +3765,6 @@ Call looks smooth. Go impress them.	L’appel est fluide. Allez les impressionne
 No trouble seen on your side of this call.	Aucun problème vu de votre côté pendant cet appel.
 Busy, but holding. Maybe don't open another big app just yet.	Occupé, mais ça tient. Évitez d’ouvrir une autre grosse appli pour l’instant.
 This PC is busy but keeping up. Wait before you open another big app.	Ce PC est chargé, mais il suit. Attendez avant d'ouvrir une autre grosse application.
-Network's a bit sleepy; your PC is fine.	Le réseau est un peu endormi ; votre PC va bien.
 The network is a little slow or losing replies. Your PC looks fine.	Le réseau est un peu lent ou perd des réponses. Votre PC semble aller bien.
 The network is a little slow or losing replies.	Le réseau est un peu lent ou perd des réponses.
 All quiet. Nothing to fix - go get coffee.	Tout est calme. Rien à réparer - allez prendre un café.
@@ -3890,12 +3847,8 @@ Reading the router names along the way...	Lecture des noms des routeurs en chemi
 Naming the hops...	Identification des sauts...
 TCP connects, then TLS just... stops. Something in the middle is holding the handshake - a proxy, a firewall, or an MTU problem.	Le TCP se connecte, puis le TLS... s’arrête. Quelque chose au milieu retient la négociation - un proxy, un pare-feu ou un problème de MTU.
 TLS handshake stalls after TCP connects (proxy, firewall or MTU).	La négociation TLS bloque après la connexion TCP (proxy, pare-feu ou MTU).
-Gets to the door but the bouncer won't let you in: Windows doesn't trust the certificate (often an inspection proxy).	Arrivé à la porte, mais le videur refuse l’entrée : Windows ne fait pas confiance au certificat (souvent un proxy d’inspection).
-TLS works but the certificate is not trusted by Windows (often an inspection proxy).	Le TLS fonctionne, mais Windows ne fait pas confiance au certificat (souvent un proxy d’inspection).
 TCP is fine, but the server won't do TLS 1.2 or newer - it's stuck in the past (TLS 1.0 / 1.1). That's on the server.	Le TCP va bien, mais le serveur refuse le TLS 1.2 ou plus récent - il est coincé dans le passé (TLS 1.0 / 1.1). C’est du côté du serveur.
 TLS handshake failed: the server likely supports only TLS 1.0/1.1.	La négociation TLS a échoué : le serveur ne prend probablement en charge que TLS 1.0/1.1.
-TCP is fine, TLS fails. The two sides can't agree on how to talk securely.	Le TCP va bien, le TLS échoue. Les deux côtés n’arrivent pas à s’entendre pour parler en sécurité.
-TLS handshake failed.	La négociation TLS a échoué.
 Asking Windows about your connection...	Je demande à Windows des nouvelles de votre connexion...
 Reading...	Lecture...
 Not a single drop. Rock solid.	Pas une seule coupure. Solide comme le roc.
@@ -4044,7 +3997,6 @@ Turned off by your IT team	Désactivé par votre service informatique
 Two servers have the same name - give each one its own.	Deux serveurs ont le même nom - donnez à chacun le sien.
 Watched devices	Appareils surveillés
 While the Sports page is open (about every 5 min), or a stream plays while a team you follow is live: the day's fixtures and scores from api-web.nhle.com (NHL), site.api.espn.com (football) and feeds.bbci.co.uk (headlines), plus api.football-data.org and api.cricapi.com when you added your own key.	Tant que la page Sports est ouverte (environ toutes les 5 min), ou qu'un flux joue pendant qu'une équipe suivie est en direct : les matchs et scores du jour depuis api-web.nhle.com (LNH), site.api.espn.com (football) et feeds.bbci.co.uk (titres), plus api.football-data.org et api.cricapi.com si vous avez ajouté votre propre clé.
-With your own key, while Markets is open: index and futures quotes from financialmodelingprep.com, as often as you set (1-60 min).	Avec votre propre clé, tant que Marchés est ouvert : cotations d'indices et de contrats à terme depuis financialmodelingprep.com, aussi souvent que vous le réglez (1 à 60 min).
 Write a PNG for OBS (overlay.png)	Écrire un PNG pour OBS (overlay.png)
 ask msftconnecttest.com when a check fails (sign-in page check)	demander à msftconnecttest.com quand une vérification échoue (détection de page de connexion)
 delay	délai
@@ -4064,8 +4016,6 @@ exact	exact
 Not measured yet.	Pas encore mesuré.
 up to 1 GB to the speed server you picked	jusqu'à 1 Go vers le serveur de vitesse choisi
 Same network twice	Même réseau deux fois
-The internet past your router and VPN is slow or losing replies. Your PC and {0} don't look like the cause.	Après votre routeur et le VPN, Internet est lent ou perd des réponses. Votre PC et le {0} ne semblent pas en cause.
-The internet past your router is slow or losing replies. Your PC and {0} don't look like the cause.	Après votre routeur, Internet est lent ou perd des réponses. Votre PC et le {0} ne semblent pas en cause.
 start game monitoring on its own when a game opens	lancer la surveillance d'un jeu tout seul quand il s'ouvre
 Only inside a check you start (What's wrong? and the full checkup): one tiny request to the same test page Windows uses, to catch hotel and airport sign-in pages.	Seulement pendant une vérification que vous lancez (Qu'est-ce qui ne va pas ? et le bilan complet) : une toute petite requête à la page de test qu'utilise Windows, pour repérer les pages de connexion des hôtels et aéroports.
 Only inside a check you start (What's wrong? and the full checkup): one request to the same test page Windows itself uses (msftconnecttest.com).	Seulement pendant une vérification que vous lancez (Qu'est-ce qui ne va pas ? et le bilan complet) : une requête à la page de test qu'utilise Windows lui-même (msftconnecttest.com).
@@ -4074,7 +4024,6 @@ and {0} more - Open a file... in the lab lists them all	et {0} de plus - Ouvrir 
 Move widget	Déplacer le widget
 Reset widget position	Réinitialiser la position du widget
 Move the widget	Déplacer le widget
-Drag to move · click opens AdeeboMeter	Faites glisser pour déplacer · un clic ouvre AdeeboMeter
 Widget position	Position du widget
 Fade fully when the mouse comes near	Disparaître quand la souris approche
 Bottom right	En bas à droite
@@ -4082,15 +4031,9 @@ Bottom left	En bas à gauche
 Top right	En haut à droite
 Top left	En haut à gauche
 Reset	Réinitialiser
-Bottom right, the default. To move it, rest the mouse on it for a moment or hold Ctrl over it, then drag. A click opens AdeeboMeter.	En bas à droite, par défaut. Pour le déplacer, posez la souris dessus un instant ou maintenez Ctrl au-dessus, puis faites-le glisser. Un clic ouvre AdeeboMeter.
-Moved by you. Pick a corner, or Reset to put it back in the bottom-right corner of the main screen.	Déplacé par vous. Choisissez un coin, ou Réinitialiser pour le remettre en bas à droite de l'écran principal.
-On: the widget disappears as the mouse comes near, so it never covers what you point at. To move it, hold Ctrl over its spot, or use the tray: Corner widget > Move widget.	Activé : le widget disparaît quand la souris approche, il ne cache donc jamais ce que vous pointez. Pour le déplacer, maintenez Ctrl au-dessus de son emplacement, ou passez par la zone de notification : Widget d'angle > Déplacer le widget.
 Off: it brightens when you point at it.	Désactivé : il s'éclaircit quand vous le pointez.
-Drag to move · click opens AdeeboMeter · fades again when you leave	Faites glisser pour déplacer · un clic ouvre AdeeboMeter · il disparaît de nouveau quand vous vous éloignez
-Keep resting to move it, or hold Ctrl	Restez encore pour le déplacer, ou maintenez Ctrl
 Move hints on the widget	Conseils de déplacement sur le widget
 On: a blue line on the card says how to move it while you rest on it or it's unlocked.	Activé : une ligne bleue sur la carte indique comment le déplacer quand vous restez dessus ou qu'il est déverrouillé.
-Off: no hint line. Moving still works the same way.	Désactivé : pas de ligne de conseil. Le déplacement fonctionne toujours de la même façon.
  Any symbol your key covers (AAPL, SHOP.TO, ^GSPC), or FX:USD for a currency - up to four.	 Tout symbole couvert par votre clé (AAPL, SHOP.TO, ^GSPC), ou FX:USD pour une devise - quatre au plus.
  calls today.	 appels aujourd'hui.
  of 90 (the free key allows 100).	 sur 90 (la clé gratuite en permet 100).
@@ -4118,7 +4061,6 @@ Match recap	Bilan du match
 My team	Mon équipe
 My teams	Mes équipes
 My widget	Mon widget
-Needs your Financial Modeling Prep key (Settings › Markets)	Nécessite votre clé Financial Modeling Prep (Paramètres › Marchés)
 Network fine	Réseau OK
 No forecast yet	Pas encore de prévisions
 No games today	Pas de match aujourd'hui
@@ -4137,7 +4079,6 @@ On: an hour before rain, snow or a storm (by the forecast), the widget shows the
 On: when you point at the widget after a while, a blue line says what changed - a goal, a price move, the rain moving, a network event.	Activé : quand vous pointez le widget après un moment, une ligne bleue indique ce qui a changé - un but, un mouvement de prix, la pluie qui se décale, un événement réseau.
 Packet loss	Perte de paquets
 Pick one in Settings › Widget	Choisissez-en un dans Paramètres › Widget
-Prices with your Financial Modeling Prep key, at its pace (Settings › Markets), in market hours only - 	Cours avec votre clé Financial Modeling Prep, à son rythme (Paramètres › Marchés), pendant les heures de marché seulement - 
 Right now	En ce moment
 Settings › Widget › Markets on the widget	Paramètres › Widget › Marchés sur le widget
 Show on widget	Afficher sur le widget
@@ -4159,7 +4100,6 @@ Where the widget sits while a game you added is open - away from your minimap, s
 While a game you added is open, the widget becomes the gamer card whatever style it's on, stays over the game in borderless full screen, and shows a one-minute match recap when the game closes.	Quand un jeu ajouté est ouvert, le widget devient la carte gamer quel que soit son style, reste par-dessus le jeu en plein écran fenêtré et affiche un bilan d'une minute à la fermeture du jeu.
 While a game you follow is live (and only then). Hockey needs no key. Football and cricket use your own keys: every 2 minutes or every minute needs a paid plan. Cricket calls today: 	Seulement quand un match suivi est en direct. Le hockey n'a pas besoin de clé. Le football et le cricket utilisent vos propres clés : toutes les 2 minutes ou chaque minute demande un forfait payant. Appels cricket aujourd'hui : 
 While a team you follow plays, the widget shows the score; 5 minutes after the final it goes back to yours. Not on battery.	Quand une équipe suivie joue, le widget affiche le score ; 5 minutes après la fin, il revient au vôtre. Pas sur batterie.
-Without a Financial Modeling Prep key only currencies show (Bank of Canada, once a day).	Sans clé Financial Modeling Prep, seules les devises s'affichent (Banque du Canada, une fois par jour).
 Worst	Pire
 Your teams: live scores and what's next.	Vos équipes : scores en direct et la suite.
 as of	à
@@ -5484,14 +5424,12 @@ the card	la carte
 same mix, same key - same code? You're in	même mélange, même clé - même code? Vous y êtes
 Hall of Fame	Temple de la renommée
 Back to yours in a minute	Retour au vôtre dans une minute
-Bottom right, the default. To move it, rest the mouse still on it for a moment or hold Ctrl over it, then drag. A click opens AdeeboMeter.	En bas à droite, par défaut. Pour le déplacer, laissez la souris immobile dessus un instant ou maintenez Ctrl au-dessus, puis faites-le glisser. Un clic ouvre AdeeboMeter.
 Day plan	Plan de la journée
 Held - tray › Stop holding lets it go	Gardé - zone de notification › Arrêter de garder le libère
 Moved by you. Picking the corner it's in keeps the distance; another corner puts it right in that corner. Reset puts it back in the bottom-right corner of the main screen.	Déplacé par vous. Choisir le coin où il est garde la distance; un autre coin le place tout au bord de ce coin. Réinitialiser le remet en bas à droite de l'écran principal.
 No readings picked	Aucune mesure choisie
 Off: no move hints. Moving still works the same way; Since you looked has its own switch.	Désactivé : pas de conseils de déplacement. Le déplacement fonctionne toujours pareil; Depuis votre dernier coup d'œil a son propre interrupteur.
 On another screen - see Widget on screen.	Sur un autre écran - voyez Widget sur l'écran.
-On: the widget disappears as the mouse comes near, so it never covers what you point at - except when a window covers its corner, where resting on it still opens it. To move it, hold Ctrl over its spot, or use the tray: Corner widget > Move widget.	Activé : le widget disparaît quand la souris approche, il ne cache donc jamais ce que vous pointez - sauf quand une fenêtre couvre son coin, où rester dessus l'ouvre toujours. Pour le déplacer, maintenez Ctrl au-dessus de son emplacement, ou passez par la zone de notification : Widget d'angle > Déplacer le widget.
 Online lookups are off on this PC (your IT team's policy)	Les recherches en ligne sont désactivées sur ce PC (politique de votre service informatique)
 Phone linked	Téléphone lié
 Pick up to six in Settings › Widget	Choisissez-en jusqu'à six dans Paramètres › Widget
@@ -5533,7 +5471,6 @@ forecast from	prévision de
 tray › Stop holding lets it go	zone de notification › Arrêter de garder le libère
 New year, same old internet hiccups.	Nouvelle année, mêmes petits hoquets d'internet.
 Bottom right, the default. To move it, rest the mouse still on it for a moment, then drag - or tray › Corner widget › Move widget. A click opens AdeeboMeter.	En bas à droite, par défaut. Pour le déplacer, laissez la souris immobile dessus un instant, puis faites glisser - ou zone de notification › Widget de coin › Déplacer le widget. Un clic ouvre AdeeboMeter.
-Keep resting to move it	Restez immobile pour le déplacer
 On: the widget disappears as the mouse comes near, so it never covers what you point at - except when a window covers its corner, where resting on it still opens it. To move it, use the tray: Corner widget > Move widget.	Activé : le widget disparaît quand la souris approche, pour ne jamais couvrir ce que vous pointez - sauf quand une fenêtre couvre son coin, où rester dessus l'ouvre encore. Pour le déplacer, utilisez la zone de notification : Widget de coin > Déplacer le widget.
 Hover wait	Délai de survol
 How long to rest the mouse on the widget before it brightens or opens - a mouse just passing over leaves it alone.	Combien de temps garder la souris sur le widget avant qu'il s'éclaire ou s'ouvre - une souris qui ne fait que passer le laisse tranquille.
@@ -5645,18 +5582,9 @@ History is off, so there's nothing to compare changes with. Turn it on in Settin
 No change lines up with a worse network - nothing to suspect.	Aucun changement ne coïncide avec un réseau dégradé - rien à soupçonner.
 Things went wrong, but no change came just before it - this looks like the line or the provider, not this PC.	Ça s'est dégradé, mais aucun changement juste avant - cela ressemble à la ligne ou au fournisseur, pas à ce PC.
 # 28 Nov 2026: Flow
-(pick this block and add steps - they go inside)	(choisissez ce bloc et ajoutez des étapes - elles vont dedans)
-Add a tool	Ajouter un outil
 Add:	Ajouter :
-Click a block to pick it, double-click or Enter to change it. Ctrl+Up/Down moves it, Delete removes it. A new block goes after the picked one - or inside it, for Repeat, For each and If.	Cliquez sur un bloc pour le choisir, double-cliquez ou Entrée pour le modifier. Ctrl+Haut/Bas le déplace, Suppr l'enlève. Un nouveau bloc va après celui choisi - ou dedans, pour Répéter, Pour chaque et Si.
-Empty - add a block from the row above, or Open a ready-made check.	Vide - ajoutez un bloc depuis la ligne du dessus, ou ouvrez une vérification toute prête.
-Flow - build with blocks	Flux - construire avec des blocs
 New	Nouveau
-Open...	Ouvrir...
-Run ▶	Lancer ▶
 Terminal	Terminal
-The same flow as a Terminal script - edit either side	Le même flux en script Terminal - modifiez l'un ou l'autre côté
-if it didn't work:	si ça n'a pas marché :
 works?	marche ?
 {0} seconds	{0} secondes
 {0} times	{0} fois
@@ -5783,7 +5711,6 @@ One slow moment isn't a broken line. Problems that come back - every evening, sa
 red dot - the provider's side	point rouge - côté fournisseur
 what do I do?	que faire ?
 the next step	l’étape suivante
-build the proof	monter la preuve
 Report	Rapport
 the path, the hours, the message	le chemin, les heures, le message
 Open What's wrong? and pick the problem you have.	Ouvrez Qu’est-ce qui ne va pas ? et choisissez votre problème.
@@ -5792,9 +5719,6 @@ You have {0}. Check now opens the website, which compares it with the newest - A
 Check my PC	Vérifier mon PC
 Speed, disk, battery, stability - one report	Vitesse, disque, batterie, stabilité - un seul rapport
 Check my connection	Vérifier ma connexion
-Wi-Fi, router, provider, names - where it breaks	Wi-Fi, routeur, fournisseur, noms - où ça casse
-Check a website	Vérifier un site
-One site or app, end to end	Un site ou une appli, de bout en bout
 Measurements you can send to your provider	Des mesures à envoyer à votre fournisseur
 Check my PC - one report, everything that matters	Vérifier mon PC - un seul rapport, tout ce qui compte
 Hi - my internet loses packets at {0} this week.	Bonjour - ma connexion perd des paquets à {0} cette semaine.
@@ -5808,7 +5732,6 @@ It watches your connection every second and tells you what's wrong and what to d
 A faded card in the corner: is everything OK, plus CPU, memory, disk and network. Clicks pass through it. When a window covers it, it folds into a small chip; rest the mouse on it to open.	Une carte estompée dans le coin : tout va-t-il bien, plus processeur, mémoire, disque et réseau. Les clics passent au travers. Si une fenêtre la couvre, elle se replie en petite pastille ; posez la souris dessus pour l'ouvrir.
 The five dots follow your traffic: your PC, Wi-Fi or cable, your provider (or VPN), DNS and the internet. The first dot that isn't green is where the trouble starts.	Les cinq points suivent votre trafic : votre PC, le Wi-Fi ou le câble, votre fournisseur (ou VPN), le DNS et Internet. Le premier point qui n'est pas vert, c'est là que le problème commence.
 Checks the things that quietly cause trouble: restarts, updates, disk space, adapter errors, crowded Wi-Fi, proxy, VPN, DNS, memory and power.	Vérifie ce qui cause des soucis en silence : redémarrages, mises à jour, espace disque, erreurs de carte réseau, Wi-Fi encombré, proxy, VPN, DNS, mémoire et alimentation.
-Every drop, roam, DNS change and VPN flap in the last two hours, with the time.	Chaque coupure, changement de borne, changement DNS et décrochage VPN des deux dernières heures, avec l'heure.
 Your connection one layer at a time: the route, your router's address, MTU, the handshake step by step, and with Wireshark the real packets.	Votre connexion couche par couche : la route, l'adresse de votre routeur, la MTU, la négociation étape par étape et, avec Wireshark, les vrais paquets.
 Which program started which, what each svchost runs, what a program is doing now, and what starts with Windows.	Quel programme a lancé lequel, ce que fait chaque svchost, ce qu'un programme fait maintenant et ce qui démarre avec Windows.
 Press Ctrl+K anywhere to jump to a page, a program, a term or a protocol.	Appuyez sur Ctrl+K n'importe où pour aller à une page, un programme, un terme ou un protocole.
@@ -5863,7 +5786,6 @@ Now: forecast unknown.	Maintenant : prévisions inconnues.
 Turn on Weather in Settings to see the weather for your place.	Activez la Météo dans Paramètres pour voir la météo de votre coin.
 (none in this run)	(aucun lors de cette exécution)
 PC Care	Soins du PC
-Is this PC OK, and what can you do about it? The checks run when you open this page - nothing runs in the background.	Ce PC va-t-il bien, et que pouvez-vous y faire ? Les vérifications se lancent à l'ouverture de cette page - rien ne tourne en arrière-plan.
 Checking this PC... {0} of {1}	Vérification de ce PC... {0} sur {1}
 Not checked yet	Pas encore vérifié
 Everything looks fine	Tout semble en ordre
@@ -5874,7 +5796,6 @@ checked	vérifié
 Check again	Vérifier à nouveau
 Waiting...	En attente...
 Nothing to do	Rien à faire
-(+{0} more)	(+{0} de plus)
 Quick tidy	Rangement rapide
 Drivers and devices	Pilotes et appareils
 Quick fixes	Correctifs rapides
@@ -5886,7 +5807,6 @@ Nothing older than a week - nothing to clean.	Rien de plus d'une semaine - rien 
 Clean up	Nettoyer
 Open the folder	Ouvrir le dossier
 Delete {0} files ({1}) from your temp folder that haven't been touched for a week?	Supprimer {0} fichiers ({1}) de votre dossier temporaire, intouchés depuis une semaine ?
-Files in use are left alone. Apps make these again if they need them.	Les fichiers en cours d'utilisation sont laissés tels quels. Les applications les recréent au besoin.
 Freed {0} · {1} files deleted	{0} libérés · {1} fichiers supprimés
 {0} in use were left	{0} en cours d'utilisation laissés
 Flush the DNS cache	Vider le cache DNS
@@ -5944,7 +5864,6 @@ Closes {0}	Ferme à {0}
 Couldn't look through the changes this time.	Impossible de parcourir les changements cette fois-ci.
 Couldn't read the Windows event log, so updates, drivers, crashes and new hardware may be missing here.	Impossible de lire le journal des événements de Windows : des mises à jour, pilotes, plantages et nouveaux matériels peuvent manquer ici.
 {0} couldn't be checked	{0} n'ont pas pu être vérifiés
-Delete at least {0} files ({1}) from your temp folder that haven't been touched for a week?	Supprimer au moins {0} fichiers ({1}) de votre dossier temporaire, intouchés depuis une semaine ?
 Files in use or marked read-only are left alone. Apps make these again if they need them.	Les fichiers en cours d'utilisation ou en lecture seule sont laissés tels quels. Les applications les recréent au besoin.
 At least {0} files · {1} untouched for a week in your temp folder - the count stopped early.	Au moins {0} fichiers · {1} intouchés depuis une semaine dans votre dossier temporaire - le comptage s'est arrêté avant la fin.
 {0} read-only were left	{0} en lecture seule laissés
@@ -6134,7 +6053,6 @@ Try: {0}.	Essayez : {0}.
 Trying IPv6...	Essai d'IPv6...
 Trying {0} bytes...	Essai de {0} octets...
 Trying {0} from this PC...	Essai de {0} depuis ce PC...
-Type the new name for {0}, then Save.	Tapez le nouveau nom pour {0}, puis Enregistrer.
 Typical ping to the internet and outages per day from History, three days before each install against three days after. The install day itself is left out.	Ping habituel vers Internet et pannes par jour selon l'historique, trois jours avant chaque installation contre trois jours après. Le jour de l'installation est exclu.
 Upload load + ping...	Charge en envoi + ping...
 Upload test to {0}...	Test d'envoi vers {0}...
@@ -6465,7 +6383,6 @@ thunderstorm with hail	orage avec grêle
 Needs 2 days of history	Il faut 2 jours d'historique
 Memory full - Windows is using the disk	Mémoire pleine - Windows utilise le disque
 redraw	redessiner
-Full security checkup	Contrôle de sécurité complet
 locks fine	verrous OK
 Nothing to fix	Rien à corriger
 {0} to fix	{0} à corriger
@@ -6485,7 +6402,6 @@ Old file sharing	Ancien partage de fichiers
 Old TLS	Ancien TLS
 Guest account	Compte invité
 PowerShell 2	PowerShell 2
-Finds known risks - no check can prove a PC is safe. Nothing is changed: each button opens the Windows page.	Trouve les risques connus - aucune vérification ne peut prouver qu’un PC est sûr. Rien n’est modifié : chaque bouton ouvre la page Windows.
 Explore a network (AS)	Explorer un réseau (AS)
 Looking up the network...	Recherche du réseau...
 Network (AS13335), address or website	Réseau (AS13335), adresse ou site Web
@@ -6542,7 +6458,6 @@ no internet, now	pas d’Internet, maintenant
 nothing reported	rien de signalé
 reported publicly	signalé publiquement
 reported since {0}	signalé depuis {0}
-since {0} · {1} min	depuis {0} · {1} min
 their status pages, now	leurs pages d’état, maintenant
 this PC's own checks	les vérifications de ce PC
 your provider was on the list	votre fournisseur était sur la liste
@@ -6621,14 +6536,12 @@ Why won't it print?	Pourquoi ça n'imprime pas ?
 It broke after an update	Ça a cassé après une mise à jour
 updates, drivers, services, crashes, blue screens	mises à jour, pilotes, services, plantages, écrans bleus
 Before a call or meeting	Avant un appel ou une réunion
-upload, delay under load, this PC, background	envoi, délai sous charge, ce PC, arrière-plan
 Services	Services
 Blue screens	Écrans bleus
 Under load	Sous charge
 All fine	Tout va bien
 Fine so far	Bien jusqu'ici
 Look	À voir
-More checks for this page	Autres vérifications pour cette page
 Mostly fine	Plutôt bien
 Needs attention	À surveiller
 Run the check before you start - it takes a few seconds.	Lancez la vérification avant de commencer - quelques secondes.
@@ -6747,14 +6660,7 @@ PAST YOUR ROUTER	APRÈS VOTRE ROUTEUR
 Your home network	Votre réseau maison
 The far end	L'autre bout
 Work calls	Appels de travail
-Teams, Zoom, Meet - notices a call and watches closer	Teams, Zoom, Meet - repère un appel et surveille de plus près
-Your game servers' ping and whose lag it is	Le ping de vos serveurs de jeu et d'où vient le décalage
-Netflix, YouTube, IPTV - why it buffered	Netflix, YouTube, IPTV - pourquoi ça a mis en mémoire tampon
-Currencies, commodities, world markets, your broker line	Devises, matières premières, marchés mondiaux, votre ligne de courtage
 Troubleshooting	Dépannage
-Every tool: ping, trace, DNS, Wi-Fi, certificates	Tous les outils : ping, trace, DNS, Wi-Fi, certificats
-Just checking	Juste vérifier
-Is it me or the network? - the light version	Est-ce moi ou le réseau? - la version légère
 Just the speeds, like DU Meter	Juste les vitesses, comme DU Meter
 Speeds plus OK / Busy / Problem	Vitesses plus OK / Occupé / Problème
 The verdict, dots, CPU and speed	Le verdict, les points, le CPU et la vitesse
@@ -6999,28 +6905,21 @@ Files in this folder	Fichiers de ce dossier
 Grey: can't see ({0}) - Windows' own space, file-system overhead and folders this account can't read	Gris : invisible ({0}) - l'espace de Windows, la réserve du système de fichiers et les dossiers que ce compte ne peut pas lire
 Install	Installation
 Install folder	Dossier d'installation
-Install is counted exactly. Cache and data are the app's folders in AppData, matched by name - about, or "can't see" when none match.	L'installation est comptée exactement. Le cache et les données sont les dossiers de l'appli dans AppData, trouvés par leur nom - environ, ou « invisible » si rien ne correspond.
 Kinds of file	Types de fichiers
 Looking at your storage	Examen de votre stockage
 None over 100 MB - nothing forgotten here.	Aucun au-dessus de 100 Mo - rien d'oublié ici.
-Not scanned yet	Pas encore analysé
 Nothing leaves this PC.	Rien ne quitte ce PC.
 Oldest first, by when they were last changed. Look before you delete - some are worth keeping.	Les plus anciens d'abord, selon leur dernière modification. Regardez avant de supprimer - certains valent la peine d'être gardés.
 Open folder	Ouvrir le dossier
 PC Care clears the ones older than a week, after asking	Soin du PC efface ceux de plus d'une semaine, après vous avoir demandé
-Press Scan to see what fills this drive.	Appuyez sur Analyser pour voir ce qui remplit ce disque.
 Reading the list of installed apps...	Lecture de la liste des applis installées...
 Recycle Bin	Corbeille
 Scan	Analyser
-Scanned {0} · {1} files in {2}	Analysé {0} · {1} fichiers en {2}
-Scanning... {0} files · {1} counted	Analyse... {0} fichiers · {1} comptés
 Show all {0}	Tout afficher ({0})
 Show fewer	Afficher moins
 Sizes are what the files hold. Links and junctions aren't followed.	Les tailles sont ce que contiennent les fichiers. Les liens et jonctions ne sont pas suivis.
-Stopped - nothing was kept. Scan again when you like.	Arrêté - rien n'a été gardé. Relancez l'analyse quand vous voulez.
 Temp files	Fichiers temporaires
 The first look can take 20 minutes or more on a full drive. You can use the rest of the app meanwhile.	Le premier contrôle peut prendre 20 minutes ou plus sur un disque plein. Vous pouvez utiliser le reste de l'app pendant ce temps.
-The scan stopped - try again	L'analyse s'est arrêtée - réessayez
 Uninstall in Windows	Désinstaller dans Windows
 Where space can come back	Où récupérer de l'espace
 Windows clean-up	Nettoyage de Windows
@@ -7029,14 +6928,11 @@ about {0}	environ {0}
 can't see	invisible
 changed {0} ago	modifié il y a {0}
 deleted files still taking space	fichiers supprimés qui prennent encore de la place
-installers and files you've already used	installateurs et fichiers déjà utilisés
 nothing to show here	rien à afficher ici
-stopped at its 10-minute limit, so some folders are missing	arrêté à sa limite de 10 minutes, il manque donc des dossiers
 uninstalling frees their install, cache and data	désinstaller libère leur installation, leur cache et leurs données
 update leftovers, thumbnails, old Windows files - Windows' own Storage settings	restes de mises à jour, miniatures, anciens fichiers Windows - les paramètres de stockage de Windows
 {0} counted	{0} comptés
 {0} free	{0} libres
-{0} in OneDrive is online only and takes no space here.	{0} dans OneDrive est en ligne uniquement et ne prend pas de place ici.
 {0} months	{0} mois
 {0} s	{0} s
 {0} smaller folders	{0} petits dossiers
@@ -7087,9 +6983,7 @@ Install sizes are Windows' own estimates until My storage scans this drive.	Les 
 Logs	Journaux
 My apps	Mes applis
 No app matches that.	Aucune appli ne correspond.
-Scan again in My storage	Analyser à nouveau dans Mon stockage
 Scan in My storage	Analyser dans Mon stockage
-Sizes from My storage's scan of {0}, {1}.	Tailles tirées de l'analyse de {0} par Mon stockage, {1}.
 Sort by	Trier par
 no crashes in 30 days	aucun plantage en 30 jours
 running	en cours
@@ -7578,7 +7472,6 @@ yes: up to 8 GB / 25 s, finds a cheap SSD's cache drop	yes : jusqu'à 8 Go / 25 
 A, AAAA, MX, TXT	A, AAAA, MX, TXT
 GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS	GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS
 text with \r\n, or hex:0a0b0c	texte avec \r\n, ou hex:0a0b0c
-Answers are in English for now	Les réponses sont en anglais pour l'instant
 Company proxy	Proxy d'entreprise
 No proxy is set on this PC.	Aucun proxy n'est configuré sur ce PC.
 READY, WITH CARE - 	PRÊT, AVEC PRUDENCE - 
@@ -7768,7 +7661,6 @@ No route - Windows has nowhere to send it.	Aucune route - Windows ne sait pas o�
 Same name, another file	Même nom, autre fichier
 Programs with one name but different files - check the one that isn't where you expect.	Des programmes au même nom mais aux fichiers différents - vérifiez celui qui n'est pas là où vous l'attendez.
 Nothing to fix in the checks that ran.	Rien à corriger dans les vérifications faites.
-{0} of {1} checks ran - press Run security checkup for all of them.	{0} vérifications sur {1} faites - appuyez sur Lancer l'examen de sécurité pour toutes.
 Stopped early - nothing wrong in the steps that ran. Run it again for a full answer.	Arrêté avant la fin - rien d'anormal dans les étapes faites. Relancez-le pour une réponse complète.
 Stopped early - some steps didn't run.	Arrêté avant la fin - certaines étapes n'ont pas été faites.
 Couldn't look inside Windows - trying again in a moment.	Impossible de regarder dans Windows - nouvel essai dans un instant.
@@ -7813,7 +7705,6 @@ Nothing - the Gamer Zone is hidden, so its background checks are stopped.	Rien -
 Windows didn't let Explorer be restarted from here - sign out and back in to refresh the taskbar.	Windows n'a pas permis de redémarrer l'Explorateur d'ici - déconnectez-vous puis reconnectez-vous pour rafraîchir la barre des tâches.
 Off - your IT team switched online lookups off.	Désactivé - votre équipe informatique a désactivé les recherches en ligne.
 measured	mesuré
-some rooms on another network	certaines pièces sur un autre réseau
 The file got shorter while it was being sent - stopped. Send it again once it's finished changing.	Le fichier a raccourci pendant l'envoi - arrêté. Renvoyez-le quand il aura fini de changer.
 Put this game back to the servers it came with? Your changes to it are removed.	Remettre ce jeu sur ses serveurs d'origine ? Vos modifications seront supprimées.
 Toronto closes	Toronto ferme
@@ -7994,7 +7885,6 @@ Look at Ollama	Regarder Ollama
 1 month	1 mois
 AI & Agents	IA et agents
 AI	IA
-Agents: ask readiness before a big job.	Agents : demandez readiness avant un gros travail.
 Found on this PC	Trouvé sur ce PC
 Not measured	Non mesuré
 every {0} min	toutes les {0} min
@@ -8002,19 +7892,12 @@ every {0} s	toutes les {0} s
 ON for 	Activé pour encore 
 Tune it	Le régler
 Free for heavy work	Libre pour un gros travail
-GPU memory free	Mémoire GPU libre
 In a call	En appel
 Loaded models	Modèles chargés
 Look at Ollama is off.	Regarder Ollama est désactivé.
-No AI app ran today.	Aucune appli d'IA n'a tourné aujourd'hui.
-No model loaded.	Aucun modèle chargé.
 Not busy	Pas occupé
-Not known on this PC	Inconnu sur ce PC
 The PC is busy	Le PC est occupé
 You're busy - keep agents light	Vous êtes occupé - agents légers seulement
-{0} of {1} used	{0} sur {1} utilisés
-{0} ran during your call at {1}: {2} lag spikes	{0} tournait pendant votre appel à {1} : {2} pics de latence
-{0} ran during your game at {1}: {2} lag spikes	{0} tournait pendant votre partie à {1} : {2} pics de latence
 AI agents	Agents IA
 AI on your disk	L'IA sur votre disque
 AI service	Service d'IA
@@ -8026,7 +7909,6 @@ Disk writes	Écritures disque
 Each agent this week	Chaque agent cette semaine
 GPU memory	Mémoire GPU
 GPU memory almost full	Mémoire GPU presque pleine
-Hours today	Heures aujourd'hui
 Look at Ollama is off	Regarder Ollama est désactivé
 Measured once a day with the daily checks.	Mesuré une fois par jour avec les vérifications quotidiennes.
 My plans	Mes abonnements
@@ -8038,18 +7920,15 @@ On the CPU	Sur le CPU
 One more agent or worker	Un agent ou un worker de plus
 Plans	Abonnements
 Power price	Prix de l'électricité
-Power today	Électricité aujourd'hui
 Ready for	Prêt pour
 Same file twice	Même fichier deux fois
 Speed tests	Tests de vitesse
 Stop counting tokens	Arrêter de compter les jetons
 Test speed	Tester la vitesse
 Tokens	Jetons
-Tokens today	Jetons aujourd'hui
 What happened	Ce qui s'est passé
 What one kWh costs you, as on your power bill (for example 0.13). Power is estimated from how busy each agent keeps the processor and the graphics card - real watts only where NVIDIA reports them.	Ce que vous coûte un kWh, comme sur votre facture (par exemple 0.13). L'électricité est estimée d'après l'occupation du processeur et de la carte graphique par chaque agent - des watts réels seulement quand NVIDIA les fournit.
 Who's using this PC	Qui utilise ce PC
-Your AI plans and what each costs a month, separated by commas - for example: Claude Max 200, ChatGPT Plus 20. Leave empty to remove them.	Vos abonnements IA et leur prix mensuel, séparés par des virgules - par exemple : Claude Max 200, ChatGPT Plus 20. Laissez vide pour les retirer.
 agent hours	heures d'agents
 agents	agents
 crashes	plantages
@@ -8238,7 +8117,6 @@ used {0}× · {1} min	utilisé {0}× · {1} min
 version	version
 yes	oui
 {0} new in 30 days	{0} nouveaux en 30 jours
-{0} places	{0} endroits
 {0} start with Windows	{0} démarrent avec Windows
 {0} · {1} with lag spikes	{0} · {1} avec des pics de latence
 My Apps	Mes applis
@@ -8272,7 +8150,6 @@ An app starts	Une app démarre
 Anything found	Quelque chose trouvé
 As a Terminal line	En ligne du Terminal
 Ask: {0}	Demander : {0}
-At most once in 10 minutes.	Au plus une fois toutes les 10 minutes.
 Decide	Décider
 Delete…	Supprimer…
 Drag a step to move it. Ctrl+Z undoes, Ctrl+D duplicates, Delete removes.	Faites glisser une étape pour la déplacer. Ctrl+Z annule, Ctrl+D duplique, Suppr retire.
@@ -8512,7 +8389,6 @@ BIOS	BIOS
 Bar = how busy · time = response · wear and temperature need admin	Barre = occupation · temps = réponse · usure et température demandent les droits admin
 Board & power	Carte mère et alimentation
 Borrowed memory	Mémoire empruntée
-Busiest in 30 days	Le plus occupé en 30 jours
 Busy now	Occupé maintenant
 If the card were free: {0} · 4-bit · 8K context	Si la carte était libre : {0} · 4 bits · contexte 8K
 Committed	Engagée
@@ -9230,8 +9106,6 @@ Not measured yet	Pas encore mesuré
 Nothing serious today. One thing is worth a look.	Rien de grave aujourd'hui. Un point mérite un coup d'œil.
 Nothing serious today. {0} things are worth a look.	Rien de grave aujourd'hui. {0} points méritent un coup d'œil.
 Nothing to fix.	Rien à corriger.
-Nothing to fix. One thing is worth a look.	Rien à corriger. Un point mérite un coup d'œil.
-Nothing to fix. {0} things are worth a look.	Rien à corriger. {0} points méritent un coup d'œil.
 One at a time.	Un à la fois.
 One problem today.	Un problème aujourd'hui.
 One thing on your PC needs fixing.	Un point de votre PC est à corriger.
@@ -9366,7 +9240,6 @@ Can this PC run more?	Ce PC peut-il en faire tourner plus ?
 Closes at {0}, your time.	Ferme à {0}, heure locale.
 Do you remember?	Vous vous souvenez ?
 Does a download make you lag?	Un téléchargement vous fait-il ramer ?
-Down {0} since the day before	En baisse de {0} depuis la veille
 Each agent's hours and events.	Les heures et événements de chaque agent.
 Everything in one list	Tout dans une seule liste
 Fast shooters may feel a little slow.	Les jeux de tir rapides peuvent sembler un peu lents.
@@ -9377,7 +9250,6 @@ Held by agents.	Occupée par les agents.
 How it works	Comment ça marche
 How long a move takes to arrive.	Le temps qu'un mouvement met à arriver.
 How savings grow, rates and prices.	L'épargne, les taux et les prix.
-How their prices moved.	L'évolution de leurs prix.
 If it goes wrong	Si ça tourne mal
 In a picture	En image
 It dipped once so far.	Une baisse jusqu'ici.
@@ -9389,7 +9261,6 @@ Jumps feel like lag.	Les variations donnent une impression de lag.
 Lag spikes	Pics de lag
 Live now	En direct
 Looking for AI agents...	Recherche d'agents IA...
-Markets around the world	Les marchés du monde
 Money	Argent
 News	Actus
 Next: {0}	Ensuite : {0}
@@ -9409,16 +9280,13 @@ One dip	Une baisse
 One game	Un jeu
 One lesson	Une leçon
 One stream	Un flux
-One team	Une équipe
 One today	Un aujourd'hui
 Opens {0}, your time.	Ouvre {0}, heure locale.
 Or learn by playing	Ou apprenez en jouant
 Paste a link to test it.	Collez un lien pour le tester.
-Pick one to watch its delay.	Choisissez-en un pour suivre son délai.
 Pick your teams.	Choisissez vos équipes.
 Picture	Image
 Play something and it is noticed by itself.	Lancez une vidéo : c'est repéré tout seul.
-Rates, history and a converter.	Taux, historique et convertisseur.
 Ready to play.	Prêt à jouer.
 Scores	Scores
 Scores are off on this PC.	Les scores sont désactivés sur ce PC.
@@ -9432,23 +9300,19 @@ Test a stream link	Tester un lien de flux
 Test your stream link before it starts.	Testez votre lien avant le début.
 Tests your line while it is busy.	Teste votre ligne quand elle est chargée.
 The best your internet can carry.	Le mieux que votre internet permet.
-The same as the day before	Comme la veille
 The scores couldn't be reached.	Impossible de joindre les scores.
 Their next game shows up here.	Leur prochain match s'affiche ici.
 Turn it on and it notices what plays, and who caused each dip.	Activez-la : elle repère ce qui joue et qui cause chaque baisse.
 Turn it on to see which are running and what they use.	Activez-la pour voir lesquels tournent et ce qu'ils utilisent.
 Turn on prices	Activer les prix
 Turn them on to see your teams here. Fetched only while Sports is open.	Activez-les pour voir vos équipes ici. Récupérés seulement quand Sports est ouvert.
-Up {0} since the day before	En hausse de {0} depuis la veille
 Usual cause	Cause habituelle
-Watched while you play.	Suivis pendant que vous jouez.
 Watching AI agents is off.	Le suivi des agents IA est désactivé.
 Watching your streams is off.	Le suivi de vos flux est désactivé.
 What agents use of it.	Ce que les agents en utilisent.
 What do you want to know?	Que voulez-vous savoir ?
 What they cost	Ce qu'ils coûtent
 What they did today	Ce qu'ils ont fait aujourd'hui
-Which are open now, in your time.	Lesquels sont ouverts, à votre heure.
 Which models fit, and how fast.	Quels modèles tiennent, et à quelle vitesse.
 Which quality will play, and how to make it better.	Quelle qualité passera, et comment l'améliorer.
 Who caused most dips.	Qui a causé le plus de baisses.
@@ -9471,7 +9335,6 @@ Your teams	Vos équipes
 Your teams don't play today.	Vos équipes ne jouent pas aujourd'hui.
 {0} AI agents are running.	{0} agents IA sont en cours.
 {0} agents	{0} agents
-{0} companies	{0} entreprises
 {0} games	{0} jeux
 {0} has a small delay.	{0} a un petit délai.
 {0} is closed.	{0} est fermée.
@@ -9484,7 +9347,6 @@ Your teams don't play today.	Vos équipes ne jouent pas aujourd'hui.
 {0} just dipped.	{0} vient de baisser.
 {0} lessons	{0} leçons
 {0} read	{0} lues
-{0} teams	{0} équipes
 {0} today	{0} aujourd'hui
 Is your stream ready?	Votre flux est-il prêt?
 Pick a goal. New to networking? Start here. Want to play? Games and Labs. Search above shows everything at once.	Choisissez un objectif. Débutant ? Commencez ici. Envie de jouer ? Jeux et Labos. La recherche en haut montre tout.
@@ -9609,3 +9471,28 @@ Which rooms have bad Wi-Fi, and why.	Quelles pièces ont un mauvais Wi-Fi, et po
 Which rooms have bad Wi-Fi, and why - carry the laptop from room to room	Quelles pièces ont un mauvais Wi-Fi, et pourquoi - portez le portable de pièce en pièce
 Find a calculator	Trouver une calculatrice
 Find a report	Trouver un rapport
+What do you use this PC for?	À quoi vous sert ce PC ?
+Pick all that fit. You can change it any time in Settings.	Choisissez tout ce qui convient. Vous pouvez changer à tout moment dans les Paramètres.
+Something feels wrong?	Quelque chose ne va pas ?
+What do you see?	Que voyez-vous ?
+More details	Plus de détails
+Fewer details	Moins de détails
+Nothing opens	Rien ne s'ouvre
+Internet is slow	Internet est lent
+Pages take ages	Les pages mettent une éternité
+Stops and starts	Ça coupe et ça revient
+Works, then doesn't	Ça marche, puis non
+Videos buffer	Les vidéos chargent
+They stop and spin	Elles s'arrêtent et tournent
+Not in the list	Absent de la liste
+One website is broken	Un seul site ne marche pas
+Everything else works	Tout le reste fonctionne
+Teams, Zoom, WhatsApp	Teams, Zoom, WhatsApp
+Ping jumps	Le ping fait des bonds
+Everything takes long	Tout prend du temps
+Out of space	Plus de place
+The drive is full	Le disque est plein
+Loud or hot	Bruyant ou chaud
+Something works hard	Quelque chose travaille fort
+Fine yesterday	Ça marchait hier
+What changed?	Qu'est-ce qui a changé ?

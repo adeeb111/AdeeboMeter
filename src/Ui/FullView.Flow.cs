@@ -73,7 +73,6 @@ namespace AdeeboMeter
             else if (tab == "shell" && flowInShell && flowPanel != null) FlowHost(termPanel.Parent);
         }
         void FlowOpened() { flowInfosAt = DateTime.MinValue; flowKeptAt = DateTime.MinValue; FlowViewSet(flowView); }
-        internal void OpenFlows() { tab = "flows"; ShowTab(); SyncNav(); }
 
         void FlowEnsure()
         {

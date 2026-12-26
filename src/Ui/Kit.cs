@@ -112,7 +112,7 @@ namespace AdeeboMeter
             {
                 char c = sb[i];
                 if (start && char.IsLetter(c)) { sb[i] = char.ToUpper(c, System.Globalization.CultureInfo.InvariantCulture); start = false; }
-                else if (c == '.' || c == '?' || c == '!') start = true;
+                else if (c == '?' || c == '!' || c == '.' && (i + 1 >= sb.Length || sb[i + 1] == ' ') && !(i >= 3 && sb[i - 2] == '.')) start = true;   /* a dot ends a sentence only before a space, and not in e.g. or i.e. */
             }
             string r = sb.ToString();
             foreach (var k in Keep)

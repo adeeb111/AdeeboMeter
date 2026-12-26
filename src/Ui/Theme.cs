@@ -496,11 +496,6 @@ namespace AdeeboMeter
             UiSemi = winSemi; UiSemiStyle = winSemi == "Segoe UI" ? FontStyle.Bold : FontStyle.Regular;
             UiDisp = "Segoe UI"; UiDispStyle = FontStyle.Bold;
         }
-        // the newspaper mastheads (Sports, Markets): Windows' Georgia - a serif every PC has, no extra font in the exe
-        public static Font Serif(float px, bool black)
-        {
-            return new Font(L.IsRtl || L.Code == "bn" || L.Code == "zh" ? LangFamily : "Georgia", px, FontStyle.Bold, GraphicsUnit.Pixel);
-        }
         public static FontFamily UiFamilyName() { return UiFamily(UiFam); }
         // a sample of each Text choice in its own type, for the chips that offer them ("brand", "windows", "reading")
         public static Font FaceFont(string id, float px)
