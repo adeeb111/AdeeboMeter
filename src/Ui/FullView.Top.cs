@@ -21,7 +21,7 @@ namespace AdeeboMeter
         }
         void PlaceTop0()
         {
-            SyncHeads(); viewBtn.Visible = themeSw.Visible = !SideLook; if (langBtn != null && SideLook) langBtn.Visible = false;   /* 25 Dec: beside the side bar these three are in the ⋯ menu */
+            SyncHeads(); viewBtn.Visible = true; themeSw.Visible = !SideLook; if (langBtn != null && SideLook) langBtn.Visible = false;   /* 25 Dec: beside the side bar the language and dark mode are in the ⋯ menu. 26 Dec (Adeeb: "where did my view selection go", "put it back where it was"): the view is at the top again */
             if (SideLook) { PlaceSide(); return; }
             Func<Control, int> my = c => (header.Height - c.Height) / 2;
             gearBtn.Visible = false;   /* 24 Nov: no gear in either layout - Settings is in the ⋯ menu (it sat over the logo in Classic) */
@@ -68,13 +68,16 @@ namespace AdeeboMeter
             }
             header.Invalidate();
         }
-        // 25 Dec: the top line beside the side bar: the page's name, a problem if there is one, the search, the menu, Back to corner.
-        // The view, the language and dark mode are in the menu (Adeeb: "too much clutter"). The Toolbox searches with its own box
+        // 25 Dec: the top line beside the side bar: the page's name, the view, a problem if there is one, the search, the menu, Back
+        // to corner. The language and dark mode are in the menu (Adeeb: "too much clutter"). The Toolbox searches with its own box
         void PlaceSide()
         {
             Func<Control, int> my = c => (header.Height - c.Height) / 2; gearBtn.Visible = false; if (linkBtn != null) linkBtn.Visible = false;
             int gap = Sc(8), left = HeadEnd(), xr = header.Width - Sc(20); bool rs = restartBtn != null && restartShown, ask = askBtn != null && Cfg.AskOn;
             int must = backBtn.Width + dotsBtn.Width + (ask ? askBtn.Width + gap : 0) + (rs ? restartBtn.Width + gap : 0) + 2 * gap, room = xr - left - must;
+            // the view: whole while a small search and a problem's words still fit, then without the word "View", then a cut name, then its icon
+            int vw = Sc(44); foreach (int v in new[] { viewBtn.NaturalWidth, viewBtn.NameWidth, Sc(104) }) if (room - v - gap >= Sc(v == viewBtn.NaturalWidth ? 180 : 44)) { vw = v; break; }
+            if (viewBtn.Width != vw) viewBtn.Width = vw; viewBtn.Location = new Point(left, my(viewBtn)); left += vw + gap; room -= vw + gap;
             int searchW = Math.Min(Sc(340), room - Sc(260));   /* 260: what a problem's words need beside it */
             if (searchW < Sc(140)) searchW = room >= Sc(36) ? Sc(36) : 0;
             if (rs && room < 0) rs = false; if (tab == "toolbox") searchW = 0;
@@ -103,7 +106,7 @@ namespace AdeeboMeter
             {
                 Size = new Size(Sc(wpx), Sc(760));
                 string o = TestTopOverlap(); if (o != "") return o + " at " + wpx;
-                if (!askBtn.Visible) return "Ask is gone at " + wpx;
+                if (!askBtn.Visible) return "Ask is gone at " + wpx; if (!viewBtn.Visible) return "View is gone at " + wpx;
             }
             return "";
         }
@@ -153,7 +156,7 @@ namespace AdeeboMeter
                 Controls.Add(topMenu);
                 Deactivate += delegate { HideTopMenu(); };
             }
-            int w = Sc(300), h = Sc((Cfg.Points ? 346 : 308));
+            int w = Sc(300), h = Sc((Cfg.Points ? 346 : 308) - (SideLook ? 38 : 0));   /* beside the side bar: one row fewer */
             var at = PointToClient(dotsBtn.Parent.PointToScreen(new Point(dotsBtn.Right, dotsBtn.Bottom)));
             topMenu.Bounds = new Rectangle(Math.Max(Sc(8), at.X - w + Sc(6)), at.Y + Sc(6), w, h);
             topMenu.BackColor = header.BackColor;
@@ -207,8 +210,7 @@ namespace AdeeboMeter
                 Act(topMenu, r, a); y += rh;
             };
             string phoneLabel; PhoneHub.StateOf(out phoneLabel);
-            if (SideLook) row(L.T("View"), Views.NameOf(Cfg.View), null, delegate { HideTopMenu(); ViewMenu(); });
-            else row(L.T("Your phone"), phoneLabel, null, delegate { HideTopMenu(); LinkClicked(); });
+            if (!SideLook) row(L.T("Your phone"), phoneLabel, null, delegate { HideTopMenu(); LinkClicked(); });
             row(L.T("Companion"), Voice.Serious ? L.T("Plain") : L.T(Lines.Persona == "none" ? Lines.MoodName(Lines.Mood) : Lines.PersonaName(Lines.Persona == "surprise" ? Lines.Today() : Lines.Persona)), null, delegate { HideTopMenu(); BuddySheet(); });
             row(L.T("Language"), NativeName(L.Code), null, delegate { HideTopMenu(); LangMenu(); });
             if (SideLook) row(L.T("Dark mode"), null, Theme.Dark, delegate { HideTopMenu(); Cfg.SetTheme(Theme.Dark ? 0 : 1); });   /* Your phone and Settings are in the side bar */
