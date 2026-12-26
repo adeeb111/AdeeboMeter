@@ -25,7 +25,7 @@ namespace AdeeboMeter
             text = Typing.Show(money ? "trade" : "stream", text, tc, OnScreen(tc, r)); Theme.Fill(g, r, 10 * S, Kit.Soft("mine"));
             Kit.Icon(g, "mood", new RectangleF(r.X + 10 * S, r.Y + 9 * S, 16 * S, 16 * S), Kit.Accent("mine"));
             using (var b = new SolidBrush(Kit.Ink("mine"))) using (var sf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter })
-                g.DrawString(text, Draw.fBody, b, new RectangleF(r.X + 34 * S, r.Y + 8 * S, r.Width - 44 * S, 20 * S), sf);
+                Draw.Str(g, text, Draw.fBody, b, new RectangleF(r.X + 34 * S, r.Y + 8 * S, r.Width - 44 * S, 20 * S), sf);
             return y + r.Height + 12 * S;
         }
         float PaintBuddyLine(Graphics g, float x, float y, float w)
@@ -72,7 +72,7 @@ namespace AdeeboMeter
             text = Typing.Show(typing, text, on, OnScreen(on, r)); Theme.Fill(g, r, 10 * S, Kit.Soft("mine"));
             Kit.Icon(g, "mood", new RectangleF(r.X + 10 * S, r.Y + 9 * S, 16 * S, 16 * S), Kit.Accent("mine"));
             using (var b = new SolidBrush(Kit.Ink("mine"))) using (var sf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter })
-                g.DrawString(text, Draw.fBody, b, new RectangleF(r.X + 34 * S, r.Y + 8 * S, r.Width - 44 * S, 20 * S), sf);
+                Draw.Str(g, text, Draw.fBody, b, new RectangleF(r.X + 34 * S, r.Y + 8 * S, r.Width - 44 * S, 20 * S), sf);
             return y + r.Height + 12 * S;
         }
         // a result without a line of its own: how it went, in general words (the rows say the specifics)
@@ -133,11 +133,11 @@ namespace AdeeboMeter
             Kit.Icon(g, "mood", new RectangleF(pr.X + 14 * S, pr.Y + 17 * S, 20 * S, 20 * S), Kit.Accent("mine"));
             using (var b = new SolidBrush(Kit.Ink("mine"))) using (var m = new SolidBrush(Theme.Muted))
             {
-                g.DrawString(Kit.Sent("PREVIEW") + "  ·  " + L.T(Lines.PersonaName(Lines.Persona == "surprise" ? who : Lines.Persona == "none" ? Lines.Mood : Lines.Persona)), Draw.fTiny, m, pr.X + 46 * S, pr.Y + 9 * S);
-                g.DrawString(Voice.Serious ? L.T("Fun lines are off.") : sample, Draw.fBody, b, new RectangleF(pr.X + 46 * S, pr.Y + 26 * S, pr.Width - 56 * S, 22 * S));
+                Draw.Str(g, Kit.Sent("PREVIEW") + "  ·  " + L.T(Lines.PersonaName(Lines.Persona == "surprise" ? who : Lines.Persona == "none" ? Lines.Mood : Lines.Persona)), Draw.fTiny, m, pr.X + 46 * S, pr.Y + 9 * S);
+                Draw.Str(g, Voice.Serious ? L.T("Fun lines are off.") : sample, Draw.fBody, b, new RectangleF(pr.X + 46 * S, pr.Y + 26 * S, pr.Width - 56 * S, 22 * S));
             }
             y = pr.Bottom + 18 * S;
-            using (var m = new SolidBrush(Theme.Muted)) g.DrawString(Kit.Sent("TALK LIKE..."), Draw.fTiny, m, x, y); y += 22 * S;
+            using (var m = new SolidBrush(Theme.Muted)) Draw.Str(g, Kit.Sent("TALK LIKE..."), Draw.fTiny, m, x, y); y += 22 * S;
             var ids = new List<string> { "surprise" }; ids.AddRange(Lines.Personas.Select(p => p[0])); ids.Add("none");
             int cols = w > 820 * S ? 4 : w > 560 * S ? 3 : 2; float cw = (w - (cols - 1) * 10 * S) / cols, ch = 50 * S; int k = 0;
             foreach (var id0 in ids)
@@ -147,34 +147,34 @@ namespace AdeeboMeter
                 Theme.Fill(g, r, 12 * S, on ? Kit.Soft("mine") : Theme.Soft); if (on) Theme.Stroke(g, r, 12 * S, Kit.Accent("mine"), 1.5f * S);
                 Kit.Icon(g, id == "surprise" ? "star" : id == "none" ? "mood" : "app", new RectangleF(r.X + 12 * S, r.Y + 17 * S, 16 * S, 16 * S), on ? Kit.Accent("mine") : Theme.Muted);
                 using (var b = new SolidBrush(on ? Kit.Ink("mine") : Theme.Ink)) using (var sf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter })
-                    g.DrawString(L.T(Lines.PersonaName(id)), Draw.fBodyB, b, new RectangleF(r.X + 36 * S, r.Y + 15 * S, r.Width - 44 * S, 20 * S), sf);
+                    Draw.Str(g, L.T(Lines.PersonaName(id)), Draw.fBodyB, b, new RectangleF(r.X + 36 * S, r.Y + 15 * S, r.Width - 44 * S, 20 * S), sf);
                 ActNamed(settingsCanvas, r, delegate { Lines.Persona = id; Voice.Serious = false; Cfg.Save(); Invalidate(true); }, L.T(Lines.PersonaName(id)));
                 k++;
             }
             y += ((k + cols - 1) / cols) * (ch + 10 * S) + 10 * S;
             string jft = L.T("Just the facts (Plain, Details on, face only)");   /* review 1.1.6 U1 #10: measured */
             var jf = new RectangleF(x, y, Math.Min(w, (float)Math.Ceiling(g.MeasureString(jft, Draw.fBodyB).Width) + 8 * S), 30 * S);
-            using (var b = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) g.DrawString(jft, Draw.fBodyB, b, jf.X, jf.Y + 4 * S);
+            using (var b = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) Draw.Str(g, jft, Draw.fBodyB, b, jf.X, jf.Y + 4 * S);
             ActNamed(settingsCanvas, jf, delegate { if (factsUndo == null) factsUndo = new[] { Voice.Serious ? "1" : "0", Lines.Chat, Cfg.Details ? "1" : "0" }; Voice.Serious = true; Lines.Chat = "face"; Cfg.Details = true; Cfg.Save(); Invalidate(true); foreach (System.Windows.Forms.Control c in Descendants(this)) c.Invalidate(); }, jft);
             if (factsUndo != null)
             {
                 // AM-CG-182: what it changed, and the way back
                 string cht = L.T("Changed: Fun lines off · Details on · How chatty: face only."); float chw = (float)Math.Ceiling(g.MeasureString(cht, Draw.fSmall).Width);
-                using (var m = new SolidBrush(Theme.Muted)) g.DrawString(cht, Draw.fSmall, m, jf.X, jf.Bottom + 2 * S);
-                var ur = new RectangleF(jf.X + Math.Max(380 * S, chw + 16 * S), jf.Bottom, 60 * S, 20 * S); using (var b = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) g.DrawString(L.T("Undo"), Draw.fBodyB, b, ur.X, ur.Y);
+                using (var m = new SolidBrush(Theme.Muted)) Draw.Str(g, cht, Draw.fSmall, m, jf.X, jf.Bottom + 2 * S);
+                var ur = new RectangleF(jf.X + Math.Max(380 * S, chw + 16 * S), jf.Bottom, 60 * S, 20 * S); using (var b = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) Draw.Str(g, L.T("Undo"), Draw.fBodyB, b, ur.X, ur.Y);
                 Act(settingsCanvas, ur, delegate { if (factsUndo == null) return; Voice.Serious = factsUndo[0] == "1"; Lines.Chat = factsUndo[1]; Cfg.Details = factsUndo[2] == "1"; factsUndo = null; Cfg.Save(); Invalidate(true); foreach (System.Windows.Forms.Control c in Descendants(this)) c.Invalidate(); });
                 y += 22 * S;
             }
             y += 44 * S;
             // your own lines: import (checked and fixed, never silent), export to share, clear
             int own = Lines.MineCount; float bx = x;
-            using (var m = new SolidBrush(Theme.Muted)) g.DrawString(Kit.Sent("YOUR OWN LINES") + "  ·  " + own, Draw.fTiny, m, x, y); y += 22 * S;
+            using (var m = new SolidBrush(Theme.Muted)) Draw.Str(g, Kit.Sent("YOUR OWN LINES") + "  ·  " + own, Draw.fTiny, m, x, y); y += 22 * S;
             using (var b = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue))
                 foreach (var a in new[] { "Import...", "Export...", "Clear" })
                 {
                     if (a != "Import..." && own == 0) continue;
                     string t = L.T(a); var ts = g.MeasureString(t, Draw.fBodyB); var r = new RectangleF(bx, y, ts.Width + 4, 24 * S);
-                    g.DrawString(t, Draw.fBodyB, b, r.X, r.Y); string a0 = a;
+                    Draw.Str(g, t, Draw.fBodyB, b, r.X, r.Y); string a0 = a;
                     Act(settingsCanvas, r, delegate { if (a0 == "Import...") ImportLines(); else if (a0 == "Export...") SaveText("AdeeboMeter-my-lines", Lines.MineText()); else { if (!Lines.ClearMine()) AskCard.Show(this, L.T("Windows wouldn't let me remove your lines file - nothing changed."), "AdeeboMeter"); Invalidate(true); } });
                     bx += ts.Width + 24 * S;
                 }
@@ -182,10 +182,10 @@ namespace AdeeboMeter
                 using (var b = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue))
                 {
                     string t = L.T("Undo clear"); var ts = g.MeasureString(t, Draw.fBodyB); var r = new RectangleF(bx, y, ts.Width + 4, 24 * S);
-                    g.DrawString(t, Draw.fBodyB, b, r.X, r.Y); Act(settingsCanvas, r, delegate { if (!Lines.UndoClear()) AskCard.Show(this, L.T("Couldn't bring your lines back."), "AdeeboMeter"); Invalidate(true); });
+                    Draw.Str(g, t, Draw.fBodyB, b, r.X, r.Y); Act(settingsCanvas, r, delegate { if (!Lines.UndoClear()) AskCard.Show(this, L.T("Couldn't bring your lines back."), "AdeeboMeter"); Invalidate(true); });
                 }
             y += 30 * S;
-            using (var m = new SolidBrush(Theme.Muted)) g.DrawString(L.T("A text file, one line each: key|text - for example all.good|All calm, {addr}. Yours come first."), Draw.fSmall, m, new RectangleF(x, y, w, 36 * S));
+            using (var m = new SolidBrush(Theme.Muted)) Draw.Str(g, L.T("A text file, one line each: key|text - for example all.good|All calm, {addr}. Yours come first."), Draw.fSmall, m, new RectangleF(x, y, w, 36 * S));
             return y + 40 * S;
         }
         void ImportLines()
@@ -245,7 +245,7 @@ namespace AdeeboMeter
         }
         float PaintWidgetPicker(Graphics g, float x, float y, float w)
         {
-            using (var m = new SolidBrush(Theme.Sub)) g.DrawString(L.T("How the corner widget looks - pick one. Hover the widget for its card."), Draw.fBody, m, x, y); y += 30 * S;
+            using (var m = new SolidBrush(Theme.Sub)) Draw.Str(g, L.T("How the corner widget looks - pick one. Hover the widget for its card."), Draw.fBody, m, x, y); y += 30 * S;
             int cols = w > 980 * S ? 4 : w > 700 * S ? 3 : 2; float cw = (w - (cols - 1) * 12 * S) / cols, ch = 250 * S; int k = 0;
             for (int i = 0; i < WStyleIds.Length; i++)
             {
@@ -253,9 +253,9 @@ namespace AdeeboMeter
                 var r = new RectangleF(x + (k % cols) * (cw + 12 * S), y + (k / cols) * (ch + 12 * S), cw, ch); k++;
                 if (Kit.Off(g, r)) { ActNamed(settingsCanvas, r, delegate { Cfg.WidgetStyle = id; Cfg.Save(); Invalidate(true); }, L.T(WStyle[i])); continue; }
                 Theme.Fill(g, r, 12 * S, on ? Theme.BlueSoft : Theme.Card); Theme.Stroke(g, r, 12 * S, on ? Theme.Blue : Theme.Line, on ? 2 : 1);
-                using (var tb = new SolidBrush(on ? (Theme.Dark ? Theme.Ink : Theme.BlueDark) : Theme.Ink)) g.DrawString(L.T(WStyle[i]), Draw.fBodyB, tb, r.X + 12 * S, r.Y + 10 * S);
+                using (var tb = new SolidBrush(on ? (Theme.Dark ? Theme.Ink : Theme.BlueDark) : Theme.Ink)) Draw.Str(g, L.T(WStyle[i]), Draw.fBodyB, tb, r.X + 12 * S, r.Y + 10 * S);
                 using (var hb = new SolidBrush(Theme.Muted)) using (var sf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter })
-                    g.DrawString(L.T(WStyleHint[i]), Draw.fSmall, hb, new RectangleF(r.X + 12 * S, r.Y + 30 * S, r.Width - 24 * S, 18 * S), sf);
+                    Draw.Str(g, L.T(WStyleHint[i]), Draw.fSmall, hb, new RectangleF(r.X + 12 * S, r.Y + 30 * S, r.Width - 24 * S, 18 * S), sf);
                 // the pictures, scaled to fit the tile (never up)
                 var area = new RectangleF(r.X + 10 * S, r.Y + 54 * S, r.Width - 20 * S, r.Height - 64 * S);
                 var strip = WPic(id, false); var card = WPic(id, true); float py = area.Y;
@@ -263,7 +263,7 @@ namespace AdeeboMeter
                 if (strip != null) { float k1 = Math.Min(1f, area.Width / strip.Width); var sr = new RectangleF(area.X, py, strip.Width * k1, strip.Height * k1); g.DrawImage(strip, sr); py += sr.Height + 8 * S; }
                 if (card != null) { float k2 = Math.Min(Math.Min(1f, area.Width / card.Width), (area.Bottom - py) / card.Height); if (k2 > 0.1f) g.DrawImage(card, new RectangleF(area.X, py, card.Width * k2, card.Height * k2)); }
                 g.InterpolationMode = q;
-                if (previewExample) using (var eb = new SolidBrush(Theme.Muted)) { string ex = L.T("example"); var es = g.MeasureString(ex, Draw.fTiny); g.DrawString(ex, Draw.fTiny, eb, r.Right - es.Width - 10 * S, r.Y + 12 * S); }
+                if (previewExample) using (var eb = new SolidBrush(Theme.Muted)) { string ex = L.T("example"); var es = g.MeasureString(ex, Draw.fTiny); Draw.Str(g, ex, Draw.fTiny, eb, r.Right - es.Width - 10 * S, r.Y + 12 * S); }
                 ActNamed(settingsCanvas, r, delegate { Cfg.WidgetStyle = id; Cfg.Save(); Invalidate(true); }, L.T(WStyle[i]));
             }
             return y + ((k + cols - 1) / cols) * (ch + 12 * S) + 10 * S;

@@ -521,13 +521,13 @@ namespace AdeeboMeter
         public static volatile int LiveMin = 15, SniffSec = 30;
         // widget
         public static volatile int Fade = 77, DwellMs = 800; public static string Follow = "";
-        // Gamer Zone: GameIds = games the user clicked (consent to contact their servers); background ping every GameBgSec
+        // Gaming: GameIds = games the user clicked (consent to contact their servers); background ping every GameBgSec
         // to up to GameBgServers servers; every second while a game is open (GameFast); history kept GameDays
         public static string GameIds = "";
         public static volatile int GameBgSec = 30, GameBgServers = 3, GameDays = 14;
         public static volatile bool GameFast = true, GameAuto = true, GameWidget = true, Buddy = true; public static int OutageBest; public static volatile string BuddyHat = "";   /* Buddy: the widget shows a little face that feels what the network feels */
         public static volatile string WidgetStyle = "auto";
-        // Simple (the dots, What's wrong?, speed, history, Gamer Zone) or Pro (every tab). "" = not chosen yet (a new install:
+        // Simple (the dots, What's wrong?, speed, history, Gaming) or Pro (every tab). "" = not chosen yet (a new install:
         // shown as Simple with the choice on the home page); an upgrade from 1.1.4 keeps Pro - nothing it had disappears
         // navigation (PLAN 11.11): the tabs on the bar in order (the rest are under More), Classic tabs or the Sidebar, the
         // right-hand strip open or slim, the user's own tabs ("name=item;item" separated by "|"), the one-time Sidebar card seen
@@ -815,7 +815,7 @@ namespace AdeeboMeter
                 case "livemin": LiveMin = Pick(v, 15, 5, 15, 30); break;
                 case "sniffsec": SniffSec = Pick(v, 30, 30, 60); break;
                 case "fade": Fade = Pick(v, 77, 51, 77, 128, 191, 255); break;
-                case "follow": Follow = (v ?? "").Length > 600 ? v.Substring(0, 600) : v ?? ""; break;   /* 24 Nov: the companies you follow on the Markets page */
+                case "follow": Follow = (v ?? "").Length > 600 ? v.Substring(0, 600) : v ?? ""; break;   /* 24 Nov: the companies you follow on the Prices page */
                 case "dwell2": DwellMs = Pick(v, 800, 450, 800, 1200); break;   /* 24 Nov: a new key - everyone starts at 0.8 s (the old "dwell" was 0.45 s and only for the folded chip) */
                 case "pin":
                     string h; int pt; bool t; string e;

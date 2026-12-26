@@ -73,16 +73,16 @@ namespace AdeeboMeter
         float RowsCard(Graphics g, string title, List<string[]> rows, RectangleF cr, string keyPrefix)
         {
             Kit.Box(g, cr);
-            using (var mb = new SolidBrush(Theme.Ink)) g.DrawString(Kit.Sent(title), Draw.fBodyB, mb, cr.X + 14 * S, cr.Y + 12 * S);   /* 24 Nov: sentence case */
+            using (var mb = new SolidBrush(Theme.Ink)) Draw.Str(g, Kit.Sent(title), Draw.fBodyB, mb, cr.X + 14 * S, cr.Y + 12 * S);   /* 24 Nov: sentence case */
             Hint(linkCanvas, new RectangleF(cr.X, cr.Y, cr.Width, 26 * S), keyPrefix + title);
             float ry = cr.Y + 34 * S, lw = Math.Min(210 * S, cr.Width * 0.46f);
             using (var muted = new SolidBrush(Theme.Muted))
             using (var nowrap = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
                 foreach (var row in rows)
                 {
-                    g.DrawString(L.T(row[0]), Draw.fBody, muted, new RectangleF(cr.X + 14 * S, ry, lw, 20 * S), nowrap);
+                    Draw.Str(g, L.T(row[0]), Draw.fBody, muted, new RectangleF(cr.X + 14 * S, ry, lw, 20 * S), nowrap);
                     using (var vb = new SolidBrush(row.Length > 2 && row[2] != "0" ? Theme.LvText(int.Parse(row[2], CultureInfo.InvariantCulture)) : Theme.Ink))
-                        g.DrawString(LinkVal(row[0], row[1]), Draw.fBodyB, vb, new RectangleF(cr.X + 14 * S + lw, ry, cr.Width - lw - 28 * S, 20 * S), nowrap);
+                        Draw.Str(g, LinkVal(row[0], row[1]), Draw.fBodyB, vb, new RectangleF(cr.X + 14 * S + lw, ry, cr.Width - lw - 28 * S, 20 * S), nowrap);
                     Hint(linkCanvas, new RectangleF(cr.X, ry - 2 * S, cr.Width, 22 * S), "link." + row[0]);
                     ry += 22 * S;
                 }
@@ -94,15 +94,15 @@ namespace AdeeboMeter
             Begin(linkCanvas);
             float x = 24 * S, y = 6 * S, w = linkCanvas.ClientSize.Width - 48 * S;
             var ls = linkSnap;
-            if (ls == null) { using (var mb = new SolidBrush(Theme.Muted)) { int secs = (int)(DateTime.UtcNow - lastLink).TotalSeconds; linkAskRect = Rectangle.Ceiling(new RectangleF(x + linkCanvas.AutoScrollPosition.X, y + 10 * S + linkCanvas.AutoScrollPosition.Y, w, 30 * S)); g.DrawString(linkErr != null ? L.T("Windows didn't answer about your connection - asking again in a few seconds.") + "  (" + linkErr + ")" : Voice.P("Asking Windows about your connection...", "Reading...") + (secs >= 2 ? "  " + secs + " s" : ""), Draw.fBody, mb, new RectangleF(x, y + 10 * S, w, 30 * S));
-                  if (linkErr == null && secs >= 2) using (var db = new SolidBrush(Theme.Muted)) g.DrawString(L.T("Windows' Wi-Fi report can take 10 to 15 seconds."), Draw.fSmall, db, new RectangleF(x, y + 40 * S, w, 40 * S)); } return; }   /* 1.1.6 test: a still line read as stuck */
+            if (ls == null) { using (var mb = new SolidBrush(Theme.Muted)) { int secs = (int)(DateTime.UtcNow - lastLink).TotalSeconds; linkAskRect = Rectangle.Ceiling(new RectangleF(x + linkCanvas.AutoScrollPosition.X, y + 10 * S + linkCanvas.AutoScrollPosition.Y, w, 30 * S)); Draw.Str(g, linkErr != null ? L.T("Windows didn't answer about your connection - asking again in a few seconds.") + "  (" + linkErr + ")" : Voice.P("Asking Windows about your connection...", "Reading...") + (secs >= 2 ? "  " + secs + " s" : ""), Draw.fBody, mb, new RectangleF(x, y + 10 * S, w, 30 * S));
+                  if (linkErr == null && secs >= 2) using (var db = new SolidBrush(Theme.Muted)) Draw.Str(g, L.T("Windows' Wi-Fi report can take 10 to 15 seconds."), Draw.fSmall, db, new RectangleF(x, y + 40 * S, w, 40 * S)); } return; }   /* 1.1.6 test: a still line read as stuck */
             { var la = linkAir; y = KeptLine(g, linkCanvas, x, y + 4 * S, w, la == null ? DateTime.MinValue : la.At, linkAirReading, delegate { linkAirWant = true; RefreshLink(true); }); }   /* 1.1.9: the networks around you, the driver and the day's drops - when they were read, and Refresh */
             string title = L.T(ls.Wifi ? "Your Wi-Fi" : "Your cable") + "  ·  " + Draw.Trunc(ls.Adapter, 50) + "  ·  " + L.T("updated") + " " + ls.At.ToString(AdeeboMeter.Draw.Loc(ls.At.Date == DateTime.Today ? "HH:mm:ss" : "d MMM HH:mm"), CultureInfo.CurrentCulture);   /* v8: sentence case */
             float vh = Draw.Measure(ls.Verdict, Draw.fTitle, (int)(w - 32 * S)).Height;
             var vb = new RectangleF(x, y, w, vh + 44 * S);
             int blv = ls.Level == 0 && ls.Advice && ls.Verdict.StartsWith("Driver update", StringComparison.Ordinal) ? 1 : ls.Level;   /* advice leads: amber, never green */
             Theme.Fill(g, vb, 12 * S, Theme.LvSoft(blv));
-            using (var b = new SolidBrush(Theme.LvText(blv))) { g.DrawString(title, Draw.fSmall, b, x + 16 * S, y + 10 * S); g.DrawString(ls.Verdict, Draw.fTitle, b, new RectangleF(x + 16 * S, y + 26 * S, w - 32 * S, vh + 4)); }
+            using (var b = new SolidBrush(Theme.LvText(blv))) { Draw.Str(g, title, Draw.fSmall, b, x + 16 * S, y + 10 * S); Draw.Str(g, ls.Verdict, Draw.fTitle, b, new RectangleF(x + 16 * S, y + 26 * S, w - 32 * S, vh + 4)); }
             y += vb.Height + 16 * S;
             if (ls.Radio.Count + ls.Address.Count + ls.Traffic.Count == 0) return;   /* nothing connected: the message says it all */
             float cw = (w - 14 * S) / 2;
@@ -120,13 +120,13 @@ namespace AdeeboMeter
             y = ListCard(g, "DEVICES ON YOUR NETWORK", ls.Lan.Select(r => new[] { r[0], r[1] + (r[2] != "" ? "  ·  " + r[2] : ""), r[2] == "your router" ? "-1" : "0" }).ToList(), L.T("None in Windows' table yet."), "link.LAN", x, y, w);
             if (ls.Wifi && ls.MyChannel > 0 && ls.Aps.Count > 0) y = PaintChannelMap(g, ls, x, y, w);
             if (ls.Wifi && ls.Aps.Count == 0 && !ls.LocationBlocked)
-                using (var mb = new SolidBrush(Theme.Muted)) { g.DrawString(L.T("Windows didn't list any neighbouring networks this time - it refreshes its scan every minute or so."), Draw.fBody, mb, x, y); y += 30 * S; }
+                using (var mb = new SolidBrush(Theme.Muted)) { Draw.Str(g, L.T("Windows didn't list any neighbouring networks this time - it refreshes its scan every minute or so."), Draw.fBody, mb, x, y); y += 30 * S; }
             if (ls.Wifi) y = PaintWars(g, x, y, w);
             if (!ls.Wifi)
             {
                 string tip = Voice.P("A cable is the steadiest link. If calls still stutter, the problem is further out.", "Wired links have no radio interference; look further along the path if problems persist.");
                 var th = Draw.Measure(tip, Draw.fBody, (int)w).Height;
-                using (var sb = new SolidBrush(Theme.Sub)) g.DrawString(tip, Draw.fBody, sb, new RectangleF(x, y, w, th + 4)); y += th + 20 * S;
+                using (var sb = new SolidBrush(Theme.Sub)) Draw.Str(g, tip, Draw.fBody, sb, new RectangleF(x, y, w, th + 4)); y += th + 20 * S;
             }
             var need = new Size(0, (int)(y + 20 * S)); SetNeed(linkCanvas, need);
         }
@@ -137,22 +137,22 @@ namespace AdeeboMeter
             // 24 Nov (v8 screenshots): heading-type, sentence-case title and roomier rows, like the other cards
             float rh = 28 * S; var card = new RectangleF(x, y, w, 16 * S + 34 * S + (Math.Max(1, rows.Count) + (more > 0 || atCap ? 1 : 0)) * rh + 10 * S);
             Kit.Box(g, card, 14 * S);
-            using (var ib = new SolidBrush(Theme.Ink)) using (var nw0 = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap }) g.DrawString(Kit.Sent(title), Draw.fHead, ib, new RectangleF(x + 18 * S, y + 16 * S, w - 36 * S, 24 * S), nw0);
+            using (var ib = new SolidBrush(Theme.Ink)) using (var nw0 = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap }) Draw.Str(g, Kit.Sent(title), Draw.fHead, ib, new RectangleF(x + 18 * S, y + 16 * S, w - 36 * S, 24 * S), nw0);
             Hint(linkCanvas, new RectangleF(x, y, w, 40 * S), key);
             float ry = y + 16 * S + 34 * S;
             using (var ink = new SolidBrush(Theme.Ink)) using (var muted = new SolidBrush(Theme.Muted))
             using (var nowrap = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
             {
-                if (rows.Count == 0) g.DrawString(L.T(empty), Draw.fBody, muted, new RectangleF(x + 18 * S, ry, w - 36 * S, 22 * S), nowrap);
+                if (rows.Count == 0) Draw.Str(g, L.T(empty), Draw.fBody, muted, new RectangleF(x + 18 * S, ry, w - 36 * S, 22 * S), nowrap);
                 foreach (var r in rows)
                 {
                     int lv = r.Length > 2 ? int.Parse(r[2], CultureInfo.InvariantCulture) : 0;
                     using (var d = new SolidBrush(lv < 0 ? Theme.Blue : Theme.Lv(lv))) g.FillEllipse(d, x + 18 * S, ry + 7 * S, 8 * S, 8 * S);
-                    g.DrawString(L.T(r[0]), Draw.fBodyB, ink, new RectangleF(x + 34 * S, ry, w * 0.30f, 22 * S), nowrap);
-                    g.DrawString(LinkVal(r[0], r[1]), Draw.fBody, muted, new RectangleF(x + 34 * S + w * 0.31f, ry, w * 0.69f - 52 * S, 22 * S), nowrap);
+                    Draw.Str(g, L.T(r[0]), Draw.fBodyB, ink, new RectangleF(x + 34 * S, ry, w * 0.30f, 22 * S), nowrap);
+                    Draw.Str(g, LinkVal(r[0], r[1]), Draw.fBody, muted, new RectangleF(x + 34 * S + w * 0.31f, ry, w * 0.69f - 52 * S, 22 * S), nowrap);
                     ry += rh;
                 }
-                if (more > 0 || atCap) g.DrawString("+" + more.ToString(CultureInfo.CurrentCulture) + " " + (atCap ? L.T("or more") : L.T("more")) + " · " + all.ToString(CultureInfo.CurrentCulture) + (atCap ? "+" : "") + " " + L.T("in all"), Draw.fBody, muted, new RectangleF(x + 34 * S, ry, w - 52 * S, 22 * S), nowrap);
+                if (more > 0 || atCap) Draw.Str(g, "+" + more.ToString(CultureInfo.CurrentCulture) + " " + (atCap ? L.T("or more") : L.T("more")) + " · " + all.ToString(CultureInfo.CurrentCulture) + (atCap ? "+" : "") + " " + L.T("in all"), Draw.fBody, muted, new RectangleF(x + 34 * S, ry, w - 52 * S, 22 * S), nowrap);
             }
             return y + card.Height + 20 * S;
         }
@@ -160,17 +160,17 @@ namespace AdeeboMeter
         {
             var card = new RectangleF(x, y, w, switchInfo != null ? 150 * S : 86 * S);
             Kit.Box(g, card);
-            using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(Kit.Sent("YOUR SWITCH PORT  ·  LLDP / CDP, LISTENED FOR PASSIVELY"), Draw.fTiny, mb, x + 14 * S, y + 12 * S);
+            using (var mb = new SolidBrush(Theme.Muted)) Draw.Str(g, Kit.Sent("YOUR SWITCH PORT  ·  LLDP / CDP, LISTENED FOR PASSIVELY"), Draw.fTiny, mb, x + 14 * S, y + 12 * S);
             Hint(linkCanvas, new RectangleF(x, y, w, 26 * S), "link.SWITCH");
             var btn = new RectangleF(x + 14 * S, y + 36 * S, 210 * S, 32 * S);
             switchBtnRect = Rectangle.Inflate(Rectangle.Ceiling(new RectangleF(btn.X + linkCanvas.AutoScrollPosition.X, btn.Y + linkCanvas.AutoScrollPosition.Y, btn.Width, btn.Height)), 2, 2);
             bool can = LiveCapture.Available && !switchBusy && !Policy.NoCapture;
             Theme.Fill(g, btn, Kit.RBtn * S, can ? Theme.Blue : Theme.Track);
             string bt = switchBusy ? L.T("Listening...") + " " + (int)(DateTime.UtcNow - switchStart).TotalSeconds + " s" : Policy.NoCapture ? L.T("Turned off by your IT team") : L.T("Find my switch port");
-            using (var bb = new SolidBrush(can ? Theme.OnBlue : Theme.Muted)) using (var c = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center }) g.DrawString(bt, Draw.fBodyB, bb, btn, c);
+            using (var bb = new SolidBrush(can ? Theme.OnBlue : Theme.Muted)) using (var c = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center }) Draw.Str(g, bt, Draw.fBodyB, bb, btn, c);
             if (can) Act(linkCanvas, btn, StartSwitch);
             string note = !LiveCapture.Available ? L.T("Needs Wireshark and Npcap on this PC.") : switchErr != "" ? switchErr : "Switches announce themselves every 30-60 s. I listen for up to 65 s - nothing is sent.";
-            using (var nb = new SolidBrush(switchErr != "" ? Theme.LvText(1) : Theme.Muted)) g.DrawString(note, Draw.fSmall, nb, new RectangleF(btn.Right + 14 * S, btn.Y, w - btn.Width - 56 * S, 34 * S));
+            using (var nb = new SolidBrush(switchErr != "" ? Theme.LvText(1) : Theme.Muted)) Draw.Str(g, note, Draw.fSmall, nb, new RectangleF(btn.Right + 14 * S, btn.Y, w - btn.Width - 56 * S, 34 * S));
             var si = switchInfo;
             if (si != null)
             {
@@ -180,8 +180,8 @@ namespace AdeeboMeter
                     for (int i = 0; i < rows.Length; i++)
                     {
                         float cx = x + 14 * S + (i % 2) * (w / 2), cy = ry + (i / 2) * 26 * S;
-                        g.DrawString(rows[i][0], Draw.fBody, muted, cx, cy);
-                        g.DrawString(rows[i][1], Draw.fBodyB, ink, new RectangleF(cx + 70 * S, cy, w / 2 - 100 * S, 20 * S), nowrap);
+                        Draw.Str(g, rows[i][0], Draw.fBody, muted, cx, cy);
+                        Draw.Str(g, rows[i][1], Draw.fBodyB, ink, new RectangleF(cx + 70 * S, cy, w / 2 - 100 * S, 20 * S), nowrap);
                     }
             }
             return y + card.Height + 14 * S;
@@ -206,7 +206,7 @@ namespace AdeeboMeter
             var chans = inBand.Select(a => a.Channel).Concat(new[] { ls.MyChannel }).Distinct().OrderBy(c => c).ToList();
             float ch = 170 * S; var card = new RectangleF(x, y, w, ch + 70 * S);
             Kit.Box(g, card);
-            using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(AdeeboMeter.Kit.Sent("WHO ELSE IS ON THE AIR  ·  ") + band + "  ·  " + inBand.Count + " " + L.T(inBand.Count == 1 ? "access point nearby" : "access points nearby"), Draw.fTiny, mb, x + 14 * S, y + 12 * S);
+            using (var mb = new SolidBrush(Theme.Muted)) Draw.Str(g, AdeeboMeter.Kit.Sent("WHO ELSE IS ON THE AIR  ·  ") + band + "  ·  " + inBand.Count + " " + L.T(inBand.Count == 1 ? "access point nearby" : "access points nearby"), Draw.fTiny, mb, x + 14 * S, y + 12 * S);
             Hint(linkCanvas, new RectangleF(x, y, w, 26 * S), "link.CHANNEL MAP");
             float plotX = x + 20 * S, plotW = w - 40 * S, base0 = y + 34 * S + ch - 30 * S, colW = Math.Min(64 * S, plotW / Math.Max(1, chans.Count));
             using (var axis = new Pen(Theme.Line)) g.DrawLine(axis, plotX, base0, plotX + plotW, base0);
@@ -219,15 +219,15 @@ namespace AdeeboMeter
                     float cx = plotX + i * colW + colW / 2, bh = Math.Max(4 * S, (ch - 50 * S) * best / 100f);
                     var bar = new RectangleF(cx - colW * 0.3f, base0 - bh, colW * 0.6f, bh);
                     Theme.Fill(g, bar, 5 * S, mine ? Theme.Blue : overlap ? Theme.Amber : Theme.Rail);
-                    g.DrawString(here.Count.ToString(CultureInfo.CurrentCulture), Draw.fSmall, muted, new RectangleF(cx - colW / 2, bar.Y - 17 * S, colW, 16 * S), center);
-                    using (var lb = new SolidBrush(mine ? Theme.Blue : Theme.Ink)) g.DrawString(c.ToString(CultureInfo.CurrentCulture), mine ? Draw.fBodyB : Draw.fSmall, lb, new RectangleF(cx - colW / 2, base0 + 4 * S, colW, 18 * S), center);
+                    Draw.Str(g, here.Count.ToString(CultureInfo.CurrentCulture), Draw.fSmall, muted, new RectangleF(cx - colW / 2, bar.Y - 17 * S, colW, 16 * S), center);
+                    using (var lb = new SolidBrush(mine ? Theme.Blue : Theme.Ink)) Draw.Str(g, c.ToString(CultureInfo.CurrentCulture), mine ? Draw.fBodyB : Draw.fSmall, lb, new RectangleF(cx - colW / 2, base0 + 4 * S, colW, 18 * S), center);
                     Hint(linkCanvas, new RectangleF(cx - colW / 2, y + 30 * S, colW, ch), "link.CHANNEL MAP");
                 }
             float ly = y + ch + 36 * S, lx = x + 20 * S;
             var colors = new[] { Theme.Blue, Theme.Amber, Theme.Rail };
             using (var muted = new SolidBrush(Theme.Muted))
                 for (int i = 0; i < 3; i++)
-                { Theme.Fill(g, new RectangleF(lx, ly + 3 * S, 10 * S, 10 * S), 3 * S, colors[i]); g.DrawString(Legend[i], Draw.fSmall, muted, lx + 16 * S, ly); lx += g.MeasureString(Legend[i], Draw.fSmall).Width + 34 * S; }
+                { Theme.Fill(g, new RectangleF(lx, ly + 3 * S, 10 * S, 10 * S), 3 * S, colors[i]); Draw.Str(g, Legend[i], Draw.fSmall, muted, lx + 16 * S, ly); lx += g.MeasureString(Legend[i], Draw.fSmall).Width + 34 * S; }
             y += card.Height + 16 * S;
             // which channel is least crowded, and networks that share a name but not their security
             var tips = new List<string[]>();
@@ -250,7 +250,7 @@ namespace AdeeboMeter
             var top = nbTop;
             float rh = 24 * S; var card2 = new RectangleF(x, y, w, 40 * S + top.Count * rh);
             Kit.Box(g, card2);
-            using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(Kit.Sent("STRONGEST NEIGHBOURS") + (ls.Aps.Count > top.Count ? "  ·  " + top.Count + " / " + ls.Aps.Count : ""), Draw.fTiny, mb, x + 14 * S, y + 12 * S);   /* T91-4: the cap is said */
+            using (var mb = new SolidBrush(Theme.Muted)) Draw.Str(g, Kit.Sent("STRONGEST NEIGHBOURS") + (ls.Aps.Count > top.Count ? "  ·  " + top.Count + " / " + ls.Aps.Count : ""), Draw.fTiny, mb, x + 14 * S, y + 12 * S);   /* T91-4: the cap is said */
             Hint(linkCanvas, new RectangleF(x, y, w, 26 * S), "link.NEIGHBOURS");
             float ry = y + 34 * S;
             using (var ink = new SolidBrush(Theme.Ink)) using (var muted = new SolidBrush(Theme.Muted))
@@ -271,11 +271,11 @@ namespace AdeeboMeter
                         bool me = string.Equals(a.Bssid, ls.MyBssid, StringComparison.OrdinalIgnoreCase);
                         bool clash = !me && a.Band == band && LinkInfo.Overlaps(a.Channel, ls.MyChannel, band);
                         using (var d = new SolidBrush(me ? Theme.Blue : clash ? Theme.Amber : Theme.Grey)) g.FillEllipse(d, x + 14 * S, ry + 6 * S, 8 * S, 8 * S);
-                        g.DrawString(a.Ssid + (me ? "  (you)" : ""), me ? Draw.fBodyB : Draw.fBody, ink, new RectangleF(left, ry, nameW - 6 * S, 20 * S), nowrap);
-                        g.DrawString(a.Band + " · ch " + a.Channel + (a.Radio != "" ? " · " + LinkInfo.Gen(a.Radio) : ""), Draw.fSmall, muted, new RectangleF(bandX, ry + 2 * S, bandW - 6 * S, 18 * S), nowrap);
+                        Draw.Str(g, a.Ssid + (me ? "  (you)" : ""), me ? Draw.fBodyB : Draw.fBody, ink, new RectangleF(left, ry, nameW - 6 * S, 20 * S), nowrap);
+                        Draw.Str(g, a.Band + " · ch " + a.Channel + (a.Radio != "" ? " · " + LinkInfo.Gen(a.Radio) : ""), Draw.fSmall, muted, new RectangleF(bandX, ry + 2 * S, bandW - 6 * S, 18 * S), nowrap);
                         Theme.Fill(g, new RectangleF(bx, ry + 7 * S, bw, 6 * S), 3 * S, Theme.Track);
                         Theme.Fill(g, new RectangleF(bx, ry + 7 * S, bw * Math.Max(0, a.Signal) / 100f, 6 * S), 3 * S, me ? Theme.Blue : clash ? Theme.Amber : Theme.Rail);
-                        g.DrawString(facts(a), Draw.fSmall, muted, new RectangleF(bx + bw + 10 * S, ry + 2 * S, x + w - 14 * S - (bx + bw + 10 * S), 18 * S), nowrap);
+                        Draw.Str(g, facts(a), Draw.fSmall, muted, new RectangleF(bx + bw + 10 * S, ry + 2 * S, x + w - 14 * S - (bx + bw + 10 * S), 18 * S), nowrap);
                         ry += rh;
                     }
                 }
@@ -296,7 +296,7 @@ namespace AdeeboMeter
             /* 26 Dec: on a card, like the parts above it */
             var wr = wars; string none = !Cfg.History ? AdeeboMeter.L.T("Turn on History in Settings to keep an hourly list of nearby networks for 7 days, on this PC.") : wr == null || wr.Nets.Count == 0 || wr.MyChannel <= 0 ? AdeeboMeter.L.T("Nothing yet. The first reading comes within the hour. Windows must let desktop apps use your location.") : null;
             var box = new RectangleF(x, y, w, 44 * S + (none != null ? 0 : (20 + Math.Min(10, wr.Nets.Count) * 24 + 34 + 18 + 4) * S) + Draw.Measure(L.T(none ?? wr.Verdict), Draw.fBody, (int)(w - 28 * S)).Height); Kit.Box(g, box); x += 14 * S; w -= 28 * S;
-            using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(Kit.Sent("NEIGHBOUR WARS  ·  7 DAYS ON YOUR AIR") + (wars != null && Cfg.History && wars.Nets.Count > 10 ? "  ·  10 / " + wars.Nets.Count : ""), Draw.fTiny, mb, x, y + 12 * S);
+            using (var mb = new SolidBrush(Theme.Muted)) Draw.Str(g, Kit.Sent("NEIGHBOUR WARS  ·  7 DAYS ON YOUR AIR") + (wars != null && Cfg.History && wars.Nets.Count > 10 ? "  ·  10 / " + wars.Nets.Count : ""), Draw.fTiny, mb, x, y + 12 * S);
             Hint(linkCanvas, new RectangleF(x, y, w, 26 * S), "link.WARS"); y += 34 * S;
             if (none != null) { Lead(g, none, x, y, w, true); return box.Bottom + 16 * S; }
             var days = wr.DaysSeen.Skip(Math.Max(0, wr.DaysSeen.Count - 7)).ToList();
@@ -304,13 +304,13 @@ namespace AdeeboMeter
             using (var muted = new SolidBrush(Theme.Muted)) using (var sub = new SolidBrush(Theme.Sub)) using (var amb = new SolidBrush(Theme.LvText(1))) using (var c = new StringFormat { Alignment = StringAlignment.Center })
             using (var nowrap = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
             {
-                for (int i = 0; i < days.Count; i++) g.DrawString(days[i].ToString(AdeeboMeter.Draw.Loc("ddd"), CultureInfo.CurrentCulture), Draw.fTiny, muted, new RectangleF(x + nameW + infoW + i * dayW, y, dayW, 16 * S), c);
+                for (int i = 0; i < days.Count; i++) Draw.Str(g, days[i].ToString(AdeeboMeter.Draw.Loc("ddd"), CultureInfo.CurrentCulture), Draw.fTiny, muted, new RectangleF(x + nameW + infoW + i * dayW, y, dayW, 16 * S), c);
                 y += 20 * S; int rank = 0;
                 foreach (var n in wr.Nets.Take(10))
                 {
                     rank++; bool share = !n.Mine && !n.Same && AirLog.Overlap(n.Channel, n.Width, wr.MyChannel, wr.MyWidth, wr.MyBand);
-                    using (var nb = new SolidBrush(n.Mine ? Theme.Blue : share ? Theme.LvText(1) : Theme.Ink)) g.DrawString(rank + "  " + n.Name + (n.Mine ? "  (" + L.T("you") + ")" : ""), n.Mine ? Draw.fBodyB : Draw.fBody, nb, new RectangleF(x, y, nameW - 6 * S, 20 * S), nowrap);
-                    g.DrawString(n.Rssi.ToString("0", CultureInfo.CurrentCulture) + " dBm · ch " + n.Channel + (n.Width > 20 ? " · " + n.Width + " MHz" : "") + (n.Moved != "" ? " · " + L.T("moved") + " " + n.Moved : ""), Draw.fSmall, share ? amb : sub, new RectangleF(x + nameW, y + 2 * S, infoW - 6 * S, 18 * S), nowrap);
+                    using (var nb = new SolidBrush(n.Mine ? Theme.Blue : share ? Theme.LvText(1) : Theme.Ink)) Draw.Str(g, rank + "  " + n.Name + (n.Mine ? "  (" + L.T("you") + ")" : ""), n.Mine ? Draw.fBodyB : Draw.fBody, nb, new RectangleF(x, y, nameW - 6 * S, 20 * S), nowrap);
+                    Draw.Str(g, n.Rssi.ToString("0", CultureInfo.CurrentCulture) + " dBm · ch " + n.Channel + (n.Width > 20 ? " · " + n.Width + " MHz" : "") + (n.Moved != "" ? " · " + L.T("moved") + " " + n.Moved : ""), Draw.fSmall, share ? amb : sub, new RectangleF(x + nameW, y + 2 * S, infoW - 6 * S, 18 * S), nowrap);
                     for (int i = 0; i < days.Count; i++)
                     {
                         string win; bool won = wr.Winner.TryGetValue(days[i], out win) && (n.Mine ? win == "you" : win == n.Key);
@@ -323,7 +323,7 @@ namespace AdeeboMeter
                     y += 24 * S;
                 }
                 // your channel's crowding, day by day
-                g.DrawString(L.T("Crowding on your channel"), Draw.fSmall, muted, x, y + 4 * S);
+                Draw.Str(g, L.T("Crowding on your channel"), Draw.fSmall, muted, x, y + 4 * S);
                 double cm = Math.Max(10, wr.Crowding.Count > 0 ? wr.Crowding.Values.Max() : 10);
                 for (int i = 0; i < days.Count; i++)
                 {
@@ -332,7 +332,7 @@ namespace AdeeboMeter
                     Theme.Fill(g, new RectangleF(x + nameW + infoW + i * dayW + dayW / 2 - 8 * S, y + 26 * S - bh, 16 * S, Math.Max(2, bh)), 3 * S, v > cm * 0.6 ? Theme.Amber : Theme.Rail);
                 }
                 y += 34 * S;
-                g.DrawString(L.T("filled = strongest on your channel that day · ring = on your channel · dot = heard here"), Draw.fTiny, muted, x, y); y += 18 * S;
+                Draw.Str(g, L.T("filled = strongest on your channel that day · ring = on your channel · dot = heard here"), Draw.fTiny, muted, x, y); y += 18 * S;
             }
             Lead(g, wr.Verdict, x, y + 4 * S, w, false); return box.Bottom + 16 * S;
         }

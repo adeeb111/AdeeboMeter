@@ -68,10 +68,10 @@ namespace AdeeboMeter
             }
             else
             {
-                if (!Games.Monitored().Contains(game.Id)) { rows.Add(R(2, game.Name, "click it in the Gamer Zone first - that's your OK to contact its servers", "", "u")); return rows; }
+                if (!Games.Monitored().Contains(game.Id)) { rows.Add(R(2, game.Name, "click it in Gaming first - that's your OK to contact its servers", "", "u")); return rows; }
                 if (nm == "") { string ak; lock (m.L) ak = m.AdapterKind; nm = ak == "Wi-Fi" ? "Wi-Fi" : ak == "LAN" ? "Cable" : ak == "" ? "Run" : ak; }   /* bug-hunt L-94: "Cable" only for a cable */
                 var distinct = game.Servers.GroupBy(z => z.Name).Select(gr => gr.First()).ToList();
-                if (distinct.Count == 0) { rows.Add(R(2, game.Name, "no servers to compare - add one in the Gamer Zone first", "", "u")); return rows; }
+                if (distinct.Count == 0) { rows.Add(R(2, game.Name, "no servers to compare - add one in Gaming first", "", "u")); return rows; }
                 if (distinct.Count > 8) rows.Add(R(3, "Regions left out", string.Join(", ", distinct.Skip(8).Select(z => z.Name)), "Eight regions fit in one 30-second run - these weren't measured.", "i"));
                 var servers = distinct.Take(8).ToList(); /* two servers with the same (cut) name: measured once, never a crash */ var s = new Saved { Game = game.Id, Name = Clean(nm), T = DateTime.Now };
                 var samples = servers.ToDictionary(z => z.Name, z => new List<double>());

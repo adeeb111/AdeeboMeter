@@ -52,12 +52,12 @@ namespace AdeeboMeter
             if (switchingTo != null) { PaintSwitching(g, x, w); Need(viewSheet, 10); return; }   /* no scroll bar behind the switching card */
             using (var ink = new SolidBrush(Theme.Ink)) using (var sub = new SolidBrush(Theme.Sub)) using (var muted = new SolidBrush(Theme.Muted))
             {
-                g.DrawString(L.T("Choose your view"), Draw.fTitle, ink, x, y);
-                if (viewNote != "") using (var nb = new SolidBrush(Theme.LvText(1))) g.DrawString(viewNote, Draw.fSmall, nb, x + g.MeasureString(L.T("Choose your view"), Draw.fTitle).Width + 16 * S, y + 10 * S);
+                Draw.Str(g, L.T("Choose your view"), Draw.fTitle, ink, x, y);
+                if (viewNote != "") using (var nb = new SolidBrush(Theme.LvText(1))) Draw.Str(g, viewNote, Draw.fSmall, nb, x + g.MeasureString(L.T("Choose your view"), Draw.fTitle).Width + 16 * S, y + 10 * S);
                 string cl = L.T("Close"); var cs = g.MeasureString(cl, Draw.fBodyB); var cr = new RectangleF(x + w - cs.Width, y + 4 * S, cs.Width, cs.Height);
-                g.DrawString(cl, Draw.fBodyB, sub, cr.X, cr.Y); ActNamed(viewSheet, cr, HideViewSheet, cl);
+                Draw.Str(g, cl, Draw.fBodyB, sub, cr.X, cr.Y); ActNamed(viewSheet, cr, HideViewSheet, cl);
                 y += 36 * S;
-                g.DrawString(L.T("One click changes the pages, how hard it watches and what sits in the corner. Each view keeps your own changes. Learn is in every view."), Draw.fBody, sub, new RectangleF(x, y, w, 40 * S)); y += 40 * S;
+                Draw.Str(g, L.T("One click changes the pages, how hard it watches and what sits in the corner. Each view keeps your own changes. Learn is in every view."), Draw.fBody, sub, new RectangleF(x, y, w, 40 * S)); y += 40 * S;
                 var all = Views.All(); all = all.Where(v => !Views.IsBuiltIn(v[0])).Concat(all.Where(v => Views.IsBuiltIn(v[0]))).ToList(); int cols = w > 980 * S ? 3 : w > 640 * S ? 2 : 1; float gap = 14 * S, cw = (w - (cols - 1) * gap) / cols, ch = 250 * S;
                 for (int i = 0; i < all.Count; i++)
                 {
@@ -72,7 +72,7 @@ namespace AdeeboMeter
                 {
                     var ts = g.MeasureString(t, Draw.fBodyB); var pr = new RectangleF(bx, y, ts.Width + 32 * S, 38 * S);
                     Theme.Fill(g, pr, Kit.RBtn * S, acc == null ? Theme.Card : Kit.Soft(acc)); Theme.Stroke(g, pr, Kit.RBtn * S, acc == null ? Theme.Line : Kit.Accent(acc), 1);
-                    using (var b = new SolidBrush(acc == null ? Theme.Ink : Kit.Ink(acc))) g.DrawString(t, Draw.fBodyB, b, pr.X + 16 * S, pr.Y + (38 * S - ts.Height) / 2);
+                    using (var b = new SolidBrush(acc == null ? Theme.Ink : Kit.Ink(acc))) Draw.Str(g, t, Draw.fBodyB, b, pr.X + 16 * S, pr.Y + (38 * S - ts.Height) / 2);
                     ActNamed(viewSheet, pr, a, t); bx = pr.Right + 10 * S;
                 };
                 pill(L.T("+ Make a view from what I have now"), "mine", MakeView);
@@ -99,13 +99,13 @@ namespace AdeeboMeter
             if (cur) Theme.Stroke(g, r, 16 * S, Kit.Accent(a1), 2.5f * S);
             float cx = r.X + 18 * S, cy = r.Y + 22 * S;
             var ic = new RectangleF(cx, cy, 38 * S, 38 * S); Theme.Fill(g, ic, 12 * S, Kit.Soft(a1)); Kit.Icon(g, look[2], new RectangleF(ic.X + 9 * S, ic.Y + 9 * S, 20 * S, 20 * S), Kit.Accent(a1));
-            using (var ink = new SolidBrush(Theme.Ink)) g.DrawString(L.T(v[1]), Draw.fHead, ink, cx + 50 * S, cy + 1 * S);
+            using (var ink = new SolidBrush(Theme.Ink)) Draw.Str(g, L.T(v[1]), Draw.fHead, ink, cx + 50 * S, cy + 1 * S);
             using (var sb = new SolidBrush(Theme.Sub)) using (var nf = new StringFormat { Trimming = StringTrimming.EllipsisWord })
-                g.DrawString(L.T(v[2]), Draw.fSmall, sb, new RectangleF(cx + 50 * S, cy + 24 * S, r.Right - cx - 68 * S, 34 * S), nf);   /* two lines at most */
+                Draw.Str(g, L.T(v[2]), Draw.fSmall, sb, new RectangleF(cx + 50 * S, cy + 24 * S, r.Right - cx - 68 * S, 34 * S), nf);   /* two lines at most */
             if (cur)
             {
                 string t = Kit.Sent("IN USE"); var ts = g.MeasureString(t, Draw.fTiny); var tr = new RectangleF(r.Right - ts.Width - 30 * S, r.Y + 16 * S, ts.Width + 14 * S, 20 * S);
-                Theme.Fill(g, tr, 10 * S, Kit.Accent(a1)); using (var tb = new SolidBrush(Theme.OnBlue)) g.DrawString(t, Draw.fTiny, tb, tr.X + 7 * S, tr.Y + (20 * S - ts.Height) / 2);
+                Theme.Fill(g, tr, 10 * S, Kit.Accent(a1)); using (var tb = new SolidBrush(Theme.OnBlue)) Draw.Str(g, t, Draw.fTiny, tb, tr.X + 7 * S, tr.Y + (20 * S - ts.Height) / 2);
             }
             // the points: pages, pace, corner
             var stt = ViewStateOf(id); cy += 66 * S;
@@ -116,10 +116,10 @@ namespace AdeeboMeter
                 for (int i = 0; i < pts.Length; i++)
                 {
                     using (var db = new SolidBrush(Kit.Accent(i == 1 ? a2 : a1))) g.FillEllipse(db, cx + 2 * S, cy + 5 * S, 7 * S, 7 * S);
-                    using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(pts[i][0].TrimEnd(' ', ':'), Draw.fTiny, mb, cx + 16 * S, cy);
+                    using (var mb = new SolidBrush(Theme.Muted)) Draw.Str(g, pts[i][0].TrimEnd(' ', ':'), Draw.fTiny, mb, cx + 16 * S, cy);
                     cy += Draw.fTiny.GetHeight(g) + 1 * S;
                     var vr = new RectangleF(cx + 16 * S, cy, r.Right - cx - 34 * S, 2 * lh + 1); float vh = Math.Min(vr.Height, g.MeasureString(pts[i][1], Draw.fSmall, (int)vr.Width).Height);
-                    using (var sb = new SolidBrush(Theme.Ink)) g.DrawString(pts[i][1], Draw.fSmall, sb, vr, nf);
+                    using (var sb = new SolidBrush(Theme.Ink)) Draw.Str(g, pts[i][1], Draw.fSmall, sb, vr, nf);
                     cy += vh + 6 * S;
                 }
         }
@@ -128,7 +128,7 @@ namespace AdeeboMeter
             if (id == Cfg.View) return Views.Current();
             var kept = Views.KeptState(id); return kept ?? Views.Default(id) ?? Views.Current();
         }
-        // "Pages: Home, Gamer Zone, Trading" · "Checks: Gamer pace" · "Corner: ping"
+        // "Pages: Home, Gaming, Trading" · "Checks: Gamer pace" · "Corner: ping"
         static string[][] ViewPoints(Views.State s)
         {
             // Review-2: the pages in the bar, as the sidebar shows them - not a guess from what's hidden
@@ -136,7 +136,7 @@ namespace AdeeboMeter
             if (pages.Count == 0)   /* a view that leaves the bar as it is: Home, its activity pages, Learn */
             {
                 pages.Add(L.T("Home"));
-                foreach (var p in new[] { new[] { "gamer", "Gamer Zone" }, new[] { "stream", "Streaming" }, new[] { "trade", "Trading" } }) if (!("," + s.Hidden + ",").Contains("," + p[0] + ",")) pages.Add(L.T(p[1]));
+                foreach (var p in new[] { new[] { "gamer", "Gaming" }, new[] { "stream", "Streaming" }, new[] { "trade", "Trading" } }) if (!("," + s.Hidden + ",").Contains("," + p[0] + ",")) pages.Add(L.T(p[1]));
                 pages.Add(L.T("Learn"));
             }
             if (s.Mode == "pro") pages.Add(L.T("every tool"));
@@ -188,8 +188,8 @@ namespace AdeeboMeter
             var card = new RectangleF(x + (w - Math.Min(w, 560 * S)) / 2, Math.Max(30 * S, H / 2 - 110 * S), Math.Min(w, 560 * S), 200 * S);
             Kit.Card(g, card, look[0], true);
             var ic = new RectangleF(card.X + 26 * S, card.Y + 30 * S, 48 * S, 48 * S); Theme.Fill(g, ic, 14 * S, Kit.Soft(look[0])); Kit.Icon(g, look[2], new RectangleF(ic.X + 12 * S, ic.Y + 12 * S, 24 * S, 24 * S), Kit.Accent(look[0]));
-            using (var ink = new SolidBrush(Theme.Ink)) g.DrawString(L.T("Switching to ") + Views.NameOf(switchingTo) + "...", Draw.fTitle, ink, ic.Right + 18 * S, ic.Y + 8 * S);
-            if (!string.IsNullOrEmpty(switchLine)) using (var sb = new SolidBrush(Theme.Sub)) g.DrawString(switchLine, Draw.fBody, sb, new RectangleF(card.X + 26 * S, card.Y + 100 * S, card.Width - 52 * S, 46 * S));
+            using (var ink = new SolidBrush(Theme.Ink)) Draw.Str(g, L.T("Switching to ") + Views.NameOf(switchingTo) + "...", Draw.fTitle, ink, ic.Right + 18 * S, ic.Y + 8 * S);
+            if (!string.IsNullOrEmpty(switchLine)) using (var sb = new SolidBrush(Theme.Sub)) Draw.Str(g, switchLine, Draw.fBody, sb, new RectangleF(card.X + 26 * S, card.Y + 100 * S, card.Width - 52 * S, 46 * S));
             // the bar says "working" while the switch runs; once it failed, the line is the message and the bar goes. It is painted
             // once and stays still on purpose: the switch runs on the window thread, so nothing could move it (QA 29 Nov CORE-L7)
             if (switchFailed) return;
@@ -269,8 +269,8 @@ namespace AdeeboMeter
             float tx = 34 * S, end = Width - 28 * S; string vw = Kit.Sent("VIEW"); float ww = Draw.Measure(vw, Draw.fBtn, 0).Width, nw = Draw.Measure(name, Draw.fBtn, 0).Width;
             using (var sf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter, LineAlignment = StringAlignment.Center })
             {
-                if (tx + ww + nw <= end + 6 * S) { using (var mb = new SolidBrush(Theme.BlueText)) g.DrawString(vw, Draw.fBtn, mb, new RectangleF(tx, 0, ww + 2, Height), sf); tx += ww; }
-                if (Width >= 80 * S) using (var nb = new SolidBrush(Theme.Ink)) g.DrawString(name, Draw.fBtn, nb, new RectangleF(tx, 0, Math.Max(10 * S, end - tx + 6 * S), Height), sf);   /* a narrow top line: "…" before the chevron, never under it */
+                if (tx + ww + nw <= end + 6 * S) { using (var mb = new SolidBrush(Theme.BlueText)) Draw.Str(g, vw, Draw.fBtn, mb, new RectangleF(tx, 0, ww + 2, Height), sf); tx += ww; }
+                if (Width >= 80 * S) using (var nb = new SolidBrush(Theme.Ink)) Draw.Str(g, name, Draw.fBtn, nb, new RectangleF(tx, 0, Math.Max(10 * S, end - tx + 6 * S), Height), sf);   /* a narrow top line: "…" before the chevron, never under it */
             }
             // the chevron, drawn (no font glyph needed)
             if (Width >= 56 * S) {   /* down to its icon: no chevron over it */

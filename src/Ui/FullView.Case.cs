@@ -41,7 +41,7 @@ namespace AdeeboMeter
         float InvLink(Graphics g, Control on, float x, float y, string symptom, string source, string context, DateTime? from, DateTime? to)
         {
             string t = L.T("Investigate this ›"); var ts = g.MeasureString(t, Draw.fBodyB); var r = new RectangleF(x, y, ts.Width, 22 * S);
-            using (var b = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) g.DrawString(t, Draw.fBodyB, b, x, y);
+            using (var b = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) Draw.Str(g, t, Draw.fBodyB, b, x, y);
             Act(on, r, delegate { OpenCase(symptom, source, context, from, to); });
             return r.Right + 20 * S;
         }
@@ -59,22 +59,22 @@ namespace AdeeboMeter
             }
             y += ((Symptoms.Length + sc - 1) / sc) * (sbh + 10 * S) + 2 * S;
             // not in the list: search knows the words (Ctrl+K), and every problem is one click away
-            using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(L.T("Something else? Type it in the search box (Ctrl+K)."), Draw.fSmall, mb, x, y + 2 * S);
+            using (var mb = new SolidBrush(Theme.Muted)) Draw.Str(g, L.T("Something else? Type it in the search box (Ctrl+K)."), Draw.fSmall, mb, x, y + 2 * S);
             using (var bl = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue))
             {
                 string all = L.T("See all problems") + "  ›"; var asz = g.MeasureString(all, Draw.fBodyB);
-                var ar = new RectangleF(x + w - asz.Width, y, asz.Width, asz.Height); g.DrawString(all, Draw.fBodyB, bl, ar.X, ar.Y);
+                var ar = new RectangleF(x + w - asz.Width, y, asz.Width, asz.Height); Draw.Str(g, all, Draw.fBodyB, bl, ar.X, ar.Y);
                 ActNamed(overviewCanvas, ar, delegate { GoGuide(null); }, all);
             }
             y += 34 * S;
             var rec = Cases.Recent().Where(c => c.Run != null && c.Run.Done).Take(3).ToList();
             if (rec.Count > 0)
             {
-                using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(Kit.Sent("YOUR RECENT CASES"), Draw.fTiny, mb, x, y); y += 20 * S;
+                using (var mb = new SolidBrush(Theme.Muted)) Draw.Str(g, Kit.Sent("YOUR RECENT CASES"), Draw.fTiny, mb, x, y); y += 20 * S;
                 foreach (var c in rec)
                 {
                     string t = c.Opened.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) + "  ·  " + c.Title + "  ·  " + Draw.Trunc(c.Run.Finding, 90);
-                    using (var tb = new SolidBrush(c.Run.Lv >= 1 && c.Run.Lv <= 2 ? Theme.LvText(c.Run.Lv) : Theme.Sub)) g.DrawString(t, Draw.fSmall, tb, new RectangleF(x, y, w, 18 * S), GameNoWrap);
+                    using (var tb = new SolidBrush(c.Run.Lv >= 1 && c.Run.Lv <= 2 ? Theme.LvText(c.Run.Lv) : Theme.Sub)) Draw.Str(g, t, Draw.fSmall, tb, new RectangleF(x, y, w, 18 * S), GameNoWrap);
                     var cc = c; ActNamed(overviewCanvas, new RectangleF(x, y, w, 18 * S), delegate { guideCase = cc; guideRun = cc.Run; tab = "guide"; ShowTab(); SyncNav(); guideCanvas.Invalidate(); }, t);
                     y += 20 * S;
                 }
@@ -88,15 +88,15 @@ namespace AdeeboMeter
         {
             var c = guideCase; var r = guideRun; int sure = Cases.Sure(r);
             var card = new RectangleF(x, y, w, 132 * S); Kit.Card(g, card, "home", false);
-            using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(Kit.Sent("CASE") + "  ·  " + L.T("from") + " " + L.T(Cases.SourceName(c.Source)) + "  ·  " + c.From.ToString(AdeeboMeter.Draw.Loc("ddd HH:mm"), CultureInfo.CurrentCulture) + " - " + c.To.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture), Draw.fTiny, mb, x + 18 * S, y + 12 * S);
+            using (var mb = new SolidBrush(Theme.Muted)) Draw.Str(g, Kit.Sent("CASE") + "  ·  " + L.T("from") + " " + L.T(Cases.SourceName(c.Source)) + "  ·  " + c.From.ToString(AdeeboMeter.Draw.Loc("ddd HH:mm"), CultureInfo.CurrentCulture) + " - " + c.To.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture), Draw.fTiny, mb, x + 18 * S, y + 12 * S);
             // bug-hunt L-329: the title stops before the "how sure" dots, with "…" if it's longer
             float titleRoom = w - 36 * S - (sure > 0 ? g.MeasureString(L.T(Cases.SureWords(sure)), Draw.fSmall).Width + 4 * 14 * S + 12 * S : 0);
-            using (var ib = new SolidBrush(Theme.Ink)) using (var tf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter }) g.DrawString(c.Title, Draw.fHead, ib, new RectangleF(x + 18 * S, y + 30 * S, Math.Max(60 * S, titleRoom), 26 * S), tf);
+            using (var ib = new SolidBrush(Theme.Ink)) using (var tf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter }) Draw.Str(g, c.Title, Draw.fHead, ib, new RectangleF(x + 18 * S, y + 30 * S, Math.Max(60 * S, titleRoom), 26 * S), tf);
             if (sure > 0)
             {
                 string sw = L.T(Cases.SureWords(sure)); var ss = g.MeasureString(sw, Draw.fSmall); float dx = x + w - ss.Width - 18 * S - 4 * 14 * S;
                 for (int i = 0; i < 4; i++) Theme.Fill(g, new RectangleF(dx + i * 14 * S, y + 36 * S, 10 * S, 10 * S), 5 * S, i < sure ? Kit.Accent("home") : Theme.Track);
-                using (var sb = new SolidBrush(Theme.Sub)) g.DrawString(sw, Draw.fSmall, sb, x + w - ss.Width - 14 * S, y + 32 * S);
+                using (var sb = new SolidBrush(Theme.Sub)) Draw.Str(g, sw, Draw.fSmall, sb, x + w - ss.Width - 14 * S, y + 32 * S);
             }
             var ch = new RectangleF(x + 18 * S, y + 62 * S, w - 36 * S, 58 * S);
             CaseChart(g, ch, CaseSeries(c), false);
@@ -117,7 +117,7 @@ namespace AdeeboMeter
             if (s == null || s.T.Count < 2)
             {
                 string t = Cfg.History ? "No minutes recorded for this time yet - the case uses what it measures now." : "History is off (Settings > History & data), so there are no past minutes to draw.";
-                using (var tb = new SolidBrush(ink)) using (var ff = f == null ? RFont(12, FontStyle.Regular) : null) g.DrawString(L.T(t), f ?? ff, tb, new RectangleF(r.X + 8, r.Y + 8, r.Width - 16, r.Height - 16));
+                using (var tb = new SolidBrush(ink)) using (var ff = f == null ? RFont(12, FontStyle.Regular) : null) Draw.Str(g, L.T(t), f ?? ff, tb, new RectangleF(r.X + 8, r.Y + 8, r.Width - 16, r.Height - 16));
                 return;
             }
             double max = Math.Max(20, new[] { s.Gw, s.Net }.SelectMany(z => z).Where(v => !double.IsNaN(v)).DefaultIfEmpty(20).Max() * 1.15);
@@ -153,11 +153,11 @@ namespace AdeeboMeter
                 {
                     using (var p = new Pen((Color)k[1], 2) { DashStyle = (int)k[2] == 1 ? DashStyle.Dash : DashStyle.Solid })
                         if ((int)k[2] == 2) using (var kb = new SolidBrush((Color)k[1])) g.FillRectangle(kb, lx + 6, ly + lh / 2 - 4, 3, 8); else g.DrawLine(p, lx, ly + lh / 2, lx + 16, ly + lh / 2);
-                    lx += 20; g.DrawString((string)k[0], fo, tb, lx, ly); lx += g.MeasureString((string)k[0], fo).Width + 12;
+                    lx += 20; Draw.Str(g, (string)k[0], fo, tb, lx, ly); lx += g.MeasureString((string)k[0], fo).Width + 12;
                 }
-                g.DrawString(L.T("up to") + " " + max.ToString("0", CultureInfo.CurrentCulture) + " ms", fo, tb, lx + 6, ly);
-                g.DrawString(s.T[0].ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture), fo, tb, r.X + 4, r.Bottom - 16);
-                var es = g.MeasureString(s.T[n - 1].ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture), fo); g.DrawString(s.T[n - 1].ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture), fo, tb, r.Right - es.Width - 4, r.Bottom - 16);
+                Draw.Str(g, L.T("up to") + " " + max.ToString("0", CultureInfo.CurrentCulture) + " ms", fo, tb, lx + 6, ly);
+                Draw.Str(g, s.T[0].ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture), fo, tb, r.X + 4, r.Bottom - 16);
+                var es = g.MeasureString(s.T[n - 1].ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture), fo); Draw.Str(g, s.T[n - 1].ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture), fo, tb, r.Right - es.Width - 4, r.Bottom - 16);
             }
         }
 
@@ -178,25 +178,25 @@ namespace AdeeboMeter
             b.Add(new RBlock { H = 86, Draw = (g, y) =>
             {
                 using (var bb = new SolidBrush(RBlue)) g.FillRectangle(bb, 0, y - PTop, PW, 110);
-                using (var wb = new SolidBrush(Color.White)) { g.DrawString(L.T("AdeeboMeter diagnosis report"), F["title"], wb, 50, y - PTop + 22); g.DrawString(DateTime.Now.ToString(AdeeboMeter.Draw.Loc("dddd d MMMM yyyy, HH:mm"), CultureInfo.CurrentCulture) + "  ·  " + L.T("made on this PC - nothing was sent"), F["small"], wb, 52, y - PTop + 70); }
+                using (var wb = new SolidBrush(Color.White)) { Draw.Str(g, L.T("AdeeboMeter diagnosis report"), F["title"], wb, 50, y - PTop + 22); Draw.Str(g, DateTime.Now.ToString(AdeeboMeter.Draw.Loc("dddd d MMMM yyyy, HH:mm"), CultureInfo.CurrentCulture) + "  ·  " + L.T("made on this PC - nothing was sent"), F["small"], wb, 52, y - PTop + 70); }
             } });
             // the case
             string when = c.From.ToString(AdeeboMeter.Draw.Loc("ddd d MMM HH:mm"), CultureInfo.CurrentCulture) + " - " + c.To.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture);
-            b.Add(new RBlock { H = 64, Draw = (g, y) => { using (var ib = new SolidBrush(RInk)) g.DrawString(c.Title, F["head"], ib, 50, y); using (var sb = new SolidBrush(RSub)) g.DrawString(L.T("When") + ": " + when + "   ·   " + L.T("Started from") + ": " + L.T(Cases.SourceName(c.Source)), F["body"], sb, 50, y + 32); } });
+            b.Add(new RBlock { H = 64, Draw = (g, y) => { using (var ib = new SolidBrush(RInk)) Draw.Str(g, c.Title, F["head"], ib, 50, y); using (var sb = new SolidBrush(RSub)) Draw.Str(g, L.T("When") + ": " + when + "   ·   " + L.T("Started from") + ": " + L.T(Cases.SourceName(c.Source)), F["body"], sb, 50, y + 32); } });
             // the finding, and how sure
             string fin = clean(r.Finding); int sure = Cases.Sure(r); float fh = hgt(fin, F["fin"], W - 40);
             b.Add(new RBlock { H = fh + 74, Draw = (g, y) =>
             {
                 var box = new RectangleF(50, y, W, fh + 60); using (var fb = new SolidBrush(RSoft(r.Lv))) g.FillRectangle(fb, box);
                 using (var lb = new SolidBrush(RText(r.Lv))) g.FillRectangle(lb, box.X, box.Y, 6, box.Height);
-                using (var sb = new SolidBrush(RSub)) g.DrawString(Kit.Sent("FINDING") + "   ·   " + L.T(Cases.SureWords(sure)), F["tiny"], sb, 70, y + 12);
+                using (var sb = new SolidBrush(RSub)) Draw.Str(g, Kit.Sent("FINDING") + "   ·   " + L.T(Cases.SureWords(sure)), F["tiny"], sb, 70, y + 12);
                 for (int i = 0; i < 4; i++) using (var db = new SolidBrush(i < sure ? RBlue : RLine)) g.FillEllipse(db, box.Right - 80 + i * 16, y + 14, 10, 10);
-                using (var tb = new SolidBrush(r.Lv == 0 ? RInk : RText(r.Lv))) g.DrawString(fin, F["fin"], tb, new RectangleF(70, y + 34, W - 40, fh + 6));
+                using (var tb = new SolidBrush(r.Lv == 0 ? RInk : RText(r.Lv))) Draw.Str(g, fin, F["fin"], tb, new RectangleF(70, y + 34, W - 40, fh + 6));
             } });
             // the path, as it is now
             b.Add(new RBlock { H = 92, Draw = (g, y) =>
             {
-                using (var sb = new SolidBrush(RSub)) g.DrawString(Kit.Sent("THE PATH, AS IT IS NOW"), F["tiny"], sb, 50, y);
+                using (var sb = new SolidBrush(RSub)) Draw.Str(g, Kit.Sent("THE PATH, AS IT IS NOW"), F["tiny"], sb, 50, y);
                 float slot = W / 5;
                 for (int i = 0; i < 5; i++)
                 {
@@ -204,25 +204,25 @@ namespace AdeeboMeter
                     if (i < 4) using (var p = new Pen(RLine, 3)) g.DrawLine(p, cx + 12, y + 40, cx + slot - 12, y + 40);
                     using (var db = new SolidBrush(lv == 2 ? Theme.Red : lv == 1 ? Theme.Amber : lv == 0 ? Theme.Green : RLine)) g.FillEllipse(db, cx - 10, y + 30, 20, 20);
                     string lab = snap.PathLabel != null && i < snap.PathLabel.Length ? snap.PathLabel[i] ?? "" : ""; var ls = g.MeasureString(lab, F["small"]);
-                    using (var tb = new SolidBrush(RInk)) g.DrawString(lab, F["small"], tb, cx - ls.Width / 2, y + 56);
+                    using (var tb = new SolidBrush(RInk)) Draw.Str(g, lab, F["small"], tb, cx - ls.Width / 2, y + 56);
                 }
             } });
             // the minutes around it
             var series = Cases.Minutes(c.From, c.To);
-            b.Add(new RBlock { H = 170, Draw = (g, y) => { using (var sb = new SolidBrush(RSub)) g.DrawString(Kit.Sent("THE MINUTES AROUND IT"), F["tiny"], sb, 50, y); CaseChart(g, new RectangleF(50, y + 20, W, 130), series, true); } });
+            b.Add(new RBlock { H = 170, Draw = (g, y) => { using (var sb = new SolidBrush(RSub)) Draw.Str(g, Kit.Sent("THE MINUTES AROUND IT"), F["tiny"], sb, 50, y); CaseChart(g, new RectangleF(50, y + 20, W, 130), series, true); } });
             // lists: what was ruled out, what isn't proven, what to try
             var obs = r.ObservedCopy();
             Action<string, IEnumerable<string>, Color> list = (head, items, col) =>
             {
                 var its = items.Select(clean).Where(z => z != "").ToList(); if (its.Count == 0) return;
-                b.Add(new RBlock { H = 30, Draw = (g, y) => { using (var sb = new SolidBrush(RSub)) g.DrawString(head, F["tiny"], sb, 50, y + 8); } });
-                foreach (var it in its) { string t = it; float h = hgt(t, F["body"], W - 24) + 6; b.Add(new RBlock { H = h, Draw = (g, y) => { using (var db = new SolidBrush(col)) g.FillEllipse(db, 52, y + 6, 7, 7); using (var tb = new SolidBrush(RInk)) g.DrawString(t, F["body"], tb, new RectangleF(68, y, W - 24, h)); } }); }
+                b.Add(new RBlock { H = 30, Draw = (g, y) => { using (var sb = new SolidBrush(RSub)) Draw.Str(g, head, F["tiny"], sb, 50, y + 8); } });
+                foreach (var it in its) { string t = it; float h = hgt(t, F["body"], W - 24) + 6; b.Add(new RBlock { H = h, Draw = (g, y) => { using (var db = new SolidBrush(col)) g.FillEllipse(db, 52, y + 6, 7, 7); using (var tb = new SolidBrush(RInk)) Draw.Str(g, t, F["body"], tb, new RectangleF(68, y, W - 24, h)); } }); }
             };
             list(Kit.Sent("RULED OUT - LOOKED FINE"), obs.Where(o => o[1] == "0").Select(o => o[2] + ": " + o[3]).Take(8), Theme.Green);
             list(Kit.Sent("NOT ESTABLISHED"), r.NotEst, Theme.Amber);
             list(Kit.Sent("WHAT TO TRY NEXT"), r.Next, RBlue);
             // the evidence, every line with where it came from
-            b.Add(new RBlock { H = 40, Draw = (g, y) => { using (var sb = new SolidBrush(RSub)) g.DrawString(L.T("Everything AdeeboMeter observed"), F["tiny"], sb, 50, y + 16); } });
+            b.Add(new RBlock { H = 40, Draw = (g, y) => { using (var sb = new SolidBrush(RSub)) Draw.Str(g, L.T("Everything AdeeboMeter observed"), F["tiny"], sb, 50, y + 16); } });
             foreach (var o in obs)
             {
                 int lv; int.TryParse(o[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out lv); string what = clean(o[2]), val = clean(o[3]), ev = o[0] == "i" ? L.T("inferred") + " · " : "";
@@ -230,13 +230,13 @@ namespace AdeeboMeter
                 b.Add(new RBlock { H = h, Draw = (g, y) =>
                 {
                     using (var db = new SolidBrush(lv == 2 ? Theme.Red : lv == 1 ? Theme.Amber : lv == 0 ? Theme.Green : RLine)) g.FillEllipse(db, 50, y + 5, 9, 9);
-                    using (var ib = new SolidBrush(RInk)) g.DrawString(what, F["bodyb"], ib, new RectangleF(66, y, 230, h));
-                    using (var vb = new SolidBrush(lv >= 1 && lv <= 2 ? RText(lv) : RInk)) g.DrawString(val, F["body"], vb, new RectangleF(300, y, W - 440, h));
-                    using (var sb = new SolidBrush(RSub)) g.DrawString(ev + tm, F["tiny"], sb, new RectangleF(PW - 230, y + 2, 180, h));
+                    using (var ib = new SolidBrush(RInk)) Draw.Str(g, what, F["bodyb"], ib, new RectangleF(66, y, 230, h));
+                    using (var vb = new SolidBrush(lv >= 1 && lv <= 2 ? RText(lv) : RInk)) Draw.Str(g, val, F["body"], vb, new RectangleF(300, y, W - 440, h));
+                    using (var sb = new SolidBrush(RSub)) Draw.Str(g, ev + tm, F["tiny"], sb, new RectangleF(PW - 230, y + 2, 180, h));
                     using (var p = new Pen(RLine)) g.DrawLine(p, 50, y + h - 2, PW - 50, y + h - 2);
                 } });
             }
-            b.Add(new RBlock { H = 60, Draw = (g, y) => { using (var sb = new SolidBrush(RSub)) g.DrawString(L.T("Made by AdeeboMeter") + " " + Program.Version + " " + L.T("on this PC; your user and PC names and Wi-Fi name are left out. adeebometer.com"), F["tiny"], sb, new RectangleF(50, y + 20, W, 40)); } });
+            b.Add(new RBlock { H = 60, Draw = (g, y) => { using (var sb = new SolidBrush(RSub)) Draw.Str(g, L.T("Made by AdeeboMeter") + " " + Program.Version + " " + L.T("on this PC; your user and PC names and Wi-Fi name are left out. adeebometer.com"), F["tiny"], sb, new RectangleF(50, y + 20, W, 40)); } });
             return b;
         }
         // Segoe UI on every Windows; the system sans-serif anywhere it's missing
@@ -261,7 +261,7 @@ namespace AdeeboMeter
         {
             g.TextRenderingHint = Draw.ImageText; g.TextContrast = Draw.Contrast; float y = PTop;
             foreach (var b in page) { b.Draw(g, y); y += b.H; }
-            using (var f = RFont(10, FontStyle.Regular)) using (var sb = new SolidBrush(RSub)) g.DrawString(AdeeboMeter.L.T("AdeeboMeter · ") + (no + 1) + " / " + of, f, sb, PW - 150, PH - 30);
+            using (var f = RFont(10, FontStyle.Regular)) using (var sb = new SolidBrush(RSub)) Draw.Str(g, AdeeboMeter.L.T("AdeeboMeter · ") + (no + 1) + " / " + of, f, sb, PW - 150, PH - 30);
         }
         // the PDF (Microsoft Print to PDF, built into Windows 10 and 11 - no admin, nothing installed), else one HTML file
         internal string MakeReport(Cases.Case c)

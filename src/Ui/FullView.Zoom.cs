@@ -139,8 +139,8 @@ namespace AdeeboMeter
                 if (pageItems[i][0] == "-") { using (var p = new Pen(Theme.Line2)) g.DrawLine(p, x + 6 * S, y + 5 * S, x + w - 6 * S, y + 5 * S); y += 11 * S; continue; }
                 var r = new RectangleF(x, y, w, 34 * S);
                 if (r.Contains(mouse)) Theme.Fill(g, r, 8 * S, Theme.Soft);
-                using (var b = new SolidBrush(Theme.Ink)) g.DrawString(pageItems[i][0], Draw.fBody, b, r.X + 10 * S, r.Y + (34 * S - g.MeasureString(pageItems[i][0], Draw.fBody).Height) / 2);
-                if (pageItems[i][1] != "") { var ks = g.MeasureString(pageItems[i][1], Draw.fSmall); using (var m = new SolidBrush(Theme.Muted)) g.DrawString(pageItems[i][1], Draw.fSmall, m, r.Right - ks.Width - 10 * S, r.Y + (34 * S - ks.Height) / 2); }
+                using (var b = new SolidBrush(Theme.Ink)) Draw.Str(g, pageItems[i][0], Draw.fBody, b, r.X + 10 * S, r.Y + (34 * S - g.MeasureString(pageItems[i][0], Draw.fBody).Height) / 2);
+                if (pageItems[i][1] != "") { var ks = g.MeasureString(pageItems[i][1], Draw.fSmall); using (var m = new SolidBrush(Theme.Muted)) Draw.Str(g, pageItems[i][1], Draw.fSmall, m, r.Right - ks.Width - 10 * S, r.Y + (34 * S - ks.Height) / 2); }
                 var a = pageActs[i]; Act(pageMenu, r, delegate { HidePageMenu(); a(); });
                 y += 34 * S;
             }

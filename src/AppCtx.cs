@@ -76,7 +76,7 @@ namespace AdeeboMeter
             Program.CleanCaptures(); FileCrypt.SweepParts(); DriveCheck.Wire(M); SoftRun.Wire(M);
             Microsoft.Win32.SystemEvents.SessionEnding += OnSessionEnding;
             Cost.Stop("start.setup", cs0); cs0 = Cost.Start();
-            M.Start(); GamePing.Me.Start(M);   /* the Gamer Zone sends nothing until a game is clicked */
+            M.Start(); GamePing.Me.Start(M);   /* Gaming sends nothing until a game is clicked */
 
             // 23 Nov polish: seven items with the verdict on top, in AdeeboMeter's colours (Menus.cs). Theme, Serious mode and
             // Start with Windows live in Settings - set once, not daily; the widget's choices sit under Corner widget ›.
@@ -377,7 +377,7 @@ namespace AdeeboMeter
             if (!first && !pendingSetup && Cfg.Mode == "") Cfg.Mode = "pro";   /* upgrading: keep every tab it already had */
             // a named preset means its timings: an upgrade picks up what the preset is now. Your own mix ("custom") is kept; a named preset sets the game timings too.
             if (Cfg.PresetSaved && Cfg.Preset != "custom") { if (Cfg.MatchesPreset(Cfg.Preset)) Cfg.ApplyPreset(Cfg.Preset); else Cfg.Preset = "custom"; }   /* hunt 19 T8-1: intervals that differ from the preset are kept, never overwritten at the next start */
-            if (first && Program.LowEnd) { Cfg.ApplyPreset("penny"); Program.Log("a light PC (" + Environment.ProcessorCount + " cores, " + Program.RamGB.ToString("0.#", CultureInfo.InvariantCulture) + " GB): starting on Penny"); }   /* 1.1.8: potato PCs start light; setup or Settings changes it */   /* the Gamer Zone rows switch to "custom" when changed, so a named preset means all its timings */
+            if (first && Program.LowEnd) { Cfg.ApplyPreset("penny"); Program.Log("a light PC (" + Environment.ProcessorCount + " cores, " + Program.RamGB.ToString("0.#", CultureInfo.InvariantCulture) + " GB): starting on Penny"); }   /* 1.1.8: potato PCs start light; setup or Settings changes it */   /* Gaming rows switch to "custom" when changed, so a named preset means all its timings */
             Policy.Load(); Policy.Apply();
             L.Use(Cfg.Lang);   /* an IT team's AdeeboMeter.policy wins over the user's settings (it can only switch things off) */
             if (first) { Cfg.SetupDone = false; ApplyAutoStart(); SaveSettings(); }

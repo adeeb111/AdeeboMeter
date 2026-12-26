@@ -107,8 +107,8 @@ namespace AdeeboMeter
         /* text in an already-mirrored box: Arabic reads from its right edge */
         static void DbaText(Graphics g, string t, Font f, Brush b, RectangleF r, StringFormat sf)
         {
-            if (!L.IsRtl) { if (sf != null) g.DrawString(t, f, b, r, sf); else g.DrawString(t, f, b, r); return; }
-            using (var rf = sf != null ? (StringFormat)sf.Clone() : new StringFormat()) { rf.Alignment = StringAlignment.Near; rf.FormatFlags |= StringFormatFlags.DirectionRightToLeft; g.DrawString(t, f, b, r, rf); }
+            if (!L.IsRtl) { if (sf != null) Draw.Str(g, t, f, b, r, sf); else Draw.Str(g, t, f, b, r); return; }
+            using (var rf = sf != null ? (StringFormat)sf.Clone() : new StringFormat()) { rf.Alignment = StringAlignment.Near; rf.FormatFlags |= StringFormatFlags.DirectionRightToLeft; Draw.Str(g, t, f, b, r, rf); }
         }
         /* a pill drawn where the mirrored layout puts it; the box it returns is the unmirrored one, for laying out the next */
         RectangleF DbaPill(Graphics g, string t, float px, float py, bool on, float x, float w)

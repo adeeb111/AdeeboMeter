@@ -14,7 +14,7 @@ namespace AdeeboMeter
     {
         public static readonly string[][] BuiltIn = {
             new[] { "everyday", "Everyday", "Your PC and internet, nothing extra. Speed + status in the corner." },
-            new[] { "gamer", "Gamer", "The Gamer Zone and the games you add, watched. Their ping in the corner." },
+            new[] { "gamer", "Gamer", "Gaming and the games you add, watched. Their ping in the corner." },
             new[] { "streamer", "Streamer", "Streaming quality and whose fault a dip was. Speed + status in the corner." },
             new[] { "trader", "Trader", "Your line to your broker and its delay, on the Trading page. Speed + status in the corner." },
             new[] { "sports", "Sports fan", "The teams you follow: live scores, what's next and the stream quality. The score in the corner." },   /* 28 Nov (Adeeb): Sports is its own view, not inside the others */
@@ -155,7 +155,7 @@ namespace AdeeboMeter
         {
             if (s == null) return "";
             // i18n ML-1: shown on your own view's card, in the app's language (the ready-made views' names and lines are table lines)
-            var shown = new List<string>(); if (!Has(s.Hidden, "gamer")) shown.Add(L.T("Gamer Zone")); if (!Has(s.Hidden, "stream")) shown.Add(L.T("Streaming")); if (!Has(s.Hidden, "trade")) shown.Add(L.T("Trading"));
+            var shown = new List<string>(); if (!Has(s.Hidden, "gamer")) shown.Add(L.T("Gaming")); if (!Has(s.Hidden, "stream")) shown.Add(L.T("Streaming")); if (!Has(s.Hidden, "trade")) shown.Add(L.T("Trading"));
             return (shown.Count == 0 ? L.T("PC and internet") : string.Join(", ", shown)) + " · " + (s.Preset == "custom" ? L.T("your own pace") : s.Preset == "penny" ? L.T("Penny") : s.Preset == "gamer" ? L.T("Gamer pace") : L.T("Balanced")) + (s.Mode == "pro" ? " · " + L.T("every tool") : "");
         }
         static bool Has(string csv, string id) { return ("," + csv + ",").Contains("," + id + ","); }

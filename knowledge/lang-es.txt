@@ -25,7 +25,7 @@ BGP and who owns the network	BGP y quién es el dueño de la red
 BYTES PER APP (SINCE START)	BYTES POR APP (DESDE EL INICIO)
 Back to corner	Volver a la esquina
 Background checks	Pruebas en segundo plano
-Balanced	Balanced
+Balanced	Equilibrado
 Bigger	Más grande
 Bound / listening	Vinculado / a la escucha
 CALL QUALITY (TEAMS AND OTHER CALLS)	CALIDAD DE LLAMADA (TEAMS Y OTRAS)
@@ -61,7 +61,6 @@ Follow Windows switches light and dark with your Windows setting.	Seguir Windows
 GAME	JUEGO
 Game ping in the background	Ping del juego en segundo plano
 Gamer	Jugador
-Gamer Zone	Zona de juegos
 General	General
 Got it	Entendido
 History	Historial
@@ -2410,7 +2409,7 @@ Pin a destination on Check a destination first.	Fija primero un destino en Compr
 One ping to 	Un ping a 
  every 30 s, graphed on Check a destination.	 cada 30 s, con gráfico en Comprobar un destino.
 Off - pinned destinations are only checked when you press Run all.	Desactivado: solo comprueba los destinos fijados al pulsar Ejecutar todos.
-Nothing is sent to game servers until you click a game in the Gamer Zone.	No envía nada a servidores de juegos hasta que pulses un juego en la zona de juegos.
+Nothing is sent to game servers until you click a game in Gaming.	No envía nada a servidores de juegos hasta que pulses un juego en Juegos.
 Off: game servers are only checked while a game is open.	Desactivado: solo comprueba servidores mientras el juego está abierto.
 Checks your games' best regions 	Comprueba las mejores regiones de tus juegos 
  while AdeeboMeter runs, so the 7-day verdict covers every hour - not only when you play.	 mientras AdeeboMeter está abierto. Así el resultado de 7 días cubre todas las horas, no solo cuando juegas.
@@ -2529,7 +2528,7 @@ Pinned destination watch	Supervisión de destino fijado
 Certificate revocation	Revocación de certificados
 When you run Chain check or HTTPS check: one question to the certificate issuer's revocation list (CRL) or OCSP address, 10 s at most.	Al ejecutar Cadena de certificados o HTTPS: una consulta a la lista de revocación CRL u OCSP del emisor, máximo 10 s.
 Off (Settings › Privacy & online lookups).	Desactivado (Ajustes › Privacidad y consultas en línea).
-Nothing - until you click a game in the Gamer Zone.	Nada hasta que pulses un juego en la zona de juegos.
+Nothing - until you click a game in Gaming.	Nada hasta que pulses un juego en Juegos.
 A ping (or a timed TCP connection) to the regions of the games you added: the best ones 	Un ping o conexión TCP medida a las regiones de los juegos añadidos: las mejores 
 , the others 	, las otras 
 , every second while a game is open	, cada segundo con el juego abierto
@@ -4196,7 +4195,7 @@ Start with ($)	Empezar con ($)
 Statistics Canada	Statistics Canada
 Steady	Constante
 Storage:	Almacenamiento:
-Stream Check is on the Sports page	La revisión del stream está en la página de Deportes
+Stream Check is on the Scores page	La revisión del stream está en la página Marcadores
 Struggling	Con problemas
 THE PICTURE	EL PANORAMA
 THIS PC'S ADDRESS IS FIXED	LA DIRECCIÓN DE ESTE PC ES FIJA
@@ -4283,7 +4282,7 @@ each square is a core with one thread - lit = working now	cada cuadro es un núc
 each square is a core; split ones run two threads, whole ones one - lit = working now	cada cuadro es un núcleo; los divididos ejecutan dos hilos, los enteros uno; iluminado = trabajando ahora
 every row	cada fila
 feels like	sensación
-fetched only while a Sports page is open, every 5 minutes at most	se descarga solo mientras una página de Deportes está abierta, como mucho cada 5 minutos
+fetched only while the scores are open, every 5 minutes at most	se descarga solo mientras una página Marcadores está abierta, como mucho cada 5 minutos
 from the	desde el
 futures, from your quote key · delayed while open	futuros, de tu clave de cotizaciones · con retraso mientras está abierto
 growth	crecimiento
@@ -4455,7 +4454,7 @@ how much of the delay is the VPN tunnel, and whether everything goes through it	
 it works at home but not on VPN or at work	funciona en casa pero no con VPN o en el trabajo
 overlapping networks, proxy, the VPN and the port	redes superpuestas, proxy, la VPN y el puerto
 your game is lagging	tu juego tiene lag
-the game's servers, your Wi-Fi and your provider - in the Gamer Zone	los servidores del juego, tu Wi-Fi y tu proveedor, en la Zona Gamer
+the game's servers, your Wi-Fi and your provider - in Gaming	los servidores del juego, tu Wi-Fi y tu proveedor, en Juegos
 videos keep buffering	los videos se quedan cargando
 your speed, your Wi-Fi and whether something else is using the internet	tu velocidad, tu Wi-Fi y si algo más está usando internet
 calls are choppy	las llamadas se entrecortan
@@ -5221,7 +5220,7 @@ Toronto opens	Toronto abre
 Turned off by your IT team	Desactivado por tu equipo de TI
 Two servers have the same name - give each one its own.	Dos servidores tienen el mismo nombre: ponle a cada uno el suyo.
 Watched devices	Dispositivos vigilados
-While the Sports page is open (about every 5 min), or a stream plays while a team you follow is live: the day's fixtures and scores from api-web.nhle.com (NHL), site.api.espn.com (football) and feeds.bbci.co.uk (headlines), plus api.football-data.org and api.cricapi.com when you added your own key.	Mientras la página Deportes está abierta (cada 5 min aprox.), o se reproduce un stream con un equipo que sigues en directo: los partidos y resultados del día de api-web.nhle.com (NHL), site.api.espn.com (fútbol) y feeds.bbci.co.uk (titulares), más api.football-data.org y api.cricapi.com si añadiste tu propia clave.
+While the Scores page is open (about every 5 min), or a stream plays while a team you follow is live: the day's fixtures and scores from api-web.nhle.com (NHL), site.api.espn.com (football) and feeds.bbci.co.uk (headlines), plus api.football-data.org and api.cricapi.com when you added your own key.	Mientras la página Marcadores está abierta (cada 5 min aprox.), o se reproduce un stream con un equipo que sigues en directo: los partidos y resultados del día de api-web.nhle.com (NHL), site.api.espn.com (fútbol) y feeds.bbci.co.uk (titulares), más api.football-data.org y api.cricapi.com si añadiste tu propia clave.
 Write a PNG for OBS (overlay.png)	Escribir un PNG para OBS (overlay.png)
 ask msftconnecttest.com when a check fails (sign-in page check)	consultar msftconnecttest.com cuando falla una comprobación (detección de página de inicio de sesión)
 delay	retardo
@@ -5261,8 +5260,8 @@ On: a blue line on the card says how to move it while you rest on it or it's unl
  calls today.	 llamadas hoy.
  of 90 (the free key allows 100).	 de 90 (la clave gratuita permite 100).
 A preset the widget switches to for this part of the day, then back to yours. Not on battery.	Un ajuste al que cambia el widget durante esta parte del día, y luego vuelve al tuyo. No con batería.
-Add a game in the Gamer Zone	Añade un juego en la Zona Gamer
-Add your teams on the Sports page	Añade tus equipos en la página Deportes
+Add a game in Gaming	Añade un juego en Juegos
+Add your teams on the Scores page	Añade tus equipos en la página Marcadores
 At this pace	A este ritmo
 Back to my widget	Volver a mi widget
 Bank of Canada, daily	Banco de Canadá, diario
@@ -5294,7 +5293,7 @@ Now, next and the hours ahead.	Ahora, lo siguiente y las próximas horas.
 Now, what's next ("rain from 3 pm") and the hours ahead - refreshed hourly while it shows.	Ahora, lo siguiente («lluvia desde las 3 de la tarde») y las próximas horas - se actualiza cada hora mientras se muestra.
 Now: 	Ahora: 
 Off.	Desactivado.
-Off. A single game can still go on the widget: Show on widget, on the Sports page.	Desactivado. Un solo partido puede ir igualmente al widget: Mostrar en el widget, en la página Deportes.
+Off. A single game can still go on the widget: Show on widget, on the Scores page.	Desactivado. Un solo partido puede ir igualmente al widget: Mostrar en el widget, en la página Marcadores.
 Off: the widget keeps your style while you play.	Desactivado: el widget mantiene tu estilo mientras juegas.
 Oil	Petróleo
 On the widget	En el widget
@@ -5369,7 +5368,7 @@ Phone linked	Teléfono vinculado
 Pick up to six in Settings › Widget	Elige hasta seis en Ajustes › Widget
 Rain or snow within the hour - back to yours once it starts	Lluvia o nieve en la próxima hora - vuelve al tuyo cuando empiece
 Sports is off	Los deportes están desactivados
-Sports is off - turn it on from the Sports page	Los deportes están desactivados - actívalos desde la página Deportes
+Sports is off - turn it on from the Scores page	Los deportes están desactivados - actívalos desde la página Marcadores
 Which screen the corner widget sits on. If that screen is unplugged, it goes back to the main one.	En qué pantalla está el widget de esquina. Si esa pantalla se desconecta, vuelve a la principal.
 Your team is playing - back to yours 5 min after the end	Tu equipo está jugando - vuelve al tuyo 5 min después del final
 tray › Back to my widget	bandeja › Volver a mi widget
@@ -5388,7 +5387,7 @@ New year, same Wi-Fi.	Año nuevo, mismo Wi-Fi.
 New year, same provider.	Año nuevo, mismo proveedor.
  - without your weather place, broker, teams, market symbols, pinned game, widget position, the name you are called and your words of comfort (they stay on this PC).	 - sin tu lugar del tiempo, tu bróker, tus equipos, tus símbolos de bolsa, el partido fijado, la posición del widget, el nombre con que te llaman y tus palabras de consuelo (se quedan en este PC).
 A game is open, so the widget is at its gaming spot now - this corner applies when the game closes.	Hay un juego abierto: el widget está en su sitio de juego - esta esquina se aplica cuando el juego se cierra.
-A scores feed couldn't be read - the Sports page says which	No se pudo leer un servicio de resultados - la página Deportes dice cuál
+A scores feed couldn't be read - the Scores page says which	No se pudo leer un servicio de resultados - la página Marcadores dice cuál
 Couldn't reach the quote service - it tries again soon	No se pudo contactar el servicio de cotizaciones - lo intenta de nuevo pronto
 Drag to move · Esc or leaving it locks it · a click opens AdeeboMeter	Arrastra para mover · Esc o salir de él lo bloquea · un clic abre AdeeboMeter
 Drag to move · Esc or leaving it locks it · fades again when you leave	Arrastra para mover · Esc o salir de él lo bloquea · se desvanece al irte
@@ -5398,7 +5397,7 @@ Its screen isn't connected, so it's in the bottom-right corner of the main scree
 Looking for today's games...	Buscando los partidos de hoy...
 No price for this symbol - check it in Settings › Widget	No hay precio para este símbolo - revísalo en Ajustes › Widget
 Start time not given yet	Hora de inicio aún no indicada
-The quote service didn't accept your key - check it on the Markets page	El servicio de cotizaciones no aceptó tu clave - revísala en la página Mercados
+The quote service didn't accept your key - check it on the Prices page	El servicio de cotizaciones no aceptó tu clave - revísala en la página Precios
 Today's free calls are used up - prices are from earlier	Se agotaron las llamadas gratis de hoy - precios de antes
 forecast from	previsión de las
 tray › Stop holding lets it go	bandeja › Dejar de mantener lo suelta
@@ -5451,8 +5450,8 @@ Done. Turn them on to see the four cards on Home again.	Listo. Actívalas para v
 From	De
 Indexes and futures need a Financial Modeling Prep key - Finnhub and Twelve Data price companies only.	Los índices y futuros necesitan una clave de Financial Modeling Prep: Finnhub y Twelve Data solo dan precios de empresas.
 More in Learn ›	Más en Aprender ›
-Needs a free price key (Markets page)	Necesita una clave de precios gratuita (página Mercados)
-Prices with your own price key, at its pace (Markets page), in market hours only - 	Precios con tu propia clave, a su ritmo (página Mercados), solo en horario de mercado: 
+Needs a free price key (Prices page)	Necesita una clave de precios gratuita (página Precios)
+Prices with your own price key, at its pace (Prices page), in market hours only - 	Precios con tu propia clave, a su ritmo (página Precios), solo en horario de mercado: 
 Showing on Home: four short cards on what AdeeboMeter does and how to get around.	En Inicio: cuatro tarjetas cortas sobre qué hace AdeeboMeter y cómo moverse.
 That's the most you can follow - unfollow one to add another.	Es el máximo que puedes seguir: deja de seguir una para añadir otra.
 Ticker as typed:	Símbolo tal como lo escribiste:
@@ -5484,7 +5483,7 @@ sites may not open	puede que los sitios no abran
 What AdeeboMeter does	Qué hace AdeeboMeter
 Changing things	Cambiar cosas
 When something's wrong	Cuando algo falla
-Five dots follow your connection from this PC to the internet: this PC, Wi-Fi, your router, your provider, the internet. Green is fine, amber worth a look, red is where the problem is. Rest the mouse on the corner widget to see them.	Cinco puntos siguen tu conexión desde este PC hasta internet: este PC, el Wi-Fi, tu router, tu proveedor e internet. Verde está bien, ámbar merece un vistazo y rojo es donde está el problema. Deja el ratón sobre el widget de la esquina para verlos.
+Five dots follow your connection from this PC to the internet: this PC, Wi-Fi or cable, your provider, DNS, the internet. Green is fine, amber worth a look, red is where the problem is. Rest the mouse on the corner widget to see them.	Cinco puntos siguen tu conexión desde este PC hasta internet: este PC, el Wi-Fi o el cable, tu proveedor, el DNS e internet. Verde está bien, ámbar merece un vistazo y rojo es donde está el problema. Deja el ratón sobre el widget de la esquina para verlos.
 Home shows what's happening now. My Internet finds where a connection breaks. My PC covers this PC's hardware and Wi-Fi. The Toolbox has every tool. Can't find something? Press Ctrl+K and type it.	Inicio muestra lo que pasa ahora. Mi Internet busca dónde se corta la conexión. Mi PC trata del hardware y el Wi-Fi de este PC. Herramientas las tiene todas. ¿No encuentras algo? Pulsa Ctrl+K y escríbelo.
 Settings is at the bottom of the left side: language, theme, the buddy, the corner widget, quiet hours. The widget never takes your clicks - to move it, rest on it until the dashed outline shows, then drag.	Ajustes está abajo a la izquierda: idioma, tema, el compañero, el widget de la esquina, horas tranquilas. El widget nunca recibe tus clics: para moverlo, deja el ratón encima hasta que aparezca el contorno de puntos y arrástralo.
 A red dot shows where. Open What's wrong? for the next step. If the problem keeps coming back, Report for my provider collects the measurements and writes a message you can paste.	Un punto rojo muestra dónde. Abre ¿Qué falla? para ver el siguiente paso. Si el problema vuelve, «Informe para mi proveedor» reúne las mediciones y escribe un mensaje para pegar.
@@ -5569,7 +5568,7 @@ vs {0}	frente a {0}
 {0} Slips	El {0} cede
 {0} {1} {2:0.0}% against the {3} this week.	{0} {1} un {2:0.0} % frente al {3} esta semana.
 {0}, in {1}	{0}, en {1}
-{0}: prices in {1}, {2}'s hours and holidays, its football first. Also on the Markets page itself.	{0}: precios en {1}, horario y festivos de {2}, su fútbol primero. También en la propia página Mercados.
+{0}: prices in {1}, {2}'s hours and holidays, its football first. Also on the Prices page itself.	{0}: precios en {1}, horario y festivos de {2}, su fútbol primero. También en la propia página Precios.
 United States	Estados Unidos
 United Kingdom	Reino Unido
 Bangladesh	Bangladés
@@ -5590,7 +5589,7 @@ Shanghai	Shanghái
 Frankfurt	Fráncfort
 Tokyo	Tokio
 Warsaw	Varsovia
-Five dots answer one question: is it your PC, your Wi-Fi, your router or your provider?	Cinco puntos responden a una pregunta: ¿tu PC, tu Wi-Fi, tu router o tu proveedor?
+Five dots answer one question: is it your PC, your Wi-Fi, your provider, DNS or the internet?	Cinco puntos responden a una pregunta: ¿es tu PC, tu Wi-Fi, tu proveedor, el DNS o internet?
 What do AdeeboMeter's five dots follow?	¿Qué siguen los cinco puntos de AdeeboMeter?
 Your connection from this PC out to the internet	Tu conexión desde este PC hasta internet
 The five apps you use most	Las cinco apps que más usas
@@ -5609,7 +5608,7 @@ Where do you look for this PC's hardware - memory, disks, battery?	¿Dónde mira
 My PC, then Hardware	Mi PC y luego Hardware
 The Toolbox's calculators	Las calculadoras de la Caja de herramientas
 The left side groups the pages by what you're looking for. Can't find something? Press Ctrl+K and type it - "battery", "DNS", "who is on my network".	El lado izquierdo agrupa las páginas según lo que buscas. ¿No encuentras algo? Pulsa Ctrl+K y escríbelo: «batería», «DNS», «quién está en mi red».
-The pages for your view (Gamer, Streaming, Markets, Sports) only show when that view is on - change the view on Home or in Settings.	Las páginas de tu vista (Gamer, Streaming, Mercados, Deportes) solo aparecen con esa vista activa: cámbiala en Inicio o en Ajustes.
+The pages for your view (Gaming, Streaming, Trading) only show when that view is on - change the view on Home or in Settings.	Las páginas de tu vista (Juegos, Streaming, Mercados) solo aparecen con esa vista activa: cámbiala en Inicio o en Ajustes.
 what's happening now, and what's wrong	lo que pasa ahora y lo que falla
 one site, end to end	un sitio, de punta a punta
 hardware, what's running, Wi-Fi	hardware, lo que se ejecuta, Wi-Fi
@@ -6072,7 +6071,7 @@ Gamer + Streamer	Jugador + Streamer
 Gamer + Trader	Jugador + Trader
 Streamer + Trader	Streamer + Trader
 Your PC and internet, nothing extra. Speed + status in the corner.	Tu PC e internet, nada más. Velocidad + estado en la esquina.
-The Gamer Zone and the games you add, watched. Their ping in the corner.	La zona de juegos y los juegos que añadas, vigilados. Su ping en la esquina.
+Gaming and the games you add, watched. Their ping in the corner.	Juegos y los juegos que añadas, vigilados. Su ping en la esquina.
 Streaming quality and whose fault a dip was. Speed + status in the corner.	Calidad del streaming y de quién fue la culpa de cada caída. Velocidad + estado en la esquina.
 Your line to your broker and its delay, on the Trading page. Speed + status in the corner.	Tu conexión con tu bróker y su retraso, en la página Mercados. Velocidad + estado en la esquina.
 The teams you follow: live scores, what's next and the stream quality. The score in the corner.	Los equipos que sigues: marcadores en vivo, lo que viene y la calidad de la transmisión. El marcador en la esquina.
@@ -7609,7 +7608,7 @@ Roblox's own data centres - regions are estimates.	Los centros de datos propios 
 Add your server's address in Edit.	Añade la dirección de tu servidor en Editar.
  While the corner widget shows sports, the same feeds at the same pace, with this window closed.	 Mientras el widget de la esquina muestra deportes, las mismas fuentes al mismo ritmo, con esta ventana cerrada.
 every hour while the corner widget shows the weather (or rain-soon is on).	cada hora mientras el widget de la esquina muestra el tiempo (o el aviso de lluvia está activo).
-Nothing - the Gamer Zone is hidden, so its background checks are stopped.	Nada: la Zona de juegos está oculta, así que sus comprobaciones en segundo plano están detenidas.
+Nothing - Gaming is hidden, so its background checks are stopped.	Nada: Juegos está oculto, así que sus comprobaciones en segundo plano están detenidas.
 Windows didn't let Explorer be restarted from here - sign out and back in to refresh the taskbar.	Windows no dejó reiniciar el Explorador desde aquí: cierra sesión y vuelve a entrar para refrescar la barra de tareas.
 Off - your IT team switched online lookups off.	Desactivado: tu equipo de TI desactivó las consultas en línea.
 measured	medido
@@ -9573,3 +9572,8 @@ Nothing to report yet.	Nada que informar todavía.
 Watching {0}.	Vigilando {0}.
 Windows didn't open that setting.	Windows no abrió ese ajuste.
 That folder is gone. Check again to update the list.	Esa carpeta ya no existe. Vuelve a comprobar para actualizar la lista.
+Night theme	Tema oscuro
+Search settings	Buscar en los ajustes
+Copy all	Copiar todo
+Copy selection	Copiar la selección
+Save log	Guardar el registro

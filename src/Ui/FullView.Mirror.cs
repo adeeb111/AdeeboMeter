@@ -33,24 +33,24 @@ namespace AdeeboMeter
         // ---------- text
         void Txt(Graphics g, string s, Font f, Brush b, float x, float y)
         {
-            if (g != mirG) { g.DrawString(s, f, b, x, y); return; }
+            if (g != mirG) { Draw.Str(g, s, f, b, x, y); return; }
             TxtAt(g, s, f, b, x, y, null);
         }
         void Txt(Graphics g, string s, Font f, Brush b, PointF p) { Txt(g, s, f, b, p.X, p.Y); }
         void Txt(Graphics g, string s, Font f, Brush b, float x, float y, StringFormat fmt)
         {
-            if (g != mirG) { g.DrawString(s, f, b, x, y, fmt); return; }
+            if (g != mirG) { Draw.Str(g, s, f, b, x, y, fmt); return; }
             TxtAt(g, s, f, b, x, y, fmt);
         }
         void Txt(Graphics g, string s, Font f, Brush b, PointF p, StringFormat fmt) { Txt(g, s, f, b, p.X, p.Y, fmt); }
         void Txt(Graphics g, string s, Font f, Brush b, RectangleF r)
         {
-            if (g != mirG) { g.DrawString(s, f, b, r); return; }
+            if (g != mirG) { Draw.Str(g, s, f, b, r); return; }
             TxtIn(g, s, f, b, r, null);
         }
         void Txt(Graphics g, string s, Font f, Brush b, RectangleF r, StringFormat fmt)
         {
-            if (g != mirG) { g.DrawString(s, f, b, r, fmt); return; }
+            if (g != mirG) { Draw.Str(g, s, f, b, r, fmt); return; }
             TxtIn(g, s, f, b, r, fmt);
         }
         // text placed at a point: it ran from x to the right; mirrored it ends at x's mirror and runs to the left. A wide box

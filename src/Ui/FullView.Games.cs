@@ -54,7 +54,7 @@ namespace AdeeboMeter
             Theme.Fill(g, r, 10 * S, state == 1 ? Theme.LvSoft(0) : state == 2 ? Theme.LvSoft(2) : Theme.Soft);
             if (state == 1) Theme.Stroke(g, r, 10 * S, Theme.Green, 2);
             using (var tb = new SolidBrush(state == 3 ? Theme.Muted : Theme.Ink)) using (var c = new StringFormat { LineAlignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisWord })
-                g.DrawString(L.T(text), Draw.fBody, tb, new RectangleF(r.X + 12 * S, r.Y, r.Width - 20 * S, r.Height), c);
+                Draw.Str(g, L.T(text), Draw.fBody, tb, new RectangleF(r.X + 12 * S, r.Y, r.Width - 20 * S, r.Height), c);
             if (a != null) Act(learnInfo, r, a);
             return r.Bottom;
         }
@@ -71,7 +71,7 @@ namespace AdeeboMeter
         static float Say(Graphics g, string t, int lv, float x, float y, float w)
         {
             var h = Draw.Measure(L.T(t), Draw.fBodyB, (int)w).Height;
-            using (var b = new SolidBrush(lv == 0 ? Theme.LvText(0) : lv == 2 ? Theme.LvText(2) : Theme.Ink)) g.DrawString(L.T(t), Draw.fBodyB, b, new RectangleF(x, y, w, h + 4));
+            using (var b = new SolidBrush(lv == 0 ? Theme.LvText(0) : lv == 2 ? Theme.LvText(2) : Theme.Ink)) Draw.Str(g, L.T(t), Draw.fBodyB, b, new RectangleF(x, y, w, h + 4));
             return y + h + 10 * S;
         }
 
@@ -105,7 +105,7 @@ namespace AdeeboMeter
             if (room == null) NewRoom();
             int left = RoomLeft(); if (left == 0 && roomStage < 2) { roomStage = 3; Points.Me.MarkTried("game.room." + room.F.Id); roomMsg = L.T("Time's up. It was") + ": " + room.F.Name + ". " + L.T("Fix") + ": " + room.F.Fix; }
             GameTick(roomStage < 2);
-            using (var mb = new SolidBrush(left < 60 && roomStage < 2 ? Theme.LvText(2) : Theme.Ink)) g.DrawString((roomStage >= 2 ? L.T("Done") : Clock2(left) + " " + L.T("left")) + (roomHints > 0 ? "  ·  " + roomHints + " " + L.T(roomHints == 1 ? "hint used" : "hints used") : "") + (roomMiss > 0 ? "  ·  " + roomMiss + " " + L.T(roomMiss == 1 ? "wrong guess" : "wrong guesses") : ""), Draw.fHead, mb, x, y);
+            using (var mb = new SolidBrush(left < 60 && roomStage < 2 ? Theme.LvText(2) : Theme.Ink)) Draw.Str(g, (roomStage >= 2 ? L.T("Done") : Clock2(left) + " " + L.T("left")) + (roomHints > 0 ? "  ·  " + roomHints + " " + L.T(roomHints == 1 ? "hint used" : "hints used") : "") + (roomMiss > 0 ? "  ·  " + roomMiss + " " + L.T(roomMiss == 1 ? "wrong guess" : "wrong guesses") : ""), Draw.fHead, mb, x, y);
             y += 34 * S;
             // the console's commands: buttons that wrap
             float bx = x;
@@ -121,20 +121,20 @@ namespace AdeeboMeter
             float ch = Math.Max(140 * S, shown.Length * 17 * S + 20 * S); var box = new RectangleF(x, y, w, ch);
             using (var bg = new SolidBrush(Color.FromArgb(24, 28, 35))) g.FillRectangle(bg, box);
             using (var tb = new SolidBrush(Color.FromArgb(214, 222, 232))) using (var hb = new SolidBrush(Color.FromArgb(120, 200, 140)))
-                for (int i = 0; i < shown.Length; i++) g.DrawString(shown[i], Draw.fMono, shown[i].StartsWith("> ", StringComparison.Ordinal) ? hb : tb, new RectangleF(x + 10 * S, y + 10 * S + i * 17 * S, w - 20 * S, 17 * S), GameNoWrap);
+                for (int i = 0; i < shown.Length; i++) Draw.Str(g, shown[i], Draw.fMono, shown[i].StartsWith("> ", StringComparison.Ordinal) ? hb : tb, new RectangleF(x + 10 * S, y + 10 * S + i * 17 * S, w - 20 * S, 17 * S), GameNoWrap);
             y += ch + 12 * S;
             if (roomStage == 0)
             {
                 float hb2 = Button(learnInfo, g, roomHints == 0 ? "Hint (-1 min)" : roomHints == 1 ? "Another hint (-1 min)" : "No more hints", false, delegate { if (roomHints < 2) { roomOut.Add("HINT: " + L.T(roomHints == 0 ? room.F.Hint1 : room.F.Hint2)); roomHints++; learnInfo.Invalidate(); } }, x, y);
                 Button(learnInfo, g, "New scenario", false, delegate { NewRoom(); learnInfo.Invalidate(); }, x + hb2 + 10 * S, y);
                 y += 46 * S;
-                using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(Kit.Sent("WHAT'S BROKEN?"), Draw.fTiny, mb, x, y); y += 20 * S;
+                using (var mb = new SolidBrush(Theme.Muted)) Draw.Str(g, Kit.Sent("WHAT'S BROKEN?"), Draw.fTiny, mb, x, y); y += 20 * S;
                 y = Options(g, room.FaultChoices, x, y, w, o => 0, o => { if (o == room.F.Name) { roomStage = 1; roomMsg = L.T("Right. Now - how do you fix it?"); } else { roomMiss++; roomMsg = L.T("Not that - it costs a minute. Look again."); } learnInfo.Invalidate(); });
             }
             else if (roomStage == 1)
             {
                 y = Say(g, room.F.Name, 0, x, y, w);
-                using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(Kit.Sent("THE FIX?"), Draw.fTiny, mb, x, y); y += 20 * S;
+                using (var mb = new SolidBrush(Theme.Muted)) Draw.Str(g, Kit.Sent("THE FIX?"), Draw.fTiny, mb, x, y); y += 20 * S;
                 y = Options(g, room.FixChoices, x, y, w, o => 0, o =>
                 {
                     if (o == room.F.Fix) { roomStage = 2; if (roomMiss >= 3) Points.Me.MarkTried("game.room." + room.F.Id); string earned = roomMiss >= 3 ? "" : EarnFirst("game.room." + room.F.Id);   /* clicking through every option isn't solving it */ roomMsg = L.T("You escaped in") + " " + Clock2((int)((LearnGames.Mono.ElapsedMilliseconds - roomStartMs) / 1000)) + (roomHints + roomMiss > 0 ? " (" + L.T("the clock lost") + " " + (roomHints + roomMiss) + " " + L.T("min to hints and guesses") + ")" : "") + ". " + earned; }
@@ -161,9 +161,9 @@ namespace AdeeboMeter
             using (var mb = new SolidBrush(Theme.Muted)) using (var ink = new SolidBrush(Theme.Ink)) using (var sub = new SolidBrush(Theme.Sub))
             using (var nw = new StringFormat { FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter })
             {
-                g.DrawString(Kit.Sent("DEVICES ON THE NETWORK  ·  CLICK ONE TO ACCUSE IT"), Draw.fTiny, mb, x, y); y += 22 * S;
+                Draw.Str(g, Kit.Sent("DEVICES ON THE NETWORK  ·  CLICK ONE TO ACCUSE IT"), Draw.fTiny, mb, x, y); y += 22 * S;
                 float[] cols = { 0, 0.22f, 0.37f, 0.60f, 0.75f, 0.89f }; string[] heads = { "Name", "Address", "Hardware address", "Maker", "First seen", "Data" };
-                for (int i = 0; i < heads.Length; i++) g.DrawString(L.T(heads[i]), Draw.fSmall, mb, x + cols[i] * w, y); y += 22 * S;
+                for (int i = 0; i < heads.Length; i++) Draw.Str(g, L.T(heads[i]), Draw.fSmall, mb, x + cols[i] * w, y); y += 22 * S;
                 foreach (var d in thief.Devices)
                 {
                     var rr = new RectangleF(x - 6 * S, y - 3 * S, w + 12 * S, 26 * S);
@@ -171,18 +171,18 @@ namespace AdeeboMeter
                     if (done && d.Thief) Theme.Fill(g, rr, 8 * S, Theme.LvSoft(0));
                     else if (picked) Theme.Fill(g, rr, 8 * S, Theme.LvSoft(2));
                     string[] cells = { d.Name, d.Ip, d.Mac, d.Maker, d.First, d.Data };
-                    for (int i = 0; i < cells.Length; i++) g.DrawString(cells[i], i == 2 ? Draw.fMono : Draw.fBody, i == 0 ? ink : sub, new RectangleF(x + cols[i] * w, y, (i + 1 < cols.Length ? cols[i + 1] : 1f) * w - cols[i] * w - 6 * S, 20 * S), nw);
+                    for (int i = 0; i < cells.Length; i++) Draw.Str(g, cells[i], i == 2 ? Draw.fMono : Draw.fBody, i == 0 ? ink : sub, new RectangleF(x + cols[i] * w, y, (i + 1 < cols.Length ? cols[i + 1] : 1f) * w - cols[i] * w - 6 * S, 20 * S), nw);
                     if (!done && d.Name != "Router") { var dd = d; Act(learnInfo, rr, delegate { thiefPick = dd.Mac; if (dd.Thief) EarnFirst("game.thief." + thief.Id); else Points.Me.MarkTried("game.thief." + thief.Id); learnInfo.Invalidate(); }); }
                     y += 26 * S;
                 }
                 y += 10 * S;
                 if (thief.Log.Count > 0)
                 {
-                    g.DrawString(Kit.Sent("THE ROUTER'S LOG"), Draw.fTiny, mb, x, y); y += 20 * S;
-                    foreach (var l in thief.Log) { g.DrawString(l, Draw.fMono, sub, new RectangleF(x, y, w, 18 * S), nw); y += 19 * S; }
+                    Draw.Str(g, Kit.Sent("THE ROUTER'S LOG"), Draw.fTiny, mb, x, y); y += 20 * S;
+                    foreach (var l in thief.Log) { Draw.Str(g, l, Draw.fMono, sub, new RectangleF(x, y, w, 18 * S), nw); y += 19 * S; }
                     y += 10 * S;
                 }
-                g.DrawString(Kit.Sent("CLUES"), Draw.fTiny, mb, x, y); y += 20 * S;
+                Draw.Str(g, Kit.Sent("CLUES"), Draw.fTiny, mb, x, y); y += 20 * S;
                 for (int i = 0; i < thiefClues && i < thief.Clues.Length; i++) y = Lead2(g, (i + 1) + ". " + L.T(thief.Clues[i]), x, y, w);
             }
             if (thiefPick == "")
@@ -204,7 +204,7 @@ namespace AdeeboMeter
         {
             GameTick(false); int pi = DetAt(); var p = LearnGames.Detective[pi]; int wrong = int.Parse(p[2], CultureInfo.InvariantCulture);
             y = Say(g, (detIdx % LearnGames.Detective.Length + 1) + " / " + LearnGames.Detective.Length + "  ·  " + L.T(p[0]), 1, x, y, w);
-            using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(Kit.Sent("ONE OF THESE PACKETS IS WRONG - CLICK IT"), Draw.fTiny, mb, x, y); y += 22 * S;
+            using (var mb = new SolidBrush(Theme.Muted)) Draw.Str(g, Kit.Sent("ONE OF THESE PACKETS IS WRONG - CLICK IT"), Draw.fTiny, mb, x, y); y += 22 * S;
             var pk = p[1].Split('~');
             using (var sub = new SolidBrush(Theme.Sub)) using (var ink = new SolidBrush(Theme.Ink))
                 for (int i = 0; i < pk.Length; i++)
@@ -212,9 +212,9 @@ namespace AdeeboMeter
                     var f = pk[i].Split('|'); var r = new RectangleF(x, y, w, 40 * S);
                     int st = detPick < 0 ? 0 : i == wrong ? 1 : i == detPick ? 2 : 3;
                     Theme.Fill(g, r, 10 * S, st == 1 ? Theme.LvSoft(0) : st == 2 ? Theme.LvSoft(2) : Theme.Soft);
-                    g.DrawString(f[0] + " s", Draw.fMono, sub, x + 12 * S, y + 11 * S);
-                    g.DrawString(f[1], Draw.fBodyB, ink, x + 90 * S, y + 10 * S);
-                    g.DrawString(L.T(f[2]), Draw.fBody, ink, new RectangleF(x + 260 * S, y + 10 * S, w - 270 * S, 22 * S), GameNoWrap);
+                    Draw.Str(g, f[0] + " s", Draw.fMono, sub, x + 12 * S, y + 11 * S);
+                    Draw.Str(g, f[1], Draw.fBodyB, ink, x + 90 * S, y + 10 * S);
+                    Draw.Str(g, L.T(f[2]), Draw.fBody, ink, new RectangleF(x + 260 * S, y + 10 * S, w - 270 * S, 22 * S), GameNoWrap);
                     int ii = i; if (detPick < 0) Act(learnInfo, r, delegate { detPick = ii; string dk = "game.detective." + (pi + 1).ToString(CultureInfo.InvariantCulture); if (ii == wrong) EarnFirst(dk); else Points.Me.MarkTried(dk); learnInfo.Invalidate(); });
                     y += 48 * S;
                 }
@@ -321,7 +321,7 @@ namespace AdeeboMeter
             int left = Math.Max(0, LearnGames.OutageSecs - (int)((LearnGames.Mono.ElapsedMilliseconds - outStartMs) / 1000));
             if (left == 0 && outPick < 0) { outPick = 99; Revealed("game.outage"); }   /* out of time: counts as wrong (and the answer shows) */
             GameTick(outPick < 0);
-            using (var mb = new SolidBrush(left <= 5 && outPick < 0 ? Theme.LvText(2) : Theme.Ink)) g.DrawString((outPick < 0 ? left + " s" : L.T("Done")) + "  ·  " + (outAt + 1) + " / " + outOrder.Count + "  ·  " + outScore, Draw.fHead, mb, x, y);
+            using (var mb = new SolidBrush(left <= 5 && outPick < 0 ? Theme.LvText(2) : Theme.Ink)) Draw.Str(g, (outPick < 0 ? left + " s" : L.T("Done")) + "  ·  " + (outAt + 1) + " / " + outOrder.Count + "  ·  " + outScore, Draw.fHead, mb, x, y);
             y += 40 * S;
             var snap = new Snap(); snap.Path = o[0].Split(',').Select(z => int.Parse(z, CultureInfo.InvariantCulture)).ToArray();
             Draw.PathStrip(g, snap, new RectangleF(x, y + 6 * S, w - (Cfg.Buddy ? 70 * S : 0), 60 * S), false);
@@ -358,7 +358,7 @@ namespace AdeeboMeter
             {
                 var r = new RectangleF(x + i * (sq + 8 * S), y, sq, sq);
                 Theme.Fill(g, r, 6 * S, i < dunRoom ? Theme.LvSoft(0) : i == dunRoom ? Theme.Blue : Theme.Soft);
-                using (var tb = new SolidBrush(i == dunRoom ? Theme.OnBlue : Theme.Ink)) using (var c = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center }) g.DrawString(i < dunRoom ? "✓" : (i + 1).ToString(CultureInfo.InvariantCulture), Draw.fBodyB, tb, r, c);
+                using (var tb = new SolidBrush(i == dunRoom ? Theme.OnBlue : Theme.Ink)) using (var c = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center }) Draw.Str(g, i < dunRoom ? "✓" : (i + 1).ToString(CultureInfo.InvariantCulture), Draw.fBodyB, tb, r, c);
             }
             float hx = x + LearnGames.Dungeon.Length * (sq + 8 * S) + 10 * S;   /* hearts: full ones red, lost ones grey (one glyph - the outline heart is missing from some fonts) */
             float hy = y, below = 0;
@@ -400,7 +400,7 @@ namespace AdeeboMeter
                     if (tk != null)
                     {
                         string sc = L.T("Scroll found:") + " " + L.T(tk["title"]) + "  ›"; var ss = g.MeasureString(sc, Draw.fBodyB);
-                        using (var lb = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) g.DrawString(sc, Draw.fBodyB, lb, x, y);
+                        using (var lb = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) Draw.Str(g, sc, Draw.fBodyB, lb, x, y);
                         Act(learnInfo, new RectangleF(x, y, ss.Width, ss.Height), delegate { learnSel = "topic:" + topic; learnPkts = null; learnInfo.AutoScrollPosition = Point.Empty; learnList.Invalidate(); learnInfo.Invalidate(); });
                         y += ss.Height + 10 * S;
                     }
@@ -423,7 +423,7 @@ namespace AdeeboMeter
             }
             int left = LearnGames.SecondsLeft(quick); bool over = quick.At >= quick.Q.Count || left == 0;
             GameTick(!over);
-            using (var mb = new SolidBrush(left < 10 && !over ? Theme.LvText(2) : Theme.Ink)) g.DrawString((over ? L.T("Done") : left + " s") + "  ·  " + Math.Min(quick.At, quick.Q.Count) + " / " + quick.Q.Count + "  ·  " + quick.Right + " " + L.T("right"), Draw.fHead, mb, x, y);
+            using (var mb = new SolidBrush(left < 10 && !over ? Theme.LvText(2) : Theme.Ink)) Draw.Str(g, (over ? L.T("Done") : left + " s") + "  ·  " + Math.Min(quick.At, quick.Q.Count) + " / " + quick.Q.Count + "  ·  " + quick.Right + " " + L.T("right"), Draw.fHead, mb, x, y);
             y += 36 * S;
             if (!over)
             {
@@ -432,7 +432,7 @@ namespace AdeeboMeter
                 // bug-hunt L-175/176: the answer moves straight on to the next question, so the options aren't coloured - the line under
                 // them says how the LAST one went, labelled as such
                 y = Options(g, q.Skip(2).ToArray(), x, y, w, o => 0, o => { bool ok = o == q[1]; if (!LearnGames.Answer(quick, ok)) { learnInfo.Invalidate(); return; } if (!ok) Revealed("game.quick." + id); quickMsg = ok ? L.T("Right") : L.T("No") + " - " + L.T(q[1]); learnInfo.Invalidate(); });
-                if (quickMsg != "") using (var b = new SolidBrush(quickMsg == L.T("Right") ? Theme.LvText(0) : Theme.LvText(2))) g.DrawString(L.T("Last one:") + " " + quickMsg, Draw.fSmall, b, x, y);
+                if (quickMsg != "") using (var b = new SolidBrush(quickMsg == L.T("Right") ? Theme.LvText(0) : Theme.LvText(2))) Draw.Str(g, L.T("Last one:") + " " + quickMsg, Draw.fSmall, b, x, y);
                 y += 26 * S;
             }
             else

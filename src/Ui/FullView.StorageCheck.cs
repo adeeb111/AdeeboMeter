@@ -44,7 +44,7 @@ namespace AdeeboMeter
             float bw = g.MeasureString(label, Draw.fSmall).Width + 26 * S; var r = SM(new RectangleF(right - bw, cy - 13 * S, bw, 26 * S));   /* placed left to right, then mirrored in Arabic */
             Color fg = Kit.Btn(g, r, primary);
             using (var cf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center, FormatFlags = StringFormatFlags.NoWrap })
-            using (var b = new SolidBrush(fg)) g.DrawString(label, Draw.fSmall, b, r, cf);
+            using (var b = new SolidBrush(fg)) Draw.Str(g, label, Draw.fSmall, b, r, cf);
             if (act != null) Act(storageCanvas, r, act, label);
             return r;
         }
@@ -72,9 +72,9 @@ namespace AdeeboMeter
         // a text at a point (left to right), at the same place from the right in Arabic
         void SPut(Graphics g, string t, Font f, Brush b, float px, float py)
         {
-            if (!storageRtl) { g.DrawString(t, f, b, px, py); return; }
+            if (!storageRtl) { Draw.Str(g, t, f, b, px, py); return; }
             t = SI(t); var sz = g.MeasureString(t, f);
-            using (var sf = SFmt(StringAlignment.Near)) g.DrawString(t, f, b, SM(new RectangleF(px, py, sz.Width + 2, sz.Height + 2)), sf);
+            using (var sf = SFmt(StringAlignment.Near)) Draw.Str(g, t, f, b, SM(new RectangleF(px, py, sz.Width + 2, sz.Height + 2)), sf);
         }
         float StorageSection(Graphics g, float x, float y, string title, Brush ink)
         {
@@ -128,15 +128,15 @@ namespace AdeeboMeter
                 float textW = right - bw - pctW - 12 * S - tx;
                 float hw = Math.Min(textW, g.MeasureString(head, Draw.fBodyB).Width + 2 * S);   /* the words get all the room they ask for */
                 float ty = busy ? card.Y + 7 * S : cy - 10 * S;
-                using (var hb = new SolidBrush(old ? Theme.LvText(1) : Theme.Ink)) g.DrawString(head, Draw.fBodyB, hb, Side(new RectangleF(tx, ty, hw, 22 * S)), nf);
-                g.DrawString(" · " + tail, Draw.fSmall, mut, Side(new RectangleF(tx + hw - 7 * S, ty, Math.Max(10 * S, textW - hw + 7 * S), 20 * S)), nf);   /* MeasureString pads both ends: the dot sits right after the words (seen 14 Dec) */
+                using (var hb = new SolidBrush(old ? Theme.LvText(1) : Theme.Ink)) Draw.Str(g, head, Draw.fBodyB, hb, Side(new RectangleF(tx, ty, hw, 22 * S)), nf);
+                Draw.Str(g, " · " + tail, Draw.fSmall, mut, Side(new RectangleF(tx + hw - 7 * S, ty, Math.Max(10 * S, textW - hw + 7 * S), 20 * S)), nf);   /* MeasureString pads both ends: the dot sits right after the words (seen 14 Dec) */
                 if (busy)
                 {
                     long used = 0; var s1 = storageScan; if (s1 != null && string.Equals(s1.Drive, run, StringComparison.OrdinalIgnoreCase)) used = s1.Used; else { long[] r; if (storageRoom.TryGetValue(run, out r)) used = r[0] - r[1]; }
                     double f = DriveCheck.Done01(used);
                     var bar = Side(new RectangleF(tx, card.Y + 33 * S, Math.Max(20 * S, textW * 0.7f), 5 * S)); Theme.Fill(g, bar, 2.5f * S, Theme.Track);
                     if (f > 0) { float fw = Math.Max(3 * S, bar.Width * (float)f); Theme.Fill(g, new RectangleF(rtl ? bar.Right - fw : bar.X, bar.Y, fw, bar.Height), 2.5f * S, Theme.Blue); }
-                    using (var rf = new StringFormat { Alignment = rtl ? StringAlignment.Near : StringAlignment.Far, LineAlignment = StringAlignment.Center }) g.DrawString(((int)(f * 100)).ToString(CultureInfo.CurrentCulture) + "%", Draw.fSmall, mut, Side(new RectangleF(right - bw - pctW - 8 * S, card.Y, pctW, card.Height)), rf);
+                    using (var rf = new StringFormat { Alignment = rtl ? StringAlignment.Near : StringAlignment.Far, LineAlignment = StringAlignment.Center }) Draw.Str(g, ((int)(f * 100)).ToString(CultureInfo.CurrentCulture) + "%", Draw.fSmall, mut, Side(new RectangleF(right - bw - pctW - 8 * S, card.Y, pctW, card.Height)), rf);
                 }
                 if (full) StorageBtn(g, right, cy, bl,   /* StorageBtn mirrors it itself */ busy ? (Action)DriveCheck.Stop : StartStorage, !busy);
                 if (full && !busy) keptShown[storageCanvas.Name] = StartStorage;   /* the one Check again of the page (FullView.Kept.cs's self-test looks for it) */
@@ -144,7 +144,7 @@ namespace AdeeboMeter
                 {
                     /* the spot repaint draws the button the same, without registering a click */
                     var r = Side(new RectangleF(right - bw, cy - 13 * S, bw, 26 * S)); Color fg = Kit.Btn(g, r, !busy);
-                    using (var cf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center }) using (var b = new SolidBrush(fg)) g.DrawString(bl, Draw.fSmall, b, r, cf);
+                    using (var cf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center }) using (var b = new SolidBrush(fg)) Draw.Str(g, bl, Draw.fSmall, b, r, cf);
                 }
             }
         }
@@ -164,7 +164,7 @@ namespace AdeeboMeter
             using (var b = new SolidBrush(Theme.LvText(lv))) using (var nf = SFmt(StringAlignment.Near))
             {
                 nf.LineAlignment = StringAlignment.Center;
-                g.DrawString(L.F("Only {0} free on {1} - updates can fail when a drive is this full", Storage.Size(free), s.Drive.TrimEnd('\\')), Draw.fBodyB, b, SM(new RectangleF(x + 42 * S, y, w - 56 * S, card.Height)), nf);
+                Draw.Str(g, L.F("Only {0} free on {1} - updates can fail when a drive is this full", Storage.Size(free), s.Drive.TrimEnd('\\')), Draw.fBodyB, b, SM(new RectangleF(x + 42 * S, y, w - 56 * S, card.Height)), nf);
             }
             return card.Bottom + 12 * S;
         }
@@ -187,12 +187,12 @@ namespace AdeeboMeter
                 else Theme.Stroke(g, chip, 10 * S, on ? Theme.BlueLine : Theme.Line2, 1);
                 /* 19 Dec PC review (Arabic): the chip reads from the right - the letter, then its sizes; the bar fills from the right */
                 float lw = g.MeasureString(label, Draw.fBodyB).Width; Func<RectangleF, RectangleF> Side = q => Mir(q, chip, rtl);
-                g.DrawString(label, Draw.fBodyB, ink, Side(new RectangleF(chip.X + 12 * S, chip.Y + 5 * S, lw + 2 * S, 22 * S)).X, chip.Y + 5 * S);
-                g.DrawString(" · " + val, Draw.fSmall, sub, rtl ? new RectangleF(chip.X + 12 * S, chip.Y + 5 * S, Math.Max(10 * S, cw - 24 * S - lw), 20 * S) : new RectangleF(chip.X + 12 * S + lw, chip.Y + 5 * S, cw, 20 * S), rtl ? rnf : nf);
+                Draw.Str(g, label, Draw.fBodyB, ink, Side(new RectangleF(chip.X + 12 * S, chip.Y + 5 * S, lw + 2 * S, 22 * S)).X, chip.Y + 5 * S);
+                Draw.Str(g, " · " + val, Draw.fSmall, sub, rtl ? new RectangleF(chip.X + 12 * S, chip.Y + 5 * S, Math.Max(10 * S, cw - 24 * S - lw), 20 * S) : new RectangleF(chip.X + 12 * S + lw, chip.Y + 5 * S, cw, 20 * S), rtl ? rnf : nf);
                 if (cloud)
                 {
                     Glyphs.Draw(g, "cloud", Side(new RectangleF(chip.X + 12 * S, chip.Y + 26 * S, 14 * S, 14 * S)), Theme.Muted);
-                    g.DrawString(L.T("not checked"), Draw.fTiny, sub, Side(new RectangleF(chip.X + 30 * S, chip.Y + 26 * S, cw - 36 * S, 16 * S)), rtl ? rnf : nf);
+                    Draw.Str(g, L.T("not checked"), Draw.fTiny, sub, Side(new RectangleF(chip.X + 30 * S, chip.Y + 26 * S, cw - 36 * S, 16 * S)), rtl ? rnf : nf);
                 }
                 else
                 {
@@ -232,16 +232,16 @@ namespace AdeeboMeter
             Func<long, float> Y = v => area.Bottom - area.Height * (float)((v - lo) / (double)Math.Max(1, total - lo));
             using (var dp = new Pen(Theme.Amber, Math.Max(1f, S)) { DashStyle = DashStyle.Dash }) g.DrawLine(dp, area.X, Y(total), area.Right, Y(total));
             /* the chart itself stays left to right (time runs that way in Arabic charts too); its words read right to left */
-            using (var rf = SFmt(storageRtl ? StringAlignment.Near : StringAlignment.Far)) using (var ab = new SolidBrush(Theme.LvText(1))) g.DrawString(L.F("full · {0}", Storage.Size(total)), Draw.fTiny, ab, new RectangleF(area.X, Y(total) - 17 * S, area.Width, 16 * S), rf);
+            using (var rf = SFmt(storageRtl ? StringAlignment.Near : StringAlignment.Far)) using (var ab = new SolidBrush(Theme.LvText(1))) Draw.Str(g, L.F("full · {0}", Storage.Size(total)), Draw.fTiny, ab, new RectangleF(area.X, Y(total) - 17 * S, area.Width, 16 * S), rf);
             var pts = f.Points.Select(p => new PointF(X(p[0]), Y(p[1]))).ToArray();
             using (var lp = new Pen(Theme.Blue, 2.4f * S) { LineJoin = LineJoin.Round }) if (pts.Length > 1) g.DrawLines(lp, pts);
             using (var fp = new Pen(StorageTint(4), 2 * S) { DashStyle = DashStyle.Dash }) g.DrawLine(fp, pts[pts.Length - 1], new PointF(X(tFull), Y(total)));
             using (var db = new SolidBrush(Theme.Blue)) foreach (var p in pts) g.FillEllipse(db, p.X - 3.5f * S, p.Y - 3.5f * S, 7 * S, 7 * S);
             using (var cf = new StringFormat { Alignment = StringAlignment.Center })
             {
-                g.DrawString(new DateTime(t0, DateTimeKind.Utc).ToLocalTime().ToString("d MMM", CultureInfo.CurrentCulture), Draw.fTiny, mut, area.X, area.Bottom + 6 * S);
-                g.DrawString(L.T("today"), Draw.fTiny, mut, new RectangleF(pts[pts.Length - 1].X - 40 * S, area.Bottom + 6 * S, 80 * S, 16 * S), cf);
-                using (var rf = new StringFormat { Alignment = StringAlignment.Far }) g.DrawString(new DateTime(tFull, DateTimeKind.Utc).ToLocalTime().ToString("MMM yyyy", CultureInfo.CurrentCulture), Draw.fTiny, mut, new RectangleF(area.X, area.Bottom + 6 * S, area.Width, 16 * S), rf);
+                Draw.Str(g, new DateTime(t0, DateTimeKind.Utc).ToLocalTime().ToString("d MMM", CultureInfo.CurrentCulture), Draw.fTiny, mut, area.X, area.Bottom + 6 * S);
+                Draw.Str(g, L.T("today"), Draw.fTiny, mut, new RectangleF(pts[pts.Length - 1].X - 40 * S, area.Bottom + 6 * S, 80 * S, 16 * S), cf);
+                using (var rf = new StringFormat { Alignment = StringAlignment.Far }) Draw.Str(g, new DateTime(tFull, DateTimeKind.Utc).ToLocalTime().ToString("MMM yyyy", CultureInfo.CurrentCulture), Draw.fTiny, mut, new RectangleF(area.X, area.Bottom + 6 * S, area.Width, 16 * S), rf);
             }
             return card.Bottom + 22 * S;
         }
@@ -259,11 +259,11 @@ namespace AdeeboMeter
                 {
                     var row = new RectangleF(x + 16 * S, ry, w - 32 * S, 46 * S); bool up = c.Delta > 0;
                     float bw = Math.Min(200 * S, row.Width * 0.22f), vw = 90 * S;
-                    g.DrawString(SI(System.IO.Path.GetFileName(c.Path)), Draw.fBody, ink, SM(new RectangleF(row.X, row.Y + 5 * S, row.Width - bw - vw - 20 * S, 20 * S)), nf);
-                    g.DrawString(c.Path, Draw.fTiny, mut, SM(new RectangleF(row.X, row.Y + 25 * S, row.Width - bw - vw - 20 * S, 16 * S)), pf);
+                    Draw.Str(g, SI(System.IO.Path.GetFileName(c.Path)), Draw.fBody, ink, SM(new RectangleF(row.X, row.Y + 5 * S, row.Width - bw - vw - 20 * S, 20 * S)), nf);
+                    Draw.Str(g, c.Path, Draw.fTiny, mut, SM(new RectangleF(row.X, row.Y + 25 * S, row.Width - bw - vw - 20 * S, 16 * S)), pf);
                     var bar = new RectangleF(row.Right - vw - bw - 10 * S, row.Y + 20 * S, bw, 5 * S); Theme.Fill(g, SM(bar), 2.5f * S, Theme.Track);
                     Theme.Fill(g, SM(new RectangleF(bar.X, bar.Y, Math.Max(3 * S, bar.Width * Math.Abs(c.Delta) / (float)most), bar.Height)), 2.5f * S, up ? Theme.Amber : Theme.Green);
-                    using (var db = new SolidBrush(Theme.LvText(up ? 1 : 0))) g.DrawString(SI(Delta(c.Delta)), Draw.fBodyB, db, SM(new RectangleF(row.Right - vw, row.Y + 13 * S, vw, 20 * S)), rf);
+                    using (var db = new SolidBrush(Theme.LvText(up ? 1 : 0))) Draw.Str(g, SI(Delta(c.Delta)), Draw.fBodyB, db, SM(new RectangleF(row.Right - vw, row.Y + 13 * S, vw, 20 * S)), rf);
                     string p = c.Path; Act(storageCanvas, SM(row), delegate { StorageOpen(p, false); }, System.IO.Path.GetFileName(c.Path));
                     ry += 46 * S;
                 }
@@ -288,19 +288,19 @@ namespace AdeeboMeter
                     string op = L.F("Open {0}", c.Name.StartsWith("OneDrive", StringComparison.OrdinalIgnoreCase) ? "OneDrive" : c.Name);
                     float ow = g.MeasureString(op, Draw.fSmall).Width + 26 * S, kw = Math.Min(220 * S, row.Width * 0.26f);
                     float tw = row.Width - 42 * S - ow - kw - 24 * S;
-                    g.DrawString(SI(name), Draw.fBody, ink, SM(new RectangleF(row.X + 42 * S, row.Y + 6 * S, tw, 20 * S)), nf);
+                    Draw.Str(g, SI(name), Draw.fBody, ink, SM(new RectangleF(row.X + 42 * S, row.Y + 6 * S, tw, 20 * S)), nf);
                     string more = L.F("{0} only in the cloud", Storage.Size(c.Remote)) + (c.Unlisted > 0 ? " · " + string.Format(L.T("{0} folders not listed"), c.Unlisted.ToString("N0", CultureInfo.CurrentCulture)) : "");
-                    g.DrawString(more, Draw.fTiny, mut, SM(new RectangleF(row.X + 42 * S, row.Y + 27 * S, tw, 16 * S)), nf);
+                    Draw.Str(g, more, Draw.fTiny, mut, SM(new RectangleF(row.X + 42 * S, row.Y + 27 * S, tw, 16 * S)), nf);
                     float kx = row.Right - ow - 12 * S - kw;
-                    g.DrawString(L.T("kept on this PC"), Draw.fSmall, sub, SM(new RectangleF(kx, row.Y + 8 * S, kw, 18 * S)), nf);
-                    g.DrawString(SI(Storage.Size(c.Local)), Draw.fBodyB, ink, SM(new RectangleF(kx, row.Y + 6 * S, kw, 20 * S)), rf);
+                    Draw.Str(g, L.T("kept on this PC"), Draw.fSmall, sub, SM(new RectangleF(kx, row.Y + 8 * S, kw, 18 * S)), nf);
+                    Draw.Str(g, SI(Storage.Size(c.Local)), Draw.fBodyB, ink, SM(new RectangleF(kx, row.Y + 6 * S, kw, 20 * S)), rf);
                     var bar = new RectangleF(kx, row.Y + 31 * S, kw, 5 * S); Theme.Fill(g, SM(bar), 2.5f * S, Theme.Track);
                     if (c.Local > 0) Theme.Fill(g, SM(new RectangleF(bar.X, bar.Y, Math.Max(3 * S, bar.Width * c.Local / (float)Math.Max(1, c.Local + c.Remote)), bar.Height)), 2.5f * S, Theme.Blue);
                     string path = c.Path; StorageBtn(g, row.Right, row.Y + 25 * S, op, delegate { StorageOpen(path, false); }, false);
                     ry += 50 * S;
                 }
             y = card.Bottom + 6 * S;
-            g.DrawString(L.T("Online-only files are never opened or downloaded. \"Kept on this PC\" takes real space; the cloud app can free it."), Draw.fSmall, mut, SM(new RectangleF(x, y, w, 20 * S)), nf);
+            Draw.Str(g, L.T("Online-only files are never opened or downloaded. \"Kept on this PC\" takes real space; the cloud app can free it."), Draw.fSmall, mut, SM(new RectangleF(x, y, w, 20 * S)), nf);
             return y + 34 * S;
         }
 
@@ -313,7 +313,7 @@ namespace AdeeboMeter
             float hw = g.MeasureString(L.T("Leftovers from removed apps"), Draw.fHead).Width;
             string tag = L.T("probably"); float tw = g.MeasureString(tag, Draw.fTiny).Width + 14 * S;
             var tr = SM(new RectangleF(x + hw + 8 * S, y + 4 * S, tw, 18 * S)); Theme.Fill(g, tr, 9 * S, Kit.Mix(Theme.Amber, Theme.Card, 0.84f));
-            using (var tb = new SolidBrush(Theme.LvText(1))) using (var cf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center }) g.DrawString(tag, Draw.fTiny, tb, tr, cf);
+            using (var tb = new SolidBrush(Theme.LvText(1))) using (var cf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center }) Draw.Str(g, tag, Draw.fTiny, tb, tr, cf);
             y += 30 * S;
             var card = new RectangleF(x, y, w, left.Count * 50 * S + 8 * S); Kit.Box(g, card, 12 * S);
             float ry = y + 4 * S;
@@ -326,13 +326,13 @@ namespace AdeeboMeter
                     var nb = SM(StorageBtn(g, row.Right, row.Y + 25 * S, L.T("Not a leftover"), delegate { Cfg.NotLeftover = (Cfg.NotLeftover == "" ? "" : Cfg.NotLeftover + "|") + path; Cfg.Save(); storageCanvas.Invalidate(); }, false));   /* SM again: back to left-to-right places for the next pieces */
                     var ob = SM(StorageBtn(g, nb.X - 8 * S, row.Y + 25 * S, L.T("Open folder"), delegate { StorageOpen(path, false); }, false));
                     float vw = 80 * S, tw2 = ob.X - row.X - 42 * S - vw - 12 * S;
-                    g.DrawString(SI(System.IO.Path.GetFileName(l.Key)), Draw.fBody, ink, SM(new RectangleF(row.X + 42 * S, row.Y + 6 * S, tw2, 20 * S)), nf);
-                    g.DrawString(l.Key, Draw.fTiny, mut, SM(new RectangleF(row.X + 42 * S, row.Y + 27 * S, tw2, 16 * S)), pf);
-                    g.DrawString(SI(Storage.Size(l.Value)), Draw.fBody, ink, SM(new RectangleF(ob.X - vw - 10 * S, row.Y + 15 * S, vw, 20 * S)), rf);
+                    Draw.Str(g, SI(System.IO.Path.GetFileName(l.Key)), Draw.fBody, ink, SM(new RectangleF(row.X + 42 * S, row.Y + 6 * S, tw2, 20 * S)), nf);
+                    Draw.Str(g, l.Key, Draw.fTiny, mut, SM(new RectangleF(row.X + 42 * S, row.Y + 27 * S, tw2, 16 * S)), pf);
+                    Draw.Str(g, SI(Storage.Size(l.Value)), Draw.fBody, ink, SM(new RectangleF(ob.X - vw - 10 * S, row.Y + 15 * S, vw, 20 * S)), rf);
                     ry += 50 * S;
                 }
             y = card.Bottom + 6 * S;
-            g.DrawString(L.T("No installed app matches these names. Look inside before deleting."), Draw.fSmall, mut, SM(new RectangleF(x, y, w, 20 * S)), nf);
+            Draw.Str(g, L.T("No installed app matches these names. Look inside before deleting."), Draw.fSmall, mut, SM(new RectangleF(x, y, w, 20 * S)), nf);
             return y + 34 * S;
         }
 
@@ -361,11 +361,11 @@ namespace AdeeboMeter
                 {
                     var row = new RectangleF(x + 16 * S, ry, w - 32 * S, 46 * S);
                     float bw = Math.Min(260 * S, row.Width * 0.28f), vw = 80 * S, tw = row.Width - bw - vw - 24 * S;
-                    g.DrawString(SI(System.IO.Path.GetFileName(b.Key)), Draw.fBody, ink, SM(new RectangleF(row.X, row.Y + 5 * S, tw, 20 * S)), nf);
-                    g.DrawString(b.Key, Draw.fTiny, mut, SM(new RectangleF(row.X, row.Y + 25 * S, tw, 16 * S)), pf);
+                    Draw.Str(g, SI(System.IO.Path.GetFileName(b.Key)), Draw.fBody, ink, SM(new RectangleF(row.X, row.Y + 5 * S, tw, 20 * S)), nf);
+                    Draw.Str(g, b.Key, Draw.fTiny, mut, SM(new RectangleF(row.X, row.Y + 25 * S, tw, 16 * S)), pf);
                     var bar = new RectangleF(row.Right - vw - bw - 10 * S, row.Y + 20 * S, bw, 5 * S); Theme.Fill(g, SM(bar), 2.5f * S, Theme.Track);
                     Theme.Fill(g, SM(new RectangleF(bar.X, bar.Y, Math.Max(3 * S, bar.Width * b.Value / (float)most), bar.Height)), 2.5f * S, Theme.Blue);
-                    g.DrawString(SI(Storage.Size(b.Value)), Draw.fBody, ink, SM(new RectangleF(row.Right - vw, row.Y + 13 * S, vw, 20 * S)), rf);
+                    Draw.Str(g, SI(Storage.Size(b.Value)), Draw.fBody, ink, SM(new RectangleF(row.Right - vw, row.Y + 13 * S, vw, 20 * S)), rf);
                     string p = b.Key; Act(storageCanvas, SM(row), delegate { StorageOpen(p, false); }, System.IO.Path.GetFileName(b.Key));
                     ry += 46 * S;
                 }
@@ -396,12 +396,12 @@ namespace AdeeboMeter
                         var row = new RectangleF(cx + 16 * S, ry, colW - 32 * S, 46 * S); float vw = 70 * S;
                         string nm = (string)r[0], extra = (string)r[1], top = (string)r[3];
                         float nw = Math.Min(row.Width - vw - 8 * S, g.MeasureString(nm, Draw.fBody).Width + 2 * S);
-                        g.DrawString(SI(nm), Draw.fBody, ink, SM(new RectangleF(row.X, row.Y + 5 * S, nw, 20 * S)), nf);
-                        if (extra != "") g.DrawString(" · " + extra, Draw.fSmall, mut, SM(new RectangleF(row.X + nw, row.Y + 7 * S, Math.Max(0, row.Width - vw - nw - 8 * S), 18 * S)), nf);
+                        Draw.Str(g, SI(nm), Draw.fBody, ink, SM(new RectangleF(row.X, row.Y + 5 * S, nw, 20 * S)), nf);
+                        if (extra != "") Draw.Str(g, " · " + extra, Draw.fSmall, mut, SM(new RectangleF(row.X + nw, row.Y + 7 * S, Math.Max(0, row.Width - vw - nw - 8 * S), 18 * S)), nf);
                         bool vdisk = extra == L.T("virtual disk"); string lead = extra != "" && !vdisk ? L.T("largest") + ": " : "";
-                        if (storageRtl && lead != "") using (var lf = SFmt(StringAlignment.Near)) { float lw = g.MeasureString(lead, Draw.fTiny).Width; g.DrawString(lead, Draw.fTiny, mut, SM(new RectangleF(row.X, row.Y + 25 * S, lw + 2 * S, 16 * S)), lf); g.DrawString(top, Draw.fTiny, mut, SM(new RectangleF(row.X + lw, row.Y + 25 * S, Math.Max(0, row.Width - vw - 8 * S - lw), 16 * S)), pf); }   /* Arabic: the word and the path apart - a path inside a right-to-left line comes out scrambled */
-                        else g.DrawString(lead + top, Draw.fTiny, mut, SM(new RectangleF(row.X, row.Y + 25 * S, row.Width - vw - 8 * S, 16 * S)), pf);
-                        g.DrawString(SI(Storage.Size((long)r[2])), Draw.fBody, ink, SM(new RectangleF(row.Right - vw, row.Y + 13 * S, vw, 20 * S)), rf);
+                        if (storageRtl && lead != "") using (var lf = SFmt(StringAlignment.Near)) { float lw = g.MeasureString(lead, Draw.fTiny).Width; Draw.Str(g, lead, Draw.fTiny, mut, SM(new RectangleF(row.X, row.Y + 25 * S, lw + 2 * S, 16 * S)), lf); Draw.Str(g, top, Draw.fTiny, mut, SM(new RectangleF(row.X + lw, row.Y + 25 * S, Math.Max(0, row.Width - vw - 8 * S - lw), 16 * S)), pf); }   /* Arabic: the word and the path apart - a path inside a right-to-left line comes out scrambled */
+                        else Draw.Str(g, lead + top, Draw.fTiny, mut, SM(new RectangleF(row.X, row.Y + 25 * S, row.Width - vw - 8 * S, 16 * S)), pf);
+                        Draw.Str(g, SI(Storage.Size((long)r[2])), Draw.fBody, ink, SM(new RectangleF(row.Right - vw, row.Y + 13 * S, vw, 20 * S)), rf);
                         string p = top; bool file = vdisk;
                         Act(storageCanvas, SM(row), delegate { StorageOpen(p, file); }, nm);
                         ry += 46 * S;

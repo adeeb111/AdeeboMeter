@@ -16,7 +16,7 @@ using Microsoft.Win32;
 
 namespace AdeeboMeter
 {
-    // ================================================================== Gamer Zone: games, their servers, and how we measure them
+    // ================================================================== Gaming: games, their servers, and how we measure them
     // Rules: nothing is sent to a game company's servers until the user clicks that game (Cfg.GameIds = consent). Installed games
     // are found by READING the launchers' own install lists. Probes are ICMP echo or a TCP connect (timed, then closed) - never
     // game traffic, never listening. Caps: 8 servers at once (16 on the Gamer preset), 1 probe a second each, MaxServers + 2 probes a second in total.
@@ -782,7 +782,7 @@ namespace AdeeboMeter
         }
         // per server over the last 7 days: { avg ms, loss %, jitter, evenings with trouble (of days with data), days with data }
         // The screen gets the last result straight away (any age up to 30 min); the game-ping thread refreshes it every 10
-        // minutes (Warm), so the 7 days of files are read there - never while the Gamer Zone or the overlay paints.
+        // minutes (Warm), so the 7 days of files are read there - never while Gaming or the overlay paints.
         static readonly HashSet<string> loading = new HashSet<string>();
         public static Dictionary<string, double[]> Week(string game)
         {

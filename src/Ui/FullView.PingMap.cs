@@ -8,7 +8,7 @@ using System.Linq;
 
 namespace AdeeboMeter
 {
-    // Gamer Zone › ping map: every server of a game on a world map, coloured by your ping (the pings the Gamer Zone already
+    // Gaming › ping map: every server of a game on a world map, coloured by your ping (the pings Gaming already
     // sends - nothing new). Hollow dots are region estimates (the cloud region the game runs in), solid ones real servers.
     sealed partial class FullView
     {
@@ -72,7 +72,7 @@ namespace AdeeboMeter
                 PlaceLabels(g, labs, map, ink, muted);
                 y += mh + 8 * S;
                 string legend = L.T("green under 50 ms · amber under 100 · red above · grey: no ping yet · ring = a region estimate (the cloud region the game runs in), dot = a real server") + (missing.Count > 0 ? "  ·  " + L.T("not on the map") + ": " + string.Join(", ", missing.Take(4)) + (missing.Count > 4 ? " " + L.T("and") + " " + (missing.Count - 4) + " " + L.T("more") : "") : "");
-                var lh = Draw.Measure(legend, Draw.fSmall, (int)w).Height; g.DrawString(legend, Draw.fSmall, muted, new RectangleF(x, y, w, lh + 4)); y += lh + 16 * S;
+                var lh = Draw.Measure(legend, Draw.fSmall, (int)w).Height; Draw.Str(g, legend, Draw.fSmall, muted, new RectangleF(x, y, w, lh + 4)); y += lh + 16 * S;
             }
             return y;
         }
@@ -102,7 +102,7 @@ namespace AdeeboMeter
                 }
                 if (pick.IsEmpty) pick = first; /* nowhere free: crowded map, fall back to below the dot */
                 taken.Add(pick);
-                g.DrawString(t.Item3, Draw.fTiny, t.Item4 ? ink : muted, pick.X, pick.Y);
+                Draw.Str(g, t.Item3, Draw.fTiny, t.Item4 ? ink : muted, pick.X, pick.Y);
             }
         }
     }

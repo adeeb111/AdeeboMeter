@@ -53,7 +53,7 @@ namespace AdeeboMeter
             if (neck) using (var p = new Pen(Theme.Red, 2.5f * S)) using (var path = Theme.Round(b, 10 * S)) g.DrawPath(p, path);
             Kit.Icon(g, icon, new RectangleF(b.X + 10 * S, b.Y + 10 * S, 18 * S, 18 * S), c);
             VText(g, L.T(title), Draw.fBodyB, Theme.Ink, b.X + 34 * S, b.Y + 9 * S);
-            using (var sb = new SolidBrush(Theme.Sub)) g.DrawString(spec, Draw.fTiny, sb, new RectangleF(b.X + 10 * S, b.Y + 34 * S, b.Width - 20 * S, 32 * S));
+            using (var sb = new SolidBrush(Theme.Sub)) Draw.Str(g, spec, Draw.fTiny, sb, new RectangleF(b.X + 10 * S, b.Y + 34 * S, b.Width - 20 * S, 32 * S));
             if (!double.IsNaN(fill)) { var bar = new RectangleF(b.X + 10 * S, b.Bottom - 30 * S, b.Width - 20 * S, 8 * S); Theme.Fill(g, bar, 4 * S, Theme.Line); Theme.Fill(g, new RectangleF(bar.X, bar.Y, Math.Max(4 * S, bar.Width * (float)Math.Max(0, Math.Min(1, fill))), bar.Height), 4 * S, c); }
             VText(g, live, Draw.fTiny, c, b.X + 10 * S, b.Bottom - 19 * S);
         }
@@ -85,7 +85,7 @@ namespace AdeeboMeter
                 Theme.Fill(g, b, 10 * S, Theme.Soft);   /* no bar down the side - the heading carries the colour (24 Nov) */
                 VText(g, Kit.Sent(t.Item2), Draw.fTiny, t.Item3, b.X + 12 * S, b.Y + 8 * S);
                 string txt = idle ? (i == 0 ? L.T("what is full or busy - memory, processor, disk, drivers") : i == 1 ? L.T("what that does to every click") : i == 2 ? L.T("the numbers behind the feeling") : L.T("the reason it's full: the apps, too little memory, a leak, heat")) : RV(t.Item1);
-                using (var sb = new SolidBrush(Theme.Ink)) g.DrawString(Cut(txt, 260), Draw.fSmall, sb, new RectangleF(b.X + 12 * S, b.Y + 26 * S, b.Width - 20 * S, b.Height - 30 * S));
+                using (var sb = new SolidBrush(Theme.Ink)) Draw.Str(g, Cut(txt, 260), Draw.fSmall, sb, new RectangleF(b.X + 12 * S, b.Y + 26 * S, b.Width - 20 * S, b.Height - 30 * S));
                 if (i < have.Count - 1) VArrow(g, b.Right + 4 * S, b.Y + bh / 2, b.Right + 22 * S, b.Y + bh / 2, Theme.Muted, false);
             }
             float fy = r.Y + 44 * S + bh + 18 * S; VText(g, Kit.Sent("WHAT FIXES IT"), Draw.fTiny, Theme.LvText(0), r.X + 18 * S, fy); fy += 18 * S;
@@ -354,7 +354,7 @@ namespace AdeeboMeter
                 var t = tiles[i]; var b = new RectangleF(r.X + 18 * S + (i % cols) * (tw + 10 * S), r.Y + 44 * S + (i / cols) * (th + 10 * S), tw, th);
                 Theme.Fill(g, b, 10 * S, t.Item2 < 0 ? Theme.Soft : Theme.LvSoft(t.Item2)); Color c = t.Item2 < 0 ? Theme.Sub : Theme.LvText(t.Item2);
                 VText(g, (t.Item2 == 0 ? "✓ " : t.Item2 == 2 ? "✗ " : t.Item2 == 1 ? "! " : "") + L.T(t.Item1), Draw.fBodyB, c, b.X + 10 * S, b.Y + 8 * S);
-                using (var sb = new SolidBrush(Theme.Sub)) g.DrawString(Cut(t.Item3, 90), Draw.fTiny, sb, new RectangleF(b.X + 10 * S, b.Y + 32 * S, b.Width - 20 * S, b.Height - 36 * S));
+                using (var sb = new SolidBrush(Theme.Sub)) Draw.Str(g, Cut(t.Item3, 90), Draw.fTiny, sb, new RectangleF(b.X + 10 * S, b.Y + 32 * S, b.Width - 20 * S, b.Height - 36 * S));
             }
             VFoot(g, r, Cut(Or(RV("Verdict"), "Green passes, amber is worth haggling over, red is a reason to walk away (or pay much less)."), 230));
             return r.Bottom + 14 * S;
@@ -396,7 +396,7 @@ namespace AdeeboMeter
                 Action next = () => { i++; if (i >= cols.Length) f.Close(); else f.BackColor = cols[i]; };
                 f.MouseClick += delegate(object s, MouseEventArgs e) { if (e.Button == MouseButtons.Right) f.Close(); else next(); };
                 f.KeyDown += delegate(object s, KeyEventArgs e) { if (e.KeyCode == Keys.Escape) f.Close(); else next(); };
-                f.Paint += delegate(object s, PaintEventArgs e) { if (i == 0) using (var b = new SolidBrush(Color.FromArgb(70, 70, 70))) e.Graphics.DrawString(L.T("Click or press a key for the next colour · Esc to stop"), Draw.fSmall, b, 20 * S, 20 * S); };
+                f.Paint += delegate(object s, PaintEventArgs e) { if (i == 0) using (var b = new SolidBrush(Color.FromArgb(70, 70, 70))) Draw.Str(e.Graphics, L.T("Click or press a key for the next colour · Esc to stop"), Draw.fSmall, b, 20 * S, 20 * S); };
                 f.ShowDialog(this);
             }
             return Math.Min(i + 1, cols.Length);

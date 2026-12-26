@@ -72,19 +72,19 @@ namespace AdeeboMeter
             {
                 var ts = g.MeasureString(L.T(t), Draw.fBodyB); if (lx > x + 4 * S && lx + ts.Width + 24 * S > x + w) { lx = x + 4 * S; y += 26 * S; }
                 Kit.Icon(g, icon, new RectangleF(lx, y + 2 * S, 16 * S, 16 * S), col);
-                using (var b = new SolidBrush(col)) g.DrawString(L.T(t), Draw.fBodyB, b, lx + 20 * S, y);
+                using (var b = new SolidBrush(col)) Draw.Str(g, L.T(t), Draw.fBodyB, b, lx + 20 * S, y);
                 Act(tbCanvas, new RectangleF(lx, y - 2 * S, ts.Width + 24 * S, ts.Height + 4 * S), a); lx += ts.Width + 46 * S;
             };
-            if (VisEx()) { using (var b = new SolidBrush(Theme.Sub)) g.DrawString(L.T("An Example is made-up data - run the tool to save or share your own result."), Draw.fSmall, b, lx, y); return y + 26 * S; }   /* review 1.1.6 U3 #7 (rule 9) */
+            if (VisEx()) { using (var b = new SolidBrush(Theme.Sub)) Draw.Str(g, L.T("An Example is made-up data - run the tool to save or share your own result."), Draw.fSmall, b, lx, y); return y + 26 * S; }   /* review 1.1.6 U3 #7 (rule 9) */
             link("report", "Save picture ...", SaveMenu); link("plus", "Copy picture", CopyPicture); link("phone", "Open on my phone", OpenOnPhone);
             if (!VisEx() && tbRows != null && (tbSel == "golive" || tbSel == "board") && LabRow() != null) link("route", "Show my path", ToolPath);
             if (!VisEx() && Cfg.History && tbRows != null && tbRows.Any(r => r.Length > 0 && r[0] == "2"))   /* a red result: that minute in History (FullView.Gateway.cs) */
             { DateTime at = tbAt; string tt = tbTitle; link("time", L.T("See") + " " + at.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) + " " + L.T("in History"), delegate { OpenTimeAt(at, L.T("Toolbox") + " - " + tt); }); }   /* 1.1.6: the Network Lab; hunt-5 scan: the three send links below had been swallowed by this comment */ if (File.Exists(Path.Combine(Environment.SystemDirectory, "fsquirt.exe"))) link("devices", "Picture by Bluetooth (PNG)", SendBluetooth); link("lock", "Encrypt picture, then send", EncryptPicture); if (QuickShareExe() != null) link("go", "Picture to Quick Share (PNG)", SendQuickShare);
-            if (barNote == "" || (DateTime.Now - barAt).TotalSeconds >= 8) { string kh = L.T("Keys: Ctrl+Shift+S save · Ctrl+Shift+C copy · Ctrl+Shift+Q phone"); var ks = g.MeasureString(kh, Draw.fTiny); if (lx + ks.Width > x + w) { lx = x + 4 * S; y += 26 * S; } using (var b = new SolidBrush(Theme.Muted)) g.DrawString(kh, Draw.fTiny, b, lx, y + 4 * S); }
+            if (barNote == "" || (DateTime.Now - barAt).TotalSeconds >= 8) { string kh = L.T("Keys: Ctrl+Shift+S save · Ctrl+Shift+C copy · Ctrl+Shift+Q phone"); var ks = g.MeasureString(kh, Draw.fTiny); if (lx + ks.Width > x + w) { lx = x + 4 * S; y += 26 * S; } using (var b = new SolidBrush(Theme.Muted)) Draw.Str(g, kh, Draw.fTiny, b, lx, y + 4 * S); }
             if (barNote != "" && (DateTime.Now - barAt).TotalSeconds < 8)
             {
                 var ns = g.MeasureString(barNote, Draw.fSmall); if (lx + ns.Width > x + w) { lx = x + 4 * S; y += 26 * S; }
-                using (var b = new SolidBrush(Theme.LvText(0))) g.DrawString(barNote, Draw.fSmall, b, new RectangleF(lx, y + 2 * S, x + w - lx, 40 * S));
+                using (var b = new SolidBrush(Theme.LvText(0))) Draw.Str(g, barNote, Draw.fSmall, b, new RectangleF(lx, y + 2 * S, x + w - lx, 40 * S));
             }
             return y + 30 * S;
         }
@@ -152,7 +152,7 @@ namespace AdeeboMeter
             {
                 Prep(g); g.Clear(Theme.Bg); PaintToolVisual0(g, 20 * S, 20 * S, w);
                 string foot = L.T("made with AdeeboMeter") + " · adeebometer.com · " + DateTime.Now.ToString(AdeeboMeter.Draw.Loc("d MMM yyyy HH:mm"), CultureInfo.CurrentCulture);
-                using (var b = new SolidBrush(Theme.Muted)) { var fs = g.MeasureString(foot, Draw.fTiny); g.DrawString(foot, Draw.fTiny, b, new RectangleF(Math.Max(20 * S, bmp.Width - fs.Width - 20 * S), bmp.Height - fs.Height - 10 * S, bmp.Width - 40 * S, fs.Height + 2 * S)); }
+                using (var b = new SolidBrush(Theme.Muted)) { var fs = g.MeasureString(foot, Draw.fTiny); Draw.Str(g, foot, Draw.fTiny, b, new RectangleF(Math.Max(20 * S, bmp.Width - fs.Width - 20 * S), bmp.Height - fs.Height - 10 * S, bmp.Width - 40 * S, fs.Height + 2 * S)); }
             }
             tbCanvas.Invalidate();   /* the click areas belong to the screen again */
             return bmp;

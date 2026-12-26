@@ -224,7 +224,7 @@ namespace AdeeboMeter
             {
                 var r = new Rectangle(Sc(14), 0, Math.Max(1, connStatus.ClientSize.Width - Sc(28)), connStatus.ClientSize.Height);
                 e.Graphics.TextRenderingHint = Draw.WindowText; e.Graphics.TextContrast = Draw.Contrast;
-                using (var mb = new SolidBrush(Theme.Muted)) using (var nf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter, LineAlignment = StringAlignment.Center }) e.Graphics.DrawString(connStatus.Text, Draw.fSmall, mb, r, nf);   /* not TextRenderer: in the phone's picture of the page it landed in the corner */
+                using (var mb = new SolidBrush(Theme.Muted)) using (var nf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter, LineAlignment = StringAlignment.Center }) Draw.Str(e.Graphics, connStatus.Text, Draw.fSmall, mb, r, nf);   /* not TextRenderer: in the phone's picture of the page it landed in the corner */
             };
             connStatus.Click += delegate { if (Program.LastCapture != "") KeepCapture(); };
             // 24 Nov (Connections mockup): who this PC talks to, by app - one bar on top of the list
@@ -339,7 +339,7 @@ namespace AdeeboMeter
             // search across every setting (Settings > the box at the top)
             var setTop = new Panel { Dock = DockStyle.Top, Height = Sc(56), BackColor = Theme.Page, Padding = new Padding(Sc(252), Sc(12), Sc(24), Sc(8)) };
             settingsSearch = new RoundBox(Sc(420), Draw.fBody, "Search settings - e.g. ping, history, widget") { Dock = DockStyle.Left };
-            settingsSearch.Box.AccessibleName = "Search settings";
+            settingsSearch.Box.AccessibleName = L.T("Search settings");
             settingsSearch.Box.TextChanged += delegate { settingsCanvas.AutoScrollPosition = Point.Empty; settingsCanvas.Invalidate(); };
             setTop.Controls.Add(settingsSearch); settingsPage.Controls.Add(setTop);
 
@@ -1195,7 +1195,7 @@ namespace AdeeboMeter
                 var g = bg.Graphics; Prep(g); var col = Theme.Ink;
                 using (var br = new SolidBrush(col))
                 {
-                    sw.Restart(); for (int i = 0; i < 300; i++) g.DrawString("Your router answers in 3 ms · line " + i, Draw.fBody, br, 10, (i % 30) * 20); long gp = sw.ElapsedMilliseconds;
+                    sw.Restart(); for (int i = 0; i < 300; i++) Draw.Str(g, "Your router answers in 3 ms · line " + i, Draw.fBody, br, 10, (i % 30) * 20); long gp = sw.ElapsedMilliseconds;
                     sw.Restart(); for (int i = 0; i < 300; i++) TextRenderer.DrawText(g, "Your router answers in 3 ms · line " + i, Draw.fBody, new Point(10, (i % 30) * 20), col, TextFormatFlags.NoPrefix); long gd = sw.ElapsedMilliseconds;
                     sw.Restart(); for (int i = 0; i < 300; i++) Draw.Measure("Your router answers in 3 ms, wrapped at a width · line " + i, Draw.fBody, 300); long gm = sw.ElapsedMilliseconds;
                     sb.AppendLine("text x300: GDI+ " + gp + " ms   GDI " + gd + " ms   measure(new) " + gm + " ms");
@@ -1344,8 +1344,8 @@ namespace AdeeboMeter
             Kit.Box(g, new RectangleF(x, y, w, h), 14 * S); x += 18 * S; w -= 36 * S; y += 12 * S;
             using (var ink = new SolidBrush(Theme.Ink)) using (var sub = new SolidBrush(Theme.Sub))
             {
-                string t = L.T("Apps online now"); var ts = g.MeasureString(t, Draw.fBodyB); g.DrawString(t, Draw.fBodyB, ink, x, y);
-                g.DrawString(total + " " + L.T("connections from") + " " + apps.Count + " " + L.T("apps"), Draw.fSmall, sub, x + ts.Width + 8 * S, y);
+                string t = L.T("Apps online now"); var ts = g.MeasureString(t, Draw.fBodyB); Draw.Str(g, t, Draw.fBodyB, ink, x, y);
+                Draw.Str(g, total + " " + L.T("connections from") + " " + apps.Count + " " + L.T("apps"), Draw.fSmall, sub, x + ts.Width + 8 * S, y);
                 y += ts.Height + 8 * S;
                 if (total == 0) return;
                 // the five busiest apps by name, the rest as Other; each a segment of the bar and an entry under it
@@ -1360,9 +1360,9 @@ namespace AdeeboMeter
                 {
                     var sg = segs[si]; string lt = sg.Item1, ln = sg.Item2.ToString(CultureInfo.CurrentCulture); var lsz = g.MeasureString(lt, Draw.fSmall); var nsz = g.MeasureString(ln, Draw.fSmall);
                     string more = "+" + (segs.Count - si) + " " + L.T("more"); float mw = si < segs.Count - 1 ? g.MeasureString(more, Draw.fSmall).Width + 8 * S : 0;
-                    if (lx + 12 * S + lsz.Width + 4 * S + nsz.Width + mw > x + w) { g.DrawString(more, Draw.fSmall, sub, Math.Min(lx, x + w - g.MeasureString(more, Draw.fSmall).Width), y); break; }   /* never past the edge (review 24 Nov L-8) */   /* review L-1: say what didn't fit */
+                    if (lx + 12 * S + lsz.Width + 4 * S + nsz.Width + mw > x + w) { Draw.Str(g, more, Draw.fSmall, sub, Math.Min(lx, x + w - g.MeasureString(more, Draw.fSmall).Width), y); break; }   /* never past the edge (review 24 Nov L-8) */   /* review L-1: say what didn't fit */
                     using (var cb = new SolidBrush(sg.Item3)) g.FillEllipse(cb, lx, y + 5 * S, 8 * S, 8 * S);
-                    g.DrawString(lt, Draw.fSmall, sub, lx + 12 * S, y); g.DrawString(ln, Draw.fSmall, ink, lx + 12 * S + lsz.Width + 4 * S, y);   /* review L-1: a gap, not "chrome.exe12" */
+                    Draw.Str(g, lt, Draw.fSmall, sub, lx + 12 * S, y); Draw.Str(g, ln, Draw.fSmall, ink, lx + 12 * S + lsz.Width + 4 * S, y);   /* review L-1: a gap, not "chrome.exe12" */
                     lx += 12 * S + lsz.Width + 4 * S + nsz.Width + 16 * S;
                 }
             }
@@ -1562,7 +1562,7 @@ namespace AdeeboMeter
             var sm = g.SmoothingMode; g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
             using (var b = new SolidBrush(Theme.Card)) g.FillEllipse(b, r);
             using (var p = new Pen(Theme.Line, 1)) g.DrawEllipse(p, r);
-            using (var t = new SolidBrush(Theme.Sub)) using (var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center }) g.DrawString("?", Draw.fSmall, t, r, sf);
+            using (var t = new SolidBrush(Theme.Sub)) using (var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center }) Draw.Str(g, "?", Draw.fSmall, t, r, sf);
             g.SmoothingMode = sm;
         }
         Point? tipPoint;   /* set when the keyboard marked something: the tip opens there, not at the mouse */

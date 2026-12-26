@@ -62,8 +62,8 @@ namespace AdeeboMeter
                     using (var ib = new SolidBrush(Theme.Ink)) using (var sb = new SolidBrush(Theme.Sub)) using (var nf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter })
                     {
                         float tx = r.X + Sc(40), tw = r.Width - Sc(52);
-                        g.DrawString(parts[0], Draw.fBodyB, ib, new RectangleF(tx, r.Y + Sc(5), tw, Sc(20)), nf);
-                        if (parts.Length > 1) g.DrawString(parts[1], Draw.fSmall, sb, new RectangleF(tx, r.Y + Sc(24), tw, Sc(18)), nf);
+                        Draw.Str(g, parts[0], Draw.fBodyB, ib, new RectangleF(tx, r.Y + Sc(5), tw, Sc(20)), nf);
+                        if (parts.Length > 1) Draw.Str(g, parts[1], Draw.fSmall, sb, new RectangleF(tx, r.Y + Sc(24), tw, Sc(18)), nf);
                     }
                 };
                 // the state line under the box (looking, nothing found, why it failed)

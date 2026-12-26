@@ -206,9 +206,9 @@ namespace AdeeboMeter
                 if ((int)cur == i) using (var p = new Pen(c, 2 * S)) g.DrawEllipse(p, lx - 12 * S, ey - 12 * S, 24 * S, 24 * S);
                 var ts = g.MeasureString(e[0], Draw.fBodyB); VText(g, e[0], Draw.fBodyB, lit ? Theme.Ink : Theme.Muted, lx - 18 * S - ts.Width, ey - 9 * S);
                 using (var b = new SolidBrush(lit ? (lv == 2 ? Theme.Red : Theme.Ink) : Theme.Muted)) using (var sf = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
-                    g.DrawString(e[1] + (e.Length > 3 && e[3] != "" ? "   (" + e[3] + ")" : ""), lv >= 1 ? Draw.fBodyB : Draw.fBody, b, new RectangleF(lx + 20 * S, ey - 9 * S, r.Right - lx - 40 * S, 20 * S), sf);
+                    Draw.Str(g, e[1] + (e.Length > 3 && e[3] != "" ? "   (" + e[3] + ")" : ""), lv >= 1 ? Draw.fBodyB : Draw.fBody, b, new RectangleF(lx + 20 * S, ey - 9 * S, r.Right - lx - 40 * S, 20 * S), sf);
             }
-            g.SmoothingMode = sm; using (var b = new SolidBrush(Theme.Sub)) g.DrawString(L.T(foot), Draw.fSmall, b, new RectangleF(r.X + 18 * S, r.Bottom - 50 * S, r.Width - 36 * S, 46 * S));
+            g.SmoothingMode = sm; using (var b = new SolidBrush(Theme.Sub)) Draw.Str(g, L.T(foot), Draw.fSmall, b, new RectangleF(r.X + 18 * S, r.Bottom - 50 * S, r.Width - 36 * S, 46 * S));
             return r.Bottom + 14 * S;
         }
         // one bar per thing, longest = most; an optional line (your usual, 30 days) to measure against
@@ -224,7 +224,7 @@ namespace AdeeboMeter
             foreach (var b in bars)
             {
                 Color c = b.Item4 == 2 ? Theme.Red : b.Item4 == 1 ? Theme.Amber : b.Item4 == 0 ? Theme.Green : Theme.Blue;
-                using (var ib = new SolidBrush(Theme.Ink)) using (var sf = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap }) g.DrawString(b.Item1, Draw.fBody, ib, new RectangleF(nx, by + 2 * S, bx - nx - 10 * S, 20 * S), sf);
+                using (var ib = new SolidBrush(Theme.Ink)) using (var sf = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap }) Draw.Str(g, b.Item1, Draw.fBody, ib, new RectangleF(nx, by + 2 * S, bx - nx - 10 * S, 20 * S), sf);
                 Theme.Fill(g, new RectangleF(bx, by + 4 * S, bw, 16 * S), 5 * S, Theme.Soft);
                 Theme.Fill(g, new RectangleF(bx, by + 4 * S, Math.Max(4 * S, bw * (float)(b.Item2 / max)), 16 * S), 5 * S, c);
                 VText(g, b.Item2.ToString(b.Item2 < 10 ? "0.#" : "0", CultureInfo.CurrentCulture) + " " + unit + (b.Item3 != "" ? "  " + Cut(b.Item3, 30) : ""), Draw.fSmall, Theme.Sub, bx + bw + 10 * S, by + 4 * S);
@@ -332,7 +332,7 @@ namespace AdeeboMeter
             VText(g, L.T("One tap opens your result"), Draw.fBtn, Theme.Ink, tx, ty); ty += 34 * S;
             string[] lines = { L.T("the verdict and where the trouble is"), L.T("what the numbers mean"), L.T("charts of the last checks and minutes"), L.T("what to do next"), L.T("Send to my provider · Share · Save as PDF") };
             foreach (var l in lines) { Theme.Fill(g, new RectangleF(tx, ty + 6 * S, 8 * S, 8 * S), 4 * S, Theme.Green); VText(g, l, Draw.fBody, Theme.Ink, tx + 16 * S, ty); ty += 24 * S; }
-            using (var b = new SolidBrush(Theme.Sub)) g.DrawString(L.T("It opens adeebometer.com/r. Your numbers ride in the link after the # - that part never leaves the phone, so the site never sees them. Names and addresses are left out."), Draw.fSmall, b, new RectangleF(tx, ty + 8 * S, tw, 60 * S));
+            using (var b = new SolidBrush(Theme.Sub)) Draw.Str(g, L.T("It opens adeebometer.com/r. Your numbers ride in the link after the # - that part never leaves the phone, so the site never sees them. Names and addresses are left out."), Draw.fSmall, b, new RectangleF(tx, ty + 8 * S, tw, 60 * S));
             return r.Bottom + 14 * S;
         }
         // a file's fingerprint: change one byte and the whole hash changes; compare it with the one the site published

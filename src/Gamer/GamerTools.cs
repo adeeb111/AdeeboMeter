@@ -12,7 +12,7 @@ using System.Threading;
 namespace AdeeboMeter
 {
     // 1.1.5 Gamer tools: would a GPN help me, the pre-match checklist, the best time to play, which game plays best tonight,
-    // and console mode. They read the Gamer Zone's own pings and history; the GPN verdict and console mode send a few pings.
+    // and console mode. They read Gaming's own pings and history; the GPN verdict and console mode send a few pings.
     [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1861", Justification = "result rows and small lists, built once per run")]
     static class GamerTools
     {
@@ -27,9 +27,9 @@ namespace AdeeboMeter
             Game g = q != "" ? games.FirstOrDefault(x => x.Id.Equals(q, StringComparison.OrdinalIgnoreCase) || x.Name.IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0) : null;
             if (g == null && q == "" && GamePing.Me.Playing != null) g = games.FirstOrDefault(x => x.Id == GamePing.Me.Playing);
             if (g == null && q == "") { var mon = Games.Monitored(); g = games.FirstOrDefault(x => mon.Contains(x.Id)); }
-            if (g == null) err = q != "" ? "\"" + q + "\" isn't in the Gamer Zone - add it there first (it knows the game's servers)" : "no game watched yet - click a game in the Gamer Zone first";
-            // the Gamer Zone's promise: nothing goes to a game company's servers until you click that game there
-            else if (!Games.Monitored().Contains(g.Id)) { err = g.Name + ": click it in the Gamer Zone first - that's your OK to contact its servers"; g = null; }
+            if (g == null) err = q != "" ? "\"" + q + "\" isn't in Gaming - add it there first (it knows the game's servers)" : "no game watched yet - click a game in Gaming first";
+            // Gaming's promise: nothing goes to a game company's servers until you click that game there
+            else if (!Games.Monitored().Contains(g.Id)) { err = g.Name + ": click it in Gaming first - that's your OK to contact its servers"; g = null; }
             return g;
         }
         static GameServer Best(Game g) { return GamePing.Me.Best(g) ?? (g.Servers.Count > 0 ? g.Servers[0] : null); }
@@ -48,7 +48,7 @@ namespace AdeeboMeter
             var srv = Best(g); if (srv == null) { rows.Add(R(2, "Server", g.Name + " has no servers to check", "", "u")); return rows; }
             List<Spike> spikes; lock (GamePing.Me.Spikes) spikes = GamePing.Me.Spikes.Where(z => z.Game == g.Id).ToList();
             int home = spikes.Count(z => z.Blame.StartsWith("your Wi-Fi", StringComparison.Ordinal) || z.Blame.StartsWith("your home", StringComparison.Ordinal)), isp = spikes.Count(z => z.Blame == "your provider"), unk = spikes.Count(z => z.Blame.StartsWith("not known", StringComparison.Ordinal)), far = spikes.Count - home - isp - unk;   /* bug-hunt ML-50 */
-            if (spikes.Count > 0) rows.Add(R(3, "Spikes this run", spikes.Count + " · " + home + " at home · " + isp + " at your provider · " + far + " past it" + (unk > 0 ? " · " + unk + " not known" : ""), "From the Gamer Zone's own pings while AdeeboMeter ran.", "m"));
+            if (spikes.Count > 0) rows.Add(R(3, "Spikes this run", spikes.Count + " · " + home + " at home · " + isp + " at your provider · " + far + " past it" + (unk > 0 ? " · " + unk + " not known" : ""), "From Gaming's own pings while AdeeboMeter ran.", "m"));
             var ip = Resolve(srv); if (ip == null) { rows.Add(R(2, "Server", "couldn't find " + srv.Name, "", "m")); return rows; }
             run.Status = string.Format(L.T("Tracing the way to {0}..."), srv.Name);
             var hops = PathTools.Trace(ip, 20, () => run.Stop).Where(h => h.Ip != "").ToList();
@@ -91,7 +91,7 @@ namespace AdeeboMeter
             else if (jump == stats.Count - 1 && stats[jump].Item1.Reached) { lv = 1; verdict = "No - it's the game's own server"; why = "The delay only appears at the last hop: the server or its network is busy. A GPN arrives at the same server."; }
             else { lv = 0; verdict = "Maybe - this is what a GPN is for"; why = "The delay starts at hop " + stats[jump].Item1.N + " (" + stats[jump].Item1.Ip + "), between your provider and the game. A GPN takes another road around it. Try one on a free trial and compare with AdeeboMeter running."; }
             rows.Insert(0, R(lv, "Would a GPN help?", verdict, why, "i"));
-            if (srv.Kind == "estimate") rows.Add(R(3, "Note", "this traced the cloud region " + g.Name + " runs in, not your match server", "Find my match server (Gamer Zone, needs Wireshark) gives the real one.", "i"));
+            if (srv.Kind == "estimate") rows.Add(R(3, "Note", "this traced the cloud region " + g.Name + " runs in, not your match server", "Find my match server (Gaming, needs Wireshark) gives the real one.", "i"));
             return rows;
         }
 
@@ -134,7 +134,7 @@ namespace AdeeboMeter
         }
         static string Pc0(double v) { return double.IsNaN(v) ? "-" : v.ToString("0.#", CultureInfo.CurrentCulture); }
 
-        // ---------- the best time to play: the Gamer Zone's history by weekday and hour
+        // ---------- the best time to play: Gaming's history by weekday and hour
         // running sums for BestTime: the average of each column with no-reply (NaN) minutes left out, as GameStat.Avg does
         sealed class Acc
         {
@@ -150,7 +150,7 @@ namespace AdeeboMeter
         {
             var rows = new List<string[]>(); string err; var g = Pick(which, out err);
             if (g == null) { rows.Add(R(2, "Game", err, "", "u")); return rows; }
-            if (!Cfg.History) { rows.Add(R(1, "History", "off", "Turn on History in Settings - the Gamer Zone then keeps a line a minute for each server.", "u")); return rows; }
+            if (!Cfg.History) { rows.Add(R(1, "History", "off", "Turn on History in Settings - Gaming then keeps a line a minute for each server.", "u")); return rows; }
             // carry-over (8502674): one day's rows at a time, summed into small buckets - never every row of every day in one list
             var perServer = new Dictionary<string, Acc>(); var perSlot = new Dictionary<string, Dictionary<int, Acc>>(); int total = 0;
             for (int i = 0; i < Cfg.GameDays; i++)
@@ -160,7 +160,7 @@ namespace AdeeboMeter
                     Dictionary<int, Acc> sl; if (!perSlot.TryGetValue(x.Server, out sl)) perSlot[x.Server] = sl = new Dictionary<int, Acc>();
                     int key = (int)x.T.DayOfWeek * 24 + x.T.Hour; if (!sl.TryGetValue(key, out a)) sl[key] = a = new Acc(); a.Add(x);
                 }
-            if (total < 60) { rows.Add(R(1, "Not enough yet", total + " minutes recorded for " + g.Name, "Leave the Gamer Zone watching it for a few days (background game ping in Settings).", "u")); return rows; }
+            if (total < 60) { rows.Add(R(1, "Not enough yet", total + " minutes recorded for " + g.Name, "Leave Gaming watching it for a few days (background game ping in Settings).", "u")); return rows; }
             var server = PickServer(perServer.Select(x => Tuple.Create(x.Key, x.Value.Avg, perSlot[x.Key].Count(z => z.Value.N >= 30))));
             if (server == null) { rows.Add(R(1, "No answers", "none of " + g.Name + "'s servers answered in the recorded days", "", "m")); return rows; }
             var slots = perSlot[server].Where(x => x.Value.N >= 30)   /* bug-hunt ML-52: half an hour of minutes, at least, before an hour can be "the best time" */
@@ -192,7 +192,7 @@ namespace AdeeboMeter
             }).Where(x => x.B != null && x.N > 0)
               .OrderBy(x => x.N >= 10 && !double.IsNaN(x.Loss) && !double.IsNaN(x.Jit) ? 0 : 1)   /* 19 Dec: one good ping, or unknown loss, never beats a measured hour */
               .ThenBy(x => x.Avg + 20 * (double.IsNaN(x.Loss) ? 0 : x.Loss) + 2 * (double.IsNaN(x.Jit) ? 0 : x.Jit)).ToList();
-            if (list.Count == 0) { rows.Add(R(1, "No pings yet", "watch at least one game in the Gamer Zone - background game ping then measures its best region", "", "u")); return rows; }
+            if (list.Count == 0) { rows.Add(R(1, "No pings yet", "watch at least one game in Gaming - background game ping then measures its best region", "", "u")); return rows; }
             int i = 0;
             foreach (var x in list)
             {

@@ -293,8 +293,8 @@ namespace AdeeboMeter
                         bool part = Sports.FromEspn && Sports.EspnMissing != "" && gs.Count > 0;
                         if (main != null) tiles.Add(GameTile(main, true));
                         foreach (var g in gs.Where(z => main == null || Corner.PinKey(z) != Corner.PinKey(main)).OrderBy(z => z.State == "live" ? 0 : z.State == "soon" ? 1 : 2).ThenBy(z => z.State == "done" ? -z.StartUtc.Ticks : z.StartUtc == DateTime.MinValue ? long.MaxValue : z.StartUtc.Ticks).Take((main == null ? 4 : 3) - (part ? 1 : 0))) tiles.Add(GameTile(g, false));
-                        if (part && tiles.Count > 0) tiles.Add(new Tile { Label = L.T("A scores feed couldn't be read - the Sports page says which"), Lv = 1 });
-                        if (tiles.Count == 0) tiles.Add(!Cfg.Sports ? new Tile { Label = L.T("Sports is off"), Sub = L.T("Sports is off - turn it on from the Sports page") } : new Tile { Label = Sports.Teams().Count == 0 ? L.T("No teams followed yet") : NoGames(), Sub = Sports.Teams().Count == 0 ? L.T("Add your teams on the Sports page") : NoGamesWhy() });   /* lifecycle L-6; hunters12 data ML5: not fetched yet, or the feed failed, says so */
+                        if (part && tiles.Count > 0) tiles.Add(new Tile { Label = L.T("A scores feed couldn't be read - the Scores page says which"), Lv = 1 });
+                        if (tiles.Count == 0) tiles.Add(!Cfg.Sports ? new Tile { Label = L.T("Sports is off"), Sub = L.T("Sports is off - turn it on from the Scores page") } : new Tile { Label = Sports.Teams().Count == 0 ? L.T("No teams followed yet") : NoGames(), Sub = Sports.Teams().Count == 0 ? L.T("Add your teams on the Scores page") : NoGamesWhy() });   /* lifecycle L-6; hunters12 data ML5: not fetched yet, or the feed failed, says so */
                         return L.T("My teams");
                     }
                 case "data":
@@ -363,15 +363,15 @@ namespace AdeeboMeter
         {
             string n; lock (MarketData.k) n = MarketData.QuoteNote ?? "";
             if (n.StartsWith("Today's free calls", StringComparison.Ordinal)) return L.T("Today's free calls are used up - prices are from earlier");
-            if (n.IndexOf("didn't accept", StringComparison.Ordinal) >= 0) return L.T("The quote service didn't accept your key - check it on the Markets page");
+            if (n.IndexOf("didn't accept", StringComparison.Ordinal) >= 0) return L.T("The quote service didn't accept your key - check it on the Prices page");
             if (n.StartsWith("Couldn't reach", StringComparison.Ordinal)) return L.T("Couldn't reach the quote service - it tries again soon");
             return "";
         }
         static string NoGames() { DateTime f; lock (Sports.k) f = Sports.FetchedAt; return f == DateTime.MinValue ? L.T("Looking for today's games...") : L.T("No games today"); }
         static string NoGamesWhy()
         {
-            lock (Sports.k) foreach (var kv in Sports.Note) if (!kv.Key.StartsWith("news-", StringComparison.Ordinal) && kv.Value != "" && kv.Value != "nokey") return L.T("A scores feed couldn't be read - the Sports page says which");
-            if (Sports.FromEspn && Sports.EspnMissing != "") return L.T("A scores feed couldn't be read - the Sports page says which");   /* QA data ML-11 / widget ML-4: one league missing isn't "no games" */
+            lock (Sports.k) foreach (var kv in Sports.Note) if (!kv.Key.StartsWith("news-", StringComparison.Ordinal) && kv.Value != "" && kv.Value != "nokey") return L.T("A scores feed couldn't be read - the Scores page says which");
+            if (Sports.FromEspn && Sports.EspnMissing != "") return L.T("A scores feed couldn't be read - the Scores page says which");   /* QA data ML-11 / widget ML-4: one league missing isn't "no games" */
             return "";
         }
         static Tile MarketTile(string sym, bool graph)
@@ -391,7 +391,7 @@ namespace AdeeboMeter
             }
             MarketData.Quote q; List<double> h; lock (MarketData.k) { MarketData.Quotes.TryGetValue(sym, out q); MarketData.Hist.TryGetValue(sym, out h); h = h == null ? null : h.ToList(); }
             var tq = new Tile { Label = q != null && !string.IsNullOrEmpty(q.Name) ? Trunc(q.Name, 22) : sym.TrimStart('^') };
-            if (q == null) { tq.Value = "-"; tq.Sub = Policy.NoOnline ? L.T("Online lookups are off on this PC (your IT team's policy)") : !MarketData.HasQuoteKey() ? L.T("Needs a free price key (Markets page)") : MarketData.Dead(sym) ? L.T("No price for this symbol - check it in Settings › Widget") : QuoteWhy() != "" ? QuoteWhy() : L.T("Waiting for the first price"); return tq; }   /* lifecycle L-5; hunters13 data M1 */
+            if (q == null) { tq.Value = "-"; tq.Sub = Policy.NoOnline ? L.T("Online lookups are off on this PC (your IT team's policy)") : !MarketData.HasQuoteKey() ? L.T("Needs a free price key (Prices page)") : MarketData.Dead(sym) ? L.T("No price for this symbol - check it in Settings › Widget") : QuoteWhy() != "" ? QuoteWhy() : L.T("Waiting for the first price"); return tq; }   /* lifecycle L-5; hunters13 data M1 */
             tq.Value = q.Price.ToString(q.Price >= 1000 ? "#,0.00" : "0.00", CultureInfo.CurrentCulture) + (double.IsNaN(q.Pct) ? "" : "  " + Signed(q.Pct) + " " + L.T("day"));   /* hunters12 L3: cents kept past $1,000 */
             int qd = Dir(q.Pct); tq.Tint = qd == 0 ? (Color?)null : qd > 0 ? Theme.LvText(0) : Theme.LvText(2);
             if (graph && h != null && h.Count >= 2) tq.Series = h.ToArray();
@@ -432,7 +432,7 @@ namespace AdeeboMeter
                 case "month": return new Tile { Label = L.T("Data this month"), Value = Usage.Mb(Usage.Month(null)) + (Cfg.CapGB > 0 ? " / " + Cfg.CapGB + " GB" : "") };
                 case "game":
                     {
-                        var t = GamerTarget(); if (t == null) return new Tile { Label = L.T("Game ping"), Value = "-", Sub = L.T("Add a game in the Gamer Zone") };
+                        var t = GamerTarget(); if (t == null) return new Tile { Label = L.T("Game ping"), Value = "-", Sub = L.T("Add a game in Gaming") };
                         var v = GamePing.Me.Stat(t.Item1.Id, t.Item2).Window(60, 3600); double now = v.Length > 0 ? v[v.Length - 1] : double.NaN;
                         return new Tile { Label = t.Item1.Name, Value = Fmt(now, "0", " ms") };
                     }
@@ -442,7 +442,7 @@ namespace AdeeboMeter
                     {
                         List<Sports.Game> gs; lock (Sports.k) gs = Sports.Games.Where(Sports.Mine).ToList();
                         var g = gs.OrderBy(z => z.State == "live" ? 0 : z.State == "soon" ? 1 : 2).ThenBy(z => z.State == "done" ? -z.StartUtc.Ticks : z.StartUtc == DateTime.MinValue ? long.MaxValue : z.StartUtc.Ticks).FirstOrDefault();   /* hunters13 data L3: the latest final, as the sports card */
-                        return g == null ? new Tile { Label = L.T("My team"), Value = "-", Sub = !Cfg.Sports ? L.T("Sports is off - turn it on from the Sports page") : Sports.Teams().Count == 0 ? L.T("Add your teams on the Sports page") : NoGamesWhy() != "" ? NoGamesWhy() : L.T("No games today")   /* hunters17 widget L-4 */ } : GameTile(g, false);   /* L-7 */
+                        return g == null ? new Tile { Label = L.T("My team"), Value = "-", Sub = !Cfg.Sports ? L.T("Sports is off - turn it on from the Scores page") : Sports.Teams().Count == 0 ? L.T("Add your teams on the Scores page") : NoGamesWhy() != "" ? NoGamesWhy() : L.T("No games today")   /* hunters17 widget L-4 */ } : GameTile(g, false);   /* L-7 */
                     }
                 case "clock": return new Tile { Label = DateTime.Now.ToString(AdeeboMeter.Draw.Loc("ddd d MMM"), CultureInfo.CurrentCulture), Value = DateTime.Now.ToString(CultureInfo.CurrentCulture.DateTimeFormat.ShortTimePattern.Contains("H") ? "HH:mm" : Tt("h:mm tt"), CultureInfo.CurrentCulture) };
             }

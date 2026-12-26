@@ -132,7 +132,7 @@ namespace AdeeboMeter
         RectangleF LabPill(Graphics g, Control c, string text, float x, float y, bool primary, Action go)
         {
             var sz = g.MeasureString(L.T(text), Draw.fBodyB); var r = new RectangleF(x, y, sz.Width + 28 * S, 34 * S);
-            using (var b = new SolidBrush(Kit.Btn(g, r, primary))) g.DrawString(L.T(text), Draw.fBodyB, b, x + 14 * S, y + (34 * S - sz.Height) / 2);
+            using (var b = new SolidBrush(Kit.Btn(g, r, primary))) Draw.Str(g, L.T(text), Draw.fBodyB, b, x + 14 * S, y + (34 * S - sz.Height) / 2);
             Act(c, r, go); return r;
         }
         float PaintNetLab(Graphics g, float x, float y, float w)
@@ -146,7 +146,7 @@ namespace AdeeboMeter
             y = Lead2(g, "Your own path: in Packet journey, Gamer, Trading, Streaming or the Service board, press \"Show my path\" - the stops AdeeboMeter measured are drawn white, the provider's equipment it can't see is grey and dashed.", x, y, w);
             int done = LabLink.Faults.Count(f => Points.Me.Has("nlab." + f[0]));
             if (Cfg.Points) y = Lead2(g, "Break it: " + done + " of " + LabLink.Faults.Length + " faults watched to the end · +" + Points.Value("nlab.dns") + " points each, the first time.", x, y + 4 * S, w);
-            if (labNote != null) using (var mb = new SolidBrush(Theme.LvText(1))) { g.DrawString(labNote, Draw.fSmall, mb, x, y + 4 * S); y += 22 * S; }
+            if (labNote != null) using (var mb = new SolidBrush(Theme.LvText(1))) { Draw.Str(g, labNote, Draw.fSmall, mb, x, y + 4 * S); y += 22 * S; }
             return y;
         }
     }

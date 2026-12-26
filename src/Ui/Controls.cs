@@ -596,6 +596,7 @@ namespace AdeeboMeter
             Action sync = delegate { cueLbl.Visible = !Box.Focused && Box.TextLength == 0; if (Box.Focused && Box.TextLength == 0) Native.SendMessage(Box.Handle, 0x1501, (IntPtr)1, cueLbl.Text); };   /* 26 Dec: EM_SETCUEBANNER - the hint stays, beside the cursor, until something is typed */
             Box.GotFocus += delegate { sync(); }; Box.LostFocus += delegate { sync(); }; Box.TextChanged += delegate { sync(); };
             Click += delegate { Box.Focus(); };
+            Cue = cue;   /* and its spoken name - only a hint set later had one */
         }
         protected override void OnPaint(PaintEventArgs e)
         {
@@ -949,7 +950,7 @@ namespace AdeeboMeter
         public ThemeSwitch()
         {
             SetStyle(ControlStyles.OptimizedDoubleBuffer | ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.ResizeRedraw | ControlStyles.SupportsTransparentBackColor, true);
-            Size = new Size((int)(64 * Draw.S), (int)(32 * Draw.S)); Cursor = Cursors.Hand; TabStop = true; AccessibleName = "Night theme";
+            Size = new Size((int)(64 * Draw.S), (int)(32 * Draw.S)); Cursor = Cursors.Hand; TabStop = true; AccessibleName = L.T("Night theme");
         }
         protected override void OnClick(EventArgs e) { base.OnClick(e); Cfg.SetTheme(Theme.Dark ? 0 : 1); }
         bool held;

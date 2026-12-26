@@ -62,7 +62,7 @@ namespace AdeeboMeter
         {
             switch (s)
             {
-                case "home": return "Home"; case "week": return "Your week"; case "stream": return "Streaming"; case "trade": return "Trading"; case "game": return "Gamer Zone";
+                case "home": return "Home"; case "week": return "Your week"; case "stream": return "Streaming"; case "trade": return "Trading"; case "game": return "Gaming";
                 case "tool": return "a Toolbox result"; case "replay": return "History"; case "widget": return "the corner widget"; default: return "the search box";
             }
         }

@@ -26,7 +26,7 @@ namespace AdeeboMeter
         {
             Begin(deeperCanvas);
             float x = 24 * S, w = deeperCanvas.ClientSize.Width - 48 * S - (healthCanvas != null && healthCanvas.VerticalScroll.Visible ? SystemInformation.VerticalScrollBarWidth : 0), y = 4 * S;
-            using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(Kit.Sent("LOOK DEEPER"), Draw.fTiny, mb, x + 2 * S, y);
+            using (var mb = new SolidBrush(Theme.Muted)) Draw.Str(g, Kit.Sent("LOOK DEEPER"), Draw.fTiny, mb, x + 2 * S, y);
             y += 22 * S;
             int cols = DeeperCols(); float tw = (w - (cols - 1) * 10 * S) / cols, th = 56 * S;
             if (deeperRect.Length != Deeper.Length) deeperRect = new RectangleF[Deeper.Length];
@@ -49,8 +49,8 @@ namespace AdeeboMeter
             using (var one = new StringFormat { FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter })
             using (var ink = new SolidBrush(Theme.Ink)) using (var mut = new SolidBrush(Theme.Muted))
             {
-                g.DrawString(L.T(d[1]), Draw.fBodyB, ink, new RectangleF(tx, r.Y + 9 * S, tw, 22 * S), one);
-                g.DrawString(L.T(d[2]), Draw.fSmall, mut, new RectangleF(tx, r.Y + 30 * S, tw, 20 * S), one);
+                Draw.Str(g, L.T(d[1]), Draw.fBodyB, ink, new RectangleF(tx, r.Y + 9 * S, tw, 22 * S), one);
+                Draw.Str(g, L.T(d[2]), Draw.fSmall, mut, new RectangleF(tx, r.Y + 30 * S, tw, 20 * S), one);
             }
         }
         void DeeperHover(Point p)

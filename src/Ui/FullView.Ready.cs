@@ -77,9 +77,9 @@ namespace AdeeboMeter
             using (var nw = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap | (L.IsRtl ? StringFormatFlags.DirectionRightToLeft : 0) })
             {
                 string title = L.T(t.Title); float ttw = Math.Min(tw, g.MeasureString(title, Draw.fHead).Width + 2);
-                g.DrawString(title, Draw.fHead, ink, new RectangleF(tx, r.Y + 16 * S, ttw, 26 * S), nw);
-                if (tw - ttw > 40 * S) g.DrawString(state, Draw.fSmall, sb, new RectangleF(tx + ttw + 10 * S, r.Y + 16 * S + Kit.Drop(Draw.fHead, Draw.fSmall), tw - ttw - 10 * S, 20 * S), nw);
-                g.DrawString(line, Draw.fSmall, sub, new RectangleF(tx, r.Y + 46 * S, tw, 20 * S), nw);   /* the state word carries the colour */
+                Draw.Str(g, title, Draw.fHead, ink, new RectangleF(tx, r.Y + 16 * S, ttw, 26 * S), nw);
+                if (tw - ttw > 40 * S) Draw.Str(g, state, Draw.fSmall, sb, new RectangleF(tx + ttw + 10 * S, r.Y + 16 * S + Kit.Drop(Draw.fHead, Draw.fSmall), tw - ttw - 10 * S, 20 * S), nw);
+                Draw.Str(g, line, Draw.fSmall, sub, new RectangleF(tx, r.Y + 46 * S, tw, 20 * S), nw);   /* the state word carries the colour */
                 if (chips.Count > 0)
                 {
                     float cy = r.Y + 80 * S;
@@ -89,18 +89,18 @@ namespace AdeeboMeter
                         var kept = ToolMemory.Latest(id, 24 * 60); int lv = kept == null ? 3 : ToolMemory.Level(kept);   /* 19 Dec (T4-9): a chip is coloured by today's answer only - last week's problem doesn't ring it red */
                         Theme.Fill(g, pr, 14 * S, Theme.Soft); if (lv == 0 || lv == 1 || lv == 2) Theme.Stroke(g, pr, 14 * S, Theme.LvText(lv), 1);   /* 19 Dec (T31-3): checked-fine has a green edge; never checked is fainter - three states, three looks */
                         using (var cb = new SolidBrush(lv == 1 || lv == 2 ? Theme.LvText(lv) : kept == null ? Theme.Muted : Theme.Sub))   /* 17 Dec: the chip's own colour, not the card's */
-                        g.DrawString(L.T(p.Item1.Title), Draw.fSmall, cb, new RectangleF(pr.X + 11 * S, pr.Y + (chipH - Draw.fSmall.GetHeight(g)) / 2, pr.Width - 16 * S, chipH), nw);
+                        Draw.Str(g, L.T(p.Item1.Title), Draw.fSmall, cb, new RectangleF(pr.X + 11 * S, pr.Y + (chipH - Draw.fSmall.GetHeight(g)) / 2, pr.Width - 16 * S, chipH), nw);
                         string go = "tool:" + id; Act(canvas, pr, delegate { FixGo(go); }); canvas.Acc.Add(Tuple.Create(L.T(p.Item1.Title), Rectangle.Round(pr), (Action)delegate { FixGo(go); }));
                     }
                     if (moreLab != "")
                     {
                         var mr = new RectangleF(moreR.X, cy + moreR.Y, moreR.Width, moreR.Height); Theme.Stroke(g, mr, 14 * S, Theme.Line, 1);
-                        using (var bl = new SolidBrush(Theme.BlueText)) g.DrawString(moreLab, Draw.fSmall, bl, new RectangleF(mr.X + 11 * S, mr.Y + (chipH - Draw.fSmall.GetHeight(g)) / 2, mr.Width - 14 * S, chipH), nw);
+                        using (var bl = new SolidBrush(Theme.BlueText)) Draw.Str(g, moreLab, Draw.fSmall, bl, new RectangleF(mr.X + 11 * S, mr.Y + (chipH - Draw.fSmall.GetHeight(g)) / 2, mr.Width - 14 * S, chipH), nw);
                         string pg = page; Action ex = delegate { readyOpen.Add(pg); canvas.Invalidate(); }; Act(canvas, mr, ex); canvas.Acc.Add(Tuple.Create(moreLab, Rectangle.Round(mr), ex));
                     }
                 }
             }
-            using (var bb = new SolidBrush(Kit.Btn(g, br, true))) g.DrawString(bt, Draw.fBtn, bb, br.X + 14 * S, br.Y + (36 * S - bs.Height) / 2);
+            using (var bb = new SolidBrush(Kit.Btn(g, br, true))) Draw.Str(g, bt, Draw.fBtn, bb, br.X + 14 * S, br.Y + (36 * S - bs.Height) / 2);
             string run = "run:" + t.Run; Act(canvas, br, delegate { FixGo(run); }); canvas.Acc.Add(Tuple.Create(L.T(t.Title) + ": " + bt, Rectangle.Round(br), (Action)delegate { FixGo(run); }));
             return r.Bottom + 14 * S;
         }

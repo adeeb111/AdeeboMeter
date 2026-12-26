@@ -457,19 +457,19 @@ namespace AdeeboMeter
             using (var rf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap | dir, Trimming = StringTrimming.EllipsisCharacter, Alignment = StringAlignment.Far })
             using (var cf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center, FormatFlags = StringFormatFlags.NoWrap | dir, Trimming = StringTrimming.EllipsisCharacter })
             {
-                if (list == null) { if (appsFindBox != null) appsFindBox.Visible = false; g.DrawString(L.T("Reading the list of installed apps..."), Draw.fSmall, sub, new RectangleF(x, y, w, 20 * S), nf); return y + 34 * S; }
+                if (list == null) { if (appsFindBox != null) appsFindBox.Visible = false; Draw.Str(g, L.T("Reading the list of installed apps..."), Draw.fSmall, sub, new RectangleF(x, y, w, 20 * S), nf); return y + 34 * S; }
 
                 // ---- the summary, and where the sizes come from
                 var shown = list.Where(a => a.Known > 0 || a.Install != "").ToList();
                 long sum = shown.Sum(a => a.Known); bool anyEst = shown.Any(AppsEstimated);   /* 19 Dec PC review: a total with an estimate in it is "about" */
-                g.DrawString(string.Format(L.T("{0} apps · {1}"), shown.Count.ToString("N0", CultureInfo.CurrentCulture), AppsSizeText(sum, anyEst)), Draw.fBodyB, ink, new RectangleF(x, y, w, 24 * S), nf);
+                Draw.Str(g, string.Format(L.T("{0} apps · {1}"), shown.Count.ToString("N0", CultureInfo.CurrentCulture), AppsSizeText(sum, anyEst)), Draw.fBodyB, ink, new RectangleF(x, y, w, 24 * S), nf);
                 string from = s == null ? L.T("Sizes are estimates until My storage checks this drive.")
                             : string.Format(L.T("Sizes from My storage's check of {0}, {1}."), L.Iso(string.Join(", ", appsDrives.Select(d => d.TrimEnd('\\')))), s.At.Date == DateTime.Today ? L.T("today") : L.Iso(PcKnows.Day(s.At, DateTime.Now)));
-                g.DrawString(from, Draw.fSmall, sub, new RectangleF(x, y + 24 * S, w, 20 * S), nf);
+                Draw.Str(g, from, Draw.fSmall, sub, new RectangleF(x, y + 24 * S, w, 20 * S), nf);
                 if (s == null)
                 {
                     string go = L.T("Scan in My storage"); float gw = g.MeasureString(go, Draw.fSmall).Width + 24 * S;
-                    var gb = AppsM(new RectangleF(x + w - gw, y, gw, 28 * S), x, w); Kit.Btn(g, gb, false); g.DrawString(go, Draw.fSmall, blue, gb, cf);
+                    var gb = AppsM(new RectangleF(x + w - gw, y, gw, 28 * S), x, w); Kit.Btn(g, gb, false); Draw.Str(g, go, Draw.fSmall, blue, gb, cf);
                     Act(appsCanvas, gb, delegate { tab = "storage"; ShowTab(); SyncNav(); }, go);
                 }
                 y += 54 * S;
@@ -480,7 +480,7 @@ namespace AdeeboMeter
                 {
                     string lb = L.T(so[1]); float cw = g.MeasureString(lb, Draw.fSmall).Width + 24 * S; if (cx > x && cx + cw > x + w) { cx = x; y += 34 * S; }   /* R119 pages: a narrow window - Name ran off the page, under the search box */ var chip = AppsM(new RectangleF(cx, y, cw, 28 * S), x, w); bool on = appsSort == so[0];
                     Theme.Fill(g, chip, 14 * S, on ? Kit.Soft("home") : Theme.Card); Theme.Stroke(g, chip, 14 * S, on ? Theme.BlueLine : Theme.Line2, 1);
-                    g.DrawString(lb, Draw.fSmall, on ? ink : sub, chip, cf);
+                    Draw.Str(g, lb, Draw.fSmall, on ? ink : sub, chip, cf);
                     string id = so[0]; Act(appsCanvas, chip, delegate { appsSort = id; appsCanvas.Invalidate(); }, L.T("Sort by") + " " + lb);
                     cx += cw + 6 * S;
                 }
@@ -512,7 +512,7 @@ namespace AdeeboMeter
                 // ---- the rows
                 string q = appsFind.Text.Trim();
                 var rows = AppsOrder(list, q);
-                if (rows.Count == 0) { g.DrawString(q == "" ? L.T("Windows didn't list any installed apps this account can see.") : L.T("No app matches that."), Draw.fSmall, sub, new RectangleF(x, y, w, 20 * S), nf); return y + 34 * S; }
+                if (rows.Count == 0) { Draw.Str(g, q == "" ? L.T("Windows didn't list any installed apps this account can see.") : L.T("No app matches that."), Draw.fSmall, sub, new RectangleF(x, y, w, 20 * S), nf); return y + 34 * S; }
                 int max = AppsMax(rows.Count);
                 long most = Math.Max(1, rows.Take(max).Max(a => Math.Max(0, AppsKey(a, appsSort == "name" ? "total" : appsSort))));
                 var open = rows.Take(max).FirstOrDefault(a => AppKey(a) == appsOpen);   /* 19 Dec (H2-32): name and publisher - two apps of one name open the one clicked */
@@ -534,7 +534,7 @@ namespace AdeeboMeter
                     {   /* no icon of its own: the first letter, quiet */
                         Theme.Fill(g, pic, 6 * S, Theme.Track);
                         string ch = a.Name.Length > 0 ? a.Name.Substring(0, 1).ToUpperInvariant() : "?";
-                        g.DrawString(ch, Draw.fSmall, sub, pic, cf);
+                        Draw.Str(g, ch, Draw.fSmall, sub, pic, cf);
                     }
                     // the disclosure chevron: points right (left in Arabic), down when the row is open
                     {
@@ -544,25 +544,25 @@ namespace AdeeboMeter
                             else g.DrawLines(pen, new[] { AppsM(new PointF(mx - c / 2, my - c), x, w), AppsM(new PointF(mx + c / 2, my), x, w), AppsM(new PointF(mx - c / 2, my + c), x, w) });
                     }
                     double[] run; bool running = appsRun.TryGetValue(nm, out run);
-                    g.DrawString(L.Iso(Program.Plain(a.Name)), Draw.fBody, ink,   /* T13-6 */ AppsM(new RectangleF(row.X + 26 * S, row.Y + 5 * S, nameW - 30 * S, 20 * S), x, w), nf);
+                    Draw.Str(g, L.Iso(Program.Plain(a.Name)), Draw.fBody, ink,   /* T13-6 */ AppsM(new RectangleF(row.X + 26 * S, row.Y + 5 * S, nameW - 30 * S, 20 * S), x, w), nf);
                     string meta = a.Publisher + (a.Version != "" ? (a.Publisher != "" ? " · " : "") + a.Version : "");
-                    g.DrawString(L.Iso(meta), Draw.fTiny, mut, AppsM(new RectangleF(row.X + 26 * S, row.Y + 25 * S, nameW - 30 * S, 16 * S), x, w), nf);
+                    Draw.Str(g, L.Iso(meta), Draw.fTiny, mut, AppsM(new RectangleF(row.X + 26 * S, row.Y + 25 * S, nameW - 30 * S, 16 * S), x, w), nf);
                     float tagX = row.X + nameW;
                     if (running)
                     {
                         string rt = L.T("running"); float rw = g.MeasureString(rt, Draw.fTiny).Width + 16 * S; var rr = new RectangleF(tagX, row.Y + 13 * S, rw, 20 * S);
-                        var rm = AppsM(rr, x, w); Theme.Fill(g, rm, 10 * S, Kit.Soft("home")); g.DrawString(rt, Draw.fTiny, blue, rm, cf); tagX = rr.Right + 4 * S;
+                        var rm = AppsM(rr, x, w); Theme.Fill(g, rm, 10 * S, Kit.Soft("home")); Draw.Str(g, rt, Draw.fTiny, blue, rm, cf); tagX = rr.Right + 4 * S;
                     }
                     // 14 Dec: the drive when it isn't Windows' own, and how much it grew since the last check (amber)
                     {
                         string root = a.Install.Length >= 3 ? a.Install.Substring(0, 3) : "";
                         string dt = root.TrimEnd('\\'); float dw = g.MeasureString(dt, Draw.fTiny).Width + 14 * S;
                         if (root != "" && !string.Equals(root, SystemDrive(), StringComparison.OrdinalIgnoreCase) && tagX + dw <= row.X + nameW + 76 * S)
-                        { var dr = new RectangleF(tagX, row.Y + 13 * S, dw, 20 * S); var dm = AppsM(dr, x, w); Theme.Fill(g, dm, 10 * S, Kit.Soft("home")); g.DrawString(L.Iso(dt), Draw.fTiny, blue, dm, cf); tagX = dr.Right + 4 * S; }
+                        { var dr = new RectangleF(tagX, row.Y + 13 * S, dw, 20 * S); var dm = AppsM(dr, x, w); Theme.Fill(g, dm, 10 * S, Kit.Soft("home")); Draw.Str(g, L.Iso(dt), Draw.fTiny, blue, dm, cf); tagX = dr.Right + 4 * S; }
                         DriveCheck.History hh; long grew = root != "" && appsHist.TryGetValue(root, out hh) ? DriveCheck.AppDelta(hh, a) : 0;
                         string gt = "+" + Storage.Size(grew); float gw2 = g.MeasureString(gt, Draw.fTiny).Width + 14 * S;
                         if (grew >= 100L << 20 && tagX + gw2 <= row.X + nameW + 76 * S)
-                        { var gr = AppsM(new RectangleF(tagX, row.Y + 13 * S, gw2, 20 * S), x, w); Theme.Fill(g, gr, 10 * S, Kit.Mix(Theme.Amber, Theme.Card, 0.84f)); using (var ab = new SolidBrush(Theme.LvText(1))) g.DrawString(L.Iso(gt), Draw.fTiny, ab, gr, cf); }
+                        { var gr = AppsM(new RectangleF(tagX, row.Y + 13 * S, gw2, 20 * S), x, w); Theme.Fill(g, gr, 10 * S, Kit.Mix(Theme.Amber, Theme.Card, 0.84f)); using (var ab = new SolidBrush(Theme.LvText(1))) Draw.Str(g, L.Iso(gt), Draw.fTiny, ab, gr, cf); }
                     }
                     long key = Math.Max(0, AppsKey(a, appsSort == "name" ? "total" : appsSort));
                     float bx = row.X + nameW + 80 * S, bw = row.Right - 132 * S - bx;
@@ -571,7 +571,7 @@ namespace AdeeboMeter
                                 : appsSort == "install" ? (a.Measured >= 0 ? AppsSizeText(a.Measured, false) : a.RegKb > 0 ? AppsSizeText(a.RegKb * 1024, true) : L.T("can't see"))
                                 : appsSort == "used" || appsSort == "net" || appsSort == "cpu" ? AppsUseText(a, appsSort) : appsSort == "gpu" ? AppsGpuText(a)
                                 : a.Known > 0 ? AppsSizeText(a.Known, AppsEstimated(a)) : L.T("can't see");   /* 19 Dec PC review: Windows' estimate is "about" under Size too */
-                    g.DrawString(size, Draw.fSmall, key > 0 ? ink : mut, AppsM(new RectangleF(row.Right - 128 * S, row.Y + 13 * S, 108 * S, 20 * S)   /* 22 Dec: "about 1020.5 MB" was cut */, x, w), rf);
+                    Draw.Str(g, size, Draw.fSmall, key > 0 ? ink : mut, AppsM(new RectangleF(row.Right - 128 * S, row.Y + 13 * S, 108 * S, 20 * S)   /* 22 Dec: "about 1020.5 MB" was cut */, x, w), rf);
                     var aa = a;
                     Act(appsCanvas, row, delegate { appsOpen = appsOpen == nm ? "" : nm; if (appsOpen != "") AppsLookAt(aa); appsCanvas.Invalidate(); }, a.Name);
                     ry += 46 * S;
@@ -581,12 +581,12 @@ namespace AdeeboMeter
                 string foot = anyEst ? L.T("\"about\" is an estimate.")
                                      : L.T("\"about\" is an estimate.");
                 float fh = Draw.Measure(foot, Draw.fSmall, (int)w).Height;
-                using (var wf = new StringFormat { FormatFlags = dir }) g.DrawString(foot, Draw.fSmall, mut, new RectangleF(x, y, w, fh + 4 * S), wf);
+                using (var wf = new StringFormat { FormatFlags = dir }) Draw.Str(g, foot, Draw.fSmall, mut, new RectangleF(x, y, w, fh + 4 * S), wf);
                 y += fh + 6 * S;
                 if (rows.Count > 30)
                 {
                     string more = appsAll ? L.T("Show fewer") : string.Format(L.T("Show all {0}"), rows.Count.ToString(CultureInfo.CurrentCulture));
-                    float mw = g.MeasureString(more, Draw.fSmall).Width; var mr = AppsM(new RectangleF(x, y, mw + 4 * S, 20 * S), x, w); g.DrawString(more, Draw.fSmall, blue, mr, nf);
+                    float mw = g.MeasureString(more, Draw.fSmall).Width; var mr = AppsM(new RectangleF(x, y, mw + 4 * S, 20 * S), x, w); Draw.Str(g, more, Draw.fSmall, blue, mr, nf);
                     Act(appsCanvas, mr, delegate { appsAll = !appsAll; appsCanvas.Invalidate(); }, more);
                     y += 26 * S;
                 }
@@ -620,7 +620,7 @@ namespace AdeeboMeter
                 var first = a.Install != "" && Storage.OwnFolder(a.Install) ? Watch.FirstSeen(a.Install, a.Exe) : DateTime.MinValue; Func<DateTime, string> dt = t => L.Iso(t.ToString("d MMM yyyy", CultureInfo.CurrentCulture));
                 facts.Add(first != DateTime.MinValue && first.Date < a.Installed.Date ? L.F("first seen here {0}, last updated {1}", dt(first), dt(a.Installed)) : L.F("installed or updated {0}", dt(a.Installed)));
             }
-            g.DrawString(string.Join(" · ", facts), Draw.fSmall, sub, AppsM(new RectangleF(x + 26 * S, y + 4 * S, w - 26 * S, 20 * S), x, w), nf);   /* 19 Dec PC review: AppsM - Arabic reads from the right */
+            Draw.Str(g, string.Join(" · ", facts), Draw.fSmall, sub, AppsM(new RectangleF(x + 26 * S, y + 4 * S, w - 26 * S, 20 * S), x, w), nf);   /* 19 Dec PC review: AppsM - Arabic reads from the right */
             y += 30 * S;
             long inst = a.Measured >= 0 ? a.Measured : -1, cache = a.Cache, logs = a.Logs, data = a.Data >= 0 ? Math.Max(0, a.Data - Math.Max(0, a.Cache) - Math.Max(0, a.Logs)) : -1;
             var parts = new[] { new object[] { L.T("Install"), inst, AppsEstimated(a) ? AppsSizeText(a.RegKb * 1024, true) : null },
@@ -631,12 +631,12 @@ namespace AdeeboMeter
             for (int pi = 0; pi < parts.Length; pi++)
             {
                 var p = parts[pi]; long v = (long)p[1];
-                g.DrawString((string)p[0], Draw.fSmall, ink, AppsM(new RectangleF(x + 26 * S, y + 3 * S, lw, 20 * S), x, w), nf);
-                if (v < 0 && pi > 0 && p[2] != null) { g.DrawString((string)p[2], Draw.fSmall, mut, AppsM(new RectangleF(bx, y + 3 * S, w - 26 * S - lw, 20 * S), x, w), nf); y += 26 * S; continue; }   /* sees none of its folders: said once, in words */
+                Draw.Str(g, (string)p[0], Draw.fSmall, ink, AppsM(new RectangleF(x + 26 * S, y + 3 * S, lw, 20 * S), x, w), nf);
+                if (v < 0 && pi > 0 && p[2] != null) { Draw.Str(g, (string)p[2], Draw.fSmall, mut, AppsM(new RectangleF(bx, y + 3 * S, w - 26 * S - lw, 20 * S), x, w), nf); y += 26 * S; continue; }   /* sees none of its folders: said once, in words */
                 var bar = new RectangleF(bx, y + 10 * S, Math.Max(10 * S, bw), 5 * S); Theme.Fill(g, AppsM(bar, x, w), 2.5f * S, Theme.Track);
                 if (v > 0) Theme.Fill(g, AppsM(new RectangleF(bar.X, bar.Y, Math.Max(3 * S, bar.Width * v / (float)most), bar.Height), x, w), 2.5f * S, Theme.Blue);
                 string t = v == 0 && pi > 0 ? L.T("none") : v >= 0 ? AppsSizeText(v, pi > 0) : (string)p[2] ?? L.T("can't see");
-                g.DrawString(t, Draw.fSmall, v >= 0 ? ink : mut, AppsM(new RectangleF(x + w - vw, y + 3 * S, vw, 20 * S), x, w), rf);
+                Draw.Str(g, t, Draw.fSmall, v >= 0 ? ink : mut, AppsM(new RectangleF(x + w - vw, y + 3 * S, vw, 20 * S), x, w), rf);
                 y += 26 * S;
             }
             y += 4 * S;
@@ -654,7 +654,7 @@ namespace AdeeboMeter
             foreach (var b in btns)
             {
                 float bwid = g.MeasureString(b.Key, Draw.fSmall).Width + 22 * S; var bb = AppsM(new RectangleF(btx, y + 6 * S, bwid, 28 * S), x, w);
-                Kit.Btn(g, bb, false); g.DrawString(b.Key, Draw.fSmall, blue, bb, cf);
+                Kit.Btn(g, bb, false); Draw.Str(g, b.Key, Draw.fSmall, blue, bb, cf);
                 Act(appsCanvas, bb, b.Value, b.Key + " " + a.Name); btx += bwid + 8 * S;
             }
             return y + 46 * S;

@@ -25,7 +25,7 @@ BGP and who owns the network	BGP ومالك الشبكة
 BYTES PER APP (SINCE START)	بايت لكل تطبيق (من البداية)
 Back to corner	العودة إلى الزاوية
 Background checks	فحوصات في الخلفية
-Balanced	Balanced
+Balanced	متوازن
 Bigger	أكبر
 Bound / listening	مرتبط بمنفذ / ينصت
 CALL QUALITY (TEAMS AND OTHER CALLS)	جودة المكالمات (Teams وغيره من المكالمات)
@@ -61,7 +61,6 @@ Follow Windows switches light and dark with your Windows setting.	«اتبع Win
 GAME	اللعبة
 Game ping in the background	قياس Ping للألعاب في الخلفية
 Gamer	الألعاب
-Gamer Zone	منطقة الألعاب
 General	عام
 Got it	فهمت
 History	السجل
@@ -913,7 +912,7 @@ HMAC-SHA256 only runs one way: seeing what comes out tells you nothing about the
 She sends Ada's real card again, to get Ada listed twice.	ترسل بطاقة Ada الحقيقية مرة أخرى، ليظهر اسم Ada مرتين.
 One entry per card and per name: the check answers 'already in the Hall of Fame' and adds nothing.	إدخال واحد لكل بطاقة ولكل اسم: يجيب الفحص «موجود بالفعل في قاعة المشاهير» ولا يضيف شيئًا.
 She sends a card that claims 2,000 points.	ترسل بطاقة تدّعي 2,000 نقطة.
-There are only about 1,000 points to earn in all. An impossible total is turned away before the code is even checked.	هناك فقط حوالي نقطة 1000 لتحصل على كل. يتم رفض إجمالي مستحيل قبل أن يتم التحقق من الرمز
+There are only about 1,000 points to earn in all. An impossible total is turned away before the code is even checked.	هناك نحو 1,000 نقطة فقط يمكن كسبها إجمالًا. ويُرفض أي مجموع مستحيل قبل التحقق من الرمز.
 She types <script>alert(1)</script> as her name, hoping the website runs it.	تكتب <script>alert(1)</script> كاسم لها، على أمل أن يشغّله الموقع.
 Names are cleaned to letters, digits and a few marks before anything else, and the page shows every field as plain text - never as code.	تُنقّى الأسماء إلى حروف وأرقام وعلامات قليلة قبل أي شيء آخر، وتعرض الصفحة كل حقل كنص عادي - لا كشيفرة أبدًا.
 She edits the points file on her own PC to 500, then makes a card the normal way.	تعدّل ملف النقاط على حاسوبها إلى 500، ثم تنشئ بطاقة بالطريقة العادية.
@@ -2410,7 +2409,7 @@ Pin a destination on Check a destination first.	ثبّت أولًا وجهة ف�
 One ping to 	طلب Ping واحد إلى 
  every 30 s, graphed on Check a destination.	 كل 30 s، مع رسم بياني في «افحص وجهة اتصال».
 Off - pinned destinations are only checked when you press Run all.	متوقف - لا تُفحص الوجهات المثبّتة إلا عندما تضغط «تشغيل الكل».
-Nothing is sent to game servers until you click a game in the Gamer Zone.	لا يُرسل شيء إلى خوادم الألعاب حتى تنقر لعبة في Gamer Zone.
+Nothing is sent to game servers until you click a game in Gaming.	لا يُرسل شيء إلى خوادم الألعاب حتى تنقر لعبة في صفحة الألعاب.
 Off: game servers are only checked while a game is open.	متوقف: لا تُفحص خوادم الألعاب إلا أثناء فتح لعبة.
 Checks your games' best regions 	تفحص أفضل مناطق ألعابك 
  while AdeeboMeter runs, so the 7-day verdict covers every hour - not only when you play.	 أثناء تشغيل AdeeboMeter، ليشمل تقييم آخر 7 أيام جميع الساعات، لا وقت اللعب فقط.
@@ -2529,7 +2528,7 @@ Pinned destination watch	مراقبة الوجهة المثبّتة
 Certificate revocation	إلغاء الشهادة
 When you run Chain check or HTTPS check: one question to the certificate issuer's revocation list (CRL) or OCSP address, 10 s at most.	عند تشغيل فحص السلسلة أو فحص HTTPS: سؤال واحد إلى قائمة الإلغاء (CRL) أو عنوان OCSP لدى مُصدِر الشهادة، 10 s على الأكثر.
 Off (Settings › Privacy & online lookups).	متوقف (الإعدادات › الخصوصية والبحث عبر الإنترنت).
-Nothing - until you click a game in the Gamer Zone.	لا شيء - حتى تنقر لعبة في منطقة اللاعبين.
+Nothing - until you click a game in Gaming.	لا شيء - حتى تنقر لعبة في صفحة الألعاب.
 A ping (or a timed TCP connection) to the regions of the games you added: the best ones 	طلب ping (أو اتصال TCP مؤقّت) إلى مناطق الألعاب التي أضفتها: الأفضل منها 
 , the others 	، والبقية 
 , every second while a game is open	، كل ثانية أثناء فتح اللعبة
@@ -4196,7 +4195,7 @@ Start with ($)	البداية بـ ($)
 Statistics Canada	Statistics Canada
 Steady	ثابت
 Storage:	التخزين:
-Stream Check is on the Sports page	فحص البث في صفحة الرياضة
+Stream Check is on the Scores page	فحص البث في صفحة النتائج
 Struggling	يعاني
 THE PICTURE	الصورة الكاملة
 THIS PC'S ADDRESS IS FIXED	عنوان هذا الحاسوب ثابت
@@ -4283,7 +4282,7 @@ each square is a core with one thread - lit = working now	كل مربع نواة
 each square is a core; split ones run two threads, whole ones one - lit = working now	كل مربع نواة؛ المقسوم يشغّل خيطين والكامل خيطًا واحدًا — المضيء = يعمل الآن
 every row	كل صف
 feels like	الإحساس
-fetched only while a Sports page is open, every 5 minutes at most	يُجلب فقط أثناء فتح صفحة الرياضة، كل 5 دقائق على الأكثر
+fetched only while the scores are open, every 5 minutes at most	يُجلب فقط أثناء فتح صفحة النتائج، كل 5 دقائق على الأكثر
 from the	من
 futures, from your quote key · delayed while open	العقود الآجلة، من مفتاح أسعارك · متأخرة أثناء الفتح
 growth	النمو
@@ -4455,7 +4454,7 @@ how much of the delay is the VPN tunnel, and whether everything goes through it	
 it works at home but not on VPN or at work	يعمل في المنزل لكن ليس عبر VPN أو في العمل
 overlapping networks, proxy, the VPN and the port	شبكات متداخلة، والوكيل، وVPN، والمنفذ
 your game is lagging	لعبتك متأخرة
-the game's servers, your Wi-Fi and your provider - in the Gamer Zone	خوادم اللعبة، وشبكة Wi-Fi لديك، ومزودك — في منطقة الألعاب
+the game's servers, your Wi-Fi and your provider - in Gaming	خوادم اللعبة، وشبكة Wi-Fi لديك، ومزودك — في صفحة الألعاب
 videos keep buffering	مقاطع الفيديو تتقطع باستمرار
 your speed, your Wi-Fi and whether something else is using the internet	سرعتك، وشبكة Wi-Fi لديك، وهل هناك شيء آخر يستخدم الإنترنت
 calls are choppy	المكالمات متقطعة
@@ -5221,7 +5220,7 @@ Toronto opens	تفتح بورصة تورونتو
 Turned off by your IT team	أوقفه فريق تقنية المعلومات
 Two servers have the same name - give each one its own.	خادمان بالاسم نفسه - أعطِ كلًّا منهما اسمه الخاص.
 Watched devices	الأجهزة المراقَبة
-While the Sports page is open (about every 5 min), or a stream plays while a team you follow is live: the day's fixtures and scores from api-web.nhle.com (NHL), site.api.espn.com (football) and feeds.bbci.co.uk (headlines), plus api.football-data.org and api.cricapi.com when you added your own key.	ما دامت صفحة الرياضة مفتوحة (نحو كل 5 دقائق)، أو يعمل بثّ بينما فريق تتابعه يلعب مباشرة: مباريات اليوم ونتائجها من api-web.nhle.com ‏(NHL) وsite.api.espn.com ‏(كرة القدم) وfeeds.bbci.co.uk ‏(العناوين)، إضافةً إلى api.football-data.org وapi.cricapi.com إن أضفت مفتاحك الخاص.
+While the Scores page is open (about every 5 min), or a stream plays while a team you follow is live: the day's fixtures and scores from api-web.nhle.com (NHL), site.api.espn.com (football) and feeds.bbci.co.uk (headlines), plus api.football-data.org and api.cricapi.com when you added your own key.	ما دامت صفحة النتائج مفتوحة (نحو كل 5 دقائق)، أو يعمل بثّ بينما فريق تتابعه يلعب مباشرة: مباريات اليوم ونتائجها من api-web.nhle.com ‏(NHL) وsite.api.espn.com ‏(كرة القدم) وfeeds.bbci.co.uk ‏(العناوين)، إضافةً إلى api.football-data.org وapi.cricapi.com إن أضفت مفتاحك الخاص.
 Write a PNG for OBS (overlay.png)	كتابة ملف PNG لـ OBS ‏(overlay.png)
 ask msftconnecttest.com when a check fails (sign-in page check)	سؤال msftconnecttest.com عند فشل فحص (كشف صفحة تسجيل الدخول)
 delay	التأخير
@@ -5261,8 +5260,8 @@ On: a blue line on the card says how to move it while you rest on it or it's unl
  calls today.	 طلبات اليوم.
  of 90 (the free key allows 100).	 من 90 (المفتاح المجاني يسمح بـ 100).
 A preset the widget switches to for this part of the day, then back to yours. Not on battery.	إعداد تنتقل إليه الأداة في هذا الجزء من اليوم، ثم تعود إلى إعدادك. ليس أثناء العمل على البطارية.
-Add a game in the Gamer Zone	أضف لعبة في منطقة الألعاب
-Add your teams on the Sports page	أضف فرقك في صفحة الرياضة
+Add a game in Gaming	أضف لعبة في صفحة الألعاب
+Add your teams on the Scores page	أضف فرقك في صفحة النتائج
 At this pace	بهذه الوتيرة
 Back to my widget	العودة إلى أداتي
 Bank of Canada, daily	بنك كندا، يوميًا
@@ -5294,7 +5293,7 @@ Now, next and the hours ahead.	الآن، وما بعده، والساعات ا�
 Now, what's next ("rain from 3 pm") and the hours ahead - refreshed hourly while it shows.	الآن، وما بعده («مطر من 3 مساءً»)، والساعات القادمة - يتحدث كل ساعة أثناء ظهوره.
 Now: 	الآن: 
 Off.	معطّل.
-Off. A single game can still go on the widget: Show on widget, on the Sports page.	معطّل. لا يزال بإمكانك وضع مباراة واحدة على الأداة: اعرض على الأداة، في صفحة الرياضة.
+Off. A single game can still go on the widget: Show on widget, on the Scores page.	معطّل. لا يزال بإمكانك وضع مباراة واحدة على الأداة: اعرض على الأداة، في صفحة النتائج.
 Off: the widget keeps your style while you play.	معطّل: تحتفظ الأداة بنمطك أثناء اللعب.
 Oil	النفط
 On the widget	على الأداة
@@ -5369,7 +5368,7 @@ Phone linked	الهاتف مرتبط
 Pick up to six in Settings › Widget	اختر حتى ست في الإعدادات › الأداة
 Rain or snow within the hour - back to yours once it starts	مطر أو ثلج خلال الساعة - العودة إلى أداتك عند بدئه
 Sports is off	الرياضة معطّلة
-Sports is off - turn it on from the Sports page	الرياضة معطّلة - فعّلها من صفحة الرياضة
+Sports is off - turn it on from the Scores page	الرياضة معطّلة - فعّلها من صفحة النتائج
 Which screen the corner widget sits on. If that screen is unplugged, it goes back to the main one.	الشاشة التي توجد عليها أداة الزاوية. إن فُصلت تلك الشاشة، تعود إلى الشاشة الرئيسية.
 Your team is playing - back to yours 5 min after the end	فريقك يلعب - العودة إلى أداتك بعد 5 دقائق من النهاية
 tray › Back to my widget	منطقة الإشعارات › العودة إلى أداتي
@@ -5388,7 +5387,7 @@ New year, same Wi-Fi.	عام جديد، نفس Wi-Fi.
 New year, same provider.	عام جديد، نفس المزوّد.
  - without your weather place, broker, teams, market symbols, pinned game, widget position, the name you are called and your words of comfort (they stay on this PC).	 - بدون مكان الطقس والوسيط والفرق ورموز الأسواق والمباراة المثبتة وموضع الأداة والاسم الذي تُنادى به وكلمات المواساة (تبقى على هذا الحاسوب).
 A game is open, so the widget is at its gaming spot now - this corner applies when the game closes.	لعبة مفتوحة، لذا الأداة في مكان اللعب الآن - هذه الزاوية تُطبَّق عند إغلاق اللعبة.
-A scores feed couldn't be read - the Sports page says which	تعذرت قراءة مصدر نتائج - صفحة الرياضة تذكر أيها
+A scores feed couldn't be read - the Scores page says which	تعذرت قراءة مصدر نتائج - صفحة النتائج تذكر أيها
 Couldn't reach the quote service - it tries again soon	تعذر الوصول إلى خدمة الأسعار - ستحاول مجددًا قريبًا
 Drag to move · Esc or leaving it locks it · a click opens AdeeboMeter	اسحب للنقل · Esc أو مغادرتها يقفلها · النقر يفتح AdeeboMeter
 Drag to move · Esc or leaving it locks it · fades again when you leave	اسحب للنقل · Esc أو مغادرتها يقفلها · تتلاشى عند ابتعادك
@@ -5398,7 +5397,7 @@ Its screen isn't connected, so it's in the bottom-right corner of the main scree
 Looking for today's games...	جارٍ البحث عن مباريات اليوم...
 No price for this symbol - check it in Settings › Widget	لا سعر لهذا الرمز - تحقق منه في الإعدادات › الأداة
 Start time not given yet	وقت البداية لم يُعلن بعد
-The quote service didn't accept your key - check it on the Markets page	خدمة الأسعار لم تقبل مفتاحك - تحقّق منه في صفحة الأسواق
+The quote service didn't accept your key - check it on the Prices page	خدمة الأسعار لم تقبل مفتاحك - تحقّق منه في صفحة الأسعار
 Today's free calls are used up - prices are from earlier	نفدت المكالمات المجانية لليوم - الأسعار من وقت سابق
 forecast from	توقعات من
 tray › Stop holding lets it go	منطقة الإشعارات › إيقاف التثبيت يحررها
@@ -5451,8 +5450,8 @@ Done. Turn them on to see the four cards on Home again.	تم. شغّلها لت�
 From	من
 Indexes and futures need a Financial Modeling Prep key - Finnhub and Twelve Data price companies only.	تحتاج المؤشرات والعقود الآجلة إلى مفتاح Financial Modeling Prep - يقدّم Finnhub وTwelve Data أسعار الشركات فقط.
 More in Learn ›	المزيد في تعلّم ›
-Needs a free price key (Markets page)	يحتاج إلى مفتاح أسعار مجاني (صفحة الأسواق)
-Prices with your own price key, at its pace (Markets page), in market hours only - 	الأسعار بمفتاحك الخاص وبوتيرته (صفحة الأسواق)، في ساعات التداول فقط - 
+Needs a free price key (Prices page)	يحتاج إلى مفتاح أسعار مجاني (صفحة الأسعار)
+Prices with your own price key, at its pace (Prices page), in market hours only - 	الأسعار بمفتاحك الخاص وبوتيرته (صفحة الأسعار)، في ساعات التداول فقط - 
 Showing on Home: four short cards on what AdeeboMeter does and how to get around.	تظهر في الرئيسية: أربع بطاقات قصيرة عمّا يفعله AdeeboMeter وكيف تتنقّل فيه.
 That's the most you can follow - unfollow one to add another.	هذا أقصى ما يمكنك متابعته - ألغِ متابعة واحدة لتضيف أخرى.
 Ticker as typed:	الرمز كما كتبته:
@@ -5484,7 +5483,7 @@ sites may not open	قد لا تفتح المواقع
 What AdeeboMeter does	ما يفعله AdeeboMeter
 Changing things	تغيير الإعدادات
 When something's wrong	عندما يحدث خطأ
-Five dots follow your connection from this PC to the internet: this PC, Wi-Fi, your router, your provider, the internet. Green is fine, amber worth a look, red is where the problem is. Rest the mouse on the corner widget to see them.	خمس نقاط تتبّع اتصالك من هذا الجهاز إلى الإنترنت: هذا الجهاز، والواي فاي، والراوتر، ومزوّد الخدمة، والإنترنت. الأخضر سليم، والكهرماني يستحق نظرة، والأحمر هو مكان المشكلة. أبقِ الفأرة على أداة الزاوية لتراها.
+Five dots follow your connection from this PC to the internet: this PC, Wi-Fi or cable, your provider, DNS, the internet. Green is fine, amber worth a look, red is where the problem is. Rest the mouse on the corner widget to see them.	خمس نقاط تتبّع اتصالك من هذا الجهاز إلى الإنترنت: هذا الجهاز، والواي فاي أو الكابل، ومزوّد الخدمة، وDNS، والإنترنت. الأخضر سليم، والكهرماني يستحق نظرة، والأحمر هو مكان المشكلة. أبقِ الفأرة على أداة الزاوية لتراها.
 Home shows what's happening now. My Internet finds where a connection breaks. My PC covers this PC's hardware and Wi-Fi. The Toolbox has every tool. Can't find something? Press Ctrl+K and type it.	الرئيسية تعرض ما يحدث الآن. الإنترنت الخاص بي يجد أين ينقطع الاتصال. جهازي يشمل عتاد هذا الجهاز وWi-Fi. صندوق الأدوات فيه كل الأدوات. لا تجد شيئًا؟ اضغط Ctrl+K واكتبه.
 Settings is at the bottom of the left side: language, theme, the buddy, the corner widget, quiet hours. The widget never takes your clicks - to move it, rest on it until the dashed outline shows, then drag.	الإعدادات في أسفل الجانب الأيسر: اللغة والمظهر والرفيق وأداة الزاوية وساعات الهدوء. الأداة لا تأخذ نقراتك أبدًا - لتحريكها أبقِ الفأرة عليها حتى يظهر الإطار المنقّط ثم اسحبها.
 A red dot shows where. Open What's wrong? for the next step. If the problem keeps coming back, Report for my provider collects the measurements and writes a message you can paste.	النقطة الحمراء تُظهر المكان. افتح «ما المشكلة؟» لمعرفة الخطوة التالية. وإذا تكررت المشكلة، يجمع «تقرير لمزوّد الإنترنت» القياسات ويكتب رسالة يمكنك لصقها.
@@ -5569,7 +5568,7 @@ vs {0}	مقابل {0}
 {0} Slips	{0} يتراجع
 {0} {1} {2:0.0}% against the {3} this week.	{0} {1} بنسبة {2:0.0}% مقابل {3} هذا الأسبوع.
 {0}, in {1}	{0} بـ {1}
-{0}: prices in {1}, {2}'s hours and holidays, its football first. Also on the Markets page itself.	{0}: الأسعار بـ {1}، ساعات {2} وعطلها، وكرة قدمها أولًا. ومتاح أيضًا في صفحة الأسواق نفسها.
+{0}: prices in {1}, {2}'s hours and holidays, its football first. Also on the Prices page itself.	{0}: الأسعار بـ {1}، ساعات {2} وعطلها، وكرة قدمها أولًا. ومتاح أيضًا في صفحة الأسعار نفسها.
 United States	الولايات المتحدة
 United Kingdom	المملكة المتحدة
 Bangladesh	بنغلاديش
@@ -5590,7 +5589,7 @@ Shanghai	شنغهاي
 Frankfurt	فرانكفورت
 Tokyo	طوكيو
 Warsaw	وارسو
-Five dots answer one question: is it your PC, your Wi-Fi, your router or your provider?	خمس نقاط تجيب عن سؤال واحد: هل المشكلة في حاسوبك أم Wi-Fi أم الراوتر أم المزوّد؟
+Five dots answer one question: is it your PC, your Wi-Fi, your provider, DNS or the internet?	خمس نقاط تجيب عن سؤال واحد: هل المشكلة في جهازك أم شبكة Wi-Fi أم مزودك أم DNS أم الإنترنت؟
 What do AdeeboMeter's five dots follow?	ماذا تتابع نقاط AdeeboMeter الخمس؟
 Your connection from this PC out to the internet	اتصالك من هذا الحاسوب إلى الإنترنت
 The five apps you use most	التطبيقات الخمسة الأكثر استخدامًا
@@ -5609,7 +5608,7 @@ Where do you look for this PC's hardware - memory, disks, battery?	أين تبح
 My PC, then Hardware	جهازي، ثم العتاد
 The Toolbox's calculators	حاسبات صندوق الأدوات
 The left side groups the pages by what you're looking for. Can't find something? Press Ctrl+K and type it - "battery", "DNS", "who is on my network".	يجمع الجانب الأيسر الصفحات حسب ما تبحث عنه. لا تجد شيئًا؟ اضغط Ctrl+K واكتبه - «البطارية» أو «DNS» أو «من على شبكتي».
-The pages for your view (Gamer, Streaming, Markets, Sports) only show when that view is on - change the view on Home or in Settings.	صفحات طريقة العرض (اللاعب، البث، الأسواق، الرياضة) تظهر فقط عند تفعيلها - غيّر طريقة العرض من الرئيسية أو الإعدادات.
+The pages for your view (Gaming, Streaming, Trading) only show when that view is on - change the view on Home or in Settings.	صفحات طريقة العرض (الألعاب، البث، التداول) تظهر فقط عند تفعيلها - غيّر طريقة العرض من الرئيسية أو الإعدادات.
 what's happening now, and what's wrong	ما يحدث الآن، وما الخطأ
 one site, end to end	موقع واحد، من طرف إلى طرف
 hardware, what's running, Wi-Fi	العتاد وما يعمل الآن وWi-Fi
@@ -6072,7 +6071,7 @@ Gamer + Streamer	الألعاب + البث
 Gamer + Trader	الألعاب + التداول
 Streamer + Trader	البث + التداول
 Your PC and internet, nothing extra. Speed + status in the corner.	جهازك والإنترنت، بلا إضافات. السرعة + الحالة في الزاوية.
-The Gamer Zone and the games you add, watched. Their ping in the corner.	منطقة الألعاب والألعاب التي تضيفها، تحت المراقبة. زمن استجابتها في الزاوية.
+Gaming and the games you add, watched. Their ping in the corner.	صفحة الألعاب والألعاب التي تضيفها، تحت المراقبة. زمن استجابتها في الزاوية.
 Streaming quality and whose fault a dip was. Speed + status in the corner.	جودة البث ومن المسؤول عن أي هبوط. السرعة + الحالة في الزاوية.
 Your line to your broker and its delay, on the Trading page. Speed + status in the corner.	خطك إلى وسيطك وتأخيره، في صفحة التداول. السرعة + الحالة في الزاوية.
 The teams you follow: live scores, what's next and the stream quality. The score in the corner.	الفرق التي تتابعها: النتائج المباشرة، والمباريات القادمة، وجودة البث. النتيجة في الزاوية.
@@ -7609,7 +7608,7 @@ Roblox's own data centres - regions are estimates.	مراكز بيانات Roblo
 Add your server's address in Edit.	أضف عنوان خادمك في «تعديل».
  While the corner widget shows sports, the same feeds at the same pace, with this window closed.	 ما دامت أداة الزاوية تعرض الرياضة: المصادر نفسها وبالوتيرة نفسها، والنافذة مغلقة.
 every hour while the corner widget shows the weather (or rain-soon is on).	كل ساعة ما دامت أداة الزاوية تعرض الطقس (أو كان تنبيه المطر القريب مفعّلًا).
-Nothing - the Gamer Zone is hidden, so its background checks are stopped.	لا شيء - منطقة الألعاب مخفية، لذا توقفت فحوصها في الخلفية.
+Nothing - Gaming is hidden, so its background checks are stopped.	لا شيء - صفحة الألعاب مخفية، لذا توقفت فحوصها في الخلفية.
 Windows didn't let Explorer be restarted from here - sign out and back in to refresh the taskbar.	لم يسمح Windows بإعادة تشغيل المستكشف من هنا - سجّل الخروج ثم الدخول لتحديث شريط المهام.
 Off - your IT team switched online lookups off.	متوقف - أوقف فريق تقنية المعلومات عمليات البحث عبر الإنترنت.
 measured	قيس
@@ -9573,3 +9572,8 @@ Nothing to report yet.	لا شيء للإبلاغ عنه بعد.
 Watching {0}.	المراقبة {0}.
 Windows didn't open that setting.	لم يفتح Windows هذا الإعداد.
 That folder is gone. Check again to update the list.	لم يعد هذا المجلد موجودًا. افحص مجددًا لتحديث القائمة.
+Night theme	المظهر الليلي
+Search settings	البحث في الإعدادات
+Copy all	نسخ الكل
+Copy selection	نسخ التحديد
+Save log	حفظ السجل

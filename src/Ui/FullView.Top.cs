@@ -199,14 +199,14 @@ namespace AdeeboMeter
             {
                 var r = new RectangleF(x, y, w, rh);
                 if (r.Contains(topMenu.PointToClient(Control.MousePosition))) Theme.Fill(g, r, 9 * S, Theme.Soft);
-                using (var b = new SolidBrush(Theme.Ink)) g.DrawString(t, Draw.fBodyB, b, r.X + 12 * S, r.Y + (rh - g.MeasureString(t, Draw.fBodyB).Height) / 2);
+                using (var b = new SolidBrush(Theme.Ink)) Draw.Str(g, t, Draw.fBodyB, b, r.X + 12 * S, r.Y + (rh - g.MeasureString(t, Draw.fBodyB).Height) / 2);
                 if (sw.HasValue)
                 {
                     var k = new RectangleF(r.Right - 46 * S, r.Y + (rh - 18 * S) / 2, 34 * S, 18 * S);
                     Theme.Fill(g, k, 9 * S, sw.Value ? Theme.Blue : Theme.Track);
                     using (var kb = new SolidBrush(Color.White)) g.FillEllipse(kb, sw.Value ? k.Right - 16 * S : k.X + 2 * S, k.Y + 2 * S, 14 * S, 14 * S);
                 }
-                else if (right != null) { var rs = g.MeasureString(right, Draw.fSmall); using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(right, Draw.fSmall, mb, r.Right - rs.Width - 12 * S, r.Y + (rh - rs.Height) / 2); }
+                else if (right != null) { var rs = g.MeasureString(right, Draw.fSmall); using (var mb = new SolidBrush(Theme.Muted)) Draw.Str(g, right, Draw.fSmall, mb, r.Right - rs.Width - 12 * S, r.Y + (rh - rs.Height) / 2); }
                 Act(topMenu, r, a); y += rh;
             };
             string phoneLabel; PhoneHub.StateOf(out phoneLabel);
@@ -220,7 +220,7 @@ namespace AdeeboMeter
             using (var p = new Pen(Theme.Line2)) g.DrawLine(p, x + 6 * S, y + 6 * S, x + w - 6 * S, y + 6 * S); y += 12 * S;
             if (Cfg.Points) row(L.T("points"), Points.Me.Total.ToString(CultureInfo.CurrentCulture) + " · " + L.T(Points.Rank(Points.Me.Total)), null, delegate { HideTopMenu(); tab = "points"; ShowTab(); });
             row(L.T("About · Report a bug"), null, null, delegate { HideTopMenu(); tab = "about"; ShowTab(); });
-            using (var m = new SolidBrush(Theme.Muted)) g.DrawString(L.T("Esc closes this menu"), Draw.fTiny, m, x + 12 * S, y + 8 * S);
+            using (var m = new SolidBrush(Theme.Muted)) Draw.Str(g, L.T("Esc closes this menu"), Draw.fTiny, m, x + 12 * S, y + 8 * S);
         }
     }
 }

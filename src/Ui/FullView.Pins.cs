@@ -106,7 +106,7 @@ namespace AdeeboMeter
             using (var ink = new SolidBrush(Theme.Ink)) using (var muted = new SolidBrush(Theme.Muted)) using (var line = new Pen(Theme.Line2))
             using (var nowrap = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
             {
-                g.DrawString(AdeeboMeter.Kit.Sent("SAVED DESTINATIONS") + (pinRunning ? "  ·  CHECKING ALL AT ONCE..." : "  ·  CHECKED " + pr[0].At.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture)), Draw.fTiny, muted, x + 14 * S, y + 12 * S);
+                Draw.Str(g, AdeeboMeter.Kit.Sent("SAVED DESTINATIONS") + (pinRunning ? "  ·  CHECKING ALL AT ONCE..." : "  ·  CHECKED " + pr[0].At.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture)), Draw.fTiny, muted, x + 14 * S, y + 12 * S);
                 float yy = y + 32 * S, dotsW = 8 * 14 * S;
                 foreach (var r in pr)
                 {
@@ -115,12 +115,12 @@ namespace AdeeboMeter
                     bool done = r.Done;
                     if (done) Draw.LvDot(g, r.Level, x + 14 * S, yy + rh / 2 - 6 * S, 12 * S, 12 * S);
                     else using (var p = new Pen(Theme.Blue, 2 * S)) g.DrawEllipse(p, x + 14 * S, yy + rh / 2 - 6 * S, 12 * S, 12 * S);
-                    g.DrawString(r.Input, Draw.fBodyB, ink, new RectangleF(x + 36 * S, yy + 11 * S, 220 * S, 20 * S), nowrap);
+                    Draw.Str(g, r.Input, Draw.fBodyB, ink, new RectangleF(x + 36 * S, yy + 11 * S, 220 * S, 20 * S), nowrap);
                     float dx = x + 266 * S;
                     for (int i = 0; i < 8; i++)
                         using (var b = new SolidBrush(r.Lv[i] < 0 ? Theme.Track : Theme.Lv(r.Lv[i]))) g.FillEllipse(b, dx + i * 14 * S, yy + rh / 2 - 4 * S, 8 * S, 8 * S);
                     string v = done ? r.Verdict : r.Note ?? "checking...";
-                    using (var vb = new SolidBrush(done ? Theme.LvText(r.Level) : Theme.Sub)) g.DrawString(v, Draw.fBody, vb, new RectangleF(dx + dotsW + 12 * S, yy + 11 * S, w - (dx - x) - dotsW - 26 * S, 20 * S), nowrap);
+                    using (var vb = new SolidBrush(done ? Theme.LvText(r.Level) : Theme.Sub)) Draw.Str(g, v, Draw.fBody, vb, new RectangleF(dx + dotsW + 12 * S, yy + 11 * S, w - (dx - x) - dotsW - 26 * S, 20 * S), nowrap);
                     g.DrawLine(line, x + 1, yy + rh, x + w - 1, yy + rh);
                     var captured = r; Act(destCanvas, row, delegate { dest = captured; destBox.Box.Text = captured.Input; destCanvas.Invalidate(); });
                     yy += rh;
@@ -135,7 +135,7 @@ namespace AdeeboMeter
             Kit.Box(g, card);
             int lost = v.Count(double.IsNaN); var ok = v.Where(a => !double.IsNaN(a)).ToList();
             string head = "WATCHING " + Pinned.Host.ToUpperInvariant() + " ALL DAY  ·  " + (Pinned.Unresolved ? "THE NAME DOESN'T RESOLVE RIGHT NOW - NOT COUNTED AS LOST  ·  " : "") + (v.Length == 0 ? "FIRST PING IN A MOMENT" : (ok.Count > 0 ? "TYPICAL " + ok.OrderBy(a => a).ElementAt(ok.Count / 2).ToString("0", CultureInfo.CurrentCulture) + " MS  ·  " : "") + "LOST " + lost + " OF THE LAST " + v.Length + " PINGS");   /* 19 Dec (T102-4): the ring keeps no times - it says how many pings, never minutes it can't vouch for (sleep, slow rounds) */
-            using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(head, Draw.fTiny, mb, x + 14 * S, y + 12 * S);
+            using (var mb = new SolidBrush(Theme.Muted)) Draw.Str(g, head, Draw.fTiny, mb, x + 14 * S, y + 12 * S);
             Hint(destCanvas, new RectangleF(x, y, w, 26 * S), "dest.PINWATCH");
             if (v.Length >= 2)
             {

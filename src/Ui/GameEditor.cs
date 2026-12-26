@@ -174,7 +174,7 @@ namespace AdeeboMeter
             using (var d = new SaveFileDialog { FileName = "AdeeboMeter-" + new string((name.Box.Text.Trim() == "" ? "game" : name.Box.Text.Trim()).Where(char.IsLetterOrDigit).ToArray()) + ".txt", Filter = "AdeeboMeter game list|*.txt", OverwritePrompt = true })
             {
                 if (d.ShowDialog(this) != DialogResult.OK) return;
-                var l = new List<string> { "# AdeeboMeter game list - Gamer Zone > Edit > Import", "game|x|" + name.Box.Text.Trim().Replace("|", " ") + "|" + exe.Box.Text.Replace("|", " ").Replace(",", ";") };
+                var l = new List<string> { "# AdeeboMeter game list - Gaming > Edit > Import", "game|x|" + name.Box.Text.Trim().Replace("|", " ") + "|" + exe.Box.Text.Replace("|", " ").Replace(",", ";") };
                 l.AddRange(servers.Select(s => "server|x|" + s.Name.Replace("|", " ") + "|" + (s.Where ?? "").Replace("|", " ") + "|" + s.Host + "|" + s.Port.ToString(CultureInfo.InvariantCulture) + "|" + s.Kind));
                 try { File.WriteAllLines(d.FileName, l); err.Text = ""; } catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; err.Text = AdeeboMeter.L.T("Couldn't save: ") + e.Message; }
             }

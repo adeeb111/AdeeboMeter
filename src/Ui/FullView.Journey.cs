@@ -59,12 +59,12 @@ namespace AdeeboMeter
         {
             var f = JFlowFromStory();
             float top = y, ox = x, ow = w; StoryCard(g, 3, new RectangleF(ox, top, ow, 0), false); x += 18 * S; w -= 36 * S; y += 16 * S;   /* 24 Nov: the journey is a card like the rest of the page */
-            using (var ib = new SolidBrush(Theme.Ink)) g.DrawString(AdeeboMeter.Kit.Sent("PACKET JOURNEY"), Draw.fHead, ib, x, y); Hint(travelCanvas, new RectangleF(x, y - 2 * S, w, 24 * S), "travel.JOURNEY");
+            using (var ib = new SolidBrush(Theme.Ink)) Draw.Str(g, AdeeboMeter.Kit.Sent("PACKET JOURNEY"), Draw.fHead, ib, x, y); Hint(travelCanvas, new RectangleF(x, y - 2 * S, w, 24 * S), "travel.JOURNEY");
             y += 26 * S;
             if (f != null) using (var mb = new SolidBrush(Theme.Muted)) using (var nw0 = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
-                { g.DrawString((f.App != "" ? f.App + "  ·  " : "") + (f.Remote != "" ? f.Remote + (f.RemotePort > 0 ? ":" + f.RemotePort : "") : L.T("UDP port") + " " + f.LocalPort), Draw.fSmall, mb, new RectangleF(x, y, w, 20 * S), nw0); y += 30 * S; }
+                { Draw.Str(g, (f.App != "" ? f.App + "  ·  " : "") + (f.Remote != "" ? f.Remote + (f.RemotePort > 0 ? ":" + f.RemotePort : "") : L.T("UDP port") + " " + f.LocalPort), Draw.fSmall, mb, new RectangleF(x, y, w, 20 * S), nw0); y += 30 * S; }
             if (f == null) { y = Lead(g, AdeeboMeter.L.T("Press Journey on any row in Connections."), x, y, w, true); y += 6 * S; StoryCard(g, 3, new RectangleF(ox, top, ow, y - top), true); return y + 20 * S; }
-            if (jHeld != null) using (var hb = new SolidBrush(Theme.LvText(1))) { string ht = L.T("Still recording the conversation above. You picked") + " " + jHeld + " - " + L.T("stop the recording to follow it."); float hh = Draw.Measure(ht, Draw.fSmall, (int)w).Height; g.DrawString(ht, Draw.fSmall, hb, new RectangleF(x, y, w, hh + 2)); y += hh + 8 * S; }
+            if (jHeld != null) using (var hb = new SolidBrush(Theme.LvText(1))) { string ht = L.T("Still recording the conversation above. You picked") + " " + jHeld + " - " + L.T("stop the recording to follow it."); float hh = Draw.Measure(ht, Draw.fSmall, (int)w).Height; Draw.Str(g, ht, Draw.fSmall, hb, new RectangleF(x, y, w, hh + 2)); y += hh + 8 * S; }
             y = PaintJStack(g, x, y, w, f);
             y = PaintJTime(g, x, y, w, f);
             y = PaintJCapture(g, x, y, w, f);
@@ -102,22 +102,22 @@ namespace AdeeboMeter
                 for (int i = 0; i < stops.Count; i++)
                 {
                     float cx = x + i * (colW + 12 * S), cy = y; string err; var layers = Calc.Parse(stops[i][1], out err);
-                    using (var sb = new SolidBrush(Theme.Sub)) g.DrawString(L.T(stops[i][0]), Draw.fBodyB, sb, cx, cy); cy += 24 * S;
+                    using (var sb = new SolidBrush(Theme.Sub)) Draw.Str(g, L.T(stops[i][0]), Draw.fBodyB, sb, cx, cy); cy += 24 * S;
                     foreach (var l in layers)
                     {
                         var cr = new RectangleF(cx, cy, colW, chipH); var col = LayerColor(l.Key);
                         Theme.Fill(g, cr, 6 * S, Color.FromArgb(Theme.Dark ? 48 : 34, col)); Theme.Stroke(g, cr, 6 * S, Color.FromArgb(Theme.Dark ? 120 : 110, col), 1);   /* v8 dark: a tint, not a slab */
-                        g.DrawString(l.Name + "  " + (l.Approx ? "~" : "") + l.Bytes, Draw.fSmall, ink, cr, nowrap);
+                        Draw.Str(g, l.Name + "  " + (l.Approx ? "~" : "") + l.Bytes, Draw.fSmall, ink, cr, nowrap);
                         cy += chipH + 4 * S;
                     }
                     int over = layers.Sum(l => l.Bytes);
-                    cy += 4 * S; g.DrawString((over > 0 ? "~" + over + " bytes of headers" : ""), Draw.fSmall, muted, new RectangleF(cx, cy, colW, 20 * S), nowrap); cy += 24 * S;
+                    cy += 4 * S; Draw.Str(g, (over > 0 ? "~" + over + " bytes of headers" : ""), Draw.fSmall, muted, new RectangleF(cx, cy, colW, 20 * S), nowrap); cy += 24 * S;
                     var tr = new RectangleF(cx, y, colW, cy - y); string tip = stops[i][2]; Act(travelCanvas, tr, delegate { jStackTip = jStackTip == tip ? null : tip; travelCanvas.Invalidate(); });
                     maxY = Math.Max(maxY, cy);
                 }
             y = maxY + 6 * S;
             if (jStackTip != null) y = Lead(g, jStackTip, x, y, w, false);
-            else { string ct = L.T("Click a stop for more. Sizes are typical."); float chh = Draw.Measure(ct, Draw.fSmall, (int)w).Height; using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(ct, Draw.fSmall, mb, new RectangleF(x, y, w, chh + 2)); y += chh + 10 * S; }
+            else { string ct = L.T("Click a stop for more. Sizes are typical."); float chh = Draw.Measure(ct, Draw.fSmall, (int)w).Height; using (var mb = new SolidBrush(Theme.Muted)) Draw.Str(g, ct, Draw.fSmall, mb, new RectangleF(x, y, w, chh + 2)); y += chh + 10 * S; }
             return y + 12 * S;
         }
         string jStackTip;
@@ -142,7 +142,7 @@ namespace AdeeboMeter
             {
                 string lab = jPinging ? "Measuring - 10 pings..." : "Measure to " + (f.Remote != "" ? f.Remote : "the server") + " (10 pings)  >";
                 var ls = g.MeasureString(lab, Draw.fBodyB); var lr = new RectangleF(x, y, ls.Width + 28 * S, 32 * S);
-                Theme.Fill(g, lr, Kit.RBtn * S, jPinging || f.Remote == "" ? Theme.Soft : Theme.Blue); using (var wb = new SolidBrush(jPinging || f.Remote == "" ? Theme.Muted : Theme.OnBlue)) g.DrawString(lab, Draw.fBodyB, wb, x + 14 * S, y + (32 * S - ls.Height) / 2);
+                Theme.Fill(g, lr, Kit.RBtn * S, jPinging || f.Remote == "" ? Theme.Soft : Theme.Blue); using (var wb = new SolidBrush(jPinging || f.Remote == "" ? Theme.Muted : Theme.OnBlue)) Draw.Str(g, lab, Draw.fBodyB, wb, x + 14 * S, y + (32 * S - ls.Height) / 2);
                 if (!jPinging && f.Remote != "") ActNamed(travelCanvas, lr, JMeasure, lab);
                 y += 40 * S;
                 return f.Remote == "" ? Lead(g, "Capture first - the far end of a UDP conversation shows up in its packets.", x, y, w, true) : y;
@@ -166,19 +166,19 @@ namespace AdeeboMeter
                 foreach (var p in parts)
                 {
                     using (var br = new SolidBrush(p.Item3)) g.FillRectangle(br, x, y + 4 * S, 10 * S, 10 * S);
-                    g.DrawString(p.Item1 + "  " + p.Item2.ToString("0.#", CultureInfo.CurrentCulture) + " ms", Draw.fBodyB, ink, x + 16 * S, y);
+                    Draw.Str(g, p.Item1 + "  " + p.Item2.ToString("0.#", CultureInfo.CurrentCulture) + " ms", Draw.fBodyB, ink, x + 16 * S, y);
                     float hh = Draw.Measure(p.Item4, Draw.fSmall, (int)(w - 300 * S)).Height;
-                    g.DrawString(p.Item4, Draw.fSmall, sub, new RectangleF(x + 290 * S, y + 1 * S, w - 300 * S, hh + 2)); y += Math.Max(22 * S, hh + 6 * S);
+                    Draw.Str(g, p.Item4, Draw.fSmall, sub, new RectangleF(x + 290 * S, y + 1 * S, w - 300 * S, hh + 2)); y += Math.Max(22 * S, hh + 6 * S);
                 }
                 string verdict = "Round trip " + tMin.ToString("0", CultureInfo.CurrentCulture) + " ms at best, " + tAvg.ToString("0", CultureInfo.CurrentCulture) + " ms on average; jitter " + jit.ToString("0.#", CultureInfo.CurrentCulture) + " ms. " + (jit > 15 ? "That much jitter is felt in calls and fast games - the queues are the part to fix, not the distance." : q > tMin ? "Most of the time is waiting, not distance." : "Most of it is distance - that's physics, not a fault.");
                 y = Lead(g, verdict, x, y + 4 * S, w, false);
             }
-            var again = new RectangleF(x, y - 4 * S, 140 * S, 20 * S); using (var lb = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) g.DrawString(L.T("Measure again"), Draw.fSmall, lb, again.X, again.Y); ActNamed(travelCanvas, again, delegate { jPing = null; JMeasure(); }, L.T("Measure again"));
+            var again = new RectangleF(x, y - 4 * S, 140 * S, 20 * S); using (var lb = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) Draw.Str(g, L.T("Measure again"), Draw.fSmall, lb, again.X, again.Y); ActNamed(travelCanvas, again, delegate { jPing = null; JMeasure(); }, L.T("Measure again"));
             // 1.1.6: the same path drawn in the Network Lab - measured stops white, the provider's unseen equipment grey; Break it from there
             if (!JLocal(f))
             {
                 string lt = L.T("Show my path in the Lab  ›"); var lsz = g.MeasureString(lt, Draw.fSmall); var lab = new RectangleF(x + 150 * S, y - 4 * S, lsz.Width + 4, 20 * S);
-                using (var lb = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) g.DrawString(lt, Draw.fSmall, lb, lab.X, lab.Y);
+                using (var lb = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) Draw.Str(g, lt, Draw.fSmall, lb, lab.X, lab.Y);
                 double best = tMin, gwB = gwMin, netB = netMin; string remote = f.Remote, app = f.App;
                 ActNamed(travelCanvas, lab, delegate
                 {
@@ -190,7 +190,7 @@ namespace AdeeboMeter
                         try { BeginInvoke((Action)delegate { jLabNote = n1; travelCanvas.Invalidate(); }); } catch (InvalidOperationException) { }
                     }, System.Threading.Tasks.TaskCreationOptions.LongRunning);
                 }, lt);
-                if (jLabNote != null) using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(jLabNote, Draw.fSmall, mb, lab.Right + 12 * S, lab.Y);
+                if (jLabNote != null) using (var mb = new SolidBrush(Theme.Muted)) Draw.Str(g, jLabNote, Draw.fSmall, mb, lab.Right + 12 * S, lab.Y);
             }
             return y + 18 * S;
         }
@@ -220,13 +220,13 @@ namespace AdeeboMeter
             {
                 bool on = (m[0] == "q") == jQuick; var ts = g.MeasureString(L.T(m[1]), Draw.fSmall); var mr = new RectangleF(cx, y + 4 * S, ts.Width + 20 * S, 26 * S);
                 Theme.Fill(g, mr, 13 * S, on ? Theme.BlueSoft : Theme.Card); if (on) Theme.Stroke(g, mr, 13 * S, Theme.Blue, 1);
-                using (var tb = new SolidBrush(on ? Theme.Ink : Theme.Sub)) g.DrawString(L.T(m[1]), Draw.fSmall, tb, cx + 10 * S, y + 4 * S + (26 * S - ts.Height) / 2);
+                using (var tb = new SolidBrush(on ? Theme.Ink : Theme.Sub)) Draw.Str(g, L.T(m[1]), Draw.fSmall, tb, cx + 10 * S, y + 4 * S + (26 * S - ts.Height) / 2);
                 if (!rec) { bool q = m[0] == "q"; ActNamed(travelCanvas, mr, delegate { jQuick = q; travelCanvas.Invalidate(); }, L.T(m[1])); }
                 cx = mr.Right + 6 * S;
             }
             string lab = rec ? "Stop" : jSess != null ? "Capture again" : "Capture this conversation";
             var ls = g.MeasureString(L.T(lab), Draw.fBodyB); var lr = new RectangleF(cx + 10 * S, y, ls.Width + 28 * S, 34 * S);
-            Theme.Fill(g, lr, Kit.RBtn * S, !can ? Theme.Soft : rec ? Theme.Red : Theme.Blue); using (var wb = new SolidBrush(!can ? Theme.Muted : rec ? Theme.OnColor(Theme.Red) : Theme.OnBlue)) g.DrawString(L.T(lab), Draw.fBodyB, wb, lr.X + 14 * S, y + (34 * S - ls.Height) / 2);
+            Theme.Fill(g, lr, Kit.RBtn * S, !can ? Theme.Soft : rec ? Theme.Red : Theme.Blue); using (var wb = new SolidBrush(!can ? Theme.Muted : rec ? Theme.OnColor(Theme.Red) : Theme.OnBlue)) Draw.Str(g, L.T(lab), Draw.fBodyB, wb, lr.X + 14 * S, y + (34 * S - ls.Height) / 2);
             if (can) ActNamed(travelCanvas, lr, delegate { if (jSess != null && !jSess.Done) jSess.Stop(); else JCapture(); }, L.T(lab));
             y += 44 * S;
             var recs = jSess != null ? jSess.Snapshot() : new List<Journey.Rec>();
@@ -249,17 +249,17 @@ namespace AdeeboMeter
                 float px = x;
                 string pl = jPlaying ? "Pause" : jPlay >= end ? "Play again" : "Play";
                 var ps = g.MeasureString(L.T(pl), Draw.fBodyB); var pr = new RectangleF(px, y, ps.Width + 24 * S, 28 * S);
-                using (var ib = new SolidBrush(Kit.Btn(g, pr, false))) g.DrawString(L.T(pl), Draw.fBodyB, ib, px + 12 * S, y + (28 * S - ps.Height) / 2);
+                using (var ib = new SolidBrush(Kit.Btn(g, pr, false))) Draw.Str(g, L.T(pl), Draw.fBodyB, ib, px + 12 * S, y + (28 * S - ps.Height) / 2);
                 ActNamed(travelCanvas, pr, delegate { if (jPlaying) jPlaying = false; else { if (jPlay >= end) jPlay = Math.Max(0, recs[0].T - 0.05); jPlaying = true; jTick = DateTime.UtcNow; } JTimer(jPlaying); travelCanvas.Invalidate(); }, L.T(pl));
                 px = pr.Right + 12 * S;
                 foreach (int sl in new[] { 1, 10, 50 })
                 {
                     string t = sl == 1 ? "real speed" : sl + "x slower"; var ts = g.MeasureString(L.T(t), Draw.fSmall); var sr = new RectangleF(px, y + 2 * S, ts.Width + 16 * S, 24 * S); bool on = jSlow == sl;
                     Theme.Fill(g, sr, 12 * S, on ? Theme.BlueSoft : Theme.Card); if (on) Theme.Stroke(g, sr, 12 * S, Theme.Blue, 1);
-                    using (var tb = new SolidBrush(on ? Theme.Ink : Theme.Sub)) g.DrawString(L.T(t), Draw.fSmall, tb, px + 8 * S, y + 2 * S + (24 * S - ts.Height) / 2);
+                    using (var tb = new SolidBrush(on ? Theme.Ink : Theme.Sub)) Draw.Str(g, L.T(t), Draw.fSmall, tb, px + 8 * S, y + 2 * S + (24 * S - ts.Height) / 2);
                     int s2 = sl; ActNamed(travelCanvas, sr, delegate { jSlow = s2; travelCanvas.Invalidate(); }, L.T(t)); px = sr.Right + 6 * S;
                 }
-                using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(L.T("Block width = packet size · amber = sent again · red = an error from the network · a red mark = a stall"), Draw.fSmall, mb, px + 10 * S, y + 6 * S);
+                using (var mb = new SolidBrush(Theme.Muted)) Draw.Str(g, L.T("Block width = packet size · amber = sent again · red = an error from the network · a red mark = a stall"), Draw.fSmall, mb, px + 10 * S, y + 6 * S);
                 y += 38 * S;
             }
             y = PaintJTranslate(g, x, y, w, recs, rec);
@@ -321,7 +321,7 @@ namespace AdeeboMeter
             }
             float pp = x + (float)((Math.Min(Math.Max(jPlay, t0), end) - t0) / span) * w; using (var p = new Pen(Theme.Ink, 2 * S)) g.DrawLine(p, pp, y - 2 * S, pp, y + 20 * S);
             Act(travelCanvas, bar, delegate { var f = PressAcross(travelCanvas, bar); if (f == null) { var nx = recs.FirstOrDefault(z => z.T > jPlay + 0.001 && (z.IcmpType >= 0 || z.Resend || z.DupAck || z.GapBefore > 0)); f = ((nx != null ? nx.T : t0) - t0) / span; }   /* by keyboard: the next marked place, then the start */ double at = t0 + f.Value * span; jPlay = Math.Max(t0, Math.Min(end, at)); jPlaying = false; JTimer(false); travelCanvas.Invalidate(); });
-            using (var mb = new SolidBrush(Theme.Muted)) { g.DrawString("0 s", Draw.fTiny, mb, x, y + 20 * S); string e = span.ToString("0.0", CultureInfo.CurrentCulture) + " s"; g.DrawString(e, Draw.fTiny, mb, x + w - g.MeasureString(e, Draw.fTiny).Width, y + 20 * S); }
+            using (var mb = new SolidBrush(Theme.Muted)) { Draw.Str(g, "0 s", Draw.fTiny, mb, x, y + 20 * S); string e = span.ToString("0.0", CultureInfo.CurrentCulture) + " s"; Draw.Str(g, e, Draw.fTiny, mb, x + w - g.MeasureString(e, Draw.fTiny).Width, y + 20 * S); }
             return y + 38 * S;
         }
         // the path with the packets on it: out goes right, replies come back left; a block's width is its size
@@ -336,7 +336,7 @@ namespace AdeeboMeter
             float lx = lane.X + 60 * S, rx = lane.Right - 60 * S, mid = lane.Y + lane.Height / 2;
             using (var rail = new Pen(Theme.Rail, 2 * S)) g.DrawLine(rail, lx, mid, rx, mid);
             using (var mb = new SolidBrush(Theme.Muted)) using (var ce = new StringFormat { Alignment = StringAlignment.Center })
-                for (int i = 0; i < stops.Length; i++) { if (stops[i] == "") continue; float sx = lx + at[i] * (rx - lx); using (var nb = new SolidBrush(Theme.Card)) g.FillEllipse(nb, sx - 7 * S, mid - 7 * S, 14 * S, 14 * S); using (var np = new Pen(Theme.Sub, 2 * S)) g.DrawEllipse(np, sx - 7 * S, mid - 7 * S, 14 * S, 14 * S); g.DrawString(L.T(stops[i]), Draw.fTiny, mb, new RectangleF(sx - 50 * S, lane.Bottom - 18 * S, 100 * S, 16 * S), ce); }
+                for (int i = 0; i < stops.Length; i++) { if (stops[i] == "") continue; float sx = lx + at[i] * (rx - lx); using (var nb = new SolidBrush(Theme.Card)) g.FillEllipse(nb, sx - 7 * S, mid - 7 * S, 14 * S, 14 * S); using (var np = new Pen(Theme.Sub, 2 * S)) g.DrawEllipse(np, sx - 7 * S, mid - 7 * S, 14 * S, 14 * S); Draw.Str(g, L.T(stops[i]), Draw.fTiny, mb, new RectangleF(sx - 50 * S, lane.Bottom - 18 * S, 100 * S, 16 * S), ce); }
             // packets in flight at the play head: a packet starts at its own time and takes JTravel (screen seconds) to cross
             double trip = rec ? 0.4 : JTrip();
             var fly = new List<Journey.Rec>();
@@ -352,12 +352,12 @@ namespace AdeeboMeter
                 var br = new RectangleF(px - bw / 2, py, bw, bh);
                 using (var b = new SolidBrush(c)) g.FillRectangle(b, br);
                 if (r.DupAck) using (var p = new Pen(Theme.Amber, 2 * S)) g.DrawRectangle(p, br.X, br.Y, br.Width, br.Height);
-                if (r.Resend) using (var wb = new SolidBrush(Color.White)) g.DrawString(AdeeboMeter.L.T("again"), Draw.fTiny, wb, br.X + 1, br.Y + 1);
+                if (r.Resend) using (var wb = new SolidBrush(Color.White)) Draw.Str(g, AdeeboMeter.L.T("again"), Draw.fTiny, wb, br.X + 1, br.Y + 1);
             }
             // stalls just before the play head: a red mark where the reply should have been
             var stall = recs.LastOrDefault(r => r.GapBefore > 0 && r.T <= jPlay && jPlay - r.T < 0.6);
-            if (stall != null) using (var rb = new SolidBrush(Theme.Red)) g.DrawString(L.T("stall") + " " + Journey.Ms(stall.GapBefore), Draw.fSmall, rb, stall.Out ? lx + 10 * S : rx - 110 * S, lane.Y + 6 * S);
-            using (var mb = new SolidBrush(Theme.Muted)) g.DrawString((rec ? L.T("live") : jSlow == 1 ? L.T("real speed") : jSlow + L.T("x slower")) + "  ·  " + jPlay.ToString("0.00", CultureInfo.CurrentCulture) + " s", Draw.fTiny, mb, lane.X + 10 * S, lane.Y + 6 * S);
+            if (stall != null) using (var rb = new SolidBrush(Theme.Red)) Draw.Str(g, L.T("stall") + " " + Journey.Ms(stall.GapBefore), Draw.fSmall, rb, stall.Out ? lx + 10 * S : rx - 110 * S, lane.Y + 6 * S);
+            using (var mb = new SolidBrush(Theme.Muted)) Draw.Str(g, (rec ? L.T("live") : jSlow == 1 ? L.T("real speed") : jSlow + L.T("x slower")) + "  ·  " + jPlay.ToString("0.00", CultureInfo.CurrentCulture) + " s", Draw.fTiny, mb, lane.X + 10 * S, lane.Y + 6 * S);
         }
         // the running translation: one plain line per packet, newest last
         float PaintJTranslate(Graphics g, float x, float y, float w, List<Journey.Rec> recs, bool rec)
@@ -370,9 +370,9 @@ namespace AdeeboMeter
                 foreach (var r in shown)
                 {
                     int lv = r.IcmpType >= 0 || r.GapBefore > 0 ? 2 : r.Resend || r.DupAck ? 1 : 3;
-                    g.DrawString(r.T.ToString("0.000", CultureInfo.InvariantCulture), Draw.fMonoS, muted, x, y + 2 * S);
+                    Draw.Str(g, r.T.ToString("0.000", CultureInfo.InvariantCulture), Draw.fMonoS, muted, x, y + 2 * S);
                     using (var ap = new Pen(r.Out ? Theme.Blue : Theme.Green, 2 * S)) { ap.CustomEndCap = Cap34; float ay = y + 10 * S; if (r.Out) g.DrawLine(ap, x + 62 * S, ay, x + 78 * S, ay); else g.DrawLine(ap, x + 78 * S, ay, x + 62 * S, ay); }   /* drawn, not a font glyph */
-                    using (var tb = new SolidBrush(lv == 1 || lv == 2 ? Theme.LvText(lv) : Theme.Ink)) g.DrawString(r.Say, Draw.fBody, tb, new RectangleF(x + 86 * S, y, w - 86 * S, 20 * S), nowrap);
+                    using (var tb = new SolidBrush(lv == 1 || lv == 2 ? Theme.LvText(lv) : Theme.Ink)) Draw.Str(g, r.Say, Draw.fBody, tb, new RectangleF(x + 86 * S, y, w - 86 * S, 20 * S), nowrap);
                     y += 21 * S;
                 }
             return y + 8 * S;
@@ -383,7 +383,7 @@ namespace AdeeboMeter
             if (jNotes == null)
             {
                 var ls = g.MeasureString(L.T("Explain this capture"), Draw.fBodyB); var lr = new RectangleF(x, y, ls.Width + 28 * S, 34 * S);
-                Kit.Btn(g, lr, true); using (var wb = new SolidBrush(Theme.OnBlue)) g.DrawString(L.T("Explain this capture"), Draw.fBodyB, wb, x + 14 * S, y + (34 * S - ls.Height) / 2);
+                Kit.Btn(g, lr, true); using (var wb = new SolidBrush(Theme.OnBlue)) Draw.Str(g, L.T("Explain this capture"), Draw.fBodyB, wb, x + 14 * S, y + (34 * S - ls.Height) / 2);
                 Act(travelCanvas, lr, delegate { string k; lock (M.L) k = M.AdapterKind; var rs = jSess.Snapshot(); jNotes = Journey.Explain(jSess.F, rs, jKind, k == "Wi-Fi"); JKeepCwnd(rs); if (rs.Count > 0) EarnPts("journey.explain", true, true); /* points: the first capture explained */ travelCanvas.Invalidate(); });
                 y += 42 * S;
                 return Lead(g, AdeeboMeter.L.T("Reads these packets with fixed rules (nothing guessed, nothing sent) and says what they show, and what they can't."), x, y, w, true);
@@ -393,12 +393,12 @@ namespace AdeeboMeter
             {
                 float th = Draw.Measure(n.Text, Draw.fBody, (int)(w - 40 * S)).Height; var card = new RectangleF(x, y, w, th + 40 * S);
                 Theme.Fill(g, card, 10 * S, Theme.Soft); Draw.LvDot(g, n.Lv, x + 12 * S, y + 13 * S, 9 * S, 9 * S);
-                using (var tb = new SolidBrush(n.Lv == 1 || n.Lv == 2 ? Theme.LvText(n.Lv) : Theme.Ink)) g.DrawString(n.Title, Draw.fBodyB, tb, x + 28 * S, y + 8 * S);
-                using (var sb = new SolidBrush(Theme.Sub)) g.DrawString(n.Text, Draw.fBody, sb, new RectangleF(x + 28 * S, y + 30 * S, w - 40 * S, th + 4));
+                using (var tb = new SolidBrush(n.Lv == 1 || n.Lv == 2 ? Theme.LvText(n.Lv) : Theme.Ink)) Draw.Str(g, n.Title, Draw.fBodyB, tb, x + 28 * S, y + 8 * S);
+                using (var sb = new SolidBrush(Theme.Sub)) Draw.Str(g, n.Text, Draw.fBody, sb, new RectangleF(x + 28 * S, y + 30 * S, w - 40 * S, th + 4));
                 if (!double.IsNaN(n.At))
                 {
                     string jt = "at " + n.At.ToString("0.0", CultureInfo.CurrentCulture) + " s  ›"; var js = g.MeasureString(jt, Draw.fSmall); var jr = new RectangleF(card.Right - js.Width - 14 * S, y + 9 * S, js.Width + 4, js.Height);
-                    using (var lb = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) g.DrawString(jt, Draw.fSmall, lb, jr.X, jr.Y);
+                    using (var lb = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) Draw.Str(g, jt, Draw.fSmall, lb, jr.X, jr.Y);
                     double at = n.At; Act(travelCanvas, jr, delegate { jPlay = Math.Max(0, at - 0.3); jPlaying = true; jTick = DateTime.UtcNow; JTimer(true); travelCanvas.Invalidate(); });
                 }
                 y += card.Height + 8 * S;
@@ -406,13 +406,13 @@ namespace AdeeboMeter
             if (!jSess.F.Udp && (jKind == "bulk" || jKind == "web"))
             {
                 var tr = new RectangleF(x, y, 360 * S, 22 * S);
-                using (var lb = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) g.DrawString(L.T("See how TCP's window grew - in the TCP lab  ›"), Draw.fBodyB, lb, x, y);
+                using (var lb = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) Draw.Str(g, L.T("See how TCP's window grew - in the TCP lab  ›"), Draw.fBodyB, lb, x, y);
                 ActNamed(travelCanvas, tr, delegate { tab = "learn"; ShowTab(); learnSel = "lab:tcp"; learnList.Invalidate(); learnInfo.Invalidate(); }, L.T("See how TCP's window grew - in the TCP lab  ›"));
                 y += 30 * S;
             }
             string cp = (DateTime.Now - jCopied).TotalSeconds < 3 ? L.T("Copied - internal addresses removed") : L.T("Copy the explanation");
             var cr = new RectangleF(x, y, g.MeasureString(cp, Draw.fBodyB).Width + 4, 22 * S);
-            using (var lb = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) g.DrawString(cp, Draw.fBodyB, lb, x, y);
+            using (var lb = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) Draw.Str(g, cp, Draw.fBodyB, lb, x, y);
             Act(travelCanvas, cr, delegate
             {
                 try

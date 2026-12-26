@@ -407,7 +407,7 @@ namespace AdeeboMeter
             var r = new RectangleF(x, y, w, 32 * S);
             Kit.Btn(g, r, primary);
             float tx = r.X + 13 * S; if (icon != null) { Kit.Icon(g, icon, new RectangleF(tx, r.Y + 8 * S, 16 * S, 16 * S), primary ? Theme.OnBlue : Theme.Ink); tx += 20 * S; }
-            using (var b = new SolidBrush(primary ? Theme.OnBlue : Theme.Ink)) g.DrawString(text, Draw.fSmall, b, tx, r.Y + (r.Height - ts.Height) / 2);
+            using (var b = new SolidBrush(primary ? Theme.OnBlue : Theme.Ink)) Draw.Str(g, text, Draw.fSmall, b, tx, r.Y + (r.Height - ts.Height) / 2);
             Act(c, r, a, text); return right ? r.X - 8 * S : r.Right + 8 * S;
         }
         float FlowSeg(Graphics g, Control c, string[][] items, string on, float x, float y, Action<string> pick)
@@ -418,7 +418,7 @@ namespace AdeeboMeter
             {
                 string t = L.T(it[1]); var ts = g.MeasureString(t, Draw.fSmall); var ir = new RectangleF(ix, y + 3 * S, ts.Width + 28 * S, 28 * S);
                 if (it[0] == on) { Theme.Fill(g, ir, 8 * S, Theme.Card); Theme.Stroke(g, ir, 8 * S, Theme.Line, 1); }
-                using (var b = new SolidBrush(it[0] == on ? Theme.Ink : Theme.Sub)) g.DrawString(t, it[0] == on ? Draw.fBodyB : Draw.fSmall, b, ir.X + 14 * S, ir.Y + (ir.Height - ts.Height) / 2);
+                using (var b = new SolidBrush(it[0] == on ? Theme.Ink : Theme.Sub)) Draw.Str(g, t, it[0] == on ? Draw.fBodyB : Draw.fSmall, b, ir.X + 14 * S, ir.Y + (ir.Height - ts.Height) / 2);
                 string id = it[0]; Act(c, ir, delegate { pick(id); }, t); ix = ir.Right;
             }
             return r.Right + 10 * S;
@@ -436,13 +436,13 @@ namespace AdeeboMeter
                     rx = FlowBtn(g, flowBar, L.T("Open a script…"), rx, y, false, FlowImportMenu, true);
                     int on = flowInfos.Count(f => f.M.On); var nx = flowInfos.Where(f => f.M.On && f.Next != DateTime.MinValue).OrderBy(f => f.Next).FirstOrDefault();
                     string s = string.Format(L.T("{0} on"), on) + (nx != null ? " · " + string.Format(L.T("next: {0} at {1}"), nx.Name, MsWhen(nx.Next)) : "");
-                    var ss = g.MeasureString(s, Draw.fSmall); g.DrawString(s, Draw.fSmall, mut, rx - ss.Width - 4 * S, y + 8 * S);
+                    var ss = g.MeasureString(s, Draw.fSmall); Draw.Str(g, s, Draw.fSmall, mut, rx - ss.Width - 4 * S, y + 8 * S);
                 }
                 else if (flowView == "out")
                 {
                     rx = FlowBtn(g, flowBar, L.T("Open the folder"), rx, y, false, delegate { try { Directory.CreateDirectory(Flows.OutDir); Program.Explorer("\"" + Flows.OutDir + "\""); } catch (IOException) { } }, true);
                     long by = Math.Max(0, flowKeptBytes); /* 21 Dec review: read with the runs, off the window's thread - not a walk of the folder each paint */ string s = string.Format(L.T("Kept {0} days · {1} of {2} MB"), Cfg.FlowKeepDays, Storage.Size(by), Cfg.FlowCapMb);
-                    var ss = g.MeasureString(s, Draw.fSmall); g.DrawString(s, Draw.fSmall, mut, rx - ss.Width - 4 * S, y + 8 * S);
+                    var ss = g.MeasureString(s, Draw.fSmall); Draw.Str(g, s, Draw.fSmall, mut, rx - ss.Width - 4 * S, y + 8 * S);
                     x = FlowBtn(g, flowBar, flowKeptFilter == "" ? L.T("All flows") + " ▾" : flowKeptFilter + " ▾", x, y, false, FlowKeptFilterMenu);
                     x = FlowBtn(g, flowBar, flowKeptFound ? "✓ " + L.T("Anything found") : L.T("Anything found"), x, y, false, delegate { flowKeptFound = !flowKeptFound; flowRuns.Invalidate(); flowBar.Invalidate(); });
                 }
@@ -454,11 +454,11 @@ namespace AdeeboMeter
                     rx = FlowSeg(g, flowBar, new[] { new[] { "steps", "Steps" }, new[] { "script", "Script" } }, flowScript ? "script" : "steps", rx - FlowSegW(g, new[] { "Steps", "Script" }) - 4 * S, y, v => { flowScript = v == "script"; FlowViewSet("build"); }) - FlowSegW(g, new[] { "Steps", "Script" }) - 24 * S;
                     // the name: click to rename
                     var nr = new RectangleF(x, y, Math.Max(120 * S, Math.Min(220 * S, rx - x - 90 * S)), 32 * S); Theme.Fill(g, nr, 8 * S, Theme.Card); Theme.Stroke(g, nr, 8 * S, Theme.Line, 1);
-                    using (var nf = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap }) g.DrawString(flowName, Draw.fBodyB, ink, new RectangleF(nr.X + 10 * S, nr.Y + 7 * S, nr.Width - 20 * S, 20 * S), nf);
+                    using (var nf = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap }) Draw.Str(g, flowName, Draw.fBodyB, ink, new RectangleF(nr.X + 10 * S, nr.Y + 7 * S, nr.Width - 20 * S, 20 * S), nf);
                     Act(flowBar, nr, delegate { FlowFieldEdit(flowBar, nr, flowName, false, v => { string n = Flows.SafeName(v); if (n == flowName) return; flowName = n; flowDirty = true; flowBar.Invalidate(); }); }, L.T("Name"));
                     x = nr.Right + 8 * S;
                     x = FlowBtn(g, flowBar, "", x, y, false, delegate { FlowUndoRedo(true); }, false, "back"); x = FlowBtn(g, flowBar, "", x, y, false, delegate { FlowUndoRedo(false); }, false, "go");
-                    if (flowFlash != "" && (DateTime.UtcNow - flowFlashAt).TotalSeconds < 6) { var fs = g.MeasureString(flowFlash, Draw.fSmall); if (x + fs.Width < rx) g.DrawString(flowFlash, Draw.fSmall, mut, x, y + 8 * S); }
+                    if (flowFlash != "" && (DateTime.UtcNow - flowFlashAt).TotalSeconds < 6) { var fs = g.MeasureString(flowFlash, Draw.fSmall); if (x + fs.Width < rx) Draw.Str(g, flowFlash, Draw.fSmall, mut, x, y + 8 * S); }
                 }
             }
         }
@@ -497,31 +497,31 @@ namespace AdeeboMeter
             {
                 float rowH = 50 * S; var card = new RectangleF(x, y, w, 40 * S + Math.Max(1, infos.Count) * rowH + 6 * S); Kit.Box(g, card, 14 * S);
                 float c1 = card.X + 16 * S, c2 = card.X + w * 0.30f, c3 = card.X + w * 0.55f, c4 = card.Right - 230 * S, c5 = card.Right - 84 * S;
-                g.DrawString(L.T("Flow"), Draw.fSmall, mut, c1, card.Y + 12 * S); g.DrawString(L.T("When it runs"), Draw.fSmall, mut, c2, card.Y + 12 * S); g.DrawString(L.T("Last run"), Draw.fSmall, mut, c3, card.Y + 12 * S); g.DrawString(L.T("Next"), Draw.fSmall, mut, c4, card.Y + 12 * S); g.DrawString(L.T("On"), Draw.fSmall, mut, c5, card.Y + 12 * S);
+                Draw.Str(g, L.T("Flow"), Draw.fSmall, mut, c1, card.Y + 12 * S); Draw.Str(g, L.T("When it runs"), Draw.fSmall, mut, c2, card.Y + 12 * S); Draw.Str(g, L.T("Last run"), Draw.fSmall, mut, c3, card.Y + 12 * S); Draw.Str(g, L.T("Next"), Draw.fSmall, mut, c4, card.Y + 12 * S); Draw.Str(g, L.T("On"), Draw.fSmall, mut, c5, card.Y + 12 * S);
                 float ry = card.Y + 38 * S;
-                if (infos.Count == 0) g.DrawString(L.T("No flows yet. Pick a ready-made one below."), Draw.fSmall, mut, c1, ry + 16 * S);
+                if (infos.Count == 0) Draw.Str(g, L.T("No flows yet. Pick a ready-made one below."), Draw.fSmall, mut, c1, ry + 16 * S);
                 foreach (var f in infos)
                 {
                     using (var ln = new Pen(Theme.Line2)) g.DrawLine(ln, card.X + 12 * S, ry, card.Right - 12 * S, ry);
                     var tile = new RectangleF(c1, ry + 10 * S, 30 * S, 30 * S); Theme.Fill(g, tile, 8 * S, Theme.Soft); Glyphs.Draw(g, FlowWhenIcon(f.T), new RectangleF(tile.X + 7 * S, tile.Y + 7 * S, 16 * S, 16 * S), f.M.On ? Theme.Sub : Theme.Muted);
-                    using (var nb = new SolidBrush(f.M.On ? Theme.Ink : Theme.Muted)) g.DrawString(f.Name, Draw.fBodyB, nb, new RectangleF(tile.Right + 10 * S, ry + 15 * S, c2 - tile.Right - 20 * S, 20 * S), nw);
-                    g.DrawString(f.T.Say() + (f.M.By != "" ? " · " + string.Format(L.T("made by {0}"), f.M.By) : ""), Draw.fSmall, f.M.On ? sub : mut, new RectangleF(c2, ry + 16 * S, c3 - c2 - 12 * S, 18 * S), nw);
+                    using (var nb = new SolidBrush(f.M.On ? Theme.Ink : Theme.Muted)) Draw.Str(g, f.Name, Draw.fBodyB, nb, new RectangleF(tile.Right + 10 * S, ry + 15 * S, c2 - tile.Right - 20 * S, 20 * S), nw);
+                    Draw.Str(g, f.T.Say() + (f.M.By != "" ? " · " + string.Format(L.T("made by {0}"), f.M.By) : ""), Draw.fSmall, f.M.On ? sub : mut, new RectangleF(c2, ry + 16 * S, c3 - c2 - 12 * S, 18 * S), nw);
                     bool run = Flows.IsRunning(f.Name); int lv = f.S == null ? -1 : f.S.Lv;
                     string last = run ? L.T("running now…") : f.S == null || f.S.Last == DateTime.MinValue ? L.T("not run yet") : MsWhen(f.S.Last) + " · " + L.T(f.S.Said);
                     Draw.LvDot(g, run ? 3 : lv < 0 ? 3 : Math.Min(2, lv), c3, ry + 20 * S, 8 * S, 8 * S);
-                    using (var lb = new SolidBrush(lv == 1 || lv == 2 ? Theme.LvText(lv) : Theme.Ink)) g.DrawString(last, Draw.fSmall, run ? sub : lb, new RectangleF(c3 + 14 * S, ry + 16 * S, c4 - c3 - 26 * S, 18 * S), nw);
+                    using (var lb = new SolidBrush(lv == 1 || lv == 2 ? Theme.LvText(lv) : Theme.Ink)) Draw.Str(g, last, Draw.fSmall, run ? sub : lb, new RectangleF(c3 + 14 * S, ry + 16 * S, c4 - c3 - 26 * S, 18 * S), nw);
                     string nx = f.Next != DateTime.MinValue ? MsWhen(f.Next) : f.T.Kind == "manual" || !f.M.On ? "—" : string.Format(L.T("{0} of {1} runs today"), f.S == null || f.S.Day != DateTime.Now.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ? 0 : f.S.Runs, f.M.Cap);
-                    g.DrawString(nx, Draw.fSmall, mut, new RectangleF(c4, ry + 16 * S, c5 - c4 - 10 * S, 18 * S), nw);
+                    Draw.Str(g, nx, Draw.fSmall, mut, new RectangleF(c4, ry + 16 * S, c5 - c4 - 10 * S, 18 * S), nw);
                     var sw = new RectangleF(c5, ry + 15 * S, 34 * S, 20 * S); Theme.Fill(g, sw, 10 * S, f.M.On ? Theme.Blue : Theme.Line);
                     using (var kb = new SolidBrush(Color.White)) g.FillEllipse(kb, f.M.On ? sw.Right - 18 * S : sw.X + 2 * S, sw.Y + 2 * S, 16 * S, 16 * S);
                     var f0 = f; Act(flowList, sw, delegate { FlowToggle(f0); }, f.M.On ? L.T("Turn off") : L.T("Turn on"));
-                    var mr = new RectangleF(card.Right - 38 * S, ry + 12 * S, 26 * S, 26 * S); using (var mb = new SolidBrush(Theme.Sub)) g.DrawString("⋯", Draw.fBodyB, mb, mr.X + 4 * S, mr.Y + 2 * S);
+                    var mr = new RectangleF(card.Right - 38 * S, ry + 12 * S, 26 * S, 26 * S); using (var mb = new SolidBrush(Theme.Sub)) Draw.Str(g, "⋯", Draw.fBodyB, mb, mr.X + 4 * S, mr.Y + 2 * S);
                     Act(flowList, mr, delegate { FlowRowMenu(f0); }, L.T("More"));
                     Act(flowList, new RectangleF(card.X + 8 * S, ry + 4 * S, c5 - card.X - 16 * S, rowH - 8 * S), delegate { FlowOpen(f0.Name); }, f.Name);
                     ry += rowH;
                 }
                 y = card.Bottom + 22 * S;
-                g.DrawString(L.T("Ready-made"), Draw.fBodyB, sub, x, y); y += 28 * S;
+                Draw.Str(g, L.T("Ready-made"), Draw.fBodyB, sub, x, y); y += 28 * S;
                 // 26 Dec (Adeeb: "looks cluttered"): a ready-made one is its icon, its name and when it runs. A click opens it: what it does, and Use it
                 int cols = w >= 900 * S ? 4 : w >= 640 * S ? 3 : 2; float gap = 12 * S, cw = (w - (cols - 1) * gap) / cols, ch = 64 * S;
                 for (int i = 0; i < Flows.Ready.Length; i += cols)
@@ -533,13 +533,13 @@ namespace AdeeboMeter
                         var cr = new RectangleF(x + (k - i) * (cw + gap), y, cw, ch); Kit.Box(g, cr); if (on) Theme.Stroke(g, cr, Kit.RLg * S, Theme.BlueLine, 1.5f * S);
                         var tile = new RectangleF(cr.X + 14 * S, cr.Y + 15 * S, 34 * S, 34 * S); Theme.Fill(g, tile, 10 * S, Theme.Soft); Glyphs.Draw(g, FlowWhenIcon(t), new RectangleF(tile.X + 8 * S, tile.Y + 8 * S, 18 * S, 18 * S), Theme.BlueText);
                         float tx = tile.Right + 12 * S, tw = cr.Right - 12 * S - tx;
-                        g.DrawString(title, Draw.fBodyB, ink, new RectangleF(tx, cr.Y + 13 * S, tw, 20 * S), nw); g.DrawString(t.Say(), Draw.fSmall, mut, new RectangleF(tx, cr.Y + 34 * S, tw, 18 * S), nw);
+                        Draw.Str(g, title, Draw.fBodyB, ink, new RectangleF(tx, cr.Y + 13 * S, tw, 20 * S), nw); Draw.Str(g, t.Say(), Draw.fSmall, mut, new RectangleF(tx, cr.Y + 34 * S, tw, 18 * S), nw);
                         Act(flowList, cr, delegate { flowReadyOpen = flowReadyOpen == id ? "" : id; flowList.Invalidate(); }, title + ". " + t.Say());
                     }
                     y += ch + gap;
                     if (open < 0) continue;
                     var o = Flows.Ready[open]; string what = L.T(o[2]), uw = L.T("Use it"), oid = o[0]; float ub = g.MeasureString(uw, Draw.fBody).Width + 28 * S, ow = w - ub - 52 * S, oh = Draw.Measure(what, Draw.fBody, (int)ow).Height;
-                    var or = new RectangleF(x, y, w, Math.Max(56 * S, oh + 28 * S)); Theme.Fill(g, or, Kit.RLg * S, Theme.BlueSoft); g.DrawString(what, Draw.fBody, sub, new RectangleF(x + 18 * S, y + (or.Height - oh) / 2, ow, oh + 4));
+                    var or = new RectangleF(x, y, w, Math.Max(56 * S, oh + 28 * S)); Theme.Fill(g, or, Kit.RLg * S, Theme.BlueSoft); Draw.Str(g, what, Draw.fBody, sub, new RectangleF(x + 18 * S, y + (or.Height - oh) / 2, ow, oh + 4));
                     var ur = MkBtn(g, uw, or.Right - 18 * S - ub, y + (or.Height - 32 * S) / 2, true); Act(flowList, ur, delegate { flowReadyOpen = ""; FlowUseReady(oid); }, uw + ": " + L.T(Flows.ReadyTitle(oid)));
                     y = or.Bottom + gap;
                 }
@@ -586,16 +586,16 @@ namespace AdeeboMeter
             FlowTile(g, new RectangleF(wr.X + 12 * S, wr.Y + 11 * S, 34 * S, 34 * S), FlowWhenIcon(trig), ws);
             using (var mut = new SolidBrush(Theme.Muted)) using (var ink = new SolidBrush(Theme.Ink))
             {
-                g.DrawString(L.T("When"), Draw.fSmall, mut, wr.X + 56 * S, wr.Y + 9 * S); g.DrawString(trig.Say(), Draw.fBodyB, ink, wr.X + 56 * S, wr.Y + 27 * S);
+                Draw.Str(g, L.T("When"), Draw.fSmall, mut, wr.X + 56 * S, wr.Y + 9 * S); Draw.Str(g, trig.Say(), Draw.fBodyB, ink, wr.X + 56 * S, wr.Y + 27 * S);
                 string rt = !flowMeta.On ? (flowMeta.By != "" ? string.Format(L.T("Off - proposed by {0}, waits for you"), flowMeta.By) : L.T("Off")) : trig.Timed ? (flowMeta.Missed == "run" ? L.T("Missed (PC off)? Runs when it's next on") : L.T("Missed (PC off)? Skipped")) + " · " + L.T("not while gaming or in a call") : trig.Event ? FlowLimitWords(flowMeta, trig) : "";
                 float tl = wr.X + 56 * S + Math.Max(g.MeasureString(trig.Say(), Draw.fBodyB).Width, g.MeasureString(L.T("When"), Draw.fSmall).Width) + 24 * S;
                 using (var rb = new SolidBrush(!flowMeta.On ? Theme.LvText(1) : Theme.Muted)) using (var rf = new StringFormat { Alignment = StringAlignment.Far, LineAlignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisWord })
-                    if (wr.Right - 14 * S - tl > 80 * S) g.DrawString(rt, Draw.fSmall, rb, new RectangleF(tl, wr.Y + 6 * S, wr.Right - 14 * S - tl, wr.Height - 12 * S), rf);
+                    if (wr.Right - 14 * S - tl > 80 * S) Draw.Str(g, rt, Draw.fSmall, rb, new RectangleF(tl, wr.Y + 6 * S, wr.Right - 14 * S - tl, wr.Height - 12 * S), rf);
             }
             FA(flowCanvas, wr, delegate { flowSel = null; flowCard = "when"; flowCanvas.Focus(); FlowAfterEdit(false); }, L.T("When"));
             y = wr.Bottom; y = FlowGapPaint(g, flow, 0, x + w / 2, y);
             y = PaintFlowBlocks(g, flow, x, y, w, 0);
-            if (flow.Count == 0) using (var mut = new SolidBrush(Theme.Muted)) { g.DrawString(L.T("No steps yet - press + to add the first one."), Draw.fSmall, mut, x + w / 2 + 20 * S, y - 26 * S); }
+            if (flow.Count == 0) using (var mut = new SolidBrush(Theme.Muted)) { Draw.Str(g, L.T("No steps yet - press + to add the first one."), Draw.fSmall, mut, x + w / 2 + 20 * S, y - 26 * S); }
             // Then
             float thenH = 66 * S; { float cx0 = x + 56 * S; foreach (var o in FlowOuts) { float cw0 = g.MeasureString((flowMeta.Out.Contains(o[0]) ? "✓ " : "") + L.T(o[1]), Draw.fSmall).Width + 18 * S; if (cx0 + cw0 > x + w - 10 * S && cx0 > x + 56 * S) { cx0 = x + 56 * S; thenH += 32 * S; } cx0 += cw0 + 6 * S; } thenH += 36 * S; }
             var tr = new RectangleF(x, y, w, thenH); bool ts = flowCard == "then";
@@ -603,8 +603,8 @@ namespace AdeeboMeter
             FlowTile(g, new RectangleF(tr.X + 12 * S, tr.Y + 11 * S, 34 * S, 34 * S), "star", ts);
             using (var mut = new SolidBrush(Theme.Muted)) using (var ink = new SolidBrush(Theme.Ink))
             {
-                g.DrawString(L.T("Then"), Draw.fSmall, mut, tr.X + 56 * S, tr.Y + 9 * S); g.DrawString(L.T("Keep the results"), Draw.fBodyB, ink, tr.X + 56 * S, tr.Y + 27 * S);
-                string rt = string.Format(L.T("/data/flow-output · kept {0} days"), Cfg.FlowKeepDays); var rs = g.MeasureString(rt, Draw.fSmall); g.DrawString(rt, Draw.fSmall, mut, tr.Right - 14 * S - rs.Width, tr.Y + 20 * S);
+                Draw.Str(g, L.T("Then"), Draw.fSmall, mut, tr.X + 56 * S, tr.Y + 9 * S); Draw.Str(g, L.T("Keep the results"), Draw.fBodyB, ink, tr.X + 56 * S, tr.Y + 27 * S);
+                string rt = string.Format(L.T("/data/flow-output · kept {0} days"), Cfg.FlowKeepDays); var rs = g.MeasureString(rt, Draw.fSmall); Draw.Str(g, rt, Draw.fSmall, mut, tr.Right - 14 * S - rs.Width, tr.Y + 20 * S);
                 float cx = tr.X + 56 * S, cy = tr.Y + 56 * S;
                 foreach (var o in FlowOuts)
                 {
@@ -612,7 +612,7 @@ namespace AdeeboMeter
                     if (cx + cs.Width + 18 * S > tr.Right - 10 * S && cx > tr.X + 56 * S) { cx = tr.X + 56 * S; cy += 32 * S; }
                     var cr = new RectangleF(cx, cy, cs.Width + 18 * S, 26 * S);
                     Theme.Fill(g, cr, 8 * S, on ? Theme.BlueSoft : Theme.Card); Theme.Stroke(g, cr, 8 * S, on ? Theme.Blue : Theme.Line, 1);
-                    using (var cb = new SolidBrush(on ? Theme.BlueText : Theme.Sub)) g.DrawString(t, Draw.fSmall, cb, cr.X + 9 * S, cr.Y + (cr.Height - cs.Height) / 2);
+                    using (var cb = new SolidBrush(on ? Theme.BlueText : Theme.Sub)) Draw.Str(g, t, Draw.fSmall, cb, cr.X + 9 * S, cr.Y + (cr.Height - cs.Height) / 2);
                     string k = o[0]; FA(flowCanvas, cr, delegate { FlowWillChange(); if (flowMeta.Out.Contains(k)) flowMeta.Out.Remove(k); else flowMeta.Out.Add(k); FlowChanged(); }, L.T(o[1])); cx = cr.Right + 6 * S;
                 }
             }
@@ -655,7 +655,7 @@ namespace AdeeboMeter
                 {
                     int lines = Math.Min(4, (b.Text ?? "").Split('\n').Length); var r = new RectangleF(x, y, w, (14 + 18 * lines) * S);
                     if (sel) { Theme.Fill(g, r, 10 * S, Theme.BlueSoft); Theme.Stroke(g, r, 10 * S, Theme.Blue, 1); }
-                    g.DrawString(b.Text, Draw.fSmall, mut, new RectangleF(r.X + 12 * S, r.Y + 7 * S, r.Width - 24 * S, r.Height - 8 * S));
+                    Draw.Str(g, b.Text, Draw.fSmall, mut, new RectangleF(r.X + 12 * S, r.Y + 7 * S, r.Width - 24 * S, r.Height - 8 * S));
                     flowRows[b] = r; FlowBlockAct(b, r); return r.Bottom;
                 }
                 if (!b.Box)
@@ -667,8 +667,8 @@ namespace AdeeboMeter
                     FlowTile(g, new RectangleF(r.X + 12 * S, r.Y + 10 * S, 32 * S, 32 * S), FlowIcon(b, tool), sel);
                     bool hasStatus = b.Off || st != null && flowLive != null || r.Width >= 420 * S;
                     float tx = r.X + 56 * S, tw = r.Width - 56 * S - (hasStatus ? Math.Min(170 * S, r.Width * 0.34f) : 0) - 12 * S;
-                    using (var tb = new SolidBrush(b.Off ? Theme.Muted : Theme.Ink)) g.DrawString(FlowTitle(b), Draw.fBodyB, tb, new RectangleF(tx, r.Y + 8 * S, tw, 20 * S), nw);
-                    string line = b.Kind == "say" ? "\"" + b.Text + "\"" : FlowLine(b); g.DrawString(line, b.Kind == "say" ? Draw.fSmall : Draw.fMonoS, mut, new RectangleF(tx, r.Y + 28 * S, tw, 18 * S), nw);
+                    using (var tb = new SolidBrush(b.Off ? Theme.Muted : Theme.Ink)) Draw.Str(g, FlowTitle(b), Draw.fBodyB, tb, new RectangleF(tx, r.Y + 8 * S, tw, 20 * S), nw);
+                    string line = b.Kind == "say" ? "\"" + b.Text + "\"" : FlowLine(b); Draw.Str(g, line, b.Kind == "say" ? Draw.fSmall : Draw.fMonoS, mut, new RectangleF(tx, r.Y + 28 * S, tw, 18 * S), nw);
                     FlowStatus(g, b, st, r, tool);
                     flowRows[b] = r; FlowBlockAct(b, r); return r.Bottom;
                 }
@@ -677,7 +677,7 @@ namespace AdeeboMeter
                 using (var bgp = Theme.Round(new RectangleF(x, y, w, 46 * S), 12 * S)) { }
                 bool selB = sel; Theme.Fill(g, hr, 12 * S, selB ? Theme.BlueSoft : Theme.Card); Theme.Stroke(g, hr, 12 * S, selB ? Theme.Blue : Theme.Line, selB ? 1.5f * S : 1);
                 FlowTile(g, new RectangleF(hr.X + 10 * S, hr.Y + 8 * S, 30 * S, 30 * S), FlowIcon(b, null), selB);
-                g.DrawString(FlowTitle(b), Draw.fBodyB, ink, new RectangleF(hr.X + 50 * S, hr.Y + 13 * S, w - 230 * S, 20 * S), nw);
+                Draw.Str(g, FlowTitle(b), Draw.fBodyB, ink, new RectangleF(hr.X + 50 * S, hr.Y + 13 * S, w - 230 * S, 20 * S), nw);
                 FlowStatus(g, b, st, hr, null);
                 flowRows[b] = hr; FlowBlockAct(b, hr);
                 float yy = hr.Bottom + 8 * S;
@@ -705,7 +705,7 @@ namespace AdeeboMeter
             var st = FlowStepOf(owner); bool taken = st != null && st.Branch != "" && (st.Branch == "yes") == (which == 1), skipped = st != null && st.Branch != "" && !taken;
             float y0 = y; float inner = 10 * S;
             // measure by painting into the lane, then draw the lane's ground under it (painted after - a light frame only)
-            using (var lb = new SolidBrush(taken ? Theme.LvText(0) : skipped ? Theme.Muted : which == 1 ? Theme.LvText(1) : Theme.LvText(0))) g.DrawString(label + (skipped ? " · " + L.T("skipped") : ""), Draw.fSmall, lb, x + inner, y + 8 * S);
+            using (var lb = new SolidBrush(taken ? Theme.LvText(0) : skipped ? Theme.Muted : which == 1 ? Theme.LvText(1) : Theme.LvText(0))) Draw.Str(g, label + (skipped ? " · " + L.T("skipped") : ""), Draw.fSmall, lb, x + inner, y + 8 * S);
             float yy = y + 26 * S;
             yy = FlowGapPaint(g, list, 0, x + w / 2, yy - 6 * S);
             yy = PaintFlowBlocks(g, list, x + inner, yy, w - 2 * inner, depth + 1);
@@ -730,8 +730,8 @@ namespace AdeeboMeter
             {
                 float rw = Math.Min(160 * S, r.Width * 0.34f), rx = r.Right - 14 * S - rw;
                 if (lv != 3) { var dc = lv == -2 ? Theme.Blue : Theme.Lv(lv); using (var db = new SolidBrush(dc)) g.FillEllipse(db, r.Right - 14 * S - g.MeasureString(top, Draw.fBodyB).Width - 14 * S, r.Y + (bot != "" ? 12 : r.Height / S / 2 - 4) * S, 8 * S, 8 * S); }
-                using (var tb = new SolidBrush(lv == -2 ? Theme.BlueText : st != null && st.State >= 0 ? tc : Theme.Muted)) g.DrawString(top, st != null ? Draw.fBodyB : Draw.fSmall, tb, new RectangleF(rx, r.Y + (bot != "" ? 7 : r.Height / S / 2 - 9) * S, rw, 20 * S), nw);
-                if (bot != "") using (var bb = new SolidBrush(Theme.Muted)) g.DrawString(bot, Draw.fSmall, bb, new RectangleF(rx - 20 * S, r.Y + 27 * S, rw + 20 * S, 18 * S), nw);
+                using (var tb = new SolidBrush(lv == -2 ? Theme.BlueText : st != null && st.State >= 0 ? tc : Theme.Muted)) Draw.Str(g, top, st != null ? Draw.fBodyB : Draw.fSmall, tb, new RectangleF(rx, r.Y + (bot != "" ? 7 : r.Height / S / 2 - 9) * S, rw, 20 * S), nw);
+                if (bot != "") using (var bb = new SolidBrush(Theme.Muted)) Draw.Str(g, bot, Draw.fSmall, bb, new RectangleF(rx - 20 * S, r.Y + 27 * S, rw + 20 * S, 18 * S), nw);
             }
         }
         void FlowBlockAct(FBlock b, RectangleF r) { var b2 = b; FA(flowCanvas, r, delegate { flowSel = b2; flowCard = ""; flowCanvas.Focus(); FlowAfterEdit(false); }, FlowTitle(b)); }
@@ -833,7 +833,7 @@ namespace AdeeboMeter
                 foreach (var gr in FlowPickGroups)
                 {
                     string t = L.T(gr[1]); var ts = g.MeasureString(t, Draw.fSmall); var cr = new RectangleF(cx, y, ts.Width + 22 * S, 28 * S); bool on = q == "" && gr[0] == grp;
-                    Theme.Fill(g, cr, 14 * S, on ? Theme.Ink : Theme.Soft); using (var tb = new SolidBrush(on ? Theme.Card : Theme.Ink)) g.DrawString(t, Draw.fSmall, tb, cr.X + 11 * S, cr.Y + (cr.Height - ts.Height) / 2);
+                    Theme.Fill(g, cr, 14 * S, on ? Theme.Ink : Theme.Soft); using (var tb = new SolidBrush(on ? Theme.Card : Theme.Ink)) Draw.Str(g, t, Draw.fSmall, tb, cr.X + 11 * S, cr.Y + (cr.Height - ts.Height) / 2);
                     string id = gr[0]; Act(list, cr, delegate { grp = id; box.Box.Text = ""; hi = 0; list.AutoScrollPosition = Point.Empty; list.Invalidate(); }, t); cx = cr.Right + 6 * S;
                 }
                 y += 38 * S;
@@ -843,25 +843,25 @@ namespace AdeeboMeter
                 float cw = (w - 8 * S) / 2, rh = 46 * S;
                 using (var ink = new SolidBrush(Theme.Ink)) using (var mut = new SolidBrush(Theme.Muted)) using (var nw = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
                 {
-                    if (q != "") { var lr = new RectangleF(x, y, w, 40 * S); Theme.Fill(g, lr, 9 * S, shown.Count == 0 ? Theme.BlueSoft : Theme.Soft); g.DrawString(string.Format(L.T("Add as a Terminal line: {0}"), q), Draw.fSmall, ink, new RectangleF(lr.X + 12 * S, lr.Y + 11 * S, lr.Width - 24 * S, 18 * S), nw); string line = q; Act(list, lr, delegate { add(FlowOneLine(line)); }); y += 46 * S; }
+                    if (q != "") { var lr = new RectangleF(x, y, w, 40 * S); Theme.Fill(g, lr, 9 * S, shown.Count == 0 ? Theme.BlueSoft : Theme.Soft); Draw.Str(g, string.Format(L.T("Add as a Terminal line: {0}"), q), Draw.fSmall, ink, new RectangleF(lr.X + 12 * S, lr.Y + 11 * S, lr.Width - 24 * S, 18 * S), nw); string line = q; Act(list, lr, delegate { add(FlowOneLine(line)); }); y += 46 * S; }
                     for (int i = 0; i < shown.Count; i++)
                     {
                         var t = shown[i]; var r = new RectangleF(x + (i % 2) * (cw + 8 * S), y + (i / 2) * rh, cw, rh - 4 * S);
                         if (i == hi) Theme.Fill(g, r, 9 * S, Theme.BlueSoft);
                         var tile = new RectangleF(r.X + 8 * S, r.Y + 7 * S, 28 * S, 28 * S); Theme.Fill(g, tile, 7 * S, Theme.Soft); Glyphs.Draw(g, FlowIcon(new FBlock(), t), new RectangleF(tile.X + 6 * S, tile.Y + 6 * S, 16 * S, 16 * S), Theme.Sub);
-                        g.DrawString(L.T(t.Title), Draw.fBodyB, ink, new RectangleF(tile.Right + 8 * S, r.Y + 5 * S, r.Width - 50 * S, 19 * S), nw);
-                        g.DrawString(t.Id + (t.Inputs.Length > 0 && t.Inputs[0] != "" ? " · " + BoxLabel(t.Inputs[0]) : ""), Draw.fSmall, mut, new RectangleF(tile.Right + 8 * S, r.Y + 23 * S, r.Width - 50 * S, 17 * S), nw);
+                        Draw.Str(g, L.T(t.Title), Draw.fBodyB, ink, new RectangleF(tile.Right + 8 * S, r.Y + 5 * S, r.Width - 50 * S, 19 * S), nw);
+                        Draw.Str(g, t.Id + (t.Inputs.Length > 0 && t.Inputs[0] != "" ? " · " + BoxLabel(t.Inputs[0]) : ""), Draw.fSmall, mut, new RectangleF(tile.Right + 8 * S, r.Y + 23 * S, r.Width - 50 * S, 17 * S), nw);
                         var t0 = t; Act(list, r, delegate { addTool(t0); }, L.T(t.Title));
                     }
                     y += ((shown.Count + 1) / 2) * rh + 8 * S;
                     using (var ln = new Pen(Theme.Line2)) g.DrawLine(ln, x, y, x + w, y); y += 10 * S;
-                    g.DrawString(L.T("Steer the flow"), Draw.fSmall, mut, x, y); y += 22 * S;
+                    Draw.Str(g, L.T("Steer the flow"), Draw.fSmall, mut, x, y); y += 22 * S;
                     float sx = x;
                     foreach (var k in new[] { new[] { "ifp", "If a step finds a problem" }, new[] { "ifl", "If it finds anything worth a look" }, new[] { "repeat", "Repeat" }, new[] { "each", "Each of these targets" }, new[] { "wait", "Wait" }, new[] { "say", "Show a message" }, new[] { "note", "Note" }, new[] { "exit", "Stop here" }, new[] { "flow", "Run another flow" } })
                     {
                         string t = L.T(k[1]); var ts = g.MeasureString(t, Draw.fSmall); if (sx + ts.Width + 20 * S > x + w) { sx = x; y += 34 * S; }
                         var cr = new RectangleF(sx, y, ts.Width + 20 * S, 28 * S); Theme.Fill(g, cr, 8 * S, Theme.Card); Theme.Stroke(g, cr, 8 * S, Theme.Line, 1);
-                        g.DrawString(t, Draw.fSmall, ink, cr.X + 10 * S, cr.Y + (cr.Height - ts.Height) / 2);
+                        Draw.Str(g, t, Draw.fSmall, ink, cr.X + 10 * S, cr.Y + (cr.Height - ts.Height) / 2);
                         string id = k[0];
                         Act(list, cr, delegate
                         {
@@ -886,7 +886,7 @@ namespace AdeeboMeter
                         sx = cr.Right + 6 * S;
                     }
                     y += 40 * S;
-                    g.DrawString(L.T("↑ ↓ to move, Enter adds it here, Esc closes."), Draw.fSmall, mut, x, y); y += 26 * S;
+                    Draw.Str(g, L.T("↑ ↓ to move, Enter adds it here, Esc closes."), Draw.fSmall, mut, x, y); y += 26 * S;
                 }
                 SetNeed(list, new Size(0, (int)y));
             };
@@ -923,14 +923,14 @@ namespace AdeeboMeter
                 var b = flowSel;
                 if (b == null || FlowParent(b) == null)
                 {
-                    g.DrawString(L.T("Pick a step to change it, or press + to add one."), Draw.fSmall, mut, new RectangleF(x, y, w, 40 * S)); y += 50 * S;
-                    g.DrawString(L.T("Drag a step to move it. Ctrl+Z undoes, Ctrl+D duplicates, Delete removes."), Draw.fSmall, mut, new RectangleF(x, y, w, 40 * S)); y += 50 * S;
+                    Draw.Str(g, L.T("Pick a step to change it, or press + to add one."), Draw.fSmall, mut, new RectangleF(x, y, w, 40 * S)); y += 50 * S;
+                    Draw.Str(g, L.T("Drag a step to move it. Ctrl+Z undoes, Ctrl+D duplicates, Delete removes."), Draw.fSmall, mut, new RectangleF(x, y, w, 40 * S)); y += 50 * S;
                     Need(flowSide, y); return;
                 }
                 var all = FlowFlat().Where(z => z.Kind != "note").ToList(); int n = all.IndexOf(b) + 1; var tool = FlowTool(b);
-                if (n > 0) { g.DrawString(string.Format(L.T("Step {0} of {1}"), n, all.Count), Draw.fSmall, mut, x, y); y += 18 * S; }
-                g.DrawString(FlowTitle(b), Draw.fHead, ink, new RectangleF(x, y, w, 52 * S)); y += Math.Min(52 * S, g.MeasureString(FlowTitle(b), Draw.fHead, (int)w).Height) + 6 * S;
-                if (tool != null) { string what = ToolWhat(tool.Id, L.T(tool.Title), tool.Group); int cut = what.IndexOf(" Use it for", StringComparison.Ordinal); if (cut < 0) cut = what.IndexOf(" Returns rows", StringComparison.Ordinal); if (cut > 0) what = what.Substring(0, cut); var ws = g.MeasureString(what, Draw.fSmall, (int)w); g.DrawString(what, Draw.fSmall, sub, new RectangleF(x, y, w, Math.Min(ws.Height, 90 * S) + 2)); y += Math.Min(ws.Height, 90 * S) + 10 * S; }
+                if (n > 0) { Draw.Str(g, string.Format(L.T("Step {0} of {1}"), n, all.Count), Draw.fSmall, mut, x, y); y += 18 * S; }
+                Draw.Str(g, FlowTitle(b), Draw.fHead, ink, new RectangleF(x, y, w, 52 * S)); y += Math.Min(52 * S, g.MeasureString(FlowTitle(b), Draw.fHead, (int)w).Height) + 6 * S;
+                if (tool != null) { string what = ToolWhat(tool.Id, L.T(tool.Title), tool.Group); int cut = what.IndexOf(" Use it for", StringComparison.Ordinal); if (cut < 0) cut = what.IndexOf(" Returns rows", StringComparison.Ordinal); if (cut > 0) what = what.Substring(0, cut); var ws = g.MeasureString(what, Draw.fSmall, (int)w); Draw.Str(g, what, Draw.fSmall, sub, new RectangleF(x, y, w, Math.Min(ws.Height, 90 * S) + 2)); y += Math.Min(ws.Height, 90 * S) + 10 * S; }
                 switch (b.Kind)
                 {
                     case "cmd":
@@ -969,13 +969,13 @@ namespace AdeeboMeter
                     case "if":
                         {
                             string src, what, own; FlowCond(b, out src, out what, out own);
-                            g.DrawString(L.T("Look at"), Draw.fSmall, mut, x, y); y += 20 * S;
+                            Draw.Str(g, L.T("Look at"), Draw.fSmall, mut, x, y); y += 20 * S;
                             y = FlowChips(g, x, y, w, new[] { "step|" + L.T("the step before"), "own|" + L.T("a check of its own") }, src, v => { FlowWillChange(); b.Text = FlowCondText(v, v == "step" ? "problem" : "works", own == "" ? "ping 1.1.1.1 3" : own); FlowChanged(); });
-                            g.DrawString(L.T("Go the Yes way when it"), Draw.fSmall, mut, x, y); y += 20 * S;
+                            Draw.Str(g, L.T("Go the Yes way when it"), Draw.fSmall, mut, x, y); y += 20 * S;
                             var opts = src == "step" ? new[] { "problem|" + L.T("finds a problem"), "look|" + L.T("finds anything worth a look"), "fine|" + L.T("is fine") } : new[] { "works|" + L.T("works"), "fails|" + L.T("doesn't work") };
                             y = FlowChips(g, x, y, w, opts, what, v => { FlowWillChange(); b.Text = FlowCondText(src, v, own); FlowChanged(); });
                             if (src == "own") y = FlowSideField(g, x, y, w, L.T("The check (a Terminal line)"), own, false, nv => { b.Text = FlowCondText("own", what, nv); });
-                            else { var pv = FlowPrev(b); g.DrawString(pv != null ? string.Format(L.T("Reads what {0} found."), FlowTitle(pv)) : L.T("Put a check before it - it reads what that found."), Draw.fSmall, pv != null ? sub : mut, new RectangleF(x, y, w, 36 * S)); y += 40 * S; }
+                            else { var pv = FlowPrev(b); Draw.Str(g, pv != null ? string.Format(L.T("Reads what {0} found."), FlowTitle(pv)) : L.T("Put a check before it - it reads what that found."), Draw.fSmall, pv != null ? sub : mut, new RectangleF(x, y, w, 36 * S)); y += 40 * S; }
                             break;
                         }
                 }
@@ -985,35 +985,35 @@ namespace AdeeboMeter
                 {
                     var cb = new RectangleF(x, y, 18 * S, 18 * S); Theme.Fill(g, cb, 4 * S, b.Off ? Theme.Blue : Theme.Card); Theme.Stroke(g, cb, 4 * S, b.Off ? Theme.Blue : Theme.Line, 1);
                     if (b.Off) Kit.Icon(g, "check", new RectangleF(cb.X + 2 * S, cb.Y + 2 * S, 14 * S, 14 * S), Theme.OnBlue);
-                    g.DrawString(L.T("Skip this step for now"), Draw.fSmall, ink, cb.Right + 8 * S, y + 1 * S);
+                    Draw.Str(g, L.T("Skip this step for now"), Draw.fSmall, ink, cb.Right + 8 * S, y + 1 * S);
                     FA(flowSide, new RectangleF(x, y - 3 * S, w, 24 * S), delegate { FlowWillChange(); b.Off = !b.Off; FlowChanged(); }, L.T("Skip this step for now")); y += 32 * S;
                 }
                 float bx = x; bx = FlowBtn(g, flowSide, L.T("Duplicate"), bx, y, false, delegate { FlowDuplicate(b); }); FlowBtn(g, flowSide, L.T("Remove"), bx, y, false, delegate { FlowDelete(b); }); y += 46 * S;
                 if (b.Kind != "cmd")
                 {
-                    g.DrawString(L.T("As a Terminal line"), Draw.fSmall, mut, x, y); y += 20 * S;
+                    Draw.Str(g, L.T("As a Terminal line"), Draw.fSmall, mut, x, y); y += 20 * S;
                     string line = b.Box ? FlowScript(new List<FBlock> { b }).Split('\n')[0] : FlowLine(b); var lr = new RectangleF(x, y, w, 30 * S); Theme.Fill(g, lr, 8 * S, ShBg);
-                    using (var tb = new SolidBrush(ShFg)) using (var nw = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap }) g.DrawString(line, Draw.fMonoS, tb, new RectangleF(lr.X + 10 * S, lr.Y + 7 * S, lr.Width - 20 * S, 18 * S), nw);
+                    using (var tb = new SolidBrush(ShFg)) using (var nw = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap }) Draw.Str(g, line, Draw.fMonoS, tb, new RectangleF(lr.X + 10 * S, lr.Y + 7 * S, lr.Width - 20 * S, 18 * S), nw);
                     y += 40 * S;
                 }
                 // its result in the last run
                 var st = FlowStepOf(b);
                 if (st != null && st.State >= 0 && flowLive != null)
                 {
-                    g.DrawString(L.T("Last run"), Draw.fSmall, mut, x, y); y += 20 * S; Draw.LvDot(g, Math.Min(2, st.State == 3 ? 2 : st.State == 4 ? 3 : st.State), x, y + 5 * S, 8 * S, 8 * S);
+                    Draw.Str(g, L.T("Last run"), Draw.fSmall, mut, x, y); y += 20 * S; Draw.LvDot(g, Math.Min(2, st.State == 3 ? 2 : st.State == 4 ? 3 : st.State), x, y + 5 * S, 8 * S, 8 * S);
                     string res = L.T(Flows.StateWord(st.State)) + (st.Summary != "" ? " - " + st.Summary : ""); var rs = g.MeasureString(res, Draw.fSmall, (int)(w - 16 * S));
-                    g.DrawString(res, Draw.fSmall, ink, new RectangleF(x + 16 * S, y, w - 16 * S, Math.Min(rs.Height, 120 * S) + 2)); y += Math.Min(rs.Height, 120 * S) + 12 * S;
+                    Draw.Str(g, res, Draw.fSmall, ink, new RectangleF(x + 16 * S, y, w - 16 * S, Math.Min(rs.Height, 120 * S) + 2)); y += Math.Min(rs.Height, 120 * S) + 12 * S;
                 }
             }
             Need(flowSide, y);
         }
         float FlowSideField(Graphics g, float x, float y, float w, string label, string value, bool multi, Action<string> commit, bool mono = false)
         {
-            using (var mut = new SolidBrush(Theme.Muted)) g.DrawString(label, Draw.fSmall, mut, x, y); y += 20 * S;
+            using (var mut = new SolidBrush(Theme.Muted)) Draw.Str(g, label, Draw.fSmall, mut, x, y); y += 20 * S;
             float h = multi ? 78 * S : 34 * S; var r = new RectangleF(x, y, w, h);
             Theme.Fill(g, r, 8 * S, Theme.Card); Theme.Stroke(g, r, 8 * S, Theme.Line, 1);
             using (var tb = new SolidBrush(value == "" ? Theme.Muted : Theme.Ink)) using (var nw = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = multi ? 0 : StringFormatFlags.NoWrap })
-                g.DrawString(value == "" ? L.T("(empty)") : value, mono ? Draw.fMonoS : Draw.fSmall, tb, new RectangleF(r.X + 10 * S, r.Y + (multi ? 7 : 9) * S, r.Width - 20 * S, r.Height - 12 * S), nw);
+                Draw.Str(g, value == "" ? L.T("(empty)") : value, mono ? Draw.fMonoS : Draw.fSmall, tb, new RectangleF(r.X + 10 * S, r.Y + (multi ? 7 : 9) * S, r.Width - 20 * S, r.Height - 12 * S), nw);
             var rr = r; FA(flowSide, r, delegate { FlowFieldEdit(flowSide, rr, value, multi, nv => { if (nv == value) return; FlowWillChange(); commit(nv); FlowChanged(); }); }, label);
             return r.Bottom + 10 * S;
         }
@@ -1026,7 +1026,7 @@ namespace AdeeboMeter
                 var ts = g.MeasureString(t, Draw.fSmall); if (cx + ts.Width + 20 * S > x + w && cx > x) { cx = x; y += 34 * S; }
                 var r = new RectangleF(cx, y, ts.Width + 20 * S, 28 * S); bool sel = id == on;
                 Theme.Fill(g, r, 8 * S, sel ? Theme.BlueSoft : Theme.Card); Theme.Stroke(g, r, 8 * S, sel ? Theme.Blue : Theme.Line, 1);
-                using (var tb = new SolidBrush(sel ? Theme.BlueText : Theme.Ink)) g.DrawString(t, sel ? Draw.fBodyB : Draw.fSmall, tb, r.X + 10 * S, r.Y + (r.Height - ts.Height) / 2);
+                using (var tb = new SolidBrush(sel ? Theme.BlueText : Theme.Ink)) Draw.Str(g, t, sel ? Draw.fBodyB : Draw.fSmall, tb, r.X + 10 * S, r.Y + (r.Height - ts.Height) / 2);
                 string id0 = id; FA(flowSide, r, delegate { pick(id0); }, t); cx = r.Right + 6 * S;
             }
             return y + 38 * S;
@@ -1057,7 +1057,7 @@ namespace AdeeboMeter
             var t = Flows.Trig.Parse(flowMeta.When) ?? new Flows.Trig();
             using (var ink = new SolidBrush(Theme.Ink)) using (var mut = new SolidBrush(Theme.Muted)) using (var sub = new SolidBrush(Theme.Sub))
             {
-                g.DrawString(L.T("When it runs"), Draw.fHead, ink, x, y); y += 34 * S;
+                Draw.Str(g, L.T("When it runs"), Draw.fHead, ink, x, y); y += 34 * S;
                 Action<string> setW = s => { var nt = Flows.Trig.Parse(s); if (nt == null) { FlowFlash(L.T("That time isn't one AdeeboMeter knows.")); return; } FlowWillChange(); flowMeta.When = nt.Text(); FlowChanged(); };
                 string type = t.Timed ? "time" : t.Event ? "event" : "hand";
                 y = FlowChips(g, x, y, w, new[] { "hand|" + L.T("When I press Run"), "time|" + L.T("On a schedule"), "event|" + L.T("On an event") }, type, v => { if (v == type) return; setW(v == "time" ? "daily 08:00" : v == "event" ? "drop" : "manual"); });
@@ -1073,56 +1073,56 @@ namespace AdeeboMeter
                         y = FlowSideField(g, x, y, w, L.T("Time (24 h, e.g. 08:00)"), hm, false, nv => { var nt = Flows.Trig.Parse("daily " + nv.Trim()); if (nt == null) return; flowMeta.When = t.Days == 127 ? "daily " + nv.Trim() : "weekly " + dayStr(t.Days) + " " + nv.Trim(); });
                         if (t.Days != 127)
                         {
-                            g.DrawString(L.T("On"), Draw.fSmall, mut, x, y); y += 20 * S; float cx = x; var dn = CultureInfo.CurrentCulture.DateTimeFormat.AbbreviatedDayNames;
+                            Draw.Str(g, L.T("On"), Draw.fSmall, mut, x, y); y += 20 * S; float cx = x; var dn = CultureInfo.CurrentCulture.DateTimeFormat.AbbreviatedDayNames;
                             foreach (int i in new[] { 1, 2, 3, 4, 5, 6, 0 })
                             {
                                 bool on = (t.Days & (1 << i)) != 0; var r = new RectangleF(cx, y, 38 * S, 30 * S); Theme.Fill(g, r, 8 * S, on ? Theme.BlueSoft : Theme.Card); Theme.Stroke(g, r, 8 * S, on ? Theme.Blue : Theme.Line, 1);
-                                var ds = g.MeasureString(dn[i], Draw.fSmall); using (var db = new SolidBrush(on ? Theme.BlueText : Theme.Ink)) g.DrawString(dn[i], Draw.fSmall, db, r.X + (r.Width - ds.Width) / 2, r.Y + (r.Height - ds.Height) / 2);
+                                var ds = g.MeasureString(dn[i], Draw.fSmall); using (var db = new SolidBrush(on ? Theme.BlueText : Theme.Ink)) Draw.Str(g, dn[i], Draw.fSmall, db, r.X + (r.Width - ds.Width) / 2, r.Y + (r.Height - ds.Height) / 2);
                                 int ii = i; FA(flowSide, r, delegate { int nd = t.Days ^ (1 << ii); if (nd == 0) return; setW(nd == 127 ? "daily " + hm : "weekly " + dayStr(nd) + " " + hm); }, dn[i]); cx = r.Right + 4 * S;
                             }
                             y += 40 * S;
                         }
-                        g.DrawString(L.T("If the PC was off at that time"), Draw.fSmall, mut, x, y); y += 20 * S;
+                        Draw.Str(g, L.T("If the PC was off at that time"), Draw.fSmall, mut, x, y); y += 20 * S;
                         y = FlowChips(g, x, y, w, new[] { "run|" + L.T("run when it's next on"), "skip|" + L.T("skip it") }, flowMeta.Missed, v => { FlowWillChange(); flowMeta.Missed = v; FlowChanged(); });
                     }
                     else y = FlowSideField(g, x, y, w, L.T("Every how many minutes (5 or more)"), t.Every.ToString(CultureInfo.InvariantCulture), false, nv => { var nt = Flows.Trig.Parse("every " + nv.Trim()); if (nt != null) flowMeta.When = nt.Text(); });
-                    g.DrawString(L.T("Not while gaming or in a call - it runs right after."), Draw.fSmall, mut, new RectangleF(x, y, w, 36 * S)); y += 38 * S;
+                    Draw.Str(g, L.T("Not while gaming or in a call - it runs right after."), Draw.fSmall, mut, new RectangleF(x, y, w, 36 * S)); y += 38 * S;
                 }
                 else if (type == "event")
                 {
-                    g.DrawString(L.T("What happened"), Draw.fSmall, mut, x, y); y += 20 * S;
+                    Draw.Str(g, L.T("What happened"), Draw.fSmall, mut, x, y); y += 20 * S;
                     y = FlowChips(g, x, y, w, FlowEventKinds.Select(z => z[0] + "|" + L.T(z[1])).ToArray(), t.Kind, v => { if (v == t.Kind) return; setW(v == "app" ? "app teams" : v == "history" ? "history security" : v == "idle" ? "idle 20" : v == "disk" ? "disk 10" : v); });
                     switch (t.Kind)
                     {
                         case "app": y = FlowSideField(g, x, y, w, L.T("The app's program (part of its name; commas between several)"), t.Arg, false, nv => { var nt = Flows.Trig.Parse("app " + nv.Trim()); if (nt != null) flowMeta.When = nt.Text(); }); break;
                         case "idle": y = FlowSideField(g, x, y, w, L.T("Idle for how many minutes"), t.N.ToString(CultureInfo.InvariantCulture), false, nv => { var nt = Flows.Trig.Parse("idle " + nv.Trim()); if (nt != null) flowMeta.When = nt.Text(); }); break;
                         case "disk": y = FlowSideField(g, x, y, w, L.T("When free space on Windows' drive is under (%)"), t.N.ToString(CultureInfo.InvariantCulture), false, nv => { var nt = Flows.Trig.Parse("disk " + nv.Trim()); if (nt != null) flowMeta.When = nt.Text(); }); break;
-                        case "history": g.DrawString(L.T("When History records"), Draw.fSmall, mut, x, y); y += 20 * S; y = FlowChips(g, x, y, w, Flows.HistoryKinds.Select(h => h[0] + "|" + L.T(h[1])).ToArray(), t.Arg, v => setW("history " + v)); break;
+                        case "history": Draw.Str(g, L.T("When History records"), Draw.fSmall, mut, x, y); y += 20 * S; y = FlowChips(g, x, y, w, Flows.HistoryKinds.Select(h => h[0] + "|" + L.T(h[1])).ToArray(), t.Arg, v => setW("history " + v)); break;
                     }
                     using (var ln = new Pen(Theme.Line2)) g.DrawLine(ln, x, y, x + w, y); y += 12 * S;
-                    g.DrawString(L.T("How often, at most"), Draw.fBodyB, ink, x, y); y += 24 * S;
-                    g.DrawString(L.T("Minutes between runs"), Draw.fSmall, mut, x, y); y += 20 * S;
+                    Draw.Str(g, L.T("How often, at most"), Draw.fBodyB, ink, x, y); y += 24 * S;
+                    Draw.Str(g, L.T("Minutes between runs"), Draw.fSmall, mut, x, y); y += 20 * S;
                     y = FlowChips(g, x, y, w, new[] { "5", "10", "30", "60" }, flowMeta.Gap.ToString(CultureInfo.InvariantCulture), v => { FlowWillChange(); flowMeta.Gap = int.Parse(v, CultureInfo.InvariantCulture); FlowChanged(); });
-                    g.DrawString(L.T("Runs a day"), Draw.fSmall, mut, x, y); y += 20 * S;
+                    Draw.Str(g, L.T("Runs a day"), Draw.fSmall, mut, x, y); y += 20 * S;
                     y = FlowChips(g, x, y, w, new[] { "3", "6", "12", "24" }, flowMeta.Cap.ToString(CultureInfo.InvariantCulture), v => { FlowWillChange(); flowMeta.Cap = int.Parse(v, CultureInfo.InvariantCulture); FlowChanged(); });
-                    g.DrawString(L.T("Run it"), Draw.fSmall, mut, x, y); y += 20 * S;
+                    Draw.Str(g, L.T("Run it"), Draw.fSmall, mut, x, y); y += 20 * S;
                     string run = flowMeta.Run != "" ? flowMeta.Run : t.Settles ? "back" : "now";
                     y = FlowChips(g, x, y, w, new[] { "now|" + L.T("right away"), "back|" + L.T("once it's back") }, run, v => { FlowWillChange(); flowMeta.Run = v == (t.Settles ? "back" : "now") ? "" : v; FlowChanged(); });
-                    g.DrawString(run == "back" ? L.T("Waits until the line has been steady a minute, then runs once for all of it - it can test the router and the internet then.") : L.T("Runs while it's happening."), Draw.fSmall, mut, new RectangleF(x, y, w, 40 * S)); y += 44 * S;
-                    int today = Flows.RunsToday(flowName); g.DrawString(string.Format(L.T("{0} of {1} runs today. Events while it runs are counted in its result, not queued."), today, flowMeta.Cap), Draw.fSmall, sub, new RectangleF(x, y, w, 40 * S)); y += 44 * S;
+                    Draw.Str(g, run == "back" ? L.T("Waits until the line has been steady a minute, then runs once for all of it - it can test the router and the internet then.") : L.T("Runs while it's happening."), Draw.fSmall, mut, new RectangleF(x, y, w, 40 * S)); y += 44 * S;
+                    int today = Flows.RunsToday(flowName); Draw.Str(g, string.Format(L.T("{0} of {1} runs today. Events while it runs are counted in its result, not queued."), today, flowMeta.Cap), Draw.fSmall, sub, new RectangleF(x, y, w, 40 * S)); y += 44 * S;
                 }
-                else { g.DrawString(L.T("It runs only when you press Run, or an assistant asks."), Draw.fSmall, mut, new RectangleF(x, y, w, 40 * S)); y += 44 * S; }
+                else { Draw.Str(g, L.T("It runs only when you press Run, or an assistant asks."), Draw.fSmall, mut, new RectangleF(x, y, w, 40 * S)); y += 44 * S; }
                 // on / off
                 var sw = new RectangleF(x, y, 38 * S, 22 * S); Theme.Fill(g, sw, 11 * S, flowMeta.On ? Theme.Blue : Theme.Line);
                 using (var kb = new SolidBrush(Color.White)) g.FillEllipse(kb, flowMeta.On ? sw.Right - 20 * S : sw.X + 2 * S, sw.Y + 2 * S, 18 * S, 18 * S);
-                g.DrawString(t.Kind == "manual" ? L.T("Nothing starts it by itself") : flowMeta.On ? L.T("On - runs by itself") : L.T("Off - runs only when you press Run"), Draw.fSmall, ink, sw.Right + 10 * S, y + 3 * S);
+                Draw.Str(g, t.Kind == "manual" ? L.T("Nothing starts it by itself") : flowMeta.On ? L.T("On - runs by itself") : L.T("Off - runs only when you press Run"), Draw.fSmall, ink, sw.Right + 10 * S, y + 3 * S);
                 FA(flowSide, new RectangleF(x, y - 3 * S, w, 28 * S), delegate { FlowWillChange(); flowMeta.On = !flowMeta.On; if (flowMeta.On) flowMeta.By = ""; FlowChanged(); }, L.T("On"));
                 y += 38 * S;
-                if (flowMeta.By != "") { g.DrawString(string.Format(L.T("Proposed by {0}. Read the steps; turning it on makes it yours."), flowMeta.By), Draw.fSmall, sub, new RectangleF(x, y, w, 40 * S)); y += 44 * S; }
+                if (flowMeta.By != "") { Draw.Str(g, string.Format(L.T("Proposed by {0}. Read the steps; turning it on makes it yours."), flowMeta.By), Draw.fSmall, sub, new RectangleF(x, y, w, 40 * S)); y += 44 * S; }
                 var nx = Flows.NextAt(t, Flows.StateOf(flowName), DateTime.Now);
-                if (nx != DateTime.MinValue && flowMeta.On) { g.DrawString(string.Format(L.T("Next run: {0}"), MsWhen(nx) + (nx.Date != DateTime.Today ? " " + nx.ToString(Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) : "")), Draw.fSmall, sub, x, y); y += 24 * S; }
-                g.DrawString(L.T("On its own it uses only checks that change nothing; a step that changes something waits for you to press Run."), Draw.fSmall, mut, new RectangleF(x, y, w, 60 * S)); y += 64 * S;
-                if (flowDirty) { g.DrawString(L.T("Save to make the change count."), Draw.fSmall, sub, x, y); y += 24 * S; }
+                if (nx != DateTime.MinValue && flowMeta.On) { Draw.Str(g, string.Format(L.T("Next run: {0}"), MsWhen(nx) + (nx.Date != DateTime.Today ? " " + nx.ToString(Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) : "")), Draw.fSmall, sub, x, y); y += 24 * S; }
+                Draw.Str(g, L.T("On its own it uses only checks that change nothing; a step that changes something waits for you to press Run."), Draw.fSmall, mut, new RectangleF(x, y, w, 60 * S)); y += 64 * S;
+                if (flowDirty) { Draw.Str(g, L.T("Save to make the change count."), Draw.fSmall, sub, x, y); y += 24 * S; }
             }
             return y;
         }
@@ -1130,17 +1130,17 @@ namespace AdeeboMeter
         {
             using (var ink = new SolidBrush(Theme.Ink)) using (var mut = new SolidBrush(Theme.Muted))
             {
-                g.DrawString(L.T("What each run keeps"), Draw.fHead, ink, x, y); y += 34 * S;
+                Draw.Str(g, L.T("What each run keeps"), Draw.fHead, ink, x, y); y += 34 * S;
                 foreach (var o in FlowOuts)
                 {
                     bool on = flowMeta.Out.Contains(o[0]); var cb = new RectangleF(x, y, 18 * S, 18 * S); Theme.Fill(g, cb, 4 * S, on ? Theme.Blue : Theme.Card); Theme.Stroke(g, cb, 4 * S, on ? Theme.Blue : Theme.Line, 1);
                     if (on) Kit.Icon(g, "check", new RectangleF(cb.X + 2 * S, cb.Y + 2 * S, 14 * S, 14 * S), Theme.OnBlue);
-                    g.DrawString(L.T(o[1]), Draw.fSmall, ink, cb.Right + 8 * S, y + 1 * S);
+                    Draw.Str(g, L.T(o[1]), Draw.fSmall, ink, cb.Right + 8 * S, y + 1 * S);
                     string k = o[0]; FA(flowSide, new RectangleF(x, y - 3 * S, w, 24 * S), delegate { FlowWillChange(); if (flowMeta.Out.Contains(k)) flowMeta.Out.Remove(k); else flowMeta.Out.Add(k); FlowChanged(); }, L.T(o[1])); y += 30 * S;
                 }
                 y += 6 * S;
-                g.DrawString(string.Format(L.T("The Terminal's text (output.txt) is always kept. Runs go after {0} days, the oldest first when they pass {1} MB - Settings › History & data."), Cfg.FlowKeepDays, Cfg.FlowCapMb), Draw.fSmall, mut, new RectangleF(x, y, w, 70 * S)); y += 76 * S;
-                g.DrawString(L.T("Nothing pops up: a finding is a line in History."), Draw.fSmall, mut, new RectangleF(x, y, w, 40 * S)); y += 44 * S;
+                Draw.Str(g, string.Format(L.T("The Terminal's text (output.txt) is always kept. Runs go after {0} days, the oldest first when they pass {1} MB - Settings › History & data."), Cfg.FlowKeepDays, Cfg.FlowCapMb), Draw.fSmall, mut, new RectangleF(x, y, w, 70 * S)); y += 76 * S;
+                Draw.Str(g, L.T("Nothing pops up: a finding is a line in History."), Draw.fSmall, mut, new RectangleF(x, y, w, 40 * S)); y += 44 * S;
             }
             return y;
         }
@@ -1152,20 +1152,20 @@ namespace AdeeboMeter
             float x = 12 * S, y = 14 * S, w = flowOutline.ClientSize.Width - 24 * S;
             using (var mut = new SolidBrush(Theme.Muted)) using (var ink = new SolidBrush(Theme.Ink)) using (var nw = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
             {
-                g.DrawString(L.T("Steps, following the script"), Draw.fSmall, mut, x, y); y += 24 * S;
+                Draw.Str(g, L.T("Steps, following the script"), Draw.fSmall, mut, x, y); y += 24 * S;
                 Action<List<FBlock>, int> walk = null;
                 walk = (l, d) =>
                 {
                     foreach (var b in l)
                     {
                         if (b.Kind == "note") continue; var r = new RectangleF(x + Math.Min(6, d) * 14 * S, y, w - Math.Min(6, d) * 14 * S, 24 * S);
-                        g.DrawString(FlowTitle(b), Draw.fSmall, b.Off ? mut : ink, new RectangleF(r.X + 6 * S, r.Y + 4 * S, r.Width - 8 * S, 18 * S), nw);
+                        Draw.Str(g, FlowTitle(b), Draw.fSmall, b.Off ? mut : ink, new RectangleF(r.X + 6 * S, r.Y + 4 * S, r.Width - 8 * S, 18 * S), nw);
                         var b2 = b; Act(flowOutline, r, delegate { FlowJumpTo(b2); }, FlowTitle(b)); y += 26 * S;
                         if (d < 12) { walk(b.Kids, d + 1); if (b.Else != null) walk(b.Else, d + 1); }
                     }
                 };
                 walk(flow, 0);
-                y += 10 * S; g.DrawString(L.T("A line the steps can't hold (while, case…) stays a Terminal line step, kept exactly."), Draw.fSmall, mut, new RectangleF(x, y, w, 50 * S)); y += 56 * S;
+                y += 10 * S; Draw.Str(g, L.T("A line the steps can't hold (while, case…) stays a Terminal line step, kept exactly."), Draw.fSmall, mut, new RectangleF(x, y, w, 50 * S)); y += 56 * S;
             }
             Need(flowOutline, y);
         }
@@ -1186,10 +1186,10 @@ namespace AdeeboMeter
             Begin(flowOutHead); var live = flowLive; if (live == null || live.Job == null) return; int n; lock (live.Job.Saved) n = live.Job.Saved.ToString().Count(ch => ch == '\n');
             using (var fb = new SolidBrush(ShFg)) using (var db = new SolidBrush(ShDim))
             {
-                g.DrawString(string.Format(L.T("Output · {0} lines"), n), Draw.fMonoS, fb, 16 * S, 9 * S);
-                g.DrawString(L.T("the Terminal's own text, kept with the run"), Draw.fSmall, db, 150 * S, 9 * S);
+                Draw.Str(g, string.Format(L.T("Output · {0} lines"), n), Draw.fMonoS, fb, 16 * S, 9 * S);
+                Draw.Str(g, L.T("the Terminal's own text, kept with the run"), Draw.fSmall, db, 150 * S, 9 * S);
                 string t = flowOutOpen ? L.T("Hide") + " ▾" : L.T("Show") + " ▴"; var ts = g.MeasureString(t, Draw.fSmall); var r = new RectangleF(flowOutHead.Width - 20 * S - ts.Width, 7 * S, ts.Width + 8, 20 * S);
-                g.DrawString(t, Draw.fSmall, fb, r.X, r.Y + 2 * S); Act(flowOutHead, new RectangleF(0, 0, flowOutHead.Width, flowOutHead.Height), delegate { flowOutOpen = !flowOutOpen; FlowOutStripShow(); }, t);
+                Draw.Str(g, t, Draw.fSmall, fb, r.X, r.Y + 2 * S); Act(flowOutHead, new RectangleF(0, 0, flowOutHead.Width, flowOutHead.Height), delegate { flowOutOpen = !flowOutOpen; FlowOutStripShow(); }, t);
             }
         }
 
@@ -1244,17 +1244,17 @@ namespace AdeeboMeter
             using (var ink = new SolidBrush(Theme.Ink)) using (var mut = new SolidBrush(Theme.Muted)) using (var sub = new SolidBrush(Theme.Sub))
             using (var nw = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
             {
-                g.DrawString(L.T("Every run, newest first"), Draw.fSmall, mut, ox + 14 * S, oy + 12 * S); y = oy + 38 * S;
+                Draw.Str(g, L.T("Every run, newest first"), Draw.fSmall, mut, ox + 14 * S, oy + 12 * S); y = oy + 38 * S;
                 foreach (var k in all.Take(200))
                 {
                     var r = new RectangleF(ox + 6 * S, y, lw - 12 * S, 58 * S); if (k == sel) Theme.Fill(g, r, 10 * S, Theme.BlueSoft);
                     using (var lnp = new Pen(Theme.Line2)) g.DrawLine(lnp, ox + 14 * S, y, ox + lw - 14 * S, y);
-                    g.DrawString(MsWhen(k.Start) + (k.Start.Date == DateTime.Today ? "" : " " + k.Start.ToString(Draw.Loc("HH:mm"), CultureInfo.CurrentCulture)), Draw.fSmall, mut, new RectangleF(ox + 14 * S, y + 10 * S, 104 * S, 36 * S));
+                    Draw.Str(g, MsWhen(k.Start) + (k.Start.Date == DateTime.Today ? "" : " " + k.Start.ToString(Draw.Loc("HH:mm"), CultureInfo.CurrentCulture)), Draw.fSmall, mut, new RectangleF(ox + 14 * S, y + 10 * S, 104 * S, 36 * S));
                     Draw.LvDot(g, k.Worst < 0 ? 3 : k.Worst, ox + 122 * S, y + 15 * S, 8 * S, 8 * S);
-                    g.DrawString(k.Flow, Draw.fBodyB, ink, new RectangleF(ox + 136 * S, y + 9 * S, lw - 200 * S, 20 * S), nw);
-                    g.DrawString(k.Why + " · " + k.Found, Draw.fSmall, mut, new RectangleF(ox + 136 * S, y + 30 * S, lw - 200 * S, 18 * S), nw);
+                    Draw.Str(g, k.Flow, Draw.fBodyB, ink, new RectangleF(ox + 136 * S, y + 9 * S, lw - 200 * S, 20 * S), nw);
+                    Draw.Str(g, k.Why + " · " + k.Found, Draw.fSmall, mut, new RectangleF(ox + 136 * S, y + 30 * S, lw - 200 * S, 18 * S), nw);
                     string d = k.Secs >= 60 ? ((int)k.Secs / 60).ToString(CultureInfo.CurrentCulture) + ":" + ((int)k.Secs % 60).ToString("00", CultureInfo.InvariantCulture) : k.Secs.ToString("0", CultureInfo.CurrentCulture) + " s";
-                    var ds = g.MeasureString(d, Draw.fSmall); g.DrawString(d, Draw.fSmall, mut, ox + lw - 14 * S - ds.Width, y + 10 * S);
+                    var ds = g.MeasureString(d, Draw.fSmall); Draw.Str(g, d, Draw.fSmall, mut, ox + lw - 14 * S - ds.Width, y + 10 * S);
                     string f0 = k.Folder; Act(flowRuns, r, delegate { flowKeptSel = f0; flowRuns.Invalidate(); }, k.Flow + " " + MsWhen(k.Start));
                     y += 58 * S;
                 }
@@ -1263,10 +1263,10 @@ namespace AdeeboMeter
                 float rx = ox + lw + 20 * S, rw = W - rx - ox, ry = 18 * S;
                 if (sel != null && rw > 200 * S)
                 {
-                    g.DrawString(MsWhen(sel.Start) + (sel.Start.Date == DateTime.Today ? "" : " " + sel.Start.ToString(Draw.Loc("HH:mm"), CultureInfo.CurrentCulture)) + " · " + sel.Why + (sel.By != "" ? " · " + sel.By : "") + " · " + sel.Secs.ToString("0", CultureInfo.CurrentCulture) + " s", Draw.fSmall, mut, new RectangleF(rx, ry, rw, 18 * S), nw); ry += 20 * S;
-                    g.DrawString(sel.Flow, Draw.fHead, ink, rx, ry);
+                    Draw.Str(g, MsWhen(sel.Start) + (sel.Start.Date == DateTime.Today ? "" : " " + sel.Start.ToString(Draw.Loc("HH:mm"), CultureInfo.CurrentCulture)) + " · " + sel.Why + (sel.By != "" ? " · " + sel.By : "") + " · " + sel.Secs.ToString("0", CultureInfo.CurrentCulture) + " s", Draw.fSmall, mut, new RectangleF(rx, ry, rw, 18 * S), nw); ry += 20 * S;
+                    Draw.Str(g, sel.Flow, Draw.fHead, ink, rx, ry);
                     int lv = sel.Worst < 0 ? 3 : sel.Worst; var ps = g.MeasureString(sel.Found, Draw.fSmall); var pr = new RectangleF(rx + rw - ps.Width - 18 * S, ry + 2 * S, ps.Width + 18 * S, 24 * S);
-                    Theme.Fill(g, pr, 12 * S, Theme.LvSoft(lv)); using (var pb = new SolidBrush(Theme.LvText(lv))) g.DrawString(sel.Found, Draw.fSmall, pb, pr.X + 9 * S, pr.Y + 4 * S); ry += 40 * S;
+                    Theme.Fill(g, pr, 12 * S, Theme.LvSoft(lv)); using (var pb = new SolidBrush(Theme.LvText(lv))) Draw.Str(g, sel.Found, Draw.fSmall, pb, pr.X + 9 * S, pr.Y + 4 * S); ry += 40 * S;
                     object so; var steps = sel.J.TryGetValue("steps", out so) ? so as List<object> : null; steps = steps ?? new List<object>();
                     var card = new RectangleF(rx, ry, rw, 12 * S + Math.Max(1, steps.Count) * 34 * S); Kit.Box(g, card, 12 * S); float sy = card.Y + 6 * S;
                     foreach (Dictionary<string, object> s in steps.OfType<Dictionary<string, object>>())
@@ -1274,21 +1274,21 @@ namespace AdeeboMeter
                         Func<string, string> V = key => { object v; return s.TryGetValue(key, out v) && v != null ? Convert.ToString(v, CultureInfo.InvariantCulture) : ""; };
                         string res = V("result"); int sl = res == "fine" ? 0 : res == "worth a look" ? 1 : res == "problem" || res == "didn't work" ? 2 : 3;
                         Draw.LvDot(g, sl, card.X + 14 * S, sy + 12 * S, 8 * S, 8 * S);
-                        g.DrawString(V("title"), Draw.fSmall, sl == 3 ? mut : ink, new RectangleF(card.X + 30 * S, sy + 7 * S, card.Width * 0.45f, 18 * S), nw);
+                        Draw.Str(g, V("title"), Draw.fSmall, sl == 3 ? mut : ink, new RectangleF(card.X + 30 * S, sy + 7 * S, card.Width * 0.45f, 18 * S), nw);
                         string right = V("summary") != "" ? V("summary") : L.T(res);
-                        using (var rb = new SolidBrush(sl == 1 || sl == 2 ? Theme.LvText(sl) : Theme.Muted)) using (var rf = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap, Alignment = StringAlignment.Far }) g.DrawString(right, Draw.fSmall, rb, new RectangleF(card.X + card.Width * 0.45f + 30 * S, sy + 7 * S, card.Width * 0.55f - 46 * S, 18 * S), rf);
+                        using (var rb = new SolidBrush(sl == 1 || sl == 2 ? Theme.LvText(sl) : Theme.Muted)) using (var rf = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap, Alignment = StringAlignment.Far }) Draw.Str(g, right, Draw.fSmall, rb, new RectangleF(card.X + card.Width * 0.45f + 30 * S, sy + 7 * S, card.Width * 0.55f - 46 * S, 18 * S), rf);
                         sy += 34 * S;
                     }
                     ry = card.Bottom + 12 * S;
                     // against the flow's earlier runs
                     var same = all.Where(z => z.Flow == sel.Flow && z.Start < sel.Start).Take(10).ToList();
-                    if (same.Count > 0) { int worse = same.Count(z => z.Worst < sel.Worst), better = same.Count(z => z.Worst > sel.Worst); string cmp = string.Format(L.T("Against its last {0} runs: {1}"), same.Count, worse > same.Count / 2 ? L.T("worse than usual") : better > same.Count / 2 ? L.T("better than usual") : L.T("about as usual")); g.DrawString(cmp, Draw.fSmall, sub, rx, ry); ry += 26 * S; }
+                    if (same.Count > 0) { int worse = same.Count(z => z.Worst < sel.Worst), better = same.Count(z => z.Worst > sel.Worst); string cmp = string.Format(L.T("Against its last {0} runs: {1}"), same.Count, worse > same.Count / 2 ? L.T("worse than usual") : better > same.Count / 2 ? L.T("better than usual") : L.T("about as usual")); Draw.Str(g, cmp, Draw.fSmall, sub, rx, ry); ry += 26 * S; }
                     var fc = new RectangleF(rx, ry, rw, 108 * S); Kit.Box(g, fc, 12 * S);
-                    g.DrawString(L.T("Files of this run"), Draw.fSmall, mut, fc.X + 14 * S, fc.Y + 10 * S);
+                    Draw.Str(g, L.T("Files of this run"), Draw.fSmall, mut, fc.X + 14 * S, fc.Y + 10 * S);
                     string rel = "/data/flow-output/" + Path.GetFileName(Path.GetDirectoryName(sel.Folder)) + "/" + Path.GetFileName(sel.Folder) + "/";
                     string files = ""; try { files = string.Join(" · ", Directory.GetFiles(sel.Folder).Select(Path.GetFileName)); } catch (IOException) { }
-                    g.DrawString(rel, Draw.fMonoS, ink, new RectangleF(fc.X + 14 * S, fc.Y + 30 * S, fc.Width - 28 * S, 18 * S), nw);
-                    g.DrawString(files, Draw.fMonoS, mut, new RectangleF(fc.X + 14 * S, fc.Y + 48 * S, fc.Width - 28 * S, 18 * S), nw);
+                    Draw.Str(g, rel, Draw.fMonoS, ink, new RectangleF(fc.X + 14 * S, fc.Y + 30 * S, fc.Width - 28 * S, 18 * S), nw);
+                    Draw.Str(g, files, Draw.fMonoS, mut, new RectangleF(fc.X + 14 * S, fc.Y + 48 * S, fc.Width - 28 * S, 18 * S), nw);
                     float bx = fc.X + 14 * S, by = fc.Y + 68 * S; string folder = sel.Folder, flowN = sel.Flow;
                     if (File.Exists(Path.Combine(folder, "report.html"))) bx = FlowBtn(g, flowRuns, L.T("Open the report"), bx, by, false, delegate { Program.Explorer("\"" + Path.Combine(folder, "report.html") + "\""); });
                     if (File.Exists(Path.Combine(folder, "report.pdf"))) bx = FlowBtn(g, flowRuns, L.T("Open the PDF"), bx, by, false, delegate { Program.Explorer("\"" + Path.Combine(folder, "report.pdf") + "\""); });
@@ -1296,7 +1296,7 @@ namespace AdeeboMeter
                     bx = FlowBtn(g, flowRuns, L.T("Open the folder"), bx, by, false, delegate { Program.Explorer("\"" + folder + "\""); });
                     if (File.Exists(Flows.FileOf(flowN))) FlowBtn(g, flowRuns, L.T("Run again"), bx, by, false, delegate { string why = FlowStart(flowN, L.T("pressed Run"), "", false, null); if (why != null) FlowFlash(why); else { FlowOpen(flowN); } });
                     ry = fc.Bottom + 16 * S;
-                    g.DrawString(string.Format(L.T("Runs older than {0} days go by themselves, oldest first if {1} MB fills up. An assistant reads the same results (flow_results)."), Cfg.FlowKeepDays, Cfg.FlowCapMb), Draw.fSmall, mut, new RectangleF(rx, ry, rw, 40 * S)); ry += 44 * S;
+                    Draw.Str(g, string.Format(L.T("Runs older than {0} days go by themselves, oldest first if {1} MB fills up. An assistant reads the same results (flow_results)."), Cfg.FlowKeepDays, Cfg.FlowCapMb), Draw.fSmall, mut, new RectangleF(rx, ry, rw, 40 * S)); ry += 44 * S;
                 }
                 Need(flowRuns, Math.Max(ly, ry));
             }

@@ -404,7 +404,7 @@ namespace AdeeboMeter
                 float ry = top + (n - 1 - i) * 40 * S, rx = sx + i * 18 * S;
                 Theme.Fill(g, new RectangleF(rx, ry, sw, 32 * S), 6 * S, Color.FromArgb(reached ? 60 : 25, c)); using (var p = new Pen(c, 2 * S)) g.DrawLine(p, rx, ry + 32 * S, rx + sw, ry + 32 * S);
                 VText(g, o[1], Draw.fBodyB, reached ? Theme.Ink : Theme.Muted, rx + 10 * S, ry + 7 * S);
-                using (var b = new SolidBrush(reached ? (lv == 2 ? Theme.Red : Theme.Sub) : Theme.Muted)) g.DrawString(Cut(o[2], 90), Draw.fSmall, b, new RectangleF(rx + sw + 14 * S, ry + 8 * S, r.Right - rx - sw - 30 * S, 20 * S));
+                using (var b = new SolidBrush(reached ? (lv == 2 ? Theme.Red : Theme.Sub) : Theme.Muted)) Draw.Str(g, Cut(o[2], 90), Draw.fSmall, b, new RectangleF(rx + sw + 14 * S, ry + 8 * S, r.Right - rx - sw - 30 * S, 20 * S));
                 if (reached && i == at) Kit.Icon(g, "devices", new RectangleF(rx + sw - 26 * S, ry + 7 * S, 18 * S, 18 * S), c);
             }
             VFoot(g, r, foot); return r.Bottom + 14 * S;
@@ -428,8 +428,8 @@ namespace AdeeboMeter
                     int lv; if (!int.TryParse(t[2], out lv)) lv = -1; Color c = lv == 2 ? Theme.Red : lv == 1 ? Theme.Orange : lv == 0 ? Theme.Green : VSlate;
                     var tr = new RectangleF(r.X + 18 * S + (i % cols) * (tw + 10 * S), ty + (i / cols) * 62 * S, tw, 54 * S);
                     Theme.Fill(g, tr, 8 * S, Color.FromArgb(22, c)); Draw.LvDot(g, lv < 0 ? 3 : lv, tr.X + 8 * S, tr.Y + 8 * S, 7 * S, 7 * S);   /* a dot, not a bar down the side (24 Nov) */
-                    using (var b = new SolidBrush(Theme.Ink)) using (var sf = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap }) g.DrawString(t[0], Draw.fBodyB, b, new RectangleF(tr.X + 12 * S, tr.Y + 7 * S, tr.Width - 18 * S, 20 * S), sf);
-                    using (var b = new SolidBrush(lv == 2 ? Theme.Red : Theme.Sub)) using (var sf = new StringFormat { Trimming = StringTrimming.EllipsisCharacter }) g.DrawString(t[1], Draw.fSmall, b, new RectangleF(tr.X + 12 * S, tr.Y + 27 * S, tr.Width - 18 * S, 26 * S), sf);
+                    using (var b = new SolidBrush(Theme.Ink)) using (var sf = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap }) Draw.Str(g, t[0], Draw.fBodyB, b, new RectangleF(tr.X + 12 * S, tr.Y + 7 * S, tr.Width - 18 * S, 20 * S), sf);
+                    using (var b = new SolidBrush(lv == 2 ? Theme.Red : Theme.Sub)) using (var sf = new StringFormat { Trimming = StringTrimming.EllipsisCharacter }) Draw.Str(g, t[1], Draw.fSmall, b, new RectangleF(tr.X + 12 * S, tr.Y + 27 * S, tr.Width - 18 * S, 26 * S), sf);
                     i++;
                 }
                 ty += (i + cols - 1) / cols * 62 * S;
@@ -449,7 +449,7 @@ namespace AdeeboMeter
             var card = new RectangleF(r.X + 18 * S, r.Y + 40 * S, r.Width * 0.55f, 150 * S); Theme.Fill(g, card, 12 * S, Theme.Soft); Theme.Fill(g, new RectangleF(card.X, card.Y, card.Width, 30 * S), 12 * S, csr ? VSlate : VPurple);
             VText(g, csr ? L.T("REQUEST (not signed yet)") : Kit.Sent("CERTIFICATE"), Draw.fBodyB, Color.White, card.X + 14 * S, card.Y + 6 * S);
             Kit.Icon(g, "lock", new RectangleF(card.Right - 30 * S, card.Y + 6 * S, 18 * S, 18 * S), Color.White);
-            float ly = card.Y + 38 * S; Action<string, string> line = (k, v) => { if (v == "") return; VText(g, k, Draw.fTiny, Theme.Sub, card.X + 14 * S, ly + 2 * S); using (var b = new SolidBrush(Theme.Ink)) using (var sf = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap }) g.DrawString(v, Draw.fSmall, b, new RectangleF(card.X + 90 * S, ly, card.Width - 100 * S, 18 * S), sf); ly += 21 * S; };
+            float ly = card.Y + 38 * S; Action<string, string> line = (k, v) => { if (v == "") return; VText(g, k, Draw.fTiny, Theme.Sub, card.X + 14 * S, ly + 2 * S); using (var b = new SolidBrush(Theme.Ink)) using (var sf = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap }) Draw.Str(g, v, Draw.fSmall, b, new RectangleF(card.X + 90 * S, ly, card.Width - 100 * S, 18 * S), sf); ly += 21 * S; };
             line(L.T("for"), subj); line(L.T("names"), san); line(L.T("vouched by"), iss != "" ? iss : csr ? L.T("nobody yet - a CA signs it") : ""); line(L.T("key"), key);
             line(pfx ? L.T("inside") : L.T("status"), pfx ? (Res().Where(o => o.Length > 2 && Regex.IsMatch(o[2], @"\d+ certificates?\b")).Select(o => o[2]).FirstOrDefault() ?? "") /* L-352: CertTools.Pfx names that row by the file */ : match ? RV("Match") : csr ? Or(RV("Signed with"), P(RV("CSR"), 2)) : "");
             // the dates as a bar, today marked
@@ -467,7 +467,7 @@ namespace AdeeboMeter
             else
             {
                 var head = res.FirstOrDefault(); int lv = Lv(head);
-                if (head != null) { Theme.Fill(g, new RectangleF(bx, by - 10 * S, bw, 70 * S), 10 * S, Color.FromArgb(30, LvC(head))); using (var b = new SolidBrush(Theme.Ink)) g.DrawString(head[1] + ": " + head[2], Draw.fSmall, b, new RectangleF(bx + 10 * S, by - 2 * S, bw - 20 * S, 60 * S)); }
+                if (head != null) { Theme.Fill(g, new RectangleF(bx, by - 10 * S, bw, 70 * S), 10 * S, Color.FromArgb(30, LvC(head))); using (var b = new SolidBrush(Theme.Ink)) Draw.Str(g, head[1] + ": " + head[2], Draw.fSmall, b, new RectangleF(bx + 10 * S, by - 2 * S, bw - 20 * S, 60 * S)); }
             }
             if (match) { using (var p = new Pen(Theme.Green, 2 * S) { DashStyle = DashStyle.Dash }) g.DrawLine(p, card.Right, card.Y + 75 * S, bx, by + 100 * S); Kit.Icon(g, "key", new RectangleF(bx, by + 90 * S, 22 * S, 22 * S), RLv("Match") == 2 ? Theme.Red : Theme.Green); VText(g, L.T("your key"), Draw.fSmall, Theme.Sub, bx + 28 * S, by + 93 * S); }
             VFoot(g, r, csr ? "A CSR carries your public key and the names you want; the CA checks you own them and signs. The private key never leaves your PC." : match ? "A certificate belongs to a key when its public key is that key's public half." : Or(res.Where(o => o[1] == "Certificate" || o[1] == "PFX").Select(o => o[2]).FirstOrDefault(), "The name, the dates and who vouches - an app checks all three."));

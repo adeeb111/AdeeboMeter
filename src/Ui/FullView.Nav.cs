@@ -252,7 +252,7 @@ namespace AdeeboMeter
                 string cap; if (!small && caps.TryGetValue(id, out cap))
                 {
                     if (cap == "") y += 9 * S;
-                    else { y += 5 * S; string ct = L.T(cap); float cw = g.MeasureString(ct, Draw.fTiny).Width; using (var cb = new SolidBrush(Kit.Mix(sub, bg, 0.42f))) g.DrawString(ct, Draw.fTiny, cb, L.IsRtl ? x + w - 12 * S - cw : x + 12 * S, y); y += 18 * S; }
+                    else { y += 5 * S; string ct = L.T(cap); float cw = g.MeasureString(ct, Draw.fTiny).Width; using (var cb = new SolidBrush(Kit.Mix(sub, bg, 0.42f))) Draw.Str(g, ct, Draw.fTiny, cb, L.IsRtl ? x + w - 12 * S - cw : x + 12 * S, y); y += 18 * S; }
                 }
                 float h = (small ? smallH : bigH) * S, ind = small ? 14 * S : 0; var rr = new RectangleF(x, y, w, h); bool sel = cur == id;
                 if (sel) { if (hc) Theme.Stroke(g, rr, 9 * S, SystemColors.Highlight, 2 * S); else Theme.Fill(g, rr, 9 * S, Theme.Blue); }   /* the current page: a solid logo-blue row (review 24 Nov: the faint wash was 1.3:1) */
@@ -260,7 +260,7 @@ namespace AdeeboMeter
                 Kit.Icon(g, NavIcon(id), new RectangleF(rtl ? x + w - 32 * S - ind : x + 14 * S + ind, y + (h - 18 * S) / 2, 18 * S, 18 * S), sel ? (hc ? SystemColors.Highlight : Theme.OnBlue) : sub);
                 using (var b = new SolidBrush(sel ? (hc ? ink : Theme.OnBlue) : sub))
                 using (var tf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap | (rtl ? StringFormatFlags.DirectionRightToLeft : 0), Trimming = StringTrimming.EllipsisCharacter })
-                    g.DrawString(L.T(NavName(id)), nf, b, new RectangleF(rtl ? x + 8 * S : x + 42 * S + ind, y + (h - nf.GetHeight(g)) / 2, w - 50 * S - ind, nf.GetHeight(g) + 2), tf);
+                    Draw.Str(g, L.T(NavName(id)), nf, b, new RectangleF(rtl ? x + 8 * S : x + 42 * S + ind, y + (h - nf.GetHeight(g)) / 2, w - 50 * S - ind, nf.GetHeight(g) + 2), tf);
                 // a dot where something is worth a look: My Internet and My PC (the status strip's chips, on the row they belong to)
                 int nlv = id == "check" ? lvs[1] : id == "pc" ? lvs[0] : 0; string nsay = L.T(NavName(id));
                 if (nlv == 1 || nlv == 2) { float ds = 8 * S; var dr = new RectangleF(rtl ? x + 12 * S : x + w - 20 * S, y + (h - ds) / 2, ds, ds); using (var db = new SolidBrush(Theme.C(nlv == 2 ? "#FF7A6B" : "#FCD34D"))) g.FillEllipse(db, dr); nsay += "  ·  " + L.T(nlv == 2 ? "problem" : "worth a look"); }
@@ -273,17 +273,17 @@ namespace AdeeboMeter
                 bool inside = !open && more.Contains(cur), mr = L.IsRtl; var rr = new RectangleF(x, y, w, bigH * S); string mt = L.T("More"); Color mc = inside ? (hc ? ink : Theme.OnBlue) : sub;
                 if (inside) { if (hc) Theme.Stroke(g, rr, 9 * S, SystemColors.Highlight, 2 * S); else Theme.Fill(g, rr, 9 * S, Theme.Blue); }   /* closed with the page in it: the row says where you are */
                 Kit.Icon(g, "more", new RectangleF(mr ? x + w - 32 * S : x + 14 * S, y + (rr.Height - 18 * S) / 2, 18 * S, 18 * S), mc);
-                using (var b = new SolidBrush(mc)) using (var tf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap | (mr ? StringFormatFlags.DirectionRightToLeft : 0), Trimming = StringTrimming.EllipsisCharacter }) g.DrawString(mt, Draw.fBtn, b, new RectangleF(mr ? x + 30 * S : x + 42 * S, y + (rr.Height - Draw.fBtn.GetHeight(g)) / 2, w - 72 * S, Draw.fBtn.GetHeight(g) + 2), tf);
+                using (var b = new SolidBrush(mc)) using (var tf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap | (mr ? StringFormatFlags.DirectionRightToLeft : 0), Trimming = StringTrimming.EllipsisCharacter }) Draw.Str(g, mt, Draw.fBtn, b, new RectangleF(mr ? x + 30 * S : x + 42 * S, y + (rr.Height - Draw.fBtn.GetHeight(g)) / 2, w - 72 * S, Draw.fBtn.GetHeight(g) + 2), tf);
                 Chevron(g, new PointF(mr ? x + 18 * S : x + w - 18 * S, y + rr.Height / 2), open, mc);
                 bool was = open; ActNamed(sideNav, rr, delegate { Cfg.NavOpen = was ? 2 : 1; Cfg.Save(); sideNav.Invalidate(); }, mt); y += rr.Height + 1 * S;
             }
             y += 6 * S;
-            if (fitBar < bar.Count) using (var b = new SolidBrush(Kit.Mix(sub, bg, 0.3f))) { string mo = L.T("More"); float mw = g.MeasureString(mo, Draw.fTiny).Width; g.DrawString(mo, Draw.fTiny, b, L.IsRtl ? x + w - 14 * S - mw : x + 14 * S, y); } y += (fitBar < bar.Count ? 18 : 0) * S;   /* 25 Dec: a caption over what is simply the rest said nothing */
+            if (fitBar < bar.Count) using (var b = new SolidBrush(Kit.Mix(sub, bg, 0.3f))) { string mo = L.T("More"); float mw = g.MeasureString(mo, Draw.fTiny).Width; Draw.Str(g, mo, Draw.fTiny, b, L.IsRtl ? x + w - 14 * S - mw : x + 14 * S, y); } y += (fitBar < bar.Count ? 18 : 0) * S;   /* 25 Dec: a caption over what is simply the rest said nothing */
             foreach (var id in more.Take(fitMore)) row(id, true);
             if (!fold && more.Count > 0 || open && fitMore < more.Count || fitBar < bar.Count)
             {
                 var rr = new RectangleF(x, y, w, 36 * S); bool mrtl = L.IsRtl; Kit.Icon(g, "more", new RectangleF(mrtl ? x + w - 32 * S : x + 14 * S, y + 9 * S, 18 * S, 18 * S), sub);   /* 22 Dec (Arabic): mirrored like the rows above it - "(1" and ")" stood apart */
-                using (var b = new SolidBrush(sub)) using (var tf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap | (mrtl ? StringFormatFlags.DirectionRightToLeft : 0), Trimming = StringTrimming.EllipsisCharacter }) g.DrawString(L.T("More...") + "  (" + (more.Count - fitMore + bar.Count - fitBar).ToString(CultureInfo.CurrentCulture) + ")", Draw.fBody, b, new RectangleF(mrtl ? x + 8 * S : x + 42 * S, y + (36 * S - Draw.fBody.GetHeight(g)) / 2, w - 50 * S, Draw.fBody.GetHeight(g) + 2), tf);
+                using (var b = new SolidBrush(sub)) using (var tf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap | (mrtl ? StringFormatFlags.DirectionRightToLeft : 0), Trimming = StringTrimming.EllipsisCharacter }) Draw.Str(g, L.T("More...") + "  (" + (more.Count - fitMore + bar.Count - fitBar).ToString(CultureInfo.CurrentCulture) + ")", Draw.fBody, b, new RectangleF(mrtl ? x + 8 * S : x + 42 * S, y + (36 * S - Draw.fBody.GetHeight(g)) / 2, w - 50 * S, Draw.fBody.GetHeight(g) + 2), tf);
                 ActNamed(sideNav, rr, delegate { ShowMoreMenu(sideNav, new Point((int)rr.X, (int)rr.Bottom)); }, L.T("More...")); y += 38 * S;
             }
             // Settings at the bottom, always (AM-CG-102: it went missing when the list filled the sidebar); the live meter sits
@@ -304,14 +304,14 @@ namespace AdeeboMeter
                     if (psel) Theme.Fill(g, prr, 9 * S, hc ? SystemColors.Highlight : Theme.Blue);
                     Color pc = pst == "on" ? Theme.Green : pst == "ask" ? Theme.Amber : pst == "wait" ? Aqua : (psel ? (hc ? SystemColors.Highlight : Theme.OnBlue) : sub);
                     Kit.Icon(g, "link", mir(new RectangleF(x + 14 * S, prr.Y + 10 * S, 18 * S, 18 * S)), pc);
-                    using (var b = new SolidBrush(psel && !hc ? Theme.OnBlue : psel ? ink : sub)) using (var tf = tfmt()) g.DrawString(L.T("Your phone"), Draw.fBody, b, mir(new RectangleF(x + 42 * S, prr.Y + (38 * S - Draw.fBody.GetHeight(g)) / 2, pnw, Draw.fBody.GetHeight(g) + 2)), tf);   /* review r3: the whole width when no state shows (French "Votre téléphone" was cut) */
+                    using (var b = new SolidBrush(psel && !hc ? Theme.OnBlue : psel ? ink : sub)) using (var tf = tfmt()) Draw.Str(g, L.T("Your phone"), Draw.fBody, b, mir(new RectangleF(x + 42 * S, prr.Y + (38 * S - Draw.fBody.GetHeight(g)) / 2, pnw, Draw.fBody.GetHeight(g) + 2)), tf);   /* review r3: the whole width when no state shows (French "Votre téléphone" was cut) */
                     if (plb != "") using (var b = new SolidBrush(pc)) using (var nf = new StringFormat { Alignment = brtl ? StringAlignment.Near : StringAlignment.Far, FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter })
-                        g.DrawString(plb, Draw.fSmall, b, mir(new RectangleF(psx, prr.Y + (38 * S - Draw.fSmall.GetHeight(g)) / 2, Math.Max(1, prr.Right - 8 * S - psx), 20 * S)), nf);
+                        Draw.Str(g, plb, Draw.fSmall, b, mir(new RectangleF(psx, prr.Y + (38 * S - Draw.fSmall.GetHeight(g)) / 2, Math.Max(1, prr.Right - 8 * S - psx), 20 * S)), nf);
                     Act(sideNav, prr, LinkClicked); sideNav.Acc.Add(Tuple.Create(L.T("Your phone"), Rectangle.Round(prr), (Action)LinkClicked));
                 }
                 if (ssel) Theme.Fill(g, srr, 9 * S, hc ? SystemColors.Highlight : Theme.Blue);
                 Kit.Icon(g, "settings", mir(new RectangleF(x + 14 * S, srr.Y + 10 * S, 18 * S, 18 * S)), ssel ? (hc ? SystemColors.Highlight : Theme.OnBlue) : sub);
-                using (var b = new SolidBrush(ssel && !hc ? Theme.OnBlue : ssel ? ink : sub)) using (var tf = tfmt()) g.DrawString(L.T("Settings"), Draw.fBody, b, mir(new RectangleF(x + 42 * S, srr.Y + (38 * S - Draw.fBody.GetHeight(g)) / 2, w - 100 * S, Draw.fBody.GetHeight(g) + 2)), tf);
+                using (var b = new SolidBrush(ssel && !hc ? Theme.OnBlue : ssel ? ink : sub)) using (var tf = tfmt()) Draw.Str(g, L.T("Settings"), Draw.fBody, b, mir(new RectangleF(x + 42 * S, srr.Y + (38 * S - Draw.fBody.GetHeight(g)) / 2, w - 100 * S, Draw.fBody.GetHeight(g) + 2)), tf);
                 Act(sideNav, srr, delegate { tab = "settings"; ShowTab(); SyncNav(); }); Hint(sideNav, srr, "nav.settings"); sideNav.Acc.Add(Tuple.Create(L.T("Settings"), Rectangle.Round(srr), (Action)delegate { tab = "settings"; ShowTab(); SyncNav(); }));
             }
             if (meter)
@@ -322,7 +322,7 @@ namespace AdeeboMeter
                 int ilv; string issue = LiveIssue(out ilv);   /* 2 Dec UX fix: the same live state as the headline - a problem is named, never "All quiet" */
                 string mt = issue != "" ? issue : lv == 1 ? L.T("Busy · holding") : snap.Waiting ? L.T("Checking") : L.T("All quiet");
                 using (var b = new SolidBrush(hc ? SystemColors.WindowText : Color.White)) using (var ef = tfmt())
-                    g.DrawString(mt, Draw.fBtn, b, mir(new RectangleF(mr.X + 28 * S, mr.Y + 8 * S, mr.Width - 36 * S, 22 * S)), ef);
+                    Draw.Str(g, mt, Draw.fBtn, b, mir(new RectangleF(mr.X + 28 * S, mr.Y + 8 * S, mr.Width - 36 * S, 22 * S)), ef);
                 using (var b = new SolidBrush(hc ? SystemColors.GrayText : NavyText))
                 {
                     float ly = mr.Y + 34 * S;
@@ -330,7 +330,7 @@ namespace AdeeboMeter
                     {
                         var ks = g.MeasureString(kv[0], Draw.fBody); var vs = g.MeasureString(kv[1], Draw.fBody);
                         var kr = mir(new RectangleF(mr.X + 12 * S, ly, ks.Width, ks.Height)); var vr = mir(new RectangleF(mr.Right - 12 * S - vs.Width, ly, vs.Width, vs.Height));
-                        g.DrawString(kv[0], Draw.fBody, b, kr.X, ly); g.DrawString(kv[1], Draw.fBody, b, vr.X, ly); ly += 19 * S;
+                        Draw.Str(g, kv[0], Draw.fBody, b, kr.X, ly); Draw.Str(g, kv[1], Draw.fBody, b, vr.X, ly); ly += 19 * S;
                     }
                 }
                 ActNamed(sideNav, mr, delegate { tab = "procs"; ShowTab(); SyncNav(); }, mt);
@@ -389,12 +389,12 @@ namespace AdeeboMeter
                 double v = (double)it[2]; int lv = lvOf(v);
                 Kit.Icon(g, (string)it[0], new RectangleF(cx - 10 * S, y, 20 * S, 20 * S), lv == 0 || lv == 3 ? Theme.Muted : Theme.Lv(lv));
                 string t = Draw.Fmt(v, "0", "%"); var ts = g.MeasureString(t, Draw.fBtn);
-                using (var b = new SolidBrush(lv == 1 || lv == 2 ? Theme.LvText(lv) : Theme.Ink)) g.DrawString(t, Draw.fBtn, b, cx - ts.Width / 2, y + 22 * S);
-                using (var m = new SolidBrush(Theme.Muted)) { var ls = g.MeasureString((string)it[1], Draw.fTiny); g.DrawString((string)it[1], Draw.fTiny, m, cx - ls.Width / 2, y + 40 * S); }
+                using (var b = new SolidBrush(lv == 1 || lv == 2 ? Theme.LvText(lv) : Theme.Ink)) Draw.Str(g, t, Draw.fBtn, b, cx - ts.Width / 2, y + 22 * S);
+                using (var m = new SolidBrush(Theme.Muted)) { var ls = g.MeasureString((string)it[1], Draw.fTiny); Draw.Str(g, (string)it[1], Draw.fTiny, m, cx - ls.Width / 2, y + 40 * S); }
                 y += 64 * S;
             }
             string me = (selfMem / 1048576.0).ToString("0", CultureInfo.CurrentCulture) + " MB"; var mes = g.MeasureString(me, Draw.fSmall);
-            using (var m = new SolidBrush(Theme.Muted)) g.DrawString(me, Draw.fSmall, m, cx - mes.Width / 2, y);
+            using (var m = new SolidBrush(Theme.Muted)) Draw.Str(g, me, Draw.fSmall, m, cx - mes.Width / 2, y);
             Act(side, new RectangleF(card.X, card.Y + 34 * S, card.Width, card.Height - 34 * S), delegate { Cfg.SideOpen = true; Cfg.Save(); SizeSide(); side.Invalidate(); });
         }
 
@@ -423,7 +423,7 @@ namespace AdeeboMeter
                 Theme.Fill(g, cr, 15 * S, lv >= 0 && lv <= 2 ? Theme.LvSoft(lv) : Theme.Soft);
                 Draw.LvDot(g, lv, cr.X + 12 * S, cr.Y + 10 * S, 10 * S, 10 * S);
                 Kit.Icon(g, (string)it[0], new RectangleF(cr.X + 27 * S, cr.Y + 7 * S, 16 * S, 16 * S), lv >= 0 && lv <= 2 ? Theme.LvText(lv) : Theme.Muted);
-                using (var b = new SolidBrush(lv >= 1 && lv <= 2 ? Theme.LvText(lv) : Theme.Ink)) g.DrawString(t, Draw.fBtn, b, cr.X + 47 * S, cr.Y + (cr.Height - ts.Height) / 2);
+                using (var b = new SolidBrush(lv >= 1 && lv <= 2 ? Theme.LvText(lv) : Theme.Ink)) Draw.Str(g, t, Draw.fBtn, b, cr.X + 47 * S, cr.Y + (cr.Height - ts.Height) / 2);
                 string go = (string)it[4]; Act(pathPanel, cr, delegate { tab = go; ShowTab(); SyncNav(); }, t);   /* screen readers hear "PC · fine" */ Hint(pathPanel, cr, "path." + it[1]);
                 x += cr.Width + 10 * S;
             }
@@ -482,7 +482,7 @@ namespace AdeeboMeter
             y = Kit.Header(g, x, y, w, "star", t.Name, L.T("Your own tab - one click to what you use most."), "mine");
             if (t.Items.Count == 0)
             {
-                using (var m = new SolidBrush(Theme.Muted)) g.DrawString(L.T("Nothing pinned yet. Open a tool and press the pin, or pin a search result."), Draw.fBody, m, x, y + 8 * S);
+                using (var m = new SolidBrush(Theme.Muted)) Draw.Str(g, L.T("Nothing pinned yet. Open a tool and press the pin, or pin a search result."), Draw.fBody, m, x, y + 8 * S);
                 mineCanvas.AutoScrollMinSize = new Size(0, (int)(y + 60 * S)); return;
             }
             int cols = Math.Max(1, (int)(w / (300 * S))); float cw = (w - (cols - 1) * 12 * S) / cols, ch = 64 * S; int i = 0;
@@ -492,7 +492,7 @@ namespace AdeeboMeter
                 var r = new RectangleF(x + (i % cols) * (cw + 12 * S), y + (i / cols) * (ch + 12 * S), cw, ch);
                 Kit.Tile(g, r, icon, title, null, acc, false, -1); ActNamed(mineCanvas, r, go, title);
                 var xr = new RectangleF(r.Right - 26 * S, r.Y + 8 * S, 18 * S, 18 * S);   /* unpin */
-                using (var m = new SolidBrush(Theme.Muted)) g.DrawString("×", Draw.fHead, m, xr.X + 3 * S, xr.Y - 3 * S);
+                using (var m = new SolidBrush(Theme.Muted)) Draw.Str(g, "×", Draw.fHead, m, xr.X + 3 * S, xr.Y - 3 * S);
                 string item = it; ActNamed(mineCanvas, xr, delegate { var l = MyTabs(); var tt = l.FirstOrDefault(z => z.Id == curMine); if (tt != null) { tt.Items.Remove(item); SaveMyTabs(l); } mineCanvas.Invalidate(); }, L.T("Unpin") + " " + title);
                 i++;
             }

@@ -135,11 +135,11 @@ namespace AdeeboMeter
             var ts = g.MeasureString(t, Draw.fBodyB); var r = new RectangleF(x, y, ts.Width + 32 * S, 40 * S);
             Color bg = kind == 1 ? Theme.Blue : kind == 2 ? Theme.Red : kind == 3 ? Theme.Green : Theme.Card;
             Theme.Fill(g, r, Kit.RBtn * S, bg); if (kind == 0) Theme.Stroke(g, r, Kit.RBtn * S, Theme.Line, 1);
-            using (var b = new SolidBrush(kind == 0 ? Theme.Ink : Theme.OnColor(bg))) g.DrawString(t, Draw.fBodyB, b, r.X + 16 * S, r.Y + (40 * S - ts.Height) / 2);
+            using (var b = new SolidBrush(kind == 0 ? Theme.Ink : Theme.OnColor(bg))) Draw.Str(g, t, Draw.fBodyB, b, r.X + 16 * S, r.Y + (40 * S - ts.Height) / 2);
             Act(phoneCanvas, r, a); return r;
         }
-        float PhHead(Graphics g, string t, float x, float y) { using (var m = new SolidBrush(Theme.Ink)) g.DrawString(Kit.Sent(t), Draw.fBodyB, m, x, y); return y + 26 * S; }
-        float PhText(Graphics g, string t, Font f, Color c, float x, float y, float w) { var h = Draw.Measure(t, f, (int)w).Height; using (var b = new SolidBrush(c)) using (var rd = Reads(t)) g.DrawString(t, f, b, new RectangleF(x, y, w, h + 4), rd); return y + h + 6 * S; }
+        float PhHead(Graphics g, string t, float x, float y) { using (var m = new SolidBrush(Theme.Ink)) Draw.Str(g, Kit.Sent(t), Draw.fBodyB, m, x, y); return y + 26 * S; }
+        float PhText(Graphics g, string t, Font f, Color c, float x, float y, float w) { var h = Draw.Measure(t, f, (int)w).Height; using (var b = new SolidBrush(c)) using (var rd = Reads(t)) Draw.Str(g, t, f, b, new RectangleF(x, y, w, h + 4), rd); return y + h + 6 * S; }
         static string Mmss(TimeSpan l) { return ((int)l.TotalMinutes).ToString(CultureInfo.CurrentCulture) + ":" + l.Seconds.ToString("00", CultureInfo.InvariantCulture); }
 
         void PaintPhone(Graphics g)
@@ -178,18 +178,18 @@ namespace AdeeboMeter
                 var card = new RectangleF(x, y, w, 20 * S + 28 * S + bh + 12 * S + wh + 22 * S + 52 * S);
                 Theme.Fill(g, card, 18 * S, Theme.LvSoft(1)); Theme.Stroke(g, card, 18 * S, Theme.Amber, 1.5f);
                 float cy = y + 18 * S;
-                using (var b = new SolidBrush(Theme.LvText(1))) g.DrawString(title, Draw.fHead, b, x + 20 * S, cy); cy += 30 * S;
+                using (var b = new SolidBrush(Theme.LvText(1))) Draw.Str(g, title, Draw.fHead, b, x + 20 * S, cy); cy += 30 * S;
                 cy = PhText(g, body, Draw.fBody, Theme.Ink, x + 20 * S, cy, w - 40 * S);
                 if (wHint != "") { cy += 10 * S; cy = PhText(g, wHint, Draw.fBody, hasW ? Theme.Ink : Theme.LvText(1), x + 20 * S, cy, w - 40 * S); }
                 if (hasW)
                 {
                     var wb = new RectangleF(x + 20 * S, cy + 8 * S, w - 40 * S, 50 * S);
                     Theme.Fill(g, wb, 12 * S, Theme.Soft); Theme.Stroke(g, wb, 12 * S, Theme.Line, 1f);
-                    using (var b = new SolidBrush(Theme.Ink)) using (var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center }) g.DrawString(q.Words, fW, b, wb, sf);
+                    using (var b = new SolidBrush(Theme.Ink)) using (var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center }) Draw.Str(g, q.Words, fW, b, wb, sf);
                     cy = wb.Bottom + 12 * S;
                     cy = PhText(g, wAfter, Draw.fBody, Theme.Sub, x + 20 * S, cy, w - 40 * S);
                 }
-                using (var m = new SolidBrush(Theme.Sub)) g.DrawString(L.T("No answer in") + " " + left + " s " + L.T("means no."), Draw.fSmall, m, x + 20 * S, cy); PhLive(g, new RectangleF(x + 20 * S, cy, w - 40 * S, 24 * S)); cy += 26 * S;
+                using (var m = new SolidBrush(Theme.Sub)) Draw.Str(g, L.T("No answer in") + " " + left + " s " + L.T("means no."), Draw.fSmall, m, x + 20 * S, cy); PhLive(g, new RectangleF(x + 20 * S, cy, w - 40 * S, 24 * S)); cy += 26 * S;
                 var yes = PhBtn(g, x + 20 * S, cy, q.Kind == "file" ? L.T("Accept") : q.Kind == "remember" ? L.T("Remember it") : L.T("Allow"), 1, delegate { PhoneHub.Answer(q, true); });
                 PhBtn(g, yes.Right + 10 * S, cy, q.Kind == "file" ? L.T("Don't accept") : q.Kind == "remember" ? L.T("Not now") : L.T("Don't allow"), 0, delegate { PhoneHub.Answer(q, false); });
                 y = card.Bottom + 16 * S;
@@ -200,7 +200,7 @@ namespace AdeeboMeter
             if (st == Remote.State.Paired)
             {
                 using (var d = new SolidBrush(Theme.Green)) g.FillEllipse(d, ix, ly + 7 * S, 10 * S, 10 * S);
-                using (var b = new SolidBrush(Theme.Ink)) g.DrawString(L.T("Linked to") + " " + (r.PhoneName != "" ? r.PhoneName : L.T("your phone")), Draw.fHead, b, new RectangleF(ix + 18 * S, ly, iw - 18 * S, 28 * S)); ly += 32 * S;
+                using (var b = new SolidBrush(Theme.Ink)) Draw.Str(g, L.T("Linked to") + " " + (r.PhoneName != "" ? r.PhoneName : L.T("your phone")), Draw.fHead, b, new RectangleF(ix + 18 * S, ly, iw - 18 * S, 28 * S)); ly += 32 * S;
                 float ly0 = ly; ly = PhText(g, Mmss(r.Left) + " " + L.T("left") + " · " + (r.Known != null ? L.T("a remembered phone - it proved its key") : L.T("linked with the code")) + ". " + L.T("It can watch this PC and start checks - never change Windows settings."), Draw.fBody, Theme.Sub, ix, ly, iw);
                 PhLive(g, new RectangleF(ix, ly0, iw, ly - ly0)); ly += 6 * S; var end = PhBtn(g, ix, ly, L.T("End now"), 2, delegate { var rr = Remote.Now; if (rr != null) rr.End("you ended it on this PC"); PhoneHub.Fire(); }); ly = end.Bottom;
             }
@@ -214,20 +214,20 @@ namespace AdeeboMeter
                     if (phoneQr != null) { var im = g.InterpolationMode; g.InterpolationMode = InterpolationMode.NearestNeighbor; g.PixelOffsetMode = PixelOffsetMode.Half; g.DrawImage(phoneQr, RectangleF.Inflate(qr, -12 * S, -12 * S)); g.InterpolationMode = im; g.PixelOffsetMode = PixelOffsetMode.Default; }
                     ly = qr.Bottom + 14 * S;
                     ly = PhText(g, L.T("1. Point your phone's camera at the code - it opens adeebometer.com/app.") + "\n" + L.T("2. Allow it here when it asks."), Draw.fBody, Theme.Ink, ix, ly, iw);
-                    using (var m = new SolidBrush(Theme.Sub)) g.DrawString(L.T("This code works for") + " " + Mmss(r.Left), Draw.fSmall, m, ix, ly); PhLive(g, new RectangleF(ix, ly, iw, 24 * S)); ly += 26 * S;
+                    using (var m = new SolidBrush(Theme.Sub)) Draw.Str(g, L.T("This code works for") + " " + Mmss(r.Left), Draw.fSmall, m, ix, ly); PhLive(g, new RectangleF(ix, ly, iw, 24 * S)); ly += 26 * S;
                     var nb = PhBtn(g, ix, ly, L.T("New code"), 0, delegate { var rr = Remote.Now; if (rr != null) rr.End("a new code"); if (PhoneHub.Start != null) PhoneHub.Start(); });
                     string link = r.Link; var cb = PhBtn(g, nb.Right + 10 * S, ly, phoneCopied > DateTime.Now.AddSeconds(-3) ? L.T("Copied ✓") : L.T("Copy link"), 0, delegate { try { Program.CopySecret(link); phoneCopied = DateTime.Now; } catch (System.Runtime.InteropServices.ExternalException) { } phoneCanvas.Invalidate(); });
                     PhBtn(g, cb.Right + 10 * S, ly, L.T("Cancel"), 0, delegate { var rr = Remote.Now; if (rr != null) rr.End("cancelled"); PhoneHub.Fire(); }); ly += 40 * S;
                 }
                 else
                 {
-                    using (var b = new SolidBrush(Theme.Ink)) g.DrawString(st == Remote.State.Asking ? L.T("A phone is asking to link...") : L.T("Connecting to the relay..."), Draw.fHead, b, ix, ly); ly += 34 * S;
+                    using (var b = new SolidBrush(Theme.Ink)) Draw.Str(g, st == Remote.State.Asking ? L.T("A phone is asking to link...") : L.T("Connecting to the relay..."), Draw.fHead, b, ix, ly); ly += 34 * S;
                     ly = PhText(g, L.T("A few seconds."), Draw.fBody, Theme.Sub, ix, ly, iw);
                 }
             }
             else
             {
-                using (var b = new SolidBrush(Theme.Ink)) g.DrawString(L.T("Link your phone"), Draw.fHead, b, ix, ly); ly += 32 * S;
+                using (var b = new SolidBrush(Theme.Ink)) Draw.Str(g, L.T("Link your phone"), Draw.fHead, b, ix, ly); ly += 32 * S;
                 ly = PhText(g, L.T("Run this PC's checks from your phone, on any network. You allow it here, for 30 minutes at a time."), Draw.fBody, Theme.Sub, ix, ly, iw);
                 string lastWhy = r != null ? r.Why : Remote.LastWhy;
                 if (lastWhy != "" && lastWhy != "you ended it on this PC") ly = PhText(g, L.T("Last session ended") + ": " + L.T(lastWhy), Draw.fSmall, lastWhy.StartsWith("couldn't", StringComparison.Ordinal) || lastWhy.StartsWith("Your IT", StringComparison.Ordinal) ? Theme.LvText(1) : Theme.Muted, ix, ly, iw);
@@ -246,10 +246,10 @@ namespace AdeeboMeter
             if (ph.Count == 0) ry = PhText(g, L.T("None yet. Once linked, a phone can ask to be remembered (Face ID or a fingerprint) and come back without a code."), Draw.fBody, Theme.Sub, x + 22 * S, ry, w - 44 * S);
             foreach (var p in ph)
             {
-                using (var b = new SolidBrush(Theme.Ink)) g.DrawString(p.Name != "" ? p.Name : L.T("A phone"), Draw.fBodyB, b, x + 22 * S, ry);
-                using (var m = new SolidBrush(Theme.Muted)) g.DrawString(L.T("added") + " " + p.Added.ToLocalTime().ToString(AdeeboMeter.Draw.Loc("d MMM"), CultureInfo.CurrentCulture) + (p.Last > p.Added ? " · " + L.T("last linked") + " " + p.Last.ToLocalTime().ToString(AdeeboMeter.Draw.Loc("d MMM"), CultureInfo.CurrentCulture) : "") + (r != null && r.Known != null && r.Known.Id == p.Id && r.St == Remote.State.Paired ? " · " + L.T("linked now") : ""), Draw.fSmall, m, x + 22 * S, ry + 20 * S);
+                using (var b = new SolidBrush(Theme.Ink)) Draw.Str(g, p.Name != "" ? p.Name : L.T("A phone"), Draw.fBodyB, b, x + 22 * S, ry);
+                using (var m = new SolidBrush(Theme.Muted)) Draw.Str(g, L.T("added") + " " + p.Added.ToLocalTime().ToString(AdeeboMeter.Draw.Loc("d MMM"), CultureInfo.CurrentCulture) + (p.Last > p.Added ? " · " + L.T("last linked") + " " + p.Last.ToLocalTime().ToString(AdeeboMeter.Draw.Loc("d MMM"), CultureInfo.CurrentCulture) : "") + (r != null && r.Known != null && r.Known.Id == p.Id && r.St == Remote.State.Paired ? " · " + L.T("linked now") : ""), Draw.fSmall, m, x + 22 * S, ry + 20 * S);
                 string rm = L.T("Remove"); var rz = g.MeasureString(rm, Draw.fBodyB); var rr = new RectangleF(x + w - 22 * S - rz.Width, ry + 8 * S, rz.Width, rz.Height);
-                using (var lb = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) g.DrawString(rm, Draw.fBodyB, lb, rr.X, rr.Y);
+                using (var lb = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) Draw.Str(g, rm, Draw.fBodyB, lb, rr.X, rr.Y);
                 string id = p.Id; ActNamed(phoneCanvas, rr, delegate { RemotePhones.Remove(id); var now = Remote.Now; if (now != null && now.Known != null && now.Known.Id == id) now.End("forgotten"); PhoneHub.Fire(); }, rm + " " + (p.Name != "" ? p.Name : L.T("A phone")));
                 ry += 48 * S;
             }
@@ -259,7 +259,7 @@ namespace AdeeboMeter
             {
                 string sw = (Cfg.PhoneStandby ? L.T("On") : L.T("Off")) + " · " + L.T("Let remembered phones reconnect while AdeeboMeter runs");
                 var sr = new RectangleF(x + 22 * S, ry + 4 * S, w - 44 * S, 22 * S);
-                using (var lb = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) g.DrawString(sw, Draw.fBodyB, lb, sr);
+                using (var lb = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) Draw.Str(g, sw, Draw.fBodyB, lb, sr);
                 ActNamed(phoneCanvas, sr, delegate { Cfg.PhoneStandby = !Cfg.PhoneStandby; Cfg.Save(); PhoneHub.Fire(); }, sw);
                 ry += 32 * S;
             }
@@ -318,9 +318,9 @@ namespace AdeeboMeter
             {
                 var oc = new RectangleF(ix, cy, iw, 64 * S); Theme.Fill(g, oc, 14 * S, Theme.LvSoft(0)); Theme.Stroke(g, oc, 14 * S, Theme.Green, 1.5f);
                 Kit.Icon(g, "key", new RectangleF(oc.X + 14 * S, oc.Y + 22 * S, 20 * S, 20 * S), Theme.LvText(0));
-                using (var b = new SolidBrush(Theme.LvText(0))) g.DrawString(L.T("A locked file and its code came from your phone"), Draw.fBodyB, b, oc.X + 44 * S, oc.Y + 10 * S);
+                using (var b = new SolidBrush(Theme.LvText(0))) Draw.Str(g, L.T("A locked file and its code came from your phone"), Draw.fBodyB, b, oc.X + 44 * S, oc.Y + 10 * S);
                 using (var m = new SolidBrush(Theme.Sub)) using (var nf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter })
-                    g.DrawString(Path.GetFileName(lockedF.File), Draw.fSmall, m, new RectangleF(oc.X + 44 * S, oc.Y + 34 * S, oc.Width - 200 * S, 20 * S), nf);
+                    Draw.Str(g, Path.GetFileName(lockedF.File), Draw.fSmall, m, new RectangleF(oc.X + 44 * S, oc.Y + 34 * S, oc.Width - 200 * S, 20 * S), nf);
                 string lf = lockedF.File, lc = codeT.Text.Trim();
                 PhBtn(g, oc.Right - 150 * S, oc.Y + 12 * S, L.T("Open it now"), 3, delegate
                 {
@@ -334,10 +334,10 @@ namespace AdeeboMeter
             {
                 bool file = it.File != ""; string what = file ? Path.GetFileName(it.File) : Regex.Replace(it.Text, @"\s+", " ");
                 using (var b = new SolidBrush(Theme.Ink)) using (var nf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter })
-                    g.DrawString((file ? "📄 " : "“") + what + (file ? "" : "”"), Draw.fBodyB, b, new RectangleF(ix, cy, iw, 22 * S), nf);
+                    Draw.Str(g, (file ? "📄 " : "“") + what + (file ? "" : "”"), Draw.fBodyB, b, new RectangleF(ix, cy, iw, 22 * S), nf);
                 cy += 22 * S; float lx = ix;
-                Action<string, Action> lnk = (t, a) => { var tz = g.MeasureString(t, Draw.fSmall); var lr = new RectangleF(lx, cy, tz.Width, tz.Height); using (var lb = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) g.DrawString(t, Draw.fSmall, lb, lr.X, lr.Y); Act(phoneCanvas, lr, a); lx = lr.Right + 16 * S; };
-                using (var m = new SolidBrush(Theme.Muted)) { string at = it.T.ToString("t", CultureInfo.CurrentCulture); g.DrawString(at, Draw.fSmall, m, lx, cy); lx += g.MeasureString(at, Draw.fSmall).Width + 16 * S; }
+                Action<string, Action> lnk = (t, a) => { var tz = g.MeasureString(t, Draw.fSmall); var lr = new RectangleF(lx, cy, tz.Width, tz.Height); using (var lb = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) Draw.Str(g, t, Draw.fSmall, lb, lr.X, lr.Y); Act(phoneCanvas, lr, a); lx = lr.Right + 16 * S; };
+                using (var m = new SolidBrush(Theme.Muted)) { string at = it.T.ToString("t", CultureInfo.CurrentCulture); Draw.Str(g, at, Draw.fSmall, m, lx, cy); lx += g.MeasureString(at, Draw.fSmall).Width + 16 * S; }
                 var item = it;
                 if (file) lnk(L.T("Show in folder"), delegate { try { if (File.Exists(item.File)) Program.Explorer("/select,\"" + item.File + "\""); else Program.Explorer("\"" + Remote.DropDir.TrimEnd('\\') + "\""); } catch (Exception e) { if (e is OutOfMemoryException) throw; } });
                 else
@@ -351,7 +351,7 @@ namespace AdeeboMeter
             // put the phone's text on this PC's clipboard - off unless ticked, this run only
             var tk = new RectangleF(ix, cy + 4 * S, 18 * S, 18 * S); Theme.Fill(g, tk, 4 * S, PhoneHub.AutoClip ? Theme.Blue : Theme.Card); Theme.Stroke(g, tk, 4 * S, PhoneHub.AutoClip ? Theme.Blue : Theme.Line, 1);
             if (PhoneHub.AutoClip) Kit.Icon(g, "check", RectangleF.Inflate(tk, -3 * S, -3 * S), Color.White);
-            { string ct = L.T("Put text from my phone on this PC's clipboard (this time only)"); using (var s = new SolidBrush(Theme.Sub)) using (var rd = Reads(ct)) g.DrawString(ct, Draw.fSmall, s, new RectangleF(tk.Right + 8 * S, cy + 4 * S, iw - 30 * S, 22 * S), rd); }
+            { string ct = L.T("Put text from my phone on this PC's clipboard (this time only)"); using (var s = new SolidBrush(Theme.Sub)) using (var rd = Reads(ct)) Draw.Str(g, ct, Draw.fSmall, s, new RectangleF(tk.Right + 8 * S, cy + 4 * S, iw - 30 * S, 22 * S), rd); }
             ActNamed(phoneCanvas, new RectangleF(ix, cy, iw, 26 * S), delegate { PhoneHub.AutoClip = !PhoneHub.AutoClip; phoneCanvas.Invalidate(); }, L.T("Put text from my phone on this PC's clipboard (this time only)"));
             cy += 32 * S;
             c2.Height = cy + 8 * S - y; PhTall("c2", c2.Height); Theme.Stroke(g, c2, 18 * S, Theme.Line, 1); y = c2.Bottom + 16 * S;
@@ -362,8 +362,8 @@ namespace AdeeboMeter
             {
                 var t = Tools2().FirstOrDefault(z => z.Id == id); if (t == null) continue;
                 var rr = new RectangleF(ix, cy, iw, 44 * S); Theme.Fill(g, rr, 12 * S, Theme.Soft);
-                using (var b = new SolidBrush(Theme.Ink)) g.DrawString(L.T(t.Title), Draw.fBodyB, b, rr.X + 14 * S, rr.Y + 12 * S);
-                using (var m = new SolidBrush(Theme.Muted)) { string sfx = on ? "›" : L.T("needs a linked phone"); var sz = g.MeasureString(sfx, Draw.fSmall); g.DrawString(sfx, Draw.fSmall, m, rr.Right - sz.Width - 14 * S, rr.Y + 14 * S); }
+                using (var b = new SolidBrush(Theme.Ink)) Draw.Str(g, L.T(t.Title), Draw.fBodyB, b, rr.X + 14 * S, rr.Y + 12 * S);
+                using (var m = new SolidBrush(Theme.Muted)) { string sfx = on ? "›" : L.T("needs a linked phone"); var sz = g.MeasureString(sfx, Draw.fSmall); Draw.Str(g, sfx, Draw.fSmall, m, rr.Right - sz.Width - 14 * S, rr.Y + 14 * S); }
                 string tid = id; ActNamed(phoneCanvas, rr, delegate { tab = "toolbox"; ShowTab(); EnsureToolbox(); OpenTool(tid); }, L.T(t.Title));
                 cy += 52 * S;
             }
@@ -376,7 +376,7 @@ namespace AdeeboMeter
                 var t = ph[i]; var rr = new RectangleF(ix + (i % pc2) * (pw + 8 * S), cy + (i / pc2) * 40 * S, pw, 34 * S); Theme.Fill(g, rr, 10 * S, Theme.Soft);
                 string nm = Regex.Replace(L.T(t.Title), @"^On my phone:\s*", ""); if (nm.Length > 0) nm = char.ToUpperInvariant(nm[0]) + nm.Substring(1);   /* L-229 */
                 using (var b = new SolidBrush(on ? Theme.Ink : Theme.Muted)) using (var nf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter })
-                    g.DrawString(nm, Draw.fBody, b, new RectangleF(rr.X + 12 * S, rr.Y + 8 * S, rr.Width - 20 * S, 20 * S), nf);
+                    Draw.Str(g, nm, Draw.fBody, b, new RectangleF(rr.X + 12 * S, rr.Y + 8 * S, rr.Width - 20 * S, 20 * S), nf);
                 string tid = t.Id; ActNamed(phoneCanvas, rr, delegate { tab = "toolbox"; ShowTab(); EnsureToolbox(); OpenTool(tid); }, nm);
             }
             cy += ((ph.Count + pc2 - 1) / pc2) * 40 * S + 6 * S;
@@ -422,7 +422,7 @@ namespace AdeeboMeter
             else { Theme.Fill(g, r, 12 * S, state == "on" ? Theme.LvSoft(0) : state == "ask" ? Theme.LvSoft(1) : Theme.BlueSoft); Theme.Stroke(g, r, 12 * S, acc, Focused ? 2 : 1); }
             float ix = state == "off" ? (Width - 20 * S) / 2 : 10 * S;
             Kit.Icon(g, "link", new RectangleF(ix, (Height - 20 * S) / 2, 20 * S, 20 * S), ink);
-            if (state != "off") using (var b = new SolidBrush(ink)) { var ts = g.MeasureString(label, Draw.fBodyB); g.DrawString(label, Draw.fBodyB, b, 34 * S, (Height - ts.Height) / 2); }
+            if (state != "off") using (var b = new SolidBrush(ink)) { var ts = g.MeasureString(label, Draw.fBodyB); Draw.Str(g, label, Draw.fBodyB, b, 34 * S, (Height - ts.Height) / 2); }
         }
     }
 }

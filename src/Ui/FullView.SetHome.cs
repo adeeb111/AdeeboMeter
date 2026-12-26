@@ -19,7 +19,7 @@ namespace AdeeboMeter
             { "Companion", new[] { "mood", "mine", "How should the buddy talk?" } },
             { "Navigation", new[] { "layout", "learn", "How do you want to get around?" } },
             { "Background checks", new[] { "speed", "time", "How much should it watch?" } },
-            { "Gamer Zone", new[] { "game", "gamer", "Do you play online games?" } },
+            { "Gaming", new[] { "game", "gamer", "Do you play online games?" } },
             { "Streaming & trading", new[] { "app", "stream", "Do you stream or trade?" } },
             { "Alerts", new[] { "report", "q.break", "When should it tell you?" } },
             { "History & data", new[] { "time", "q.keys", "What should it remember?" } },
@@ -36,7 +36,7 @@ namespace AdeeboMeter
                 case "Weather": return new[] { "Weather" };
                 case "Companion": return new[] { "Mood" };
                 case "Navigation": return new[] { "Layout" };
-                case "Gamer Zone": return new[] { "Game ping in the background" };
+                case "Gaming": return new[] { "Game ping in the background" };
                 case "Streaming & trading": return new[] { "Notice streams", "Your broker" };
                 case "Alerts": return new[] { "Alerts" };
                 case "History & data": return new[] { "History", "Keep history for" };
@@ -67,10 +67,10 @@ namespace AdeeboMeter
                 Kit.Icon(g, look[0], new RectangleF(r.X + 22 * S, r.Y + 28 * S, 18 * S, 18 * S), Kit.Accent(look[1]));
                 using (var ink = new SolidBrush(Theme.Ink)) using (var m = new SolidBrush(Theme.Muted)) using (var sf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter })
                 {
-                    g.DrawString(L.T(look[2]), Draw.fBodyB, ink, new RectangleF(r.X + 58 * S, r.Y + 20 * S, r.Width - 70 * S, 40 * S));
+                    Draw.Str(g, L.T(look[2]), Draw.fBodyB, ink, new RectangleF(r.X + 58 * S, r.Y + 20 * S, r.Width - 70 * S, 40 * S));
                     float under = Kit.LinesOf(g, L.T(look[2]), Draw.fBodyB, r.Width - 70 * S, 2) * Draw.fBodyB.GetHeight(g) + 4 * S;   /* right under its question, one line or two */
                     using (var two = new StringFormat { Trimming = StringTrimming.EllipsisWord, FormatFlags = StringFormatFlags.LineLimit })
-                        g.DrawString(SecSummary(sec, items), Draw.fSmall, m, new RectangleF(r.X + 58 * S, r.Y + 20 * S + under, r.Width - 70 * S, 2 * Draw.fSmall.GetHeight(g) + 1), two);
+                        Draw.Str(g, SecSummary(sec, items), Draw.fSmall, m, new RectangleF(r.X + 58 * S, r.Y + 20 * S + under, r.Width - 70 * S, 2 * Draw.fSmall.GetHeight(g) + 1), two);
                 }
             }
             return y + ((k + cols - 1) / cols) * (ch + 12 * S) + 10 * S;
@@ -94,7 +94,7 @@ namespace AdeeboMeter
         // one setting as big cards: its options side by side, the chosen one marked, its help underneath
         float PaintBigChoice(Graphics g, float x, float y, float w, SetItem it, string acc)
         {
-            using (var m = new SolidBrush(Theme.Muted)) g.DrawString(L.T(it.Label), Draw.fTiny, m, x, y + 2 * S); y += 22 * S;
+            using (var m = new SolidBrush(Theme.Muted)) Draw.Str(g, L.T(it.Label), Draw.fTiny, m, x, y + 2 * S); y += 22 * S;
             int n = it.Opts.Length, cur = it.Cur(), cols = Math.Max(1, Math.Min(n, Math.Min(4, (int)(w / (150 * S))))); bool theme = it.Label == "Theme"; float cw = (w - (cols - 1) * 10 * S) / cols, ch = (theme ? 82 : 58) * S;   /* a theme's colours sit under its name, never over it */
             for (int i = 0; i < n; i++)
             {
@@ -105,13 +105,13 @@ namespace AdeeboMeter
                 using (var b = new SolidBrush(on ? Kit.Ink(acc) : Theme.Ink)) using (var sf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter })
                 {
                     string ot = L.T(it.Opts[i]); float ow = r.Width - (on ? 44 : 22) * S; var of = g.MeasureString(ot, Draw.fHead).Width <= ow ? Draw.fHead : Draw.fBodyB;   /* "Gamer + Streamer" was cut */
-                    g.DrawString(ot, of, b, new RectangleF(r.X + 14 * S, theme ? r.Y + 14 * S : r.Y + (ch - 22 * S) / 2, ow, 24 * S), sf);
+                    Draw.Str(g, ot, of, b, new RectangleF(r.X + 14 * S, theme ? r.Y + 14 * S : r.Y + (ch - 22 * S) / 2, ow, 24 * S), sf);
                 }
                 int k = i; var set = it.Set; ActNamed(settingsCanvas, r, delegate { set(k); settingsCanvas.Invalidate(); }, L.T(it.Opts[i]));
             }
             y += ((n + cols - 1) / cols) * (ch + 10 * S);
             string help = L.T(it.Help()); float hh = Draw.Measure(help, Draw.fSmall, (int)w).Height;
-            using (var m = new SolidBrush(Theme.Sub)) g.DrawString(help, Draw.fSmall, m, new RectangleF(x, y + 2 * S, w, hh + 4)); y += hh + 18 * S;
+            using (var m = new SolidBrush(Theme.Sub)) Draw.Str(g, help, Draw.fSmall, m, new RectangleF(x, y + 2 * S, w, hh + 4)); y += hh + 18 * S;
             return y;
         }
         // ---------- first run: one question on Home, Skip any time (new installs only) - what the PC is for. It shows only the pages
@@ -134,7 +134,7 @@ namespace AdeeboMeter
         // setup - what it does, getting around, changing things, when something's wrong. Next / Back / Skip on every card; each
         // links to its Learn lesson. Once only (Settings › General › "Show the welcome again" brings it back).
         static readonly string[][] Welcome = {
-            new[] { "use-what", "What AdeeboMeter does", "Five dots follow your connection from this PC to the internet: this PC, Wi-Fi, your router, your provider, the internet. Green is fine, amber worth a look, red is where the problem is. Rest the mouse on the corner widget to see them." },
+            new[] { "use-what", "What AdeeboMeter does", "Five dots follow your connection from this PC to the internet: this PC, Wi-Fi or cable, your provider, DNS, the internet. Green is fine, amber worth a look, red is where the problem is. Rest the mouse on the corner widget to see them." },
             new[] { "use-around", "Getting around", "Home shows what's happening now. My Internet finds where a connection breaks. My PC covers this PC's hardware and Wi-Fi. The Toolbox has every tool. Can't find something? Press Ctrl+K and type it." },
             new[] { "use-change", "Changing things", "Settings is at the bottom of the left side: language, theme, the buddy, the corner widget, quiet hours. The widget never takes your clicks - to move it, rest on it until the dashed outline shows, then drag." },
             new[] { "use-wrong", "When something's wrong", "A red dot shows where. Open What's wrong? for the next step. If the problem keeps coming back, Report for my provider collects the measurements and writes a message you can paste." } };
@@ -156,31 +156,31 @@ namespace AdeeboMeter
             var card = new RectangleF(x, y, w, 150 * S + th + (fonts ? 48 * S : 0));
             Theme.Fill(g, card, 14 * S, Theme.Card); Theme.Stroke(g, card, 14 * S, Kit.Accent("home"), 1.5f * S);
             y += 16 * S;
-            using (var m = new SolidBrush(Kit.Ink("home"))) g.DrawString(string.Format(L.T("Welcome · {0} of 4"), st + 1), Draw.fTiny, m, x + pad, y);
+            using (var m = new SolidBrush(Kit.Ink("home"))) Draw.Str(g, string.Format(L.T("Welcome · {0} of 4"), st + 1), Draw.fTiny, m, x + pad, y);
             string sk = L.T("Skip"); var ss = g.MeasureString(sk, Draw.fBodyB); var skr = new RectangleF(x + w - ss.Width - pad, y - 4 * S, ss.Width + 4, 24 * S);
-            using (var b = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) g.DrawString(sk, Draw.fBodyB, b, skr.X, skr.Y);
+            using (var b = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) Draw.Str(g, sk, Draw.fBodyB, b, skr.X, skr.Y);
             Act(overviewCanvas, skr, delegate { Cfg.WelcomeStep = 4; Cfg.Save(); WelcomeDone(); });
             y += 22 * S;
-            using (var ink = new SolidBrush(Theme.Ink)) g.DrawString(L.T(c[1]), Draw.fTitle, ink, x + pad, y); y += 38 * S;
-            using (var sub = new SolidBrush(Theme.Sub)) g.DrawString(L.T(c[2]), Draw.fBody, sub, new RectangleF(x + pad, y, tw, th + 4)); y += th + 18 * S;
+            using (var ink = new SolidBrush(Theme.Ink)) Draw.Str(g, L.T(c[1]), Draw.fTitle, ink, x + pad, y); y += 38 * S;
+            using (var sub = new SolidBrush(Theme.Sub)) Draw.Str(g, L.T(c[2]), Draw.fBody, sub, new RectangleF(x + pad, y, tw, th + 4)); y += th + 18 * S;
             if (fonts) y = PaintFontChoice(overviewCanvas, g, x + pad, y, tw, null) + 12 * S;
             // design 1 (go all, 2 Dec): a four-part bar - the parts done and this one filled, the rest grey (was dots)
             { float bw = Math.Min(160 * S, w * 0.3f), sw = (bw - 3 * 4 * S) / 4, dx = x + pad; for (int i = 0; i < 4; i++) { Theme.Fill(g, new RectangleF(dx, y + 14 * S, sw, 4 * S), 2 * S, i <= st ? Kit.Accent("home") : Theme.Line); dx += sw + 4 * S; } }
             float bx = x + w - pad;
             string nt = L.T(st == 3 ? "Done" : "Next"); var ns = g.MeasureString(nt, Draw.fBtn); var nr = new RectangleF(bx - ns.Width - 32 * S, y, ns.Width + 32 * S, 34 * S);
-            Theme.Fill(g, nr, 10 * S, Theme.Blue); using (var b = new SolidBrush(Theme.OnBlue)) using (var cf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center }) g.DrawString(nt, Draw.fBtn, b, nr, cf);
+            Theme.Fill(g, nr, 10 * S, Theme.Blue); using (var b = new SolidBrush(Theme.OnBlue)) using (var cf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center }) Draw.Str(g, nt, Draw.fBtn, b, nr, cf);
             Act(overviewCanvas, nr, delegate { Cfg.WelcomeStep = st + 1; Cfg.Save(); if (Cfg.WelcomeStep >= 4) WelcomeDone(); else overviewCanvas.Invalidate(); });
             bx = nr.X - 10 * S;
             if (st > 0)
             {
                 string bt = L.T("Back"); var bs = g.MeasureString(bt, Draw.fBtn); var br = new RectangleF(bx - bs.Width - 28 * S, y, bs.Width + 28 * S, 34 * S);
                 Kit.Btn(g, br, false);
-                using (var b = new SolidBrush(Theme.Ink)) using (var cf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center }) g.DrawString(bt, Draw.fBtn, b, br, cf);
+                using (var b = new SolidBrush(Theme.Ink)) using (var cf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center }) Draw.Str(g, bt, Draw.fBtn, b, br, cf);
                 Act(overviewCanvas, br, delegate { Cfg.WelcomeStep = st - 1; Cfg.Save(); overviewCanvas.Invalidate(); });
                 bx = br.X - 10 * S;
             }
             string lt = L.T("More in Learn ›"); var ls = g.MeasureString(lt, Draw.fBody); var lr = new RectangleF(bx - ls.Width - 8 * S, y + 7 * S, ls.Width + 4, 22 * S);
-            using (var b = new SolidBrush(Theme.BlueText)) g.DrawString(lt, Draw.fBody, b, lr.X, lr.Y);
+            using (var b = new SolidBrush(Theme.BlueText)) Draw.Str(g, lt, Draw.fBody, b, lr.X, lr.Y);
             string lid = c[0]; Act(overviewCanvas, lr, delegate { tab = "learn"; ShowTab(); SyncNav(); learnSel = "topic:" + lid; learnPkts = null; learnList.Invalidate(); learnInfo.Invalidate(); });
             return card.Bottom + 16 * S;
         }
@@ -192,8 +192,8 @@ namespace AdeeboMeter
             x += (w - cw) / 2; y = Math.Max(y, (overviewCanvas.ClientSize.Height - all) / 2);   /* alone on the page, in its middle */
             Func<RectangleF, RectangleF> mir = r => rtl ? new RectangleF(2 * x + cw - r.X - r.Width, r.Y, r.Width, r.Height) : r;
             Theme.Logo(g, mir(new RectangleF(x, y, 56 * S, 56 * S)), true); y += 70 * S;
-            using (var b = new SolidBrush(Theme.Ink)) using (var f = Reads(q)) g.DrawString(q, Draw.fHero, b, new RectangleF(x - 4 * S, y, cw + 8 * S, qh + 4), f); y += qh + 8 * S;
-            using (var b = new SolidBrush(Theme.Sub)) using (var f = Reads(sub)) g.DrawString(sub, Draw.fBody, b, new RectangleF(x, y, cw, sh + 4), f); y += sh + 24 * S;
+            using (var b = new SolidBrush(Theme.Ink)) using (var f = Reads(q)) Draw.Str(g, q, Draw.fHero, b, new RectangleF(x - 4 * S, y, cw + 8 * S, qh + 4), f); y += qh + 8 * S;
+            using (var b = new SolidBrush(Theme.Sub)) using (var f = Reads(sub)) Draw.Str(g, sub, Draw.fBody, b, new RectangleF(x, y, cw, sh + 4), f); y += sh + 24 * S;
             using (var mid = new StringFormat { Alignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap | (rtl ? StringFormatFlags.DirectionRightToLeft : 0) })
                 for (int i = 0; i < SetupUses.Length; i++)
                 {
@@ -201,13 +201,13 @@ namespace AdeeboMeter
                     Theme.Fill(g, r, Kit.CardRad, on ? Theme.BlueSoft : Theme.Card); Theme.Stroke(g, r, Kit.CardRad, on ? Theme.Blue : Theme.Line, on ? 2 * S : 1);
                     Glyphs.Draw(g, u[2], new RectangleF(r.X + (r.Width - 30 * S) / 2, r.Y + 22 * S, 30 * S, 30 * S), c);
                     if (on) Kit.Icon(g, "check", new RectangleF(rtl ? r.X + 10 * S : r.Right - 28 * S, r.Y + 10 * S, 18 * S, 18 * S), c);
-                    using (var b = new SolidBrush(c)) g.DrawString(L.T(u[1]), Draw.fHead, b, new RectangleF(r.X + 6 * S, r.Y + 62 * S, r.Width - 12 * S, Draw.fHead.GetHeight(g) + 2), mid);
+                    using (var b = new SolidBrush(c)) Draw.Str(g, L.T(u[1]), Draw.fHead, b, new RectangleF(r.X + 6 * S, r.Y + 62 * S, r.Width - 12 * S, Draw.fHead.GetHeight(g) + 2), mid);
                     string id = u[0]; ActNamed(overviewCanvas, r, delegate { if (!setupUses.Remove(id)) setupUses.Add(id); Cfg.SetupUses = string.Join(",", setupUses); Cfg.Save(); overviewCanvas.Invalidate(); }, on ? L.T(u[1]) + ", " + L.T("On") : L.T(u[1]));
                 }
             y += lines * (th + gap) + 14 * S;
             string sk = L.T("Skip"), go = L.T("Start"); float gw = g.MeasureString(go, Draw.fBtn).Width + 64 * S, kw = g.MeasureString(sk, Draw.fBtn).Width; var gr = mir(new RectangleF(x + cw - gw, y, gw, 44 * S)); var kr = mir(new RectangleF(x, y, kw + 12 * S, 44 * S));
-            using (var b = new SolidBrush(Kit.Btn(g, gr, true))) using (var cf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center }) g.DrawString(go, Draw.fBtn, b, gr, cf);
-            using (var b = new SolidBrush(Theme.BlueText)) g.DrawString(sk, Draw.fBtn, b, kr.X + (rtl ? 10 * S : 0), kr.Y + (44 * S - Draw.fBtn.GetHeight(g)) / 2);
+            using (var b = new SolidBrush(Kit.Btn(g, gr, true))) using (var cf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center }) Draw.Str(g, go, Draw.fBtn, b, gr, cf);
+            using (var b = new SolidBrush(Theme.BlueText)) Draw.Str(g, sk, Draw.fBtn, b, kr.X + (rtl ? 10 * S : 0), kr.Y + (44 * S - Draw.fBtn.GetHeight(g)) / 2);
             ActNamed(overviewCanvas, gr, delegate { SetupFinish(setupUses); }, go); ActNamed(overviewCanvas, kr, delegate { setupUses.Clear(); SetupFinish(setupUses); }, sk);
             return y + 44 * S;
         }

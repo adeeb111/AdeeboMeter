@@ -56,13 +56,13 @@ namespace AdeeboMeter
         float PaintToolResult(Graphics g, float x, float y, float w)
         {
             if (!toolBusy && toolRows == null) return y;
-            using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(toolTitle.ToUpperInvariant() + (toolBusy ? "  ·  " + toolStatus : "  ·  " + Kit.Sent("DONE") + " " + toolAt.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture)), Draw.fTiny, mb, x, y + 6 * S);
+            using (var mb = new SolidBrush(Theme.Muted)) Draw.Str(g, toolTitle.ToUpperInvariant() + (toolBusy ? "  ·  " + toolStatus : "  ·  " + Kit.Sent("DONE") + " " + toolAt.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture)), Draw.fTiny, mb, x, y + 6 * S);
             y += 28 * S;
             if (toolRows == null) return y + 10 * S;
             {
                 string ct = toolCopied > DateTime.Now.AddSeconds(-3) ? "Copied ✓" : "Copy as text", st = "Save..."; var cs = g.MeasureString(ct, Draw.fSmall); var ss = g.MeasureString(st, Draw.fSmall);
                 var cr = new RectangleF(x + w - cs.Width, y - 26 * S, cs.Width, cs.Height); var sr = new RectangleF(cr.X - 14 * S - ss.Width, cr.Y, ss.Width, ss.Height);
-                using (var lb = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) { g.DrawString(ct, Draw.fSmall, lb, cr.X, cr.Y); g.DrawString(st, Draw.fSmall, lb, sr.X, sr.Y); }
+                using (var lb = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) { Draw.Str(g, ct, Draw.fSmall, lb, cr.X, cr.Y); Draw.Str(g, st, Draw.fSmall, lb, sr.X, sr.Y); }
                 Act(healthCanvas, cr, delegate { try { Clipboard.SetText(ToolText()); toolCopied = DateTime.Now; } catch (Exception ce) { CopyFailed(ce); } healthCanvas.Invalidate(); });
                 Act(healthCanvas, sr, delegate { SaveText("AdeeboMeter-" + toolWhich.Replace("tb:", "").Replace(':', '-'), ToolText()); });
             }
@@ -75,15 +75,15 @@ namespace AdeeboMeter
                     float dh = Draw.Measure(row[2], Draw.fBodyB, (int)(w - nameW - 30 * S)).Height, ah = adv == "" ? 0 : Draw.Measure(adv, Draw.fBody, (int)(w - nameW - 30 * S)).Height;
                     float rh = Math.Max(36 * S, dh + ah + 16 * S);
                     Draw.LvDot(g, lv, x, y + 10 * S, 11 * S, 11 * S);
-                    g.DrawString(row[1], Draw.fBodyB, ink, new RectangleF(x + 22 * S, y + 6 * S, nameW - 26 * S, rh));
+                    Draw.Str(g, row[1], Draw.fBodyB, ink, new RectangleF(x + 22 * S, y + 6 * S, nameW - 26 * S, rh));
                     if (Cfg.Details) { string ev = Evidence.For(toolWhich, row); float nh = Draw.Measure(row[1], Draw.fBodyB, (int)(nameW - 26 * S)).Height, ew = Evidence.Pill(g, ev, x + 22 * S, y + 8 * S + nh, toolAt); Hint(healthCanvas, new RectangleF(x + 22 * S, y + 6 * S + nh, ew, 20 * S), Evidence.Key(ev)); rh = Math.Max(rh, nh + 34 * S); }
-                    using (var vb = new SolidBrush(lv == 3 ? Theme.Ink : Theme.LvText(lv))) g.DrawString(row[2], Draw.fBodyB, vb, new RectangleF(x + nameW, y + 6 * S, w - nameW, dh + 4));
-                    if (adv != "") g.DrawString(adv, Draw.fBody, sub, new RectangleF(x + nameW, y + 8 * S + dh, w - nameW, ah + 4));
+                    using (var vb = new SolidBrush(lv == 3 ? Theme.Ink : Theme.LvText(lv))) Draw.Str(g, row[2], Draw.fBodyB, vb, new RectangleF(x + nameW, y + 6 * S, w - nameW, dh + 4));
+                    if (adv != "") Draw.Str(g, adv, Draw.fBody, sub, new RectangleF(x + nameW, y + 8 * S + dh, w - nameW, ah + 4));
                     if (row.Length > 5 && row[5].StartsWith("fix:", StringComparison.Ordinal))
                     {
                         // a hand-off: opens the Windows screen where you act; AdeeboMeter changes nothing
                         var ls = g.MeasureString("Open ›", Draw.fSmall); var lr = new RectangleF(x + w - ls.Width, y + 8 * S, ls.Width, ls.Height); string f = row[5].Substring(4);
-                        using (var lb = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) g.DrawString(L.T("Open ›"), Draw.fSmall, lb, lr.X, lr.Y); Act(healthCanvas, lr, delegate { SecFix(f); });
+                        using (var lb = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) Draw.Str(g, L.T("Open ›"), Draw.fSmall, lb, lr.X, lr.Y); Act(healthCanvas, lr, delegate { SecFix(f); });
                     }
                     y += rh; g.DrawLine(line, x, y, x + w, y); y += 4 * S;
                 }

@@ -244,10 +244,10 @@ namespace AdeeboMeter
             float x = 24 * S, y = card.Y + 20 * S, w = W - 48 * S;
             using (var ink = new SolidBrush(Theme.Ink)) using (var sub = new SolidBrush(Theme.Sub)) using (var muted = new SolidBrush(Theme.Muted))
             {
-                string title = L.T("Pick your language"); g.DrawString(title, Draw.fTitle, ink, x, y);
+                string title = L.T("Pick your language"); Draw.Str(g, title, Draw.fTitle, ink, x, y);
                 float tw = g.MeasureString(title, Draw.fTitle).Width;
                 string note = L.T("AdeeboMeter switches right away. A restart finishes the last few screens.");
-                if (tw + g.MeasureString(note, Draw.fBody).Width + 20 * S < w) g.DrawString(note, Draw.fBody, sub, x + tw + 12 * S, y + 8 * S);
+                if (tw + g.MeasureString(note, Draw.fBody).Width + 20 * S < w) Draw.Str(g, note, Draw.fBody, sub, x + tw + 12 * S, y + 8 * S);
                 y += 34 * S + 16 * S;
                 int n = L.Languages.Length, cols = LangCols(W); float gap = 14 * S, tw2 = (w - (cols - 1) * gap) / cols, th = 236 * S;
                 for (int i = 0; i < n; i++)
@@ -266,7 +266,7 @@ namespace AdeeboMeter
                 float cx = pr.X + 18 * S;
                 string k = hov != null && hov != L.Code ? Kit.Sent("PREVIEW OF") + " " + NativeName(pv) : Kit.Sent("POINT AT A LANGUAGE TO PREVIEW IT");
                 var kf = LangFont(L.Code == "bn" || pv == "bn" ? "bn" : L.Code == "zh" || pv == "zh" ? "zh" : L.Code == "ar" || pv == "ar" ? "ar" : "en", 10.5f * S, true);   /* 28 Nov: Chinese too - Segoe UI has no CJK, GDI+ would draw boxes */
-                using (var kb = new SolidBrush(Kit.Mix(Hex(look[2], 255), Theme.Ink, Theme.Dark ? 0.35f : 0.1f))) { var ks = g.MeasureString(k, kf); g.DrawString(k, kf, kb, cx, pr.Y + (pr.Height - ks.Height) / 2); cx += ks.Width + 14 * S; }
+                using (var kb = new SolidBrush(Kit.Mix(Hex(look[2], 255), Theme.Ink, Theme.Dark ? 0.35f : 0.1f))) { var ks = g.MeasureString(k, kf); Draw.Str(g, k, kf, kb, cx, pr.Y + (pr.Height - ks.Height) / 2); cx += ks.Width + 14 * S; }
                 if (hov != null && hov != L.Code)
                 {
                     var cf = LangFont(pv, 13 * S, false);
@@ -277,15 +277,15 @@ namespace AdeeboMeter
                             var chip = new RectangleF(cx, pr.Y + (pr.Height - 30 * S) / 2, ts.Width + 26 * S, 30 * S);
                             if (chip.Right > pr.Right - 12 * S) break;
                             Theme.Fill(g, chip, 15 * S, Theme.Card); Theme.Stroke(g, chip, 15 * S, Theme.Line, 1);
-                            g.DrawString(t, cf, ink, new RectangleF(chip.X + 13 * S, chip.Y + (chip.Height - ts.Height) / 2, ts.Width + 2, ts.Height), rtl);
+                            Draw.Str(g, t, cf, ink, new RectangleF(chip.X + 13 * S, chip.Y + (chip.Height - ts.Height) / 2, ts.Width + 2, ts.Height), rtl);
                             cx = chip.Right + 8 * S;
                         }
                 }
                 string right = L.T("Nothing changes until you click a card."); var rs = g.MeasureString(right, Draw.fSmall);
-                if (cx + rs.Width + 24 * S < pr.Right) g.DrawString(right, Draw.fSmall, sub, pr.Right - rs.Width - 18 * S, pr.Y + (pr.Height - rs.Height) / 2);
+                if (cx + rs.Width + 24 * S < pr.Right) Draw.Str(g, right, Draw.fSmall, sub, pr.Right - rs.Width - 18 * S, pr.Y + (pr.Height - rs.Height) / 2);
                 y = pr.Bottom + 12 * S;
                 if (FontChoiceShown()) y = PaintFontChoice(langSheet, g, x, y, w, HideLangSheet) + 10 * S;   /* 19 Dec (Adeeb): the type is picked where the language is */
-                g.DrawString(L.T("Arrow keys move, Enter picks, Esc closes") + "   ·   " + L.T("Arabic text reads right to left.")   /* release check 24 Nov: the window itself doesn't mirror, so it no longer says it does */, Draw.fSmall, muted, new RectangleF(x, y, w, 22 * S));
+                Draw.Str(g, L.T("Arrow keys move, Enter picks, Esc closes") + "   ·   " + L.T("Arabic text reads right to left.")   /* release check 24 Nov: the window itself doesn't mirror, so it no longer says it does */, Draw.fSmall, muted, new RectangleF(x, y, w, 22 * S));
             }
         }
 
@@ -297,7 +297,7 @@ namespace AdeeboMeter
         {
             using (var sub = new SolidBrush(Theme.Sub)) using (var ink = new SolidBrush(Theme.Ink))
             {
-                string lab = L.T("Text"); var ls = g.MeasureString(lab, Draw.fBodyB); g.DrawString(lab, Draw.fBodyB, sub, x, y + (36 * S - ls.Height) / 2);
+                string lab = L.T("Text"); var ls = g.MeasureString(lab, Draw.fBodyB); Draw.Str(g, lab, Draw.fBodyB, sub, x, y + (36 * S - ls.Height) / 2);
                 float cx = x + ls.Width + 14 * S;
                 foreach (var fc in FontChoices)
                 {
@@ -308,7 +308,7 @@ namespace AdeeboMeter
                         var r = new RectangleF(cx, y, ts.Width + 28 * S + (cur ? 20 * S : 0), 36 * S);
                         if (r.Right > x + w) break;
                         Theme.Fill(g, r, 18 * S, cur ? Theme.BlueSoft : Theme.Card); Theme.Stroke(g, r, 18 * S, cur ? Theme.Blue : Theme.Line, cur ? 1.5f * S : 1);
-                        g.DrawString(t, f, ink, r.X + 14 * S, r.Y + (r.Height - ts.Height) / 2);
+                        Draw.Str(g, t, f, ink, r.X + 14 * S, r.Y + (r.Height - ts.Height) / 2);
                         if (cur) Kit.Icon(g, "check", new RectangleF(r.Right - 28 * S, r.Y + 10 * S, 16 * S, 16 * S), Theme.Blue);
                         string id = fc[0]; if (!cur) Act(on, r, delegate { if (before != null) before(); SetTextFont(id); }, L.T(fc[1]));
                         cx = r.Right + 8 * S;
@@ -339,16 +339,16 @@ namespace AdeeboMeter
                 float gpx = (code == "bn" ? 28 : 27) * S; var gf = LangFont(code, gpx, true);
                 while (gpx > 15 * S && g.MeasureString(look[0], gf).Width > pw) { gpx -= 1.5f * S; gf = LangFont(code, gpx, true); }   /* a narrow tile: the greeting shrinks, never cut */
                 var gr = new RectangleF(px, y, pw, gf.GetHeight(g) + 4 * S);
-                using (var gb = new SolidBrush(Theme.Ink)) g.DrawString(look[0], gf, gb, gr, sf);
+                using (var gb = new SolidBrush(Theme.Ink)) Draw.Str(g, look[0], gf, gb, gr, sf);
                 y = gr.Bottom + 6 * S;
-                var nf = LangFont(code, 15 * S, true); using (var ib = new SolidBrush(Theme.Ink)) g.DrawString(NativeName(code), nf, ib, new RectangleF(px, y, pw, nf.GetHeight(g) + 2), sf);
+                var nf = LangFont(code, 15 * S, true); using (var ib = new SolidBrush(Theme.Ink)) Draw.Str(g, NativeName(code), nf, ib, new RectangleF(px, y, pw, nf.GetHeight(g) + 2), sf);
                 y += nf.GetHeight(g) + 2 * S;
-                using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(L.T(look[1]), Draw.fSmall, mb, new RectangleF(px, y, pw, 18 * S), sf);
+                using (var mb = new SolidBrush(Theme.Muted)) Draw.Str(g, L.T(look[1]), Draw.fSmall, mb, new RectangleF(px, y, pw, 18 * S), sf);
             }
             // how much is done
             int pct = code == "en" ? 100 : L.Coverage(code);
             float by = r.Bottom - 22 * S;
-            using (var sb = new SolidBrush(Theme.Sub)) g.DrawString(code == "en" ? L.T("Complete") : pct >= 0 ? pct + "% " + L.T("translated") : L.T("Partly translated"), Draw.fSmall, sb, px, by - 20 * S);
+            using (var sb = new SolidBrush(Theme.Sub)) Draw.Str(g, code == "en" ? L.T("Complete") : pct >= 0 ? pct + "% " + L.T("translated") : L.T("Partly translated"), Draw.fSmall, sb, px, by - 20 * S);
             var track = new RectangleF(px, by, pw, 6 * S); Theme.Fill(g, track, 3 * S, Theme.Line);
             if (pct > 0) { var fill = new RectangleF(px, by, Math.Max(6 * S, pw * Math.Min(100, pct) / 100f), 6 * S); using (var lg = new SolidBrush(Theme.Blue)) using (var path = Theme.Round(fill, 3 * S)) g.FillPath(lg, path); }
             if (hot && langKey >= 0) Theme.Stroke(g, new RectangleF(r.X - 3 * S, r.Y - 3 * S, r.Width + 6 * S, r.Height + 6 * S), 19 * S, Theme.BlueDark, 2);   /* keyboard focus */
@@ -400,7 +400,7 @@ namespace AdeeboMeter
             }
             var f = FullView.LangFont(code, 13f * S, true); string shown = sh ? ShortName(code) : name;
             var ts = g.MeasureString(shown, f);
-            using (var nb = new SolidBrush(Theme.Ink)) g.DrawString(shown, f, nb, gr.Right + 8 * S, (Height - ts.Height) / 2);
+            using (var nb = new SolidBrush(Theme.Ink)) Draw.Str(g, shown, f, nb, gr.Right + 8 * S, (Height - ts.Height) / 2);
             float cx = Width - 18 * S, cy = Height / 2f + (sel ? -1 : 1) * 1.5f * S, d = 4 * S;
             using (var pen = new Pen(Theme.Sub, 1.6f * S) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round })
                 g.DrawLines(pen, sel ? new[] { new PointF(cx - d, cy + d / 2), new PointF(cx, cy - d / 2), new PointF(cx + d, cy + d / 2) } : new[] { new PointF(cx - d, cy - d / 2), new PointF(cx, cy + d / 2), new PointF(cx + d, cy - d / 2) });

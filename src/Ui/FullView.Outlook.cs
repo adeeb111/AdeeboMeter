@@ -40,14 +40,14 @@ namespace AdeeboMeter
         }
         static string R0(double v) { return double.IsNaN(v) ? "-" : Math.Round(v).ToString(CultureInfo.InvariantCulture); }
         string olLiveKey = "";   /* what the live cards showed */
-        void OlText(Graphics g, string t, Font f, Color c, float x, float y) { using (var b = new SolidBrush(c)) g.DrawString(t, f, b, x, y); }
+        void OlText(Graphics g, string t, Font f, Color c, float x, float y) { using (var b = new SolidBrush(c)) Draw.Str(g, t, f, b, x, y); }
         // words kept inside a box: on one line that ends in "…", or on as many as they need
-        void OlTextIn(Graphics g, string t, Font f, Color c, RectangleF r, bool one) { using (var b = new SolidBrush(c)) using (var sf = new StringFormat { FormatFlags = one ? StringFormatFlags.NoWrap : 0, Trimming = StringTrimming.EllipsisCharacter }) g.DrawString(t, f, b, r, sf); }
-        void OlTextR(Graphics g, string t, Font f, Color c, float right, float y) { var s = g.MeasureString(t, f); using (var b = new SolidBrush(c)) g.DrawString(t, f, b, right - s.Width, y); }
+        void OlTextIn(Graphics g, string t, Font f, Color c, RectangleF r, bool one) { using (var b = new SolidBrush(c)) using (var sf = new StringFormat { FormatFlags = one ? StringFormatFlags.NoWrap : 0, Trimming = StringTrimming.EllipsisCharacter }) Draw.Str(g, t, f, b, r, sf); }
+        void OlTextR(Graphics g, string t, Font f, Color c, float right, float y) { var s = g.MeasureString(t, f); using (var b = new SolidBrush(c)) Draw.Str(g, t, f, b, right - s.Width, y); }
         RectangleF OlChip(Graphics g, string t, float right, float y, int lv)
         {
             var s = g.MeasureString(t, Draw.fTiny); var r = new RectangleF(right - s.Width - 20 * S, y, s.Width + 20 * S, 24 * S);
-            Theme.Fill(g, r, 12 * S, lv == 3 ? Theme.Soft : Theme.LvSoft(lv)); using (var b = new SolidBrush(lv == 3 ? Theme.Sub : Theme.LvText(lv))) g.DrawString(t, Draw.fTiny, b, r.X + 10 * S, r.Y + (r.Height - s.Height) / 2);
+            Theme.Fill(g, r, 12 * S, lv == 3 ? Theme.Soft : Theme.LvSoft(lv)); using (var b = new SolidBrush(lv == 3 ? Theme.Sub : Theme.LvText(lv))) Draw.Str(g, t, Draw.fTiny, b, r.X + 10 * S, r.Y + (r.Height - s.Height) / 2);
             return r;
         }
 
@@ -68,7 +68,7 @@ namespace AdeeboMeter
             string place = Weather.Active ? Weather.PlaceName() : L.T("Choose a place for the weather");
             var ps = g.MeasureString(place, Draw.fBtn); bool lean = own && SideLook;   /* 25 Dec: the name is in the top line - the place starts the page */
             var pr = new RectangleF(lean ? x : x + w - ps.Width - 40 * S - 120 * S, lean ? y : y + 8 * S, ps.Width + 40 * S, 40 * S);
-            if (own) Kit.Header(g, x, y, Math.Min(w * 0.62f, pr.X - x - 14 * S), NavIcon("outlook"), "Outlook", "The weather, your network and this PC: how things are now, and what the last few days say about the next one.", "home"); else using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(Kit.Sent("OUTLOOK  ·  NOW AND NEXT"), Draw.fTiny, mb, x, y + 18 * S);
+            if (own) Kit.Header(g, x, y, Math.Min(w * 0.62f, pr.X - x - 14 * S), NavIcon("outlook"), "Outlook", "The weather, your network and this PC: how things are now, and what the last few days say about the next one.", "home"); else using (var mb = new SolidBrush(Theme.Muted)) Draw.Str(g, Kit.Sent("OUTLOOK  ·  NOW AND NEXT"), Draw.fTiny, mb, x, y + 18 * S);
             Kit.Box(g, pr, 10 * S);
             Kit.Icon(g, "dest", new RectangleF(pr.X + 10 * S, pr.Y + 11 * S, 18 * S, 18 * S), Theme.Blue); OlText(g, place, Draw.fBtn, Theme.Ink, pr.X + 32 * S, pr.Y + (pr.Height - ps.Height) / 2);
             ActNamed(oc, pr, delegate { var p = PickPlace(); if (p != null) { Cfg.WeatherPlace = Weather.Line(p); Cfg.WeatherOn = true; Weather.Forget(); Cfg.Save(); Weather.Fetch(); oc.Invalidate(); }   /* 19 Dec (T75-2): the same as the Weather page - the old place's forecast goes, the new one is asked for */ }, place);
@@ -83,7 +83,7 @@ namespace AdeeboMeter
             var hours = Weather.Active ? Weather.Ahead(DateTime.UtcNow, 72) : new List<Weather.Hour>(); var now = hours.FirstOrDefault();
             var wr = new RectangleF(x, y, cw, ch); Kit.Box(g, wr);
             OlText(g, L.T("Weather"), Draw.fName, Theme.Ink, x + 20 * S, y + 16 * S); OlTextR(g, "Open-Meteo", Draw.fSmall, Theme.Muted, wr.Right - 20 * S, y + 20 * S);
-            if (now == null) using (var sb = new SolidBrush(Theme.Sub)) g.DrawString(Weather.Active ? L.T("The forecast is on its way...") : Policy.NoOnline ? L.T("Weather is off: your IT team turned online lookups off.") : L.T("Choose a place to see its forecast."), Draw.fBody, sb, new RectangleF(x + 20 * S, y + 56 * S, cw - 40 * S, 120 * S));
+            if (now == null) using (var sb = new SolidBrush(Theme.Sub)) Draw.Str(g, Weather.Active ? L.T("The forecast is on its way...") : Policy.NoOnline ? L.T("Weather is off: your IT team turned online lookups off.") : L.T("Choose a place to see its forecast."), Draw.fBody, sb, new RectangleF(x + 20 * S, y + 56 * S, cw - 40 * S, 120 * S));
             else
             {
                 Paper.WeatherGlyph(g, now.Code, new RectangleF(x + 18 * S, y + 52 * S, 72 * S, 72 * S), Weather.DayAt(now.Utc));
@@ -133,7 +133,7 @@ namespace AdeeboMeter
             var sr = new RectangleF(x, y, lw3, rh3); Kit.Box(g, sr);
             OlText(g, L.T("When your internet is slowest"), Draw.fName, Theme.Ink, x + 20 * S, y + 16 * S);
             if (chart || !Cfg.History) OlTextR(g, Cfg.History ? days + " " + L.T("days of History on this PC") : L.T("History is off"), Draw.fSmall, Theme.Muted, sr.Right - 20 * S, y + 20 * S);
-            if (!Cfg.History) using (var sb = new SolidBrush(Theme.Sub)) g.DrawString(L.T("Turn on History in Settings: AdeeboMeter writes one line a minute on this PC, and this chart is made from it."), Draw.fBody, sb, new RectangleF(x + 20 * S, y + 60 * S, lw3 - 40 * S, 60 * S));
+            if (!Cfg.History) using (var sb = new SolidBrush(Theme.Sub)) Draw.Str(g, L.T("Turn on History in Settings: AdeeboMeter writes one line a minute on this PC, and this chart is made from it."), Draw.fBody, sb, new RectangleF(x + 20 * S, y + 60 * S, lw3 - 40 * S, 60 * S));
             else if (byHour == null) OlText(g, L.T("Reading your history..."), Draw.fBody, Theme.Muted, x + 20 * S, y + 60 * S);
             else if (days < 5)   /* R2-075: the same 5 days the rest of the page waits for */
             {
@@ -143,7 +143,7 @@ namespace AdeeboMeter
             else
             {
                 string words = LineHours.SlowWords(byHour, days);
-                using (var sb = new SolidBrush(Theme.Sub)) g.DrawString(words ?? L.T("No hour stands out: your line is about as quick all day."), Draw.fBody, sb, new RectangleF(x + 20 * S, y + 44 * S, lw3 - 40 * S, 24 * S));
+                using (var sb = new SolidBrush(Theme.Sub)) Draw.Str(g, words ?? L.T("No hour stands out: your line is about as quick all day."), Draw.fBody, sb, new RectangleF(x + 20 * S, y + 44 * S, lw3 - 40 * S, 24 * S));
                 var bars = new RectangleF(x + 20 * S, y + 76 * S, lw3 - 40 * S, 100 * S); double mx = byHour.Where(v => !double.IsNaN(v)).DefaultIfEmpty(1).Max();   /* R2-176: the unused "worst hour" is gone */
                 float bw = bars.Width / 24;
                 for (int i = 0; i < 24; i++) { if (double.IsNaN(byHour[i])) continue; float bh = (float)(byHour[i] / mx) * bars.Height; Theme.Fill(g, new RectangleF(bars.X + i * bw + 1.5f * S, bars.Bottom - bh, bw - 3 * S, bh), 2 * S, byHour[i] >= mx * 0.8 ? Theme.Blue : Kit.Mix(Theme.Card, Theme.Blue, 0.4f)); }
@@ -195,7 +195,7 @@ namespace AdeeboMeter
                 using (var lp = new Pen(Theme.Line2, 1)) g.DrawLine(lp, x + 16 * S, ry, x + w - 16 * S, ry);
                 OlText(g, rw[0], Draw.fBodyB, Theme.Ink, x + 20 * S, ry + 12 * S);
                 var chip = OlChip(g, rw[2], x + 140 * S + g.MeasureString(rw[2], Draw.fTiny).Width + 20 * S, ry + 10 * S, int.Parse(rw[1], CultureInfo.InvariantCulture));
-                using (var sb = new SolidBrush(Theme.Sub)) using (var nf = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap }) g.DrawString(rw[3], Draw.fBody, sb, new RectangleF(x + 290 * S, ry + 12 * S, w - 290 * S - (rw[4] == "" ? 20 * S : g.MeasureString(rw[4], Draw.fSmall).Width + 34 * S), 22 * S), nf);
+                using (var sb = new SolidBrush(Theme.Sub)) using (var nf = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap }) Draw.Str(g, rw[3], Draw.fBody, sb, new RectangleF(x + 290 * S, ry + 12 * S, w - 290 * S - (rw[4] == "" ? 20 * S : g.MeasureString(rw[4], Draw.fSmall).Width + 34 * S), 22 * S), nf);
                 OlTextR(g, rw[4], Draw.fSmall, Theme.Muted, x + w - 20 * S, ry + 14 * S);
                 ry += 44 * S;
             }

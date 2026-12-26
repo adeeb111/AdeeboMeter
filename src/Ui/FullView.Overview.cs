@@ -111,7 +111,7 @@ namespace AdeeboMeter
             new[] { "spying|spies on me|spied|spy on me|spyware|stalkerware|keylogger|watching me|watch me|tracking me|being tracked|being watched|hacked|hacker|read my messages|reading my messages", "secview", "someone may be watching this PC", "the camera, the microphone, remote access and what changed on this PC - on this PC only, and it can't prove that nobody is" },
             new[] { "vpn slow|slow vpn|vpn is slow|vpn lag|vpn lags|tunnel", "tool:vpn", "the VPN may be the slow part", "how much of the delay is the VPN tunnel, and whether everything goes through it" },
             new[] { "vpn|globalprotect|anyconnect|zscaler|netskope|forticlient", "guide:vpn", "it works at home but not on VPN or at work", "overlapping networks, proxy, the VPN and the port" },
-            new[] { "lag|lagging|laggy|game|games|gaming|fortnite|valorant|steam|xbox|playstation", "gamer", "your game is lagging", "the game's servers, your Wi-Fi and your provider - in the Gamer Zone" },
+            new[] { "lag|lagging|laggy|game|games|gaming|fortnite|valorant|steam|xbox|playstation", "gamer", "your game is lagging", "the game's servers, your Wi-Fi and your provider - in Gaming" },
             new[] { "buffer|buffering|youtube|netflix|stream|streaming|video|twitch|disney|prime", "guide:slow", "videos keep buffering", "your speed, your Wi-Fi and whether something else is using the internet" },
             new[] { "call|calls|zoom|teams|meet|whatsapp|skype|robot|robotic|choppy|voice|echo", "guide:calls", "calls are choppy", "jitter, loss, your upload and the VPN" },
             new[] { "disconnect|drop|drops|dropping|doing it again|comes and goes|goes out|going out|went out again|keeps going|cuts out|on and off|stops and starts|unstable", "guide:drops", "the connection keeps dropping", "today's drops, roams and what the signal was doing" },
@@ -150,7 +150,7 @@ namespace AdeeboMeter
             Theme.Fill(g, r, Kit.CardRad, bg); if (hc) Theme.Stroke(g, r, Kit.CardRad, Theme.Line, 1);
             var f = dark ? Draw.fHead : Draw.fBtn; float ic = icon == "" ? 0 : 30 * S, ar = arrow == 0 ? 0 : 26 * S, tw = Math.Min(g.MeasureString(text, f).Width + 2, r.Width - ic - ar - 20 * S), x0 = r.X + (r.Width - ic - tw - ar) / 2; Func<float, float, float> at = (off, wd) => rtl ? 2 * r.X + r.Width - (x0 + off) - wd : x0 + off;
             if (icon != "") Glyphs.Draw(g, icon, new RectangleF(at(0, 22 * S), r.Y + (r.Height - 22 * S) / 2, 22 * S, 22 * S), ink);
-            using (var b = new SolidBrush(ink)) using (var nf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap | (rtl ? StringFormatFlags.DirectionRightToLeft : 0), Trimming = StringTrimming.EllipsisCharacter }) g.DrawString(text, f, b, new RectangleF(at(ic, tw), r.Y + (r.Height - f.GetHeight(g)) / 2, tw, f.GetHeight(g) + 2), nf);
+            using (var b = new SolidBrush(ink)) using (var nf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap | (rtl ? StringFormatFlags.DirectionRightToLeft : 0), Trimming = StringTrimming.EllipsisCharacter }) Draw.Str(g, text, f, b, new RectangleF(at(ic, tw), r.Y + (r.Height - f.GetHeight(g)) / 2, tw, f.GetHeight(g) + 2), nf);
             if (arrow != 0) Chevron(g, new PointF(at(ic + tw + 8 * S, 12 * S) + 6 * S, r.Y + r.Height / 2), arrow > 0, ink);
             ActNamed(overviewCanvas, r, go, text);
         }
@@ -162,7 +162,7 @@ namespace AdeeboMeter
             if (ub != "")
             {
                 var ur = new RectangleF(x, y, w, 34 * S); Theme.Fill(g, ur, 10 * S, Theme.LvSoft(1));
-                using (var tb = new SolidBrush(Theme.LvText(1))) using (var nw = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap }) g.DrawString(ub + "  ›", Draw.fBodyB, tb, new RectangleF(x + 14 * S, y + 8 * S, w - 28 * S, 20 * S), nw);
+                using (var tb = new SolidBrush(Theme.LvText(1))) using (var nw = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap }) Draw.Str(g, ub + "  ›", Draw.fBodyB, tb, new RectangleF(x + 14 * S, y + 8 * S, w - 28 * S, 20 * S), nw);
                 ActNamed(overviewCanvas, ur, delegate { tab = "toolbox"; ShowTab(); EnsureToolbox(); OpenTool("winupdate"); }, ub); y += 44 * S;
             }
             int watching; return PaintWatch(g, x, y, w, out watching);
@@ -179,7 +179,7 @@ namespace AdeeboMeter
         float PaintMoreToggle(Graphics g, float x, float y, float w)
         {
             string t = L.T(Cfg.HomeMore ? "Fewer details" : "More details"); float tw = g.MeasureString(t, Draw.fBtn).Width, bw = tw + 38 * S, h = 34 * S; bool rtl = L.IsRtl; var r = new RectangleF(rtl ? x + w - bw : x, y, bw, h);
-            using (var b = new SolidBrush(Theme.BlueText)) g.DrawString(t, Draw.fBtn, b, rtl ? r.Right - 6 * S - tw : r.X + 6 * S, y + (h - Draw.fBtn.GetHeight(g)) / 2);
+            using (var b = new SolidBrush(Theme.BlueText)) Draw.Str(g, t, Draw.fBtn, b, rtl ? r.Right - 6 * S - tw : r.X + 6 * S, y + (h - Draw.fBtn.GetHeight(g)) / 2);
             Chevron(g, new PointF(rtl ? r.X + 16 * S : r.Right - 16 * S, y + h / 2), Cfg.HomeMore, Theme.BlueText);
             ActNamed(overviewCanvas, r, delegate { Cfg.HomeMore = !Cfg.HomeMore; Cfg.Save(); overviewCanvas.Invalidate(); }, t);
             return y + h + 10 * S;
@@ -266,7 +266,7 @@ namespace AdeeboMeter
             Draw.LvDot(g, 1, r.X + 14 * S, r.Y + 11 * S, 11 * S, 11 * S);
             float bw = Math.Min(160 * S, w * 0.22f);
             using (var tb = new SolidBrush(Theme.Ink)) using (var nw = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
-                g.DrawString(homeDisk + "  ›", Draw.fBody, tb, new RectangleF(r.X + 34 * S, r.Y + (r.Height - 20 * S) / 2, r.Width - 54 * S - bw - 12 * S, 22 * S), nw);
+                Draw.Str(g, homeDisk + "  ›", Draw.fBody, tb, new RectangleF(r.X + 34 * S, r.Y + (r.Height - 20 * S) / 2, r.Width - 54 * S - bw - 12 * S, 22 * S), nw);
             var bar = new RectangleF(r.Right - 20 * S - bw, r.Y + 15 * S, bw, 5 * S); Theme.Fill(g, bar, 2.5f * S, Theme.Track);
             Theme.Fill(g, new RectangleF(bar.X, bar.Y, Math.Max(3 * S, bar.Width * homeDiskFrac), bar.Height), 2.5f * S, Theme.Amber);
             ActNamed(overviewCanvas, r, delegate { tab = "storage"; ShowTab(); SyncNav(); }, homeDisk);
@@ -375,7 +375,7 @@ namespace AdeeboMeter
                 netLine += ". " + (gwOff || netOff ? L.T("A check that says off is off in Settings › Background checks.") : ""); netLine = netLine.TrimEnd().TrimEnd('.');
                 if (!Cfg.Details && !gwOff && !netOff && !vpn) return;   /* 25 Dec (2.0): the Wi-Fi's name and link speed are on My Internet; here only what explains a grey stop, or a VPN */
                 bool nrtl = L.RunsRtl(netLine);   /* 28 Nov: Arabic read left to right had "1.2" and "Gb/s" split apart - right to left, still starting at the card's edge */
-                using (var nf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap | (nrtl ? StringFormatFlags.DirectionRightToLeft : 0), Alignment = nrtl ? StringAlignment.Far : StringAlignment.Near, Trimming = StringTrimming.EllipsisCharacter }) g.DrawString(netLine, Draw.fSmall, muted, new RectangleF(ix, ny + 4 * S, iw, 22 * S), nf);
+                using (var nf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap | (nrtl ? StringFormatFlags.DirectionRightToLeft : 0), Alignment = nrtl ? StringAlignment.Far : StringAlignment.Near, Trimming = StringTrimming.EllipsisCharacter }) Draw.Str(g, netLine, Draw.fSmall, muted, new RectangleF(ix, ny + 4 * S, iw, 22 * S), nf);
             }
         }
         // the level of each reading is the worse of its own number and what the shared judgement says of that leg (path: PC, router, provider, names, internet)
@@ -413,7 +413,7 @@ namespace AdeeboMeter
                     float px = tr.X + (cI > 0 ? 16 * S : 0);
                     int lv = int.Parse(t[3], CultureInfo.InvariantCulture);
                     Draw.LvDot(g, lv, px, tr.Y + 10 * S, 8 * S, 8 * S);
-                    g.DrawString(L.T(t[0]), Draw.fSmall, sub, new RectangleF(px + 14 * S, tr.Y + 5 * S, cw - 34 * S, 20 * S), nf);
+                    Draw.Str(g, L.T(t[0]), Draw.fSmall, sub, new RectangleF(px + 14 * S, tr.Y + 5 * S, cw - 34 * S, 20 * S), nf);
                     // the number big, its unit small beside it (24 Nov mockup: "23 ms", "12 % CPU")
                     string num = t[1], unit = ""; int last = -1; for (int c = num.Length - 1; c >= 0; c--) if (char.IsDigit(num[c])) { last = c; break; }
                     if (last >= 0 && last < num.Length - 1) { unit = num.Substring(last + 1).Trim(); num = num.Substring(0, last + 1); }
@@ -422,10 +422,10 @@ namespace AdeeboMeter
                         var nfont = last >= 0 ? Draw.fCardNum : Draw.fBig; float uw0 = unit == "" ? 0 : g.MeasureString(unit, Draw.fSmall).Width;
                         foreach (var nf0 in new[] { Draw.fBig, Draw.fTitle, Draw.fHead }) if (g.MeasureString(num, nfont).Width + uw0 > cw - 18 * S) nfont = nf0;   /* two speeds in one tile: a smaller size before anything is cut */
                         float nw = Math.Min(cw - 20 * S, g.MeasureString(num, nfont).Width);
-                        g.DrawString(num, nfont, vb, new RectangleF(px, tr.Y + 22 * S + (nfont == Draw.fCardNum || last < 0 ? 0 : Kit.Drop(Draw.fCardNum, nfont)), cw - 16 * S, 36 * S), nf);
-                        if (unit != "") g.DrawString(unit, Draw.fSmall, sub, new RectangleF(px + nw - 2 * S, tr.Y + 22 * S + Kit.Drop(Draw.fCardNum, Draw.fSmall), Math.Max(10, cw - 20 * S - nw), 20 * S), nf);
+                        Draw.Str(g, num, nfont, vb, new RectangleF(px, tr.Y + 22 * S + (nfont == Draw.fCardNum || last < 0 ? 0 : Kit.Drop(Draw.fCardNum, nfont)), cw - 16 * S, 36 * S), nf);
+                        if (unit != "") Draw.Str(g, unit, Draw.fSmall, sub, new RectangleF(px + nw - 2 * S, tr.Y + 22 * S + Kit.Drop(Draw.fCardNum, Draw.fSmall), Math.Max(10, cw - 20 * S - nw), 20 * S), nf);
                     }
-                    if (t[2] != "") { var sfnt = g.MeasureString(t[2], Draw.fSmall).Width > cw - 20 * S ? Draw.fTiny : Draw.fSmall; bool wide = g.MeasureString(t[2], sfnt).Width > cw - 20 * S; g.DrawString(t[2], sfnt, muted, new RectangleF(px, tr.Y + 58 * S, cw - 20 * S, wide ? 2 * Draw.fTiny.GetHeight(g) + 2 : 20 * S), wide ? two : nf); }   /* 28 Nov: French "votre réseau domestique va bi..." - a size smaller before it cuts */
+                    if (t[2] != "") { var sfnt = g.MeasureString(t[2], Draw.fSmall).Width > cw - 20 * S ? Draw.fTiny : Draw.fSmall; bool wide = g.MeasureString(t[2], sfnt).Width > cw - 20 * S; Draw.Str(g, t[2], sfnt, muted, new RectangleF(px, tr.Y + 58 * S, cw - 20 * S, wide ? 2 * Draw.fTiny.GetHeight(g) + 2 : 20 * S), wide ? two : nf); }   /* 28 Nov: French "votre réseau domestique va bi..." - a size smaller before it cuts */
                     if (t.Length > 4 && t[4] != "") Hint(on, tr, t[4]);
                 }
             return rects;
@@ -472,8 +472,8 @@ namespace AdeeboMeter
                     Color plate = OvPlate, on = OvInk; Theme.Fill(g, vr, 20 * S, plate); if (Theme.HighContrast) Theme.Stroke(g, vr, 20 * S, Theme.Line, 1);
                     if (gaugeW > 0) Theme.Gauge(g, new RectangleF(x + 26 * S, y + (vr.Height - gaugeW * 0.55f) / 2, gaugeW - 32 * S, gaugeW * 0.55f), s.Shown, on);   /* 17 Dec: grey while checking; a hidden problem still points where it is */
                     PaintVerdictActs(g, x + w - 22 * S, y + 20 * S, false);
-                    using (var hb = new SolidBrush(on)) using (var hf = Reads(head)) g.DrawString(head, hfn, hb, new RectangleF(ix - (hfn == Draw.fHero ? 4 : 2) * S, y + 18 * S, hw0 + 4 * S, hh + 6), hf);
-                    if (wx != "") { using (var wb = new SolidBrush(OvSoftInk)) using (var wf = Reads(wx)) g.DrawString(wx, Draw.fBody, wb, new RectangleF(ix, y + 22 * S + hh, hw0, wh), wf); Hint(overviewCanvas, new RectangleF(ix, y + 22 * S + hh, hw0, wh), "ov.WEATHER"); }
+                    using (var hb = new SolidBrush(on)) using (var hf = Reads(head)) Draw.Str(g, head, hfn, hb, new RectangleF(ix - (hfn == Draw.fHero ? 4 : 2) * S, y + 18 * S, hw0 + 4 * S, hh + 6), hf);
+                    if (wx != "") { using (var wb = new SolidBrush(OvSoftInk)) using (var wf = Reads(wx)) Draw.Str(g, wx, Draw.fBody, wb, new RectangleF(ix, y + 22 * S + hh, hw0, wh), wf); Hint(overviewCanvas, new RectangleF(ix, y + 22 * S + hh, hw0, wh), "ov.WEATHER"); }
                     float ty = y + 18 * S + hh + 4 * S + wh + 18 * S, ny = ty + th + 6 * S;
                     PaintOvNow(g, ix, ty, iw, th, ny);
                     // the stops and the Wi-Fi line: redrawn alone (OverviewTick), straight from their own painter
@@ -494,12 +494,12 @@ namespace AdeeboMeter
 
                 y = PaintSpeedCard(g, x, y, w); OvLap("speed");   /* the speed test: a gauge, the last result and the server (FullView.Speed.cs) */
                 string normal = Baseline.Normal(Brain.NetKey, true);
-                if (normal != "") { g.DrawString(normal, Draw.fSmall, muted, new RectangleF(x, y, w, 36 * S)); y += Draw.Measure(normal, Draw.fSmall, (int)w).Height + 8 * S; }
+                if (normal != "") { Draw.Str(g, normal, Draw.fSmall, muted, new RectangleF(x, y, w, 36 * S)); y += Draw.Measure(normal, Draw.fSmall, (int)w).Height + 8 * S; }
                 if (Cfg.Details)
                 {
                     string raw = "Adapter " + adapter + "  ·  IP " + ip + "  ·  gateway " + gate + "  ·  DNS " + dnsSrv + (mtu > 0 ? "  ·  MTU " + mtu : "") + (vpn ? "  ·  VPN " + vpnName : "") + "  ·  jitter " + ms(M.NetPing.Jitter(10)) + "  ·  router worst " + ms(M.GwPing.Max(12));
                     float rh = Draw.Measure(raw, Draw.fMonoS, (int)w).Height;
-                    g.DrawString(raw, Draw.fMonoS, muted, new RectangleF(x, y, w, rh + 4)); y += rh + 10 * S;
+                    Draw.Str(g, raw, Draw.fMonoS, muted, new RectangleF(x, y, w, rh + 4)); y += rh + 10 * S;
                 }
                 y += 10 * S;
 
@@ -510,15 +510,15 @@ namespace AdeeboMeter
                 // today
                 string today = L.T("Used today on this network: ") + Usage.Mb(Usage.Today(Brain.NetKey));   /* QA 29 Nov CORE-L1: both lines translated */
                 string lastCall = ""; lock (Calls.Summaries) if (Calls.Summaries.Count > 0) lastCall = string.Format(L.T("Last call ({0}): {1}"), Calls.Summaries[0][0], Calls.Summaries[0][1]);
-                g.DrawString(Kit.Sent("TODAY"), Draw.fTiny, muted, x, y); y += 22 * S;
-                g.DrawString(today, Draw.fBody, sub, x, y); y += 24 * S;
-                if (lastCall != "") { float lh = Draw.Measure(lastCall, Draw.fBody, (int)w).Height; g.DrawString(lastCall, Draw.fBody, sub, new RectangleF(x, y, w, lh + 4)); y += lh + 8 * S; }
+                Draw.Str(g, Kit.Sent("TODAY"), Draw.fTiny, muted, x, y); y += 22 * S;
+                Draw.Str(g, today, Draw.fBody, sub, x, y); y += 24 * S;
+                if (lastCall != "") { float lh = Draw.Measure(lastCall, Draw.fBody, (int)w).Height; Draw.Str(g, lastCall, Draw.fBody, sub, new RectangleF(x, y, w, lh + 4)); y += lh + 8 * S; }
                 y += 14 * S;
 
                 // where things live: big-icon tiles with a live line (FullView.Gateway.cs)
                 y = PaintOutlookBody(g, overviewCanvas, x, y, w, false) + 10 * S; OvLap("outlook");   /* the Outlook lives on Home now (22 Nov) */
                 y = PaintGateway(g, x, y, w); OvLap("gateway");
-                g.DrawString(L.T("Ctrl+K jumps to anything.   Extra numbers for engineers: Settings > General."), Draw.fSmall, muted, x, y); y += 30 * S;
+                Draw.Str(g, L.T("Ctrl+K jumps to anything.   Extra numbers for engineers: Settings > General."), Draw.fSmall, muted, x, y); y += 30 * S;
             }
             var need = new Size(0, (int)(y + 20 * S));
             SetNeed(overviewCanvas, need);

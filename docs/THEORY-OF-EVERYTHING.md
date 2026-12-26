@@ -432,7 +432,7 @@ view is put back.
   shows on the face for 2.5 minutes at :12, :32 and :52. Normal asks again only when less than a day is left; Better every
   6 hours. Only coordinates leave the PC; only the coming days are kept.
 
-### 12.3 Streaming, Trading and the Gamer Zone
+### 12.3 Streaming, Trading and Gaming
 Streams are recognised by their servers' names (never your tabs or titles); each one is recorded with its dips and whose
 fault they were - your Wi-Fi, your provider or the service. Trading watches the line to your broker in market hours
 (holidays and half days known) and shows the Bank of Canada's daily currencies and weekly commodity index. Home's
@@ -606,15 +606,15 @@ The goal of 1.1.7 was to make the app simpler. Every new feature sits behind a g
 ```
    sidebar ── Home · Check · My PC · History · Learn        (groups: what people look for)
               Toolbox · Terminal · Lab · Gamer · Streaming · Markets · Sports · Outlook   (their own entries)
-   My PC   ── PC Care · Network Doctor · Hardware & health · What's running · Connections · Wi-Fi · Live capture · Security
+   My PC   ── Health · Network Doctor · Hardware & health · What's running · Connections · Wi-Fi · Live capture · Security
    Home    ── verdict · plain words under each number · Check my PC · Check my connection · Check a website · Report for my ISP
 ```
 
 ### 14.1 Plain names and a grouped sidebar (`FullView.Nav`, `FullView.NavSet`, `FullView.SetHome`)
 AdeeboShell is now Terminal, AdeeboLab is the Network Lab ("Lab" on the bar), Adeebo Points is Points and Time machine is History. Web addresses and file names stay the same. The Terminal and the Lab are their own entries on the bar, after the Toolbox; a saved bar gets each of them once (`navshell`, `navlab`). A saved sidebar from an older version keeps working: each old entry maps to its group. Search finds a page by the words people type (*hardware*, *battery*, *terminal*) and says which group the page is in. New installs get four welcome cards after setup (`Welcome`); upgrades don't. Learn starts with four *Using AdeeboMeter* lessons (`use-*` in `knowledge/learn.txt`, also on the website).
 
-### 14.2 PC Care and Check my PC (`FullView.Care`, `CareFix`, `PcInside`)
-PC Care has eight cards. Each card is a Toolbox tool, run one after another when the page opens. Nothing runs in the background. The results are kept for 10 minutes, and only the card that changed is redrawn. The quick fixes need no admin rights:
+### 14.2 Health and Check my PC (`FullView.Care`, `CareFix`, `PcInside`)
+Health has eight cards. Each card is a Toolbox tool, run one after another when the page opens. Nothing runs in the background. The results are kept for 10 minutes, and only the card that changed is redrawn. The quick fixes need no admin rights:
 - Old temp files are cleaned only after asking, and only inside the temp folder. The cleanup never follows a link, and files in use are left alone.
 - The DNS cache can be flushed, Explorer and the Store cache reset, and Windows' own pages opened.
 - Startup entries are changed only with Windows' own switches, because a program that changes them itself is behaving like malware.
@@ -649,7 +649,7 @@ Learn's Labs tick needs all eight faults. A person who had all six of 1.1.6 when
 The lab also has 8 scored Challenges, a Multicast theater and a Cellular scene. On the website, the Lab and the Terminal playground carry the site bar at the top. The app opens the same `lab.html` from its data folder (`file://`) in its own Edge window; the bar is written only when the page comes over http(s), so there the page stays bare and loads nothing from outside.
 
 ### 14.7 Your market (`MyMarket`, `MarketData`, `Markets`)
-Sixteen markets are built in, and Custom market covers every other country. Your market is picked from the Windows region and changed on the Markets page or in Settings. Your market decides:
+Sixteen markets are built in, and Custom market covers every other country. Your market is picked from the Windows region and changed on the Prices page or in Settings. Your market decides:
 - the currency every rate is shown in. Two Bank of Canada series are crossed day by day; open.er-api.com gives the currencies the Bank doesn't publish, and the screen says so.
 - the exchange's hours and holidays. Holidays come from a rule where there is one (Easter, substitute days, Midsummer Eve) or from a published table. Past the table's end the page says "holidays not checked".
 - the index shown first, the widget's tiles and the football leagues.
@@ -697,7 +697,7 @@ home router), `NeverLevel`, `DnsLevel` and `Unconfirmed`. A new network (`NetId`
 what was learned about the old one, and `WinNet.Forget()` drops the cached answers. A VPN and a cable that's physically
 up are read separately (`VpnSet`, `PhysUp`). Each rule has its own self-test ("network rules 1.1.8").
 
-### 15.3 PC Care says the same thing twice (`FullView.Care`, `CareRunState`)
+### 15.3 Health says the same thing twice (`FullView.Care`, `CareRunState`)
 The count and the bar always agree ("n of 8"). Each card's state (waiting, running, done, failed) has one colour, and
 the tile lines are translated. The drivers check stops at its time limit and asks Windows only for the fields it uses.
 Temp clean-up deletes exactly the files it counted and showed, and only inside `%LOCALAPPDATA%\Temp`.

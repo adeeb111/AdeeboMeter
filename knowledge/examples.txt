@@ -927,7 +927,7 @@ in: 600
 # ---------------------------------------------------------------- 1.1.5: gaming, over time, privacy, sharing
 == gpn
 0|Would a GPN help?|Maybe - this is what a GPN is for|The delay starts at hop 6 (198.51.100.40), between your provider and the game. A GPN takes another road around it.|i
-3|Spikes this run|7 · 0 at home · 1 at your provider · 6 past it|From the Gamer Zone's own pings.|m
+3|Spikes this run|7 · 0 at home · 1 at your provider · 6 past it|From Gaming's own pings.|m
 -1|THE WAY TO EUROPE (A REGION ESTIMATE)|7 hops||m
 3|Hop 1 · 192.168.1.1|2 ms · loss 0%|your router|m
 3|Hop 2 · 198.51.100.1|8 ms · loss 0%|your provider|m

@@ -65,13 +65,13 @@ namespace AdeeboMeter
                     if (!off)
                     {
                         Theme.Fill(g, r, 18 * S, Theme.Card); if (Theme.HighContrast) Theme.Stroke(g, r, 18 * S, Theme.Line, 1); SayIcon(g, known != null ? known[2] : QIcon(tbQ), new RectangleF(r.X + 18 * S, r.Y + 16 * S, 20 * S, 20 * S), Theme.BlueText);
-                        g.DrawString(name, Draw.fHead, ink, new RectangleF(r.X + 48 * S, r.Y + 26 * S - Draw.fHead.GetHeight(g) / 2, r.Width - 60 * S, Draw.fHead.GetHeight(g) + 2), one);
+                        Draw.Str(g, name, Draw.fHead, ink, new RectangleF(r.X + 48 * S, r.Y + 26 * S - Draw.fHead.GetHeight(g) / 2, r.Width - 60 * S, Draw.fHead.GetHeight(g) + 2), one);
                     }
                     float iy = r.Y + 48 * S;
                     foreach (var t in grp)
                     {
                         var rr = new RectangleF(r.X + 8 * S, iy, r.Width - 16 * S, 34 * S); iy += 34 * S; string id = t.Id, nm = ToolName(t); idxTiles.Add(new KeyValuePair<RectangleF, string>(rr, id)); ActNamed(tbCanvas, rr, delegate { OpenFromIndex(id); }, nm); if (off) continue;
-                        bool hot = id == idxHot; if (hot) Theme.Fill(g, rr, 9 * S, Theme.Soft); g.DrawString(nm, Draw.fBody, hot ? ink : sub, new RectangleF(rr.X + 40 * S, rr.Y + (rr.Height - Draw.fBody.GetHeight(g)) / 2, rr.Width - 48 * S, Draw.fBody.GetHeight(g) + 2), one);
+                        bool hot = id == idxHot; if (hot) Theme.Fill(g, rr, 9 * S, Theme.Soft); Draw.Str(g, nm, Draw.fBody, hot ? ink : sub, new RectangleF(rr.X + 40 * S, rr.Y + (rr.Height - Draw.fBody.GetHeight(g)) / 2, rr.Width - 48 * S, Draw.fBody.GetHeight(g) + 2), one);
                     }
                 }
             foreach (var a in at) end = Math.Max(end, a); Need(tbCanvas, end + 10 * S);
@@ -95,15 +95,15 @@ namespace AdeeboMeter
                     for (int i = 0; i < items.Count; i++)
                     {
                         var it = items[i]; bool on = tbFilter == "" && tbQ == it[0];
-                        if (i == 2) { g.DrawString(Kit.Sent("BY QUESTION"), Draw.fTiny, muted, x + 20 * S, ry + 8 * S); ry += 28 * S; }
+                        if (i == 2) { Draw.Str(g, Kit.Sent("BY QUESTION"), Draw.fTiny, muted, x + 20 * S, ry + 8 * S); ry += 28 * S; }
                         var rr = new RectangleF(x + 8 * S, ry, rw - 16 * S, 38 * S);
                         if (on) { Theme.Fill(g, rr, 10 * S, Theme.BlueSoft); }   /* v8: the picked row in the app's one selection colour (was each group's tint - brown in dark) */
                         using (var nf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter })
                         {   /* Pinned carries a drawn star (was a ★ character), the other rows line up after it */
                             float tx = rr.X + 14 * S; if (it[0] == "") { Kit.Icon(g, "star", new RectangleF(tx, rr.Y + 11 * S, 16 * S, 16 * S), on ? Theme.Ink : Theme.Sub); tx += 22 * S; }
-                            g.DrawString(it[1], on ? Draw.fBodyB : Draw.fBody, on ? ink : sub, new RectangleF(tx, rr.Y + 9 * S, rr.Right - 46 * S - tx, 22 * S), nf);
+                            Draw.Str(g, it[1], on ? Draw.fBodyB : Draw.fBody, on ? ink : sub, new RectangleF(tx, rr.Y + 9 * S, rr.Right - 46 * S - tx, 22 * S), nf);
                         }
-                        var cs = g.MeasureString(it[2], Draw.fSmall); g.DrawString(it[2], Draw.fSmall, muted, rr.Right - cs.Width - 12 * S, rr.Y + 10 * S);
+                        var cs = g.MeasureString(it[2], Draw.fSmall); Draw.Str(g, it[2], Draw.fSmall, muted, rr.Right - cs.Width - 12 * S, rr.Y + 10 * S);
                         string q = it[0]; ActNamed(tbCanvas, rr, delegate { tbSearch.Box.Text = ""; tbQ = q; tbCanvas.AutoScrollPosition = Point.Empty; tbCanvas.Invalidate(); }, it[1]);
                         ry += 40 * S;
                     }
@@ -152,8 +152,8 @@ namespace AdeeboMeter
                     title = own ? L.T(navOwn == "calc" ? "Calculators" : "Reports") : L.T(qd[1]); count = rows.Count + " " + L.T(rows.Count == 1 ? "tool shown" : "tools shown");
                 }
                 if (listKey != idxListKey) { idxListKey = listKey; idxRows = rows; idxTitle = title; idxCount = count; idxGroups = null; }
-                var tsz = g.MeasureString(title, Draw.fTitle); g.DrawString(title, Draw.fTitle, ink, new RectangleF(cx, py, cw - 200 * S, tsz.Height + 4));
-                var csz = g.MeasureString(count, Draw.fBody); g.DrawString(count, Draw.fBody, sub, cx + cw - csz.Width, py + Kit.Drop(Draw.fTitle, Draw.fBody));
+                var tsz = g.MeasureString(title, Draw.fTitle); Draw.Str(g, title, Draw.fTitle, ink, new RectangleF(cx, py, cw - 200 * S, tsz.Height + 4));
+                var csz = g.MeasureString(count, Draw.fBody); Draw.Str(g, count, Draw.fBody, sub, cx + cw - csz.Width, py + Kit.Drop(Draw.fTitle, Draw.fBody));
                 py += tsz.Height + 12 * S;
                 if (tbFilter == "") py = PinRow(g, cx, py, cw);
                 // grouped: by the tool's group inside a question (by question in a search)
@@ -168,8 +168,8 @@ namespace AdeeboMeter
                 foreach (var grp in groups)
                 {
                     py += 18 * S;
-                    g.DrawString(grp.Key, Draw.fHead, ink, cx, py); var gk = g.MeasureString(grp.Key, Draw.fHead);
-                    g.DrawString(grp.Count().ToString(CultureInfo.CurrentCulture), Draw.fSmall, muted, cx + gk.Width + 4 * S, py + (gk.Height - Draw.fSmall.GetHeight(g)) / 2);
+                    Draw.Str(g, grp.Key, Draw.fHead, ink, cx, py); var gk = g.MeasureString(grp.Key, Draw.fHead);
+                    Draw.Str(g, grp.Count().ToString(CultureInfo.CurrentCulture), Draw.fSmall, muted, cx + gk.Width + 4 * S, py + (gk.Height - Draw.fSmall.GetHeight(g)) / 2);
                     py += gk.Height + 8 * S; int n = 0; Kit.Box(g, new RectangleF(cx, py, cw, ((grp.Count() + cols - 1) / cols) * th + 8 * S)); py += 4 * S;
                     foreach (var t in grp)
                     {
@@ -208,7 +208,7 @@ namespace AdeeboMeter
             {
                 int lv = ToolMemory.Level(new ToolMemory.Res { Rows = last.Rows });   /* 19 Dec (T15-14): the shared rule - a run that couldn't check anything is grey, not green */
                 string lt = last.At.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture); var ls = g.MeasureString(lt, Draw.fSmall);
-                using (var mb = new SolidBrush(Theme.Sub)) g.DrawString(lt, Draw.fSmall, mb, right - ls.Width, r.Y + (r.Height - ls.Height) / 2);
+                using (var mb = new SolidBrush(Theme.Sub)) Draw.Str(g, lt, Draw.fSmall, mb, right - ls.Width, r.Y + (r.Height - ls.Height) / 2);
                 Draw.LvDot(g, lv, right - ls.Width - 12 * S, r.Y + r.Height / 2 - 4 * S, 8 * S, 8 * S); right -= ls.Width + 22 * S;
             }
             float tx = ir.Right + 12 * S, tw = Math.Max(40 * S, right - tx); string name = ToolName(t);
@@ -218,8 +218,8 @@ namespace AdeeboMeter
             using (var ink = new SolidBrush(Theme.Ink)) using (var sub = new SolidBrush(Theme.Sub))
             {
                 float nh = Draw.fBodyB.GetHeight(g), lh = line != "" ? Draw.fSmall.GetHeight(g) : 0, ty = r.Y + (r.Height - nh - lh - (lh > 0 ? 2 * S : 0)) / 2;
-                g.DrawString(name, Draw.fBodyB, ink, new RectangleF(tx, ty, tw, nh + 2), nf);
-                if (line != "") g.DrawString(L.T(line), Draw.fSmall, sub, new RectangleF(tx, ty + nh + 2 * S, tw, lh + 2), nf);
+                Draw.Str(g, name, Draw.fBodyB, ink, new RectangleF(tx, ty, tw, nh + 2), nf);
+                if (line != "") Draw.Str(g, L.T(line), Draw.fSmall, sub, new RectangleF(tx, ty + nh + 2 * S, tw, lh + 2), nf);
             }
         }
         // the tile under the mouse gets its edge in the section's colour (only that tile and the one before are drawn again)
@@ -236,13 +236,13 @@ namespace AdeeboMeter
         void More(Graphics g, int n, float px, float y, float right)
         {
             if (n <= 0) return; string tx = "+" + n.ToString(CultureInfo.CurrentCulture); var sz = g.MeasureString(tx, Draw.fBodyB);
-            using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(tx, Draw.fBodyB, mb, Math.Min(px, right - sz.Width), y + 8 * S);
+            using (var mb = new SolidBrush(Theme.Muted)) Draw.Str(g, tx, Draw.fBodyB, mb, Math.Min(px, right - sz.Width), y + 8 * S);
         }
         float PinRow(Graphics g, float x, float y, float w)
         {
             var pins = MyPins().Select(id => Tools2().FirstOrDefault(t => t.Id == id)).Where(t => t != null).ToList();
             if (pins.Count == 0) return y;
-            using (var sub = new SolidBrush(Theme.Sub)) g.DrawString(L.T("Pinned"), Draw.fBody, sub, x, y + 6 * S);
+            using (var sub = new SolidBrush(Theme.Sub)) Draw.Str(g, L.T("Pinned"), Draw.fBody, sub, x, y + 6 * S);
             float px = x + g.MeasureString(L.T("Pinned"), Draw.fBody).Width + 10 * S;
             int shown = 0;
             foreach (var t in pins)
@@ -259,11 +259,11 @@ namespace AdeeboMeter
         {
             using (var ink = new SolidBrush(Theme.Ink)) using (var sub = new SolidBrush(Theme.Sub)) using (var muted = new SolidBrush(Theme.Muted))
             {
-                g.DrawString(L.T("Pinned"), Draw.fTitle, ink, x, y); y += 40 * S;
+                Draw.Str(g, L.T("Pinned"), Draw.fTitle, ink, x, y); y += 40 * S;
                 Func<string, List<Tool>, bool, float> grid = (head, list, mine) =>
                 {
                     if (list.Count == 0) return y;
-                    g.DrawString(head, Draw.fTiny, muted, x, y); y += 22 * S;
+                    Draw.Str(g, head, Draw.fTiny, muted, x, y); y += 22 * S;
                     int cols = w > 1100 * S ? 5 : w > 820 * S ? 4 : w > 560 * S ? 3 : 2; float gap = 10 * S, bw = (w - gap * (cols - 1)) / cols, bh = 62 * S;   /* Adeeb: a little smaller */
                     for (int i = 0; i < list.Count; i++)
                     {
@@ -274,9 +274,9 @@ namespace AdeeboMeter
                         Kit.Icon(g, QIcon(q), new RectangleF(r.X + 19 * S, r.Y + 22 * S, 14 * S, 14 * S), Color.White);
                         using (var tb = new SolidBrush(Kit.Ink(acc))) using (var nf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter })
                         {
-                            g.DrawString(ToolName(t), Draw.fBodyB, tb, new RectangleF(r.X + 50 * S, r.Y + 11 * S, r.Width - (mine ? 76 : 60) * S, 22 * S), nf);
+                            Draw.Str(g, ToolName(t), Draw.fBodyB, tb, new RectangleF(r.X + 50 * S, r.Y + 11 * S, r.Width - (mine ? 76 : 60) * S, 22 * S), nf);
                             string d = Answers(t);
-                            if (d != "") g.DrawString(d, Draw.fSmall, sub, new RectangleF(r.X + 50 * S, r.Y + 33 * S, r.Width - 60 * S, 18 * S), nf);
+                            if (d != "") Draw.Str(g, d, Draw.fSmall, sub, new RectangleF(r.X + 50 * S, r.Y + 33 * S, r.Width - 60 * S, 18 * S), nf);
                         }
                         string id = t.Id; ActNamed(tbCanvas, r, delegate { OpenFromIndex(id); }, ToolName(t)); Hint(tbCanvas, new RectangleF(r.X, r.Y, r.Width - 28 * S, r.Height), "tb." + id);   /* the ? clear of the row's › (release check screenshots) */
                         if (mine)
@@ -293,11 +293,11 @@ namespace AdeeboMeter
                 y = grid(Kit.Sent("READY-MADE"), StarterPins.Select(id => all.FirstOrDefault(t => t.Id == id)).Where(t => t != null).ToList(), false);
                 y = grid(Kit.Sent("YOURS"), MyPins().Select(id => all.FirstOrDefault(t => t.Id == id)).Where(t => t != null && !StarterPins.Contains(t.Id)).ToList(), true);
                 string how = L.T("Add your own: press ☆ on any tool in a question on the left - it shows up here and above that question's tools. Up to 12.");
-                float hh = Draw.Measure(how, Draw.fBody, (int)w).Height; g.DrawString(how, Draw.fBody, sub, new RectangleF(x, y, w, hh + 4)); y += hh + 16 * S;
+                float hh = Draw.Measure(how, Draw.fBody, (int)w).Height; Draw.Str(g, how, Draw.fBody, sub, new RectangleF(x, y, w, hh + 4)); y += hh + 16 * S;
                 var recent = tbRecent.Select(id => all.FirstOrDefault(z => z.Id == id)).Where(t => t != null).Take(8).ToList();
                 if (recent.Count > 0)
                 {
-                    g.DrawString(Kit.Sent("RECENT"), Draw.fTiny, muted, x, y); y += 22 * S; float px = x;
+                    Draw.Str(g, Kit.Sent("RECENT"), Draw.fTiny, muted, x, y); y += 22 * S; float px = x;
                     int shownR = 0;
                     foreach (var t in recent) { if (px + 60 * S > x + w) break; if (px + Kit.ChipWidth(g, ToolName(t), null) > x + w) break; var r = Kit.Chip(g, ToolName(t), px, y, QAccent(QuestionOf(t)), false, null); shownR++; string id = t.Id; Act(tbCanvas, r, delegate { OpenFromIndex(id); }); px = r.Right + 8 * S; }
                     More(g, recent.Count - shownR, px, y, x + w);

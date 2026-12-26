@@ -120,7 +120,7 @@ namespace AdeeboMeter
                 {
                     var r = new RectangleF(x, y, tw, h); bool prim = it.Item2 == 2;
                     Theme.Fill(g, r, h / 2, prim ? OvInk : Kit.Mix(OvPlate, OvInk, 0.18f)); if (Theme.HighContrast) Theme.Stroke(g, r, h / 2, Theme.Line, 1);   /* on the blue plate: white for the main one */
-                    using (var b = new SolidBrush(prim ? OvPlate : OvInk)) g.DrawString(it.Item1, Draw.fBtn, b, r.X + 13 * Draw.S, r.Y + (h - Draw.fBtn.GetHeight(g)) / 2);
+                    using (var b = new SolidBrush(prim ? OvPlate : OvInk)) Draw.Str(g, it.Item1, Draw.fBtn, b, r.X + 13 * Draw.S, r.Y + (h - Draw.fBtn.GetHeight(g)) / 2);
                     int kind = it.Item2; var rr = r;
                     ActNamed(overviewCanvas, r, delegate
                     {

@@ -22,17 +22,17 @@ namespace AdeeboMeter
             if (card != null) { float k = Math.Min(Math.Min(1f, pw / card.Width), (r.Bottom - 12 * S - py) / card.Height); if (k > 0.1f) g.DrawImage(card, new RectangleF(px, py, card.Width * k, card.Height * k)); }
             g.InterpolationMode = q;
             float tx = r.X + pw + 34 * S, tw = r.Right - tx - 16 * S;
-            using (var ink = new SolidBrush(Theme.Ink)) g.DrawString(L.T(on ? "On your widget now" : "Put this on your widget"), Draw.fHead, ink, new RectangleF(tx, r.Y + 18 * S, tw, 26 * S));
-            using (var sub = new SolidBrush(Theme.Sub)) g.DrawString(L.T(what), Draw.fSmall, sub, new RectangleF(tx, r.Y + 50 * S, tw, 40 * S));
-            if (previewExample) using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(L.T("example"), Draw.fTiny, mb, px, r.Bottom - 22 * S);
+            using (var ink = new SolidBrush(Theme.Ink)) Draw.Str(g, L.T(on ? "On your widget now" : "Put this on your widget"), Draw.fHead, ink, new RectangleF(tx, r.Y + 18 * S, tw, 26 * S));
+            using (var sub = new SolidBrush(Theme.Sub)) Draw.Str(g, L.T(what), Draw.fSmall, sub, new RectangleF(tx, r.Y + 50 * S, tw, 40 * S));
+            if (previewExample) using (var mb = new SolidBrush(Theme.Muted)) Draw.Str(g, L.T("example"), Draw.fTiny, mb, px, r.Bottom - 22 * S);
             if (!on)
             {
                 string bt = L.T("Use this widget"); var bs = g.MeasureString(bt, Draw.fBtn); var br = new RectangleF(tx, r.Bottom - 54 * S, bs.Width + 32 * S, 38 * S);
-                Kit.Btn(g, br, true); using (var wb = new SolidBrush(Theme.OnBlue)) g.DrawString(bt, Draw.fBtn, wb, br.X + 16 * S, br.Y + (38 * S - bs.Height) / 2);
+                Kit.Btn(g, br, true); using (var wb = new SolidBrush(Theme.OnBlue)) Draw.Str(g, bt, Draw.fBtn, wb, br.X + 16 * S, br.Y + (38 * S - bs.Height) / 2);
                 Action use = delegate { Cfg.WidgetStyle = style; Cfg.Save(); canvas.Invalidate(); };
                 Act(canvas, br, use); var db = canvas as DB; if (db != null) db.Acc.Add(Tuple.Create(bt, Rectangle.Round(br), use));
             }
-            else using (var ok = new SolidBrush(Theme.LvText(0))) g.DrawString(L.T("Change it any time in Settings › Widget."), Draw.fSmall, ok, new RectangleF(tx, r.Bottom - 44 * S, tw, 20 * S));
+            else using (var ok = new SolidBrush(Theme.LvText(0))) Draw.Str(g, L.T("Change it any time in Settings › Widget."), Draw.fSmall, ok, new RectangleF(tx, r.Bottom - 44 * S, tw, 20 * S));
             return r.Bottom + 16 * S;
         }
     }

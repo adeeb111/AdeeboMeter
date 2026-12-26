@@ -61,7 +61,7 @@ namespace AdeeboMeter
             }
             y += 6 * S;
             y = PaintWidgetSuggest(g, tradeCanvas, x, y, w, "markets", "Your symbols in the corner all day, with how the day is going.");
-            using (var mb = new SolidBrush(Paper.Muted)) { string foot = L.T("Numbers only - AdeeboMeter never tells you what to buy or sell."); var fs = g.MeasureString(foot, Paper.Italic); g.DrawString(foot, Paper.Italic, mb, x + (w - fs.Width) / 2, y + 6 * S); y += fs.Height + 30 * S; }
+            using (var mb = new SolidBrush(Paper.Muted)) { string foot = L.T("Numbers only - AdeeboMeter never tells you what to buy or sell."); var fs = g.MeasureString(foot, Paper.Italic); Draw.Str(g, foot, Paper.Italic, mb, x + (w - fs.Width) / 2, y + 6 * S); y += fs.Height + 30 * S; }
             Need(tradeCanvas, y);
             if (mkJump != "" && tab == "trade") { float to; string jp = mkJump; mkJump = ""; if (mkAt.TryGetValue(jp, out to)) try { BeginInvoke((Action)delegate { if (tab == "trade") { tradeCanvas.AutoScrollPosition = new Point(0, Math.Max(0, (int)(to - 14 * S))); tradeCanvas.Invalidate(); } }); } catch (InvalidOperationException) { } }
         }
@@ -111,7 +111,7 @@ namespace AdeeboMeter
             float sayH = g.MeasureString(say, Paper.Body, (int)(w - 220 * S)).Height;   /* 22 Dec (outside test): the last line was cut in half in a narrow window */
             var r = new RectangleF(x, y, w, Math.Max(96 * S, 64 * S + sayH)); Paper.Desk(g, r);
             Paper.DeskTitle(g, x + 18 * S, y + 14 * S, MyMarket.Canada ? L.T("Currencies, commodities and Canada's rates") : L.T("Currencies and commodities"), null);
-            using (var ink = new SolidBrush(Paper.Ink)) g.DrawString(say, Paper.Body, ink, new RectangleF(x + 18 * S, y + 50 * S, w - 220 * S, sayH + 4 * S));
+            using (var ink = new SolidBrush(Paper.Ink)) Draw.Str(g, say, Paper.Body, ink, new RectangleF(x + 18 * S, y + 50 * S, w - 220 * S, sayH + 4 * S));
             if (!Policy.NoOnline) { var br = MkBtn(g, L.T("Turn on"), x + w - 46 * S - g.MeasureString(L.T("Turn on"), Draw.fBody).Width, y + (r.Height - 32 * S) / 2, true); Act(tradeCanvas, br, delegate { Cfg.TradeFx = true; Cfg.Save(); tradeCanvas.Invalidate(); }, L.T("Turn on")); }
             return r.Bottom + 16 * S;
         }
@@ -206,9 +206,9 @@ namespace AdeeboMeter
         }
         static double FxOver(string c, int days) { var s = MarketData.FxIn(c); if (s == null || s.LastDay < DateTime.Today.AddDays(-10)) return double.NaN; return MarketData.ChangeOver(s, TimeSpan.FromDays(days)); }
         // 26 Dec: for the notes that ran out of their card
-        void MkWrap(Graphics g, string t, Font f, Color c, float x, float y, float w) { using (var b = new SolidBrush(c)) g.DrawString(t, f, b, new RectangleF(x, y, w, Draw.Measure(t, f, (int)w).Height + 2)); }
-        void MkText(Graphics g, string t, Font f, Color c, float x, float y) { using (var b = new SolidBrush(c)) g.DrawString(t, f, b, x, y); }
-        void MkTextR(Graphics g, string t, Font f, Color c, float right, float y) { var s = g.MeasureString(t, f); using (var b = new SolidBrush(c)) g.DrawString(t, f, b, right - s.Width, y); }
+        void MkWrap(Graphics g, string t, Font f, Color c, float x, float y, float w) { using (var b = new SolidBrush(c)) Draw.Str(g, t, f, b, new RectangleF(x, y, w, Draw.Measure(t, f, (int)w).Height + 2)); }
+        void MkText(Graphics g, string t, Font f, Color c, float x, float y) { using (var b = new SolidBrush(c)) Draw.Str(g, t, f, b, x, y); }
+        void MkTextR(Graphics g, string t, Font f, Color c, float right, float y) { var s = g.MeasureString(t, f); using (var b = new SolidBrush(c)) Draw.Str(g, t, f, b, right - s.Width, y); }
         RectangleF MkButton(Graphics g, string t, float x, float y, bool primary)
         {
             bool chev = t.EndsWith(" ▾", StringComparison.Ordinal); if (chev) t = t.Substring(0, t.Length - 2);   /* the fonts have no ▾: it's drawn */
@@ -321,7 +321,7 @@ namespace AdeeboMeter
             var facts = MkWeekFacts(); float h = 58 * S + Math.Max(1, facts.Count) * 28 * S + 30 * S; var r = new RectangleF(x, y, w, h); Paper.Desk(g, r);
             float ty = Paper.DeskTitle(g, x + 16 * S, y + 12 * S, L.T("The Week in Numbers"), null) + 4 * S;
             if (facts.Count == 0) { MkText(g, L.T("The numbers arrive after the first fetch."), Paper.Body, Paper.Muted, x + 16 * S, ty); ty += 28 * S; }
-            foreach (var f in facts) { using (var b = new SolidBrush(f.Item1 > 0 ? Paper.Up : f.Item1 < 0 ? Paper.Down : Paper.Muted)) g.FillEllipse(b, x + 16 * S, ty + 6 * S, 9 * S, 9 * S); using (var ib = new SolidBrush(Paper.Ink)) g.DrawString(f.Item2, Paper.Body, ib, new RectangleF(x + 32 * S, ty, w - 48 * S, 26 * S)); ty += 28 * S; }
+            foreach (var f in facts) { using (var b = new SolidBrush(f.Item1 > 0 ? Paper.Up : f.Item1 < 0 ? Paper.Down : Paper.Muted)) g.FillEllipse(b, x + 16 * S, ty + 6 * S, 9 * S, 9 * S); using (var ib = new SolidBrush(Paper.Ink)) Draw.Str(g, f.Item2, Paper.Body, ib, new RectangleF(x + 32 * S, ty, w - 48 * S, 26 * S)); ty += 28 * S; }
             MkText(g, L.T("Facts from this week's numbers, not a forecast."), Paper.Small, Paper.Muted, x + 16 * S, ty + 2 * S);
             return r.Bottom + 16 * S;
         }
@@ -383,7 +383,7 @@ namespace AdeeboMeter
             float ty = Paper.DeskTitle(g, x + 16 * S, y + 12 * S, "World Indexes", null) + 4 * S;
             if (!MarketData.HasQuoteKey())
             {
-                using (var ib = new SolidBrush(Paper.Ink)) g.DrawString(L.T("Index levels need a quote service. Add your own free Financial Modeling Prep key and New York, Toronto, London, Frankfurt, Tokyo and more show here. Without one this stays empty - never old or made-up numbers."), Paper.Small, ib, new RectangleF(x + 16 * S, ty, w - 32 * S, 70 * S));
+                using (var ib = new SolidBrush(Paper.Ink)) Draw.Str(g, L.T("Index levels need a quote service. Add your own free Financial Modeling Prep key and New York, Toronto, London, Frankfurt, Tokyo and more show here. Without one this stays empty - never old or made-up numbers."), Paper.Small, ib, new RectangleF(x + 16 * S, ty, w - 32 * S, 70 * S));
                 var kb = MkButton(g, L.T("Add a quote key..."), x + 16 * S, r.Bottom - 48 * S, true); Act(tradeCanvas, kb, delegate { AskQuoteKey(); }, L.T("Add a quote key..."));
             }
             else
@@ -403,7 +403,7 @@ namespace AdeeboMeter
             var r = new RectangleF(x, y, w, fol.Count == 0 ? 132 * S : 60 * S + rows * (chh + gap) + 56 * S); Paper.Desk(g, r);
             float ty = Paper.DeskTitle(g, x + 16 * S, y + 12 * S, "Your Companies", MarketData.HasQuoteKey() ? null : L.T("(needs a free price key)")) + 6 * S;
             if (fol.Count == 0)
-                using (var ib = new SolidBrush(Paper.Ink)) g.DrawString(L.T("Follow companies and indexes - pick from well-known names like Google, Meta or Shopify, or search any by name."), Paper.Body, ib, new RectangleF(x + 16 * S, ty, w - 32 * S, 40 * S));
+                using (var ib = new SolidBrush(Paper.Ink)) Draw.Str(g, L.T("Follow companies and indexes - pick from well-known names like Google, Meta or Shopify, or search any by name."), Paper.Body, ib, new RectangleF(x + 16 * S, ty, w - 32 * S, 40 * S));
             else
             {
                 List<MarketData.Quote> qs; lock (MarketData.k) qs = MarketData.Quotes.Values.ToList();
@@ -415,7 +415,7 @@ namespace AdeeboMeter
                     string name = info != null ? info[1] : q != null && !string.IsNullOrEmpty(q.Name) ? q.Name : sym;
                     bool open = MarketData.OpenNow(sym, DateTime.UtcNow);
                     using (var db = new SolidBrush(open ? Paper.Up : Paper.Muted)) g.FillEllipse(db, cr.X + 12 * S, cr.Y + 15 * S, 8 * S, 8 * S);
-                    using (var nb = new SolidBrush(Paper.Head)) g.DrawString(name, Paper.BodyB, nb, new RectangleF(cr.X + 26 * S, cr.Y + 9 * S, cr.Width - 36 * S, 22 * S), new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap });
+                    using (var nb = new SolidBrush(Paper.Head)) Draw.Str(g, name, Paper.BodyB, nb, new RectangleF(cr.X + 26 * S, cr.Y + 9 * S, cr.Width - 36 * S, 22 * S), new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap });
                     MkText(g, sym.TrimStart('^') + " · " + L.T(MarketData.Venue(sym)) + " · " + (open ? L.T("open") : L.T("closed")) + (on.Contains(sym) ? " · " + L.T("on the widget") : ""), Paper.Small, Paper.Muted, cr.X + 12 * S, cr.Y + 32 * S);
                     string price = q == null ? (MarketData.Dead(sym) ? L.T("no price") : "-") : q.Price.ToString("N2", CultureInfo.CurrentCulture) + (string.IsNullOrEmpty(q.Ccy) ? "" : " " + q.Ccy);   /* PX-ML7: in its own currency */
                     MkText(g, price, Paper.Head3, Paper.Head, cr.X + 12 * S, cr.Y + 52 * S);
@@ -756,14 +756,14 @@ namespace AdeeboMeter
             {
                 var s = MarketData.Get(c);
                 MkText(g, L.T(MarketData.GroupInfo[c][0]), Paper.BodyB, Paper.Head, x + 16 * S, ty);
-                using (var mb = new SolidBrush(Paper.Muted)) using (var nf = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap }) g.DrawString(L.T(MarketData.GroupInfo[c][1]), Paper.Small, mb, new RectangleF(x + 16 * S, ty + 18 * S, c2 - x - 100 * S, 18 * S), nf);
+                using (var mb = new SolidBrush(Paper.Muted)) using (var nf = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap }) Draw.Str(g, L.T(MarketData.GroupInfo[c][1]), Paper.Small, mb, new RectangleF(x + 16 * S, ty + 18 * S, c2 - x - 100 * S, 18 * S), nf);
                 Paper.Change(g, MarketData.ChangeOver(s, TimeSpan.FromDays(7)), Paper.Small, c2, ty + 8 * S, "0.0"); Paper.Change(g, MarketData.ChangeOver(s, TimeSpan.FromDays(91)), Paper.Small, c3, ty + 8 * S, "0.0"); Paper.Change(g, MarketData.ChangeOver(s, TimeSpan.FromDays(365)), Paper.Small, c4, ty + 8 * S, "0.0");
                 ty += 38 * S;
             }
             float ex = x + lw + 16 * S, ew = w - lw - 16 * S;
             var er = new RectangleF(ex, y, ew, 320 * S); Paper.Desk(g, er);
             Paper.DeskTitle(g, ex + 16 * S, y + 12 * S, MyMarket.Canada ? L.T("Energy and the Loonie") : string.Format(CultureInfo.CurrentCulture, L.T("Energy and the {0}"), Hm), null);
-            using (var ib = new SolidBrush(Paper.Ink)) g.DrawString(MyMarket.Canada ? L.T("When energy prices rise, the Canadian dollar often rises with them. Both over the same time, set to 100 at the start.") : string.Format(CultureInfo.CurrentCulture, L.T("Energy prices and the {0} against the {1}, over the same time, set to 100 at the start."), L.T(MyMarket.HomeName), L.T(MarketData.FxName(MyMarket.Anchor))), Paper.Small, ib, new RectangleF(ex + 16 * S, y + 46 * S, ew - 32 * S, 56 * S));
+            using (var ib = new SolidBrush(Paper.Ink)) Draw.Str(g, MyMarket.Canada ? L.T("When energy prices rise, the Canadian dollar often rises with them. Both over the same time, set to 100 at the start.") : string.Format(CultureInfo.CurrentCulture, L.T("Energy prices and the {0} against the {1}, over the same time, set to 100 at the start."), L.T(MyMarket.HomeName), L.T(MarketData.FxName(MyMarket.Anchor))), Paper.Small, ib, new RectangleF(ex + 16 * S, y + 46 * S, ew - 32 * S, 56 * S));
             var en = MarketData.Window(MarketData.Get("ENER"), from); var usd = MarketData.Window(MarketData.FxIn(MyMarket.Anchor), from);
             var ec = new RectangleF(ex + 16 * S, y + 108 * S, ew - 32 * S, 140 * S);
             if (en.Count >= 2 && usd.Count >= 2)
@@ -803,7 +803,7 @@ namespace AdeeboMeter
             float h = Math.Max(330 * S, th); var vr = new RectangleF(x, y, lw, h); Paper.Desk(g, vr);
             var ring = new RectangleF(x + (lw - 160 * S) / 2, y + 22 * S, 160 * S, 160 * S); Paper.Ring(g, ring, LineCheck.Checking ? -1 : lr.Score);
             string v = LineCheck.Checking ? L.T("Checking your line...") : kd != null ? LineSay(kd) : L.T(lr.Verdict); var vs = g.MeasureString(v, Paper.Head2); MkText(g, v, Paper.Head2, Paper.Head, x + (lw - vs.Width) / 2, ring.Bottom + 12 * S);
-            using (var ib = new SolidBrush(Paper.Ink)) using (var cf = new StringFormat { Alignment = StringAlignment.Center }) g.DrawString(kd != null ? LineWhen(kd) : L.T(lr.Line), Paper.Body, ib, new RectangleF(x + 16 * S, ring.Bottom + 46 * S, lw - 32 * S, 50 * S), cf);
+            using (var ib = new SolidBrush(Paper.Ink)) using (var cf = new StringFormat { Alignment = StringAlignment.Center }) Draw.Str(g, kd != null ? LineWhen(kd) : L.T(lr.Line), Paper.Body, ib, new RectangleF(x + 16 * S, ring.Bottom + 46 * S, lw - 32 * S, 50 * S), cf);
             if (Cfg.TradeHost != "")
             {
                 string bt = L.T("Check my line now (20 s)"); var bs = g.MeasureString(bt, Draw.fBtn); var br = new RectangleF(x + (lw - bs.Width - 36 * S) / 2, vr.Bottom - 58 * S, bs.Width + 36 * S, 42 * S);
@@ -826,7 +826,7 @@ namespace AdeeboMeter
                 var nr = new RectangleF(tx + 16 * S, ty + 12 * S, 28 * S, 28 * S); var rc = t.Rank == 1 && tips.Count > 1 ? Paper.Down : t.Rank == 2 && tips.Count > 2 ? Paper.Amber : Paper.Navy; using (var nb = new SolidBrush(Paper.FillOf(rc))) g.FillEllipse(nb, nr);
                 var ns = g.MeasureString(t.Rank.ToString(CultureInfo.CurrentCulture), Draw.fBtn); MkText(g, t.Rank.ToString(CultureInfo.CurrentCulture), Draw.fBtn, Paper.OnFill(rc), nr.X + (nr.Width - ns.Width) / 2, nr.Y + (nr.Height - ns.Height) / 2);
                 MkText(g, L.T(t.Title), Paper.BodyB, Paper.Head, tx + 56 * S, ty + 10 * S);
-                using (var ib = new SolidBrush(Paper.Ink)) g.DrawString(L.T(t.Body), Paper.Small, ib, new RectangleF(tx + 56 * S, ty + 30 * S, tw - 72 * S, 20 * S));
+                using (var ib = new SolidBrush(Paper.Ink)) Draw.Str(g, L.T(t.Body), Paper.Small, ib, new RectangleF(tx + 56 * S, ty + 30 * S, tw - 72 * S, 20 * S));
                 MkText(g, L.T("seen:") + " " + t.Seen, Draw.fTiny, Paper.Muted, tx + 56 * S, ty + 48 * S);
                 ty += 64 * S;
             }
@@ -838,20 +838,20 @@ namespace AdeeboMeter
         {
             float lw = w * 0.56f, rx = x + lw + 16 * S, rw = w - lw - 16 * S;
             float ly = y;
-            var head = MkHeadline(); var hs = g.MeasureString(head, Paper.Head1, (int)lw); using (var hb = new SolidBrush(Paper.Head)) g.DrawString(head, Paper.Head1, hb, new RectangleF(x, ly, lw, hs.Height + 4)); ly += hs.Height + 8 * S;
-            foreach (var f in MkWeekFacts()) { using (var b = new SolidBrush(Paper.Ink)) { g.FillEllipse(b, x + 4 * S, ly + 8 * S, 6 * S, 6 * S); g.DrawString(f.Item2, Paper.Body, b, new RectangleF(x + 18 * S, ly, lw - 18 * S, 24 * S)); } ly += 26 * S; }
+            var head = MkHeadline(); var hs = g.MeasureString(head, Paper.Head1, (int)lw); using (var hb = new SolidBrush(Paper.Head)) Draw.Str(g, head, Paper.Head1, hb, new RectangleF(x, ly, lw, hs.Height + 4)); ly += hs.Height + 8 * S;
+            foreach (var f in MkWeekFacts()) { using (var b = new SolidBrush(Paper.Ink)) { g.FillEllipse(b, x + 4 * S, ly + 8 * S, 6 * S, 6 * S); Draw.Str(g, f.Item2, Paper.Body, b, new RectangleF(x + 18 * S, ly, lw - 18 * S, 24 * S)); } ly += 26 * S; }
             // Canada
             var rate = MarketData.Get("V39079"); var cpi = MarketData.Get("STATIC_TOTALCPICHANGE");
             var cr = new RectangleF(rx, y, rw, MyMarket.Canada ? 282 * S : 120 * S); Paper.Desk(g, cr);
             if (!MyMarket.Canada)   /* 1.1.7 (D7): the Bank of Canada's rate and Statistics Canada's inflation are Canada's; other markets say so plainly */
             {
                 Paper.DeskTitle(g, rx + 16 * S, y + 12 * S, L.T("Rates and prices"), MyMarket.Name(MyMarket.Current));
-                using (var ib = new SolidBrush(Paper.Muted)) g.DrawString(L.T("Only Canada's rates are here so far."), Paper.Small, ib, new RectangleF(rx + 16 * S, y + 52 * S, rw - 32 * S, 60 * S));
+                using (var ib = new SolidBrush(Paper.Muted)) Draw.Str(g, L.T("Only Canada's rates are here so far."), Paper.Small, ib, new RectangleF(rx + 16 * S, y + 52 * S, rw - 32 * S, 60 * S));
             }
             else Paper.DeskTitle(g, rx + 16 * S, y + 12 * S, L.T("Rates and prices"), MyMarket.Name(MyMarket.Current));
             if (MyMarket.Canada) {
             float sw = (rw - 42 * S) / 2;
-            Action<float, float, string, string, string> stat = (sx, sy, a, b, c) => { var sr = new RectangleF(sx, sy, sw, 100 * S); Theme.Fill(g, sr, 6 * S, Paper.CardBg); Theme.Stroke(g, sr, 6 * S, Paper.Line2, 1); MkText(g, a, Paper.Small, Paper.Muted, sr.X + 10 * S, sr.Y + 8 * S); MkText(g, b, Paper.NumS, Paper.Head, sr.X + 10 * S, sr.Y + 30 * S); using (var cb = new SolidBrush(Paper.Muted)) using (var cf = new StringFormat { Trimming = StringTrimming.EllipsisWord }) g.DrawString(c, Draw.fTiny, cb, new RectangleF(sr.X + 10 * S, sr.Y + 62 * S, sw - 12 * S, 34 * S), cf); };   /* 26 Dec: "November 2026 · Statistics Canada" ran out of its box */
+            Action<float, float, string, string, string> stat = (sx, sy, a, b, c) => { var sr = new RectangleF(sx, sy, sw, 100 * S); Theme.Fill(g, sr, 6 * S, Paper.CardBg); Theme.Stroke(g, sr, 6 * S, Paper.Line2, 1); MkText(g, a, Paper.Small, Paper.Muted, sr.X + 10 * S, sr.Y + 8 * S); MkText(g, b, Paper.NumS, Paper.Head, sr.X + 10 * S, sr.Y + 30 * S); using (var cb = new SolidBrush(Paper.Muted)) using (var cf = new StringFormat { Trimming = StringTrimming.EllipsisWord }) Draw.Str(g, c, Draw.fTiny, cb, new RectangleF(sr.X + 10 * S, sr.Y + 62 * S, sw - 12 * S, 34 * S), cf); };   /* 26 Dec: "November 2026 · Statistics Canada" ran out of its box */
             var since = MarketData.RateSince(rate);
             stat(rx + 16 * S, y + 54 * S, L.T("Bank of Canada policy rate"), rate == null ? "-" : rate.Last.ToString("0.00", CultureInfo.CurrentCulture) + "%", since == DateTime.MinValue ? "" : L.T("unchanged since") + " " + since.ToString(AdeeboMeter.Draw.Loc("MMM d, yyyy"), CultureInfo.CurrentCulture));
             stat(rx + 26 * S + sw, y + 54 * S, L.T("Inflation, past 12 months"), cpi == null ? "-" : cpi.Last.ToString("0.0", CultureInfo.CurrentCulture) + "%", cpi == null ? "" : cpi.LastDay.ToString(AdeeboMeter.Draw.Loc("MMMM yyyy"), CultureInfo.CurrentCulture) + " · " + L.T("Statistics Canada"));

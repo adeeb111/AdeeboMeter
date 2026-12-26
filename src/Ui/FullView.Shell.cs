@@ -89,7 +89,7 @@ namespace AdeeboMeter
             shellPage = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Page, Visible = false };
             if (shMono == null) shMono = new Font(IsFont("Cascadia Mono") ? "Cascadia Mono" : IsFont("Consolas") ? "Consolas" : FontFamily.GenericMonospace.Name, 10.5f);   /* 28 Nov (perf): one for the app's life, not one leaked per window */
             var mono = shMono;
-            term = new TermView(mono) { Dock = DockStyle.Fill, Bg = ShBg, Fg = ShFg, Around = Theme.Page };
+            term = new TermView(mono) { Dock = DockStyle.Fill, Bg = ShBg, Fg = ShFg, Around = Theme.Page, AccessibleName = L.T("Terminal") };
             term.TermKey += ShKey; term.TermChar += ShChar; term.Paste = ShPaste;
             term.CopyScrub = ShScrub; term.Highlight = ShHighlight; term.Numbers = Cfg.ShNumbers;
             term.CopyAll = delegate { string t = term.SelectedText(); bool sel = t != ""; if (!sel) t = term.AllText(); if (t.Trim() == "") { term.Flash("nothing to copy yet"); return; } try { Clipboard.SetText(ShPlain(ShScrub(t)).Replace("\n", "\r\n"));   /* round 6: Copy hides secrets too, like history and Save-log */ term.Flash(sel ? "Copied the selection" : "Copied the whole session"); } catch (Exception e) { if (!(e is System.Runtime.InteropServices.ExternalException)) throw; term.Flash("the clipboard is busy - try again"); } };

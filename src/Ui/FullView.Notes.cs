@@ -60,9 +60,9 @@ namespace AdeeboMeter
             Kit.Box(g, card, 14 * S);
             using (var ink = new SolidBrush(Theme.Ink)) using (var muted = new SolidBrush(Theme.Muted)) using (var sub = new SolidBrush(Theme.Sub)) using (var line = new Pen(Theme.Line2))
             {
-                string title = SideLook ? "" : L.T("What's happened"); g.DrawString(title, Draw.fHead, ink, x + pad, y + 16 * S);   /* 25 Dec: the tab says it */
+                string title = SideLook ? "" : L.T("What's happened"); Draw.Str(g, title, Draw.fHead, ink, x + pad, y + 16 * S);   /* 25 Dec: the tab says it */
                 float ttw = title == "" ? -10 * S : g.MeasureString(title, Draw.fHead).Width;
-                g.DrawString(string.Format(CultureInfo.CurrentCulture, L.T("Everything on this PC and network in the last 7 days · {0}"), every.Count), Draw.fSmall, muted, x + pad + ttw + 10 * S, y + 16 * S + Kit.Drop(Draw.fHead, Draw.fSmall));
+                Draw.Str(g, string.Format(CultureInfo.CurrentCulture, L.T("Everything on this PC and network in the last 7 days · {0}"), every.Count), Draw.fSmall, muted, x + pad + ttw + 10 * S, y + 16 * S + Kit.Drop(Draw.fHead, Draw.fSmall));
                 if (list.Count > 0)
                 {
                     bool asking = (DateTime.UtcNow - noteClearAsk).TotalSeconds < 5;
@@ -85,35 +85,35 @@ namespace AdeeboMeter
                     Act(changesCanvas, pr, delegate { noteFilter = fid; noteShow = 60; changesCanvas.Invalidate(); }, ft);
                 }
                 float ry = y + 58 * S + fy;
-                if (list.Count == 0) { g.DrawString(all7.Count == 0 ? L.T("Nothing yet. What happens on this PC and network in the next 7 days shows here.") : L.T("Nothing here in the last 7 days."), Draw.fBody, muted, x + pad, ry + 4 * S); return y + card.Height + 20 * S; }
+                if (list.Count == 0) { Draw.Str(g, all7.Count == 0 ? L.T("Nothing yet. What happens on this PC and network in the next 7 days shows here.") : L.T("Nothing here in the last 7 days."), Draw.fBody, muted, x + pad, ry + 4 * S); return y + card.Height + 20 * S; }
                 for (int i = 0; i < list.Count; i++)
                 {
                     var n = list[i];
                     if (heads[i])
                     {
                         string dl = n.T.Date == DateTime.Today ? L.T("Today") : n.T.Date == DateTime.Today.AddDays(-1) ? L.T("Yesterday") : n.T.ToString(AdeeboMeter.Draw.Loc("ddd d MMM"), CultureInfo.CurrentCulture);
-                        g.DrawString(Kit.Sent(dl.ToUpper(CultureInfo.CurrentCulture)), Draw.fTiny, muted, x + pad, ry + 8 * S);
+                        Draw.Str(g, Kit.Sent(dl.ToUpper(CultureInfo.CurrentCulture)), Draw.fTiny, muted, x + pad, ry + 8 * S);
                         ry += 30 * S;
                     }
                     float top = ry + 4 * S;
-                    g.DrawString(n.T.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture), Draw.fMonoS, muted, x + pad, top + 1 * S);
+                    Draw.Str(g, n.T.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture), Draw.fMonoS, muted, x + pad, top + 1 * S);
                     NoteDot(g, n, x + pad + timeW, top + 3 * S, 12 * S);
                     float ty = top;
                     var th = Draw.Measure(EventShown(n.Title), Draw.fBodyB, (int)tw).Height;
-                    using (var tb = new SolidBrush(n.Lv == 2 && n.Held == "" ? Theme.LvText(2) : Theme.Ink)) g.DrawString(EventShown(n.Title), Draw.fBodyB, tb, new RectangleF(tx, ty, tw, th + 2 * S));
+                    using (var tb = new SolidBrush(n.Lv == 2 && n.Held == "" ? Theme.LvText(2) : Theme.Ink)) Draw.Str(g, EventShown(n.Title), Draw.fBodyB, tb, new RectangleF(tx, ty, tw, th + 2 * S));
                     ty += th;
                     if (n.Count > 1)
                     {
                         string tt = Times(n); var h4 = Draw.Measure(tt, Draw.fSmall, (int)tw).Height;
-                        using (var cb = new SolidBrush(Theme.LvText(n.Lv == 2 ? 2 : 1))) g.DrawString(tt, Draw.fSmall, n.Lv >= 1 && n.Lv <= 2 ? cb : muted, new RectangleF(tx, ty + 2 * S, tw, h4 + 2 * S));
+                        using (var cb = new SolidBrush(Theme.LvText(n.Lv == 2 ? 2 : 1))) Draw.Str(g, tt, Draw.fSmall, n.Lv >= 1 && n.Lv <= 2 ? cb : muted, new RectangleF(tx, ty + 2 * S, tw, h4 + 2 * S));
                         ty += h4 + 4 * S;
                     }
-                    if (n.Text != "") { var h2 = Draw.Measure(n.Text, Draw.fBody, (int)tw).Height; g.DrawString(n.Text, Draw.fBody, sub, new RectangleF(tx, ty + 2 * S, tw, h2 + 2 * S)); ty += h2 + 2 * S; }
-                    if (n.Held != "") { g.DrawString(n.Held, Draw.fSmall, muted, tx, ty + 3 * S); ty += 20 * S; }
+                    if (n.Text != "") { var h2 = Draw.Measure(n.Text, Draw.fBody, (int)tw).Height; Draw.Str(g, n.Text, Draw.fBody, sub, new RectangleF(tx, ty + 2 * S, tw, h2 + 2 * S)); ty += h2 + 2 * S; }
+                    if (n.Held != "") { Draw.Str(g, n.Held, Draw.fSmall, muted, tx, ty + 3 * S); ty += 20 * S; }
                     if (NoteDeep(n) != "" && noteOpen.Contains(n.Of ?? n))
                     {
                         var h3 = Draw.Measure(NoteDeep(n), Draw.fSmall, (int)tw).Height; var mr = new RectangleF(tx - 8 * S, ty + 4 * S, tw + 16 * S, h3 + 6 * S);
-                        Theme.Fill(g, mr, 8 * S, Theme.Soft); g.DrawString(NoteDeep(n), Draw.fSmall, sub, new RectangleF(tx, ty + 7 * S, tw, h3 + 2 * S));
+                        Theme.Fill(g, mr, 8 * S, Theme.Soft); Draw.Str(g, NoteDeep(n), Draw.fSmall, sub, new RectangleF(tx, ty + 7 * S, tw, h3 + 2 * S));
                     }
                     // the buttons, right: Open (where the balloon's click went), Details (the longer how-to)
                     float bx = x + w - pad, by = top - 2 * S;
@@ -162,7 +162,7 @@ namespace AdeeboMeter
         RectangleF Pill(Graphics g, string text, float right, float y, bool on, bool pick = false)
         {
             float tw = g.MeasureString(text, Draw.fSmall).Width + 20 * S; var r = new RectangleF(right - tw, y, tw, 26 * S);
-            using (var b = new SolidBrush(pick ? Kit.Pick(g, r, on) : Kit.Btn(g, r, false))) using (var c = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center }) g.DrawString(text, Draw.fSmall, b, r, c);
+            using (var b = new SolidBrush(pick ? Kit.Pick(g, r, on) : Kit.Btn(g, r, false))) using (var c = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center }) Draw.Str(g, text, Draw.fSmall, b, r, c);
             return r;
         }
         // red with a bar = a problem, amber with a tick = worth a look, green = fine, blue = your phone; hollow = not shown

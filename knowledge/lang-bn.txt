@@ -25,7 +25,7 @@ BGP and who owns the network	BGP ও নেটওয়ার্কের মা
 BYTES PER APP (SINCE START)	প্রতি অ্যাপের ডেটা ব্যবহার (চালুর পর থেকে)
 Back to corner	কোণায় ফিরে যান
 Background checks	ব্যাকগ্রাউন্ড চেক
-Balanced	Balanced
+Balanced	সুষম
 Bigger	আরও বড়
 Bound / listening	বাঁধা / সংযোগের অপেক্ষায়
 CALL QUALITY (TEAMS AND OTHER CALLS)	কলের মান (TEAMS ও অন্য কল)
@@ -61,7 +61,6 @@ Follow Windows switches light and dark with your Windows setting.	Windows-এর
 GAME	গেম
 Game ping in the background	ব্যাকগ্রাউন্ড গেম পিং
 Gamer	গেমার
-Gamer Zone	গেমিং জোন
 General	সাধারণ
 Got it	বুঝেছি
 History	ইতিহাস
@@ -2410,7 +2409,7 @@ Pin a destination on Check a destination first.	আগে গন্তব্য 
 One ping to 	একটি পিং যায় 
  every 30 s, graphed on Check a destination.	 প্রতি 30 s, গন্তব্য চেক করার অংশে গ্রাফ দেখায়।
 Off - pinned destinations are only checked when you press Run all.	বন্ধ: সব চালান চাপলেই শুধু পিন করা গন্তব্য চেক হয়।
-Nothing is sent to game servers until you click a game in the Gamer Zone.	গেমার জোনে কোনো গেমে ক্লিক না করা পর্যন্ত গেম সার্ভারে কিছু পাঠানো হয় না।
+Nothing is sent to game servers until you click a game in Gaming.	গেমিং পাতায় কোনো গেমে ক্লিক না করা পর্যন্ত গেম সার্ভারে কিছু পাঠানো হয় না।
 Off: game servers are only checked while a game is open.	বন্ধ: গেম চলার সময়ই শুধু গেম সার্ভার চেক হয়।
 Checks your games' best regions 	আপনার গেমগুলোর সেরা অঞ্চল চেক করে 
  while AdeeboMeter runs, so the 7-day verdict covers every hour - not only when you play.	 AdeeboMeter চালু থাকা অবস্থায়। তাই 7 দিনের ফল শুধু খেলার সময় নয়, সব সময়ের চিত্র দেয়।
@@ -2529,7 +2528,7 @@ Pinned destination watch	পিন করা গন্তব্যের ওপ�
 Certificate revocation	সার্টিফিকেট বাতিলের তথ্য
 When you run Chain check or HTTPS check: one question to the certificate issuer's revocation list (CRL) or OCSP address, 10 s at most.	সার্টিফিকেট চেইন বা HTTPS চেক চালালে ইস্যুকারীর বাতিলের তালিকা CRL বা OCSP ঠিকানায় একটি প্রশ্ন পাঠায়, সর্বোচ্চ 10 s।
 Off (Settings › Privacy & online lookups).	বন্ধ (সেটিংস › গোপনীয়তা ও অনলাইন খোঁজা)।
-Nothing - until you click a game in the Gamer Zone.	কিছুই নয়, যতক্ষণ না গেমার জোনে গেমে ক্লিক করেন।
+Nothing - until you click a game in Gaming.	কিছুই নয়, যতক্ষণ না গেমিং পাতায় গেমে ক্লিক করেন।
 A ping (or a timed TCP connection) to the regions of the games you added: the best ones 	যোগ করা গেমের অঞ্চলে একটি পিং (বা সময় মেপে TCP সংযোগ): সেরা অঞ্চলগুলো 
 , the others 	, অন্যগুলো 
 , every second while a game is open	, গেম চললে প্রতি সেকেন্ডে
@@ -4196,7 +4195,7 @@ Start with ($)	শুরুতে ($)
 Statistics Canada	Statistics Canada
 Steady	স্থির
 Storage:	স্টোরেজ:
-Stream Check is on the Sports page	স্ট্রিম পরীক্ষা খেলাধুলা পেজে আছে
+Stream Check is on the Scores page	স্ট্রিম পরীক্ষা স্কোর পেজে আছে
 Struggling	সমস্যায় আছে
 THE PICTURE	পুরো ছবি
 THIS PC'S ADDRESS IS FIXED	এই পিসির ঠিকানা স্থির
@@ -4283,7 +4282,7 @@ each square is a core with one thread - lit = working now	প্রতিটি 
 each square is a core; split ones run two threads, whole ones one - lit = working now	প্রতিটি বর্গ একটি কোর; ভাগ করাগুলো দুটি থ্রেড চালায়, পুরোগুলো একটি—আলো জ্বলা = এখন কাজ করছে
 every row	প্রতিটি সারি
 feels like	অনুভূত
-fetched only while a Sports page is open, every 5 minutes at most	শুধু খেলাধুলা পেজ খোলা থাকলে আনা হয়, বড়জোর প্রতি 5 মিনিটে
+fetched only while the scores are open, every 5 minutes at most	শুধু স্কোর পেজ খোলা থাকলে আনা হয়, বড়জোর প্রতি 5 মিনিটে
 from the	থেকে
 futures, from your quote key · delayed while open	ফিউচার্স, আপনার কোট কী থেকে · খোলা থাকলে দেরিতে
 growth	বৃদ্ধি
@@ -4455,7 +4454,7 @@ how much of the delay is the VPN tunnel, and whether everything goes through it	
 it works at home but not on VPN or at work	বাসায় চলে কিন্তু VPN-এ বা অফিসে চলে না
 overlapping networks, proxy, the VPN and the port	একে অপরের ওপর পড়া নেটওয়ার্ক, প্রক্সি, VPN আর পোর্ট
 your game is lagging	আপনার গেমে ল্যাগ হচ্ছে
-the game's servers, your Wi-Fi and your provider - in the Gamer Zone	গেমের সার্ভার, আপনার Wi-Fi আর প্রোভাইডার—গেমার জোনে
+the game's servers, your Wi-Fi and your provider - in Gaming	গেমের সার্ভার, আপনার Wi-Fi আর প্রোভাইডার—গেমিং পাতায়
 videos keep buffering	ভিডিও বারবার বাফার করে
 your speed, your Wi-Fi and whether something else is using the internet	আপনার গতি, আপনার Wi-Fi আর অন্য কিছু ইন্টারনেট ব্যবহার করছে কিনা
 calls are choppy	কল কেটে কেটে যায়
@@ -5221,7 +5220,7 @@ Toronto opens	টরন্টো খোলে
 Turned off by your IT team	আপনার আইটি টিম বন্ধ করেছে
 Two servers have the same name - give each one its own.	দুটি সার্ভারের একই নাম - প্রতিটিকে আলাদা নাম দিন।
 Watched devices	নজরে রাখা ডিভাইস
-While the Sports page is open (about every 5 min), or a stream plays while a team you follow is live: the day's fixtures and scores from api-web.nhle.com (NHL), site.api.espn.com (football) and feeds.bbci.co.uk (headlines), plus api.football-data.org and api.cricapi.com when you added your own key.	স্পোর্টস পেজ খোলা থাকা অবস্থায় (প্রায় প্রতি 5 মিনিটে), বা আপনার অনুসরণ করা দল লাইভ থাকার সময় স্ট্রিম চললে: api-web.nhle.com (NHL), site.api.espn.com (ফুটবল) ও feeds.bbci.co.uk (শিরোনাম) থেকে দিনের খেলা ও স্কোর, আর নিজের কী যোগ করলে api.football-data.org ও api.cricapi.com।
+While the Scores page is open (about every 5 min), or a stream plays while a team you follow is live: the day's fixtures and scores from api-web.nhle.com (NHL), site.api.espn.com (football) and feeds.bbci.co.uk (headlines), plus api.football-data.org and api.cricapi.com when you added your own key.	স্কোর পেজ খোলা থাকা অবস্থায় (প্রায় প্রতি 5 মিনিটে), বা আপনার অনুসরণ করা দল লাইভ থাকার সময় স্ট্রিম চললে: api-web.nhle.com (NHL), site.api.espn.com (ফুটবল) ও feeds.bbci.co.uk (শিরোনাম) থেকে দিনের খেলা ও স্কোর, আর নিজের কী যোগ করলে api.football-data.org ও api.cricapi.com।
 Write a PNG for OBS (overlay.png)	OBS-এর জন্য একটি PNG লিখুন (overlay.png)
 ask msftconnecttest.com when a check fails (sign-in page check)	কোনো পরীক্ষা ব্যর্থ হলে msftconnecttest.com-কে জিজ্ঞেস করা (সাইন-ইন পেজ পরীক্ষা)
 delay	বিলম্ব
@@ -5261,8 +5260,8 @@ On: a blue line on the card says how to move it while you rest on it or it's unl
  calls today.	 কল আজ।
  of 90 (the free key allows 100).	 / 90 (ফ্রি কি 100টি দেয়)।
 A preset the widget switches to for this part of the day, then back to yours. Not on battery.	দিনের এই সময়ে উইজেট যে প্রিসেটে যায়, তারপর আপনারটায় ফেরে। ব্যাটারিতে নয়।
-Add a game in the Gamer Zone	গেমার জোনে একটা গেম যোগ করুন
-Add your teams on the Sports page	স্পোর্টস পেজে আপনার দল যোগ করুন
+Add a game in Gaming	গেমিং পাতায় একটা গেম যোগ করুন
+Add your teams on the Scores page	স্কোর পেজে আপনার দল যোগ করুন
 At this pace	এই হারে
 Back to my widget	আমার উইজেটে ফিরুন
 Bank of Canada, daily	ব্যাংক অব কানাডা, প্রতিদিন
@@ -5294,7 +5293,7 @@ Now, next and the hours ahead.	এখন, এরপর আর সামনের
 Now, what's next ("rain from 3 pm") and the hours ahead - refreshed hourly while it shows.	এখন, এরপর ("বিকেল 3টা থেকে বৃষ্টি") আর সামনের ঘণ্টাগুলো - দেখানো অবস্থায় প্রতি ঘণ্টায় আপডেট।
 Now: 	এখন: 
 Off.	বন্ধ।
-Off. A single game can still go on the widget: Show on widget, on the Sports page.	বন্ধ। একটা খেলা তবুও উইজেটে রাখা যায়: স্পোর্টস পেজে উইজেটে দেখান।
+Off. A single game can still go on the widget: Show on widget, on the Scores page.	বন্ধ। একটা খেলা তবুও উইজেটে রাখা যায়: স্কোর পেজে উইজেটে দেখান।
 Off: the widget keeps your style while you play.	বন্ধ: খেলার সময় উইজেট আপনার স্টাইলেই থাকে।
 Oil	তেল
 On the widget	উইজেটে আছে
@@ -5369,7 +5368,7 @@ Phone linked	ফোন যুক্ত
 Pick up to six in Settings › Widget	সেটিংস › উইজেট থেকে সর্বোচ্চ ছয়টি বাছুন
 Rain or snow within the hour - back to yours once it starts	এক ঘণ্টার মধ্যে বৃষ্টি বা তুষার - শুরু হলে আপনারটায় ফিরবে
 Sports is off	স্পোর্টস বন্ধ
-Sports is off - turn it on from the Sports page	স্পোর্টস বন্ধ - স্পোর্টস পেজ থেকে চালু করুন
+Sports is off - turn it on from the Scores page	স্পোর্টস বন্ধ - স্কোর পেজ থেকে চালু করুন
 Which screen the corner widget sits on. If that screen is unplugged, it goes back to the main one.	কোণের উইজেট কোন স্ক্রিনে থাকবে। সেই স্ক্রিন খুলে ফেললে মূল স্ক্রিনে ফেরে।
 Your team is playing - back to yours 5 min after the end	আপনার দল খেলছে - শেষ হওয়ার 5 মিনিট পর আপনারটায় ফিরবে
 tray › Back to my widget	ট্রে › আমার উইজেটে ফিরুন
@@ -5388,7 +5387,7 @@ New year, same Wi-Fi.	নতুন বছর, সেই একই Wi-Fi।
 New year, same provider.	নতুন বছর, সেই একই সেবাদাতা।
  - without your weather place, broker, teams, market symbols, pinned game, widget position, the name you are called and your words of comfort (they stay on this PC).	 - আপনার আবহাওয়ার জায়গা, ব্রোকার, দল, মার্কেট সিম্বল, পিন করা খেলা, উইজেটের অবস্থান, আপনাকে যে নামে ডাকা হয় আর আপনার সান্ত্বনার কথা ছাড়া (এগুলো এই পিসিতেই থাকে)।
 A game is open, so the widget is at its gaming spot now - this corner applies when the game closes.	একটা গেম খোলা, তাই উইজেট এখন গেমের জায়গায় - গেম বন্ধ হলে এই কোণ কাজ করবে।
-A scores feed couldn't be read - the Sports page says which	একটা স্কোর ফিড পড়া যায়নি - স্পোর্টস পেজে কোনটা তা লেখা আছে
+A scores feed couldn't be read - the Scores page says which	একটা স্কোর ফিড পড়া যায়নি - স্কোর পেজে কোনটা তা লেখা আছে
 Couldn't reach the quote service - it tries again soon	কোট সার্ভিসে পৌঁছানো যায়নি - শিগগির আবার চেষ্টা করবে
 Drag to move · Esc or leaving it locks it · a click opens AdeeboMeter	সরাতে টেনে আনুন · Esc বা সরে গেলে লক হয় · ক্লিক করলে AdeeboMeter খোলে
 Drag to move · Esc or leaving it locks it · fades again when you leave	সরাতে টেনে আনুন · Esc বা সরে গেলে লক হয় · সরে গেলে আবার মিলিয়ে যায়
@@ -5398,7 +5397,7 @@ Its screen isn't connected, so it's in the bottom-right corner of the main scree
 Looking for today's games...	আজকের খেলা খোঁজা হচ্ছে...
 No price for this symbol - check it in Settings › Widget	এই সিম্বলের দাম নেই - সেটিংস › উইজেট-এ দেখে নিন
 Start time not given yet	শুরুর সময় এখনও জানানো হয়নি
-The quote service didn't accept your key - check it on the Markets page	কোট সার্ভিস আপনার কি নেয়নি - বাজার পাতায় দেখে নিন
+The quote service didn't accept your key - check it on the Prices page	কোট সার্ভিস আপনার কি নেয়নি - দামের পাতায় দেখে নিন
 Today's free calls are used up - prices are from earlier	আজকের ফ্রি কল শেষ - দাম আগের
 forecast from	পূর্বাভাস
 tray › Stop holding lets it go	ট্রে › ধরে রাখা বন্ধ দিলে ছেড়ে দেয়
@@ -5451,8 +5450,8 @@ Done. Turn them on to see the four cards on Home again.	শেষ। হোম�
 From	উৎস:
 Indexes and futures need a Financial Modeling Prep key - Finnhub and Twelve Data price companies only.	সূচক ও ফিউচারের জন্য Financial Modeling Prep কী লাগে - Finnhub ও Twelve Data শুধু কোম্পানির দাম দেয়।
 More in Learn ›	শিখুন-এ আরও ›
-Needs a free price key (Markets page)	একটি ফ্রি দামের কী লাগবে (বাজার পাতা)
-Prices with your own price key, at its pace (Markets page), in market hours only - 	আপনার নিজের কী দিয়ে দাম, তার গতিতে (বাজার পাতা), শুধু বাজার খোলার সময় - 
+Needs a free price key (Prices page)	একটি ফ্রি দামের কী লাগবে (দামের পাতা)
+Prices with your own price key, at its pace (Prices page), in market hours only - 	আপনার নিজের কী দিয়ে দাম, তার গতিতে (দামের পাতা), শুধু বাজার খোলার সময় - 
 Showing on Home: four short cards on what AdeeboMeter does and how to get around.	হোমে দেখাচ্ছে: AdeeboMeter কী করে আর কীভাবে ঘুরে দেখবেন - চারটি ছোট কার্ড।
 That's the most you can follow - unfollow one to add another.	এর বেশি অনুসরণ করা যায় না - আরেকটি যোগ করতে একটি বাদ দিন।
 Ticker as typed:	যেমন লিখেছেন সেই টিকার:
@@ -5484,7 +5483,7 @@ sites may not open	সাইট নাও খুলতে পারে
 What AdeeboMeter does	AdeeboMeter কী করে
 Changing things	কিছু বদলানো
 When something's wrong	কিছু ভুল হলে
-Five dots follow your connection from this PC to the internet: this PC, Wi-Fi, your router, your provider, the internet. Green is fine, amber worth a look, red is where the problem is. Rest the mouse on the corner widget to see them.	পাঁচটি বিন্দু এই পিসি থেকে ইন্টারনেট পর্যন্ত আপনার সংযোগ অনুসরণ করে: এই পিসি, ওয়াই-ফাই, রাউটার, প্রোভাইডার, ইন্টারনেট। সবুজ মানে ঠিক, হলুদ মানে একবার দেখুন, লাল মানে সমস্যা সেখানে। দেখতে কোণের উইজেটে মাউস রাখুন।
+Five dots follow your connection from this PC to the internet: this PC, Wi-Fi or cable, your provider, DNS, the internet. Green is fine, amber worth a look, red is where the problem is. Rest the mouse on the corner widget to see them.	পাঁচটি বিন্দু এই পিসি থেকে ইন্টারনেট পর্যন্ত আপনার সংযোগ অনুসরণ করে: এই পিসি, ওয়াই-ফাই বা কেবল, প্রোভাইডার, DNS, ইন্টারনেট। সবুজ মানে ঠিক, হলুদ মানে একবার দেখুন, লাল মানে সমস্যা সেখানে। দেখতে কোণের উইজেটে মাউস রাখুন।
 Home shows what's happening now. My Internet finds where a connection breaks. My PC covers this PC's hardware and Wi-Fi. The Toolbox has every tool. Can't find something? Press Ctrl+K and type it.	হোম দেখায় এখন কী হচ্ছে। আমার ইন্টারনেট খুঁজে বের করে সংযোগ কোথায় কাটছে। আমার পিসিতে এই পিসির হার্ডওয়্যার ও Wi-Fi আছে। টুলবক্সে সব টুল আছে। কিছু খুঁজে পাচ্ছেন না? Ctrl+K চেপে লিখুন।
 Settings is at the bottom of the left side: language, theme, the buddy, the corner widget, quiet hours. The widget never takes your clicks - to move it, rest on it until the dashed outline shows, then drag.	সেটিংস বাঁ দিকের নিচে: ভাষা, থিম, সঙ্গী, কোণের উইজেট, নীরব সময়। উইজেট কখনো আপনার ক্লিক নেয় না - সরাতে মাউস রাখুন যতক্ষণ না ড্যাশ দেওয়া রেখা দেখা যায়, তারপর টানুন।
 A red dot shows where. Open What's wrong? for the next step. If the problem keeps coming back, Report for my provider collects the measurements and writes a message you can paste.	লাল বিন্দু দেখায় কোথায় সমস্যা। পরের ধাপের জন্য "কী সমস্যা?" খুলুন। সমস্যা বারবার হলে "আমার ইন্টারনেট সেবাদাতার জন্য রিপোর্ট" মাপগুলো জড়ো করে একটি বার্তা লিখে দেয়, যা আপনি পেস্ট করতে পারেন।
@@ -5569,7 +5568,7 @@ vs {0}	{0}-এর বিপরীতে
 {0} Slips	{0} পিছলাল
 {0} {1} {2:0.0}% against the {3} this week.	এই সপ্তাহে {3}-এর বিপরীতে {0} {2:0.0}% {1}।
 {0}, in {1}	{0}, {1}-এ
-{0}: prices in {1}, {2}'s hours and holidays, its football first. Also on the Markets page itself.	{0}: দাম {1}-এ, {2}-এর সময় ও ছুটি, আগে সেখানকার ফুটবল। মার্কেটস পাতাতেও বদলানো যায়।
+{0}: prices in {1}, {2}'s hours and holidays, its football first. Also on the Prices page itself.	{0}: দাম {1}-এ, {2}-এর সময় ও ছুটি, আগে সেখানকার ফুটবল। দামের পাতাতেও বদলানো যায়।
 United States	যুক্তরাষ্ট্র
 United Kingdom	যুক্তরাজ্য
 Bangladesh	বাংলাদেশ
@@ -5590,7 +5589,7 @@ Shanghai	সাংহাই
 Frankfurt	ফ্রাঙ্কফুর্ট
 Tokyo	টোকিও
 Warsaw	ওয়ারশ
-Five dots answer one question: is it your PC, your Wi-Fi, your router or your provider?	পাঁচটি ডট একটি প্রশ্নের উত্তর দেয়: সমস্যা আপনার পিসি, ওয়াই-ফাই, রাউটার, না প্রোভাইডারে?
+Five dots answer one question: is it your PC, your Wi-Fi, your provider, DNS or the internet?	পাঁচটি বিন্দু একটি প্রশ্নের উত্তর দেয়: সমস্যাটা আপনার পিসি, Wi-Fi, প্রোভাইডার, DNS নাকি ইন্টারনেটে?
 What do AdeeboMeter's five dots follow?	AdeeboMeter-এর পাঁচটি ডট কী অনুসরণ করে?
 Your connection from this PC out to the internet	এই পিসি থেকে ইন্টারনেট পর্যন্ত আপনার কানেকশন
 The five apps you use most	আপনার সবচেয়ে বেশি ব্যবহৃত পাঁচটি অ্যাপ
@@ -5609,7 +5608,7 @@ Where do you look for this PC's hardware - memory, disks, battery?	এই পি
 My PC, then Hardware	আমার পিসি, তারপর হার্ডওয়্যার
 The Toolbox's calculators	টুলবক্সের ক্যালকুলেটর
 The left side groups the pages by what you're looking for. Can't find something? Press Ctrl+K and type it - "battery", "DNS", "who is on my network".	বাম পাশে পাতাগুলো আপনি যা খুঁজছেন সেই অনুযায়ী সাজানো। কিছু পাচ্ছেন না? Ctrl+K চেপে লিখুন - "ব্যাটারি", "DNS", "আমার নেটওয়ার্কে কে আছে"।
-The pages for your view (Gamer, Streaming, Markets, Sports) only show when that view is on - change the view on Home or in Settings.	আপনার ভিউয়ের পাতা (গেমার, স্ট্রিমিং, মার্কেটস, স্পোর্টস) শুধু সেই ভিউ চালু থাকলে দেখায় - হোম বা সেটিংসে ভিউ বদলান।
+The pages for your view (Gaming, Streaming, Trading) only show when that view is on - change the view on Home or in Settings.	আপনার ভিউয়ের পাতা (গেমিং, স্ট্রিমিং, ট্রেডিং) শুধু সেই ভিউ চালু থাকলে দেখায় - হোম বা সেটিংসে ভিউ বদলান।
 what's happening now, and what's wrong	এখন কী ঘটছে, আর কী গোলমাল
 one site, end to end	একটি সাইট, শুরু থেকে শেষ
 hardware, what's running, Wi-Fi	হার্ডওয়্যার, কী চলছে, Wi-Fi
@@ -6072,7 +6071,7 @@ Gamer + Streamer	Gamer + স্ট্রিমার
 Gamer + Trader	Gamer + ট্রেডার
 Streamer + Trader	স্ট্রিমার + ট্রেডার
 Your PC and internet, nothing extra. Speed + status in the corner.	আপনার পিসি আর ইন্টারনেট, বাড়তি কিছু নয়। কোণে গতি + অবস্থা।
-The Gamer Zone and the games you add, watched. Their ping in the corner.	গেমিং জোন আর আপনার যোগ করা গেমগুলোর ওপর নজর। কোণে তাদের পিং।
+Gaming and the games you add, watched. Their ping in the corner.	গেমিং পাতা আর আপনার যোগ করা গেমগুলোর ওপর নজর। কোণে তাদের পিং।
 Streaming quality and whose fault a dip was. Speed + status in the corner.	স্ট্রিমিংয়ের মান, আর মান কমলে দোষটা কার। কোণে গতি + অবস্থা।
 Your line to your broker and its delay, on the Trading page. Speed + status in the corner.	ট্রেডিং পাতায় ব্রোকার পর্যন্ত আপনার সংযোগ ও তার দেরি। কোণে গতি + অবস্থা।
 The teams you follow: live scores, what's next and the stream quality. The score in the corner.	আপনার প্রিয় দলগুলো: লাইভ স্কোর, পরের খেলা ও স্ট্রিমের মান। কোণে স্কোর।
@@ -7609,7 +7608,7 @@ Roblox's own data centres - regions are estimates.	Roblox-এর নিজস্
 Add your server's address in Edit.	সম্পাদনায় আপনার সার্ভারের ঠিকানা যোগ করুন।
  While the corner widget shows sports, the same feeds at the same pace, with this window closed.	 কোণার উইজেট যতক্ষণ খেলা দেখায়, একই উৎস একই হারে, এই জানালা বন্ধ থাকলেও।
 every hour while the corner widget shows the weather (or rain-soon is on).	কোণার উইজেট আবহাওয়া দেখালে (বা বৃষ্টির সতর্কতা চালু থাকলে) প্রতি ঘণ্টায়।
-Nothing - the Gamer Zone is hidden, so its background checks are stopped.	কিছুই না - গেমিং জোন লুকানো, তাই এর পটভূমির পরীক্ষা বন্ধ।
+Nothing - Gaming is hidden, so its background checks are stopped.	কিছুই না - গেমিং পাতা লুকানো, তাই এর পটভূমির পরীক্ষা বন্ধ।
 Windows didn't let Explorer be restarted from here - sign out and back in to refresh the taskbar.	Windows এখান থেকে এক্সপ্লোরার আবার চালু করতে দেয়নি - টাস্কবার নতুন করতে সাইন আউট করে আবার সাইন ইন করুন।
 Off - your IT team switched online lookups off.	বন্ধ - আপনার আইটি দল অনলাইন খোঁজ বন্ধ করেছে।
 measured	মাপা হয়েছে
@@ -9573,3 +9572,8 @@ Nothing to report yet.	এখনও জানানোর মতো কিছু
 Watching {0}.	নজর রাখছে {0}।
 Windows didn't open that setting.	Windows ওই সেটিংটি খোলেনি।
 That folder is gone. Check again to update the list.	ওই ফোল্ডারটি আর নেই। তালিকা হালনাগাদ করতে আবার পরীক্ষা করুন।
+Night theme	রাতের থিম
+Search settings	সেটিংস খুঁজুন
+Copy all	সব কপি করুন
+Copy selection	নির্বাচিত অংশ কপি করুন
+Save log	লগ সংরক্ষণ করুন

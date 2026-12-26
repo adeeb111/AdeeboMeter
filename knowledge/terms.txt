@@ -1994,7 +1994,7 @@ cat: term
 close: -1
 tag: Is the cable really better? Is my PC the problem?
 what: Measures a game's servers 30 times each and saves the run under a name you choose - Wi-Fi, Cable, Laptop. Switch the connection (or run it on another PC) and run again: every saved run shows side by side, with which one is steadier, loses fewer packets and is quicker.
-how: One probe a second to each of the game's servers (up to 8), the same way the Gamer Zone measures them. Up to 4 runs per game are kept on this PC. To compare two PCs, copy the run on one and paste it into the name box on the other - it's one line of numbers, nothing else.
+how: One probe a second to each of the game's servers (up to 8), the same way Gaming measures them. Up to 4 runs per game are kept on this PC. To compare two PCs, copy the run on one and paste it into the name box on the other - it's one line of numbers, nothing else.
 why: "Use a cable" is the first advice every gamer gets. This shows whether it actually helps on your setup - and whether one PC (drivers, background apps) is the problem rather than the line.
 without: Run ping -n 30 to the same server on each connection and compare by hand.
 
@@ -2404,7 +2404,7 @@ cat: term
 close: -1
 tag: Lag, stutter, rubber banding, high ping - where it starts.
 what: Splits the path into this PC to the router, the router to your provider, and on to the game's server, from the pings AdeeboMeter already sends, and checks what else is happening: an upload, a busy PC, recent spikes. Ends with which part is at fault and what to do.
-how: No new traffic: it reads the pings already running (the Gamer Zone's for the game server).
+how: No new traffic: it reads the pings already running (Gaming's for the game server).
 why: Wi-Fi, provider, server or the PC itself - each has a different fix.
 without: It can't read the game's in-game ping or frame rate.
 
@@ -3173,8 +3173,8 @@ friendly: Best time to play
 cat: term
 close: -1
 tag: Which hours your game's server plays best - and worst.
-what: Your game's best server, from the Gamer Zone's history, by weekday and hour: the three best and three worst hours, and whether evenings are worse.
-how: Gamer Zone history only (kept on this PC). Nothing is sent.
+what: Your game's best server, from Gaming's history, by weekday and hour: the three best and three worst hours, and whether evenings are worse.
+how: Gaming history only (kept on this PC). Nothing is sent.
 why: Peak hours on your provider's network are real; now you know yours.
 without: Needs History on and a few days of background game ping.
 
@@ -3184,7 +3184,7 @@ cat: term
 close: -1
 tag: Every game you watch, ranked by its best server right now.
 what: The last minute of pings to each watched game's best region, ranked by ping, loss and jitter.
-how: Pings the Gamer Zone already sends. Nothing new.
+how: Pings Gaming already sends. Nothing new.
 why: Pick the smoothest one tonight.
 without: For most games these are the cloud regions they run in, not your match server.
 
@@ -3424,7 +3424,7 @@ cat: term
 close: -1
 tag: Every server of the game, coloured by your ping.
 what: Green under 50 ms, amber under 100, red above. A ring is a region estimate - the cloud region the game runs in; a dot is a real server.
-how: The Gamer Zone's own pings - nothing new is sent.
+how: Gaming's own pings - nothing new is sent.
 why: See at a glance which region is closest for you.
 without: Places are approximate - it's a picture, not a map to navigate by.
 

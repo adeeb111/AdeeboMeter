@@ -74,23 +74,23 @@ namespace AdeeboMeter
                     var tbr0 = new RectangleF(0, 0, tbs.Width + 28 * S, 38 * S); float tw = Math.Max(120 * S, w - 40 * S - tbr0.Width - 16 * S);   /* review L-13: never a negative width */
                     float hh = Draw.Measure(head, Draw.fBig, (int)tw).Height, lh = Draw.Measure(lead, Draw.fSmall, (int)tw).Height; float mh = miss == "" ? 0 : Draw.fBodyB.GetHeight(g) + 8 * S; cardH = Math.Max(78 * S, 16 * S + hh + 4 * S + lh + mh + 16 * S);
                     Kit.Box(g, new RectangleF(x, y, w, cardH), 14 * S);
-                    g.DrawString(head, Draw.fBig, ink, new RectangleF(x + 20 * S, y + 16 * S, tw, hh + 4));
-                    g.DrawString(lead, Draw.fSmall, sub, new RectangleF(x + 20 * S, y + 20 * S + hh, tw, lh + 4));
+                    Draw.Str(g, head, Draw.fBig, ink, new RectangleF(x + 20 * S, y + 16 * S, tw, hh + 4));
+                    Draw.Str(g, lead, Draw.fSmall, sub, new RectangleF(x + 20 * S, y + 20 * S + hh, tw, lh + 4));
                     if (miss != "")
                     {
-                        float my = y + 28 * S + hh + lh; var ms = g.MeasureString(miss, Draw.fBodyB); var mr = new RectangleF(x + 20 * S, my, ms.Width, ms.Height); using (var mb = new SolidBrush(Theme.BlueText)) g.DrawString(miss, Draw.fBodyB, mb, mr.X, mr.Y);
+                        float my = y + 28 * S + hh + lh; var ms = g.MeasureString(miss, Draw.fBodyB); var mr = new RectangleF(x + 20 * S, my, ms.Width, ms.Height); using (var mb = new SolidBrush(Theme.BlueText)) Draw.Str(g, miss, Draw.fBodyB, mb, mr.X, mr.Y);
                         Act(streamCanvas, mr, delegate { if (Streams.Manual != "") { Streams.SetManual(""); streamCanvas.Invalidate(); } else AskWatching(new Point((int)mr.X, (int)(mr.Bottom + streamCanvas.AutoScrollPosition.Y))); }, miss);
                     }
                     var tbr = new RectangleF(x + w - 20 * S - tbr0.Width, y + (cardH - 38 * S) / 2, tbr0.Width, 38 * S);
                     if (!Cfg.Streams)
                     {   /* switched off: the card's one button turns it on (was a second "switched off" card under this one) */
                         Theme.Fill(g, tbr, 10 * S, Theme.Blue);
-                        using (var bb = new SolidBrush(Theme.OnBlue)) g.DrawString(tb, Draw.fBtn, bb, tbr.X + 14 * S, tbr.Y + (38 * S - tbs.Height) / 2);
+                        using (var bb = new SolidBrush(Theme.OnBlue)) Draw.Str(g, tb, Draw.fBtn, bb, tbr.X + 14 * S, tbr.Y + (38 * S - tbs.Height) / 2);
                         Act(streamCanvas, tbr, delegate { Cfg.Streams = true; Cfg.Save(); streamCanvas.Invalidate(); }, tb);
                     }
                     else {
                     Theme.Fill(g, tbr, 10 * S, Theme.Card); Theme.Stroke(g, tbr, 10 * S, Theme.Line, 1);
-                    using (var bb = new SolidBrush(Theme.BlueText)) g.DrawString(tb, Draw.fBtn, bb, tbr.X + 14 * S, tbr.Y + (38 * S - tbs.Height) / 2);
+                    using (var bb = new SolidBrush(Theme.BlueText)) Draw.Str(g, tb, Draw.fBtn, bb, tbr.X + 14 * S, tbr.Y + (38 * S - tbs.Height) / 2);
                     Act(streamCanvas, tbr, delegate { if (Policy.NoSpeed) { streamNote = L.T("Speed tests are turned off by your IT team."); streamCanvas.Invalidate(); return; } if (!SpeedTest.Busy && AskCard.Show(this, L.T("The 4K check runs a speed test: it downloads and uploads up to 1 GB for 20-30 seconds, and anything else on your line slows down while it runs. Start it?"), "AdeeboMeter", MessageBoxButtons.OKCancel, MessageBoxIcon.Question) != DialogResult.OK) return; stream4k = true; StartSpeed(); streamCanvas.Invalidate(); }, tb); }
                 }
                 y += cardH + 12 * S;
@@ -103,10 +103,10 @@ namespace AdeeboMeter
                     float room = w;
                     var ts = g.MeasureString(t, Draw.fSmall); float bwid = Math.Min(ts.Width + 26 * S, room);
                     var lr = new RectangleF(x, y, bwid, 26 * S); y += 36 * S; Theme.Fill(g, lr, 13 * S, Theme.LvSoft(2));
-                    using (var lb = new SolidBrush(Theme.LvText(2))) using (var cf = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap }) g.DrawString(t, Draw.fSmall, lb, new RectangleF(lr.X + 13 * S, lr.Y + (26 * S - ts.Height) / 2, lr.Width - 20 * S, ts.Height + 2), cf);
+                    using (var lb = new SolidBrush(Theme.LvText(2))) using (var cf = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap }) Draw.Str(g, t, Draw.fSmall, lb, new RectangleF(lr.X + 13 * S, lr.Y + (26 * S - ts.Height) / 2, lr.Width - 20 * S, ts.Height + 2), cf);
                     Act(streamCanvas, lr, delegate { tab = "sports"; ShowTab(); SyncNav(); }, t);
                 }
-                if (streamNote != "") { using (var nb = new SolidBrush(Kit.Ink("stream"))) g.DrawString(streamNote, Draw.fSmall, nb, x, y); y += 22 * S; }
+                if (streamNote != "") { using (var nb = new SolidBrush(Kit.Ink("stream"))) Draw.Str(g, streamNote, Draw.fSmall, nb, x, y); y += 22 * S; }
                 if (!Cfg.Streams)
                 {
                     Need(streamCanvas, y + 20 * S); return;   /* the top card already says it's off and carries Turn it on */
@@ -122,18 +122,18 @@ namespace AdeeboMeter
                 // the records
                 if (all.Count > 0)
                 {
-                    g.DrawString(L.T("What you watched"), Draw.fHead, ink, x, y); { float hw0 = g.MeasureString(L.T("What you watched"), Draw.fHead).Width + 8 * S; if (w - hw0 > 40 * S) using (var nw = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap }) g.DrawString(L.T("kept 90 days on this PC - click one to see who caused the dips"), Draw.fSmall, sub, new RectangleF(x + hw0, y + 2 * S, w - hw0, 20 * S), nw); }   /* review ML-10 */ y += 28 * S;
+                    Draw.Str(g, L.T("What you watched"), Draw.fHead, ink, x, y); { float hw0 = g.MeasureString(L.T("What you watched"), Draw.fHead).Width + 8 * S; if (w - hw0 > 40 * S) using (var nw = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap }) Draw.Str(g, L.T("kept 90 days on this PC - click one to see who caused the dips"), Draw.fSmall, sub, new RectangleF(x + hw0, y + 2 * S, w - hw0, 20 * S), nw); }   /* review ML-10 */ y += 28 * S;
                     var rows = all.Take(12).ToList(); float rh = 38 * S;
                     var card = new RectangleF(x, y, w, rows.Count * rh + 12 * S); Kit.Box(g, card); y += 6 * S;
                     using (var line = new Pen(Theme.Line2))
                         for (int i = 0; i < rows.Count; i++)
                         {
                             var s = rows[i]; var rr = new RectangleF(x + 8 * S, y, w - 16 * S, rh);
-                            g.DrawString(s.Start.ToString(s.Start.Date == DateTime.Today ? "'Today' HH:mm" : "ddd d MMM", CultureInfo.CurrentCulture), Draw.fSmall, muted, rr.X + 10 * S, rr.Y + 11 * S);
+                            Draw.Str(g, s.Start.ToString(s.Start.Date == DateTime.Today ? "'Today' HH:mm" : "ddd d MMM", CultureInfo.CurrentCulture), Draw.fSmall, muted, rr.X + 10 * S, rr.Y + 11 * S);
                             using (var nf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter })
-                                g.DrawString(s.What + (s.Via != "" && s.Via != "you said so" ? " " + L.T("in") + " " + s.Via : "") + " · " + Dur(s.Length), Draw.fBodyB, ink, new RectangleF(rr.X + 110 * S, rr.Y + 10 * S, rr.Width - 400 * S, 20 * S), nf);
+                                Draw.Str(g, s.What + (s.Via != "" && s.Via != "you said so" ? " " + L.T("in") + " " + s.Via : "") + " · " + Dur(s.Length), Draw.fBodyB, ink, new RectangleF(rr.X + 110 * S, rr.Y + 10 * S, rr.Width - 400 * S, 20 * S), nf);
                             string tt = TallyText(s); var ts = g.MeasureString(tt, Draw.fSmall); var pill = new RectangleF(rr.Right - ts.Width - 26 * S, rr.Y + 8 * S, ts.Width + 18 * S, 22 * S);
-                            Theme.Fill(g, pill, 11 * S, Theme.LvSoft(s.Dips.Count > 0 ? 1 : Heard(s) ? 0 : 3)); using (var pb = new SolidBrush(Theme.LvText(s.Dips.Count > 0 ? 1 : Heard(s) ? 0 : 3))) g.DrawString(tt, Draw.fSmall, pb, pill.X + 9 * S, pill.Y + (22 * S - ts.Height) / 2);
+                            Theme.Fill(g, pill, 11 * S, Theme.LvSoft(s.Dips.Count > 0 ? 1 : Heard(s) ? 0 : 3)); using (var pb = new SolidBrush(Theme.LvText(s.Dips.Count > 0 ? 1 : Heard(s) ? 0 : 3))) Draw.Str(g, tt, Draw.fSmall, pb, pill.X + 9 * S, pill.Y + (22 * S - ts.Height) / 2);
                             if (i + 1 < rows.Count) g.DrawLine(line, rr.X + 10 * S, rr.Bottom, rr.Right - 10 * S, rr.Bottom);
                             string key = s.Start.Ticks.ToString(CultureInfo.InvariantCulture); Act(streamCanvas, rr, delegate { streamSel = key; streamCanvas.AutoScrollPosition = Point.Empty; streamCanvas.Invalidate(); });
                             y += rh;
@@ -159,9 +159,9 @@ namespace AdeeboMeter
                 int lv = s.Dips.Count > 0 ? 1 : Heard(s) ? 0 : 3; float h = 236 * S;
                 var c2 = new RectangleF(x, y, w, h); Kit.Box(g, c2); Theme.Stroke(g, c2, 16 * S, Theme.Lv(lv), 2);
                 float cx = x + 22 * S, cy = y + 16 * S;
-                g.DrawString(Kit.Sent("NOW STREAMING") + (s.Via != "" ? " · " + L.T("in") + " " + s.Via : "") + (s.Via != "you said so" ? " · " + L.T("recognised by its servers, not by reading your tabs") : ""), Draw.fTiny, muted, cx, cy); cy += 20 * S;
-                g.DrawString(s.What + " · " + Dur(DateTime.Now - s.Start) + " · " + (s.Dips.Count == 0 ? (Heard(s) ? L.T("smooth so far") : L.T("no readings yet")) : s.Dips.Count + (s.Dips.Count == 1 ? L.T(" dip so far") : L.T(" dips so far"))), Draw.fTitle, ink, cx, cy); cy += 34 * S;
-                if (s.Dips.Count > 0) { var ld = s.Dips.Last(); using (var ab = new SolidBrush(Theme.LvText(1))) g.DrawString(ld.T.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) + " · " + L.T(WatchKit.BlameName(ld.Blame, Streams.FarName)) + ": " + ld.Evidence, Draw.fBody, ab, new RectangleF(cx, cy, w - 44 * S, 22 * S)); }
+                Draw.Str(g, Kit.Sent("NOW STREAMING") + (s.Via != "" ? " · " + L.T("in") + " " + s.Via : "") + (s.Via != "you said so" ? " · " + L.T("recognised by its servers, not by reading your tabs") : ""), Draw.fTiny, muted, cx, cy); cy += 20 * S;
+                Draw.Str(g, s.What + " · " + Dur(DateTime.Now - s.Start) + " · " + (s.Dips.Count == 0 ? (Heard(s) ? L.T("smooth so far") : L.T("no readings yet")) : s.Dips.Count + (s.Dips.Count == 1 ? L.T(" dip so far") : L.T(" dips so far"))), Draw.fTitle, ink, cx, cy); cy += 34 * S;
+                if (s.Dips.Count > 0) { var ld = s.Dips.Last(); using (var ab = new SolidBrush(Theme.LvText(1))) Draw.Str(g, ld.T.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) + " · " + L.T(WatchKit.BlameName(ld.Blame, Streams.FarName)) + ": " + ld.Evidence, Draw.fBody, ab, new RectangleF(cx, cy, w - 44 * S, 22 * S)); }
                 cy += 28 * S;
                 // four numbers
                 string[][] tiles = {
@@ -173,9 +173,9 @@ namespace AdeeboMeter
                 for (int i = 0; i < 4; i++)
                 {
                     var tr = new RectangleF(cx + i * (tw + 10 * S), cy, tw, 66 * S); Theme.Fill(g, tr, 12 * S, Theme.Soft);
-                    g.DrawString(L.T(tiles[i][0]), Draw.fTiny, muted, tr.X + 12 * S, tr.Y + 9 * S);
-                    g.DrawString(tiles[i][1], Draw.fName, ink, tr.X + 12 * S, tr.Y + 25 * S);
-                    if (tiles[i][2] != "") g.DrawString(L.T(tiles[i][2]), Draw.fSmall, sub, tr.X + 12 * S, tr.Y + 47 * S);
+                    Draw.Str(g, L.T(tiles[i][0]), Draw.fTiny, muted, tr.X + 12 * S, tr.Y + 9 * S);
+                    Draw.Str(g, tiles[i][1], Draw.fName, ink, tr.X + 12 * S, tr.Y + 25 * S);
+                    if (tiles[i][2] != "") Draw.Str(g, L.T(tiles[i][2]), Draw.fSmall, sub, tr.X + 12 * S, tr.Y + 47 * S);
                 }
                 cy += 78 * S;
                 // the last 15 minutes: download (green), dips shaded
@@ -188,7 +188,7 @@ namespace AdeeboMeter
                     var pts = samples.Where(z => !double.IsNaN(z.Down)).Select(z => new PointF(chart.X + (float)((z.T - t0).TotalSeconds / span) * chart.Width, chart.Bottom - (float)(z.Down / max) * chart.Height)).ToArray();
                     if (pts.Length >= 2) using (var p = new Pen(Theme.Green, 2 * S)) g.DrawLines(p, pts);
                 }
-                else g.DrawString(L.T("Gathering the first minute..."), Draw.fSmall, muted, chart.X, chart.Y + 8 * S);
+                else Draw.Str(g, L.T("Gathering the first minute..."), Draw.fSmall, muted, chart.X, chart.Y + 8 * S);
                 return c2.Bottom + 22 * S;
             }
         }
@@ -213,22 +213,22 @@ namespace AdeeboMeter
                 double gw; int sig; bool wifi; lock (M.L) { gw = M.GwPing.Avg(5); sig = M.WifiSignal; wifi = M.AdapterKind == "Wi-Fi"; }
                 float h = busy || res == null ? 70 * S : 200 * S; var card = new RectangleF(x, y, w, h); Kit.Box(g, card);
                 float cx = x + 22 * S, cy = y + 16 * S;
-                g.DrawString(Kit.Sent("CAN I STREAM 4K RIGHT NOW?"), Draw.fTiny, muted, cx, cy); cy += 20 * S;
-                if (busy || res == null) { g.DrawString(busy ? speedRun.Status : L.T("Starting the speed test..."), Draw.fBody, sub, cx, cy); return card.Bottom + 18 * S; }
-                if (res.Error != "") { g.DrawString(L.T("The speed test didn't finish: ") + res.Error, Draw.fBody, sub, cx, cy); return card.Bottom + 18 * S; }
+                Draw.Str(g, Kit.Sent("CAN I STREAM 4K RIGHT NOW?"), Draw.fTiny, muted, cx, cy); cy += 20 * S;
+                if (busy || res == null) { Draw.Str(g, busy ? speedRun.Status : L.T("Starting the speed test..."), Draw.fBody, sub, cx, cy); return card.Bottom + 18 * S; }
+                if (res.Error != "") { Draw.Str(g, L.T("The speed test didn't finish: ") + res.Error, Draw.fBody, sub, cx, cy); return card.Bottom + 18 * S; }
                 double age = (DateTime.Now - res.T).TotalMinutes;   /* AM-CG-149: a test from earlier (or another network) isn't "right now" */
-                if (age > 15) { g.DrawString(L.T("The last speed test was ") + Dur(DateTime.Now - res.T) + L.T(" ago - too old to say what you can stream right now. Press the button for a fresh one."), Draw.fBody, sub, new RectangleF(cx, cy, w - 44 * S, 40 * S)); return card.Bottom + 18 * S; }
+                if (age > 15) { Draw.Str(g, L.T("The last speed test was ") + Dur(DateTime.Now - res.T) + L.T(" ago - too old to say what you can stream right now. Press the button for a fresh one."), Draw.fBody, sub, new RectangleF(cx, cy, w - 44 * S, 40 * S)); return card.Bottom + 18 * S; }
                 var v = Streams.Verdict4K(res.Down, gw, sig, wifi);
-                g.DrawString(L.T("Download ") + res.Down.ToString("0", CultureInfo.CurrentCulture) + " Mb/s · " + res.T.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture), Draw.fName, ink, cx, cy); cy += 30 * S;
+                Draw.Str(g, L.T("Download ") + res.Down.ToString("0", CultureInfo.CurrentCulture) + " Mb/s · " + res.T.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture), Draw.fName, ink, cx, cy); cy += 30 * S;
                 float bw = (w - 44 * S - 30 * S) / 4;
                 for (int i = 0; i < 4; i++)
                 {
                     var p = v[i].Split('|'); int lv = p[1] == "safe" ? 0 : p[1] == "risky" ? 1 : 2; var br = new RectangleF(cx + i * (bw + 10 * S), cy, bw, 58 * S);
                     Theme.Fill(g, br, 12 * S, Theme.LvSoft(lv));
-                    using (var lb = new SolidBrush(Theme.LvText(lv))) { g.DrawString(p[0], Draw.fBodyB, lb, br.X + 12 * S, br.Y + 8 * S); g.DrawString(L.T(p[1] == "safe" ? "Safe" : p[1] == "risky" ? "Risky" : "Not tonight") + " · " + L.T("needs ~") + p[2] + " Mb/s", Draw.fSmall, lb, br.X + 12 * S, br.Y + 32 * S); }
+                    using (var lb = new SolidBrush(Theme.LvText(lv))) { Draw.Str(g, p[0], Draw.fBodyB, lb, br.X + 12 * S, br.Y + 8 * S); Draw.Str(g, L.T(p[1] == "safe" ? "Safe" : p[1] == "risky" ? "Risky" : "Not tonight") + " · " + L.T("needs ~") + p[2] + " Mb/s", Draw.fSmall, lb, br.X + 12 * S, br.Y + 32 * S); }
                 }
                 cy += 70 * S;
-                g.DrawString(L.T(v[4]), Draw.fBody, sub, new RectangleF(cx, cy, w - 44 * S, 24 * S));
+                Draw.Str(g, L.T(v[4]), Draw.fBody, sub, new RectangleF(cx, cy, w - 44 * S, 24 * S));
                 return card.Bottom + 18 * S;
             }
         }
@@ -243,14 +243,14 @@ namespace AdeeboMeter
                 // when do your streams dip
                 var a = new RectangleF(x, y, half, h); Kit.Box(g, a);
                 float ax = a.X + 20 * S, ay = a.Y + 16 * S;
-                g.DrawString(Kit.Sent("WHEN DO YOUR STREAMS DIP? · LAST 30 DAYS"), Draw.fTiny, muted, ax, ay); ay += 24 * S;
+                Draw.Str(g, Kit.Sent("WHEN DO YOUR STREAMS DIP? · LAST 30 DAYS"), Draw.fTiny, muted, ax, ay); ay += 24 * S;
                 int h0 = 0, h1 = 24;   /* T12-17: the whole day - morning dips showed nowhere */ float cw = (half - 40 * S - 40 * S) / (h1 - h0), ch = 20 * S; int max = 1; for (int d = 0; d < 7; d++) for (int hh = h0; hh < h1; hh++) max = Math.Max(max, grid[d, hh]);
                 string[] days = CultureInfo.CurrentCulture.DateTimeFormat.AbbreviatedDayNames;
-                for (int hh = h0; hh < h1; hh += 3) g.DrawString(hh.ToString(CultureInfo.InvariantCulture), Draw.fTiny, muted, ax + 40 * S + (hh - h0) * cw, ay);   /* every third hour labelled: 24 columns */
+                for (int hh = h0; hh < h1; hh += 3) Draw.Str(g, hh.ToString(CultureInfo.InvariantCulture), Draw.fTiny, muted, ax + 40 * S + (hh - h0) * cw, ay);   /* every third hour labelled: 24 columns */
                 ay += 16 * S;
                 foreach (int d in new[] { 1, 2, 3, 4, 5, 6, 0 })
                 {
-                    g.DrawString(days[d], Draw.fTiny, muted, ax, ay + 4 * S);
+                    Draw.Str(g, days[d], Draw.fTiny, muted, ax, ay + 4 * S);
                     for (int hh = h0; hh < h1; hh++)
                     {
                         int n = grid[d, hh]; var cr = new RectangleF(ax + 40 * S + (hh - h0) * cw, ay, cw - 3 * S, ch - 3 * S);
@@ -259,24 +259,24 @@ namespace AdeeboMeter
                     ay += ch;
                 }
                 string pat = total == 0 ? L.T("No dips in the last 30 days.") : PatternLine(last30);
-                g.DrawString(pat, Draw.fSmall, sub, new RectangleF(ax, a.Bottom - 46 * S, half - 40 * S, 40 * S));
+                Draw.Str(g, pat, Draw.fSmall, sub, new RectangleF(ax, a.Bottom - 46 * S, half - 40 * S, 40 * S));
                 // the monthly report
                 var b = new RectangleF(x + half + 16 * S, y, half, h); Kit.Box(g, b);
                 float bx = b.X + 20 * S, by = b.Y + 16 * S; var month = DateTime.Now.Day <= 3 ? DateTime.Now.AddMonths(-1) : DateTime.Now;
                 var ms = all.Where(s => s.Start.Year == month.Year && s.Start.Month == month.Month).ToList(); var dips = ms.SelectMany(s => s.Dips).ToList();
-                g.DrawString(Kit.Sent("FOR YOUR PROVIDER · ") + month.ToString(AdeeboMeter.Draw.Loc("MMMM"), CultureInfo.CurrentCulture).ToUpperInvariant(), Draw.fTiny, muted, bx, by); by += 26 * S;
+                Draw.Str(g, Kit.Sent("FOR YOUR PROVIDER · ") + month.ToString(AdeeboMeter.Draw.Loc("MMMM"), CultureInfo.CurrentCulture).ToUpperInvariant(), Draw.fTiny, muted, bx, by); by += 26 * S;
                 string[][] nums = { new[] { "HOURS WATCHED", ms.Sum(s => s.Length.TotalHours).ToString("0.#", CultureInfo.CurrentCulture) }, new[] { "DIPS", dips.Count.ToString(CultureInfo.CurrentCulture) }, new[] { "PAST YOUR ROUTER", dips.Count(d => d.Blame == "provider").ToString(CultureInfo.CurrentCulture) } };
                 float nw = (half - 40 * S - 20 * S) / 3;
                 for (int i = 0; i < 3; i++)
                 {
                     var nr = new RectangleF(bx + i * (nw + 10 * S), by, nw, 62 * S); Theme.Fill(g, nr, 10 * S, i == 2 && dips.Any(d => d.Blame == "provider") ? Theme.LvSoft(1) : Theme.Soft);
-                    g.DrawString(L.T(nums[i][0]), Draw.fTiny, muted, nr.X + 10 * S, nr.Y + 8 * S); g.DrawString(nums[i][1], Draw.fName, ink, nr.X + 10 * S, nr.Y + 28 * S);
+                    Draw.Str(g, L.T(nums[i][0]), Draw.fTiny, muted, nr.X + 10 * S, nr.Y + 8 * S); Draw.Str(g, nums[i][1], Draw.fName, ink, nr.X + 10 * S, nr.Y + 28 * S);
                 }
                 by += 78 * S;
-                g.DrawString(L.T("Dates, times and the evidence for each one - ready to paste into a chat or an email to your provider."), Draw.fSmall, sub, new RectangleF(bx, by, half - 40 * S, 40 * S)); by += 46 * S;
+                Draw.Str(g, L.T("Dates, times and the evidence for each one - ready to paste into a chat or an email to your provider."), Draw.fSmall, sub, new RectangleF(bx, by, half - 40 * S, 40 * S)); by += 46 * S;
                 string bt = L.T((DateTime.Now - streamCopied).TotalSeconds < 3 ? "Copied" : "Copy report"); var bs = g.MeasureString(bt, Draw.fBodyB);
                 var br = new RectangleF(bx, by, bs.Width + 30 * S, 34 * S); Kit.Btn(g, br, true);
-                using (var wb = new SolidBrush(Theme.OnBlue)) g.DrawString(bt, Draw.fBodyB, wb, br.X + 15 * S, br.Y + (34 * S - bs.Height) / 2);
+                using (var wb = new SolidBrush(Theme.OnBlue)) Draw.Str(g, bt, Draw.fBodyB, wb, br.X + 15 * S, br.Y + (34 * S - bs.Height) / 2);
                 Act(streamCanvas, br, delegate { try { Clipboard.SetText(WatchKit.MonthReport(all, month, "Streaming")); streamCopied = DateTime.Now; } catch (Exception e) { if (!(e is System.Runtime.InteropServices.ExternalException || e is System.Threading.ThreadStateException)) throw; } streamCanvas.Invalidate(); }, bt);
                 return a.Bottom + 20 * S;
             }
@@ -296,22 +296,22 @@ namespace AdeeboMeter
             string farName = Streams.FarName;
             using (var ink = new SolidBrush(Theme.Ink)) using (var sub = new SolidBrush(Theme.Sub)) using (var muted = new SolidBrush(Theme.Muted))
             {
-                g.DrawString((s.Start.ToString(AdeeboMeter.Draw.Loc("ddd d MMM · HH:mm"), CultureInfo.CurrentCulture) + " - " + s.End.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) + " · " + s.What + (s.Via != "" ? " · " + s.Via : "")).ToUpperInvariant(), Draw.fTiny, muted, x, y); y += 20 * S;
+                Draw.Str(g, (s.Start.ToString(AdeeboMeter.Draw.Loc("ddd d MMM · HH:mm"), CultureInfo.CurrentCulture) + " - " + s.End.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) + " · " + s.What + (s.Via != "" ? " · " + s.Via : "")).ToUpperInvariant(), Draw.fTiny, muted, x, y); y += 20 * S;
                 var tally = s.Tally(); var top = tally.OrderByDescending(kv => kv.Value).First();
                 string head = s.Dips.Count == 0 && !Heard(s) ? L.T("Not measured - the stream's server never answered") : s.Dips.Count == 0 ? L.T("Smooth all the way - ") + Dur(s.Length) + L.T(" without a dip") : s.Dips.Count + (s.Dips.Count == 1 ? L.T(" dip in ") : L.T(" dips in ")) + Dur(s.Length) + " - " + (top.Value * 2 > s.Dips.Count ? L.T("mostly ") : "") + WatchKit.BlameName(top.Key, farName).ToLowerInvariant();
-                g.DrawString(head, Draw.fTitle, ink, x, y); y += 40 * S;
+                Draw.Str(g, head, Draw.fTitle, ink, x, y); y += 40 * S;
                 // the tally
                 string[] order = { "pc", "wifi", "home", "provider", "far", "unsure" }; float tw = (w - 5 * 10 * S) / 6;
                 for (int i = 0; i < order.Length; i++)
                 {
                     int n = tally[order[i]]; bool lead = n > 0 && order[i] == top.Key; var tr = new RectangleF(x + i * (tw + 10 * S), y, tw, 66 * S);
                     if (lead) { Theme.Fill(g, tr, 14 * S, Theme.LvSoft(1)); Theme.Stroke(g, tr, 14 * S, Theme.Amber, 2); } else Kit.Box(g, tr, 14 * S);
-                    using (var nb = new SolidBrush(n > 0 ? Theme.LvText(1) : Theme.Muted)) { g.DrawString(L.T(WatchKit.BlameName(order[i], Streams.FarName)).ToUpperInvariant(), Draw.fTiny, nb, tr.X + 12 * S, tr.Y + 9 * S); g.DrawString(n.ToString(CultureInfo.CurrentCulture), Draw.fHero, nb, tr.X + 10 * S, tr.Y + 22 * S); }
+                    using (var nb = new SolidBrush(n > 0 ? Theme.LvText(1) : Theme.Muted)) { Draw.Str(g, L.T(WatchKit.BlameName(order[i], Streams.FarName)).ToUpperInvariant(), Draw.fTiny, nb, tr.X + 12 * S, tr.Y + 9 * S); Draw.Str(g, n.ToString(CultureInfo.CurrentCulture), Draw.fHero, nb, tr.X + 10 * S, tr.Y + 22 * S); }
                 }
                 y += 80 * S;
                 // the whole session: download (green), the stream server's delay (purple), dips shaded
                 var card = new RectangleF(x, y, w, 170 * S); Kit.Box(g, card);
-                g.DrawString(L.T("The whole session · download (green) · stream server delay (purple) · dips shaded"), Draw.fTiny, muted, x + 18 * S, y + 12 * S);
+                Draw.Str(g, L.T("The whole session · download (green) · stream server delay (purple) · dips shaded"), Draw.fTiny, muted, x + 18 * S, y + 12 * S);
                 var ch = new RectangleF(x + 18 * S, y + 36 * S, w - 36 * S, 110 * S); double span = Math.Max(1, s.Length.TotalMinutes);
                 foreach (var d in s.Dips) using (var db = new SolidBrush(Theme.LvSoft(d.Blame == "provider" ? 2 : 1))) g.FillRectangle(db, ch.X + (float)((d.T - s.Start).TotalMinutes / span) * ch.Width, ch.Y, Math.Max(4 * S, (float)(d.Secs / 60.0 / span) * ch.Width), ch.Height);
                 if (s.Line.Count >= 2)
@@ -322,29 +322,29 @@ namespace AdeeboMeter
                     var pf = s.Line.Where(p => p[2] >= 0).Select(p => new PointF(ch.X + (float)(p[0] / span) * ch.Width, ch.Bottom - (float)(p[2] / maxF) * ch.Height * 0.4f)).ToArray();
                     if (pf.Length >= 2) using (var pn = new Pen(Theme.C("#8250DF"), 2 * S)) g.DrawLines(pn, pf);
                 }
-                g.DrawString(s.Start.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture), Draw.fTiny, muted, ch.X, ch.Bottom + 4 * S);
-                var es = g.MeasureString(s.End.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture), Draw.fTiny); g.DrawString(s.End.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture), Draw.fTiny, muted, ch.Right - es.Width, ch.Bottom + 4 * S);
+                Draw.Str(g, s.Start.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture), Draw.fTiny, muted, ch.X, ch.Bottom + 4 * S);
+                var es = g.MeasureString(s.End.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture), Draw.fTiny); Draw.Str(g, s.End.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture), Draw.fTiny, muted, ch.Right - es.Width, ch.Bottom + 4 * S);
                 y = card.Bottom + 18 * S;
                 // each dip and the evidence
                 if (s.Dips.Count > 0)
                 {
-                    g.DrawString(Kit.Sent("EACH DIP AND THE EVIDENCE"), Draw.fTiny, muted, x, y); y += 20 * S;
+                    Draw.Str(g, Kit.Sent("EACH DIP AND THE EVIDENCE"), Draw.fTiny, muted, x, y); y += 20 * S;
                     float rows = 0; foreach (var d in s.Dips) rows += Math.Max(36 * S, Draw.Measure(d.Evidence, Draw.fBody, (int)(w - 420 * S)).Height + 16 * S);
                     var dc = new RectangleF(x, y, w, rows + 12 * S); Kit.Box(g, dc); y += 6 * S;
                     using (var line = new Pen(Theme.Line2))
                         for (int i = 0; i < s.Dips.Count; i++)
                         {
                             var d = s.Dips[i]; float rh = Math.Max(36 * S, Draw.Measure(d.Evidence, Draw.fBody, (int)(w - 420 * S)).Height + 16 * S);
-                            g.DrawString(d.T.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture), Draw.fBodyB, ink, x + 18 * S, y + 9 * S);
+                            Draw.Str(g, d.T.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture), Draw.fBodyB, ink, x + 18 * S, y + 9 * S);
                             if (Cfg.History)   /* the dip's minute in History (FullView.Gateway.cs) */
                             {
                                 var dt = d.T; string what = s.What; var tr0 = new RectangleF(x + w - 150 * S, y + 9 * S, 64 * S, 20 * S);
-                                using (var bl = new SolidBrush(Theme.BlueText)) g.DrawString(L.T("Replay") + " ›", Draw.fSmall, bl, tr0.X, tr0.Y + 2 * S);
+                                using (var bl = new SolidBrush(Theme.BlueText)) Draw.Str(g, L.T("Replay") + " ›", Draw.fSmall, bl, tr0.X, tr0.Y + 2 * S);
                                 Act(streamCanvas, tr0, delegate { OpenTimeAt(dt, L.T("Streaming") + " - " + what + " " + L.T("dip")); });
                             }
-                            using (var bb = new SolidBrush(Theme.LvText(d.Blame == "provider" ? 2 : 1))) g.DrawString(L.T(WatchKit.BlameName(d.Blame, farName)), Draw.fBodyB, bb, x + 80 * S, y + 9 * S);
-                            g.DrawString(d.Evidence, Draw.fBody, sub, new RectangleF(x + 270 * S, y + 9 * S, w - 420 * S, rh));
-                            g.DrawString(d.Secs + " s", Draw.fSmall, muted, x + w - 80 * S, y + 11 * S);
+                            using (var bb = new SolidBrush(Theme.LvText(d.Blame == "provider" ? 2 : 1))) Draw.Str(g, L.T(WatchKit.BlameName(d.Blame, farName)), Draw.fBodyB, bb, x + 80 * S, y + 9 * S);
+                            Draw.Str(g, d.Evidence, Draw.fBody, sub, new RectangleF(x + 270 * S, y + 9 * S, w - 420 * S, rh));
+                            Draw.Str(g, d.Secs + " s", Draw.fSmall, muted, x + w - 80 * S, y + 11 * S);
                             y += rh; if (i + 1 < s.Dips.Count) g.DrawLine(line, x + 16 * S, y, x + w - 16 * S, y);
                         }
                     y += 18 * S;
@@ -352,10 +352,10 @@ namespace AdeeboMeter
                 // in one line + copy
                 string one = s.Dips.Count == 0 ? L.T("Your connection held up the whole time.") : OneLine(s, farName);
                 var or = new RectangleF(x, y, w, 44 * S); Theme.Fill(g, or, 12 * S, Kit.Soft("stream"));
-                using (var ob = new SolidBrush(Kit.Ink("stream"))) g.DrawString(L.T("In one line: ") + one, Draw.fBody, ob, new RectangleF(or.X + 16 * S, or.Y + 12 * S, w - 32 * S, 24 * S));
+                using (var ob = new SolidBrush(Kit.Ink("stream"))) Draw.Str(g, L.T("In one line: ") + one, Draw.fBody, ob, new RectangleF(or.X + 16 * S, or.Y + 12 * S, w - 32 * S, 24 * S));
                 y = or.Bottom + 14 * S;
                 string ct = L.T((DateTime.Now - streamCopied).TotalSeconds < 3 ? "Copied" : L.T("Copy for my provider")); var cs = g.MeasureString(ct, Draw.fBodyB);
-                var cr = new RectangleF(x, y, cs.Width + 30 * S, 34 * S); Kit.Btn(g, cr, false); g.DrawString(ct, Draw.fBodyB, ink, cr.X + 15 * S, cr.Y + (34 * S - cs.Height) / 2);
+                var cr = new RectangleF(x, y, cs.Width + 30 * S, 34 * S); Kit.Btn(g, cr, false); Draw.Str(g, ct, Draw.fBodyB, ink, cr.X + 15 * S, cr.Y + (34 * S - cs.Height) / 2);
                 var rec = s; Act(streamCanvas, cr, delegate { try { Clipboard.SetText(RecordText(rec)); streamCopied = DateTime.Now; } catch (Exception e) { if (!(e is System.Runtime.InteropServices.ExternalException || e is System.Threading.ThreadStateException)) throw; } streamCanvas.Invalidate(); }, ct);
                 // the lesson that fits what went wrong most, right where it's needed
                 // 1.1.6: this PC to the stream's server in the Network Lab (the CDN server it played from)

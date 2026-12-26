@@ -132,13 +132,13 @@ namespace AdeeboMeter
             {
                 // 26 Dec (Adeeb: "a lot of UI issues still left"): one white card - its top is the header strip (procHead), so this starts above the view
                 float tall = procRowsCount == 0 ? 48 * S : procRowsByCat.Values.Sum(l => l.Count == 0 ? 0 : 32 * S + l.Count * rh) + 10 * S; Kit.Box(g, new RectangleF(24 * S, -40 * S, w + 32 * S, tall + 42 * S));
-                if (procRowsCount == 0) { g.DrawString(procs.Count == 0 ? Voice.P("Reading the process list...", "Loading...") : L.T("Nothing by that name."), Draw.fBody, muted, x, y + 8 * S); y += 48 * S; }
+                if (procRowsCount == 0) { Draw.Str(g, procs.Count == 0 ? Voice.P("Reading the process list...", "Loading...") : L.T("Nothing by that name."), Draw.fBody, muted, x, y + 8 * S); y += 48 * S; }
                 foreach (var cat in Explain.CatOrder)
                 {
                     List<ProcRow> rows; if (!procRowsByCat.TryGetValue(cat, out rows)) rows = new List<ProcRow>();
                     if (rows.Count == 0) continue;
                     y += 8 * S;
-                    g.DrawString(L.T(cat) + "  ·  " + rows.Count, Draw.fTiny, muted, x, y); y += 24 * S;
+                    Draw.Str(g, L.T(cat) + "  ·  " + rows.Count, Draw.fTiny, muted, x, y); y += 24 * S;
                     foreach (var i in rows)
                     {
                         var a = i.A; var rr = new RectangleF(x - 10 * S, y, w + 20 * S, rh);
@@ -147,11 +147,11 @@ namespace AdeeboMeter
                         string title = i.E != null ? i.E.Friendly : a.Name;
                         string subl = (i.E != null ? i.E.Tag : "") + (a.Count > 1 ? (i.E != null ? "   ·   " : "") + L.F("{0} copies", a.Count) : "");
                         float tx = x + 20 * S, tw = w - 20 * S - 150 * S;
-                        g.DrawString(title + (i.E != null && !string.Equals(i.E.Friendly, a.Name, StringComparison.OrdinalIgnoreCase) ? "  (" + a.Name + ")" : ""), Draw.fBodyB, ink, new RectangleF(tx, y + 5 * S, tw, 18 * S), nowrap);
-                        g.DrawString(subl, Draw.fSmall, muted, new RectangleF(tx, y + 23 * S, tw, 18 * S), nowrap);
+                        Draw.Str(g, title + (i.E != null && !string.Equals(i.E.Friendly, a.Name, StringComparison.OrdinalIgnoreCase) ? "  (" + a.Name + ")" : ""), Draw.fBodyB, ink, new RectangleF(tx, y + 5 * S, tw, 18 * S), nowrap);
+                        Draw.Str(g, subl, Draw.fSmall, muted, new RectangleF(tx, y + 23 * S, tw, 18 * S), nowrap);
                         string mem = Draw.MemStr(a.Mem), cpu = a.CpuText("0.0");
-                        var ms = g.MeasureString(mem, Draw.fBodyB); g.DrawString(mem, Draw.fBodyB, ink, x + w - 64 * S - ms.Width, y + 14 * S);
-                        var cs = g.MeasureString(cpu, Draw.fBodyB); g.DrawString(cpu, Draw.fBodyB, sub, x + w - cs.Width, y + 14 * S);
+                        var ms = g.MeasureString(mem, Draw.fBodyB); Draw.Str(g, mem, Draw.fBodyB, ink, x + w - 64 * S - ms.Width, y + 14 * S);
+                        var cs = g.MeasureString(cpu, Draw.fBodyB); Draw.Str(g, cpu, Draw.fBodyB, sub, x + w - cs.Width, y + 14 * S);
                         if (!ReferenceEquals(i, rows[rows.Count - 1])) g.DrawLine(line, x, y + rh - 1, x + w, y + rh - 1);
                         var captured = a; ActNamed(procList, rr, delegate { SelectProc(captured); }, a.Name + "  " + mem + "  " + cpu);
                         y += rh;
@@ -168,11 +168,11 @@ namespace AdeeboMeter
             using (var line = new Pen(Theme.Line2)) g.DrawLine(line, x, hh - 1, x + w, hh - 1);
             using (var muted = new SolidBrush(Theme.Muted)) using (var on = new SolidBrush(Theme.Ink))
             {
-                g.DrawString(Kit.Sent("APP"), Draw.fTiny, muted, x + 20 * S, 16 * S);
+                Draw.Str(g, Kit.Sent("APP"), Draw.fTiny, muted, x + 20 * S, 16 * S);
                 string mh = Kit.Sent("MEMORY") + (procByCpu ? "" : " ▼"), ch = Kit.Sent("CPU") + (procByCpu ? " ▼" : "");
                 var mz = g.MeasureString(mh, Draw.fTiny); var cz = g.MeasureString(ch, Draw.fTiny);
                 float mx = x + w - 64 * S - mz.Width, cx = x + w - cz.Width;
-                g.DrawString(mh, Draw.fTiny, procByCpu ? muted : on, mx, 16 * S); g.DrawString(ch, Draw.fTiny, procByCpu ? on : muted, cx, 16 * S);
+                Draw.Str(g, mh, Draw.fTiny, procByCpu ? muted : on, mx, 16 * S); Draw.Str(g, ch, Draw.fTiny, procByCpu ? on : muted, cx, 16 * S);
                 ActNamed(procHead, new RectangleF(mx - 6 * S, 0, mz.Width + 12 * S, hh), delegate { procByCpu = false; procHead.Invalidate(); procList.Invalidate(); }, mh);
                 ActNamed(procHead, new RectangleF(cx - 6 * S, 0, cz.Width + 12 * S, hh), delegate { procByCpu = true; procHead.Invalidate(); procList.Invalidate(); }, ch);
             }
@@ -192,16 +192,16 @@ namespace AdeeboMeter
                 using (var ink = new SolidBrush(Theme.Ink)) using (var sub = new SolidBrush(Theme.Sub))
                 {
                     string head = L.T("What's running on this PC"), line = total == 0 ? L.T("Reading...") : L.F("{0} processes from {1} programs. Click one to see what it does.", total, procs.Count);
-                    float hh = Draw.Measure(head, Draw.fTitle, (int)w).Height, lh = Draw.Measure(line, Draw.fBody, (int)w).Height; g.DrawString(head, Draw.fTitle, ink, new RectangleF(x, y, w, hh + 4)); y += hh + 4 * S; g.DrawString(line, Draw.fBody, sub, new RectangleF(x, y, w, lh + 4)); y += lh + 18 * S;
+                    float hh = Draw.Measure(head, Draw.fTitle, (int)w).Height, lh = Draw.Measure(line, Draw.fBody, (int)w).Height; Draw.Str(g, head, Draw.fTitle, ink, new RectangleF(x, y, w, hh + 4)); y += hh + 4 * S; Draw.Str(g, line, Draw.fBody, sub, new RectangleF(x, y, w, lh + 4)); y += lh + 18 * S;
                     foreach (var d in new[] { Tuple.Create(Theme.Green, "Safe to close"), Tuple.Create(Theme.Amber, "Best left running"), Tuple.Create(Theme.Red, "Don't close it"), Tuple.Create(Theme.C("#8250DF"), "Managed by your IT team"), Tuple.Create(Theme.Grey, "Not in the guide") })
-                    { Theme.Fill(g, new RectangleF(x + 2 * S, y + 5 * S, 10 * S, 10 * S), 5 * S, d.Item1); g.DrawString(L.T(d.Item2), Draw.fBody, sub, x + 22 * S, y); y += 28 * S; }
+                    { Theme.Fill(g, new RectangleF(x + 2 * S, y + 5 * S, 10 * S, 10 * S), 5 * S, d.Item1); Draw.Str(g, L.T(d.Item2), Draw.fBody, sub, x + 22 * S, y); y += 28 * S; }
                 }
             }
             else
             {
                 var e = ProcEntry(a.Name, procFacts, procPathSel);
                 string facts = a.Count + (a.Count == 1 ? " copy" : " copies") + "   ·   " + Draw.MemStr(a.Mem) + " memory   ·   " + a.CpuText("0.0") + " CPU";
-                using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(facts, Draw.fMonoS, mb, x, y); y += 22 * S;
+                using (var mb = new SolidBrush(Theme.Muted)) Draw.Str(g, facts, Draw.fMonoS, mb, x, y); y += 22 * S;
                 { string pn = a.Name; MsLink(g, procInfo, L.T("Passport") + (L.IsRtl ? " ‹" : " ›"), x, y, delegate { OpenPassportByName(pn); }); y += 24 * S; }   /* 21 Dec: My Apps › Passport */
                 y = ExplainPaint.Paint(g, e, x, y, w, false);
                 y += 10 * S;

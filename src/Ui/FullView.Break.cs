@@ -98,10 +98,10 @@ namespace AdeeboMeter
             var vb = new RectangleF(x, y, w, Math.Max(64 * S, 18 * S + hh + bh + 22 * S));
             Color bg = lv == -2 ? Theme.BlueSoft : lv == 3 ? Theme.Card : Theme.LvSoft(lv), fg = lv == -2 ? Theme.BlueDark : lv == 3 ? Theme.Ink : Theme.LvText(lv);
             Theme.Fill(g, vb, 12 * S, bg);
-            using (var b = new SolidBrush(fg)) g.DrawString(head, Draw.fHead, b, new RectangleF(x + 16 * S, y + 12 * S, tw, hh + 2));
-            if (body != "") using (var b = new SolidBrush(lv == 3 ? Theme.Sub : fg)) g.DrawString(body, Draw.fSmall, b, new RectangleF(x + 16 * S, y + 14 * S + hh, tw, bh + 4));
+            using (var b = new SolidBrush(fg)) Draw.Str(g, head, Draw.fHead, b, new RectangleF(x + 16 * S, y + 12 * S, tw, hh + 2));
+            if (body != "") using (var b = new SolidBrush(lv == 3 ? Theme.Sub : fg)) Draw.Str(g, body, Draw.fSmall, b, new RectangleF(x + 16 * S, y + 14 * S + hh, tw, bh + 4));
             var br = new RectangleF(vb.Right - 16 * S - bw, y + 16 * S, bw, 32 * S);
-            using (var tb = new SolidBrush(Kit.Btn(g, br, !breakBusy))) using (var cf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center }) g.DrawString(bl, Draw.fBody, tb, br, cf);
+            using (var tb = new SolidBrush(Kit.Btn(g, br, !breakBusy))) using (var cf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center }) Draw.Str(g, bl, Draw.fBody, tb, br, cf);
             Act(breakCanvas, br, breakBusy ? (Action)delegate { breakStop = true; } : StartBreak, bl);
             // the strip of eight, one part a layer, in the order of the tiles (grey = not checked or skipped)
             if (lr != null)
@@ -127,11 +127,11 @@ namespace AdeeboMeter
                     Theme.Stroke(g, tr, 14 * S, open ? ic : (Theme.Dark ? Theme.Line : Theme.Line2), 1);
                     var ir = new RectangleF(tr.X + 12 * S, tr.Y + 12 * S, 30 * S, 30 * S); Glyphs.Tile(g, l.Glyph, ir, ic, 8 * S);
                     float sw = g.MeasureString(state, Draw.fSmall).Width;
-                    using (var sb = new SolidBrush(shown >= 0 ? Theme.LvText(shown) : Theme.Muted)) g.DrawString(state, Draw.fSmall, sb, tr.Right - 12 * S - sw, tr.Y + 16 * S);
+                    using (var sb = new SolidBrush(shown >= 0 ? Theme.LvText(shown) : Theme.Muted)) Draw.Str(g, state, Draw.fSmall, sb, tr.Right - 12 * S - sw, tr.Y + 16 * S);
                     float tx = ir.Right + 10 * S; string nm = L.T(l.Name); var ns = g.MeasureString(nm, Draw.fBodyB);
-                    g.DrawString(nm, Draw.fBodyB, ink, new RectangleF(tx, tr.Y + 14 * S, tr.Right - tx - sw - 18 * S, 22 * S), nf);
-                    if (tx + ns.Width + 30 * S < tr.Right - sw - 14 * S) { var tg = new RectangleF(tx + ns.Width + 6 * S, tr.Y + 17 * S, g.MeasureString(l.Tag, Draw.fTiny).Width + 10 * S, 16 * S); Theme.Fill(g, tg, 4 * S, Theme.Soft); using (var cf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center }) g.DrawString(l.Tag, Draw.fTiny, mut, tg, cf); }
-                    using (var lb = new SolidBrush(shown >= 0 ? Theme.Sub : Theme.Muted)) g.DrawString(line, Draw.fSmall, lb, new RectangleF(tr.X + 12 * S, tr.Y + 52 * S, tr.Width - 24 * S, 20 * S), nf);
+                    Draw.Str(g, nm, Draw.fBodyB, ink, new RectangleF(tx, tr.Y + 14 * S, tr.Right - tx - sw - 18 * S, 22 * S), nf);
+                    if (tx + ns.Width + 30 * S < tr.Right - sw - 14 * S) { var tg = new RectangleF(tx + ns.Width + 6 * S, tr.Y + 17 * S, g.MeasureString(l.Tag, Draw.fTiny).Width + 10 * S, 16 * S); Theme.Fill(g, tg, 4 * S, Theme.Soft); using (var cf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center }) Draw.Str(g, l.Tag, Draw.fTiny, mut, tg, cf); }
+                    using (var lb = new SolidBrush(shown >= 0 ? Theme.Sub : Theme.Muted)) Draw.Str(g, line, Draw.fSmall, lb, new RectangleF(tr.X + 12 * S, tr.Y + 52 * S, tr.Width - 24 * S, 20 * S), nf);
                     if (lr != null && (l.State == 2 || l.State == 3)) Act(breakCanvas, tr, delegate { breakSel = breakSel == id ? "" : id; breakCanvas.Invalidate(); }, nm + ", " + state);
                 }
                 y += ((layers.Length + cols - 1) / cols) * (ch + gap) + 4 * S;
@@ -142,17 +142,17 @@ namespace AdeeboMeter
                 {
                     var facts = sel.FactsCopy().OrderBy(f => f[0] == "2" ? 0 : f[0] == "1" ? 1 : 2).ToList();
                     var card = new RectangleF(x, y, w, 48 * S + Math.Max(1, facts.Count) * 26 * S); Kit.Box(g, card, 12 * S);
-                    g.DrawString(L.T(sel.Name) + "  ·  " + sel.Tag, Draw.fBodyB, ink, x + 16 * S, y + 14 * S);
+                    Draw.Str(g, L.T(sel.Name) + "  ·  " + sel.Tag, Draw.fBodyB, ink, x + 16 * S, y + 14 * S);
                     float fy = y + 42 * S, half = (w - 32 * S) * 0.62f;
-                    if (facts.Count == 0) g.DrawString(sel.State == 3 ? sel.Line : L.T("nothing to report"), Draw.fSmall, mut, x + 16 * S, fy);
+                    if (facts.Count == 0) Draw.Str(g, sel.State == 3 ? sel.Line : L.T("nothing to report"), Draw.fSmall, mut, x + 16 * S, fy);
                     foreach (var f in facts)
                     {
                         int flv = int.Parse(f[0], CultureInfo.InvariantCulture);
                         using (var db = new SolidBrush(flv <= 2 ? Theme.Lv(flv) : Theme.Track)) g.FillEllipse(db, x + 16 * S, fy + 5 * S, 8 * S, 8 * S);
                         string t = f[1] + (f[2] != "" ? ": " + f[2] : "");
-                        using (var tb = new SolidBrush(flv == 2 ? Theme.LvText(2) : Theme.Ink)) g.DrawString(t, Draw.fSmall, tb, new RectangleF(x + 32 * S, fy, half, 20 * S), nf);
+                        using (var tb = new SolidBrush(flv == 2 ? Theme.LvText(2) : Theme.Ink)) Draw.Str(g, t, Draw.fSmall, tb, new RectangleF(x + 32 * S, fy, half, 20 * S), nf);
                         using (var rf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter, Alignment = StringAlignment.Far })
-                            g.DrawString(f[3], Draw.fSmall, mut, new RectangleF(x + 40 * S + half, fy, w - 56 * S - half, 20 * S), rf);
+                            Draw.Str(g, f[3], Draw.fSmall, mut, new RectangleF(x + 40 * S + half, fy, w - 56 * S - half, 20 * S), rf);
                         fy += 26 * S;
                     }
                     y = card.Bottom + 14 * S;
@@ -162,7 +162,7 @@ namespace AdeeboMeter
             // ---- the quick ladder, step by step
             if (r != null)
             {
-                using (var ib = new SolidBrush(Theme.Ink)) g.DrawString(L.T("The way out, step by step"), Draw.fBodyB, ib, x, y + 4 * S);
+                using (var ib = new SolidBrush(Theme.Ink)) Draw.Str(g, L.T("The way out, step by step"), Draw.fBodyB, ib, x, y + 4 * S);
                 y += 30 * S;
                 var card = new RectangleF(x, y, w, 6 * 44 * S + 8 * S); Kit.Box(g, card, 12 * S);
                 float py = y + 4 * S, px = x + 16 * S, pw = card.Width - 32 * S;
@@ -178,9 +178,9 @@ namespace AdeeboMeter
                         if (sl == -2) using (var p = new Pen(Theme.Blue, 2 * S)) g.DrawEllipse(p, dr);
                         else using (var db = new SolidBrush(sl < 0 || sl == 3 ? Theme.Track : Theme.Lv(sl))) g.FillEllipse(db, dr);
                         Kit.Icon(g, BreakResult.Icons[i], new RectangleF(px + 22 * S, py + 12 * S, 20 * S, 20 * S), sl < 0 || sl == 3 ? Theme.Muted : Theme.Sub);
-                        g.DrawString(L.T(BreakNames[i]), at ? Draw.fBodyB : Draw.fBody, ink, new RectangleF(px + 52 * S, py + 12 * S, pw * 0.4f, 22 * S), nf);
+                        Draw.Str(g, L.T(BreakNames[i]), at ? Draw.fBodyB : Draw.fBody, ink, new RectangleF(px + 52 * S, py + 12 * S, pw * 0.4f, 22 * S), nf);
                         string v = sl == -2 ? L.T("checking...") : r.Val[i]; if (sl == -1 && ro != null && string.IsNullOrEmpty(v)) v = ro.Val[i];
-                        using (var vb2 = new SolidBrush(sl == 2 ? Theme.LvText(2) : sl < 0 ? Theme.Muted : Theme.Sub)) g.DrawString(v, Draw.fSmall, vb2, new RectangleF(px + 52 * S + pw * 0.4f, py + 13 * S, pw * 0.6f - 52 * S, 20 * S), rf);
+                        using (var vb2 = new SolidBrush(sl == 2 ? Theme.LvText(2) : sl < 0 ? Theme.Muted : Theme.Sub)) Draw.Str(g, v, Draw.fSmall, vb2, new RectangleF(px + 52 * S + pw * 0.4f, py + 13 * S, pw * 0.6f - 52 * S, 20 * S), rf);
                         py += 44 * S;
                     }
                 y = card.Bottom + 12 * S;

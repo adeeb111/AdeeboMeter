@@ -24,7 +24,7 @@ BGP and who owns the network	BGP 与网络归属
 BYTES PER APP (SINCE START)	各应用流量（启动以来）
 Back to corner	返回角落
 Background checks	后台检查
-Balanced	Balanced
+Balanced	均衡
 Bigger	更大
 Bound / listening	已绑定 / 正在监听
 CALL QUALITY (TEAMS AND OTHER CALLS)	通话质量（TEAMS 及其他通话）
@@ -60,7 +60,6 @@ Follow Windows switches light and dark with your Windows setting.	跟随 Windows
 GAME	游戏
 Game ping in the background	后台游戏 ping
 Gamer	游戏玩家
-Gamer Zone	游戏专区
 General	常规
 Got it	知道了
 History	历史记录
@@ -2409,7 +2408,7 @@ Pin a destination on Check a destination first.	请先在“检查目的地”�
 One ping to 	向以下目标发送一次 ping： 
  every 30 s, graphed on Check a destination.	 ，每 30 s 一次，并在“检查目的地”中绘图。
 Off - pinned destinations are only checked when you press Run all.	关闭：仅在点击“全部运行”时检查固定目标。
-Nothing is sent to game servers until you click a game in the Gamer Zone.	在玩家专区点击某款游戏之前，不会向游戏服务器发送任何内容。
+Nothing is sent to game servers until you click a game in Gaming.	在游戏页面点击某款游戏之前，不会向游戏服务器发送任何内容。
 Off: game servers are only checked while a game is open.	关闭：仅在游戏打开时检查服务器。
 Checks your games' best regions 	检查游戏的最佳区域，间隔为 
  while AdeeboMeter runs, so the 7-day verdict covers every hour - not only when you play.	 ，只要 AdeeboMeter 正在运行就会检查，让 7 天结论覆盖所有时段，而不只是游戏时间。
@@ -2528,7 +2527,7 @@ Pinned destination watch	固定目标监测
 Certificate revocation	证书撤销状态
 When you run Chain check or HTTPS check: one question to the certificate issuer's revocation list (CRL) or OCSP address, 10 s at most.	运行证书链或 HTTPS 检查时，向签发机构的 CRL 或 OCSP 地址查询一次，最多 10 s。
 Off (Settings › Privacy & online lookups).	已关闭（设置 › 隐私与在线查询）。
-Nothing - until you click a game in the Gamer Zone.	在玩家专区点击游戏前，不发送任何内容。
+Nothing - until you click a game in Gaming.	在游戏页面点击游戏前，不发送任何内容。
 A ping (or a timed TCP connection) to the regions of the games you added: the best ones 	向已添加游戏的各区域发送 ping 或计时 TCP 连接：最佳区域的间隔为 
 , the others 	，其他区域的间隔为 
 , every second while a game is open	，游戏打开时每秒一次
@@ -4194,7 +4193,7 @@ Start with ($)	初始金额（$）
 Statistics Canada	加拿大统计局
 Steady	平稳
 Storage:	存储：
-Stream Check is on the Sports page	播放流检查在体育页面
+Stream Check is on the Scores page	播放流检查在比分页面
 Struggling	吃力
 THE PICTURE	画面
 THIS PC'S ADDRESS IS FIXED	本机地址为固定设置
@@ -4281,7 +4280,7 @@ each square is a core with one thread - lit = working now	每个方块是单线�
 each square is a core; split ones run two threads, whole ones one - lit = working now	每个方块是一个核心，分成两半表示双线程，完整方块表示单线程；亮起表示正在工作
 every row	每一行
 feels like	体感温度
-fetched only while a Sports page is open, every 5 minutes at most	仅体育页面打开时获取，最多每 5 分钟一次
+fetched only while the scores are open, every 5 minutes at most	仅比分页面打开时获取，最多每 5 分钟一次
 from the	来自
 futures, from your quote key · delayed while open	期货数据，来自你的行情密钥，开市期间有延迟
 growth	增长
@@ -4453,7 +4452,7 @@ how much of the delay is the VPN tunnel, and whether everything goes through it	
 it works at home but not on VPN or at work	家里能用，但连接 VPN 或在公司时不能用
 overlapping networks, proxy, the VPN and the port	地址范围重叠、代理、VPN 和端口
 your game is lagging	游戏正在卡顿
-the game's servers, your Wi-Fi and your provider - in the Gamer Zone	在玩家专区检查游戏服务器、Wi-Fi 和运营商
+the game's servers, your Wi-Fi and your provider - in Gaming	在游戏页面检查游戏服务器、Wi-Fi 和运营商
 videos keep buffering	视频反复缓冲
 your speed, your Wi-Fi and whether something else is using the internet	检查速度、Wi-Fi 和其他网络占用
 calls are choppy	通话断断续续
@@ -5211,7 +5210,7 @@ Toronto opens	多伦多开市
 Turned off by your IT team	由你的 IT 团队禁用
 Two servers have the same name - give each one its own.	两台服务器重名，请分别命名。
 Watched devices	监测的设备
-While the Sports page is open (about every 5 min), or a stream plays while a team you follow is live: the day's fixtures and scores from api-web.nhle.com (NHL), site.api.espn.com (football) and feeds.bbci.co.uk (headlines), plus api.football-data.org and api.cricapi.com when you added your own key.	体育页面打开时约每 5 min，或关注球队正在比赛且你在播放时：向 api-web.nhle.com 获取 NHL 比分、site.api.espn.com 获取足球、feeds.bbci.co.uk 获取新闻。提供自己的密钥后，还使用 api.football-data.org 和 api.cricapi.com。
+While the Scores page is open (about every 5 min), or a stream plays while a team you follow is live: the day's fixtures and scores from api-web.nhle.com (NHL), site.api.espn.com (football) and feeds.bbci.co.uk (headlines), plus api.football-data.org and api.cricapi.com when you added your own key.	比分页面打开时约每 5 min，或关注球队正在比赛且你在播放时：向 api-web.nhle.com 获取 NHL 比分、site.api.espn.com 获取足球、feeds.bbci.co.uk 获取新闻。提供自己的密钥后，还使用 api.football-data.org 和 api.cricapi.com。
 Write a PNG for OBS (overlay.png)	生成供 OBS 使用的 PNG（overlay.png）
 ask msftconnecttest.com when a check fails (sign-in page check)	检查失败时查询 msftconnecttest.com，识别网络登录页面
 delay	延迟
@@ -5251,8 +5250,8 @@ On: a blue line on the card says how to move it while you rest on it or it's unl
  calls today.	 次今日请求。
  of 90 (the free key allows 100).	 ，上限 90（免费密钥允许 100）。
 A preset the widget switches to for this part of the day, then back to yours. Not on battery.	在此时段临时切换到指定预设，结束后恢复你的样式。使用电池时不切换。
-Add a game in the Gamer Zone	在玩家专区添加游戏
-Add your teams on the Sports page	在体育页面添加球队
+Add a game in Gaming	在游戏页面添加游戏
+Add your teams on the Scores page	在比分页面添加球队
 At this pace	按当前速度
 Back to my widget	返回我的小组件
 Bank of Canada, daily	加拿大银行，每日更新
@@ -5284,7 +5283,7 @@ Now, next and the hours ahead.	当前、接下来和未来几小时。
 Now, what's next ("rain from 3 pm") and the hours ahead - refreshed hourly while it shows.	当前、接下来的天气，例如“下午 3 点开始下雨”，以及未来几小时；显示期间每小时刷新。
 Now: 	当前： 
 Off.	关闭。
-Off. A single game can still go on the widget: Show on widget, on the Sports page.	关闭。仍可在体育页面点击“显示在小组件”，添加单场比赛。
+Off. A single game can still go on the widget: Show on widget, on the Scores page.	关闭。仍可在比分页面点击“显示在小组件”，添加单场比赛。
 Off: the widget keeps your style while you play.	关闭：游戏时保留你的小组件样式。
 Oil	原油
 On the widget	在小组件上
@@ -5359,7 +5358,7 @@ Phone linked	手机已配对
 Pick up to six in Settings › Widget	在设置 › 小组件中最多选择六项
 Rain or snow within the hour - back to yours once it starts	一小时内有雨或雪，开始后恢复你的样式
 Sports is off	体育已关闭
-Sports is off - turn it on from the Sports page	体育已关闭，请在体育页面开启
+Sports is off - turn it on from the Scores page	体育已关闭，请在比分页面开启
 Which screen the corner widget sits on. If that screen is unplugged, it goes back to the main one.	角落小组件所在的屏幕。该屏幕断开后，会回到主屏幕。
 Your team is playing - back to yours 5 min after the end	你的球队正在比赛，结束 5 min 后恢复原样式
 tray › Back to my widget	托盘 › 返回我的小组件
@@ -5378,7 +5377,7 @@ New year, same Wi-Fi.	新年到了，还是那条 Wi-Fi。
 New year, same provider.	新年到了，还是那个运营商。
  - without your weather place, broker, teams, market symbols, pinned game, widget position, the name you are called and your words of comfort (they stay on this PC).	 ，不含天气地点、券商、球队、行情代码、固定比赛、小组件位置、你的称呼和慰藉之语，这些保留在本机。
 A game is open, so the widget is at its gaming spot now - this corner applies when the game closes.	游戏正在运行，小组件目前在游戏专用位置。此角落设置会在游戏关闭后应用。
-A scores feed couldn't be read - the Sports page says which	有比分信息源无法读取，体育页面会说明是哪一个
+A scores feed couldn't be read - the Scores page says which	有比分信息源无法读取，比分页面会说明是哪一个
 Couldn't reach the quote service - it tries again soon	无法连接行情服务，稍后会重试
 Drag to move · Esc or leaving it locks it · a click opens AdeeboMeter	拖动移动 · Esc 或移开会锁定 · 点击打开 AdeeboMeter
 Drag to move · Esc or leaving it locks it · fades again when you leave	拖动移动 · Esc 或移开会锁定 · 移开后重新淡出
@@ -5388,7 +5387,7 @@ Its screen isn't connected, so it's in the bottom-right corner of the main scree
 Looking for today's games...	正在查找今日比赛……
 No price for this symbol - check it in Settings › Widget	此代码没有价格，请在设置 › 小组件中检查
 Start time not given yet	开始时间尚未公布
-The quote service didn't accept your key - check it on the Markets page	行情服务未接受你的密钥，请在市场页面检查
+The quote service didn't accept your key - check it on the Prices page	行情服务未接受你的密钥，请在价格页面检查
 Today's free calls are used up - prices are from earlier	今日免费请求已用完，显示的是此前价格
 forecast from	预报来自
 tray › Stop holding lets it go	托盘 › 停止保持可恢复
@@ -5444,8 +5443,8 @@ Done. Turn them on to see the four cards on Home again.	已完成。打开后可
 From	来自
 Indexes and futures need a Financial Modeling Prep key - Finnhub and Twelve Data price companies only.	指数和期货需要 Financial Modeling Prep 密钥——Finnhub 和 Twelve Data 只提供公司股价。
 More in Learn ›	在“学习”中了解更多 ›
-Needs a free price key (Markets page)	需要免费的报价密钥（市场页面）
-Prices with your own price key, at its pace (Markets page), in market hours only - 	使用你自己的报价密钥，按其频率（市场页面），仅在交易时段 - 
+Needs a free price key (Prices page)	需要免费的报价密钥（价格页面）
+Prices with your own price key, at its pace (Prices page), in market hours only - 	使用你自己的报价密钥，按其频率（价格页面），仅在交易时段 - 
 Showing on Home: four short cards on what AdeeboMeter does and how to get around.	显示在主页：四张简短卡片，介绍 AdeeboMeter 的功能和使用方法。
 That's the most you can follow - unfollow one to add another.	已达关注上限——取消关注一个才能添加新的。
 Ticker as typed:	按输入的代码：
@@ -5477,7 +5476,7 @@ sites may not open	网站可能打不开
 What AdeeboMeter does	AdeeboMeter 能做什么
 Changing things	更改设置
 When something's wrong	出问题时
-Five dots follow your connection from this PC to the internet: this PC, Wi-Fi, your router, your provider, the internet. Green is fine, amber worth a look, red is where the problem is. Rest the mouse on the corner widget to see them.	五个圆点跟踪你从这台电脑到互联网的连接：这台电脑、Wi-Fi、路由器、运营商、互联网。绿色表示正常，琥珀色值得看一眼，红色就是问题所在。把鼠标停在角落小部件上即可看到。
+Five dots follow your connection from this PC to the internet: this PC, Wi-Fi or cable, your provider, DNS, the internet. Green is fine, amber worth a look, red is where the problem is. Rest the mouse on the corner widget to see them.	五个圆点跟踪你从这台电脑到互联网的连接：这台电脑、Wi-Fi 或网线、运营商、DNS、互联网。绿色表示正常，琥珀色值得看一眼，红色就是问题所在。把鼠标停在角落小部件上即可看到。
 Home shows what's happening now. My Internet finds where a connection breaks. My PC covers this PC's hardware and Wi-Fi. The Toolbox has every tool. Can't find something? Press Ctrl+K and type it.	主页显示现在的情况。我的互联网帮你找出连接断在哪里。我的电脑包含本机硬件和 Wi-Fi。工具箱里有所有工具。找不到？按 Ctrl+K 输入即可。
 Settings is at the bottom of the left side: language, theme, the buddy, the corner widget, quiet hours. The widget never takes your clicks - to move it, rest on it until the dashed outline shows, then drag.	设置在左侧底部：语言、主题、伙伴、角落小部件、免打扰时段。小部件从不接收点击——要移动它，把鼠标停在上面直到出现虚线框，再拖动。
 A red dot shows where. Open What's wrong? for the next step. If the problem keeps coming back, Report for my provider collects the measurements and writes a message you can paste.	红点指出问题在哪里。打开“出了什么问题？”查看下一步。如果问题反复出现，“给网络运营商的报告”会汇总测量结果，并写好一段可以粘贴的文字。
@@ -5562,7 +5561,7 @@ vs {0}	兑 {0}
 {0} Slips	{0} 走弱
 {0} {1} {2:0.0}% against the {3} this week.	本周 {0} 兑 {3} {1} {2:0.0}%。
 {0}, in {1}	{0}，以{1}计
-{0}: prices in {1}, {2}'s hours and holidays, its football first. Also on the Markets page itself.	{0}：价格以{1}计，{2}的交易时间和节假日，它的足球优先。也可以在市场页面上直接更改。
+{0}: prices in {1}, {2}'s hours and holidays, its football first. Also on the Prices page itself.	{0}：价格以{1}计，{2}的交易时间和节假日，它的足球优先。也可以在价格页面上直接更改。
 United States	美国
 United Kingdom	英国
 Bangladesh	孟加拉国
@@ -5583,7 +5582,7 @@ Shanghai	上海
 Frankfurt	法兰克福
 Tokyo	东京
 Warsaw	华沙
-Five dots answer one question: is it your PC, your Wi-Fi, your router or your provider?	五个圆点回答一个问题：问题出在你的电脑、Wi-Fi、路由器，还是运营商？
+Five dots answer one question: is it your PC, your Wi-Fi, your provider, DNS or the internet?	五个圆点回答一个问题：问题出在你的电脑、Wi-Fi、运营商、DNS 还是互联网？
 What do AdeeboMeter's five dots follow?	AdeeboMeter 的五个圆点跟踪的是什么？
 Your connection from this PC out to the internet	从这台电脑到互联网的连接
 The five apps you use most	你最常用的五个应用
@@ -5602,7 +5601,7 @@ Where do you look for this PC's hardware - memory, disks, battery?	这台电脑�
 My PC, then Hardware	我的电脑，然后是硬件
 The Toolbox's calculators	工具箱里的计算器
 The left side groups the pages by what you're looking for. Can't find something? Press Ctrl+K and type it - "battery", "DNS", "who is on my network".	左侧按你要找的东西对页面分组。找不到？按 Ctrl+K 输入——“电池”“DNS”“谁在我的网络上”。
-The pages for your view (Gamer, Streaming, Markets, Sports) only show when that view is on - change the view on Home or in Settings.	你所选视图的页面（游戏、直播、市场、体育）只在该视图开启时显示——可在首页或设置中更换视图。
+The pages for your view (Gaming, Streaming, Trading) only show when that view is on - change the view on Home or in Settings.	你所选视图的页面（游戏、直播、交易）只在该视图开启时显示——可在首页或设置中更换视图。
 what's happening now, and what's wrong	现在发生了什么，哪里不对
 one site, end to end	一个网站，从头到尾
 hardware, what's running, Wi-Fi	硬件、正在运行的程序、Wi-Fi
@@ -6064,7 +6063,7 @@ Gamer + Streamer	玩家 + 主播
 Gamer + Trader	玩家 + 交易者
 Streamer + Trader	主播 + 交易者
 Your PC and internet, nothing extra. Speed + status in the corner.	只看你的电脑和网络，没有多余内容。角落显示速度和状态。
-The Gamer Zone and the games you add, watched. Their ping in the corner.	监测游戏专区和你添加的游戏。角落显示它们的 ping。
+Gaming and the games you add, watched. Their ping in the corner.	监测游戏页面和你添加的游戏。角落显示它们的 ping。
 Streaming quality and whose fault a dip was. Speed + status in the corner.	直播质量，以及画质下降该怪谁。角落显示速度与状态。
 Your line to your broker and its delay, on the Trading page. Speed + status in the corner.	在交易页面监测你到券商的线路及其延迟。角落显示速度与状态。
 The teams you follow: live scores, what's next and the stream quality. The score in the corner.	你关注的球队：实时比分、下一场赛事和直播质量。角落显示比分。
@@ -7601,7 +7600,7 @@ Roblox's own data centres - regions are estimates.	Roblox 自己的数据中心 
 Add your server's address in Edit.	在“编辑”中添加你的服务器地址。
  While the corner widget shows sports, the same feeds at the same pace, with this window closed.	 角落小组件显示体育时，以同样的频率访问同样的来源，即使此窗口已关闭。
 every hour while the corner widget shows the weather (or rain-soon is on).	角落小组件显示天气时（或开启了即将下雨提醒）每小时一次。
-Nothing - the Gamer Zone is hidden, so its background checks are stopped.	无 - 游戏专区已隐藏，因此它的后台检查已停止。
+Nothing - Gaming is hidden, so its background checks are stopped.	无 - 游戏页面已隐藏，因此它的后台检查已停止。
 Windows didn't let Explorer be restarted from here - sign out and back in to refresh the taskbar.	Windows 不允许从这里重启资源管理器 - 请注销后重新登录以刷新任务栏。
 Off - your IT team switched online lookups off.	已关闭 - 你的 IT 团队关闭了在线查询。
 measured	测量于
@@ -9564,3 +9563,8 @@ Nothing to report yet.	目前没有可报告的内容。
 Watching {0}.	{0}开始监测。
 Windows didn't open that setting.	Windows 没有打开该设置。
 That folder is gone. Check again to update the list.	该文件夹已不存在。重新检查以更新列表。
+Night theme	夜间主题
+Search settings	搜索设置
+Copy all	全部复制
+Copy selection	复制所选内容
+Save log	保存日志

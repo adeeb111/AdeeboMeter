@@ -44,9 +44,9 @@ namespace AdeeboMeter
                     Theme.Stroke(g, RectangleF.Inflate(br, -1 * S, -1 * S), 16 * S, lv >= 0 && lv <= 2 ? OvLv(lv) : Kit.Mix(OvPlate, OvInk, 0.4f), 2.2f * S);
                     Glyphs.Draw(g, t[5], new RectangleF(c - 13 * S, y + box / 2 - 13 * S, 26 * S, 26 * S), OvInk);
                     float ly = y + box + 7 * S, lh = Draw.fBodyB.GetHeight(g);
-                    g.DrawString(L.T(t[0]), Draw.fSmall, soft, new RectangleF(c - slot / 2, ly, slot, lh + 2), mid);
-                    g.DrawString(t[1], Draw.fTitle, ink, new RectangleF(c - slot / 2, ly + 16 * S, slot, Draw.fTitle.GetHeight(g) + 2), mid);
-                    if (t[2] != "") g.DrawString(t[2], Draw.fTiny, soft, new RectangleF(c - slot / 2 + 6 * S, ly + 38 * S, slot - 12 * S, Math.Max(16 * S, y + h - ly - 36 * S)), two);
+                    Draw.Str(g, L.T(t[0]), Draw.fSmall, soft, new RectangleF(c - slot / 2, ly, slot, lh + 2), mid);
+                    Draw.Str(g, t[1], Draw.fTitle, ink, new RectangleF(c - slot / 2, ly + 16 * S, slot, Draw.fTitle.GetHeight(g) + 2), mid);
+                    if (t[2] != "") Draw.Str(g, t[2], Draw.fTiny, soft, new RectangleF(c - slot / 2 + 6 * S, ly + 38 * S, slot - 12 * S, Math.Max(16 * S, y + h - ly - 36 * S)), two);
                     if (t[4] != "") Hint(overviewCanvas, rects[i], t[4]);
                 }
             return rects;
@@ -111,7 +111,7 @@ namespace AdeeboMeter
             Kit.Box(g, r); bool rtl = L.IsRtl; float px = 18 * S;
             Kit.Icon(g, icon, new RectangleF(rtl ? r.Right - px - 18 * S : r.X + px, r.Y + 15 * S, 18 * S, 18 * S), Theme.BlueLine);
             using (var b = new SolidBrush(Theme.Sub)) using (var nf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap | (rtl ? StringFormatFlags.DirectionRightToLeft : 0), Trimming = StringTrimming.EllipsisCharacter })
-                g.DrawString(L.T(name), Draw.fHead, b, new RectangleF(rtl ? r.X + px : r.X + px + 26 * S, r.Y + 24 * S - Draw.fHead.GetHeight(g) / 2, r.Width - 2 * px - 26 * S, Draw.fHead.GetHeight(g) + 2), nf);
+                Draw.Str(g, L.T(name), Draw.fHead, b, new RectangleF(rtl ? r.X + px : r.X + px + 26 * S, r.Y + 24 * S - Draw.fHead.GetHeight(g) / 2, r.Width - 2 * px - 26 * S, Draw.fHead.GetHeight(g) + 2), nf);
             return r.Y + 42 * S;
         }
         void TileNet(Graphics g, RectangleF r)
@@ -127,7 +127,7 @@ namespace AdeeboMeter
                 {
                     var b = it[0] == "\u2193" ? ink : sub; var f = Draw.fCardNum; float nw = g.MeasureString(it[1], f).Width, dy = y + Kit.Drop(f, Draw.fBody);
                     TileArrow(g, new PointF(px + 6 * S, y + f.GetHeight(g) * 0.56f), it[0] == "\u2193", it[0] == "\u2193" ? Theme.BlueLine : Theme.Muted);
-                    g.DrawString(it[1], f, b, px + 14 * S, y); g.DrawString("Mb/s", Draw.fBody, sub, px + 12 * S + nw, dy); px += nw + 14 * S + g.MeasureString("Mb/s", Draw.fBody).Width + 16 * S;
+                    Draw.Str(g, it[1], f, b, px + 14 * S, y); Draw.Str(g, "Mb/s", Draw.fBody, sub, px + 12 * S + nw, dy); px += nw + 14 * S + g.MeasureString("Mb/s", Draw.fBody).Width + 16 * S;
                 }
         }
         static void TileArrow(Graphics g, PointF c, bool down, Color col)
@@ -142,8 +142,8 @@ namespace AdeeboMeter
             using (var ink = new SolidBrush(Theme.Ink)) using (var nf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap | (rtl ? StringFormatFlags.DirectionRightToLeft : 0), Trimming = StringTrimming.EllipsisCharacter }) using (var far = new StringFormat { FormatFlags = StringFormatFlags.NoWrap, Alignment = rtl ? StringAlignment.Near : StringAlignment.Far })
                 foreach (var it in new[] { Tuple.Create("Processor", s.Cpu, bad && !mem && !disk && !room), Tuple.Create("Memory", s.Mem, bad && mem), Tuple.Create("Disk", s.Disk, bad && disk) })
                 {
-                    float lh = Draw.fBody.GetHeight(g); g.DrawString(L.T(it.Item1), Draw.fBody, ink, new RectangleF(rtl ? px + 50 * S : px - 2 * S, y, pw - 48 * S, lh + 2), nf);
-                    g.DrawString(Draw.Fmt(it.Item2, "0", "%"), Draw.fBodyB, ink, new RectangleF(rtl ? px : px + pw - 60 * S, y, 62 * S, lh + 2), far);
+                    float lh = Draw.fBody.GetHeight(g); Draw.Str(g, L.T(it.Item1), Draw.fBody, ink, new RectangleF(rtl ? px + 50 * S : px - 2 * S, y, pw - 48 * S, lh + 2), nf);
+                    Draw.Str(g, Draw.Fmt(it.Item2, "0", "%"), Draw.fBodyB, ink, new RectangleF(rtl ? px : px + pw - 60 * S, y, 62 * S, lh + 2), far);
                     var tr = new RectangleF(px, y + lh + 4 * S, pw, 7 * S); Theme.Fill(g, tr, 3.5f * S, Theme.Track);
                     if (!double.IsNaN(it.Item2)) { float fw = Math.Max(7 * S, tr.Width * (float)Math.Max(0, Math.Min(100, it.Item2)) / 100f); Theme.Fill(g, new RectangleF(rtl ? tr.Right - fw : tr.X, tr.Y, fw, tr.Height), 3.5f * S, it.Item3 ? Theme.Lv(lv) : Theme.Green); }
                     y += 40 * S;
@@ -161,12 +161,12 @@ namespace AdeeboMeter
             {
                 if (known)
                 {
-                    g.DrawString(ok.ToString(CultureInfo.CurrentCulture) + "/" + n.ToString(CultureInfo.CurrentCulture), Draw.fBig, ink, new RectangleF(rr.X, rr.Y + dm / 2 - Draw.fBig.GetHeight(g) * 0.72f, dm, Draw.fBig.GetHeight(g) + 2), mid);
-                    g.DrawString(L.T("locks fine"), Draw.fTiny, mut, new RectangleF(rr.X, rr.Y + dm / 2 + Draw.fBig.GetHeight(g) * 0.24f, dm, Draw.fTiny.GetHeight(g) + 2), mid);
+                    Draw.Str(g, ok.ToString(CultureInfo.CurrentCulture) + "/" + n.ToString(CultureInfo.CurrentCulture), Draw.fBig, ink, new RectangleF(rr.X, rr.Y + dm / 2 - Draw.fBig.GetHeight(g) * 0.72f, dm, Draw.fBig.GetHeight(g) + 2), mid);
+                    Draw.Str(g, L.T("locks fine"), Draw.fTiny, mut, new RectangleF(rr.X, rr.Y + dm / 2 + Draw.fBig.GetHeight(g) * 0.24f, dm, Draw.fTiny.GetHeight(g) + 2), mid);
                 }
                 else Glyphs.Draw(g, "shield", new RectangleF(rr.X + dm / 2 - 15 * S, rr.Y + dm / 2 - 15 * S, 30 * S, 30 * S), Theme.Muted);
                 float tx = rtl ? r.X + 14 * S : rr.Right + 14 * S, tw = Math.Max(10, (rtl ? rr.X : r.Right) - 14 * S - tx); string say = !known ? L.T("Not checked yet") : fix > 0 ? string.Format(L.T("{0} to fix"), fix) : L.T("Nothing to look at");
-                float th = Draw.Measure(say, Draw.fHead, (int)tw).Height; using (var sf = Reads(say)) using (var b = new SolidBrush(!known ? Theme.Muted : fix > 0 ? Theme.LvText(1) : Theme.Ink)) g.DrawString(say, Draw.fHead, b, new RectangleF(tx, rr.Y + (dm - th) / 2, tw, th + 2), sf);
+                float th = Draw.Measure(say, Draw.fHead, (int)tw).Height; using (var sf = Reads(say)) using (var b = new SolidBrush(!known ? Theme.Muted : fix > 0 ? Theme.LvText(1) : Theme.Ink)) Draw.Str(g, say, Draw.fHead, b, new RectangleF(tx, rr.Y + (dm - th) / 2, tw, th + 2), sf);
             }
         }
     }

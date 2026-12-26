@@ -69,3 +69,4 @@ The demo didn't load. Check your connection and try again.	La démo ne s’est p
 Wi-Fi, router, provider, names - where it breaks	Wi-Fi, routeur, fournisseur, noms - où ça casse	Wi-Fi, router, proveedor, nombres: dónde falla	Wi-Fi والراوتر والمزوّد والأسماء - أين ينقطع	ওয়াই-ফাই, রাউটার, প্রোভাইডার, নাম - কোথায় ভাঙছে	Wi-Fi、路由器、运营商、域名——哪里出了问题
 Check a website	Vérifier un site	Revisar un sitio web	افحص موقعًا	একটি ওয়েবসাইট চেক করুন	检查一个网站
 One site or app, end to end	Un site ou une appli, de bout en bout	Un sitio o app, de punta a punta	موقع أو تطبيق واحد، من طرف إلى طرف	একটি সাইট বা অ্যাপ, শুরু থেকে শেষ	一个网站或应用，从头到尾
+Companies	Entreprises	Empresas	الشركات	কোম্পানি	公司

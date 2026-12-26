@@ -84,8 +84,8 @@ namespace AdeeboMeter
                 canvas.Paint += delegate(object s2, PaintEventArgs e)
                 {
                     var g = e.Graphics; g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias; g.TextRenderingHint = Draw.WindowText; g.TextContrast = Draw.Contrast;
-                    using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(Kit.Sent("SCAN TO OPEN"), Draw.fTiny, mb, pad, pad);
-                    using (var ib = new SolidBrush(Theme.Ink)) g.DrawString(what, Draw.fHead, ib, new RectangleF(pad, pad + Sc(20), w, hHead + 4));
+                    using (var mb = new SolidBrush(Theme.Muted)) Draw.Str(g, Kit.Sent("SCAN TO OPEN"), Draw.fTiny, mb, pad, pad);
+                    using (var ib = new SolidBrush(Theme.Ink)) Draw.Str(g, what, Draw.fHead, ib, new RectangleF(pad, pad + Sc(20), w, hHead + 4));
                     var qr = new RectangleF(pad + (w - qrBox) / 2f, yQr, qrBox, qrBox);
                     Theme.Fill(g, qr, Sc(16), Color.White); Theme.Stroke(g, qr, Sc(16), Theme.Line, 1);
                     g.DrawImageUnscaled(bmp, (int)(qr.X + Sc(16)), (int)(qr.Y + Sc(16)));
@@ -93,12 +93,12 @@ namespace AdeeboMeter
                     for (int k = 0; k < steps.Length; k++)
                     {
                         var dot = new RectangleF(pad, y, Sc(22), Sc(22)); Theme.Fill(g, dot, Sc(11), Theme.BlueSoft);
-                        using (var nb = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) using (var cf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center }) g.DrawString((k + 1).ToString(System.Globalization.CultureInfo.InvariantCulture), Draw.fSmall, nb, dot, cf);
+                        using (var nb = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) using (var cf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center }) Draw.Str(g, (k + 1).ToString(System.Globalization.CultureInfo.InvariantCulture), Draw.fSmall, nb, dot, cf);
                         float th = g.MeasureString(steps[k], Draw.fBody, w - Sc(34)).Height;
-                        using (var ib = new SolidBrush(Theme.Ink)) g.DrawString(steps[k], Draw.fBody, ib, new RectangleF(pad + Sc(34), y + Sc(1), w - Sc(34), th + 2));
+                        using (var ib = new SolidBrush(Theme.Ink)) Draw.Str(g, steps[k], Draw.fBody, ib, new RectangleF(pad + Sc(34), y + Sc(1), w - Sc(34), th + 2));
                         y += th + Sc(10);
                     }
-                    using (var sb2 = new SolidBrush(Theme.Sub)) g.DrawString("🔒 " + privacy, Draw.fSmall, sb2, new RectangleF(pad, yPriv, w, hPriv + Sc(4)));
+                    using (var sb2 = new SolidBrush(Theme.Sub)) Draw.Str(g, "🔒 " + privacy, Draw.fSmall, sb2, new RectangleF(pad, yPriv, w, hPriv + Sc(4)));
                 };
                 f.Controls.Add(canvas);
                 f.KeyPreview = true; f.KeyDown += delegate(object s, KeyEventArgs e) { if (e.KeyCode == Keys.Escape || e.KeyCode == Keys.Enter) f.Close(); };

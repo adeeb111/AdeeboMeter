@@ -62,10 +62,10 @@ namespace AdeeboMeter
             float rx = narrow ? x + 20 * S : gaugeRect.Right + 24 * S, rw = x + w - 20 * S - rx, ry = narrow ? gaugeRect.Bottom + 12 * S : y + 22 * S;
             using (var ink = new SolidBrush(Theme.Ink)) using (var mut = new SolidBrush(Theme.Muted)) using (var nf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter })
             {
-                g.DrawString(L.T("Internet speed"), Draw.fHead, ink, rx, ry);
+                Draw.Str(g, L.T("Internet speed"), Draw.fHead, ink, rx, ry);
                 string when = last != null && !busy ? L.T("Last test") + " " + last.T.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) + (last.Where != "" && last.Where.StartsWith("data centre", StringComparison.Ordinal) ? " · " + last.Where.Substring(12) : "") : L.T("Only when you press the button");
                 var ws = g.MeasureString(L.T("Internet speed"), Draw.fHead);
-                g.DrawString(when, Draw.fSmall, mut, new RectangleF(rx + ws.Width + 10 * S, ry + (ws.Height - Draw.fSmall.GetHeight(g)) / 2 + 1 * S, Math.Max(10 * S, rw - ws.Width - 10 * S), 20 * S), nf);
+                Draw.Str(g, when, Draw.fSmall, mut, new RectangleF(rx + ws.Width + 10 * S, ry + (ws.Height - Draw.fSmall.GetHeight(g)) / 2 + 1 * S, Math.Max(10 * S, rw - ws.Width - 10 * S), 20 * S), nf);
                 ry += 30 * S;
 
                 // four results: download, upload, ping, when busy
@@ -82,10 +82,10 @@ namespace AdeeboMeter
                     bool live = stats[i][3] == "1";
                     Theme.Fill(g, sr, 12 * S, live ? Theme.BlueSoft : Theme.Soft);
                     if (live) Theme.Stroke(g, Kit.Edge(sr), 12 * S, Theme.Blue, 1);
-                    g.DrawString(L.T(stats[i][0]), Draw.fTiny, mut, new RectangleF(sr.X + 12 * S, sr.Y + 9 * S, sr.Width - 16 * S, 16 * S), nf);
+                    Draw.Str(g, L.T(stats[i][0]), Draw.fTiny, mut, new RectangleF(sr.X + 12 * S, sr.Y + 9 * S, sr.Width - 16 * S, 16 * S), nf);
                     var vs = g.MeasureString(stats[i][1], Draw.fName);
-                    g.DrawString(stats[i][1], Draw.fName, ink, sr.X + 12 * S, sr.Y + 25 * S);
-                    g.DrawString(L.T(stats[i][2]), Draw.fSmall, mut, new RectangleF(sr.X + 12 * S + (stats[i][2].Length <= 4 ? vs.Width : 0), stats[i][2].Length <= 4 ? sr.Y + 25 * S + (vs.Height - Draw.fSmall.GetHeight(g)) - 2 * S : sr.Y + 46 * S, sr.Width - 16 * S - (stats[i][2].Length <= 4 ? vs.Width : 0), 18 * S), nf);
+                    Draw.Str(g, stats[i][1], Draw.fName, ink, sr.X + 12 * S, sr.Y + 25 * S);
+                    Draw.Str(g, L.T(stats[i][2]), Draw.fSmall, mut, new RectangleF(sr.X + 12 * S + (stats[i][2].Length <= 4 ? vs.Width : 0), stats[i][2].Length <= 4 ? sr.Y + 25 * S + (vs.Height - Draw.fSmall.GetHeight(g)) - 2 * S : sr.Y + 46 * S, sr.Width - 16 * S - (stats[i][2].Length <= 4 ? vs.Width : 0), 18 * S), nf);
                 }
                 if (cur != null && cur.Grade != "") Hint(overviewCanvas, new RectangleF(rx + 3 * (sw + 8 * S), ry, sw, sh), "tb.speedtest");
                 ry += sh + 16 * S;
@@ -95,7 +95,7 @@ namespace AdeeboMeter
                 var br = new RectangleF(rx, ry, Math.Max(150 * S, bsz.Width + 44 * S), 40 * S);
                 Theme.Fill(g, br, 20 * S, busy ? Theme.Soft : Theme.Blue);
                 if (!busy) Kit.Icon(g, "speed", new RectangleF(br.X + 16 * S, br.Y + 11 * S, 18 * S, 18 * S), Theme.OnBlue);
-                using (var tb = new SolidBrush(busy ? Theme.Ink : Theme.OnBlue)) g.DrawString(bt, Draw.fBtn, tb, busy ? br.X + (br.Width - bsz.Width) / 2 : br.X + 40 * S, br.Y + (br.Height - bsz.Height) / 2);
+                using (var tb = new SolidBrush(busy ? Theme.Ink : Theme.OnBlue)) Draw.Str(g, bt, Draw.fBtn, tb, busy ? br.X + (br.Width - bsz.Width) / 2 : br.X + 40 * S, br.Y + (br.Height - bsz.Height) / 2);
                 ActNamed(overviewCanvas, br, delegate { if (SpeedTest.Busy) speedRun.Stop = true; else StartSpeed(); }, bt);
 
                 var sv = SpeedTest.Pick(Cfg.SpeedServer) ?? SpeedTest.Pick("auto");
@@ -105,7 +105,7 @@ namespace AdeeboMeter
                 var chip = new RectangleF(br.Right + 10 * S, ry, cw, 40 * S);
                 Theme.Fill(g, chip, 20 * S, Theme.Card); Theme.Stroke(g, Kit.Edge(chip), 20 * S, Theme.Line, 1);
                 Kit.Icon(g, "pin", new RectangleF(chip.X + 14 * S, chip.Y + 11 * S, 18 * S, 18 * S), Kit.Accent("home"));
-                g.DrawString(ct, Draw.fBody, ink, new RectangleF(chip.X + 38 * S, chip.Y + (chip.Height - csz.Height) / 2, chip.Width - 66 * S, csz.Height + 2), nf);
+                Draw.Str(g, ct, Draw.fBody, ink, new RectangleF(chip.X + 38 * S, chip.Y + (chip.Height - csz.Height) / 2, chip.Width - 66 * S, csz.Height + 2), nf);
                 using (var cp = new Pen(Theme.Muted, 1.6f * S) { StartCap = LineCap.Round, EndCap = LineCap.Round })
                 { float ax = chip.Right - 22 * S, ay = chip.Y + 18 * S; g.DrawLines(cp, new[] { new PointF(ax - 4 * S, ay), new PointF(ax, ay + 4 * S), new PointF(ax + 4 * S, ay) }); }
                 var chipScreen = chip;
@@ -115,7 +115,7 @@ namespace AdeeboMeter
                 // one line: what it's doing, what went wrong, or what it costs
                 string st = busy ? speedRun.Status : speedErr != "" ? L.T("Speed test:") + " " + speedErr : speedNote != "" ? speedNote
                     : L.T("About 20 seconds, up to") + " " + 2 * (SpeedTest.MaxDownMB + SpeedTest.MaxUpMB) + " MB. "   /* review 1.1.6 P3 #19: the real ceiling */ + L.T("Never runs by itself.");
-                using (var stb = new SolidBrush(speedErr != "" && !busy ? Theme.LvText(1) : Theme.Muted)) g.DrawString(st, Draw.fSmall, stb, new RectangleF(rx, ry, rw, 20 * S), nf);
+                using (var stb = new SolidBrush(speedErr != "" && !busy ? Theme.LvText(1) : Theme.Muted)) Draw.Str(g, st, Draw.fSmall, stb, new RectangleF(rx, ry, rw, 20 * S), nf);
             }
             return cr.Bottom + 18 * S;
         }
@@ -137,7 +137,7 @@ namespace AdeeboMeter
                 {
                     double ang = (start + sweep * i / (GaugeMarks.Length - 1)) * Math.PI / 180; float lr = R - th - 14 * S;
                     float lx = cx + (float)Math.Cos(ang) * lr, ly = cy + (float)Math.Sin(ang) * lr;
-                    g.DrawString(GaugeMarks[i] >= 1000 ? "1G" : GaugeMarks[i].ToString(CultureInfo.CurrentCulture), Draw.fTiny, mb, new RectangleF(lx - 18 * S, ly - 9 * S, 36 * S, 18 * S), cf);
+                    Draw.Str(g, GaugeMarks[i] >= 1000 ? "1G" : GaugeMarks[i].ToString(CultureInfo.CurrentCulture), Draw.fTiny, mb, new RectangleF(lx - 18 * S, ly - 9 * S, 36 * S, 18 * S), cf);
                 }
             // the needle
             {
@@ -156,8 +156,8 @@ namespace AdeeboMeter
             using (var ib = new SolidBrush(Theme.Ink)) using (var mb = new SolidBrush(Theme.Muted)) using (var cf = new StringFormat { Alignment = StringAlignment.Center })
             {
                 float ny = cy + R * 0.5f - 22 * S;
-                g.DrawString(num, Draw.fHero, ib, new RectangleF(r.X, ny, r.Width, 40 * S), cf);
-                g.DrawString((double.IsNaN(value) ? "" : "Mb/s  ·  ") + label, Draw.fTiny, mb, new RectangleF(r.X, ny + 40 * S, r.Width, 18 * S), cf);
+                Draw.Str(g, num, Draw.fHero, ib, new RectangleF(r.X, ny, r.Width, 40 * S), cf);
+                Draw.Str(g, (double.IsNaN(value) ? "" : "Mb/s  ·  ") + label, Draw.fTiny, mb, new RectangleF(r.X, ny + 40 * S, r.Width, 18 * S), cf);
             }
         }
 
@@ -272,7 +272,7 @@ namespace AdeeboMeter
             Color acc = Kit.Accent("home");
             using (var ink = new SolidBrush(Theme.Ink)) using (var mut = new SolidBrush(Theme.Muted)) using (var nf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter })
             {
-                if (draw) g.DrawString(Kit.Sent("TEST TO"), Draw.fTiny, mut, x, y); y += 22 * S;
+                if (draw) Draw.Str(g, Kit.Sent("TEST TO"), Draw.fTiny, mut, x, y); y += 22 * S;
 
                 // Automatic
                 var ar = new RectangleF(x, y, w, 58 * S); bool asel = cur == "cloudflare";
@@ -281,8 +281,8 @@ namespace AdeeboMeter
                     Theme.Fill(g, ar, 12 * S, asel ? Theme.BlueSoft : hot == "cloudflare" ? Theme.Soft : Theme.Card);
                     Theme.Stroke(g, Kit.Edge(ar), 12 * S, asel ? acc : Theme.Line, asel ? 1.5f : 1);
                     Kit.Icon(g, "speed", new RectangleF(ar.X + 14 * S, ar.Y + 19 * S, 20 * S, 20 * S), acc);
-                    g.DrawString(L.T("Automatic"), Draw.fBodyB, ink, ar.X + 46 * S, ar.Y + 10 * S);
-                    g.DrawString(L.T("Cloudflare's nearest data centre · download and upload"), Draw.fSmall, mut, new RectangleF(ar.X + 46 * S, ar.Y + 31 * S, ar.Width - (asel ? 80 : 56) * S, 18 * S), nf);
+                    Draw.Str(g, L.T("Automatic"), Draw.fBodyB, ink, ar.X + 46 * S, ar.Y + 10 * S);
+                    Draw.Str(g, L.T("Cloudflare's nearest data centre · download and upload"), Draw.fSmall, mut, new RectangleF(ar.X + 46 * S, ar.Y + 31 * S, ar.Width - (asel ? 80 : 56) * S, 18 * S), nf);
                     if (asel) Kit.Icon(g, "check", new RectangleF(ar.Right - 30 * S, ar.Y + 20 * S, 18 * S, 18 * S), acc);
                 }
                 hits.Add(new Hit { R = ar, Id = "cloudflare" }); y += ar.Height + 8 * S;
@@ -295,7 +295,7 @@ namespace AdeeboMeter
                     {
                         Theme.Fill(g, fr, Kit.RBtn * S, hot == "find" ? Theme.BlueSoft : Theme.Card); Theme.Stroke(g, Kit.Edge(fr), Kit.RBtn * S, hot == "find" ? acc : Theme.Line, 1);
                         Kit.Icon(g, "search", new RectangleF(fr.X + 12 * S, fr.Y + 9 * S, 16 * S, 16 * S), acc);
-                        using (var ab = new SolidBrush(Kit.Ink("home"))) g.DrawString(ft, Draw.fBody, ab, fr.X + 34 * S, fr.Y + (fr.Height - fs.Height) / 2);
+                        using (var ab = new SolidBrush(Kit.Ink("home"))) Draw.Str(g, ft, Draw.fBody, ab, fr.X + 34 * S, fr.Y + (fr.Height - fs.Height) / 2);
                     }
                     hits.Add(new Hit { R = fr, Id = "find" }); y += fr.Height + 16 * S;
                 }
@@ -304,7 +304,7 @@ namespace AdeeboMeter
                 foreach (var grp in SpeedTest.All().Where(s => s.Id != "cloudflare").GroupBy(s => s.Provider))
                 {
                     bool downOnly = grp.All(s => s.Up == "");
-                    if (draw) g.DrawString(grp.Key.ToUpper(CultureInfo.CurrentCulture) + (downOnly ? "  ·  " + Kit.Sent("DOWNLOAD ONLY") : ""), Draw.fTiny, mut, x, y);
+                    if (draw) Draw.Str(g, grp.Key.ToUpper(CultureInfo.CurrentCulture) + (downOnly ? "  ·  " + Kit.Sent("DOWNLOAD ONLY") : ""), Draw.fTiny, mut, x, y);
                     y += 22 * S;
                     float cx = x, ch = 30 * S;
                     foreach (var sv in grp)
@@ -317,7 +317,7 @@ namespace AdeeboMeter
                         {
                             Theme.Fill(g, r, ch / 2, sel ? acc : h ? Theme.BlueSoft : Theme.Soft);
                             if (h && !sel) Theme.Stroke(g, Kit.Edge(r), ch / 2, acc, 1);
-                            using (var tb = new SolidBrush(sel ? Theme.OnBlue : Theme.Ink)) g.DrawString(t, Draw.fSmall, tb, new RectangleF(r.X + 12 * S, r.Y + (ch - ts.Height) / 2, r.Width - 16 * S, ts.Height + 2), nf);
+                            using (var tb = new SolidBrush(sel ? Theme.OnBlue : Theme.Ink)) Draw.Str(g, t, Draw.fSmall, tb, new RectangleF(r.X + 12 * S, r.Y + (ch - ts.Height) / 2, r.Width - 16 * S, ts.Height + 2), nf);
                         }
                         hits.Add(new Hit { R = r, Id = sv.Id }); cx += cw + 6 * S;
                     }
@@ -328,7 +328,7 @@ namespace AdeeboMeter
                 {
                     string mt = L.T("Add my own server...") + "  ›"; var ms = g.MeasureString(mt, Draw.fSmall);
                     var mr = new RectangleF(x, y, ms.Width, 22 * S);
-                    if (draw) using (var bb = new SolidBrush(hot == "add" ? Theme.BlueHot : Theme.Dark ? Theme.BlueDark : Theme.Blue)) g.DrawString(mt, Draw.fSmall, bb, mr.X, mr.Y + 2 * S);
+                    if (draw) using (var bb = new SolidBrush(hot == "add" ? Theme.BlueHot : Theme.Dark ? Theme.BlueDark : Theme.Blue)) Draw.Str(g, mt, Draw.fSmall, bb, mr.X, mr.Y + 2 * S);
                     hits.Add(new Hit { R = mr, Id = "add" }); y += mr.Height + pad - 4 * S;
                 }
             }

@@ -28,7 +28,7 @@ namespace AdeeboMeter
             Begin(backStrip); string to = BackTo(); if (to == "") return;
             string back = L.T(tabNames[to][0]), name = L.T(tabNames[tab][0]); float w = backStrip.ClientSize.Width, bw = g.MeasureString(back, Draw.fHead).Width + 46 * S;
             var r = Kit.Back(g, tabNames[to][0], L.IsRtl ? w - 20 * S - bw : 20 * S, 7 * S, "home", false); ActNamed(backStrip, r, delegate { GoTab(to); }, back);
-            var ns = g.MeasureString(name, Draw.fHead); using (var b = new SolidBrush(Theme.Sub)) g.DrawString(name, Draw.fHead, b, L.IsRtl ? r.X - 14 * S - ns.Width : r.Right + 14 * S, 7 * S + (36 * S - ns.Height) / 2);
+            var ns = g.MeasureString(name, Draw.fHead); using (var b = new SolidBrush(Theme.Sub)) Draw.Str(g, name, Draw.fHead, b, L.IsRtl ? r.X - 14 * S - ns.Width : r.Right + 14 * S, 7 * S + (36 * S - ns.Height) / 2);
         }
     }
 }

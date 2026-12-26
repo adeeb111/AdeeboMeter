@@ -36,7 +36,7 @@ namespace AdeeboMeter
             var tools = Tools2();
             using (var ink = new SolidBrush(Theme.Ink)) using (var muted = new SolidBrush(Theme.Muted)) using (var sub = new SolidBrush(Theme.Sub)) using (var lp = new Pen(Theme.Line2))
             {
-                g.DrawString(L.T("Tools"), Draw.fHead, ink, x, y); y += 34 * S;
+                Draw.Str(g, L.T("Tools"), Draw.fHead, ink, x, y); y += 34 * S;
                 float chipH = 28 * S, step = 34 * S, left = x + 62 * S, right = x + w - 20 * S, fh = Draw.fSmall.GetHeight(g);
                 // laid out first (the card is drawn under them): each group's chips, row by row
                 var plan = new List<Tuple<string[], List<Tuple<Tool, RectangleF>>, int, float, RectangleF>>(); float ty = y;
@@ -63,7 +63,7 @@ namespace AdeeboMeter
                     if (!off)
                     {
                         Glyphs.Tile(g, gr[2], new RectangleF(x + 16 * S, gy + 12 * S, 34 * S, 34 * S), Theme.Blue, 9 * S);
-                        var gs = g.MeasureString(gname, Draw.fBodyB); g.DrawString(gname, Draw.fBodyB, ink, left, gy + 19 * S); g.DrawString(p.Item3 + " " + L.T("tools"), Draw.fSmall, muted, left + gs.Width + 6 * S, gy + 21 * S);
+                        var gs = g.MeasureString(gname, Draw.fBodyB); Draw.Str(g, gname, Draw.fBodyB, ink, left, gy + 19 * S); Draw.Str(g, p.Item3 + " " + L.T("tools"), Draw.fSmall, muted, left + gs.Width + 6 * S, gy + 21 * S);
                         using (var cp = new Pen(Theme.Sub, 1.6f * S) { StartCap = System.Drawing.Drawing2D.LineCap.Round, EndCap = System.Drawing.Drawing2D.LineCap.Round })
                         { float ax = x + w - 28 * S, ay = gy + 29 * S, d = open ? -1 : 1; g.DrawLines(cp, new[] { new PointF(ax - 5 * S, ay - 2.5f * S * d), new PointF(ax, ay + 2.5f * S * d), new PointF(ax + 5 * S, ay - 2.5f * S * d) }); }
                         if (gi + 1 < plan.Count) g.DrawLine(lp, x + 16 * S, gb, x + w - 16 * S, gb);
@@ -75,12 +75,12 @@ namespace AdeeboMeter
                             if (off) continue;
                             Theme.Fill(g, r, 8 * S, Theme.Soft); var kept = ToolMemory.Latest(id, ToolMemory.View); var dot = new RectangleF(r.X + 10 * S, r.Y + 10 * S, 8 * S, 8 * S);
                             if (kept != null) Draw.LvDot(g, ToolMemory.Level(kept), dot.X, dot.Y, dot.Width, dot.Height); else using (var ob = new Pen(Theme.Line, 1.4f * S)) g.DrawEllipse(ob, dot.X, dot.Y, dot.Width, dot.Height);
-                            g.DrawString(t, Draw.fSmall, sub, new RectangleF(r.X + 23 * S, r.Y + (chipH - fh) / 2, r.Width - 25 * S, fh + 2), nf);
+                            Draw.Str(g, t, Draw.fSmall, sub, new RectangleF(r.X + 23 * S, r.Y + (chipH - fh) / 2, r.Width - 25 * S, fh + 2), nf);
                         }
                     if (p.Item5.Width > 0)
                     {
                         string mt = "+" + (p.Item3 - p.Item2.Count) + " " + L.T("more"); Act(canvas, p.Item5, delegate { toolGroupsOpen.Add(gid); canvas.Invalidate(); }, gname + " " + mt);
-                        if (!off) { Theme.Fill(g, p.Item5, 8 * S, Theme.Soft); using (var bb = new SolidBrush(Theme.BlueText)) g.DrawString(mt, Draw.fSmall, bb, p.Item5.X + 10 * S, p.Item5.Y + (chipH - fh) / 2); }
+                        if (!off) { Theme.Fill(g, p.Item5, 8 * S, Theme.Soft); using (var bb = new SolidBrush(Theme.BlueText)) Draw.Str(g, mt, Draw.fSmall, bb, p.Item5.X + 10 * S, p.Item5.Y + (chipH - fh) / 2); }
                     }
                 }
                 return card.Bottom + 20 * S;
@@ -102,10 +102,10 @@ namespace AdeeboMeter
             string a = L.T("Show me"), b = L.T("Got it"); var az = g.MeasureString(a, Draw.fBtn); var bz = g.MeasureString(b, Draw.fBtn); float bw = az.Width + bz.Width + 60 * S; bool stack = w < bw + 300 * S;
             float tw = Math.Max(100 * S, w - 70 * S - (stack ? 0 : bw)), th = Draw.Measure(f.Text, Draw.fBodyB, (int)tw).Height, hh = 32 * S + th + 14 * S + (stack ? 42 * S : 0); hh = Math.Max(64 * S, hh);
             var r = new RectangleF(x, y, w, hh); Kit.Box(g, r, 14 * S); Glyphs.Tile(g, "bulb", new RectangleF(x + 14 * S, y + 14 * S, 36 * S, 36 * S), Theme.Blue, 10 * S);
-            using (var ink = new SolidBrush(Theme.Ink)) using (var mut = new SolidBrush(Theme.Muted)) { g.DrawString(L.T("Something you may not know"), Draw.fSmall, mut, x + 62 * S, y + 11 * S); g.DrawString(f.Text, Draw.fBodyB, ink, new RectangleF(x + 62 * S, y + 30 * S, tw, th + 4)); }
+            using (var ink = new SolidBrush(Theme.Ink)) using (var mut = new SolidBrush(Theme.Muted)) { Draw.Str(g, L.T("Something you may not know"), Draw.fSmall, mut, x + 62 * S, y + 11 * S); Draw.Str(g, f.Text, Draw.fBodyB, ink, new RectangleF(x + 62 * S, y + 30 * S, tw, th + 4)); }
             float by = stack ? r.Bottom - 42 * S : y + (hh - 32 * S) / 2, bx = stack ? x + 62 * S : r.Right - 14 * S - bz.Width - 20 * S - 10 * S - az.Width - 24 * S;
             var ar = new RectangleF(bx, by, az.Width + 24 * S, 32 * S); var br = new RectangleF(ar.Right + 10 * S, by, bz.Width + 20 * S, 32 * S);
-            Theme.Fill(g, ar, 10 * S, Theme.BlueSoft); using (var ab = new SolidBrush(Theme.BlueText)) g.DrawString(a, Draw.fBtn, ab, ar.X + 12 * S, ar.Y + (32 * S - az.Height) / 2); using (var sb = new SolidBrush(Theme.Sub)) g.DrawString(b, Draw.fBtn, sb, br.X + 10 * S, br.Y + (32 * S - bz.Height) / 2);
+            Theme.Fill(g, ar, 10 * S, Theme.BlueSoft); using (var ab = new SolidBrush(Theme.BlueText)) Draw.Str(g, a, Draw.fBtn, ab, ar.X + 12 * S, ar.Y + (32 * S - az.Height) / 2); using (var sb = new SolidBrush(Theme.Sub)) Draw.Str(g, b, Draw.fBtn, sb, br.X + 10 * S, br.Y + (32 * S - bz.Height) / 2);
             string tool = f.Tool, key = f.Key; Act(overviewCanvas, ar, delegate { CareOpen(tool); }, a + ": " + f.Text); Act(overviewCanvas, br, delegate { Cfg.FindGone = Findings.Gone(Cfg.FindGone, key); Cfg.Save(); overviewCanvas.Invalidate(); }, b);
             return r.Bottom + 18 * S;
         }
@@ -129,17 +129,17 @@ namespace AdeeboMeter
             using (var ink = new SolidBrush(Theme.Ink)) using (var mut = new SolidBrush(Theme.Muted)) using (var lb = new SolidBrush(Theme.BlueText)) using (var nf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter })
             {
                 string all = L.T("See all") + " ›"; var az = g.MeasureString(all, Draw.fSmall); var ar = new RectangleF(card.Right - 18 * S - az.Width, y + 17 * S, az.Width, az.Height);
-                g.DrawString(L.T("Who used your camera, microphone and location"), Draw.fBodyB, ink, new RectangleF(x + 18 * S, y + 15 * S, w - az.Width - 48 * S, 22 * S), nf);
-                g.DrawString(all, Draw.fSmall, lb, ar.X, ar.Y); Act(secCanvas, ar, delegate { FixGo("run:camuse"); }, L.T("See all"));
+                Draw.Str(g, L.T("Who used your camera, microphone and location"), Draw.fBodyB, ink, new RectangleF(x + 18 * S, y + 15 * S, w - az.Width - 48 * S, 22 * S), nf);
+                Draw.Str(g, all, Draw.fSmall, lb, ar.X, ar.Y); Act(secCanvas, ar, delegate { FixGo("run:camuse"); }, L.T("See all"));
                 for (int i = 0; i < u.Length && i < PcKnows.Senses.Length; i++)
                 {
                     var s = PcKnows.Senses[i]; float cx = x + 18 * S + (wide ? i * (cw + gap) : 0), cy = y + 46 * S + (wide ? 0 : hs.Take(i).Sum());
-                    Glyphs.Draw(g, s[2], new RectangleF(cx, cy + 6 * S, 18 * S, 18 * S), Theme.BlueText); g.DrawString(L.T(s[1]), Draw.fSmall, mut, cx + 26 * S, cy + 7 * S); cy += 34 * S;
-                    if (u[i].Count == 0) { g.DrawString(L.T("No app on record"), Draw.fSmall, mut, cx, cy + 4 * S); continue; }
+                    Glyphs.Draw(g, s[2], new RectangleF(cx, cy + 6 * S, 18 * S, 18 * S), Theme.BlueText); Draw.Str(g, L.T(s[1]), Draw.fSmall, mut, cx + 26 * S, cy + 7 * S); cy += 34 * S;
+                    if (u[i].Count == 0) { Draw.Str(g, L.T("No app on record"), Draw.fSmall, mut, cx, cy + 4 * S); continue; }
                     foreach (var one in u[i].Take(most))
                     {
                         string when = one.Now ? L.T("using it now") : PcKnows.When(one.At, DateTime.Now); var wz = g.MeasureString(when, Draw.fSmall);
-                        g.DrawString(one.App, Draw.fBody, ink, new RectangleF(cx, cy + 3 * S, cw - wz.Width - 10 * S, 22 * S), nf); using (var wb = new SolidBrush(one.Now ? Theme.BlueText : Theme.Muted)) g.DrawString(when, Draw.fSmall, wb, cx + cw - wz.Width, cy + 5 * S); cy += rowH;
+                        Draw.Str(g, one.App, Draw.fBody, ink, new RectangleF(cx, cy + 3 * S, cw - wz.Width - 10 * S, 22 * S), nf); using (var wb = new SolidBrush(one.Now ? Theme.BlueText : Theme.Muted)) Draw.Str(g, when, Draw.fSmall, wb, cx + cw - wz.Width, cy + 5 * S); cy += rowH;
                     }
                 }
             }

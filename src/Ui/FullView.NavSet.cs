@@ -26,7 +26,7 @@ namespace AdeeboMeter
                 var r = new RectangleF(right - ts.Width - (icon != null ? 34 : 18) * S, top + 8 * S, ts.Width + (icon != null ? 34 : 18) * S, 28 * S);
                 Theme.Fill(g, r, 8 * S, on ? Theme.Soft : Theme.Card); Theme.Stroke(g, r, 8 * S, Theme.Line, 1);
                 if (icon != null) Kit.Icon(g, icon, new RectangleF(r.X + 9 * S, r.Y + 7 * S, 14 * S, 14 * S), on ? Theme.Sub : Theme.Line);
-                using (var b = new SolidBrush(on ? Theme.Ink : Theme.Muted)) g.DrawString(t, Draw.fSmall, b, r.X + (icon != null ? 27 : 9) * S, r.Y + (r.Height - ts.Height) / 2);
+                using (var b = new SolidBrush(on ? Theme.Ink : Theme.Muted)) Draw.Str(g, t, Draw.fSmall, b, r.X + (icon != null ? 27 : 9) * S, r.Y + (r.Height - ts.Height) / 2);
                 if (on) Act(settingsCanvas, r, go);
                 return r.X - 6 * S;
             };
@@ -35,11 +35,11 @@ namespace AdeeboMeter
                 var r = new RectangleF(x, top, rw, rh - 6 * S); Theme.Fill(g, r, 10 * S, Theme.Soft);
                 string acc = NavAccent(id); using (var cb = new SolidBrush(Kit.Soft(acc))) g.FillEllipse(cb, r.X + 10 * S, r.Y + 6 * S, 26 * S, 26 * S);
                 Kit.Icon(g, NavIcon(id), new RectangleF(r.X + 16 * S, r.Y + 12 * S, 14 * S, 14 * S), Kit.Accent(acc));
-                using (var b = new SolidBrush(Theme.Ink)) g.DrawString(L.T(NavName(id)), Draw.fBodyB, b, r.X + 46 * S, r.Y + 9 * S);
+                using (var b = new SolidBrush(Theme.Ink)) Draw.Str(g, L.T(NavName(id)), Draw.fBodyB, b, r.X + 46 * S, r.Y + 9 * S);
             };
             using (var muted = new SolidBrush(Theme.Muted)) using (var ink = new SolidBrush(Theme.Ink))
             {
-                g.DrawString(Kit.Sent("ON YOUR BAR") + "  ·  " + bar.Count + " / " + Cfg.NavMax, Draw.fTiny, muted, x, y); y += 22 * S;
+                Draw.Str(g, Kit.Sent("ON YOUR BAR") + "  ·  " + bar.Count + " / " + Cfg.NavMax, Draw.fTiny, muted, x, y); y += 22 * S;
                 for (int i = 0; i < bar.Count; i++)
                 {
                     string id = bar[i]; int k = i; rowFace(id, y); float right = x + rw - 8 * S;
@@ -49,12 +49,12 @@ namespace AdeeboMeter
                         right = btn(right, y - 4 * S, null, "Down", k < bar.Count - 1, delegate { var l = bar.ToList(); l.RemoveAt(k); l.Insert(k + 1, id); save(l); });
                         btn(right, y - 4 * S, null, "Up", k > 1, delegate { var l = bar.ToList(); l.RemoveAt(k); l.Insert(k - 1, id); save(l); });
                     }
-                    else g.DrawString(L.T("always first"), Draw.fSmall, muted, right - g.MeasureString(L.T("always first"), Draw.fSmall).Width, y + 12 * S);
+                    else Draw.Str(g, L.T("always first"), Draw.fSmall, muted, right - g.MeasureString(L.T("always first"), Draw.fSmall).Width, y + 12 * S);
                     y += rh;
                 }
                 y += 10 * S;
-                g.DrawString(Kit.Sent("IN MORE"), Draw.fTiny, muted, x, y); y += 22 * S;
-                if (more.Count == 0) { g.DrawString(L.T("Everything is on the bar."), Draw.fSmall, muted, x, y); y += 26 * S; }
+                Draw.Str(g, Kit.Sent("IN MORE"), Draw.fTiny, muted, x, y); y += 22 * S;
+                if (more.Count == 0) { Draw.Str(g, L.T("Everything is on the bar."), Draw.fSmall, muted, x, y); y += 26 * S; }
                 foreach (var id0 in more)
                 {
                     string id = id0; rowFace(id, y);
@@ -62,7 +62,7 @@ namespace AdeeboMeter
                     y += rh;
                 }
                 y += 10 * S;
-                g.DrawString(Kit.Sent("YOUR OWN TABS") + "  ·  " + mine.Count + " / 3", Draw.fTiny, muted, x, y); y += 22 * S;
+                Draw.Str(g, Kit.Sent("YOUR OWN TABS") + "  ·  " + mine.Count + " / 3", Draw.fTiny, muted, x, y); y += 22 * S;
                 foreach (var t0 in mine)
                 {
                     var t = t0; rowFace(t.Id, y);
@@ -79,14 +79,14 @@ namespace AdeeboMeter
                         string nm = Ask(L.T("Rename tab"), t.Name); if (nm == null) return;
                         var l = MyTabs(); var tt = l.FirstOrDefault(z => z.Id == t.Id); if (tt != null) { tt.Name = nm; SaveMyTabs(l); ApplyLayout(); settingsCanvas.Invalidate(); }
                     });
-                    g.DrawString(cnt, Draw.fSmall, muted, right - cs.Width - 4 * S, y + 12 * S);
+                    Draw.Str(g, cnt, Draw.fSmall, muted, right - cs.Width - 4 * S, y + 12 * S);
                     y += rh;
                 }
                 if (mine.Count < 3)
                 {
                     var nr = new RectangleF(x, y, 150 * S, 34 * S); Theme.Fill(g, nr, 10 * S, Kit.Soft("mine"));
                     Kit.Icon(g, "plus", new RectangleF(nr.X + 12 * S, nr.Y + 10 * S, 14 * S, 14 * S), Kit.Accent("mine"));
-                    using (var b = new SolidBrush(Kit.Ink("mine"))) g.DrawString(L.T("New tab"), Draw.fBtn, b, nr.X + 34 * S, nr.Y + 9 * S);
+                    using (var b = new SolidBrush(Kit.Ink("mine"))) Draw.Str(g, L.T("New tab"), Draw.fBtn, b, nr.X + 34 * S, nr.Y + 9 * S);
                     ActNamed(settingsCanvas, nr, delegate
                     {
                         string nm = Ask(L.T("Name your tab"), L.T("Work")); if (nm == null) return;
@@ -97,9 +97,9 @@ namespace AdeeboMeter
                     }, L.T("New tab"));
                     y += 46 * S;
                 }
-                g.DrawString(L.T("Pin tools, pages, sites and settings to a tab from a tool page (Pin) or a search result (Ctrl+P)."), Draw.fSmall, muted, new RectangleF(x, y, rw, 40 * S)); y += 34 * S;
+                Draw.Str(g, L.T("Pin tools, pages, sites and settings to a tab from a tool page (Pin) or a search result (Ctrl+P)."), Draw.fSmall, muted, new RectangleF(x, y, rw, 40 * S)); y += 34 * S;
                 var rr = new RectangleF(x, y, 170 * S, 30 * S);
-                using (var b = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) g.DrawString(L.T("Reset to default"), Draw.fBodyB, b, rr.X, rr.Y + 4 * S);
+                using (var b = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) Draw.Str(g, L.T("Reset to default"), Draw.fBodyB, b, rr.X, rr.Y + 4 * S);
                 ActNamed(settingsCanvas, rr, delegate { if (AskCard.Show(this, L.T("Put the bar back to the default tabs? Your own order and added tabs go."), "AdeeboMeter", MessageBoxButtons.OKCancel, MessageBoxIcon.Question) != DialogResult.OK) return; Cfg.Nav = NavDefault; Cfg.Save(); ApplyLayout(); settingsCanvas.Invalidate(); }, L.T("Reset to default"));   /* 19 Dec (T77-3): asked first, like deleting a tab */
                 y += 44 * S;
             }

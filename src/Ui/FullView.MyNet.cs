@@ -102,7 +102,7 @@ namespace AdeeboMeter
                 string el = L.T("Open Explorer") + " ›"; var es = g.MeasureString(el, Draw.fBody);
                 var er = new RectangleF(Math.Max(bx, x + w - es.Width - 28 * S), by, es.Width + 28 * S, 32 * S);
                 if (er.Right > x + w + 1) { by += 40 * S; er = new RectangleF(x, by, es.Width + 28 * S, 32 * S); }
-                Kit.Btn(g, er, true); using (var wb = new SolidBrush(Theme.OnBlue)) using (var cf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center }) g.DrawString(el, Draw.fBody, wb, er, cf);
+                Kit.Btn(g, er, true); using (var wb = new SolidBrush(Theme.OnBlue)) using (var cf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center }) Draw.Str(g, el, Draw.fBody, wb, er, cf);
                 Act(mynetCanvas, er, OpenMyNetExplorer, L.T("Open Explorer"));
             }
             // a timed watch: a thin line that fills as it runs, so it's clear when it will stop
@@ -116,14 +116,14 @@ namespace AdeeboMeter
 
             // ---- the countries' lists: asked here, switched on here
             if (!Cfg.WorldCc && !mnAskedNo) y = PaintMyNetAsk(g, x, y, w);
-            else if (Cfg.WorldCc && (mnWaitLists || RirCountry.Busy)) { using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(L.T("Getting the country lists (once a month)..."), Draw.fBody, mb, x, y); y += 30 * S; }
+            else if (Cfg.WorldCc && (mnWaitLists || RirCountry.Busy)) { using (var mb = new SolidBrush(Theme.Muted)) Draw.Str(g, L.T("Getting the country lists (once a month)..."), Draw.fBody, mb, x, y); y += 30 * S; }
             else if (Cfg.WorldCc && !RirCountry.Fresh() && RirCountry.LastError != "")
             {
                 /* review 5 Dec: a blocked download said "Getting..." forever - now it says so, with a way to try again */
                 string t = L.T("Couldn't get the country lists") + " · "; var ts = g.MeasureString(t, Draw.fBody);
-                using (var eb = new SolidBrush(Theme.LvText(1))) g.DrawString(t, Draw.fBody, eb, x, y);
+                using (var eb = new SolidBrush(Theme.LvText(1))) Draw.Str(g, t, Draw.fBody, eb, x, y);
                 var tr = new RectangleF(x + ts.Width, y, g.MeasureString(L.T("Try again"), Draw.fBody).Width, ts.Height);
-                using (var lb = new SolidBrush(Theme.BlueText)) g.DrawString(L.T("Try again"), Draw.fBody, lb, tr.X, tr.Y);
+                using (var lb = new SolidBrush(Theme.BlueText)) Draw.Str(g, L.T("Try again"), Draw.fBody, lb, tr.X, tr.Y);
                 Act(mynetCanvas, tr, delegate { RirCountry.Refresh(true); mnWaitLists = true; mynetCanvas.Invalidate(); }, L.T("Try again"));
                 y += 30 * S;
             }
@@ -178,14 +178,14 @@ namespace AdeeboMeter
                 float kx = x, ky = y + 9 * S;
                 using (var wb = new SolidBrush(Theme.Card)) g.FillEllipse(wb, kx, ky - 5 * S, 10 * S, 10 * S);
                 using (var bp = new Pen(Theme.Blue, 2 * S)) g.DrawEllipse(bp, kx, ky - 5 * S, 10 * S, 10 * S);
-                kx += 16 * S; string t = L.T("you"); g.DrawString(t, Draw.fSmall, mb, kx, y); kx += g.MeasureString(t, Draw.fSmall).Width + 16 * S;
+                kx += 16 * S; string t = L.T("you"); Draw.Str(g, t, Draw.fSmall, mb, kx, y); kx += g.MeasureString(t, Draw.fSmall).Width + 16 * S;
                 using (var lp = new Pen(Theme.Sub, 2 * S)) g.DrawLine(lp, kx, ky, kx + 18 * S, ky);
-                kx += 24 * S; t = was != "" ? string.Format(L.T("open at {0}"), was) : L.T("open now"); g.DrawString(t, Draw.fSmall, mb, kx, y); kx += g.MeasureString(t, Draw.fSmall).Width + 16 * S;
+                kx += 24 * S; t = was != "" ? string.Format(L.T("open at {0}"), was) : L.T("open now"); Draw.Str(g, t, Draw.fSmall, mb, kx, y); kx += g.MeasureString(t, Draw.fSmall).Width + 16 * S;
                 using (var lp = new Pen(Theme.Sub, 2 * S) { DashStyle = DashStyle.Dash }) g.DrawLine(lp, kx, ky, kx + 18 * S, ky);
-                kx += 24 * S; t = L.T("earlier"); g.DrawString(t, Draw.fSmall, mb, kx, y); kx += g.MeasureString(t, Draw.fSmall).Width + 16 * S;
-                t = L.T("darker = more connections"); if (kx + g.MeasureString(t, Draw.fSmall).Width < x + w) g.DrawString(t, Draw.fSmall, mb, kx, y);
+                kx += 24 * S; t = L.T("earlier"); Draw.Str(g, t, Draw.fSmall, mb, kx, y); kx += g.MeasureString(t, Draw.fSmall).Width + 16 * S;
+                t = L.T("darker = more connections"); if (kx + g.MeasureString(t, Draw.fSmall).Width < x + w) Draw.Str(g, t, Draw.fSmall, mb, kx, y);
                 using (var nf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter })
-                    g.DrawString(L.T("Country = where the address is registered, not where the server stands."), Draw.fSmall, mb, new RectangleF(x, y + 24 * S, w, 20 * S), nf);
+                    Draw.Str(g, L.T("Country = where the address is registered, not where the server stands."), Draw.fSmall, mb, new RectangleF(x, y + 24 * S, w, 20 * S), nf);
             }
         }
 
@@ -195,8 +195,8 @@ namespace AdeeboMeter
             float bh = Draw.Measure(b, Draw.fSmall, (int)(w - 32 * S)).Height;
             var card = new RectangleF(x, y, w, 42 * S + bh + 58 * S); Kit.Box(g, card, 14 * S);
             Kit.Icon(g, "world", new RectangleF(x + 16 * S, y + 16 * S, 20 * S, 20 * S), Theme.BlueText);
-            using (var ib = new SolidBrush(Theme.Ink)) g.DrawString(t, Draw.fHead, ib, x + 44 * S, y + 14 * S);
-            using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(b, Draw.fSmall, mb, new RectangleF(x + 16 * S, y + 42 * S, w - 32 * S, bh + 4));
+            using (var ib = new SolidBrush(Theme.Ink)) Draw.Str(g, t, Draw.fHead, ib, x + 44 * S, y + 14 * S);
+            using (var mb = new SolidBrush(Theme.Muted)) Draw.Str(g, b, Draw.fSmall, mb, new RectangleF(x + 16 * S, y + 42 * S, w - 32 * S, bh + 4));
             var yes = MkBtn(g, L.T("Yes, show countries"), x + 16 * S, card.Bottom - 46 * S, true);
             Act(mynetCanvas, yes, delegate { Cfg.WorldCc = true; Cfg.Save(); RirCountry.Refresh(true); mnWaitLists = true; mynetCanvas.Invalidate(); }, L.T("Yes, show countries"));
             var no = MkBtn(g, L.T("Not now"), yes.Right + 8 * S, yes.Y, false);
@@ -251,17 +251,17 @@ namespace AdeeboMeter
                     var t = tiles[i]; var tr = new RectangleF(px + (i % 2) * (tw + 10 * S), py + (i / 2) * (th + 10 * S), tw, th);
                     Theme.Fill(g, tr, 10 * S, Theme.Soft);
                     Kit.Icon(g, t.Item1, new RectangleF(tr.X + 10 * S, tr.Y + 10 * S, 14 * S, 14 * S), Theme.Sub);
-                    g.DrawString(t.Item2, Draw.fSmall, mut, new RectangleF(tr.X + 28 * S, tr.Y + 7 * S, tr.Width - 34 * S, 18 * S), nf);
-                    var vs = g.MeasureString(t.Item3, Draw.fHead); g.DrawString(t.Item3, Draw.fHead, ink, tr.X + 10 * S, tr.Y + 27 * S);
-                    if (t.Item4 != "") g.DrawString(t.Item4, Draw.fSmall, mut, new RectangleF(tr.X + 12 * S + vs.Width, tr.Y + 27 * S + Kit.Drop(Draw.fHead, Draw.fSmall), tr.Right - tr.X - 18 * S - vs.Width, 18 * S), nf);
+                    Draw.Str(g, t.Item2, Draw.fSmall, mut, new RectangleF(tr.X + 28 * S, tr.Y + 7 * S, tr.Width - 34 * S, 18 * S), nf);
+                    var vs = g.MeasureString(t.Item3, Draw.fHead); Draw.Str(g, t.Item3, Draw.fHead, ink, tr.X + 10 * S, tr.Y + 27 * S);
+                    if (t.Item4 != "") Draw.Str(g, t.Item4, Draw.fSmall, mut, new RectangleF(tr.X + 12 * S + vs.Width, tr.Y + 27 * S + Kit.Drop(Draw.fHead, Draw.fSmall), tr.Right - tr.X - 18 * S - vs.Width, 18 * S), nf);
                     var br = new RectangleF(tr.X + 10 * S, tr.Bottom - 14 * S, tr.Width - 20 * S, 4 * S);
                     Theme.Fill(g, br, 2 * S, Theme.Track); if (t.Item5 > 0) Theme.Fill(g, new RectangleF(br.X, br.Y, Math.Max(3 * S, br.Width * t.Item5), br.Height), 2 * S, Theme.Blue);
                 }
                 py += 2 * (th + 10 * S) + 8 * S;
-                if (v.Truncated > 0) { g.DrawString(string.Format(L.T("{0} more counted, not kept in detail"), v.Truncated.ToString("N0", CultureInfo.CurrentCulture)), Draw.fSmall, mut, new RectangleF(px, py, pw, 20 * S), nf); py += 22 * S; }
+                if (v.Truncated > 0) { Draw.Str(g, string.Format(L.T("{0} more counted, not kept in detail"), v.Truncated.ToString("N0", CultureInfo.CurrentCulture)), Draw.fSmall, mut, new RectangleF(px, py, pw, 20 * S), nf); py += 22 * S; }
 
                 // apps: their colour, then how many and how many countries
-                g.DrawString(L.T("Apps"), Draw.fBodyB, ink, px, py); py += 26 * S;
+                Draw.Str(g, L.T("Apps"), Draw.fBodyB, ink, px, py); py += 26 * S;
                 int topA = Math.Max(1, v.Apps.Count > 0 ? v.Apps[0].Flows : 1);
                 foreach (var ap in v.Apps.Take(6))
                 {
@@ -269,33 +269,33 @@ namespace AdeeboMeter
                     using (var db = new SolidBrush(col)) g.FillEllipse(db, px, py + 5 * S, 9 * S, 9 * S);
                     string meta = ap.Flows.ToString("N0", CultureInfo.CurrentCulture) + (ap.Countries == 1 ? " · " + L.T("1 country") : ap.Countries > 1 ? " · " + string.Format(L.T("{0} countries"), ap.Countries) : "");
                     var ms = g.MeasureString(meta, Draw.fSmall);
-                    g.DrawString(AppLabel(ap.Name), Draw.fSmall, ink, new RectangleF(px + 16 * S, py, pw - 20 * S - ms.Width, 20 * S), nf);
-                    g.DrawString(meta, Draw.fSmall, mut, px + pw - ms.Width, py);
+                    Draw.Str(g, AppLabel(ap.Name), Draw.fSmall, ink, new RectangleF(px + 16 * S, py, pw - 20 * S - ms.Width, 20 * S), nf);
+                    Draw.Str(g, meta, Draw.fSmall, mut, px + pw - ms.Width, py);
                     Theme.Fill(g, new RectangleF(px + 16 * S, py + 20 * S, pw - 16 * S, 3 * S), 1.5f * S, Theme.Track);
                     Theme.Fill(g, new RectangleF(px + 16 * S, py + 20 * S, Math.Max(3 * S, (pw - 16 * S) * ap.Flows / (float)topA), 3 * S), 1.5f * S, col);
                     py += 30 * S;
                 }
-                if (v.Apps.Count == 0) { g.DrawString(L.T("Nothing seen yet"), Draw.fSmall, mut, px, py); py += 22 * S; }
+                if (v.Apps.Count == 0) { Draw.Str(g, L.T("Nothing seen yet"), Draw.fSmall, mut, px, py); py += 22 * S; }
                 py += 8 * S;
 
                 // countries: each bar split by the apps that go there
-                g.DrawString(L.T("Countries"), Draw.fBodyB, ink, px, py); py += 26 * S;
+                Draw.Str(g, L.T("Countries"), Draw.fBodyB, ink, px, py); py += 26 * S;
                 int topC = Math.Max(1, v.Places.Count > 0 ? v.Places[0].Flows : 1); float lw = Math.Min(118 * S, pw * 0.42f), nw = 36 * S, bw = pw - lw - nw;
                 foreach (var pl in v.Places.Take(6))
                 {
-                    g.DrawString(CountryName(pl.Cc), Draw.fSmall, ink, new RectangleF(px, py, lw - 6 * S, 20 * S), nf);
+                    Draw.Str(g, CountryName(pl.Cc), Draw.fSmall, ink, new RectangleF(px, py, lw - 6 * S, 20 * S), nf);
                     var br = new RectangleF(px + lw, py + 6 * S, bw, 6 * S); Theme.Fill(g, br, 3 * S, Theme.Track);
                     float full = Math.Max(3 * S, bw * pl.Flows / (float)topC), bx = br.X; int left = pl.Flows;
                     var gs = g.Save(); using (var gp = Theme.Round(new RectangleF(br.X, br.Y, full, br.Height), 3 * S)) g.SetClip(gp, CombineMode.Intersect);
                     foreach (var ap in pl.Apps) { if (left <= 0) break; int n = Math.Min(left, ap.Value); float sw2 = full * n / pl.Flows; using (var sb = new SolidBrush(AppColor(ranks, ap.Key))) g.FillRectangle(sb, bx, br.Y, sw2 + 0.5f, br.Height); bx += sw2; left -= n; }
                     if (left > 0) using (var sb = new SolidBrush(Theme.Grey)) g.FillRectangle(sb, bx, br.Y, br.X + full - bx, br.Height);
                     g.Restore(gs);
-                    var ns = pl.Flows.ToString("N0", CultureInfo.CurrentCulture); var sz = g.MeasureString(ns, Draw.fSmall); g.DrawString(ns, Draw.fSmall, mut, px + pw - sz.Width, py);
+                    var ns = pl.Flows.ToString("N0", CultureInfo.CurrentCulture); var sz = g.MeasureString(ns, Draw.fSmall); Draw.Str(g, ns, Draw.fSmall, mut, px + pw - sz.Width, py);
                     py += 24 * S;
                 }
-                if (v.NoList > 0 && v.Places.Count == 0) { g.DrawString(Cfg.WorldCc ? L.T("Waiting for the country lists") : L.T("Countries show once the lists are on"), Draw.fSmall, mut, new RectangleF(px, py, pw, 20 * S), nf); py += 22 * S; }
-                if (v.Unplaced > 0) { g.DrawString(string.Format(L.T("{0} with no country in the registry lists"), v.Unplaced), Draw.fSmall, mut, new RectangleF(px, py, pw, 20 * S), nf); py += 22 * S; }
-                if (v.NoList > 0 && v.Places.Count > 0) { g.DrawString(string.Format(L.T("{0} waiting for the country lists"), v.NoList), Draw.fSmall, mut, new RectangleF(px, py, pw, 20 * S), nf); py += 22 * S; }
+                if (v.NoList > 0 && v.Places.Count == 0) { Draw.Str(g, Cfg.WorldCc ? L.T("Waiting for the country lists") : L.T("Countries show once the lists are on"), Draw.fSmall, mut, new RectangleF(px, py, pw, 20 * S), nf); py += 22 * S; }
+                if (v.Unplaced > 0) { Draw.Str(g, string.Format(L.T("{0} with no country in the registry lists"), v.Unplaced), Draw.fSmall, mut, new RectangleF(px, py, pw, 20 * S), nf); py += 22 * S; }
+                if (v.NoList > 0 && v.Places.Count > 0) { Draw.Str(g, string.Format(L.T("{0} waiting for the country lists"), v.NoList), Draw.fSmall, mut, new RectangleF(px, py, pw, 20 * S), nf); py += 22 * S; }
             }
             card.Height = py - y + 8 * S; PhTall("mynet", card.Height, mynetCanvas);
             Theme.Stroke(g, card, 14 * S, Theme.Line, 1);
@@ -310,8 +310,8 @@ namespace AdeeboMeter
             var card = new RectangleF(x, y, w, h); Kit.Box(g, card, 14 * S);
             using (var ink = new SolidBrush(Theme.Ink)) using (var mut = new SolidBrush(Theme.Muted))
             {
-                g.DrawString(L.T("What kind of traffic"), Draw.fBodyB, ink, px, py); py += 26 * S;
-                if (all == 0) { g.DrawString(L.T("Nothing seen yet"), Draw.fSmall, mut, px, py); return card.Bottom; }
+                Draw.Str(g, L.T("What kind of traffic"), Draw.fBodyB, ink, px, py); py += 26 * S;
+                if (all == 0) { Draw.Str(g, L.T("Nothing seen yet"), Draw.fSmall, mut, px, py); return card.Bottom; }
                 var parts = new[] { Tuple.Create(v.Secure, Theme.Blue, L.T("Secure web") + " 443"), Tuple.Create(v.Web, Kit.Mix(Theme.Blue, Theme.Track, 0.55f), L.T("Web") + " 80"), Tuple.Create(v.OtherPort, Theme.Grey, L.T("Other ports")) };
                 var br = new RectangleF(px, py, pw, 10 * S); Theme.Fill(g, br, 5 * S, Theme.Track);
                 var gs = g.Save(); using (var gp = Theme.Round(br, 5 * S)) g.SetClip(gp, CombineMode.Intersect);
@@ -323,13 +323,13 @@ namespace AdeeboMeter
                     string t = pt.Item3 + " · " + pt.Item1.ToString("N0", CultureInfo.CurrentCulture); var ts = g.MeasureString(t, Draw.fSmall);
                     if (kx + 14 * S + ts.Width > px + pw && kx > px) break;
                     using (var sb = new SolidBrush(pt.Item2)) g.FillEllipse(sb, kx, py + 5 * S, 8 * S, 8 * S);
-                    g.DrawString(t, Draw.fSmall, mut, kx + 12 * S, py); kx += 12 * S + ts.Width + 12 * S;
+                    Draw.Str(g, t, Draw.fSmall, mut, kx + 12 * S, py); kx += 12 * S + ts.Width + 12 * S;
                 }
                 py += 30 * S;
                 // IPv4 and IPv6, side by side on one bar
                 string l4 = "IPv4 " + v.V4.ToString("N0", CultureInfo.CurrentCulture), l6 = "IPv6 " + v.V6.ToString("N0", CultureInfo.CurrentCulture);
                 float w4 = g.MeasureString(l4, Draw.fSmall).Width, w6 = g.MeasureString(l6, Draw.fSmall).Width;
-                g.DrawString(l4, Draw.fSmall, mut, px, py); g.DrawString(l6, Draw.fSmall, mut, px + pw - w6, py);
+                Draw.Str(g, l4, Draw.fSmall, mut, px, py); Draw.Str(g, l6, Draw.fSmall, mut, px + pw - w6, py);
                 var fb = new RectangleF(px + w4 + 10 * S, py + 6 * S, Math.Max(10 * S, pw - w4 - w6 - 20 * S), 6 * S);
                 Theme.Fill(g, fb, 3 * S, Theme.Track); if (fam > 0 && v.V4 > 0) Theme.Fill(g, new RectangleF(fb.X, fb.Y, Math.Max(3 * S, fb.Width * v.V4 / fam), fb.Height), 3 * S, Theme.Blue);
             }
@@ -343,16 +343,16 @@ namespace AdeeboMeter
             var card = new RectangleF(x, y, w, 14 * S + 26 * S + Math.Max(1, rows.Count) * 24 * S + 12 * S); Kit.Box(g, card, 14 * S);
             using (var ink = new SolidBrush(Theme.Ink)) using (var mut = new SolidBrush(Theme.Muted)) using (var nf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter })
             {
-                g.DrawString(L.T("Busiest addresses"), Draw.fBodyB, ink, px, py); py += 26 * S;
-                if (rows.Count == 0) { g.DrawString(L.T("Nothing seen yet"), Draw.fSmall, mut, px, py); return card.Bottom; }
+                Draw.Str(g, L.T("Busiest addresses"), Draw.fBodyB, ink, px, py); py += 26 * S;
+                if (rows.Count == 0) { Draw.Str(g, L.T("Nothing seen yet"), Draw.fSmall, mut, px, py); return card.Bottom; }
                 foreach (var r in rows)
                 {
                     using (var db = new SolidBrush(AppColor(ranks, r.App))) g.FillEllipse(db, px, py + 5 * S, 8 * S, 8 * S);
                     string meta = (r.Cc != "" ? r.Cc.ToUpperInvariant() + " · " : "") + r.Port.ToString(CultureInfo.InvariantCulture) + " · " + (r.Open ? L.T("open") : L.T("closed"));
                     var ms = g.MeasureString(meta, Draw.fSmall);
-                    using (var mb = new SolidBrush(r.Open ? Theme.Sub : Theme.Muted)) g.DrawString(meta, Draw.fSmall, mb, px + pw - ms.Width, py);
+                    using (var mb = new SolidBrush(r.Open ? Theme.Sub : Theme.Muted)) Draw.Str(g, meta, Draw.fSmall, mb, px + pw - ms.Width, py);
                     var ir = new RectangleF(px + 14 * S, py + 1 * S, pw - 20 * S - ms.Width, 20 * S);
-                    g.DrawString(r.Ip, Draw.fMonoS, ink, ir, nf);
+                    Draw.Str(g, r.Ip, Draw.fMonoS, ink, ir, nf);
                     string ip = r.Ip, who = AppLabel(r.App);
                     Act(mynetCanvas, new RectangleF(px - 4 * S, py - 2 * S, pw + 8 * S, 22 * S), delegate { try { Clipboard.SetText(ip); } catch (Exception ce) { CopyFailed(ce); } }, who + " · " + ip + " - " + L.T("Copy"));
                     py += 24 * S;

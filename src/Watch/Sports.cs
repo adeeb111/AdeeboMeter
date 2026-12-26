@@ -132,7 +132,7 @@ namespace AdeeboMeter
             // a game with no start time in the feed is never "about to start" (hunters13 data L1)
             bool hot; lock (k) hot = Games.Any(g => wanted(g) && (g.State == "live" || (g.State == "soon" && g.StartUtc != DateTime.MinValue && (g.StartUtc - DateTime.UtcNow).TotalMinutes < 20)));
             // hunters12 data M1: a cold feed warms itself - a widget that wants scores looks at today's fixtures when nothing is known
-            // yet (after a start, or the Sports page never opened) and again every 30 minutes, fixtures only (no headlines, no cricket key)
+            // yet (after a start, or the Scores page never opened) and again every 30 minutes, fixtures only (no headlines, no cricket key)
             if (!hot)
             {
                 DateTime f; lock (k) f = fixturesAt > FetchedAt ? fixturesAt : FetchedAt;
@@ -161,7 +161,7 @@ namespace AdeeboMeter
                 if (mins > 15 || mins <= -15) continue;   /* a kick-off slept through (sleep, long lock) is still said on wake, for up to 15 minutes after the start */
                 lock (reminded) { if (reminded.Contains(gk)) continue; reminded.Add(gk); if (reminded.Count > 200) reminded.Clear(); }
                 string when = mins > 0 ? " " + L.T("starts in") + " " + Math.Ceiling(mins) + " " + L.T("min") : "";
-                Alerts.Raise("kickoff|" + gk, "sports", 0, g.Home + " " + L.T("vs") + " " + g.Away + when, L.T("Stream Check is on the Sports page"), "sports", "", 0);
+                Alerts.Raise("kickoff|" + gk, "sports", 0, g.Home + " " + L.T("vs") + " " + g.Away + when, L.T("Stream Check is on the Scores page"), "sports", "", 0);
             }
         }
         public static void Fetch(Action done) { Fetch(done, false, false); }

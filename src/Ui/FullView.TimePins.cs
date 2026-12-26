@@ -79,14 +79,14 @@ namespace AdeeboMeter
         {
             if (replayExample) return y;
             var ps = TmPins(); var m = TmMinute(at); bool pinned = ps.Contains(m);
-            using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(Kit.Sent("PINNED MOMENTS"), Draw.fTiny, mb, x, y + 8 * S);
+            using (var mb = new SolidBrush(Theme.Muted)) Draw.Str(g, Kit.Sent("PINNED MOMENTS"), Draw.fTiny, mb, x, y + 8 * S);
             float cx = x + 140 * S;
             // pin / unpin this minute
             string pt = pinned ? L.T("Unpin") + " " + m.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) : L.T("Pin this minute");
             var pts = g.MeasureString(pt, Draw.fBodyB); var pr = new RectangleF(cx, y, pts.Width + 50 * S, 30 * S);
             Kit.Btn(g, pr, false); if (pinned) Theme.Fill(g, pr, Kit.RBtn * S, Theme.BlueSoft);
             Glyphs.Draw(g, "star", new RectangleF(cx + 10 * S, y + 5 * S, 20 * S, 20 * S), pinned ? Theme.Blue : Theme.Sub, 1.8f);
-            using (var tb = new SolidBrush(Theme.Ink)) g.DrawString(pt, Draw.fBodyB, tb, cx + 36 * S, y + (30 * S - pts.Height) / 2);
+            using (var tb = new SolidBrush(Theme.Ink)) Draw.Str(g, pt, Draw.fBodyB, tb, cx + 36 * S, y + (30 * S - pts.Height) / 2);
             Act(replayCanvas, pr, delegate { var l = TmPins(); if (l.Contains(m)) l.Remove(m); else { l.Add(m); l.Sort(); while (l.Count > TmPinMax) l.RemoveAt(0); } SaveTmPins(); replayCanvas.Invalidate(); });
             cx += pr.Width + 10 * S;
             // the other tmPins: click to go there (newest first)
@@ -98,14 +98,14 @@ namespace AdeeboMeter
                 var cs = g.MeasureString(ct, Draw.fSmall); if (cx + cs.Width + 18 * S + (others.Count > shownN + 1 ? moreW : 0) > x + w) break;
                 shownN++;
                 var cr = new RectangleF(cx, y + 3 * S, cs.Width + 18 * S, 24 * S); Theme.Stroke(g, cr, 12 * S, Theme.Line, 1);
-                using (var tb = new SolidBrush(Theme.Ink)) g.DrawString(ct, Draw.fSmall, tb, cx + 9 * S, y + 3 * S + (24 * S - cs.Height) / 2);
+                using (var tb = new SolidBrush(Theme.Ink)) Draw.Str(g, ct, Draw.fSmall, tb, cx + 9 * S, y + 3 * S + (24 * S - cs.Height) / 2);
                 var pp = p; Act(replayCanvas, cr, delegate { string keep = replayFrom, back = replayBack; replayDay = pp.Date; replayData = null; ReplayAt(pp.TimeOfDay.TotalSeconds / 86400.0); replayFrom = keep; replayBack = back; replayCanvas.Invalidate(); });
                 cx += cr.Width + 6 * S;
             }
             if (others.Count > shownN)
             {
                 string mt = "+" + (others.Count - shownN) + " " + L.T("older"); var ms2 = g.MeasureString(mt, Draw.fSmall); var mr = new RectangleF(cx, y + 3 * S, ms2.Width + 18 * S, 24 * S);
-                Theme.Stroke(g, mr, 12 * S, Theme.Line, 1); using (var tb = new SolidBrush(Theme.Sub)) g.DrawString(mt, Draw.fSmall, tb, cx + 9 * S, y + 3 * S + (24 * S - ms2.Height) / 2);
+                Theme.Stroke(g, mr, 12 * S, Theme.Line, 1); using (var tb = new SolidBrush(Theme.Sub)) Draw.Str(g, mt, Draw.fSmall, tb, cx + 9 * S, y + 3 * S + (24 * S - ms2.Height) / 2);
                 var nextP = others[shownN]; Act(replayCanvas, mr, delegate { string keep = replayFrom, back = replayBack; replayDay = nextP.Date; replayData = null; ReplayAt(nextP.TimeOfDay.TotalSeconds / 86400.0); replayFrom = keep; replayBack = back; replayCanvas.Invalidate(); });
             }
             y += 40 * S;
@@ -124,16 +124,16 @@ namespace AdeeboMeter
                 new[] { "Wi-Fi link rate", F(V(row, 12), " Mb/s"), F(V(now, 12), " Mb/s"), TmWorse(V(row, 12), V(now, 12), 50, false) },
                 new[] { "Processor", F(V(row, 2), "%"), F(V(now, 2), "%"), TmWorse(V(row, 2), V(now, 2), 20, true) } };
             if (Cfg.Details) rows.Add(new[] { "Network", Draw.Trunc(netName ?? "", 22), Draw.Trunc(netNow, 22), (netName ?? "") != netNow && netName != "" && netNow != "" ? "c" : "" });
-            using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(Kit.Sent("PINNED") + " " + m.ToString(AdeeboMeter.Draw.Loc("d MMM HH:mm"), CultureInfo.CurrentCulture) + "  ·  " + Kit.Sent("NOW") + " " + nowAt.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture), Draw.fTiny, mb, x, y); y += 22 * S;
+            using (var mb = new SolidBrush(Theme.Muted)) Draw.Str(g, Kit.Sent("PINNED") + " " + m.ToString(AdeeboMeter.Draw.Loc("d MMM HH:mm"), CultureInfo.CurrentCulture) + "  ·  " + Kit.Sent("NOW") + " " + nowAt.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture), Draw.fTiny, mb, x, y); y += 22 * S;
             Kit.Box(g, new RectangleF(x, y, w, rows.Count * 28 * S + 10 * S)); y += 5 * S;
             float c1 = x + 16 * S, c2 = x + Math.Min(260 * S, w * 0.4f), c3 = c2 + Math.Min(170 * S, w * 0.25f), c4 = c3 + Math.Min(170 * S, w * 0.25f);
             using (var ink = new SolidBrush(Theme.Ink)) using (var sub = new SolidBrush(Theme.Sub))
                 foreach (var r in rows)
                 {
-                    g.DrawString(L.T(r[0]), Draw.fBody, sub, c1, y + 4 * S); g.DrawString(r[1], Draw.fBody, ink, c2, y + 4 * S);
+                    Draw.Str(g, L.T(r[0]), Draw.fBody, sub, c1, y + 4 * S); Draw.Str(g, r[1], Draw.fBody, ink, c2, y + 4 * S);
                     Color nc = r[3] == "w" ? Theme.LvText(2) : r[3] == "b" ? Theme.LvText(0) : Theme.Ink;
-                    using (var nb = new SolidBrush(nc)) g.DrawString(r[2], Draw.fBodyB, nb, c3, y + 4 * S);
-                    if (r[3] != "") using (var nb = new SolidBrush(nc)) g.DrawString(L.T(r[3] == "w" ? "worse now" : r[3] == "b" ? "better now" : "changed"), Draw.fSmall, nb, c4, y + 6 * S);
+                    using (var nb = new SolidBrush(nc)) Draw.Str(g, r[2], Draw.fBodyB, nb, c3, y + 4 * S);
+                    if (r[3] != "") using (var nb = new SolidBrush(nc)) Draw.Str(g, L.T(r[3] == "w" ? "worse now" : r[3] == "b" ? "better now" : "changed"), Draw.fSmall, nb, c4, y + 6 * S);
                     y += 28 * S;
                 }
             return y + 14 * S;

@@ -306,7 +306,7 @@ namespace AdeeboMeter
         public void Flash(string s) { barFlash = s ?? ""; barFlashAt = DateTime.UtcNow; Invalidate(new Rectangle(0, 0, Width, (int)((BarH + 1) * Draw.S))); var t = new Timer { Interval = 2600 }; t.Tick += delegate { t.Stop(); t.Dispose(); if (!IsDisposed) Invalidate(new Rectangle(0, 0, Width, (int)((BarH + 1) * Draw.S))); }; t.Start(); }
         void PaintBarButtons(Graphics g)
         {
-            float S = Draw.S, x = ClientSize.Width - 14 * S; var labels = new[] { SelRange() != null ? "Copy selection" : "Copy all", "Save log" };   /* review UI-3: no selection-sized string on every blink */
+            float S = Draw.S, x = ClientSize.Width - 14 * S; var labels = new[] { SelRange() != null ? L.T("Copy selection") : L.T("Copy all"), L.T("Save log") };   /* review UI-3: no selection-sized string on every blink */
             for (int i = labels.Length - 1; i >= 0; i--)
             {
                 var sz = g.MeasureString(labels[i], Draw.fBtn); var r = new RectangleF(x - sz.Width - 26 * S, 8 * S, sz.Width + 26 * S, 32 * S); x = r.X - 8 * S; barBtns[i] = r;

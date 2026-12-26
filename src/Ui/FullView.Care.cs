@@ -307,8 +307,8 @@ namespace AdeeboMeter
                 string head = busy ? L.T("Checking...") : cnt[3] == tiles.Count ? L.T("Not checked yet") : cnt[4] == tiles.Count ? L.T("Checked") : cnt[2] > 0 ? L.T("Needs attention") : cnt[1] > 0 ? L.T("Mostly fine") : cnt[3] > 0 ? L.T("Fine so far") : L.T("All fine");
                 string rest = sum.StartsWith(head, StringComparison.Ordinal) ? sum.Substring(head.Length).TrimStart(' ', '·') : sum;
                 float hw = Math.Min(sw, g.MeasureString(head, Draw.fHead).Width + 4 * S);
-                g.DrawString(head, Draw.fHead, ink, new RectangleF(sx, y + 4 * S, hw, 28 * S), nowrap);
-                using (var rf = RtlLine(rest, nowrap)) g.DrawString(rest, Draw.fSmall, sub, new RectangleF(sx + hw + 10 * S, y + 4 * S + Kit.Drop(Draw.fHead, Draw.fSmall), Math.Max(10 * S, sw - hw - 10 * S), Draw.fSmall.GetHeight(g) + 2), rf);   /* the counts beside the verdict, one line */
+                Draw.Str(g, head, Draw.fHead, ink, new RectangleF(sx, y + 4 * S, hw, 28 * S), nowrap);
+                using (var rf = RtlLine(rest, nowrap)) Draw.Str(g, rest, Draw.fSmall, sub, new RectangleF(sx + hw + 10 * S, y + 4 * S + Kit.Drop(Draw.fHead, Draw.fSmall), Math.Max(10 * S, sw - hw - 10 * S), Draw.fSmall.GetHeight(g) + 2), rf);   /* the counts beside the verdict, one line */
                 AccAt(careCanvas, Tuple.Create(head + ". " + rest, Rectangle.Round(sumR), (Action)null));
                 if (!busy)
                 {
@@ -335,12 +335,12 @@ namespace AdeeboMeter
                     float ic = 30 * S; var ir = new RectangleF(r.X + 12 * S, r.Y + 12 * S, ic, ic);
                     Glyphs.Tile(g, t.Icon, ir, tc, 8 * S);
                     var sw2 = g.MeasureString(state, Draw.fSmall).Width;
-                    using (var stb = new SolidBrush(shown < 0 ? Theme.Muted : Theme.LvText(shown))) g.DrawString(state, Draw.fSmall, stb, r.Right - 12 * S - sw2, r.Y + 16 * S);
+                    using (var stb = new SolidBrush(shown < 0 ? Theme.Muted : Theme.LvText(shown))) Draw.Str(g, state, Draw.fSmall, stb, r.Right - 12 * S - sw2, r.Y + 16 * S);
                     float tx = ir.Right + 10 * S;
-                    g.DrawString(L.T(t.Title), Draw.fBodyB, ink, new RectangleF(tx, r.Y + 14 * S, r.Right - tx - sw2 - 18 * S, 22 * S), nowrap);
+                    Draw.Str(g, L.T(t.Title), Draw.fBodyB, ink, new RectangleF(tx, r.Y + 14 * S, r.Right - tx - sw2 - 18 * S, 22 * S), nowrap);
                     // polish 2 Dec ("too much writing"): the state word carries the colour; the line is one quiet line in ink
                     using (var lb = new SolidBrush(rs != 0 || !t.Known ? Theme.Muted : Theme.Sub))
-                        using (var lf = RtlLine(line, nowrap)) g.DrawString(line, Draw.fSmall, lb, new RectangleF(r.X + 12 * S, r.Y + 52 * S, r.Width - 24 * S, Draw.fSmall.GetHeight(g) + 2), lf);
+                        using (var lf = RtlLine(line, nowrap)) Draw.Str(g, line, Draw.fSmall, lb, new RectangleF(r.X + 12 * S, r.Y + 52 * S, r.Width - 24 * S, Draw.fSmall.GetHeight(g) + 2), lf);
                     // a bar only where it measures something: how full the Windows drive is (Storage), memory in use (Speed)
                     double bar = double.NaN; string barTool = id == "storage" ? "disk" : id == "speed" ? "pressure" : "";
                     if (barTool != "") lock (careRes) { double bv; if (careBar.TryGetValue(barTool, out bv)) bar = bv; }
@@ -357,7 +357,7 @@ namespace AdeeboMeter
                 var oa = tiles.FirstOrDefault(t => t.Id == careArea); careRects.Remove("list"); float listTop = y;
                 if (oa != null)
                 {
-                    g.DrawString(L.T(oa.Title) + " - " + L.T("each check, with what it last found"), Draw.fBodyB, ink, x, y + 6 * S); y += 34 * S;
+                    Draw.Str(g, L.T(oa.Title) + " - " + L.T("each check, with what it last found"), Draw.fBodyB, ink, x, y + 6 * S); y += 34 * S;
                     var tools = Tools2();
                     foreach (var tid in oa.Tools)
                     {
@@ -369,8 +369,8 @@ namespace AdeeboMeter
                         {
                             Draw.LvDot(g, kept == null ? 3 : lv, x + 4 * S, y + 9 * S, 10 * S, 10 * S);
                             float nw = Math.Min(w * 0.42f, 300 * S);
-                            g.DrawString(L.T(td.Title), Draw.fBody, ink, new RectangleF(x + 22 * S, y + 5 * S, nw, 22 * S), nowrap);
-                            using (var lb = new SolidBrush(kept == null ? Theme.Muted : lv == 1 || lv == 2 ? Theme.LvText(lv) : Theme.Sub)) g.DrawString(ln, Draw.fSmall, lb, new RectangleF(x + 30 * S + nw, y + 7 * S, w - nw - 40 * S, 20 * S), nowrap);
+                            Draw.Str(g, L.T(td.Title), Draw.fBody, ink, new RectangleF(x + 22 * S, y + 5 * S, nw, 22 * S), nowrap);
+                            using (var lb = new SolidBrush(kept == null ? Theme.Muted : lv == 1 || lv == 2 ? Theme.LvText(lv) : Theme.Sub)) Draw.Str(g, ln, Draw.fSmall, lb, new RectangleF(x + 30 * S + nw, y + 7 * S, w - nw - 40 * S, 20 * S), nowrap);
                             using (var lp = new Pen(Theme.Line2)) g.DrawLine(lp, x, rr.Bottom, x + w, rr.Bottom);
                         }
                         Action open = kept == null ? (Action)delegate { FixGo("run:" + go); } : delegate { CareOpen(go); };   /* review: "click to run it" runs it */
@@ -385,11 +385,11 @@ namespace AdeeboMeter
                 // locks, Windows fixes and apps moved there and are filled by the security checkup; PC Care no longer runs them)
                 {
                     string sl = L.T("Security - Windows' locks, Windows fixes and apps with attacked flaws") + " ›"; var ss = g.MeasureString(sl, Draw.fBody); var sr = new RectangleF(x, y, Math.Min(w, ss.Width), ss.Height);
-                    using (var lb = new SolidBrush(Theme.BlueText)) g.DrawString(sl, Draw.fBody, lb, sr, nowrap);
+                    using (var lb = new SolidBrush(Theme.BlueText)) Draw.Str(g, sl, Draw.fBody, lb, sr, nowrap);
                     Act(careCanvas, sr, delegate { OpenNav("sec"); }); AccAt(careCanvas, Tuple.Create(sl, Rectangle.Round(sr), (Action)delegate { OpenNav("sec"); }));
                     y += ss.Height + 8 * S;
                     string mc = L.T("More checks - calls, name look-ups, VPN, crashes, slow leaks") + " ›"; var ms2 = g.MeasureString(mc, Draw.fBody); var mr = new RectangleF(x, y, Math.Min(w, ms2.Width), ms2.Height);
-                    using (var lb = new SolidBrush(Theme.BlueText)) g.DrawString(mc, Draw.fBody, lb, mr, nowrap);
+                    using (var lb = new SolidBrush(Theme.BlueText)) Draw.Str(g, mc, Draw.fBody, lb, mr, nowrap);
                     ActNamed(careCanvas, mr, delegate { GoTab("health"); }, mc); y += ms2.Height + 22 * S;
                 }
 
@@ -397,7 +397,7 @@ namespace AdeeboMeter
                 y = PaintToolGroups(g, careCanvas, x, y, w, PcToolGroups);
 
                 // ---- quick fixes
-                g.DrawString(L.T("Quick fixes"), Draw.fHead, ink, x, y); y += 30 * S;
+                Draw.Str(g, L.T("Quick fixes"), Draw.fHead, ink, x, y); y += 30 * S;
                 var ts = careTemp; bool tKept = ts == null && careTempKept != null && !careCounting; if (tKept) ts = careTempKept;
                 string tempLine = ts == null ? L.T("Counting...") : ts.Refused ? L.T("Your temp folder setting looks wrong - nothing to clean.") : ts.Files == 0 ? L.T("Nothing older than a week - nothing to clean.") : string.Format(L.T(ts.Partial ? "At least {0} files · {1} untouched for a week in your temp folder - the count stopped early." : "{0} files · {1} untouched for a week in your temp folder."), ts.Files.ToString("N0", CultureInfo.CurrentCulture), CareFix.Size(ts.Bytes));   /* Partial: QA 29 Nov CORE-L5 */
                 if (tKept) tempLine += "  ·  " + KeptText(careTempKeptAt, false, DateTime.Now);
@@ -413,9 +413,9 @@ namespace AdeeboMeter
                 y = CareRows(g, x, y, Math.Min(w, 980 * S), fixes, false, ink, sub, nowrap, two) + 18 * S;   /* a readable width: the button stays near its words */
 
                 // ---- needs admin
-                g.DrawString(L.T("Needs admin - AdeeboMeter doesn't run these"), Draw.fHead, ink, x, y); y += 30 * S;
+                Draw.Str(g, L.T("Needs admin - AdeeboMeter doesn't run these"), Draw.fHead, ink, x, y); y += 30 * S;
                 string how = L.T("Copy the command, right-click the Start button, choose Terminal (Admin), paste it and press Enter.");
-                float hh = Draw.Measure(how, Draw.fSmall, (int)w).Height; g.DrawString(how, Draw.fSmall, muted, new RectangleF(x, y, w, hh + 2)); y += hh + 10 * S;
+                float hh = Draw.Measure(how, Draw.fSmall, (int)w).Height; Draw.Str(g, how, Draw.fSmall, muted, new RectangleF(x, y, w, hh + 2)); y += hh + 10 * S;
                 var admin = new[] {
                     new[] { "sfc /scannow", "Repair Windows system files", L.T("Finds damaged Windows files and puts good copies back. Takes 10-20 minutes."), "Copy" },
                     new[] { "DISM /Online /Cleanup-Image /RestoreHealth", "Repair the Windows image", L.T("When sfc says it couldn't fix everything: run this, then sfc again. Needs the internet."), "Copy" },
@@ -447,22 +447,22 @@ namespace AdeeboMeter
                 {   /* the folder too, for a look first */
                     var fs = g.MeasureString(L.T("Open the folder"), Draw.fSmall); var fr = new RectangleF(br.X - fs.Width - 16 * S, br.Y + (32 * S - fs.Height) / 2, fs.Width, fs.Height);
                     Action open = delegate { SecFix("folder:Temp files"); }; Act(careCanvas, fr, open); AccAt(careCanvas, Tuple.Create(L.T("Open the folder"), Rectangle.Round(fr), open));
-                    if (!Kit.Off(g, r)) using (var lb = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) g.DrawString(L.T("Open the folder"), Draw.fSmall, lb, fr.X, fr.Y);
+                    if (!Kit.Off(g, r)) using (var lb = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) Draw.Str(g, L.T("Open the folder"), Draw.fSmall, lb, fr.X, fr.Y);
                 }
                 if (!Kit.Off(g, r))
                 {
                     Kit.Box(g, r, 12 * S);
-                    g.DrawString(L.T(it[1]), Draw.fBodyB, ink, new RectangleF(r.X + 16 * S, r.Y + 12 * S, tw, 22 * S), nowrap);
+                    Draw.Str(g, L.T(it[1]), Draw.fBodyB, ink, new RectangleF(r.X + 16 * S, r.Y + 12 * S, tw, 22 * S), nowrap);
                     float ty = r.Y + 36 * S;
                     if (admin && !id.StartsWith("ms-settings:", StringComparison.Ordinal))
                     {   /* the command itself, in the terminal font, so it reads as something to type */
-                        using (var mf = new SolidBrush(Theme.Ink)) g.DrawString(id, Draw.fMono, mf, new RectangleF(r.X + 16 * S, ty, tw, 18 * S), nowrap); ty += 20 * S;
+                        using (var mf = new SolidBrush(Theme.Ink)) Draw.Str(g, id, Draw.fMono, mf, new RectangleF(r.X + 16 * S, ty, tw, 18 * S), nowrap); ty += 20 * S;
                     }
-                    g.DrawString(it[2], Draw.fSmall, sub, new RectangleF(r.X + 16 * S, ty, tw, dh + 2), two); ty += dh + 4 * S;
-                    if (has) using (var mb = new SolidBrush(m.Key == 2 ? Theme.LvText(2) : Theme.LvText(0))) g.DrawString(m.Value, Draw.fSmall, mb, new RectangleF(r.X + 16 * S, ty, tw, mh), two);
+                    Draw.Str(g, it[2], Draw.fSmall, sub, new RectangleF(r.X + 16 * S, ty, tw, dh + 2), two); ty += dh + 4 * S;
+                    if (has) using (var mb = new SolidBrush(m.Key == 2 ? Theme.LvText(2) : Theme.LvText(0))) Draw.Str(g, m.Value, Draw.fSmall, mb, new RectangleF(r.X + 16 * S, ty, tw, mh), two);
                     bool primary = !admin && !busy;
                     Theme.Fill(g, br, 9 * S, primary ? Theme.Blue : Theme.Card); if (!primary) Theme.Stroke(g, br, 9 * S, Theme.Line, 1);
-                    using (var wb = new SolidBrush(primary ? Theme.OnBlue : Theme.Ink)) g.DrawString(btn, Draw.fPill, wb, br.X + 10 * S, br.Y + (32 * S - bs.Height) / 2);
+                    using (var wb = new SolidBrush(primary ? Theme.OnBlue : Theme.Ink)) Draw.Str(g, btn, Draw.fPill, wb, br.X + 10 * S, br.Y + (32 * S - bs.Height) / 2);
                 }
                 y += rh + 8 * S;
             }

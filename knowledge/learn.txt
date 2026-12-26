@@ -7,7 +7,7 @@
 == use-what
 title: What AdeeboMeter does
 kind: using
-tag: Five dots answer one question: is it your PC, your Wi-Fi, your router or your provider?
+tag: Five dots answer one question: is it your PC, your Wi-Fi, your provider, DNS or the internet?
 check: What do AdeeboMeter's five dots follow? | Your connection from this PC out to the internet | The five apps you use most | Your five fastest websites | Five days of history
 line: AdeeboMeter watches your connection from this PC to the internet and says, in one line, where a problem is. The corner widget shows it at a glance; the full window has the details.
 breaks: Green is fine, amber is worth a look, red is where the problem is. A grey dot hasn't been checked yet.
@@ -22,7 +22,7 @@ kind: using
 tag: Home for the answer, My Internet for the connection, My PC for this PC, the Toolbox for everything else.
 check: Where do you look for this PC's hardware - memory, disks, battery? | My PC, then Hardware | Learn | The Toolbox's calculators | History
 line: The left side groups the pages by what you're looking for. Can't find something? Press Ctrl+K and type it - "battery", "DNS", "who is on my network".
-breaks: The pages for your view (Gamer, Streaming, Markets, Sports) only show when that view is on - change the view on Home or in Settings.
+breaks: The pages for your view (Gaming, Streaming, Trading) only show when that view is on - change the view on Home or in Settings.
 ladder: Home > You: what's happening now, and what's wrong | My Internet > You: one site, end to end | My PC > You: hardware, what's running, Wi-Fi | History > You: replay any minute, what changed | Toolbox > You: every tool, by question
 try: Press Ctrl+K and type "hardware".
 more: The Toolbox has every tool, sorted by the question you have ("is it me or the network?", "why is my game lagging?"). History keeps a day-by-day record you can replay. Learn (where you are now) explains how it all works. The Terminal runs every tool by typing, and the Lab lets you draw a network and break it - each has its own entry. Settings is always at the bottom of the left side.

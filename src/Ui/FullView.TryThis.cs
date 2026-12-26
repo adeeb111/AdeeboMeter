@@ -37,11 +37,11 @@ namespace AdeeboMeter
             Kit.Icon(g, "question", new RectangleF(ir.X + 5 * S, ir.Y + 5 * S, 16 * S, 16 * S), acc);
             var br = new RectangleF(r.Right - bs.Width - 34 * S, y + (h - 32 * S) / 2, bs.Width + 22 * S, 32 * S);
             Theme.Fill(g, br, paper ? 6 * S : 10 * S, paper ? Paper.DeskBg : Theme.Card); Theme.Stroke(g, br, paper ? 6 * S : 10 * S, paper ? Paper.Line : Theme.Line, 1);
-            using (var wb = new SolidBrush(acc)) g.DrawString(L.T(tip[2]) + "  ›", bf, wb, br.X + 11 * S, br.Y + (32 * S - bs.Height) / 2);
+            using (var wb = new SolidBrush(acc)) Draw.Str(g, L.T(tip[2]) + "  ›", bf, wb, br.X + 11 * S, br.Y + (32 * S - bs.Height) / 2);
             using (var tb = new SolidBrush(paper ? Paper.Ink : Theme.Ink)) using (var one = new StringFormat { FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisWord })
             {
                 var lab = (paper ? "" : L.T("Try this") + ":  ") + L.T(tip[1]); float tx = ir.Right + 12 * S;
-                g.DrawString(lab, f, tb, new RectangleF(tx, y + (h - f.GetHeight(g)) / 2, br.X - tx - 12 * S, f.GetHeight(g) + 4), one);
+                Draw.Str(g, lab, f, tb, new RectangleF(tx, y + (h - f.GetHeight(g)) / 2, br.X - tx - 12 * S, f.GetHeight(g) + 4), one);
             }
             string go = tip[3]; ActNamed(c, r, delegate { if (go.Contains(":")) FixGo(go); else OpenNav(go); }, L.T(tip[1]));
             return y + h + 14 * S;

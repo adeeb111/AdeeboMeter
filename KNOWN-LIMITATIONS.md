@@ -1,4 +1,4 @@
-# Known limitations of 1.1.9
+# Known limitations of 2.0
 
 What this version doesn't do well yet, or what wasn't tested, and what you can do.
 

@@ -129,8 +129,8 @@ namespace AdeeboMeter
                         Theme.Fill(g, r, 14 * S, on ? Theme.BlueSoft : Theme.Card);
                         Theme.Stroke(g, r, 14 * S, on ? Theme.Blue : Theme.Line, on ? 2 * S : 1);
                         Glyphs.Draw(g, tp[2], new RectangleF(r.X + (r.Width - 36 * S) / 2, r.Y + 12 * S, 36 * S, 36 * S), col, 1.7f);
-                        g.DrawString(L.T(tp[1]), Draw.fPill, ink, new RectangleF(r.X + 4 * S, r.Y + 54 * S, r.Width - 8 * S, 32 * S), center);
-                        g.DrawString(TopicCount(tp[0]) + " " + L.T("tools"), Draw.fTiny, muted, new RectangleF(r.X, r.Y + 84 * S, r.Width, 16 * S), center);
+                        Draw.Str(g, L.T(tp[1]), Draw.fPill, ink, new RectangleF(r.X + 4 * S, r.Y + 54 * S, r.Width - 8 * S, 32 * S), center);
+                        Draw.Str(g, TopicCount(tp[0]) + " " + L.T("tools"), Draw.fTiny, muted, new RectangleF(r.X, r.Y + 84 * S, r.Width, 16 * S), center);
                     }
                     string id = tp[0]; ActNamed(tbCanvas, r, delegate { tbTopic = id; tbCanvas.Invalidate(); }, L.T(tp[1]));
                 }
@@ -139,8 +139,8 @@ namespace AdeeboMeter
                 float rx = wide ? x + lw + 20 * S : x, ry = wide ? y0 : leftEnd + 14 * S, rw = wide ? w - lw - 20 * S : w;
                 var cur = Topics.First(z => z[0] == tbTopic); var list = TopicTools(tbTopic);
                 Glyphs.Tile(g, cur[2], new RectangleF(rx, ry, 52 * S, 52 * S), TopicColor(cur[3]), 14 * S);
-                g.DrawString(L.T(cur[1]), Draw.fName, ink, rx + 64 * S, ry + 2 * S);
-                g.DrawString(list.Count + " " + L.T("tools") + " · " + L.T("Example shows a finished result first; Open runs it"), Draw.fSmall, muted, new RectangleF(rx + 64 * S, ry + 30 * S, rw - 64 * S, 20 * S), nowrap);
+                Draw.Str(g, L.T(cur[1]), Draw.fName, ink, rx + 64 * S, ry + 2 * S);
+                Draw.Str(g, list.Count + " " + L.T("tools") + " · " + L.T("Example shows a finished result first; Open runs it"), Draw.fSmall, muted, new RectangleF(rx + 64 * S, ry + 30 * S, rw - 64 * S, 20 * S), nowrap);
                 ry += 66 * S;
                 foreach (var t in list)
                 {
@@ -160,10 +160,10 @@ namespace AdeeboMeter
                     {
                         Theme.Fill(g, r, 10 * S, Theme.Card);
                         var term = Explain.Term("tb." + t.Id); string tag = term != null ? term.Tag : "";
-                        Theme.Fill(g, orr, 9 * S, Theme.Blue); using (var wb = new SolidBrush(Theme.OnBlue)) g.DrawString(L.T("Open"), Draw.fPill, wb, orr.X + 10 * S, orr.Y + (28 * S - os.Height) / 2);
-                        if (hasEx) g.DrawString(L.T("Example"), Draw.fPill, lb, er.X + 4 * S, er.Y + 2 * S);
-                        g.DrawString(t.Id == "snmp" ? L.T("SNMP - ask a switch or router") : L.T(t.Title), Draw.fBodyB, ink, new RectangleF(r.X + 14 * S, r.Y + (tag == "" ? 16 : 7) * S, ex - r.X - 20 * S, 22 * S), nowrap);
-                        if (tag != "") g.DrawString(tag, Draw.fSmall, muted, new RectangleF(r.X + 14 * S, r.Y + 28 * S, ex - r.X - 20 * S, 18 * S), nowrap);
+                        Theme.Fill(g, orr, 9 * S, Theme.Blue); using (var wb = new SolidBrush(Theme.OnBlue)) Draw.Str(g, L.T("Open"), Draw.fPill, wb, orr.X + 10 * S, orr.Y + (28 * S - os.Height) / 2);
+                        if (hasEx) Draw.Str(g, L.T("Example"), Draw.fPill, lb, er.X + 4 * S, er.Y + 2 * S);
+                        Draw.Str(g, t.Id == "snmp" ? L.T("SNMP - ask a switch or router") : L.T(t.Title), Draw.fBodyB, ink, new RectangleF(r.X + 14 * S, r.Y + (tag == "" ? 16 : 7) * S, ex - r.X - 20 * S, 22 * S), nowrap);
+                        if (tag != "") Draw.Str(g, tag, Draw.fSmall, muted, new RectangleF(r.X + 14 * S, r.Y + 28 * S, ex - r.X - 20 * S, 18 * S), nowrap);
                     }
                     ry += 58 * S;
                 }

@@ -12,7 +12,7 @@ namespace AdeeboMeter
     // ================================================================== Your market (1.1.7, D7 - Adeeb, 25 Nov)
     // The Markets page used to be Canada's. Now it follows a market: sixteen built-in presets (one per app language plus the
     // biggest economies) that work with no key, and "Custom market" for every other country - your currency and exchange,
-    // prices with your own key. Picked from the Windows region on first run, changed on the Markets page or in Settings.
+    // prices with your own key. Picked from the Windows region on first run, changed on the Prices page or in Settings.
     // Stored in this PC's settings; nothing is sent anywhere.
     static class MyMarket
     {

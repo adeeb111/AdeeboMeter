@@ -88,7 +88,7 @@ namespace AdeeboMeter
             "SMB", "SMBv1", "RDP", "UPnP", "LLMNR", "mDNS", "WPAD", "MX", "SPF", "DMARC", "DKIM", "NTP", "SSH", "RADIUS", "TACACS", "LTE", "5G", "4G", "ms", "MB", "GB", "KB",
             "Mb/s", "kb/s", "Gb/s", "AdeeboMeter", "Adeebo", "Windows", "Microsoft", "Teams", "Zoom", "Meet", "Outlook", "Edge", "Chrome", "Firefox", "Steam", "Netflix",
             "YouTube", "Xbox", "PlayStation", "Discord", "Twitch", "OBS", "Cloudflare", "Google", "Starlink", "Rogers", "Bell", "NHL", "NBA", "NFL", "MLB", "TSX", "NYSE",
-            "S&P", "ETF", "IPTV", "HDR", "4K", "USB", "BIOS", "SSD", "HDD", "OS", "API", "Gamer Zone", "Ctrl", "Alt", "Esc", "CTRL", "ALT", "I", "LLDP", "CDP", "Wireshark", "STUN", "JWT", "GG", "VLAN", "PoE", "UPS", "QoS",
+            "S&P", "ETF", "IPTV", "HDR", "4K", "USB", "BIOS", "SSD", "HDD", "OS", "API", "Gaming", "Ctrl", "Alt", "Esc", "CTRL", "ALT", "I", "LLDP", "CDP", "Wireshark", "STUN", "JWT", "GG", "VLAN", "PoE", "UPS", "QoS",
             /* release check 24 Nov: "canada's rates" - places, languages, days and months keep their capital too */
             "Canada", "Canadian", "Ottawa", "Toronto", "Montreal", "Bangladesh", "English", "French", "Spanish", "Arabic", "Bengali", "Europe", "Asia", "America", "Ireland", "Virginia", "Oregon",
             "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday", "January", "February", "March", "April", "June", "July", "August", "September", "October", "November", "December",
@@ -352,7 +352,7 @@ namespace AdeeboMeter
         static void HeadIcon(Graphics g, string icon, RectangleF r, Color c) { if (icon.StartsWith("g:", StringComparison.Ordinal)) Glyphs.Draw(g, icon.Substring(2), r, c); else Icon(g, icon, r, c); }   /* Kit's "phone" is a handset (a call) */
         // 25 Dec: beside the side bar the page's name is in the top line and on its tab - a third one over the page is clutter. The
         // second line stays only where it says something that changes or matters (when the storage was read, what the phone link does)
-        static readonly HashSet<string> Heads = new HashSet<string>(StringComparer.Ordinal) { "Health", "Streaming", "My apps", "Toolbox", "Network Lab", "Internet traffic", "World outages", "My storage", "Where's the break?", "What's wrong?", "Outlook", "Settings", "Gamer Zone", "Network Doctor", "Your phone", "Learn", "Connections", "Health", "Checkup", "Points" };
+        static readonly HashSet<string> Heads = new HashSet<string>(StringComparer.Ordinal) { "Health", "Streaming", "My apps", "Toolbox", "Network Lab", "Internet traffic", "World outages", "My storage", "Where's the break?", "What's wrong?", "Outlook", "Settings", "Gaming", "Network Doctor", "Your phone", "Learn", "Connections", "Health", "Checkup", "Points" };
         static readonly HashSet<string> HeadLines = new HashSet<string>(StringComparer.Ordinal) { "Internet traffic" }   /* 26 Dec: only a line that says something new each time (the snapshot's time); the rest described their own page */;
         internal static bool Said(string title) { return Cfg.Layout == "sidebar" && Heads.Contains(title); }
         public static float Header(Graphics g, float x, float y, float w, string icon, string title, string hint, string accent)

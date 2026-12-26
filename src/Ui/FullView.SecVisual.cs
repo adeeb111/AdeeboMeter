@@ -102,7 +102,7 @@ namespace AdeeboMeter
             var a = MkPill(g, L.T("Home PC"), x, y, !Cfg.SecStrict); Act(secCanvas, a, delegate { SecJudge(false); }, L.T("Home PC"));
             var b = MkPill(g, L.T("Strict"), a.Right + 8 * S, y, Cfg.SecStrict); Act(secCanvas, b, delegate { SecJudge(true); }, L.T("Strict"));
             using (var nf = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
-                g.DrawString(Cfg.SecStrict ? L.T("Also flags what a locked-down PC would turn off.") : "", Draw.fSmall, muted, new RectangleF(b.Right + 12 * S, y + 8 * S, x + w - b.Right - 12 * S, 20 * S), nf);
+                Draw.Str(g, Cfg.SecStrict ? L.T("Also flags what a locked-down PC would turn off.") : "", Draw.fSmall, muted, new RectangleF(b.Right + 12 * S, y + 8 * S, x + w - b.Right - 12 * S, 20 * S), nf);
             return y + 44 * S;
         }
 
@@ -145,18 +145,18 @@ namespace AdeeboMeter
                         g.DrawArc(p, cx - rr, cy - rr, 2 * rr, 2 * rr, -90 + i * seg + 5, seg - 10);
                 g.SmoothingMode = sm;
                 Glyphs.Draw(g, "shield", new RectangleF(cx - 13 * S, cy - 36 * S, 26 * S, 26 * S), Theme.BlueText);
-                string nn = fine + "/" + d.Locks.Length; var ns = g.MeasureString(nn, Draw.fCardNum); g.DrawString(nn, Draw.fCardNum, ink, cx - ns.Width / 2, cy - 8 * S);
-                string lf = L.T("locks fine"); var ls = g.MeasureString(lf, Draw.fSmall); g.DrawString(lf, Draw.fSmall, muted, cx - ls.Width / 2, cy - 8 * S + ns.Height - 4 * S);
+                string nn = fine + "/" + d.Locks.Length; var ns = g.MeasureString(nn, Draw.fCardNum); Draw.Str(g, nn, Draw.fCardNum, ink, cx - ns.Width / 2, cy - 8 * S);
+                string lf = L.T("locks fine"); var ls = g.MeasureString(lf, Draw.fSmall); Draw.Str(g, lf, Draw.fSmall, muted, cx - ls.Width / 2, cy - 8 * S + ns.Height - 4 * S);
                 { int cf, cl; if (SecCounts(out cf, out cl)) { bad = cf; look = cl; } }   /* the headline's counts, not the findings inside them */
                 bool more = SecFixes().GroupBy(t => t.Item1).Any(z => z.Key == "" || z.Count() > 1);   /* more findings than checks: "14 of 34 checks" would be untrue */
                 string tally = bad + look == 0 ? L.T("Nothing to fix") : string.Join(" · ", new[] { bad > 0 ? string.Format(L.T("{0} to fix"), bad) : "", look > 0 ? string.Format(L.T("{0} worth a look"), look) : "" }.Where(z => z != ""));
                 int of; lock (secRes) of = secRes.Count; if (!more && bad > 0 && look == 0 && of >= bad && of > d.Locks.Length) tally = SecTally(bad, of);   /* 22 Dec: "12/12" over "4 to fix" read as a contradiction - the ring is Windows' locks, this line is every check */
                 using (var tb = new SolidBrush(bad > 0 ? Theme.LvText(2) : look > 0 ? Theme.LvText(1) : Theme.LvText(0))) using (var ctr = new StringFormat { Alignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisWord, FormatFlags = StringFormatFlags.LineLimit | (L.RunsRtl(tally) ? StringFormatFlags.DirectionRightToLeft : 0) })
-                    g.DrawString(tally, Draw.fBodyB, tb, new RectangleF(b1.X + 8 * S, cy + rr + 12 * S, b1.Width - 16 * S, Math.Max(22 * S, Math.Min(44 * S, b1.Bottom - 4 * S - (cy + rr + 12 * S)))), ctr);
+                    Draw.Str(g, tally, Draw.fBodyB, tb, new RectangleF(b1.X + 8 * S, cy + rr + 12 * S, b1.Width - 16 * S, Math.Max(22 * S, Math.Min(44 * S, b1.Bottom - 4 * S - (cy + rr + 12 * S)))), ctr);
 
                 // ---- the locks: chips, a click checks that one again
                 Kit.Box(g, b2, 14 * S);
-                g.DrawString(L.T("Windows' locks"), Draw.fBodyB, sub, b2.X + 16 * S, b2.Y + 14 * S);
+                Draw.Str(g, L.T("Windows' locks"), Draw.fBodyB, sub, b2.X + 16 * S, b2.Y + 14 * S);
                 int cols = b2.Width > 520 * S ? 3 : 2; float cg = 8 * S, chw = (b2.Width - 32 * S - (cols - 1) * cg) / cols, chh = 34 * S;
                 int rows = (SecLocks.Length + cols - 1) / cols; float avail = b2.Height - 48 * S - 12 * S; if (rows * (chh + cg) - cg > avail) chh = Math.Max(26 * S, (avail + cg) / rows - cg);
                 for (int i = 0; i < SecLocks.Length; i++)
@@ -165,7 +165,7 @@ namespace AdeeboMeter
                     Theme.Fill(g, r, 9 * S, lv == 1 || lv == 2 ? Color.FromArgb(Theme.Dark ? 40 : 20, Theme.Lv(lv)) : Theme.Card);
                     Theme.Stroke(g, r, 9 * S, lv == 1 || lv == 2 ? Color.FromArgb(110, Theme.Lv(lv)) : Theme.Line, 1);
                     Glyphs.Draw(g, SecLocks[i][2], new RectangleF(r.X + 8 * S, r.Y + (r.Height - 18 * S) / 2, 18 * S, 18 * S), Theme.BlueText);
-                    g.DrawString(L.T(SecLocks[i][1]), Draw.fSmall, ink, new RectangleF(r.X + 32 * S, r.Y + (r.Height - Draw.fSmall.GetHeight(g)) / 2, r.Width - 54 * S, Draw.fSmall.GetHeight(g) + 2), nowrap);
+                    Draw.Str(g, L.T(SecLocks[i][1]), Draw.fSmall, ink, new RectangleF(r.X + 32 * S, r.Y + (r.Height - Draw.fSmall.GetHeight(g)) / 2, r.Width - 54 * S, Draw.fSmall.GetHeight(g) + 2), nowrap);
                     Draw.LvDot(g, lv, r.Right - 16 * S, r.Y + r.Height / 2 - 4 * S, 8 * S, 8 * S);
                     string id = SecLocks[i][0]; ActNamed(secCanvas, r, delegate { SecRun(id); }, L.T(SecLocks[i][1])); Hint(secCanvas, r, "sec." + id);
                 }
@@ -173,7 +173,7 @@ namespace AdeeboMeter
                 // ---- Windows fixes: the months as blocks, then apps with attacked flaws
                 Kit.Box(g, b3, 14 * S);
                 float tx = b3.X + 16 * S, tw = b3.Width - 32 * S, ty = b3.Y + 14 * S;
-                g.DrawString(L.T("Windows fixes"), Draw.fBodyB, sub, tx, ty); ty += 26 * S;
+                Draw.Str(g, L.T("Windows fixes"), Draw.fBodyB, sub, tx, ty); ty += 26 * S;
                 var mo = CareMonths(DateTime.Now, d.LastFix); float mg = 6 * S, mw = (tw - (mo.Count - 1) * mg) / mo.Count;
                 for (int i = 0; i < mo.Count; i++)
                 {
@@ -181,31 +181,31 @@ namespace AdeeboMeter
                     if (st == -1) { Theme.Stroke(g, r, 6 * S, Theme.Line, 1); using (var hp = new System.Drawing.Drawing2D.HatchBrush(System.Drawing.Drawing2D.HatchStyle.WideUpwardDiagonal, Theme.Line, Theme.Card)) { var c2 = g.Clip; g.SetClip(r); g.FillRectangle(hp, r); g.Clip = c2; c2.Dispose(); } Theme.Stroke(g, r, 6 * S, Theme.Line, 1); }
                     else Theme.Fill(g, r, 6 * S, st == 3 ? Theme.Line : Theme.Lv(st));
                     string ml = st == -1 ? mo[i].Item1.ToString(Draw.Loc("d MMM"), CultureInfo.CurrentCulture) : mo[i].Item1.ToString("MMM", CultureInfo.CurrentCulture); var mls = g.MeasureString(ml, Draw.fSmall);
-                    g.DrawString(ml, Draw.fSmall, muted, r.X + (r.Width - mls.Width) / 2, r.Bottom + 3 * S);
+                    Draw.Str(g, ml, Draw.fSmall, muted, r.X + (r.Width - mls.Width) / 2, r.Bottom + 3 * S);
                 }
                 ty += 22 * S + 24 * S;
                 int plv = d.Patch != null ? int.Parse(d.Patch[0], CultureInfo.InvariantCulture) : 3;
-                if (d.Patch != null) using (var pb = new SolidBrush(plv == 1 || plv == 2 ? Theme.LvText(plv) : Theme.Sub)) g.DrawString(d.Patch[2], Draw.fSmall, pb, new RectangleF(tx, ty, tw, 2 * Draw.fSmall.GetHeight(g) + 1), two);
+                if (d.Patch != null) using (var pb = new SolidBrush(plv == 1 || plv == 2 ? Theme.LvText(plv) : Theme.Sub)) Draw.Str(g, d.Patch[2], Draw.fSmall, pb, new RectangleF(tx, ty, tw, 2 * Draw.fSmall.GetHeight(g) + 1), two);
                 ty += 2 * Draw.fSmall.GetHeight(g) + 10 * S;
-                g.DrawString(L.T("Apps with attacked flaws"), Draw.fBodyB, sub, tx, ty); ty += 24 * S;
+                Draw.Str(g, L.T("Apps with attacked flaws"), Draw.fBodyB, sub, tx, ty); ty += 24 * S;
                 var badApps = d.Apps.Where(o => o[0] == "2" || o[0] == "1").Take(2).ToList();
                 foreach (var o in badApps)
                 {
                     int alv = int.Parse(o[0], CultureInfo.InvariantCulture); Draw.LvDot(g, alv, tx, ty + 5 * S, 8 * S, 8 * S);
-                    g.DrawString(o[1], Draw.fSmall, ink, new RectangleF(tx + 16 * S, ty, tw - 16 * S, 18 * S), nowrap); ty += 20 * S;
+                    Draw.Str(g, o[1], Draw.fSmall, ink, new RectangleF(tx + 16 * S, ty, tw - 16 * S, 18 * S), nowrap); ty += 20 * S;
                 }
                 var none = d.Apps.FirstOrDefault(o => o[1] == "Apps with attacked flaws");
                 bool unlisted = none != null && none[0] == "3" && none[2] == "couldn't list the installed apps";
-                if (d.Waiting) g.DrawString(L.T("Checking..."), Draw.fSmall, muted, tx, ty);   /* never "None found" before the list is in */
-                else if (badApps.Count == 0 && unlisted) { Draw.LvDot(g, 3, tx, ty + 5 * S, 8 * S, 8 * S); g.DrawString(L.T("Couldn't list the installed apps"), Draw.fSmall, ink, tx + 16 * S, ty); }
+                if (d.Waiting) Draw.Str(g, L.T("Checking..."), Draw.fSmall, muted, tx, ty);   /* never "None found" before the list is in */
+                else if (badApps.Count == 0 && unlisted) { Draw.LvDot(g, 3, tx, ty + 5 * S, 8 * S, 8 * S); Draw.Str(g, L.T("Couldn't list the installed apps"), Draw.fSmall, ink, tx + 16 * S, ty); }
                 else if (badApps.Count == 0 && none != null && none[0] == "3")
                 {
                     // 2 Dec: this link opened Settings' first page and left you to find the switch - it opens the setting itself now
                     string on = L.T("Turn on Security lists to check your apps") + " ›"; var os2 = g.MeasureString(on, Draw.fSmall); var orr = new RectangleF(tx, ty, Math.Min(tw, os2.Width), 18 * S);
-                    using (var lb = new SolidBrush(Theme.BlueText)) g.DrawString(on, Draw.fSmall, lb, orr, nowrap);
+                    using (var lb = new SolidBrush(Theme.BlueText)) Draw.Str(g, on, Draw.fSmall, lb, orr, nowrap);
                     if (!Policy.NoOnline) Act(secCanvas, orr, delegate { OpenSettingsAt("Privacy & online lookups"); }, L.T("Turn on Security lists to check your apps"));
                 }
-                else if (badApps.Count == 0) { Draw.LvDot(g, 0, tx, ty + 5 * S, 8 * S, 8 * S); g.DrawString(L.T("None found"), Draw.fSmall, ink, tx + 16 * S, ty); }
+                else if (badApps.Count == 0) { Draw.LvDot(g, 0, tx, ty + 5 * S, 8 * S, 8 * S); Draw.Str(g, L.T("None found"), Draw.fSmall, ink, tx + 16 * S, ty); }
                 return Math.Max(b1.Bottom, Math.Max(b2.Bottom, b3.Bottom)) + 14 * S;
             }
         }

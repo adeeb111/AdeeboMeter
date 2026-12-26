@@ -113,11 +113,11 @@ namespace AdeeboMeter
                 {
                     float cx = card.X + 20 * S + (L.IsRtl ? n - 1 - i : i) * cw + cw / 2; var r = new RectangleF(cx - d / 2, cy - d / 2, d, d); Theme.Fill(g, r, 20 * S, Kit.Mix(OvPlate, OvInk, 0.16f)); SayIcon(g, who.Count > 0 ? LessonIcon(who[i]) : icon, RectangleF.Inflate(r, -18 * S, -18 * S), OvInk);
                     if (i < n - 1) { float s = L.IsRtl ? -1 : 1; g.DrawLine(dot, cx + s * (d / 2 + 10 * S), cy, cx + s * (cw - d / 2 - 10 * S), cy); }
-                    if (who.Count > 0) g.DrawString(L.T(who[i]), Draw.fBodyB, ink, new RectangleF(cx - cw / 2 + 3 * S, r.Bottom + 8 * S, cw - 6 * S, 40 * S), cf);
+                    if (who.Count > 0) Draw.Str(g, L.T(who[i]), Draw.fBodyB, ink, new RectangleF(cx - cw / 2 + 3 * S, r.Bottom + 8 * S, cw - 6 * S, 40 * S), cf);
                 }
             return card.Bottom;
         }
-        static float LessonText(Graphics g, string s, Font f, Color c, float x, float y, float w) { float h = Draw.Measure(s, f, (int)w).Height; using (var b = new SolidBrush(c)) using (var sf = Reads(s)) g.DrawString(s, f, b, new RectangleF(x, y, w, h + 4), sf); return y + h; }
+        static float LessonText(Graphics g, string s, Font f, Color c, float x, float y, float w) { float h = Draw.Measure(s, f, (int)w).Height; using (var b = new SolidBrush(c)) using (var sf = Reads(s)) Draw.Str(g, s, f, b, new RectangleF(x, y, w, h + 4), sf); return y + h; }
         // the picture: who talks to whom, one message at a time. The ones before stay, grey; the one on its way is blue
         static float LessonPicH(Knowledge.Rec t, float w) { var ms = LessonMsgs(t["ladder"]); float top = 74 * S + LessonNameH(ms, w); return top + ms.Count * 30 * S + 26 * S + ms.Max(m => Draw.Measure(L.T(m[2]), Draw.fHead, (int)(w - 48 * S)).Height) + 34 * S; }
         static float LessonNameH(List<string[]> ms, float w) { var who = ms.SelectMany(m => new[] { m[0], m[1] }).Distinct().ToList(); float cw = (w - 32 * S) / who.Count; return who.Max(z => Draw.Measure(L.T(z), Draw.fSmall, (int)(cw - 6 * S)).Height); }
@@ -130,7 +130,7 @@ namespace AdeeboMeter
                 for (int i = 0; i < who.Count; i++)
                 {
                     bool on = who[i] == cur[0] || who[i] == cur[1]; var r = new RectangleF(cx(i) - 22 * S, iy, 44 * S, 44 * S); Theme.Fill(g, r, 13 * S, on ? Theme.BlueSoft : Theme.Soft); SayIcon(g, LessonIcon(who[i]), RectangleF.Inflate(r, -11 * S, -11 * S), on ? Theme.BlueText : Theme.Muted);
-                    g.DrawString(L.T(who[i]), Draw.fSmall, on ? ink : mut, new RectangleF(cx(i) - cw / 2 + 3 * S, r.Bottom + 6 * S, cw - 6 * S, nh + 4), cf); g.DrawLine(lane, cx(i), top, cx(i), end);
+                    Draw.Str(g, L.T(who[i]), Draw.fSmall, on ? ink : mut, new RectangleF(cx(i) - cw / 2 + 3 * S, r.Bottom + 6 * S, cw - 6 * S, nh + 4), cf); g.DrawLine(lane, cx(i), top, cx(i), end);
                 }
                 for (int k = 0; k < n; k++)
                 {
@@ -139,8 +139,8 @@ namespace AdeeboMeter
                     using (var p = new Pen(c, (now ? 2.4f : 1.6f) * S)) g.DrawLine(p, a, ly, to, ly);
                     if (now) Theme.Fill(g, new RectangleF(to - 8 * S, ly - 8 * S, 16 * S, 16 * S), 5 * S, c); else { float d = b > a ? 1 : -1; using (var br = new SolidBrush(c)) g.FillPolygon(br, new[] { new PointF(b, ly), new PointF(b - 8 * S * d, ly - 4.5f * S), new PointF(b - 8 * S * d, ly + 4.5f * S) }); }
                 }
-                string say = L.T(cur[2]); using (var sf = Reads(say)) { sf.Alignment = StringAlignment.Center; g.DrawString(say, Draw.fHead, ink, new RectangleF(x + 24 * S, end + 14 * S, w - 48 * S, card.Bottom - end - 44 * S), sf); }
-                g.DrawString(string.Format(CultureInfo.CurrentCulture, L.T("{0} of {1}"), n, ms.Count), Draw.fSmall, mut, new RectangleF(x, card.Bottom - 28 * S, w, 20 * S), cf);
+                string say = L.T(cur[2]); using (var sf = Reads(say)) { sf.Alignment = StringAlignment.Center; Draw.Str(g, say, Draw.fHead, ink, new RectangleF(x + 24 * S, end + 14 * S, w - 48 * S, card.Bottom - end - 44 * S), sf); }
+                Draw.Str(g, string.Format(CultureInfo.CurrentCulture, L.T("{0} of {1}"), n, ms.Count), Draw.fSmall, mut, new RectangleF(x, card.Bottom - 28 * S, w, 20 * S), cf);
             }
         }
         static string LessonIcon(string who)
@@ -169,12 +169,12 @@ namespace AdeeboMeter
             if (next != null)
             {
                 string go = any ? L.F("Next: {0}", L.T(next["title"])) : L.T("Start your first lesson"); var r = new RectangleF(x, y, w, 50 * S); Theme.Fill(g, r, 14 * S, Theme.Blue); string id = next.Id; ActNamed(learnInfo, r, delegate { LessonOpen("topic:" + id); }, go);
-                using (var b = new SolidBrush(Theme.OnBlue)) using (var cf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center, FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter }) g.DrawString(go, Draw.fHead, b, r, cf); y = r.Bottom + 10 * S;
-                string note = L.T("A minute or two. Nothing is locked."); using (var b = new SolidBrush(Theme.Muted)) using (var cf = new StringFormat { Alignment = StringAlignment.Center }) g.DrawString(note, Draw.fSmall, b, new RectangleF(x, y, w, 20 * S), cf); y += 32 * S;
+                using (var b = new SolidBrush(Theme.OnBlue)) using (var cf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center, FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter }) Draw.Str(g, go, Draw.fHead, b, r, cf); y = r.Bottom + 10 * S;
+                string note = L.T("A minute or two. Nothing is locked."); using (var b = new SolidBrush(Theme.Muted)) using (var cf = new StringFormat { Alignment = StringAlignment.Center }) Draw.Str(g, note, Draw.fSmall, b, new RectangleF(x, y, w, 20 * S), cf); y += 32 * S;
             }
             foreach (var k in LessonTracks) y = LessonTrack(g, k, x, y, w);
             y += 24 * S; y = LessonText(g, L.T("Or learn by playing"), Draw.fBig, Theme.Ink, x, y, w) + 8 * S; foreach (var k in LessonPlay) y = LessonTrack(g, k, x, y, w);
-            string all = L.T("Everything in one list") + " \u203a"; var az = g.MeasureString(all, Draw.fBody); var ar = new RectangleF(x, y + 16 * S, az.Width, az.Height); using (var b = new SolidBrush(Theme.BlueText)) g.DrawString(all, Draw.fBody, b, ar.X, ar.Y); ActNamed(learnInfo, ar, delegate { SetLearnView("all"); }, all);
+            string all = L.T("Everything in one list") + " \u203a"; var az = g.MeasureString(all, Draw.fBody); var ar = new RectangleF(x, y + 16 * S, az.Width, az.Height); using (var b = new SolidBrush(Theme.BlueText)) Draw.Str(g, all, Draw.fBody, b, ar.X, ar.Y); ActNamed(learnInfo, ar, delegate { SetLearnView("all"); }, all);
             return ar.Bottom + 24 * S;
         }
         void LessonOpen(string key) { learnSel = key; learnPkts = null; learnErr = ""; LessonSync(); LessonShow(); }
@@ -185,7 +185,7 @@ namespace AdeeboMeter
             using (var p = new Pen(Theme.Line)) g.DrawLine(p, x, r.Bottom, x + w, r.Bottom);
             SayIcon(g, icon, new RectangleF(x + 4 * S, y + 21 * S, 24 * S, 24 * S), Theme.BlueText); float tx = x + 46 * S, tw = w - 46 * S - 34 * S;
             string sub = id == "games" || id == "labs" || id == "paths" || id == "check" ? L.T(c[2]) : Count1(all, "One lesson", "{0} lessons") + (done > 0 ? "  \u00b7  " + string.Format(CultureInfo.CurrentCulture, L.T("{0} read"), done) : "");
-            using (var ink = new SolidBrush(Theme.Ink)) using (var mut = new SolidBrush(Theme.Muted)) { g.DrawString(L.T(c[1]), Draw.fHead, ink, new RectangleF(tx, y + 12 * S, tw, Draw.fHead.GetHeight(g) + 2), GameNoWrap); g.DrawString(sub, Draw.fSmall, mut, new RectangleF(tx, y + 36 * S, tw, Draw.fSmall.GetHeight(g) + 2), GameNoWrap); }
+            using (var ink = new SolidBrush(Theme.Ink)) using (var mut = new SolidBrush(Theme.Muted)) { Draw.Str(g, L.T(c[1]), Draw.fHead, ink, new RectangleF(tx, y + 12 * S, tw, Draw.fHead.GetHeight(g) + 2), GameNoWrap); Draw.Str(g, sub, Draw.fSmall, mut, new RectangleF(tx, y + 36 * S, tw, Draw.fSmall.GetHeight(g) + 2), GameNoWrap); }
             float ax = r.Right - 14 * S, ay = y + 33 * S, d = open ? -1 : 1; using (var p = new Pen(Theme.Muted, 1.8f * S) { StartCap = LineCap.Round, EndCap = LineCap.Round }) g.DrawLines(p, new[] { new PointF(ax - 6 * S, ay - 3 * S * d), new PointF(ax, ay + 3 * S * d), new PointF(ax + 6 * S, ay - 3 * S * d) });
             ActNamed(learnInfo, r, delegate { if (id == "paths") { GoTab("points"); return; } learnGroup = open ? "" : id; learnInfo.Invalidate(); }, L.T(c[1])); y = r.Bottom + 1;
             if (open) { y += 6 * S; foreach (var i in LearnItems(id)) y = LessonRow(g, i, x + 20 * S, y, w - 20 * S); y += 12 * S; } return y;
@@ -195,7 +195,7 @@ namespace AdeeboMeter
         {
             var r = new RectangleF(x, y, w, 54 * S); bool done = i[3] == "1"; string key = i[0], name = L.T(i[1]); ActNamed(learnInfo, r, delegate { LessonOpen(key); }, name + (done ? ", " + L.T("read") : "")); if (Kit.Off(g, r)) return r.Bottom;
             var dot = new RectangleF(x + 2 * S, y + 16 * S, 22 * S, 22 * S); Theme.Fill(g, dot, 11 * S, done ? Theme.LvSoft(0) : Theme.Track); if (done) Kit.Icon(g, "check", RectangleF.Inflate(dot, -4 * S, -4 * S), Theme.LvText(0));
-            float tx = x + 38 * S, tw = w - 38 * S - 24 * S; using (var ink = new SolidBrush(Theme.Ink)) using (var mut = new SolidBrush(Theme.Muted)) { g.DrawString(name, Draw.fBodyB, ink, new RectangleF(tx, y + 8 * S, tw, Draw.fBodyB.GetHeight(g) + 2), GameNoWrap); g.DrawString(L.T(i[2]), Draw.fSmall, mut, new RectangleF(tx, y + 28 * S, tw, Draw.fSmall.GetHeight(g) + 2), GameNoWrap); }
+            float tx = x + 38 * S, tw = w - 38 * S - 24 * S; using (var ink = new SolidBrush(Theme.Ink)) using (var mut = new SolidBrush(Theme.Muted)) { Draw.Str(g, name, Draw.fBodyB, ink, new RectangleF(tx, y + 8 * S, tw, Draw.fBodyB.GetHeight(g) + 2), GameNoWrap); Draw.Str(g, L.T(i[2]), Draw.fSmall, mut, new RectangleF(tx, y + 28 * S, tw, Draw.fSmall.GetHeight(g) + 2), GameNoWrap); }
             return r.Bottom;
         }
     }

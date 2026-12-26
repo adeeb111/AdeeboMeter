@@ -22,15 +22,15 @@ namespace AdeeboMeter
             var hcard = new RectangleF(x, y, w, 70 * S + ex.Health.Count * 22 * S);
             Kit.Box(g, hcard);
             int lv = ex.Score < 0 ? 3 : ex.Score >= 80 ? 0 : ex.Score >= 55 ? 1 : 2;
-            using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(Kit.Sent("WI-FI HEALTH  ·  FROM WHAT WINDOWS NEVER HIDES (WORKS WITH LOCATION OFF)"), Draw.fTiny, mb, x + 14 * S, y + 12 * S);
+            using (var mb = new SolidBrush(Theme.Muted)) Draw.Str(g, Kit.Sent("WI-FI HEALTH  ·  FROM WHAT WINDOWS NEVER HIDES (WORKS WITH LOCATION OFF)"), Draw.fTiny, mb, x + 14 * S, y + 12 * S);
             Hint(linkCanvas, new RectangleF(x, y, w, 26 * S), "link.HEALTH");
-            using (var b = new SolidBrush(Theme.LvText(lv))) { g.DrawString(ex.Score < 0 ? "-" : ex.Score + " / 100", Draw.fBig, b, x + 14 * S, y + 30 * S); g.DrawString(L.T(ex.ScoreText), Draw.fBodyB, b, x + 120 * S, y + 36 * S); }
+            using (var b = new SolidBrush(Theme.LvText(lv))) { Draw.Str(g, ex.Score < 0 ? "-" : ex.Score + " / 100", Draw.fBig, b, x + 14 * S, y + 30 * S); Draw.Str(g, L.T(ex.ScoreText), Draw.fBodyB, b, x + 120 * S, y + 36 * S); }
             float ry = y + 66 * S, lw = Math.Min(260 * S, w * 0.45f);
             using (var muted = new SolidBrush(Theme.Muted))
                 foreach (var r in ex.Health)
                 {
-                    g.DrawString(L.T(r[0]), Draw.fBody, muted, x + 14 * S, ry);
-                    using (var vb = new SolidBrush(r[2] != "0" ? Theme.LvText(int.Parse(r[2], CultureInfo.InvariantCulture)) : Theme.Ink)) g.DrawString(r[1], Draw.fBodyB, vb, x + 14 * S + lw, ry);
+                    Draw.Str(g, L.T(r[0]), Draw.fBody, muted, x + 14 * S, ry);
+                    using (var vb = new SolidBrush(r[2] != "0" ? Theme.LvText(int.Parse(r[2], CultureInfo.InvariantCulture)) : Theme.Ink)) Draw.Str(g, r[1], Draw.fBodyB, vb, x + 14 * S + lw, ry);
                     ry += 22 * S;
                 }
             y += hcard.Height + 16 * S;
@@ -44,14 +44,14 @@ namespace AdeeboMeter
             var hs = rows.Select(r => Draw.Measure(r[1], Draw.fBody, (int)tw).Height + 10 * S).ToList();
             var card = new RectangleF(x, y, w, 40 * S + hs.Sum());
             Kit.Box(g, card);
-            using (var mb = new SolidBrush(Theme.Ink)) g.DrawString(Kit.Sent(title), Draw.fBodyB, mb, x + 14 * S, y + 12 * S);   /* 24 Nov: sentence case */
+            using (var mb = new SolidBrush(Theme.Ink)) Draw.Str(g, Kit.Sent(title), Draw.fBodyB, mb, x + 14 * S, y + 12 * S);   /* 24 Nov: sentence case */
             Hint(linkCanvas, new RectangleF(x, y, w, 26 * S), key);
             float ry = y + 34 * S;
             for (int i = 0; i < rows.Count; i++)
             {
                 int l; int.TryParse(rows[i][2], NumberStyles.Integer, CultureInfo.InvariantCulture, out l);
-                using (var lb = new SolidBrush(Theme.LvText(l))) g.DrawString(rows[i][0], Draw.fBodyB, lb, new RectangleF(x + 14 * S, ry, 130 * S, 20 * S));
-                using (var ink = new SolidBrush(Theme.Ink)) g.DrawString(rows[i][1], Draw.fBody, ink, new RectangleF(x + 146 * S, ry, tw, hs[i]));
+                using (var lb = new SolidBrush(Theme.LvText(l))) Draw.Str(g, rows[i][0], Draw.fBodyB, lb, new RectangleF(x + 14 * S, ry, 130 * S, 20 * S));
+                using (var ink = new SolidBrush(Theme.Ink)) Draw.Str(g, rows[i][1], Draw.fBody, ink, new RectangleF(x + 146 * S, ry, tw, hs[i]));
                 ry += hs[i];
             }
             return y + card.Height + 16 * S;

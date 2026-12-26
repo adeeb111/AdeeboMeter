@@ -107,7 +107,7 @@ namespace AdeeboMeter
         {
             public string Sec, Label, Tag, Keys = ""; public Func<string> Help; public string[] Opts; public Func<int> Cur; public Action<int> Set; public Func<bool> Show;
         }
-        internal static readonly string[] SetSections = { "General", "Widget", "Weather", "Companion", "Navigation", "Background checks", "Gamer Zone", "Streaming & trading", "Alerts", "History & data", "Privacy & online lookups", "Capture & advanced" };
+        internal static readonly string[] SetSections = { "General", "Widget", "Weather", "Companion", "Navigation", "Background checks", "Gaming", "Streaming & trading", "Alerts", "History & data", "Privacy & online lookups", "Capture & advanced" };
         const string TagGame = "BACKGROUND · GAME SERVERS", TagPc = "ON THIS PC", TagLan = "BACKGROUND · YOUR NETWORK", TagNet = "BACKGROUND · INTERNET", TagOnline = "ONLINE LOOKUP", TagWin = "ONLY WHILE THIS WINDOW IS OPEN";
         string setSec = "";   /* "" = the question cards (Adeeb, 14 Nov): General first, then the widget, then the rest */
         RoundBox settingsSearch;
@@ -120,7 +120,7 @@ namespace AdeeboMeter
             if (Cfg.PinWatch && Cfg.Pins.Count > 0) l.Add(AdeeboMeter.L.T("pinned destination every 30 s"));
             if (Cfg.SiteHist && Cfg.History && Cfg.Pins.Count > 0) l.Add(AdeeboMeter.L.T("pinned sites' connection every 10 min"));
             if (Cfg.AiProbe && Cfg.AgentWatch && Cfg.History) l.Add(AdeeboMeter.L.T("AI service connection every 5 min while an agent works"));
-            if (Games.MonitoredCount() > 0 && Cfg.GameBgSec > 0 && !Cfg.Off("gamer")) l.Add(string.Format(AdeeboMeter.L.T("game server check {0}"), Every(Cfg.GameBgSec)));   /* 19 Dec (T46-2): a hidden Gamer Zone sends nothing */
+            if (Games.MonitoredCount() > 0 && Cfg.GameBgSec > 0 && !Cfg.Off("gamer")) l.Add(string.Format(AdeeboMeter.L.T("game server check {0}"), Every(Cfg.GameBgSec)));   /* 19 Dec (T46-2): a hidden Gaming sends nothing */
             if (Cfg.TradeLive && Cfg.TradeHost != "" && !Cfg.Off("trade")) l.Add(string.Format(Cfg.TradeCrypto ? AdeeboMeter.L.T("broker check {0}") : AdeeboMeter.L.T("broker check {0} in market hours"), Every(Trading.Sec)));
             if (Weather.Active) l.Add(Cfg.WeatherAcc == "better" ? AdeeboMeter.L.T("weather every 6 h") : AdeeboMeter.L.T("weather about every 2 days"));
             { int ph = 0; try { if (Cfg.PhoneStandby) ph = RemotePhones.CountCached; } catch (Exception e) { if (e is OutOfMemoryException) throw; } if (ph > 0) l.Add(AdeeboMeter.L.T("a waiting room for your phone, and a clock check once an hour")); }   /* round 6 TA6-1 */
@@ -204,7 +204,7 @@ namespace AdeeboMeter
             add("Widget", "Corner widget size", TagPc, () => Cfg.BigWidget ? AdeeboMeter.L.T("A little bigger (1.3x) - easier to read at a glance.") : AdeeboMeter.L.T("Small - out of the way."), SetSize, () => Cfg.BigWidget ? 1 : 0, i => { Cfg.BigWidget = i == 1; Cfg.Save(); Invalidate(true); }, null, "big small scale");
             add("Widget", "Widget style", TagPc, () => (Corner.Holding ? AdeeboMeter.L.T("Held on another card now - tray › Stop holding goes back to this style.") + " " : "") + (NewStyleHelp() ?? (Cfg.WidgetStyle == "gamer" ? AdeeboMeter.L.T("Always the gamer card: your game's ping, jitter, loss and grade.") : Cfg.WidgetStyle == "everyday" ? AdeeboMeter.L.T("Always the everyday card: the verdict, the five dots, CPU, memory and speed.") : Cfg.WidgetStyle == "calls" ? AdeeboMeter.L.T("Always the calls card: jitter, loss and delay - what Teams, Zoom and WhatsApp care about - and the VPN when it's up.") : Cfg.WidgetStyle == "engineer" ? (Cfg.Simple ? AdeeboMeter.L.T("The engineer card needs the Engineer or Everything view - until then it shows the everyday card.") : AdeeboMeter.L.T("Always the engineer card: router, internet and DNS delay, jitter, loss, TCP retransmits and resets, throughput, CPU and memory.")) : AdeeboMeter.L.T("Follows what you're doing: the gamer card while a game you added is open (if Show game ping is on), the calls card during a call, the everyday card the rest of the time."))), WStyle, () => Math.Max(0, Array.IndexOf(WStyleIds, Cfg.WidgetStyle)), i => { Cfg.WidgetStyle = WStyleIds[i]; Cfg.Save(); }, null, "layout gamer game everyday card calls teams zoom engineer");
             // 24 Nov: the new presets' choices, the takeovers and the day plan (WidgetPlus.cs)
-            add("Widget", "Markets on the widget", TagOnline, () => AdeeboMeter.L.T("Now: ") + string.Join(", ", Corner.Syms()) + ". " + (MarketData.HasQuoteKey() ? AdeeboMeter.L.T("Prices with your own price key, at its pace (Markets page), in market hours only - ") + MarketData.CallsUsedToday + AdeeboMeter.L.T(" calls today.") : AdeeboMeter.L.T("Without a price key only currencies show (Bank of Canada, once a day).")) + AdeeboMeter.L.T(" Any symbol your key covers (AAPL, SHOP.TO, ^GSPC), or FX:USD for a currency - up to four."), SetWSyms, () => Cfg.WSyms == "^GSPC,FX:USD,GCUSD" ? 0 : 1, i => { if (i == 0) Cfg.WSyms = "^GSPC,FX:USD,GCUSD"; else { string v = Ask(AdeeboMeter.L.T("Symbols, separated by commas (up to four)"), Cfg.WSyms, false, 90); if (v == null) return; var c = Corner.CleanSyms(v); if (c == "") { AskCard.Show(this, AdeeboMeter.L.T("None of those look like a symbol. Try AAPL, SHOP.TO, ^GSPC or FX:USD."), "AdeeboMeter"); return; } Cfg.WSyms = c; } Cfg.Save(); Invalidate(true); }, () => Cfg.WidgetStyle == "markets" || Cfg.WidgetStyle == "mine" || PlanHas("markets"), "markets stocks symbols ticker quote widget");
+            add("Widget", "Markets on the widget", TagOnline, () => AdeeboMeter.L.T("Now: ") + string.Join(", ", Corner.Syms()) + ". " + (MarketData.HasQuoteKey() ? AdeeboMeter.L.T("Prices with your own price key, at its pace (Prices page), in market hours only - ") + MarketData.CallsUsedToday + AdeeboMeter.L.T(" calls today.") : AdeeboMeter.L.T("Without a price key only currencies show (Bank of Canada, once a day).")) + AdeeboMeter.L.T(" Any symbol your key covers (AAPL, SHOP.TO, ^GSPC), or FX:USD for a currency - up to four."), SetWSyms, () => Cfg.WSyms == "^GSPC,FX:USD,GCUSD" ? 0 : 1, i => { if (i == 0) Cfg.WSyms = "^GSPC,FX:USD,GCUSD"; else { string v = Ask(AdeeboMeter.L.T("Symbols, separated by commas (up to four)"), Cfg.WSyms, false, 90); if (v == null) return; var c = Corner.CleanSyms(v); if (c == "") { AskCard.Show(this, AdeeboMeter.L.T("None of those look like a symbol. Try AAPL, SHOP.TO, ^GSPC or FX:USD."), "AdeeboMeter"); return; } Cfg.WSyms = c; } Cfg.Save(); Invalidate(true); }, () => Cfg.WidgetStyle == "markets" || Cfg.WidgetStyle == "mine" || PlanHas("markets"), "markets stocks symbols ticker quote widget");
             for (int mi = 0; mi < 6; mi++)
             {
                 int slot = mi;
@@ -212,7 +212,7 @@ namespace AdeeboMeter
             }
             add("Widget", "Show game ping on the widget", TagPc, () => Cfg.GameWidget ? AdeeboMeter.L.T("While a game you added is open, the widget becomes the gamer card and stays over the game. A one-minute recap follows.") : AdeeboMeter.L.T("Off: the widget keeps your style while you play."), SetOnOff, () => Cfg.GameWidget ? 0 : 1, i => { Cfg.GameWidget = i == 0; Cfg.Save(); }, null, "game gamer widget ping recap");
             add("Widget", "Widget position while gaming", TagPc, () => AdeeboMeter.L.T("Where the widget sits while a game you added is open. Drag it while you play to move only this one."), SetWPosGame, () => WidgetPos.GameIndex, i => { Cfg.WPosGame = WidgetPos.PickGame(i); Cfg.Save(); }, () => Cfg.GameWidget, "game corner position minimap");
-            add("Widget", "Switch to sports for live games of", TagOnline, () => Corner.Kinds().Count == 0 ? AdeeboMeter.L.T("Off. A single game can still go on the widget: Show on widget, on the Sports page.") : AdeeboMeter.L.T("While a team you follow plays, the widget shows the score; 5 minutes after the final it goes back to yours. Not on battery."), SetWSports, () => { var k = Corner.Kinds(); return k.Count == 0 ? 0 : k.Count >= 3 ? 4 : k.Contains("hockey") ? 1 : k.Contains("football") ? 2 : 3; }, i => { Cfg.WSportKinds = i == 0 ? "" : i == 4 ? "hockey,football,cricket" : i == 1 ? "hockey" : i == 2 ? "football" : "cricket"; Cfg.Save(); }, () => Cfg.Sports, "sports live score switch widget hockey football cricket");
+            add("Widget", "Switch to sports for live games of", TagOnline, () => Corner.Kinds().Count == 0 ? AdeeboMeter.L.T("Off. A single game can still go on the widget: Show on widget, on the Scores page.") : AdeeboMeter.L.T("While a team you follow plays, the widget shows the score; 5 minutes after the final it goes back to yours. Not on battery."), SetWSports, () => { var k = Corner.Kinds(); return k.Count == 0 ? 0 : k.Count >= 3 ? 4 : k.Contains("hockey") ? 1 : k.Contains("football") ? 2 : 3; }, i => { Cfg.WSportKinds = i == 0 ? "" : i == 4 ? "hockey,football,cricket" : i == 1 ? "hockey" : i == 2 ? "football" : "cricket"; Cfg.Save(); }, () => Cfg.Sports, "sports live score switch widget hockey football cricket");
             add("Widget", "Scores: how often", TagOnline, () => AdeeboMeter.L.T("While a game you follow is live (and only then). Hockey needs no key. Football and cricket use your own keys: every 2 minutes or every minute needs a paid plan. Cricket calls today: ") + Sports.CricketCallsToday + (Sports.PaidPace ? "." : AdeeboMeter.L.T(" of 90 (the free key allows 100).")), SetSportsEvery, () => Cfg.SportsEvery == "1" ? 2 : Cfg.SportsEvery == "2" ? 1 : 0, i => { Cfg.SportsEvery = i == 2 ? "1" : i == 1 ? "2" : "5"; Cfg.Save(); }, () => Cfg.Sports, "sports scores pace often key paid live");
             add("Widget", "Weather before rain or snow", TagOnline, () => Cfg.WRainSoon ? AdeeboMeter.L.T("On: the widget shows the weather an hour before rain, snow or a storm. It's a forecast from Open-Meteo, not an official warning.") : AdeeboMeter.L.T("Off."), SetOnOff, () => Cfg.WRainSoon ? 0 : 1, i => { Cfg.WRainSoon = i == 0; Cfg.Save(); }, () => Cfg.WeatherOn, "weather rain snow storm switch widget");
             add("Widget", "Day plan: morning (7-9)", TagPc, () => AdeeboMeter.L.T("A preset the widget switches to for this part of the day, then back to yours. Not on battery."), PlanOpts(), () => PlanIndex("m"), i => PlanPick("m", i), null, "day plan morning schedule widget");
@@ -239,23 +239,23 @@ namespace AdeeboMeter
             add("Background checks", "Daily check: at most", TagPc, () => AdeeboMeter.L.T("What isn't finished goes first the next time. Until then the page shows the older answer, with its age."), SoftMins, () => Math.Max(0, Array.IndexOf(SoftMinN, Cfg.SoftMin)), i => { Cfg.SoftMin = SoftMinN[i]; Cfg.Save(); }, () => Cfg.SoftHour != -2, "soft run minutes limit time");
             add("Background checks", "Teams call detection", TagPc, () => Cfg.Call ? AdeeboMeter.L.T("Notices when a Teams call starts and watches the network more closely during it.") : AdeeboMeter.L.T("Off: calls get no extra attention."), SetS10, () => Cfg.Call ? 0 : 1, i => { Cfg.Call = i == 0; Custom(); }, null, "teams call meeting");
             add("Background checks", "Watch my first pinned destination all day", TagNet, () => Cfg.Pins.Count == 0 ? AdeeboMeter.L.T("Pin a destination on Check a destination first.") : Cfg.PinWatch ? AdeeboMeter.L.T("One ping to ") + Cfg.Pins[0] + AdeeboMeter.L.T(" every 30 s, graphed on Check a destination.") : AdeeboMeter.L.T("Off - pinned destinations are only checked when you press Run all."), SetOnOff, () => Cfg.PinWatch ? 0 : 1, i => { Cfg.PinWatch = i == 0 && Cfg.Pins.Count > 0; Cfg.Save(); }, null, "pin ping destination");
-            // Gamer Zone
-            add("Gamer Zone", "Game ping in the background", TagGame, () => Games.MonitoredCount() == 0 ? AdeeboMeter.L.T("Nothing is sent to game servers until you click a game in the Gamer Zone.") : Cfg.GameBgSec == 0 ? AdeeboMeter.L.T("Off: game servers are only checked while a game is open.") : AdeeboMeter.L.T("Checks your games' best regions ") + Every(Cfg.GameBgSec) + AdeeboMeter.L.T(" while AdeeboMeter runs, so the 7-day verdict covers every hour - not only when you play."), GzBg, () => Array.IndexOf(GzBgN, Cfg.GameBgSec), i => { Cfg.GameBgSec = GzBgN[i]; Custom(); }, null, "game ping gamer background");
-            add("Gamer Zone", "Servers watched in the background", TagGame, () => AdeeboMeter.L.T("Each added game's best region, up to this many. 5 also lets a game you play be watched on up to 16 servers (otherwise 8)."), GzSrv, () => Array.IndexOf(GzSrvN, Cfg.GameBgServers), i => { Cfg.GameBgServers = GzSrvN[i]; Custom(); }, () => Cfg.GameBgSec > 0, "game servers gamer");
-            add("Gamer Zone", "Every second while a game is open", TagGame, () => Cfg.GameFast ? AdeeboMeter.L.T("All of that game's servers (up to ") + GamePing.MaxServers + AdeeboMeter.L.T("), once a second - for spikes and the match report.") : AdeeboMeter.L.T("Off: the game's servers stay at the background pace."), SetOnOff, () => Cfg.GameFast ? 0 : 1, i => { Cfg.GameFast = i == 0; Cfg.Save(); }, null, "game fast ping gamer");
-            add("Gamer Zone", "Start when a game opens", TagPc, () => Cfg.GameAuto ? AdeeboMeter.L.T("Notices when a game you added starts (by its program name) and switches to watching it closely.") : AdeeboMeter.L.T("Off: games are only watched at the background pace."), SetOnOff, () => Cfg.GameAuto ? 0 : 1, i => { Cfg.GameAuto = i == 0; Cfg.Save(); }, null, "game auto start detect gamer");
+            // Gaming
+            add("Gaming", "Game ping in the background", TagGame, () => Games.MonitoredCount() == 0 ? AdeeboMeter.L.T("Nothing is sent to game servers until you click a game in Gaming.") : Cfg.GameBgSec == 0 ? AdeeboMeter.L.T("Off: game servers are only checked while a game is open.") : AdeeboMeter.L.T("Checks your games' best regions ") + Every(Cfg.GameBgSec) + AdeeboMeter.L.T(" while AdeeboMeter runs, so the 7-day verdict covers every hour - not only when you play."), GzBg, () => Array.IndexOf(GzBgN, Cfg.GameBgSec), i => { Cfg.GameBgSec = GzBgN[i]; Custom(); }, null, "game ping gamer background");
+            add("Gaming", "Servers watched in the background", TagGame, () => AdeeboMeter.L.T("Each added game's best region, up to this many. 5 also lets a game you play be watched on up to 16 servers (otherwise 8)."), GzSrv, () => Array.IndexOf(GzSrvN, Cfg.GameBgServers), i => { Cfg.GameBgServers = GzSrvN[i]; Custom(); }, () => Cfg.GameBgSec > 0, "game servers gamer");
+            add("Gaming", "Every second while a game is open", TagGame, () => Cfg.GameFast ? AdeeboMeter.L.T("All of that game's servers (up to ") + GamePing.MaxServers + AdeeboMeter.L.T("), once a second - for spikes and the match report.") : AdeeboMeter.L.T("Off: the game's servers stay at the background pace."), SetOnOff, () => Cfg.GameFast ? 0 : 1, i => { Cfg.GameFast = i == 0; Cfg.Save(); }, null, "game fast ping gamer");
+            add("Gaming", "Start when a game opens", TagPc, () => Cfg.GameAuto ? AdeeboMeter.L.T("Notices when a game you added starts (by its program name) and switches to watching it closely.") : AdeeboMeter.L.T("Off: games are only watched at the background pace."), SetOnOff, () => Cfg.GameAuto ? 0 : 1, i => { Cfg.GameAuto = i == 0; Cfg.Save(); }, null, "game auto start detect gamer");
             // Streaming & trading (PLAN-modes.md): the same switches as on their pages, asked as one question
             add("Streaming & trading", "Notice streams", TagPc, () => Cfg.Streams ? AdeeboMeter.L.T("On: notices Netflix, YouTube, Twitch and others by their server names, never your tabs or titles, and records each stream's dips.") + (Cfg.Off("stream") ? AdeeboMeter.L.T(" The Streaming page is hidden in Navigation, so nothing is watched.") : "") : AdeeboMeter.L.T("Off: streams are not noticed or recorded."), SetS10, () => Cfg.Streams ? 0 : 1, i => { Cfg.Streams = i == 0; Cfg.Save(); }, null, "stream streaming netflix youtube iptv video buffering");
             add("Streaming & trading", "Your broker", TagNet, () => Cfg.TradeLive && Cfg.TradeHost != "" ? AdeeboMeter.L.T("Watching ") + BrokerName(Cfg.TradeHost) + AdeeboMeter.L.T(": a light knock ") + Every(Trading.Sec) + AdeeboMeter.L.T(" while the market is open (9:30-16:00 Eastern, weekdays, holidays skipped)") + (Cfg.TradeCrypto ? AdeeboMeter.L.T(", or around the clock for crypto") : "") + AdeeboMeter.L.T(". It never logs in or sees your account.") : AdeeboMeter.L.T("Not watched. Pick your broker and AdeeboMeter checks the line to it in market hours, so you know before you click Buy whether your connection is the problem."), BrokerOpts(), BrokerIdx, i => SetBroker(i), null, "broker trading stock market wealthsimple questrade trade latency");
             add("Streaming & trading", "Broker alerts", TagPc, () => Cfg.TradeAlert ? AdeeboMeter.L.T("On: a Windows notice when the line to your broker turns slow (over 100 ms) or drops - at most every 2 minutes.") : AdeeboMeter.L.T("Off: slow moments are only on the Trading page."), SetS10, () => Cfg.TradeAlert ? 0 : 1, i => { Cfg.TradeAlert = i == 0; Cfg.Save(); }, () => Cfg.TradeLive && Cfg.TradeHost != "", "broker alert notification trading");
             add("Streaming & trading", "Crypto, around the clock", TagNet, () => Cfg.TradeCrypto ? AdeeboMeter.L.T("On: your broker is watched 24/7, weekends too - crypto never closes.") : AdeeboMeter.L.T("Off: only in stock-market hours."), SetS10, () => Cfg.TradeCrypto ? 0 : 1, i => { Cfg.TradeCrypto = i == 0; Cfg.Save(); }, () => Cfg.TradeLive && Cfg.TradeHost != "", "crypto bitcoin 24/7 broker");
             // 1.1.7 (D7): your market - currency, exchange hours and holidays, index, widget symbols and which football leads
-            add("Streaming & trading", "Your market", TagPc, () => string.Format(CultureInfo.CurrentCulture, AdeeboMeter.L.T("{0}: prices in {1}, {2}'s hours and holidays, its football first. Also on the Markets page itself."), MyMarket.Name(MyMarket.Current), MyMarket.Home, AdeeboMeter.L.T(MyMarket.Current.Exchange)),
+            add("Streaming & trading", "Your market", TagPc, () => string.Format(CultureInfo.CurrentCulture, AdeeboMeter.L.T("{0}: prices in {1}, {2}'s hours and holidays, its football first. Also on the Prices page itself."), MyMarket.Name(MyMarket.Current), MyMarket.Home, AdeeboMeter.L.T(MyMarket.Current.Exchange)),
                 MyMarket.All.Select(p => p.Name).Concat(new[] { "Custom market" }).ToArray(), () => { int ix = Array.FindIndex(MyMarket.All, p => p.Id == MyMarket.Id); return ix < 0 ? MyMarket.All.Length : ix; },
                 i => { MyMarket.Set(i < MyMarket.All.Length ? MyMarket.All[i].Id : "custom", null, null); MarketData.QuoteKeyChanged(); Invalidate(true); }, null, "market country currency exchange stocks bangladesh taka");
             add("Streaming & trading", "Day's numbers", TagOnline, () => Policy.NoOnline ? AdeeboMeter.L.T("Off - your IT team turned online lookups off (AdeeboMeter.policy).") : Cfg.TradeFx ? AdeeboMeter.L.T("On: currencies daily and commodities weekly from the Bank of Canada, only when the Trading page or evening summary needs them.") : AdeeboMeter.L.T("Off: no currencies or commodities."), SetS10, () => Cfg.TradeFx ? 0 : 1, i => { Cfg.TradeFx = i == 0; Cfg.Save(); }, null, "currency exchange rate fx usd euro oil gas commodities bank of canada");
             add("Streaming & trading", "Evening summary in the widget", TagPc, () => Cfg.TradeEvening ? AdeeboMeter.L.T("On: weekdays 17:30-19:00 the folded widget shows the day's close (US dollar, energy's week) instead of \"All quiet\", then goes back by itself. A problem always takes the spot.") : AdeeboMeter.L.T("Off: the widget never changes by itself."), SetS10, () => Cfg.TradeEvening ? 0 : 1, i => { Cfg.TradeEvening = i == 0; Cfg.Save(); }, () => Cfg.TradeFx, "evening summary widget close currency oil");
-            add("Gamer Zone", "Keep game history for", TagPc, () => AdeeboMeter.L.T("One line a minute per server, on this PC only, with the rest of the history") + (Cfg.History ? "." : AdeeboMeter.L.T(" - history is off in History & data, so nothing is kept.")), GzDays, () => Array.IndexOf(GzDaysN, Cfg.GameDays), i => { Cfg.GameDays = GzDaysN[i]; Cfg.Save(); }, null, "game history days gamer");
+            add("Gaming", "Keep game history for", TagPc, () => AdeeboMeter.L.T("One line a minute per server, on this PC only, with the rest of the history") + (Cfg.History ? "." : AdeeboMeter.L.T(" - history is off in History & data, so nothing is kept.")), GzDays, () => Array.IndexOf(GzDaysN, Cfg.GameDays), i => { Cfg.GameDays = GzDaysN[i]; Cfg.Save(); }, null, "game history days gamer");
             // Alerts
             add("Alerts", "Alerts", TagPc, () => Cfg.Alerts ? AdeeboMeter.L.T("Nothing pops up. Something major marks the tray icon and adds a line on Home. Only broker and kick-off reminders use Windows notifications.") : AdeeboMeter.L.T("Off: nothing is shown - no mark, no line, no reminder. Everything is still recorded in History."), SetOnOff, () => Cfg.Alerts ? 0 : 1, i => { Cfg.Alerts = i == 0; Cfg.Save(); if (!Cfg.Alerts) Ledger.Seen(); }, null, "notification popup toast major mark");
             // 20 Dec: what counts as major - a switch per kind; everything else is always minor (recorded, never shown)
@@ -335,7 +335,7 @@ namespace AdeeboMeter
                 {
                     var ar = new RectangleF(mx, my, mw, 36 * S); bool aon = q.Length == 0 && setSec == "";
                     if (aon) Theme.Fill(g, ar, 8 * S, Theme.BlueSoft);
-                    using (var tb = new SolidBrush(aon ? (Theme.Dark ? Theme.Ink : Theme.BlueDark) : Theme.Sub)) g.DrawString(AdeeboMeter.L.T("All settings"), aon ? Draw.fBodyB : Draw.fBody, tb, new RectangleF(ar.X + 12 * S, ar.Y, ar.Width - 44 * S, ar.Height), nowrap);
+                    using (var tb = new SolidBrush(aon ? (Theme.Dark ? Theme.Ink : Theme.BlueDark) : Theme.Sub)) Draw.Str(g, AdeeboMeter.L.T("All settings"), aon ? Draw.fBodyB : Draw.fBody, tb, new RectangleF(ar.X + 12 * S, ar.Y, ar.Width - 44 * S, ar.Height), nowrap);
                     Act(settingsCanvas, ar, delegate { setSec = ""; if (settingsSearch != null) settingsSearch.Box.Text = ""; settingsCanvas.AutoScrollPosition = Point.Empty; settingsCanvas.Invalidate(); }, AdeeboMeter.L.T("All settings"));
                     my += 44 * S;
                 }
@@ -344,24 +344,24 @@ namespace AdeeboMeter
                     var r = new RectangleF(mx, my, mw, 36 * S); bool on = q.Length == 0 && sec == setSec;
                     if (on) Theme.Fill(g, r, 8 * S, Theme.BlueSoft);
                     int n = q.Length > 0 ? hits.Count(h => h.Sec == sec) : 0;
-                    using (var tb = new SolidBrush(on ? (Theme.Dark ? Theme.Ink : Theme.BlueDark) : Theme.Sub)) g.DrawString(AdeeboMeter.L.T(sec), on ? Draw.fBodyB : Draw.fBody, tb, new RectangleF(r.X + 12 * S, r.Y, r.Width - 44 * S, r.Height), nowrap);
-                    if (n > 0) g.DrawString(n.ToString(CultureInfo.InvariantCulture), Draw.fSmall, muted, new RectangleF(r.Right - 28 * S, r.Y, 24 * S, r.Height), nowrap);
+                    using (var tb = new SolidBrush(on ? (Theme.Dark ? Theme.Ink : Theme.BlueDark) : Theme.Sub)) Draw.Str(g, AdeeboMeter.L.T(sec), on ? Draw.fBodyB : Draw.fBody, tb, new RectangleF(r.X + 12 * S, r.Y, r.Width - 44 * S, r.Height), nowrap);
+                    if (n > 0) Draw.Str(g, n.ToString(CultureInfo.InvariantCulture), Draw.fSmall, muted, new RectangleF(r.Right - 28 * S, r.Y, 24 * S, r.Height), nowrap);
                     string s2 = sec; Act(settingsCanvas, r, delegate { setSec = s2; if (settingsSearch != null) settingsSearch.Box.Text = ""; settingsCanvas.AutoScrollPosition = Point.Empty; settingsCanvas.Invalidate(); }, AdeeboMeter.L.T(sec));
                     my += 40 * S;
                 }
                 my += 14 * S;
                 using (var line = new Pen(Theme.Line)) g.DrawLine(line, mx, my, mx + mw, my); my += 12 * S;
-                var ex = new RectangleF(mx + 12 * S, my, mw - 12 * S, 24 * S); g.DrawString(AdeeboMeter.L.T("Export settings..."), Draw.fBodyB, blue, ex.X, ex.Y); Act(settingsCanvas, ex, ExportSettings, AdeeboMeter.L.T("Export settings...")); my += 30 * S;
-                var im = new RectangleF(mx + 12 * S, my, mw - 12 * S, 24 * S); g.DrawString(AdeeboMeter.L.T("Import settings..."), Draw.fBodyB, blue, im.X, im.Y); Act(settingsCanvas, im, ImportSettings, AdeeboMeter.L.T("Import settings...")); my += 30 * S;
-                if (settingsNote != "") { var nh0 = Draw.Measure(settingsNote, Draw.fSmall, (int)(mw - 12 * S)).Height; g.DrawString(settingsNote, Draw.fSmall, muted, new RectangleF(mx + 12 * S, my, mw - 12 * S, nh0 + 4)); my += nh0 + 8 * S; }
+                var ex = new RectangleF(mx + 12 * S, my, mw - 12 * S, 24 * S); Draw.Str(g, AdeeboMeter.L.T("Export settings..."), Draw.fBodyB, blue, ex.X, ex.Y); Act(settingsCanvas, ex, ExportSettings, AdeeboMeter.L.T("Export settings...")); my += 30 * S;
+                var im = new RectangleF(mx + 12 * S, my, mw - 12 * S, 24 * S); Draw.Str(g, AdeeboMeter.L.T("Import settings..."), Draw.fBodyB, blue, im.X, im.Y); Act(settingsCanvas, im, ImportSettings, AdeeboMeter.L.T("Import settings...")); my += 30 * S;
+                if (settingsNote != "") { var nh0 = Draw.Measure(settingsNote, Draw.fSmall, (int)(mw - 12 * S)).Height; Draw.Str(g, settingsNote, Draw.fSmall, muted, new RectangleF(mx + 12 * S, my, mw - 12 * S, nh0 + 4)); my += nh0 + 8 * S; }
                 string where = Program.Packaged ? AdeeboMeter.L.T("Saved in your AppData folder.") : AdeeboMeter.L.T("Saved next to AdeeboMeter.exe.");
-                var wh = Draw.Measure(where, Draw.fSmall, (int)(mw - 12 * S)).Height; g.DrawString(where, Draw.fSmall, muted, new RectangleF(mx + 12 * S, my, mw - 12 * S, wh + 4)); my += wh + 8 * S;
+                var wh = Draw.Measure(where, Draw.fSmall, (int)(mw - 12 * S)).Height; Draw.Str(g, where, Draw.fSmall, muted, new RectangleF(mx + 12 * S, my, mw - 12 * S, wh + 4)); my += wh + 8 * S;
                 // 5 Dec (Adeeb): community and support - the heart that sat beside Settings in the sidebar
                 {
                     my += 6 * S; using (var line = new Pen(Theme.Line)) g.DrawLine(line, mx, my, mx + mw, my); my += 12 * S;
                     var hr = new RectangleF(mx + 4 * S, my - 4 * S, mw - 4 * S, 32 * S);
                     SupportCard.Heart(g, new RectangleF(hr.X + 8 * S, my + 1 * S, 18 * S, 16 * S), Theme.HighContrast ? SystemColors.WindowText : Color.FromArgb(0xE6, 0x49, 0x80));
-                    g.DrawString(AdeeboMeter.L.T("Community and support"), Draw.fBodyB, blue, new RectangleF(hr.X + 34 * S, my - 1 * S, hr.Width - 34 * S, 24 * S), nowrap);
+                    Draw.Str(g, AdeeboMeter.L.T("Community and support"), Draw.fBodyB, blue, new RectangleF(hr.X + 34 * S, my - 1 * S, hr.Width - 34 * S, 24 * S), nowrap);
                     Act(settingsCanvas, hr, OpenSupport, AdeeboMeter.L.T("Community and support")); my += 34 * S;
                 }
 
@@ -370,12 +370,12 @@ namespace AdeeboMeter
                 if (q.Length == 0 && (setSec == "" || setSec == "Background checks" || setSec == "Privacy & online lookups"))   /* 26 Dec: where it's about, not over every group */
                 {
                     string now = SendingNow();
-                    var nhh = Draw.Measure(now, Draw.fSmall, (int)w).Height; g.DrawString(now, Draw.fSmall, sub, new RectangleF(x, y, w, nhh + 4)); y += nhh + 12 * S;
+                    var nhh = Draw.Measure(now, Draw.fSmall, (int)w).Height; Draw.Str(g, now, Draw.fSmall, sub, new RectangleF(x, y, w, nhh + 4)); y += nhh + 12 * S;
                 }
 
                 if (q.Length > 0)
                 {
-                    g.DrawString(hits.Count == 0 ? AdeeboMeter.L.T("Nothing matches \"") + q + "\"" : hits.Count + (hits.Count == 1 ? AdeeboMeter.L.T(" setting matches \"") : AdeeboMeter.L.T(" settings match \"")) + q + "\"", Draw.fTitle, ink, x, y); y += 34 * S;
+                    Draw.Str(g, hits.Count == 0 ? AdeeboMeter.L.T("Nothing matches \"") + q + "\"" : hits.Count + (hits.Count == 1 ? AdeeboMeter.L.T(" setting matches \"") : AdeeboMeter.L.T(" settings match \"")) + q + "\"", Draw.fTitle, ink, x, y); y += 34 * S;
                     string last = null;
                     foreach (var it in hits)
                     {
@@ -394,7 +394,7 @@ namespace AdeeboMeter
                     if (setSec == "Background checks")
                     {
                         string lead = AdeeboMeter.L.T("The widget stays light. Heavy tools run only while this window is open. These set how much it watches in the background.");
-                        var lh = Draw.Measure(lead, Draw.fBody, (int)w).Height; g.DrawString(lead, Draw.fBody, sub, new RectangleF(x, y, w, lh + 4)); y += lh + 14 * S;
+                        var lh = Draw.Measure(lead, Draw.fBody, (int)w).Height; Draw.Str(g, lead, Draw.fBody, sub, new RectangleF(x, y, w, lh + 4)); y += lh + 14 * S;
                         string[][] presets = { new[] { "penny", "Penny", AdeeboMeter.L.T("The lightest touch. Router every 30 s, internet every 5 min, Wi-Fi every 2 min (every 10 s while this window is open), no call watching.") }, SetS0, SetSG };
                         int cols = w > 640 * S ? 3 : 2; float pw = (w - (cols - 1) * 12 * S) / cols, ph = 50 * S; foreach (var p0 in presets) ph = Math.Max(ph, Draw.Measure(AdeeboMeter.L.T(p0[2]), Draw.fSmall, (int)(pw - 28 * S)).Height); ph += 64 * S;   /* 26 Dec: as tall as the longest text - the third line was cut through the middle */
                         for (int i = 0; i < presets.Length; i++)
@@ -404,15 +404,15 @@ namespace AdeeboMeter
                             // how much it watches, as a short bar of steps (24 Nov mockup): one more step per level
                             { float bx = r.X + 14 * S, bw = (r.Width - 28 * S - (presets.Length - 1) * 4 * S) / presets.Length, by2 = r.Bottom - 14 * S;
                               for (int k = 0; k < presets.Length; k++) Theme.Fill(g, new RectangleF(bx + k * (bw + 4 * S), by2, bw, 4 * S), 2 * S, k <= i ? Theme.Blue : Theme.Track); }
-                            using (var tb = new SolidBrush(on ? Theme.BlueDark : Theme.Ink)) g.DrawString(AdeeboMeter.L.T(presets[i][1]), Draw.fHead, tb, r.X + 14 * S, r.Y + 12 * S);
+                            using (var tb = new SolidBrush(on ? Theme.BlueDark : Theme.Ink)) Draw.Str(g, AdeeboMeter.L.T(presets[i][1]), Draw.fHead, tb, r.X + 14 * S, r.Y + 12 * S);
                             string cost = "~" + JobsFor(presets[i][0]) + " + " + Cfg.GameJobsForPreset(presets[i][0]) + " " + AdeeboMeter.L.T("game");
-                            var cs = g.MeasureString(cost, Draw.fSmall); g.DrawString(cost, Draw.fSmall, muted, r.Right - 14 * S - cs.Width, r.Y + 15 * S);
-                            using (var ef = new StringFormat { Trimming = StringTrimming.EllipsisWord }) g.DrawString(AdeeboMeter.L.T(presets[i][2]), Draw.fSmall, sub, new RectangleF(r.X + 14 * S, r.Y + 40 * S, r.Width - 28 * S, ph - 62 * S), ef);
+                            var cs = g.MeasureString(cost, Draw.fSmall); Draw.Str(g, cost, Draw.fSmall, muted, r.Right - 14 * S - cs.Width, r.Y + 15 * S);
+                            using (var ef = new StringFormat { Trimming = StringTrimming.EllipsisWord }) Draw.Str(g, AdeeboMeter.L.T(presets[i][2]), Draw.fSmall, sub, new RectangleF(r.X + 14 * S, r.Y + 40 * S, r.Width - 28 * S, ph - 62 * S), ef);
                             string key = presets[i][0]; Act(settingsCanvas, r, delegate { Cfg.ApplyPreset(key); Policy.Apply(); Cfg.Save(); M.Nudge(); settingsCanvas.Invalidate(); }, AdeeboMeter.L.T(presets[i][1]));
                         }
                         y += ((presets.Length + cols - 1) / cols) * (ph + 12 * S) - 2 * S;
                         int gj = Cfg.GameJobsPerMinute(); string cnt = AdeeboMeter.L.T("Right now: about") + " " + Cfg.JobsPerMinute() + " " + AdeeboMeter.L.T("checks a minute in the background") + (Cfg.Preset == "custom" ? " (" + AdeeboMeter.L.T("your own mix") + ")" : "") + (gj > 0 ? ", " + AdeeboMeter.L.T("plus about") + " " + gj + " " + AdeeboMeter.L.T("game pings a minute for the games you watch (one a second per server while you play)") : "") + ", " + AdeeboMeter.L.T("on top of the widget's once-a-second read of Windows' own counters.");
-                        var ch = Draw.Measure(cnt, Draw.fSmall, (int)w).Height; g.DrawString(cnt, Draw.fSmall, muted, new RectangleF(x, y, w, ch + 4)); y += ch + 18 * S;
+                        var ch = Draw.Measure(cnt, Draw.fSmall, (int)w).Height; Draw.Str(g, cnt, Draw.fSmall, muted, new RectangleF(x, y, w, ch + 4)); y += ch + 18 * S;
                     }
                     var fine = items.Where(i2 => i2.Sec == setSec && i2.Label != "Widget style" && !BigOnes(setSec).Contains(i2.Label)).ToList();   /* the big ones are above (all still turn up in a search) */
                     if (fine.Count > 0 && (BigOnes(setSec).Length > 0 || setSec == "Widget" || setSec == "Background checks")) y = SetHead(g, Kit.Sent(AdeeboMeter.L.T("FINE-TUNE")), x, y + 6 * S, w);
@@ -424,7 +424,7 @@ namespace AdeeboMeter
                     {
                         y = PaintKeepSpace(g, x, y + 4 * S, w);
                         var clr = new RectangleF(x, y, Math.Max(240 * S, g.MeasureString(AdeeboMeter.L.T("Delete all saved history now"), Draw.fBodyB).Width + 4 * S), 22 * S);   /* Hunt5: the whole (translated) words can be clicked */
-                        using (var cb = new SolidBrush(Theme.LvText(2))) g.DrawString(AdeeboMeter.L.T("Delete all saved history now"), Draw.fBodyB, cb, clr.X, clr.Y);
+                        using (var cb = new SolidBrush(Theme.LvText(2))) Draw.Str(g, AdeeboMeter.L.T("Delete all saved history now"), Draw.fBodyB, cb, clr.X, clr.Y);
                         ActNamed(settingsCanvas, clr, delegate
                         {
                             int nd = History.Days().Count;
@@ -497,24 +497,24 @@ namespace AdeeboMeter
             {
                 string dir = StoreCopy.RealFolder(Program.DataDir);   /* a Store copy's files are in its package's folder */
                 var open = AdeeboMeter.L.T("Open folder"); var ow = g.MeasureString(open, Draw.fBodyB).Width + 4 * S;
-                g.DrawString(dir, Draw.fSmall, sub, new RectangleF(x, y + 2 * S, w - ow - 12 * S, 20 * S), nowrap);
-                var or = new RectangleF(x + w - ow, y, ow, 22 * S); g.DrawString(open, Draw.fBodyB, blue, or.X, or.Y); Act(settingsCanvas, or, delegate { Program.Explorer("\"" + dir + "\""); }, open);
+                Draw.Str(g, dir, Draw.fSmall, sub, new RectangleF(x, y + 2 * S, w - ow - 12 * S, 20 * S), nowrap);
+                var or = new RectangleF(x + w - ow, y, ow, 22 * S); Draw.Str(g, open, Draw.fBodyB, blue, or.X, or.Y); Act(settingsCanvas, or, delegate { Program.Explorer("\"" + dir + "\""); }, open);
                 y += 30 * S;
                 var rows = new[] { Tuple.Create(AdeeboMeter.L.T("Minutes"), u.Minutes), Tuple.Create(AdeeboMeter.L.T("Records"), u.Records), Tuple.Create(AdeeboMeter.L.T("Programs and sites"), u.Programs), Tuple.Create(AdeeboMeter.L.T("Drive walks"), u.Storage) };
                 float lw = 150 * S, vw = 80 * S, bw = Math.Max(60 * S, w - lw - vw - 16 * S);
                 foreach (var r in rows)
                 {
-                    g.DrawString(r.Item1, Draw.fBody, ink, new RectangleF(x, y, lw, 20 * S), nowrap);
+                    Draw.Str(g, r.Item1, Draw.fBody, ink, new RectangleF(x, y, lw, 20 * S), nowrap);
                     var track = new RectangleF(x + lw, y + 7 * S, bw, 6 * S); Theme.Fill(g, track, 3 * S, Theme.Track);
                     float f = cap > 0 ? (float)Math.Min(1, r.Item2 / (double)cap) : 0; if (r.Item2 > 0) Theme.Fill(g, new RectangleF(track.X, track.Y, Math.Max(3 * S, track.Width * f), track.Height), 3 * S, Theme.Blue);
-                    var v = Keep.Mb(r.Item2); var vs = g.MeasureString(v, Draw.fSmall); g.DrawString(v, Draw.fSmall, sub, x + w - vs.Width, y + 2 * S);
+                    var v = Keep.Mb(r.Item2); var vs = g.MeasureString(v, Draw.fSmall); Draw.Str(g, v, Draw.fSmall, sub, x + w - vs.Width, y + 2 * S);
                     y += 26 * S;
                 }
                 string tot = Keep.Mb(u.All) + " " + AdeeboMeter.L.T("of") + " " + Cfg.HistCapMb + " MB";
                 var all = new RectangleF(x + lw, y + 4 * S, bw, 8 * S); Theme.Fill(g, all, 4 * S, Theme.Track);
                 float fa = cap > 0 ? (float)Math.Min(1, u.All / (double)cap) : 0; if (u.All > 0) Theme.Fill(g, new RectangleF(all.X, all.Y, Math.Max(4 * S, all.Width * fa), all.Height), 4 * S, fa >= 0.9f ? Theme.Lv(1) : Theme.Blue);
-                g.DrawString(AdeeboMeter.L.T("All"), Draw.fBodyB, ink, new RectangleF(x, y, lw, 20 * S), nowrap);
-                var ts = g.MeasureString(tot, Draw.fSmall); g.DrawString(tot, Draw.fSmall, sub, x + w - ts.Width, y + 2 * S);
+                Draw.Str(g, AdeeboMeter.L.T("All"), Draw.fBodyB, ink, new RectangleF(x, y, lw, 20 * S), nowrap);
+                var ts = g.MeasureString(tot, Draw.fSmall); Draw.Str(g, tot, Draw.fSmall, sub, x + w - ts.Width, y + 2 * S);
                 y += 36 * S;
             }
             return y;
@@ -537,7 +537,7 @@ namespace AdeeboMeter
         static float SetHead(Graphics g, string t, float x, float y, float w)
         {
             y += 8 * S;
-            using (var mb = new SolidBrush(Theme.Ink)) g.DrawString(Kit.Sent(t), Draw.fBodyB, mb, x, y);
+            using (var mb = new SolidBrush(Theme.Ink)) Draw.Str(g, Kit.Sent(t), Draw.fBodyB, mb, x, y);
             using (var line = new Pen(Theme.Line)) g.DrawLine(line, x, y + 22 * S, x + w, y + 22 * S);
             return y + 28 * S;
         }
@@ -558,9 +558,9 @@ namespace AdeeboMeter
                 if (rtl)
                 {
                     using (var sf = TextAtRight(label))
-                        g.DrawString(label, Draw.fBodyB, ink, new RectangleF(tx, y, tw, 20 * S), sf);
+                        Draw.Str(g, label, Draw.fBodyB, ink, new RectangleF(tx, y, tw, 20 * S), sf);
                 }
-                else g.DrawString(label, Draw.fBodyB, ink, tx, y);
+                else Draw.Str(g, label, Draw.fBodyB, ink, tx, y);
                 if (!string.IsNullOrEmpty(tag))
                 {
                     float lw = g.MeasureString(label, Draw.fBodyB).Width; string tgt = AdeeboMeter.L.T(tag); float tgw = g.MeasureString(tgt, Draw.fTiny).Width + 12 * S;
@@ -572,16 +572,16 @@ namespace AdeeboMeter
                         Color tc = tag == TagNet || tag == TagGame ? Theme.Amber : tag == TagLan ? Theme.Blue : tag == TagOnline ? Theme.Orange : tag == TagWin ? Theme.Grey : Theme.Green;
                         var tr = new RectangleF(rtl ? tx + tw - lw - tgw - 10 * S : tx + lw + 10 * S, y + 2 * S, tgw, 17 * S);
                         Theme.Fill(g, tr, 6 * S, Color.FromArgb(Theme.Dark ? 60 : 36, tc));
-                        using (var tbr = new SolidBrush(Theme.Dark ? Theme.Ink : tag == TagWin ? Theme.Sub : Kit.Mix(tc, Theme.Ink, 0.35f))) using (var csf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center }) g.DrawString(tgt, Draw.fTiny, tbr, tr, csf);
+                        using (var tbr = new SolidBrush(Theme.Dark ? Theme.Ink : tag == TagWin ? Theme.Sub : Kit.Mix(tc, Theme.Ink, 0.35f))) using (var csf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center }) Draw.Str(g, tgt, Draw.fTiny, tbr, tr, csf);
                     }
                 }
                 var hr = new RectangleF(tx, y + 20 * S, tw, hh + 4);
                 if (rtl)
                 {
                     using (var sf = TextAtRight(help))
-                        g.DrawString(help, Draw.fSmall, muted, hr, sf);
+                        Draw.Str(g, help, Draw.fSmall, muted, hr, sf);
                 }
-                else g.DrawString(help, Draw.fSmall, muted, hr);
+                else Draw.Str(g, help, Draw.fSmall, muted, hr);
             }
             float segX = (wrap ? rtl : !rtl) ? x + w - ow : x;
             var seg = new RectangleF(segX, wrap ? y + 32 * S + hh : y + 4 * S, ow, 30 * S);
@@ -594,7 +594,7 @@ namespace AdeeboMeter
                     var r = new RectangleF(sx, seg.Y + 2 * S, widths[i], seg.Height - 4 * S);
                     center.FormatFlags = L.RunsRtl(opts[i]) ? StringFormatFlags.DirectionRightToLeft : 0;
                     if (i == cur) Theme.Fill(g, r, 13 * S, Theme.Blue);
-                    using (var b = new SolidBrush(i == cur ? Theme.OnBlue : Theme.Sub)) g.DrawString(opts[i], Draw.fSmall, b, r, center);
+                    using (var b = new SolidBrush(i == cur ? Theme.OnBlue : Theme.Sub)) Draw.Str(g, opts[i], Draw.fSmall, b, r, center);
                     int idx = i; ActNamed(settingsCanvas, r, delegate { set(idx); settingsCanvas.Invalidate(); }, opts[i]);
                     if (!rtl) sx += widths[i];
                 }
@@ -679,13 +679,13 @@ namespace AdeeboMeter
                     secTop = yy; float bh; if (aboutH.TryGetValue(secN, out bh)) Kit.Box(g, new RectangleF(x - 22 * S, secTop, w + 44 * S, bh)); return yy - 2 * S;
                 };
                 Theme.Logo(g, new RectangleF(x, y, 56 * S, 56 * S), true);
-                g.DrawString(AdeeboMeter.L.T("AdeeboMeter"), Draw.fHero, ink, x + 70 * S, y - 2 * S);
-                g.DrawString(AdeeboMeter.L.T(Program.Tagline), Draw.fHead, blue, x + 72 * S, y + 38 * S);
+                Draw.Str(g, AdeeboMeter.L.T("AdeeboMeter"), Draw.fHero, ink, x + 70 * S, y - 2 * S);
+                Draw.Str(g, AdeeboMeter.L.T(Program.Tagline), Draw.fHead, blue, x + 72 * S, y + 38 * S);
                 // found a bug? the report is put on the clipboard, the person pastes and sends it themselves
                 {
                     string bt = AdeeboMeter.L.T((DateTime.Now - bugCopied).TotalSeconds < 6 ? AdeeboMeter.L.T("Copied - paste it into the page that opened") : AdeeboMeter.L.T("Found a bug? Report it")); var bs = g.MeasureString(bt, Draw.fBodyB);
                     var br = new RectangleF(x + w - bs.Width - 30 * S, y + 6 * S, bs.Width + 30 * S, 34 * S); Kit.Btn(g, br, false);
-                    g.DrawString(bt, Draw.fBodyB, ink, br.X + 15 * S, br.Y + (34 * S - bs.Height) / 2);
+                    Draw.Str(g, bt, Draw.fBodyB, ink, br.X + 15 * S, br.Y + (34 * S - bs.Height) / 2);
                     ActNamed(aboutCanvas, br, delegate
                     {
                         ReportDialog("bug", "");
@@ -721,7 +721,7 @@ namespace AdeeboMeter
                     new[] { AdeeboMeter.L.T("Phone waiting room"), Cfg.PhoneStandby ? AdeeboMeter.L.T("Only once a phone is remembered: a waiting room at AdeeboMeter's relay so the phone can find this PC (sealed - the relay can't read it), and once an hour one request to the relay for the time, so both sides pick the same room.") : "Off.", Cfg.PhoneStandby ? "1" : "-1" },   /* round 6 TA6-1; 19 Dec (T48-1): the dot follows the switch */
                     new[] { AdeeboMeter.L.T("Pinned destination watch"), Cfg.PinWatch && Cfg.Pins.Count > 0 ? AdeeboMeter.L.T("One ping to ") + Cfg.Pins[0] + AdeeboMeter.L.T(" every 30 s (you switched it on).") : "Off.", Cfg.PinWatch ? "1" : "-1" },
                     new[] { "Certificate revocation", CertCfg.Revocation ? AdeeboMeter.L.T("When you run Chain check or HTTPS check: one question to the certificate issuer's revocation list (CRL) or OCSP address, 10 s at most.") : AdeeboMeter.L.T("Off (Settings › Privacy & online lookups)."), CertCfg.Revocation ? "1" : "-1" },
-                    new[] { "Gamer Zone", Cfg.Off("gamer") ? AdeeboMeter.L.T("Nothing - the Gamer Zone is hidden, so its background checks are stopped.") : Games.MonitoredCount() == 0 ? AdeeboMeter.L.T("Nothing - until you click a game in the Gamer Zone.") : AdeeboMeter.L.T("A ping (or a timed TCP connection) to the regions of the games you added: the best ones ") + every(Cfg.GameBgSec) + AdeeboMeter.L.T(", the others ") + every(GamePing.SurveySec) + AdeeboMeter.L.T(", every second while a game is open") + (Cfg.GameBgSec < 60 ? AdeeboMeter.L.T(" - plus, while a game runs, a trace to its server and one ping to each router on the way every 15 s (the match path)") : "") + AdeeboMeter.L.T(". Valve's server list is fetched only when you add a Valve game or press Refresh."), Games.MonitoredCount() == 0 || Cfg.Off("gamer") ? "-1" : "1" },
+                    new[] { "Gaming", Cfg.Off("gamer") ? AdeeboMeter.L.T("Nothing - Gaming is hidden, so its background checks are stopped.") : Games.MonitoredCount() == 0 ? AdeeboMeter.L.T("Nothing - until you click a game in Gaming.") : AdeeboMeter.L.T("A ping (or a timed TCP connection) to the regions of the games you added: the best ones ") + every(Cfg.GameBgSec) + AdeeboMeter.L.T(", the others ") + every(GamePing.SurveySec) + AdeeboMeter.L.T(", every second while a game is open") + (Cfg.GameBgSec < 60 ? AdeeboMeter.L.T(" - plus, while a game runs, a trace to its server and one ping to each router on the way every 15 s (the match path)") : "") + AdeeboMeter.L.T(". Valve's server list is fetched only when you add a Valve game or press Refresh."), Games.MonitoredCount() == 0 || Cfg.Off("gamer") ? "-1" : "1" },
                     new[] { "Streaming", Cfg.Streams && !Cfg.Off("stream") ? AdeeboMeter.L.T("Only while something streams: a timed TCP connection (no data) to the stream's own server every ") + Streams.FarSec + AdeeboMeter.L.T(" s, to tell its slowdowns from yours - six tries at most if it never answers. Which service it is comes from Windows' own list of names, read on this PC.") : "Off.", Cfg.Streams && !Cfg.Off("stream") ? "1" : "-1" },
                     new[] { AdeeboMeter.L.T("Your line, once a day"), Cfg.TradeHost != "" && !Policy.NoOnline && !Cfg.Off("trade") && Cfg.SoftHour != -2 ? AdeeboMeter.L.T("Ten timed connections (no data, no sign-in) to ") + Cfg.TradeHost + "." : "Off.", Cfg.TradeHost != "" && !Policy.NoOnline && !Cfg.Off("trade") && Cfg.SoftHour != -2 ? "1" : "-1" },
                     new[] { "Broker watch", Cfg.TradeLive && Cfg.TradeHost != "" && !Cfg.Off("trade") ? AdeeboMeter.L.T("A timed TCP connection (no data, no sign-in) to ") + Cfg.TradeHost + " " + Every(Trading.Sec) + AdeeboMeter.L.T(", only while the market is open") + (Cfg.TradeCrypto ? AdeeboMeter.L.T(" - around the clock, as you chose for crypto") : "") + "." : AdeeboMeter.L.T("Off - until you pick your broker on the Trading page."), Cfg.TradeLive && Cfg.TradeHost != "" && !Cfg.Off("trade") ? "1" : "-1" },
@@ -729,7 +729,7 @@ namespace AdeeboMeter
                     /* 19 Dec PC review: the rate service for the currencies the Bank of Canada doesn't publish (MyMarket.ErFetch) was missing */
                     new[] { AdeeboMeter.L.T("Other currencies' rates"), Cfg.TradeFx && !Policy.NoOnline ? AdeeboMeter.L.T("Only for a currency the Bank of Canada doesn't publish (on your list, or your own market's): one request a day at most to open.er-api.com for the day's rate table. No account, nothing about you is sent.") : "Off.", Cfg.TradeFx && !Policy.NoOnline ? "1" : "-1" },
                     // B2 (review 1.1.6): every service the app talks to is on this list, with when and how often
-                    new[] { AdeeboMeter.L.T("Sports scores"), Cfg.Sports && !Policy.NoOnline ? AdeeboMeter.L.T("While the Sports page is open (about every 5 min), or a stream plays while a team you follow is live: the day's fixtures and scores from api-web.nhle.com (NHL), site.api.espn.com (football) and feeds.bbci.co.uk (headlines), plus api.football-data.org and api.cricapi.com when you added your own key.") + (Cfg.KickoffRemind ? AdeeboMeter.L.T(" With the kick-off reminder on: your teams' fixtures every 30 min while the PC is on.") : "") + AdeeboMeter.L.T(" While the corner widget shows sports, the same feeds at the same pace, with this window closed.") : (Policy.NoOnline ? AdeeboMeter.L.T("Off - your IT team switched online lookups off.") : AdeeboMeter.L.T("Off - nothing is asked until you turn scores on.")),   /* 19 Dec (T40-2) */ Cfg.Sports && !Policy.NoOnline ? "1" : "-1" },   /* T48-1: the dot follows the same test as the text */
+                    new[] { AdeeboMeter.L.T("Sports scores"), Cfg.Sports && !Policy.NoOnline ? AdeeboMeter.L.T("While the Scores page is open (about every 5 min), or a stream plays while a team you follow is live: the day's fixtures and scores from api-web.nhle.com (NHL), site.api.espn.com (football) and feeds.bbci.co.uk (headlines), plus api.football-data.org and api.cricapi.com when you added your own key.") + (Cfg.KickoffRemind ? AdeeboMeter.L.T(" With the kick-off reminder on: your teams' fixtures every 30 min while the PC is on.") : "") + AdeeboMeter.L.T(" While the corner widget shows sports, the same feeds at the same pace, with this window closed.") : (Policy.NoOnline ? AdeeboMeter.L.T("Off - your IT team switched online lookups off.") : AdeeboMeter.L.T("Off - nothing is asked until you turn scores on.")),   /* 19 Dec (T40-2) */ Cfg.Sports && !Policy.NoOnline ? "1" : "-1" },   /* T48-1: the dot follows the same test as the text */
                     new[] { AdeeboMeter.L.T("Market quotes"), MarketData.HasQuoteKey() && !Policy.NoOnline ? AdeeboMeter.L.T("With your own key, while Markets is open: index, company and futures prices from financialmodelingprep.com, finnhub.io or twelvedata.com - only the services you added a key for - as often as you set (1-60 min). A search in the company picker asks the same service.") : (Policy.NoOnline ? AdeeboMeter.L.T("Off - your IT team switched online lookups off.") : AdeeboMeter.L.T("Off - it needs your own key.")), MarketData.HasQuoteKey() && !Policy.NoOnline ? "1" : "-1" },
                     new[] { AdeeboMeter.L.T("Stream Check"), AdeeboMeter.L.T("Only when you press Test my stream: the playlist of the link you gave, and up to 30 s of its video, from that link's own server. Once a day, while Streaming is shown: five empty connections to the server of your newest saved link, to see if it answers.") , "1" },
                     new[] { AdeeboMeter.L.T("Phone link"), Policy.NoRemote ? AdeeboMeter.L.T("Off - your IT team turned the phone link off.") : AdeeboMeter.L.T("Only when you press Show the QR code, or a remembered phone connects: a sealed connection through AdeeboMeter's relay (adeebometer-remote.orkoadeeb.workers.dev). The relay passes messages along and can't read them."), Policy.NoRemote ? "-1" : "1" },
@@ -756,7 +756,7 @@ namespace AdeeboMeter
                     LeaveNever };
                 y = Rows(g, leaves, x, y, w);
                 var setLink = new RectangleF(x, y, 260 * S, 22 * S);
-                g.DrawString(AdeeboMeter.L.T("Change any of these in Settings  >"), Draw.fBodyB, blue, setLink.X, setLink.Y);
+                Draw.Str(g, AdeeboMeter.L.T("Change any of these in Settings  >"), Draw.fBodyB, blue, setLink.X, setLink.Y);
                 ActNamed(aboutCanvas, setLink, delegate { tab = "settings"; ShowTab(); }, AdeeboMeter.L.T("Change any of these in Settings  >").Trim('>', ' '));
                 y += 34 * S; }
 
@@ -764,60 +764,60 @@ namespace AdeeboMeter
 
                 // community and support: links that open in the browser - AdeeboMeter itself sends nothing
                 y = Sec(y); y = AboutHead(g, "", AdeeboMeter.L.T("Community and support"), x, y, w);
-                g.DrawString(AdeeboMeter.L.T("AdeeboMeter is free and open source. A report goes only when you press Send in its box."), Draw.fBody, sub, new RectangleF(x, y, w, 24 * S)); y += 32 * S;
+                Draw.Str(g, AdeeboMeter.L.T("AdeeboMeter is free and open source. A report goes only when you press Send in its box."), Draw.fBody, sub, new RectangleF(x, y, w, 24 * S)); y += 32 * S;
                 foreach (var lk in AboutLinks)
                 {
                     string url = lk[2]; var ls = g.MeasureString(AdeeboMeter.L.T(lk[0]) + "  >", Draw.fBodyB); var lr = new RectangleF(x, y, ls.Width, ls.Height);
-                    g.DrawString(AdeeboMeter.L.T(lk[0]) + "  >", Draw.fBodyB, blue, lr.X, lr.Y);
-                    g.DrawString(AdeeboMeter.L.T(lk[1]), Draw.fSmall, muted, new RectangleF(x + Math.Max(ls.Width + 12 * S, 300 * S), y + 2 * S, w - 300 * S, 20 * S));
+                    Draw.Str(g, AdeeboMeter.L.T(lk[0]) + "  >", Draw.fBodyB, blue, lr.X, lr.Y);
+                    Draw.Str(g, AdeeboMeter.L.T(lk[1]), Draw.fSmall, muted, new RectangleF(x + Math.Max(ls.Width + 12 * S, 300 * S), y + 2 * S, w - 300 * S, 20 * S));
                     ActNamed(aboutCanvas, lr, delegate { if (url.StartsWith("app:", StringComparison.Ordinal)) ReportDialog(url.Substring(4), ""); else Crash.OpenUrl(url); }, AdeeboMeter.L.T(lk[0]));
                     y += 30 * S;
                 }
                 y += 6 * S;
-                g.DrawString(AdeeboMeter.L.T("Donate"), Draw.fBodyB, ink, x, y); y += 26 * S;
-                g.DrawString(AdeeboMeter.L.T("Free for everyone. If it saved you time, a donation helps cover code signing and the Microsoft Store, and keeps AdeeboMeter free."), Draw.fBody, sub, new RectangleF(x, y, w, 44 * S)); y += Draw.Measure(AdeeboMeter.L.T("Free for everyone. If it saved you time, a donation helps cover code signing and the Microsoft Store, and keeps AdeeboMeter free."), Draw.fBody, (int)w).Height + 10 * S;
+                Draw.Str(g, AdeeboMeter.L.T("Donate"), Draw.fBodyB, ink, x, y); y += 26 * S;
+                Draw.Str(g, AdeeboMeter.L.T("Free for everyone. If it saved you time, a donation helps cover code signing and the Microsoft Store, and keeps AdeeboMeter free."), Draw.fBody, sub, new RectangleF(x, y, w, 44 * S)); y += Draw.Measure(AdeeboMeter.L.T("Free for everyone. If it saved you time, a donation helps cover code signing and the Microsoft Store, and keeps AdeeboMeter free."), Draw.fBody, (int)w).Height + 10 * S;
                 float dx = x;
                 foreach (var d in Donate)
                 {
                     string label = AdeeboMeter.L.T(d[0]), url = d[1]; var ds = g.MeasureString(label, Draw.fBodyB); var dr = new RectangleF(dx, y, ds.Width + 30 * S, 34 * S);
                     Theme.Fill(g, dr, 17 * S, Theme.BlueSoft); Theme.Stroke(g, dr, 17 * S, Theme.Blue, 1);
-                    g.DrawString(label, Draw.fBodyB, blue, dr.X + 15 * S, dr.Y + (dr.Height - ds.Height) / 2);
+                    Draw.Str(g, label, Draw.fBodyB, blue, dr.X + 15 * S, dr.Y + (dr.Height - ds.Height) / 2);
                     ActNamed(aboutCanvas, dr, delegate { Crash.OpenUrl(url); }, label);
                     dx += dr.Width + 10 * S; if (dx > x + w - 120 * S) { dx = x; y += 44 * S; }
                 }
                 y += 44 * S;
-                g.DrawString(AdeeboMeter.L.T("PayPal, in Canadian dollars. Nothing about you is sent by AdeeboMeter."), Draw.fSmall, muted, x, y); y += 30 * S;
+                Draw.Str(g, AdeeboMeter.L.T("PayPal, in Canadian dollars. Nothing about you is sent by AdeeboMeter."), Draw.fSmall, muted, x, y); y += 30 * S;
 
                 y = Sec(y) + 10 * S; secTop = -1;
                 y += 14 * S;
-                g.DrawString(AdeeboMeter.L.T("AdeeboMeter ") + Program.Version + AdeeboMeter.L.T("  ·  made by Adeeb Khan  ·  ") + AdeeboMeter.L.T(Program.Tagline), Draw.fSmall, muted, x, y); y += 26 * S;
+                Draw.Str(g, AdeeboMeter.L.T("AdeeboMeter ") + Program.Version + AdeeboMeter.L.T("  ·  made by Adeeb Khan  ·  ") + AdeeboMeter.L.T(Program.Tagline), Draw.fSmall, muted, x, y); y += 26 * S;
                 var upd = new RectangleF(x, y, 420 * S, 22 * S);
-                g.DrawString(AdeeboMeter.L.T("Check for updates  >"), Draw.fBodyB, blue, upd.X, upd.Y);
-                g.DrawString(AdeeboMeter.L.T("opens the website in your browser"), Draw.fSmall, muted, x + g.MeasureString(AdeeboMeter.L.T("Check for updates  >"), Draw.fBodyB).Width + 10 * S, y + 2 * S);
+                Draw.Str(g, AdeeboMeter.L.T("Check for updates  >"), Draw.fBodyB, blue, upd.X, upd.Y);
+                Draw.Str(g, AdeeboMeter.L.T("opens the website in your browser"), Draw.fSmall, muted, x + g.MeasureString(AdeeboMeter.L.T("Check for updates  >"), Draw.fBodyB).Width + 10 * S, y + 2 * S);
                 ActNamed(aboutCanvas, upd, delegate { Crash.OpenUrl("https://adeebometer.com/?v=" + Uri.EscapeDataString(Program.Version) + "#update"); }, AdeeboMeter.L.T("Check for updates  >").Trim('>', ' '));
                 y += 30 * S;
                 // credits the licences ask for
                 string cred = AdeeboMeter.L.T("Credits") + ":  Barlow typeface, (c) The Barlow Project Authors, SIL Open Font License 1.1  ·  Atkinson Hyperlegible typeface, (c) Braille Institute of America, SIL Open Font License 1.1  ·  Twemoji faces, (c) Twitter, Inc and other contributors, CC-BY 4.0  ·  Weather data by Open-Meteo.com, CC BY 4.0  ·  "
                     + AdeeboMeter.L.T("Words of comfort: King James Version, Pickthall (1930), JPS (1917), Max Muller (1881), Edwin Arnold (1885), Macauliffe (1909) - all public domain.");
-                float chh = Draw.Measure(cred, Draw.fSmall, (int)w).Height; g.DrawString(cred, Draw.fSmall, muted, new RectangleF(x, y, w, chh + 4)); y += chh + 10 * S;
+                float chh = Draw.Measure(cred, Draw.fSmall, (int)w).Height; Draw.Str(g, cred, Draw.fSmall, muted, new RectangleF(x, y, w, chh + 4)); y += chh + 10 * S;
                 // 28 Nov: the license from 1.1.7, and the name (Adeeb: copies keep the code open and use their own name)
                 string lic = AdeeboMeter.L.T("Free and open source under the GNU GPL v3: a shared copy keeps its source open. AdeeboMeter™ and its logo are Adeeb Khan's - a changed copy uses its own name.");
-                float lh = Draw.Measure(lic, Draw.fSmall, (int)w).Height; g.DrawString(lic, Draw.fSmall, muted, new RectangleF(x, y, w, lh + 4)); y += lh + 10 * S;
+                float lh = Draw.Measure(lic, Draw.fSmall, (int)w).Height; Draw.Str(g, lic, Draw.fSmall, muted, new RectangleF(x, y, w, lh + 4)); y += lh + 10 * S;
             }
             var need = new Size(0, (int)(y + 20 * S)); SetNeed(aboutCanvas, need);
         }
         static float Para(Graphics g, string t, float x, float y, float w, Brush b, Font f)
         {
             t = AdeeboMeter.L.T(t);
-            var h = Draw.Measure(t, f, (int)w).Height; g.DrawString(t, f, b, new RectangleF(x, y, w, h + 4)); return y + h + 12 * Draw.S;
+            var h = Draw.Measure(t, f, (int)w).Height; Draw.Str(g, t, f, b, new RectangleF(x, y, w, h + 4)); return y + h + 12 * Draw.S;
         }
         static float AboutHead(Graphics g, string num, string title, float x, float y, float w)
         {
             float S = Draw.S; y += 18 * S;
             var c = new RectangleF(x, y, 26 * S, 26 * S);
             if (num != "") Theme.Fill(g, c, 13 * S, Theme.BlueSoft);
-            using (var b = new SolidBrush(Theme.Dark ? Theme.Ink : Theme.BlueDark)) using (var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center }) g.DrawString(num, Draw.fBodyB, b, c, sf);
-            using (var b = new SolidBrush(Theme.Ink)) g.DrawString(AdeeboMeter.L.T(title), Draw.fTitle, b, num == "" ? x - 2 * S : x + 38 * S, y + 1 * S);
+            using (var b = new SolidBrush(Theme.Dark ? Theme.Ink : Theme.BlueDark)) using (var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center }) Draw.Str(g, num, Draw.fBodyB, b, c, sf);
+            using (var b = new SolidBrush(Theme.Ink)) Draw.Str(g, AdeeboMeter.L.T(title), Draw.fTitle, b, num == "" ? x - 2 * S : x + 38 * S, y + 1 * S);
             return y + 38 * S;
         }
         // a part of About that opens and closes: its name and an arrow; true while it's open
@@ -829,7 +829,7 @@ namespace AdeeboMeter
             ActNamed(aboutCanvas, r, delegate { if (!aboutOpen.Remove(id)) aboutOpen.Add(id); aboutCanvas.Invalidate(); }, AdeeboMeter.L.T(open ? "Close" : "Open") + ": " + title);
             if (open) y += 6 * S; return open;
         }
-        static float AboutSub(Graphics g, string t, float x, float y) { using (var b = new SolidBrush(Theme.Ink)) g.DrawString(t, Draw.fHead, b, x - 1 * Draw.S, y + 4 * Draw.S); return y + 32 * Draw.S; }
+        static float AboutSub(Graphics g, string t, float x, float y) { using (var b = new SolidBrush(Theme.Ink)) Draw.Str(g, t, Draw.fHead, b, x - 1 * Draw.S, y + 4 * Draw.S); return y + 32 * Draw.S; }
         static float Rows(Graphics g, IEnumerable<string[]> rows, float x, float y, float w)
         {
             float S = Draw.S, lw = 190 * S;
@@ -839,8 +839,8 @@ namespace AdeeboMeter
                     string name = AdeeboMeter.L.T(r[0]), say = AdeeboMeter.L.T(r[1]);   /* 21 Dec: here for every row - half of them were handed over in English */
                     float tx = x, h = Draw.Measure(say, Draw.fBody, (int)(w - lw)).Height;
                     if (r.Length > 2) { int lv = int.Parse(r[2], CultureInfo.InvariantCulture); using (var d = new SolidBrush(lv < 0 ? Theme.Grey : Theme.Lv(lv))) g.FillEllipse(d, x, y + 5 * S, 9 * S, 9 * S); tx += 16 * S; }
-                    g.DrawString(name, Draw.fBodyB, ink, new RectangleF(tx, y, lw - (tx - x) - 8 * S, 40 * S));
-                    g.DrawString(say, Draw.fBody, sub, new RectangleF(x + lw, y, w - lw, h + 4));
+                    Draw.Str(g, name, Draw.fBodyB, ink, new RectangleF(tx, y, lw - (tx - x) - 8 * S, 40 * S));
+                    Draw.Str(g, say, Draw.fBody, sub, new RectangleF(x + lw, y, w - lw, h + 4));
                     y += Math.Max(h, 20 * S) + 10 * S;
                     g.DrawLine(line, x, y - 5 * S, x + w, y - 5 * S);
                 }
@@ -850,7 +850,7 @@ namespace AdeeboMeter
         float PaintStory(Graphics g, DestResult d, float x, float y, float w)
         {
             var seg = d.Story ?? new List<string[]>(); var find = d.Findings ?? new List<string[]>();
-            using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(seg.Count > 0 ? AdeeboMeter.Kit.Sent(AdeeboMeter.L.T("WHO CARRIES YOUR TRAFFIC, BY ROUTER NAME")) : AdeeboMeter.L.T("WHAT WE FOUND"), Draw.fTiny, mb, x, y);
+            using (var mb = new SolidBrush(Theme.Muted)) Draw.Str(g, seg.Count > 0 ? AdeeboMeter.Kit.Sent(AdeeboMeter.L.T("WHO CARRIES YOUR TRAFFIC, BY ROUTER NAME")) : AdeeboMeter.L.T("WHAT WE FOUND"), Draw.fTiny, mb, x, y);
             Hint(destCanvas, new RectangleF(x, y, w, 16 * S), "card.PATH STORY"); y += 22 * S;
             // chain of boxes, wrapping to the next line when needed
             float bx = x, bh = seg.Count > 0 ? 52 * S : -14 * S, gap = 26 * S;
@@ -864,8 +864,8 @@ namespace AdeeboMeter
                     var br = new RectangleF(bx, y, bw, bh);
                     Color fill = sgm[2] == "you" || sgm[2] == "dest" ? Theme.BlueSoft : sgm[2] == "cgnat" ? Color.FromArgb(40, Theme.Amber) : sgm[2] == "hidden" ? Theme.Soft : Theme.Soft;
                     Theme.Fill(g, br, 10 * S, fill); Theme.Stroke(g, br, 10 * S, sgm[2] == "dest" || sgm[2] == "you" ? Theme.Blue : Theme.Line, 1);
-                    g.DrawString(sgm[0], Draw.fBodyB, ink, new RectangleF(br.X + 12 * S, br.Y + 8 * S, bw - 20 * S, 18 * S), nowrap);
-                    g.DrawString(sgm[1], Draw.fSmall, muted, new RectangleF(br.X + 12 * S, br.Y + 28 * S, bw - 20 * S, 16 * S), nowrap);
+                    Draw.Str(g, sgm[0], Draw.fBodyB, ink, new RectangleF(br.X + 12 * S, br.Y + 8 * S, bw - 20 * S, 18 * S), nowrap);
+                    Draw.Str(g, sgm[1], Draw.fSmall, muted, new RectangleF(br.X + 12 * S, br.Y + 28 * S, bw - 20 * S, 16 * S), nowrap);
                     string key = sgm[2] == "lan" ? "story.lan" : sgm[2] == "cgnat" ? "story.cgnat" : sgm[2] == "hidden" ? "story.hidden" : sgm[2] == "net" ? "story.net" : null;
                     if (key != null) Hint(destCanvas, br, key);
                     bx += bw;
@@ -879,7 +879,7 @@ namespace AdeeboMeter
                     int lv = int.Parse(f[1], CultureInfo.InvariantCulture);
                     var h = Draw.Measure(f[0], Draw.fBody, (int)(w - 22 * S)).Height;
                     using (var dot = new SolidBrush(lv < 0 ? Theme.Blue : Theme.Lv(lv))) g.FillEllipse(dot, x + 2 * S, y + 6 * S, 8 * S, 8 * S);
-                    using (var tb = new SolidBrush(lv == 2 ? Theme.LvText(2) : Theme.Sub)) g.DrawString(f[0], Draw.fBody, tb, new RectangleF(x + 20 * S, y, w - 22 * S, h + 4));
+                    using (var tb = new SolidBrush(lv == 2 ? Theme.LvText(2) : Theme.Sub)) Draw.Str(g, f[0], Draw.fBody, tb, new RectangleF(x + 20 * S, y, w - 22 * S, h + 4));
                     y += h + 8 * S;
                 }
             return y + 14 * S;

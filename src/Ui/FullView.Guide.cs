@@ -177,7 +177,7 @@ namespace AdeeboMeter
                 {
                     var pr = new RectangleF(cr.Right - ps.Width - 22 * S, cr.Y + 8 * S, ps.Width + 12 * S, 18 * S);
                     if (L.IsRtl) pr.X = cr.X + 10 * S;
-                    Theme.Fill(g, pr, 9 * S, Kit.Soft(it[5])); using (var pb = new SolidBrush(Kit.Ink(it[5]))) g.DrawString(pl, Draw.fTiny, pb, pr.X + 6 * S, pr.Y + (pr.Height - ps.Height) / 2);
+                    Theme.Fill(g, pr, 9 * S, Kit.Soft(it[5])); using (var pb = new SolidBrush(Kit.Ink(it[5]))) Draw.Str(g, pl, Draw.fTiny, pb, pr.X + 6 * S, pr.Y + (pr.Height - ps.Height) / 2);
                 }
                 string kind = it[0], id = it[1];
                 Action open = kind == "ck" ? (Action)delegate { StartCheckup(id); } : kind == "guide" ? (Action)delegate { StartGuide(id, false); } : delegate { FixGo(id); };
@@ -186,7 +186,7 @@ namespace AdeeboMeter
             y += ((items.Count + cols - 1) / cols) * (chh + 14 * S);
             string ml = guideMore ? L.T("Fewer") : string.Format(L.T("+{0} more problems"), MoreProblems.Length); var ms = g.MeasureString(ml, Draw.fBodyB);
             var mr = new RectangleF(L.IsRtl ? x + w - ms.Width - 8 * S : x, y, ms.Width + 8 * S, 28 * S);
-            using (var mb = new SolidBrush(Theme.BlueText)) using (var mf = new StringFormat { FormatFlags = L.IsRtl ? StringFormatFlags.DirectionRightToLeft : 0 }) g.DrawString(ml, Draw.fBodyB, mb, new RectangleF(mr.X, mr.Y + 4 * S, mr.Width + 4, 24 * S), mf);
+            using (var mb = new SolidBrush(Theme.BlueText)) using (var mf = new StringFormat { FormatFlags = L.IsRtl ? StringFormatFlags.DirectionRightToLeft : 0 }) Draw.Str(g, ml, Draw.fBodyB, mb, new RectangleF(mr.X, mr.Y + 4 * S, mr.Width + 4, 24 * S), mf);
             Act(guideCanvas, mr, delegate { guideMore = !guideMore; guideCanvas.Invalidate(); }, ml);
             return y + 40 * S;
         }
@@ -201,7 +201,7 @@ namespace AdeeboMeter
             {
                 if (r == null)
                 {
-                    if (guideNote != "") { using (var gb = new SolidBrush(Theme.LvText(0))) g.DrawString(guideNote, Draw.fBodyB, gb, x, y); y += 30 * S; }
+                    if (guideNote != "") { using (var gb = new SolidBrush(Theme.LvText(0))) Draw.Str(g, guideNote, Draw.fBodyB, gb, x, y); y += 30 * S; }
                     y = Kit.Header(g, x, y, w, "question", "What's wrong?", L.T("Pick what it feels like - I check it step by step."), "home");
                     y = PaintProblemList(g, x, y, w);   /* design 2 (go all, 2 Dec): one list - checkups and checks together, the one that fits the live problem first */
                 }
@@ -210,10 +210,10 @@ namespace AdeeboMeter
                     var bk = Kit.Back(g, "All problems", x, y, "home", false);
                     Act(guideCanvas, bk, delegate { if (guideBusy) guideNote = L.T("A check is already running - its report opens here when it's done."); else { guideRun = null; guideCase = null; } guideCanvas.Invalidate(); });
                     y += bk.Height + 14 * S;
-                    if ((guideBusy || reportBusy) && guideNote != "") { using (var gb = new SolidBrush(Theme.LvText(1))) g.DrawString(guideNote, Draw.fBodyB, gb, x, y); y += 30 * S; }   /* L-327: the "already running" note shows here too */
+                    if ((guideBusy || reportBusy) && guideNote != "") { using (var gb = new SolidBrush(Theme.LvText(1))) Draw.Str(g, guideNote, Draw.fBodyB, gb, x, y); y += 30 * S; }   /* L-327: the "already running" note shows here too */
                     if (CaseShowing) y = PaintCaseHead(g, x, y, w);   /* a case: what, when, from where, how sure, the minutes around it (FullView.Case.cs) */
                     // 24 Nov (the approved result mockup): what was checked and when, in plain words - no capitals
-                    g.DrawString(r.Title + (r.Input != "" && r.Id == "site" ? "  ·  " + r.Input : "") + "  ·  " + (r.Done ? L.T("checked at") + " " + r.Started.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) : (r.Status != "" ? r.Status : L.T("checking..."))), Draw.fSmall, sub, x, y);
+                    Draw.Str(g, r.Title + (r.Input != "" && r.Id == "site" ? "  ·  " + r.Input : "") + "  ·  " + (r.Done ? L.T("checked at") + " " + r.Started.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) : (r.Status != "" ? r.Status : L.T("checking..."))), Draw.fSmall, sub, x, y);
                     y += 26 * S;
                     // the finding
                     // 24 Nov (result mockup): on a wide window the answer and what was measured on the left, what to do in a column on the right
@@ -224,13 +224,13 @@ namespace AdeeboMeter
                     float fh = Draw.Measure(fin, Draw.fBig, (int)(w - 64 * S)).Height;
                     var frc = new RectangleF(x, y, w, fh + 40 * S); Kit.Box(g, frc, 14 * S);
                     Draw.LvDot(g, r.Done ? r.Lv : 3, x + 20 * S, y + 20 * S + Draw.fBig.GetHeight(g) / 2 - 5 * S, 10 * S, 10 * S);
-                    using (var fb = new SolidBrush(r.Done ? Theme.Ink : Theme.Muted)) g.DrawString(fin, Draw.fBig, fb, new RectangleF(x + 40 * S, y + 20 * S, w - 64 * S, fh + 6));
+                    using (var fb = new SolidBrush(r.Done ? Theme.Ink : Theme.Muted)) Draw.Str(g, fin, Draw.fBig, fb, new RectangleF(x + 40 * S, y + 20 * S, w - 64 * S, fh + 6));
                     y += frc.Height + 16 * S;
                     // observed
                     var obs = r.ObservedCopy();
                     if (obs.Count > 0)
                     {
-                        g.DrawString(L.T("What I measured"), Draw.fHead, ink, x, y); y += 28 * S;
+                        Draw.Str(g, L.T("What I measured"), Draw.fHead, ink, x, y); y += 28 * S;
                         float nameW = Math.Min(280 * S, w * 0.34f), pillW = Cfg.Details ? 170 * S : 0;
                         float ox = x, ow = w; x += 16 * S; w -= 32 * S;   /* rows sit inside a raised card */
                         float oh = 12 * S;
@@ -242,8 +242,8 @@ namespace AdeeboMeter
                             int lv; int.TryParse(o[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out lv);
                             float vh = Draw.Measure(o[3], Draw.fBody, (int)(w - nameW - pillW - 30 * S)).Height, rh = Math.Max(30 * S, vh + 12 * S);
                             Draw.LvDot(g, lv, x, y + 9 * S, 10 * S, 10 * S);
-                            g.DrawString(o[2], Draw.fBodyB, ink, new RectangleF(x + 20 * S, y + 5 * S, nameW - 24 * S, rh));
-                            using (var vb = new SolidBrush(lv == 1 || lv == 2 ? Theme.LvText(lv) : Theme.Sub)) g.DrawString(o[3], Draw.fBody, vb, new RectangleF(x + nameW, y + 5 * S, w - nameW - pillW - 10 * S, vh + 4));
+                            Draw.Str(g, o[2], Draw.fBodyB, ink, new RectangleF(x + 20 * S, y + 5 * S, nameW - 24 * S, rh));
+                            using (var vb = new SolidBrush(lv == 1 || lv == 2 ? Theme.LvText(lv) : Theme.Sub)) Draw.Str(g, o[3], Draw.fBody, vb, new RectangleF(x + nameW, y + 5 * S, w - nameW - pillW - 10 * S, vh + 4));
                             DateTime at; DateTime? atN = DateTime.TryParse(o[4], CultureInfo.CurrentCulture, DateTimeStyles.None, out at) ? at : (DateTime?)null;
                             float px = x + w - pillW + 4 * S; Evidence.Pill(g, o[0], px, y + 6 * S, atN);
                             if (pillW > 0) Hint(guideCanvas, new RectangleF(px, y, pillW, rh), Evidence.Key(o[0]));
@@ -260,13 +260,13 @@ namespace AdeeboMeter
                             bool steps = head == "WHAT TO TRY NEXT"; float ch0 = 16 * S + 30 * S;
                             foreach (var it in items) ch0 += Math.Max(26 * S, Draw.Measure(it, Draw.fBody, (int)(w - 76 * S)).Height + 10 * S);
                             Kit.Box(g, new RectangleF(x, y, w, ch0), 14 * S); float lx0 = x + 20 * S; y += 16 * S;
-                            g.DrawString(L.T(steps ? L.T("What to do") : "What I couldn't tell"), Draw.fHead, ink, lx0, y); y += 30 * S; int k = 0;
+                            Draw.Str(g, L.T(steps ? L.T("What to do") : "What I couldn't tell"), Draw.fHead, ink, lx0, y); y += 30 * S; int k = 0;
                             foreach (var it in items)
                             {
                                 k++; float ih = Draw.Measure(it, Draw.fBody, (int)(w - 76 * S)).Height;
-                                if (steps) { var nr = new RectangleF(lx0, y, 22 * S, 22 * S); Theme.Fill(g, nr, 11 * S, Theme.Soft); string ns = k.ToString(CultureInfo.CurrentCulture); var nsz = g.MeasureString(ns, Draw.fSmall); g.DrawString(ns, Draw.fSmall, sub, nr.X + (nr.Width - nsz.Width) / 2, nr.Y + (nr.Height - nsz.Height) / 2); }
+                                if (steps) { var nr = new RectangleF(lx0, y, 22 * S, 22 * S); Theme.Fill(g, nr, 11 * S, Theme.Soft); string ns = k.ToString(CultureInfo.CurrentCulture); var nsz = g.MeasureString(ns, Draw.fSmall); Draw.Str(g, ns, Draw.fSmall, sub, nr.X + (nr.Width - nsz.Width) / 2, nr.Y + (nr.Height - nsz.Height) / 2); }
                                 else Draw.LvDot(g, 3, lx0 + 7 * S, y + 7 * S, 8 * S, 8 * S);
-                                g.DrawString(it, Draw.fBody, ink, new RectangleF(lx0 + 34 * S, y + 1 * S, w - 76 * S, ih + 4)); y += Math.Max(26 * S, ih + 10 * S);
+                                Draw.Str(g, it, Draw.fBody, ink, new RectangleF(lx0 + 34 * S, y + 1 * S, w - 76 * S, ih + 4)); y += Math.Max(26 * S, ih + 10 * S);
                             }
                             y += 14 * S;
                             return y + 10 * S;
@@ -279,7 +279,7 @@ namespace AdeeboMeter
                         {
                             var ls = g.MeasureString(r.GoLabel + "  ›", Draw.fBodyB); var br = new RectangleF(x, y, side ? w : ls.Width + 28 * S, 38 * S);
                             Theme.Fill(g, br, 10 * S, Theme.Blue);
-                            using (var wb = new SolidBrush(Theme.OnBlue)) g.DrawString(r.GoLabel + "  ›", Draw.fBodyB, wb, x + 14 * S, y + (34 * S - ls.Height) / 2);
+                            using (var wb = new SolidBrush(Theme.OnBlue)) Draw.Str(g, r.GoLabel + "  ›", Draw.fBodyB, wb, x + 14 * S, y + (34 * S - ls.Height) / 2);
                             string go = r.GoTab; Act(guideCanvas, br, delegate { if (go.StartsWith("guide:", StringComparison.Ordinal)) StartGuide(go.Substring(6), false); else FixGo(go); });
                             y += 50 * S;
                         }
@@ -292,7 +292,7 @@ namespace AdeeboMeter
                                 var asz = g.MeasureString(L.T(a), Draw.fBodyB); var ar = new RectangleF(lx, y, asz.Width + 28 * S, 34 * S);
                                 if (ar.Right > x + w && lx > x) { lx = x; y += 44 * S; ar = new RectangleF(lx, y, ar.Width, ar.Height); }
                                 Kit.Btn(g, ar, false); if (a == "It's fixed") Theme.Fill(g, ar, Kit.RBtn * S, Theme.BlueSoft);
-                                g.DrawString(L.T(a), Draw.fBodyB, lb, lx + 14 * S, y + (34 * S - asz.Height) / 2);
+                                Draw.Str(g, L.T(a), Draw.fBodyB, lb, lx + 14 * S, y + (34 * S - asz.Height) / 2);
                                 if (a.StartsWith("Make a report", StringComparison.Ordinal) || a.StartsWith("Report saved", StringComparison.Ordinal)) { var cc = guideCase; Act(guideCanvas, ar, delegate
                                 {
                                     if (a.StartsWith("Report saved", StringComparison.Ordinal) && reportFile != "") { RowAction("show:" + reportFile); return; }

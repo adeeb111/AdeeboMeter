@@ -213,9 +213,9 @@ namespace AdeeboMeter
             int doneN = steps.Count(s => s.State >= 0), all = Math.Max(1, steps.Count); double secs = live.Done ? live.Rec.Secs : (DateTime.Now - live.Rec.Start).TotalSeconds;
             using (var ink = new SolidBrush(Theme.Ink)) using (var mut = new SolidBrush(Theme.Muted)) using (var sub = new SolidBrush(Theme.Sub))
             {
-                g.DrawString(live.Done ? L.T("The last run") : L.T("This run"), Draw.fSmall, mut, x, y); y += 18 * S;
+                Draw.Str(g, live.Done ? L.T("The last run") : L.T("This run"), Draw.fSmall, mut, x, y); y += 18 * S;
                 string head = live.Done ? Flows.Found(live.Rec) : string.Format(L.T("Step {0} of {1}"), Math.Max(1, cur), all);
-                g.DrawString(head + " · " + ((int)secs / 60).ToString(CultureInfo.CurrentCulture) + ":" + ((int)secs % 60).ToString("00", CultureInfo.InvariantCulture), Draw.fHead, ink, new RectangleF(x, y, w, 30 * S)); y += 34 * S;
+                Draw.Str(g, head + " · " + ((int)secs / 60).ToString(CultureInfo.CurrentCulture) + ":" + ((int)secs % 60).ToString("00", CultureInfo.InvariantCulture), Draw.fHead, ink, new RectangleF(x, y, w, 30 * S)); y += 34 * S;
                 MsBar(g, x, y, w, live.Done ? 1 : doneN / (double)all, live.Done && live.Rec.Worst >= 1 ? Theme.Lv(Math.Min(2, live.Rec.Worst)) : Theme.Blue); y += 20 * S;
                 var counts = new[] { Tuple.Create(steps.Count(s => s.State == 0), L.T("fine"), 0), Tuple.Create(steps.Count(s => s.State == 1 && !s.Inherited), L.T("worth a look"), 1), Tuple.Create(steps.Count(s => (s.State == 2 || s.State == 3) && !s.Inherited), L.T("problems"), 2) };
                 float cw = (w - 16 * S) / 3;
@@ -223,19 +223,19 @@ namespace AdeeboMeter
                 {
                     var c = counts[i]; var r = new RectangleF(x + i * (cw + 8 * S), y, cw, 54 * S); bool hot = c.Item1 > 0 && c.Item3 > 0;
                     Theme.Fill(g, r, 10 * S, hot ? Theme.LvSoft(c.Item3) : Theme.Soft);
-                    using (var nb = new SolidBrush(hot ? Theme.LvText(c.Item3) : Theme.Ink)) { g.DrawString(c.Item1.ToString(CultureInfo.CurrentCulture), Draw.fHead, nb, r.X + 10 * S, r.Y + 6 * S); g.DrawString(c.Item2, Draw.fSmall, nb, r.X + 10 * S, r.Y + 32 * S); }
+                    using (var nb = new SolidBrush(hot ? Theme.LvText(c.Item3) : Theme.Ink)) { Draw.Str(g, c.Item1.ToString(CultureInfo.CurrentCulture), Draw.fHead, nb, r.X + 10 * S, r.Y + 6 * S); Draw.Str(g, c.Item2, Draw.fSmall, nb, r.X + 10 * S, r.Y + 32 * S); }
                 }
                 y += 66 * S;
-                if (live.Rec.Blocked != "") { g.DrawString(L.T("Not run") + ": " + live.Rec.Blocked, Draw.fSmall, sub, new RectangleF(x, y, w, 50 * S)); y += 54 * S; }
+                if (live.Rec.Blocked != "") { Draw.Str(g, L.T("Not run") + ": " + live.Rec.Blocked, Draw.fSmall, sub, new RectangleF(x, y, w, 50 * S)); y += 54 * S; }
                 var look = steps.Where(s => s.State == 1 || s.State == 2 || s.State == 3).ToList();
                 if (look.Count > 0)
                 {
-                    g.DrawString(L.T("Worth a look"), Draw.fSmall, mut, x, y); y += 20 * S;
+                    Draw.Str(g, L.T("Worth a look"), Draw.fSmall, mut, x, y); y += 20 * S;
                     foreach (var s in look.Take(5))
                     {
                         string t = s.Title + (s.Summary != "" ? " - " + s.Summary : ""); var ts = g.MeasureString(t, Draw.fSmall, (int)(w - 16 * S));
                         Draw.LvDot(g, Math.Min(2, s.State == 3 ? 2 : s.State), x, y + 5 * S, 8 * S, 8 * S);
-                        using (var tb = new SolidBrush(Theme.LvText(Math.Min(2, s.State == 3 ? 2 : s.State)))) g.DrawString(t, Draw.fSmall, tb, new RectangleF(x + 16 * S, y, w - 16 * S, Math.Min(ts.Height, 54 * S) + 2)); y += Math.Min(ts.Height, 54 * S) + 8 * S;
+                        using (var tb = new SolidBrush(Theme.LvText(Math.Min(2, s.State == 3 ? 2 : s.State)))) Draw.Str(g, t, Draw.fSmall, tb, new RectangleF(x + 16 * S, y, w - 16 * S, Math.Min(ts.Height, 54 * S) + 2)); y += Math.Min(ts.Height, 54 * S) + 8 * S;
                     }
                 }
                 if (live.Done)
@@ -243,9 +243,9 @@ namespace AdeeboMeter
                     y += 6 * S; float bx = x; string folder = live.Rec.Folder;
                     if (folder != "" && File.Exists(Path.Combine(folder, "report.html"))) bx = FlowBtn(g, flowSide, L.T("Open the report"), bx, y, false, delegate { Program.Explorer("\"" + Path.Combine(folder, "report.html") + "\""); });
                     FlowBtn(g, flowSide, L.T("All outputs"), bx, y, false, delegate { flowKeptFilter = live.Name; flowKeptSel = folder; FlowViewSet("out"); }); y += 46 * S;
-                    g.DrawString(L.T("Pick a step to change it; the results stay until the steps change."), Draw.fSmall, mut, new RectangleF(x, y, w, 40 * S)); y += 44 * S;
+                    Draw.Str(g, L.T("Pick a step to change it; the results stay until the steps change."), Draw.fSmall, mut, new RectangleF(x, y, w, 40 * S)); y += 44 * S;
                 }
-                else { g.DrawString(L.T("The steps stay on screen while it runs. Each run is kept in Outputs."), Draw.fSmall, mut, new RectangleF(x, y, w, 40 * S)); y += 44 * S; }
+                else { Draw.Str(g, L.T("The steps stay on screen while it runs. Each run is kept in Outputs."), Draw.fSmall, mut, new RectangleF(x, y, w, 40 * S)); y += 44 * S; }
             }
             return y;
         }
@@ -348,7 +348,7 @@ namespace AdeeboMeter
                     {
                         var l = lines[at]; var f = l.Item2 == 2 ? f2 : l.Item2 == 1 ? f1 : l.Item2 == 3 ? f3 : f0; float h = f.GetHeight(e.Graphics) + 2;
                         if (y + h > e.MarginBounds.Bottom) break;
-                        e.Graphics.DrawString(l.Item1, f, Brushes.Black, e.MarginBounds.Left, y); y += h; at++;
+                        Draw.Str(e.Graphics, l.Item1, f, Brushes.Black, e.MarginBounds.Left, y); y += h; at++;
                     }
                     e.HasMorePages = at < lines.Count;
                 };

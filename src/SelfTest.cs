@@ -904,7 +904,7 @@ namespace AdeeboMeter
                 var bad = new List<string>();
                 if (!FullView.SettingsSelfCheck(bad)) throw new InvalidOperationException(string.Join(", ", bad));
             });
-            T("Gamer Zone: Valve list, host check, caps, blame and grades", () =>
+            T("Gaming: Valve list, host check, caps, blame and grades", () =>
             {
                 var bad = new List<string>();
                 string json = "{\"revision\":1,\"pops\":{\"ams\":{\"desc\":\"Amsterdam (Netherlands)\",\"geo\":[4.9,52.4],\"relays\":[{\"ipv4\":\"155.133.248.34\",\"port_range\":[27015,27060]}]},"
@@ -2211,7 +2211,7 @@ namespace AdeeboMeter
                     Views.Load(""); Cfg.View = "";
                     if (!Views.Switch("gamer") || Cfg.View != "gamer" || Cfg.Off("gamer") || !Cfg.Off("trade") || Cfg.Preset != "gamer" || Cfg.GameBgSec != 10) throw new InvalidOperationException("gamer view: " + Views.Current().Line());
                     Cfg.SetOff("trade", false); Views.Remember();   /* the gamer wants to learn trading: Trading on, in the Gamer view */
-                    if (Cfg.Nav != "home,check,pc,myapps,sec,time,toolbox,gamer") throw new InvalidOperationException("the Gamer view puts the Gamer Zone in the bar (after the app's own sections, 25 Dec): " + Cfg.Nav);
+                    if (Cfg.Nav != "home,check,pc,myapps,sec,time,toolbox,gamer") throw new InvalidOperationException("the Gamer view puts Gaming in the bar (after the app's own sections, 25 Dec): " + Cfg.Nav);
                     foreach (var b in Views.BuiltIn) foreach (var sec in Cfg.Hideable) if (!Views.Default(b[0]).Hidden.Contains(sec) && !Views.Default(b[0]).Nav.Split(',').Contains(sec == "sports" ? "stream" : sec) && b[0] != "engineer") throw new InvalidOperationException(b[0] + " shows " + sec + " but not in its bar");
                     Views.Switch("engineer"); if (Cfg.Mode != "pro" || !Cfg.Details || Cfg.HiddenSecs != "ai") throw new InvalidOperationException("engineer view");
                     Views.Switch("gamer"); if (Cfg.Off("trade")) throw new InvalidOperationException("the Gamer view forgot Trading was turned on");

@@ -65,20 +65,20 @@ namespace AdeeboMeter
                 }
                 float by0 = y; y = PaintBrokerLive(g, x, y, w, true); LiveCard(tradeCanvas, "tr.live", new RectangleF(x - 4 * S, by0, w + 8 * S, y - by0 - 14 * S), y, gg => PaintBrokerLive(gg, x, by0, w, true));   /* a new broker sample redraws only this card (TradeTick); 22 px under it, its shadow takes 6 */
                 string hol = Markets.TodayNote(Trading.EasternNow());
-                if (hol != "") { var hr = new RectangleF(x, y, w, 34 * S); Theme.Fill(g, hr, 12 * S, Theme.LvSoft(1)); using (var hb = new SolidBrush(Theme.LvText(1))) g.DrawString(hol, Draw.fBodyB, hb, hr.X + 14 * S, hr.Y + 8 * S); y = hr.Bottom + 14 * S; }
+                if (hol != "") { var hr = new RectangleF(x, y, w, 34 * S); Theme.Fill(g, hr, 12 * S, Theme.LvSoft(1)); using (var hb = new SolidBrush(Theme.LvText(1))) Draw.Str(g, hol, Draw.fBodyB, hb, hr.X + 14 * S, hr.Y + 8 * S); y = hr.Bottom + 14 * S; }
                 var past = WatchKit.Recent("trade").Take(10).ToList();
                 if (past.Count > 0)
                 {
-                    g.DrawString(Kit.Sent("YOUR BROKER CONNECTION · PAST TRADING DAYS"), Draw.fTiny, muted, x, y); y += 20 * S;
+                    Draw.Str(g, Kit.Sent("YOUR BROKER CONNECTION · PAST TRADING DAYS"), Draw.fTiny, muted, x, y); y += 20 * S;
                     float rh = 34 * S; var card = new RectangleF(x, y, w, past.Count * rh + 12 * S); Kit.Box(g, card); y += 6 * S;
                     foreach (var s in past)
                     {
-                        g.DrawString(s.Start.ToString(AdeeboMeter.Draw.Loc("ddd d MMM"), CultureInfo.CurrentCulture), Draw.fSmall, muted, x + 18 * S, y + 9 * S);
-                        g.DrawString(BrokerName(s.Far) + " · " + L.T("usual ") + Ms(s.FarNormal) + " ms", Draw.fBodyB, ink, x + 120 * S, y + 8 * S);
+                        Draw.Str(g, s.Start.ToString(AdeeboMeter.Draw.Loc("ddd d MMM"), CultureInfo.CurrentCulture), Draw.fSmall, muted, x + 18 * S, y + 9 * S);
+                        Draw.Str(g, BrokerName(s.Far) + " · " + L.T("usual ") + Ms(s.FarNormal) + " ms", Draw.fBodyB, ink, x + 120 * S, y + 8 * S);
                         string tt = s.Dips.Count == 0 ? L.T("no slow moments") : s.Dips.Count + L.T(" slow moments · ") + string.Join(" · ", s.Tally().Where(kv => kv.Value > 0).Select(kv => L.T(WatchKit.BlameName(kv.Key, Trading.FarName)).ToLowerInvariant() + " " + kv.Value));
                         var ts = g.MeasureString(tt, Draw.fSmall); var p = new RectangleF(x + w - ts.Width - 34 * S, y + 6 * S, ts.Width + 18 * S, 22 * S);
                         if (s.Dips.Count > 0) { var ss0 = s; var ivs = g.MeasureString(L.T("Investigate this ›"), Draw.fBodyB); InvLink(g, tradeCanvas, p.X - ivs.Width - 16 * S, y + 7 * S, "trade", "trade", BrokerName(ss0.Far) + " " + ss0.Start.ToString(AdeeboMeter.Draw.Loc("ddd d MMM"), CultureInfo.CurrentCulture) + ": " + tt, ss0.Start, ss0.End > ss0.Start ? ss0.End : ss0.Start.AddHours(7)); }   /* a side door */
-                        Theme.Fill(g, p, 11 * S, Theme.LvSoft(s.Dips.Count == 0 ? 0 : 1)); using (var pb = new SolidBrush(Theme.LvText(s.Dips.Count == 0 ? 0 : 1))) g.DrawString(tt, Draw.fSmall, pb, p.X + 9 * S, p.Y + (22 * S - ts.Height) / 2);
+                        Theme.Fill(g, p, 11 * S, Theme.LvSoft(s.Dips.Count == 0 ? 0 : 1)); using (var pb = new SolidBrush(Theme.LvText(s.Dips.Count == 0 ? 0 : 1))) Draw.Str(g, tt, Draw.fSmall, pb, p.X + 9 * S, p.Y + (22 * S - ts.Height) / 2);
                         y += rh;
                     }
                     y += 22 * S;
@@ -96,21 +96,21 @@ namespace AdeeboMeter
                     // set-up: pick the broker, then switch on
                     float h = big ? 210 * S : 150 * S; var card = new RectangleF(x, y, w, h); Kit.Box(g, card);
                     float cx = x + 22 * S, cy = y + 18 * S;
-                    g.DrawString(L.T("Watch your line to your broker"), Draw.fName, ink, cx, cy); cy += 28 * S;
-                    g.DrawString(L.T("Checked while the market is open. It never logs in or sees your account."), Draw.fBody, sub, new RectangleF(cx, cy, w - 44 * S, 44 * S)); cy += 48 * S;
+                    Draw.Str(g, L.T("Watch your line to your broker"), Draw.fName, ink, cx, cy); cy += 28 * S;
+                    Draw.Str(g, L.T("Checked while the market is open. It never logs in or sees your account."), Draw.fBody, sub, new RectangleF(cx, cy, w - 44 * S, 44 * S)); cy += 48 * S;
                     float sbx = cx;
                     foreach (var b in Brokers)
                     {
                         var ts = g.MeasureString(b[0], Draw.fBody); var r = new RectangleF(sbx, cy, ts.Width + 24 * S, 32 * S);
                         if (r.Right > x + w - 20 * S) { sbx = cx; cy += 40 * S; r = new RectangleF(sbx, cy, ts.Width + 24 * S, 32 * S); }
                         bool on = Cfg.TradeHost == b[1];
-                        using (var bb = new SolidBrush(Kit.Pick(g, r, on))) g.DrawString(b[0], Draw.fBody, bb, r.X + 12 * S, r.Y + (32 * S - ts.Height) / 2);
+                        using (var bb = new SolidBrush(Kit.Pick(g, r, on))) Draw.Str(g, b[0], Draw.fBody, bb, r.X + 12 * S, r.Y + (32 * S - ts.Height) / 2);
                         string host = b[1]; Act(tradeCanvas, r, delegate { Cfg.TradeHost = host; Cfg.TradeLive = true; Cfg.Save(); tradeCanvas.Invalidate(); });
                         sbx = r.Right + 8 * S;
                     }
                     var os = g.MeasureString(L.T("Other..."), Draw.fBody); var orr = new RectangleF(sbx, cy, os.Width + 24 * S, 32 * S);
                     if (orr.Right > x + w - 20 * S) { sbx = cx; cy += 40 * S; orr = new RectangleF(sbx, cy, os.Width + 24 * S, 32 * S); }
-                    Kit.Box(g, orr, 16 * S); g.DrawString(L.T("Other..."), Draw.fBody, ink, orr.X + 12 * S, orr.Y + (32 * S - os.Height) / 2);
+                    Kit.Box(g, orr, 16 * S); Draw.Str(g, L.T("Other..."), Draw.fBody, ink, orr.X + 12 * S, orr.Y + (32 * S - os.Height) / 2);
                     Act(tradeCanvas, orr, delegate { AskBroker(new Point((int)orr.X, (int)(orr.Bottom + tradeCanvas.AutoScrollPosition.Y))); });
                     float bottom = Math.Max(card.Bottom, cy + 48 * S);
                     if (bottom > card.Bottom) { /* the chips wrapped: the card grows on the next paint */ }
@@ -122,10 +122,10 @@ namespace AdeeboMeter
                 float hh = big ? 324 * S : 144 * S; var c2 = new RectangleF(x, y, w, hh);   /* 24 Nov: + room for the Market: row under the tag (it ran into the tiles) */ Kit.Box(g, c2); if (live) Theme.Stroke(g, c2, 16 * S, Theme.Lv(lv), 2);
                 float cx2 = x + 22 * S, cy2 = y + 18 * S;
                 Draw.LvDot(g, live ? lv : 3, cx2, cy2 + 8 * S, 14 * S, 14 * S);
-                g.DrawString(live ? (head.Contains("answering in") ? L.T(head.Split('·')[0].Trim()) + " · " + BrokerName(Cfg.TradeHost) + head.Substring(head.IndexOf("answering", StringComparison.Ordinal) - 1) : L.T(head)) : BrokerName(Cfg.TradeHost) + (open || Cfg.TradeCrypto ? L.T(" · starting...") : L.T(" · market closed - the live check sleeps until 9:30 Eastern")), Draw.fTitle, ink, cx2 + 24 * S, cy2);
+                Draw.Str(g, live ? (head.Contains("answering in") ? L.T(head.Split('·')[0].Trim()) + " · " + BrokerName(Cfg.TradeHost) + head.Substring(head.IndexOf("answering", StringComparison.Ordinal) - 1) : L.T(head)) : BrokerName(Cfg.TradeHost) + (open || Cfg.TradeCrypto ? L.T(" · starting...") : L.T(" · market closed - the live check sleeps until 9:30 Eastern")), Draw.fTitle, ink, cx2 + 24 * S, cy2);
                 string tag = open ? Kit.Sent("LIVE") + " · " + Kit.Sent(Trading.VenueName) + " " + Kit.Sent("OPEN").ToLower(CultureInfo.CurrentCulture) : Cfg.TradeCrypto ? Kit.Sent("LIVE · CRYPTO 24/7") : Kit.Sent(Trading.VenueName) + " " + Kit.Sent("CLOSED").ToLower(CultureInfo.CurrentCulture); var tgs = g.MeasureString(tag, Draw.fTiny);
                 var tgr = new RectangleF(x + w - tgs.Width - 40 * S, cy2 + 2 * S, tgs.Width + 18 * S, 22 * S); Theme.Fill(g, tgr, 11 * S, open || Cfg.TradeCrypto ? Theme.Red : Theme.Soft);
-                using (var tb = new SolidBrush(open || Cfg.TradeCrypto ? Color.White : Theme.Sub)) g.DrawString(tag, Draw.fTiny, tb, tgr.X + 9 * S, tgr.Y + (22 * S - tgs.Height) / 2);
+                using (var tb = new SolidBrush(open || Cfg.TradeCrypto ? Color.White : Theme.Sub)) Draw.Str(g, tag, Draw.fTiny, tb, tgr.X + 9 * S, tgr.Y + (22 * S - tgs.Height) / 2);
                 // which market "open" means (AM-CG-108): a US-only trader picks US, a Toronto-only trader Toronto
                 {
                     float vx = x + w - 22 * S; var opts = new[] { new[] { "both", "Either" }, new[] { "ca", "Toronto" }, new[] { "us", "US" } };
@@ -133,10 +133,10 @@ namespace AdeeboMeter
                     {
                         bool on = Cfg.TradeVenue == o[0]; string t = L.T(o[1]); var ts = g.MeasureString(t, on ? Draw.fTiny : Draw.fTiny); vx -= ts.Width + 10 * S;
                         var vr = new RectangleF(vx - 4 * S, tgr.Bottom + 6 * S, ts.Width + 8 * S, 18 * S); if (on) Theme.Fill(g, vr, 9 * S, Kit.Soft("trade"));
-                        using (var vb = new SolidBrush(on ? Kit.Ink("trade") : Theme.Muted)) g.DrawString(t, Draw.fTiny, vb, vx, vr.Y + 1 * S);
+                        using (var vb = new SolidBrush(on ? Kit.Ink("trade") : Theme.Muted)) Draw.Str(g, t, Draw.fTiny, vb, vx, vr.Y + 1 * S);
                         string id = o[0]; Act(tradeCanvas, vr, delegate { Cfg.TradeVenue = id; Cfg.Save(); tradeCanvas.Invalidate(); });
                     }
-                    using (var mb = new SolidBrush(Theme.Muted)) { var ms = g.MeasureString(L.T("Market:"), Draw.fTiny); g.DrawString(L.T("Market:"), Draw.fTiny, mb, vx - ms.Width - 6 * S, tgr.Bottom + 7 * S); }
+                    using (var mb = new SolidBrush(Theme.Muted)) { var ms = g.MeasureString(L.T("Market:"), Draw.fTiny); Draw.Str(g, L.T("Market:"), Draw.fTiny, mb, vx - ms.Width - 6 * S, tgr.Bottom + 7 * S); }
                 }
                 cy2 += 64 * S;
                 if (big)
@@ -156,11 +156,11 @@ namespace AdeeboMeter
                     for (int i = 0; i < 5; i++)
                     {
                         var tr = new RectangleF(cx2 + i * (tw + 10 * S), cy2, tw, 66 * S); Theme.Fill(g, tr, 12 * S, Theme.Soft);
-                        g.DrawString(Kit.Sent(tiles[i][0]), Draw.fTiny, muted, tr.X + 12 * S, tr.Y + 9 * S); g.DrawString(tiles[i][1], Draw.fName, ink, tr.X + 12 * S, tr.Y + 25 * S);
-                        if (tiles[i][2] != "") using (var nf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter }) g.DrawString(tiles[i][2], Draw.fSmall, sub, new RectangleF(tr.X + 12 * S, tr.Y + 47 * S, tw - 20 * S, 18 * S), nf);
+                        Draw.Str(g, Kit.Sent(tiles[i][0]), Draw.fTiny, muted, tr.X + 12 * S, tr.Y + 9 * S); Draw.Str(g, tiles[i][1], Draw.fName, ink, tr.X + 12 * S, tr.Y + 25 * S);
+                        if (tiles[i][2] != "") using (var nf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter }) Draw.Str(g, tiles[i][2], Draw.fSmall, sub, new RectangleF(tr.X + 12 * S, tr.Y + 47 * S, tw - 20 * S, 18 * S), nf);
                     }
                     cy2 += 80 * S;
-                    g.DrawString(Kit.Sent("LAST 10 MINUTES") + " · " + L.T("one check every") + " " + Trading.Sec + " s · " + L.T("dashed = 100 ms, the \"wait\" line"), Draw.fTiny, muted, cx2, cy2); cy2 += 18 * S;
+                    Draw.Str(g, Kit.Sent("LAST 10 MINUTES") + " · " + L.T("one check every") + " " + Trading.Sec + " s · " + L.T("dashed = 100 ms, the \"wait\" line"), Draw.fTiny, muted, cx2, cy2); cy2 += 18 * S;
                     var ch = new RectangleF(cx2, cy2, w - 44 * S, 70 * S); double mx = Math.Max(150, far.DefaultIfEmpty(0).Max() * 1.1);
                     using (var dp = new Pen(Theme.Amber, 1) { DashStyle = System.Drawing.Drawing2D.DashStyle.Dash }) { float ly = ch.Bottom - (float)(100 / mx) * ch.Height; g.DrawLine(dp, ch.X, ly, ch.Right, ly); }
                     if (samples.Count >= 2)
@@ -172,12 +172,12 @@ namespace AdeeboMeter
                         if (pts.Length >= 2) using (var p = new Pen(Kit.Accent("trade"), 2 * S)) g.DrawLines(p, pts);
                         foreach (var z in samples.Where(q => q.FarLost && q.T >= t0)) using (var rb = new SolidBrush(Theme.Red)) g.FillEllipse(rb, ch.X + (float)((z.T - t0).TotalSeconds / span) * ch.Width - 3 * S, ch.Bottom - 6 * S, 6 * S, 6 * S);
                     }
-                    else g.DrawString(open || Cfg.TradeCrypto ? L.T("Gathering the first seconds...") : L.T("The chart fills while the market is open."), Draw.fSmall, muted, ch.X, ch.Y + 24 * S);
+                    else Draw.Str(g, open || Cfg.TradeCrypto ? L.T("Gathering the first seconds...") : L.T("The chart fills while the market is open."), Draw.fSmall, muted, ch.X, ch.Y + 24 * S);
                 }
                 else
                 {
                     string one = day == null ? L.T("No checks yet today.") : day.Dips.Count == 0 ? (Heard(day) || samples.Any(z => !double.IsNaN(z.Far)) ? L.T("Fine all session so far.") : L.T("No answer from your broker yet - nothing measured.")) :   /* 19 Dec (T15-7) */ L.T("Slow moments today: ") + day.Dips.Count + " · " + L.T("last at ") + day.Dips.Last().T.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) + " - " + day.Dips.Last().Evidence;
-                    g.DrawString(one, Draw.fBody, sub, new RectangleF(cx2, cy2, w - 44 * S, 40 * S));
+                    Draw.Str(g, one, Draw.fBody, sub, new RectangleF(cx2, cy2, w - 44 * S, 40 * S));
                     if (day != null && day.Dips.Count > 0 && Cfg.History) { var lt = day.Dips.Last().T; Act(tradeCanvas, new RectangleF(cx2, cy2, w - 44 * S, 40 * S), delegate { OpenTimeAt(lt, L.T("Markets") + " - " + L.T("slow moment")); }); }   /* the last slow moment in History */
                 }
                 // switches: alerts, crypto 24/7, stop
@@ -186,7 +186,7 @@ namespace AdeeboMeter
                 {
                     if (!big && sw[0] != "change" && sw[0] != "stop" && sw[0] != "path") continue;
                     var ts = g.MeasureString(L.T(sw[1]), Draw.fSmall); var r = new RectangleF(bx, by, ts.Width + 22 * S, 28 * S); Theme.Fill(g, r, 14 * S, Theme.Soft);
-                    g.DrawString(L.T(sw[1]), Draw.fSmall, ink, r.X + 11 * S, r.Y + (28 * S - ts.Height) / 2); bx = r.Right + 8 * S;
+                    Draw.Str(g, L.T(sw[1]), Draw.fSmall, ink, r.X + 11 * S, r.Y + (28 * S - ts.Height) / 2); bx = r.Right + 8 * S;
                     string id = sw[0];
                     if (id == "path")   /* 1.1.6: this PC to the broker and on to the exchange, in the Network Lab */
                     {
@@ -201,7 +201,7 @@ namespace AdeeboMeter
                         Cfg.Save(); tradeCanvas.Invalidate();
                     });
                 }
-                if (Trading.Status != "") using (var ab = new SolidBrush(Theme.LvText(1))) g.DrawString(Trading.Status, Draw.fSmall, ab, bx + 10 * S, by + 6 * S);
+                if (Trading.Status != "") using (var ab = new SolidBrush(Theme.LvText(1))) Draw.Str(g, Trading.Status, Draw.fSmall, ab, bx + 10 * S, by + 6 * S);
                 return c2.Bottom + 22 * S;
             }
         }

@@ -55,14 +55,14 @@ namespace AdeeboMeter
                 {
                     if (learnFilter != "all" && learnFilter != "topics") break;
                     var list = topics.Where(t => t["kind"] == grp[0] && (hit(t["title"]) || hit(t["tag"]) || t.Keys.Any(hit))).ToList(); if (list.Count == 0) continue;
-                    g.DrawString(L.T(grp[1]), Draw.fTiny, muted, x, y + 6 * S); y += 26 * S;
+                    Draw.Str(g, L.T(grp[1]), Draw.fTiny, muted, x, y + 6 * S); y += 26 * S;
                     foreach (var t in list) { y = LearnRow(g, "topic:" + t.Id, t["title"], t["tag"], x, y, w, ink, muted, nowrap); }
                     y += 8 * S;
                 }
                 if (q != "" || learnFilter == "terms")
                 {
                     var termsAll = Explain.AllTerms.Where(e => hit(e.Friendly) || hit(e.Tag)).ToList(); var terms = termsAll.Take(learnFilter == "terms" ? 400 : 30).ToList();   /* L-359: the heading says when more matched */
-                    if (terms.Count > 0) { g.DrawString(Kit.Sent("TERMS USED IN ADEEBOMETER") + (termsAll.Count > terms.Count ? "  ·  " + terms.Count + " " + L.T("of") + " " + termsAll.Count + " - " + L.T("type more to narrow it") : ""), Draw.fTiny, muted, x, y + 6 * S); y += 26 * S; foreach (var e in terms) y = LearnRow(g, "term:" + e.Friendly, e.Friendly, e.Tag, x, y, w, ink, muted, nowrap); }
+                    if (terms.Count > 0) { Draw.Str(g, Kit.Sent("TERMS USED IN ADEEBOMETER") + (termsAll.Count > terms.Count ? "  ·  " + terms.Count + " " + L.T("of") + " " + termsAll.Count + " - " + L.T("type more to narrow it") : ""), Draw.fTiny, muted, x, y + 6 * S); y += 26 * S; foreach (var e in terms) y = LearnRow(g, "term:" + e.Friendly, e.Friendly, e.Tag, x, y, w, ink, muted, nowrap); }
                 }
             }
             Need(learnList, y);
@@ -72,7 +72,7 @@ namespace AdeeboMeter
             title = L.T(title);
             var rr = new RectangleF(0, y, learnList.ClientSize.Width, 30 * S);
             if (key == learnSel) Theme.Fill(g, rr, 8 * S, Theme.RowSel);
-            g.DrawString(title, Draw.fBody, ink, new RectangleF(x, y + 6 * S, w, 18 * S), nowrap);
+            Draw.Str(g, title, Draw.fBody, ink, new RectangleF(x, y + 6 * S, w, 18 * S), nowrap);
             ActNamed(learnList, rr, delegate { learnSel = key; learnPkts = null; learnErr = ""; learnInfo.AutoScrollPosition = Point.Empty; learnList.Invalidate(); learnInfo.Invalidate(); }, title);
             return y + 30 * S;
         }
@@ -117,7 +117,7 @@ namespace AdeeboMeter
                 var go = new RectangleF(x, y, 420 * S, 24 * S);
                 bool mine = learnBusy && learnLiveFor == topic.Id;
                 string label = !LiveCapture.Available ? "See it live on my PC - needs Wireshark" : mine ? (learnPhase == "decoding" ? "Decoding what was recorded..." : "Recording 10 seconds of " + topic["title"] + "...  Stop") : learnBusy ? "Another lesson is recording - wait or stop it there" : "See it live on my PC (10 seconds)  →";
-                using (var lb = new SolidBrush(LiveCapture.Available && (!learnBusy || mine) ? (Theme.Dark ? Theme.BlueDark : Theme.Blue) : Theme.Muted)) g.DrawString(label, Draw.fBodyB, lb, go.X, go.Y);
+                using (var lb = new SolidBrush(LiveCapture.Available && (!learnBusy || mine) ? (Theme.Dark ? Theme.BlueDark : Theme.Blue) : Theme.Muted)) Draw.Str(g, label, Draw.fBodyB, lb, go.X, go.Y);
                 if (LiveCapture.Available && !learnBusy) ActNamed(learnInfo, go, delegate { LearnLive(topic); }, label);
                 else if (mine && learnPhase != "decoding") ActNamed(learnInfo, go, delegate { learnStop = true; learnInfo.Invalidate(); }, label);
                 y += 32 * S;
@@ -147,21 +147,21 @@ namespace AdeeboMeter
             float qh = Draw.Measure(L.T(q), Draw.fBodyB, (int)(w - 32 * S)).Height, ow = (w - 46 * S) / 2, oh = 40 * S;
             var card = new RectangleF(x, y, w, 44 * S + qh + (float)Math.Ceiling(opts.Count / 2.0) * (oh + 10 * S) + (picked != null ? 34 * S : 0));
             Theme.Fill(g, card, 12 * S, Theme.Soft);
-            using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(Kit.Sent("CHECK YOURSELF") + (Cfg.Points ? "  ·  " + (earned ? "✓ " : "") + "+" + Points.Value("check." + id) : ""), Draw.fTiny, mb, x + 16 * S, y + 12 * S);
-            using (var ib = new SolidBrush(Theme.Ink)) g.DrawString(L.T(q), Draw.fBodyB, ib, new RectangleF(x + 16 * S, y + 32 * S, w - 32 * S, qh + 4));
+            using (var mb = new SolidBrush(Theme.Muted)) Draw.Str(g, Kit.Sent("CHECK YOURSELF") + (Cfg.Points ? "  ·  " + (earned ? "✓ " : "") + "+" + Points.Value("check." + id) : ""), Draw.fTiny, mb, x + 16 * S, y + 12 * S);
+            using (var ib = new SolidBrush(Theme.Ink)) Draw.Str(g, L.T(q), Draw.fBodyB, ib, new RectangleF(x + 16 * S, y + 32 * S, w - 32 * S, qh + 4));
             float oy = y + 40 * S + qh;
             for (int i = 0; i < opts.Count; i++)
             {
                 string o = opts[i]; var r = new RectangleF(x + 16 * S + (i % 2) * (ow + 14 * S), oy + (i / 2) * (oh + 10 * S), ow, oh);
                 bool isRight = o == right, isPick = o == picked, done = picked != null;
                 Theme.Fill(g, r, 10 * S, done && isRight ? Theme.LvSoft(0) : isPick ? Theme.LvSoft(2) : Theme.Card); if (done && isRight) Theme.Stroke(g, r, 10 * S, Theme.Green, 2);
-                using (var tb = new SolidBrush(Theme.Ink)) using (var c = new StringFormat { LineAlignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisWord }) g.DrawString(L.T(o), Draw.fBody, tb, new RectangleF(r.X + 12 * S, r.Y, r.Width - 20 * S, r.Height), c);
+                using (var tb = new SolidBrush(Theme.Ink)) using (var c = new StringFormat { LineAlignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisWord }) Draw.Str(g, L.T(o), Draw.fBody, tb, new RectangleF(r.X + 12 * S, r.Y, r.Width - 20 * S, r.Height), c);
                 if (!done) Act(learnInfo, r, delegate { checkPick[id] = o; if (o == right) { if (Cfg.Points) EarnPts("check." + id, true, true); else Points.Me.MarkRight("check." + id); } else Points.Me.MarkTried("check." + id);   /* remembered even with Points off: a revealed answer can never pay later */ learnInfo.Invalidate(); });
             }
             if (picked != null)
             {
                 string msg = picked == right ? L.T("Right.") : picked == "\u0001" ? L.T("You answered this one before - the answer is") + ": " + L.T(right) : L.T("Not quite - the answer is") + ": " + L.T(right);
-                using (var b = new SolidBrush(picked == right ? Theme.LvText(0) : Theme.LvText(2))) g.DrawString(msg, Draw.fSmall, b, new RectangleF(x + 16 * S, card.Bottom - 30 * S, w - 32 * S, 24 * S));
+                using (var b = new SolidBrush(picked == right ? Theme.LvText(0) : Theme.LvText(2))) Draw.Str(g, msg, Draw.fSmall, b, new RectangleF(x + 16 * S, card.Bottom - 30 * S, w - 32 * S, 24 * S));
             }
             return card.Bottom + 14 * S;
         }

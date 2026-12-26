@@ -348,7 +348,7 @@ namespace AdeeboMeter
             r.Acts.Add(new[] { "What's wrong?", CaseOf(id) });
             if (r.Lv >= 1 && r.Title.StartsWith("Names", StringComparison.Ordinal)) r.Acts.Add(new[] { "DNS race", "tool:dnsrace" });   /* 19 Dec (T10-1): the DNS race - "dns" is no tool */
             else if (r.Lv >= 1 && top != null && top.P == Situation.Part.Link) r.Acts.Add(new[] { "Check the Wi-Fi link", "link" });
-            else if (id == "game") r.Acts.Add(new[] { "Open the Gamer Zone", "gamer" });
+            else if (id == "game") r.Acts.Add(new[] { "Open Gaming", "gamer" });
             else if (cpu.Lv == 2 || mem.Lv == 2) r.Acts.Add(new[] { "See what's using the PC", "procs" });
             return r;
         }

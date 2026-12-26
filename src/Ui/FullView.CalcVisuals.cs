@@ -20,9 +20,9 @@ namespace AdeeboMeter
         static double NV(CF f) { if (f == null) return double.NaN; var m = numRx.Match((f.Text ?? "").Replace(",", "")); double v; return m.Success && double.TryParse(m.Value, NumberStyles.Float, CultureInfo.InvariantCulture, out v) ? v : double.NaN; }   /* the first number: "$151.00 (+0.67%...)" -> 151 */
         static string Opt(CF f) { return f == null || f.Opts.Length == 0 ? "" : f.Opts[Math.Max(0, Math.Min(f.Sel, f.Opts.Length - 1))]; }
         string Big(string name) { var r = VRow(name); return r == null ? "" : r[2]; }
-        static void VText(Graphics g, string t, Font f, Color c, float x, float y) { using (var b = new SolidBrush(c)) g.DrawString(t, f, b, x, y); }
-        static void VTextC(Graphics g, string t, Font f, Color c, float cx, float y, float w) { using (var b = new SolidBrush(c)) using (var sf = new StringFormat { Alignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap }) g.DrawString(t, f, b, new RectangleF(cx - w / 2, y, w, 18 * S), sf); }
-        static void VFoot(Graphics g, RectangleF r, string t) { using (var b = new SolidBrush(Theme.Sub)) g.DrawString(L.T(t), Draw.fSmall, b, new RectangleF(r.X + 18 * S, r.Bottom - 36 * S, r.Width - 36 * S, 34 * S)); }
+        static void VText(Graphics g, string t, Font f, Color c, float x, float y) { using (var b = new SolidBrush(c)) Draw.Str(g, t, f, b, x, y); }
+        static void VTextC(Graphics g, string t, Font f, Color c, float cx, float y, float w) { using (var b = new SolidBrush(c)) using (var sf = new StringFormat { Alignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap }) Draw.Str(g, t, f, b, new RectangleF(cx - w / 2, y, w, 18 * S), sf); }
+        static void VFoot(Graphics g, RectangleF r, string t) { using (var b = new SolidBrush(Theme.Sub)) Draw.Str(g, L.T(t), Draw.fSmall, b, new RectangleF(r.X + 18 * S, r.Bottom - 36 * S, r.Width - 36 * S, 34 * S)); }
         static float Wrap(float v, float len) { float m = v % len; return m < 0 ? m + len : m; }
 
         float CalcPicture(Graphics g, float x, float y, float w, string st)
@@ -91,7 +91,7 @@ namespace AdeeboMeter
                 g.Clip = old; old.Dispose(); ly += laneH + 6 * S;
             }
             string res = cell ? Big("Peak") : Big("Link rate");
-            using (var ib = new SolidBrush(Theme.Ink)) g.DrawString(res == "" ? "" : res, Draw.fBig, ib, x0, ly + 4 * S);
+            using (var ib = new SolidBrush(Theme.Ink)) Draw.Str(g, res == "" ? "" : res, Draw.fBig, ib, x0, ly + 4 * S);
             VText(g, lanes + " " + L.T(lanes == 1 ? "lane" : "lanes") + " = " + (cell ? Opt(sp.F[2]) + " MIMO" : lanes + " " + L.T("streams")) + "   ·   " + L.T("lane width") + " = " + mhz.ToString("0", CultureInfo.CurrentCulture) + " MHz   ·   " + L.T("parcel") + " = " + bits + " " + L.T("bits a symbol") + (cell ? " (" + Opt(sp.F[3]) + ")" : ""), Draw.fSmall, Theme.Sub, x0, ly + 36 * S);
             return r.Bottom + 14 * S;
         }
@@ -110,13 +110,13 @@ namespace AdeeboMeter
                 for (float fx = x0 - fw + off; fx < x0 + len; fx += fw)
                 {
                     float cx = fx;
-                    if (!e1) { Theme.Fill(g, new RectangleF(cx, ty, cw - 2 * S, 34 * S), 4 * S, VSlate); g.DrawString("F", Draw.fTiny, wb, new RectangleF(cx, ty, cw - 2 * S, 34 * S), c); cx += cw; }
+                    if (!e1) { Theme.Fill(g, new RectangleF(cx, ty, cw - 2 * S, 34 * S), 4 * S, VSlate); Draw.Str(g, "F", Draw.fTiny, wb, new RectangleF(cx, ty, cw - 2 * S, 34 * S), c); cx += cw; }
                     for (int s = 0; s < slots; s++)
                     {
                         bool sync = e1 && s == 0, sig = e1 && s == 16 && !mine.Contains(16), me = mine.Contains(s);
                         Color col = sync ? VSlate : sig ? Theme.Amber : me ? Theme.Blue : Theme.Line;
                         Theme.Fill(g, new RectangleF(cx, ty, cw - 2 * S, 34 * S), 4 * S, col);
-                        if (cw > 18 * S) using (var tb = new SolidBrush(me || sync || sig ? Color.White : Theme.Sub)) g.DrawString(s.ToString(CultureInfo.InvariantCulture), Draw.fTiny, tb, new RectangleF(cx, ty, cw - 2 * S, 34 * S), c);
+                        if (cw > 18 * S) using (var tb = new SolidBrush(me || sync || sig ? Color.White : Theme.Sub)) Draw.Str(g, s.ToString(CultureInfo.InvariantCulture), Draw.fTiny, tb, new RectangleF(cx, ty, cw - 2 * S, 34 * S), c);
                         cx += cw;
                     }
                 }
@@ -380,7 +380,7 @@ namespace AdeeboMeter
                     {
                         int b = row == 0 ? bits[i] : 1 - bits[i]; float cx = bx + i * cell + (i / 8) * gap, cy = r.Y + 56 * S + row * 50 * S;
                         Theme.Fill(g, new RectangleF(cx + 1 * S, cy, cell - 2 * S, 24 * S), 3 * S, b == 1 ? (row == 0 ? Theme.Blue : Theme.Orange) : Theme.Line);
-                        g.DrawString(b.ToString(CultureInfo.InvariantCulture), Draw.fTiny, wb, new RectangleF(cx, cy, cell, 24 * S), c);
+                        Draw.Str(g, b.ToString(CultureInfo.InvariantCulture), Draw.fTiny, wb, new RectangleF(cx, cy, cell, 24 * S), c);
                         if (!mask && i % 8 == 0 && bits.Count > 8) VText(g, (1L << (bits.Count - 1 - i)).ToString("N0", CultureInfo.CurrentCulture), Draw.fTiny, Theme.Muted, cx, cy + 28 * S);
                     }
             if (mask) { VText(g, L.T("mask: 1 = network part"), Draw.fSmall, Theme.Sub, bx, r.Y + 82 * S); VText(g, L.T("wildcard: 1 = may differ (what ACLs and OSPF use)"), Draw.fSmall, Theme.Sub, bx, r.Y + 132 * S); }
@@ -457,7 +457,7 @@ namespace AdeeboMeter
             mk = Math.Max(0, Math.Min(100, mk));   /* bug-hunt L-336: the tool refuses outside 0-100 - the picture never draws a bar backwards */
             float kw = (float)(bw * (1 - mk / 100));
             VText(g, L.T("At a bank"), Draw.fBodyB, Theme.Ink, r.X + 18 * S, by + 36 * S); Theme.Fill(g, new RectangleF(bx, by + 34 * S, kw, 22 * S), 6 * S, Theme.Green); Theme.Fill(g, new RectangleF(bx + kw, by + 34 * S, bw - kw, 22 * S), 3 * S, Theme.Red);
-            using (var kf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter }) using (var kb = new SolidBrush(Theme.LvText(2))) g.DrawString(mk.ToString("0.##", CultureInfo.CurrentCulture) + "% " + L.T("kept"), Draw.fSmall, kb, new RectangleF(bx + bw + 8 * S, by + 37 * S, r.Right - (bx + bw + 8 * S) - 8 * S, 20 * S), kf);
+            using (var kf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter }) using (var kb = new SolidBrush(Theme.LvText(2))) Draw.Str(g, mk.ToString("0.##", CultureInfo.CurrentCulture) + "% " + L.T("kept"), Draw.fSmall, kb, new RectangleF(bx + bw + 8 * S, by + 37 * S, r.Right - (bx + bw + 8 * S) - 8 * S, 20 * S), kf);
             VText(g, Big("At the official rate"), Draw.fSmall, Theme.Sub, bx, by + 64 * S);
             return r.Bottom + 14 * S;
         }
@@ -563,7 +563,7 @@ namespace AdeeboMeter
             if (rowsN * (cs + 2 * S) > availH) { cs = Math.Max(3 * S, availH / rowsN - 2 * S); perRow = (int)Math.Max(10, Math.Min(60, (r.Width * 0.55f) / (cs + 2 * S))); }
             for (int i = 0; i < Math.Min(cells, 160); i++) Theme.Fill(g, new RectangleF(bx + (i % perRow) * (cs + 2 * S), by + (i / perRow) * (cs + 2 * S), cs, cs), 2 * S, Color.FromArgb(i == 0 ? 255 : 150, c));
             float tx = bx + perRow * (cs + 2 * S) + 24 * S;
-            VText(g, head, Draw.fBodyB, Theme.Ink, tx, by); using (var sb = new SolidBrush(Theme.Ink)) g.DrawString(sub, Draw.fBody, sb, new RectangleF(tx, by + 26 * S, r.Right - tx - 18 * S, 60 * S));
+            VText(g, head, Draw.fBodyB, Theme.Ink, tx, by); using (var sb = new SolidBrush(Theme.Ink)) Draw.Str(g, sub, Draw.fBody, sb, new RectangleF(tx, by + 26 * S, r.Right - tx - 18 * S, 60 * S));
             VFoot(g, r, tbSel == "futures" ? "Futures move on margin: a small deposit carries the whole contract's gains and losses. Specs from CME - check your exchange's." : "Barrels and bushels are volumes; gold and silver use troy ounces (31.1 g).");
             return r.Bottom + 14 * S;
         }

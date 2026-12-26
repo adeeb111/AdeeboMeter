@@ -42,13 +42,13 @@ namespace AdeeboMeter
             var apps = connSnap.Where(c => c.State == "ESTABLISHED" && Watch.IsPublic(c.RemoteIp) && c.Proc != "" && c.Proc.IndexOf('(') < 0).GroupBy(c => c.Proc).OrderByDescending(gr => gr.Count()).Select(gr => gr.Key).ToList();
             if (apps.Count == 0) return y;
             int more = storyAllApps ? 0 : Math.Max(0, apps.Count - 7); if (!storyAllApps) apps = apps.Take(7).ToList();
-            string lab = L.T("Your apps"); using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(lab, Draw.fTiny, mb, x, y + 8 * S);
+            string lab = L.T("Your apps"); using (var mb = new SolidBrush(Theme.Muted)) Draw.Str(g, lab, Draw.fTiny, mb, x, y + 8 * S);
             float cx = x + g.MeasureString(lab, Draw.fTiny).Width + 12 * S;
             Action<string, bool, Action> chip = (t, blue, go) =>
             {
                 var ts = g.MeasureString(t, Draw.fSmall); if (cx > x && cx + ts.Width + 24 * S > x + w) { cx = x; y += 36 * S; }
                 var cr = new RectangleF(cx, y, ts.Width + 24 * S, 28 * S); Theme.Fill(g, cr, 14 * S, Theme.Card); Theme.Stroke(g, cr, 14 * S, Theme.Line, 1);
-                using (var tb = new SolidBrush(blue ? (Theme.Dark ? Theme.BlueDark : Theme.Blue) : Theme.Ink)) g.DrawString(t, Draw.fSmall, tb, cx + 12 * S, y + (28 * S - ts.Height) / 2);
+                using (var tb = new SolidBrush(blue ? (Theme.Dark ? Theme.BlueDark : Theme.Blue) : Theme.Ink)) Draw.Str(g, t, Draw.fSmall, tb, cx + 12 * S, y + (28 * S - ts.Height) / 2);
                 ActNamed(destCanvas, cr, go, blue ? t : L.T("Check") + " " + t); cx += cr.Width + 8 * S;
             };
             foreach (var a in apps) { string app = a; chip(a.Length > 28 ? a.Substring(0, 27) + "…" : a, false, delegate { DestApp(app); }); }
@@ -64,11 +64,11 @@ namespace AdeeboMeter
             double total = parts.Sum(p => p.Item2);
             if (parts.Count == 0 || total <= 0) return y;
             {
-                using (var ib0 = new SolidBrush(Theme.Ink)) g.DrawString(L.T("How long each step takes"), Draw.fHead, ib0, x, y);
+                using (var ib0 = new SolidBrush(Theme.Ink)) Draw.Str(g, L.T("How long each step takes"), Draw.fHead, ib0, x, y);
                 if (mine != null)
                 {
                     string jt = L.T("Packet journey") + " ›"; var jz = g.MeasureString(jt, Draw.fBody); var jr = new RectangleF(x + w - jz.Width, y + 2 * S, jz.Width, jz.Height);
-                    using (var lb = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) g.DrawString(jt, Draw.fBody, lb, jr.X, jr.Y); ActNamed(destCanvas, jr, delegate { OpenJourney(mine); }, jt);
+                    using (var lb = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) Draw.Str(g, jt, Draw.fBody, lb, jr.X, jr.Y); ActNamed(destCanvas, jr, delegate { OpenJourney(mine); }, jt);
                 }
                 y += 32 * S;
                 float bx = x, barH = 30 * S;
@@ -84,12 +84,12 @@ namespace AdeeboMeter
                 {
                     string t = p.Item1 + "  " + ms(p.Item2); var ts = g.MeasureString(t, Draw.fSmall);
                     using (var b = new SolidBrush(p.Item3)) g.FillRectangle(b, lx, y + 4 * S, 10 * S, 10 * S);
-                    using (var mb = new SolidBrush(Theme.Sub)) g.DrawString(t, Draw.fSmall, mb, lx + 14 * S, y);
+                    using (var mb = new SolidBrush(Theme.Sub)) Draw.Str(g, t, Draw.fSmall, mb, lx + 14 * S, y);
                     lx += ts.Width + 30 * S;
                 }
                 y += 30 * S;
                 var slow = parts.OrderByDescending(p => p.Item2).First();
-                using (var ib = new SolidBrush(Theme.Ink)) g.DrawString(ms(total) + " in all. Most of it: " + slow.Item1 + (slow.Item1.StartsWith("Connect", StringComparison.Ordinal) ? " - that's distance to the server." : slow.Item1.StartsWith("First", StringComparison.Ordinal) ? " - the server thinking." : "."), Draw.fBody, ib, new RectangleF(x, y, w, 40 * S));
+                using (var ib = new SolidBrush(Theme.Ink)) Draw.Str(g, ms(total) + " in all. Most of it: " + slow.Item1 + (slow.Item1.StartsWith("Connect", StringComparison.Ordinal) ? " - that's distance to the server." : slow.Item1.StartsWith("First", StringComparison.Ordinal) ? " - the server thinking." : "."), Draw.fBody, ib, new RectangleF(x, y, w, 40 * S));
                 y += 30 * S;
             }
             return y + 14 * S;
@@ -134,7 +134,7 @@ namespace AdeeboMeter
                 new[] { hops > 0 ? hops + " networks" : ms(nms), hops > 0 ? "on the way" : "to the internet", "3" },
                 new[] { ShortIp(conv != null && conv.Host != "" ? conv.Host : storyTarget, 22), role != "" ? Draw.Trunc(role, 24) : storyIp != "" ? ShortIp(storyIp, 24) : "", r != null && r.Level >= 0 ? r.Level.ToString(CultureInfo.InvariantCulture) : "3" } };
             cardTop = y; StoryCard(g, 1, new RectangleF(ox, cardTop, ow, 0), false); x += 18 * S; w -= 36 * S; y += 16 * S;
-            using (var ib = new SolidBrush(Theme.Ink)) using (var nw0 = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap }) g.DrawString(L.T("The way to") + " " + (storyApp ?? Draw.Trunc(storyTarget, 40)), Draw.fHead, ib, new RectangleF(x, y, w, 24 * S), nw0);
+            using (var ib = new SolidBrush(Theme.Ink)) using (var nw0 = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap }) Draw.Str(g, L.T("The way to") + " " + (storyApp ?? Draw.Trunc(storyTarget, 40)), Draw.fHead, ib, new RectangleF(x, y, w, 24 * S), nw0);
             y += 34 * S;
             // narrow window or large text: two rows of boxes (4 + 3) instead of seven squeezed ones
             int per = (w - 6 * 14 * S) / 7 < 96 * S ? 4 : 7;
@@ -145,11 +145,11 @@ namespace AdeeboMeter
                 // tiles inside the card (a card in a card is one box too many): soft fill, the picked one blue
                 Theme.Fill(g, br, 12 * S, on ? Theme.BlueSoft : Theme.Soft); if (on) Theme.Stroke(g, br, 12 * S, Theme.Blue, 2);
                 Draw.LvDot(g, lv, br.X + 12 * S, br.Y + 15 * S, 9 * S, 9 * S);
-                using (var mb = new SolidBrush(Theme.Sub)) using (var one = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap }) g.DrawString(L.T(i == 2 && kind != "Wi-Fi" ? "Cable" : BoxName[i]), Draw.fSmall, mb, new RectangleF(br.X + 27 * S, br.Y + 11 * S, Math.Max(10 * S, bw - 35 * S), 20 * S), one);   /* "…" in a narrow tile (review 24 Nov L-6) */
+                using (var mb = new SolidBrush(Theme.Sub)) using (var one = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap }) Draw.Str(g, L.T(i == 2 && kind != "Wi-Fi" ? "Cable" : BoxName[i]), Draw.fSmall, mb, new RectangleF(br.X + 27 * S, br.Y + 11 * S, Math.Max(10 * S, bw - 35 * S), 20 * S), one);   /* "…" in a narrow tile (review 24 Nov L-6) */
                 using (var nowrap = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
                 {
-                    using (var ib = new SolidBrush(lv == 1 || lv == 2 ? Theme.LvText(lv) : Theme.Ink)) g.DrawString(box[i][0], Draw.fBodyB, ib, new RectangleF(br.X + 12 * S, br.Y + 36 * S, bw - 20 * S, 22 * S), nowrap);
-                    using (var sb = new SolidBrush(Theme.Sub)) g.DrawString(box[i][1], Draw.fSmall, sb, new RectangleF(br.X + 12 * S, br.Y + 60 * S, bw - 20 * S, 20 * S), nowrap);
+                    using (var ib = new SolidBrush(lv == 1 || lv == 2 ? Theme.LvText(lv) : Theme.Ink)) Draw.Str(g, box[i][0], Draw.fBodyB, ib, new RectangleF(br.X + 12 * S, br.Y + 36 * S, bw - 20 * S, 22 * S), nowrap);
+                    using (var sb = new SolidBrush(Theme.Sub)) Draw.Str(g, box[i][1], Draw.fSmall, sb, new RectangleF(br.X + 12 * S, br.Y + 60 * S, bw - 20 * S, 20 * S), nowrap);
                 }
                 if (i < 6 && (i + 1) % per != 0) using (var ap = new Pen(Theme.Rail, 2 * S)) { ap.CustomEndCap = Cap34; g.DrawLine(ap, br.Right + 2 * S, br.Y + bh / 2, br.Right + 12 * S, br.Y + bh / 2); }
                 int ii = i; ActNamed(travelCanvas, br, delegate { storyBox = storyBox == ii ? -1 : ii; if (ii == 3 && routeTable == null) LoadRoutes(); if (ii == 0 && m365Rows == null) LoadApps(); travelCanvas.Invalidate(); }, box[i][0] + "  " + box[i][1]);
@@ -158,13 +158,13 @@ namespace AdeeboMeter
                 if (on && full != "")
                 {
                     string cp = L.T("Copy"); var cz = g.MeasureString(cp, Draw.fTiny); var cr = new RectangleF(br.Right - cz.Width - 14 * S, br.Y + 6 * S, cz.Width + 8 * S, 18 * S);
-                    using (var lb = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) g.DrawString(cp, Draw.fTiny, lb, cr.X + 4 * S, cr.Y + 2 * S);
+                    using (var lb = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) Draw.Str(g, cp, Draw.fTiny, lb, cr.X + 4 * S, cr.Y + 2 * S);
                     ActNamed(travelCanvas, cr, delegate { try { System.Windows.Forms.Clipboard.SetText(full); storyNote = L.T("Copied") + " " + full; } catch (System.Runtime.InteropServices.ExternalException) { } travelCanvas.Invalidate(); }, cp + " " + full);
                 }
             }
             y += bh + 12 * S + (per < 7 ? bh + 14 * S : 0);
             string say = storyNote != "" ? storyNote : storyBox < 0 ? L.T("Click a step for more.") : "";
-            if (say != "") { using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(say, Draw.fSmall, mb, x, y); y += 22 * S; }
+            if (say != "") { using (var mb = new SolidBrush(Theme.Muted)) Draw.Str(g, say, Draw.fSmall, mb, x, y); y += 22 * S; }
             if (r == null && storyIp != "" && !destRunning) { string cn = L.T("Check this server") + " ›", ct = storyTarget.StartsWith(storyIp, StringComparison.Ordinal) && storyIp.IndexOf(':') >= 0 ? "[" + storyIp + "]" + (storyPort != 443 ? ":" + storyPort : "") : storyTarget; MsLink(g, travelCanvas, cn, x, y, delegate { CheckSite(ct); }); y += 24 * S; }
             y += 8 * S; StoryCard(g, 1, new RectangleF(ox, cardTop, ow, y - cardTop), true);
             x = ox; w = ow; y += 20 * S;
@@ -182,7 +182,7 @@ namespace AdeeboMeter
                     "The server unwraps every layer and answers the same way back." + (role != "" ? " For " + (storyApp ?? "this app") + " this server is: " + role + "." : "") };
                 float th = Draw.Measure(two[storyBox], Draw.fBody, (int)(w - 28 * S)).Height;
                 var tr = new RectangleF(x, y, w, th + 22 * S); Theme.Fill(g, tr, 10 * S, Theme.Soft);
-                using (var ib = new SolidBrush(Theme.Ink)) g.DrawString(two[storyBox], Draw.fBody, ib, new RectangleF(x + 14 * S, y + 11 * S, w - 28 * S, th + 4));
+                using (var ib = new SolidBrush(Theme.Ink)) Draw.Str(g, two[storyBox], Draw.fBody, ib, new RectangleF(x + 14 * S, y + 11 * S, w - 28 * S, th + 4));
                 y += tr.Height + 16 * S;
                 switch (storyBox)
                 {

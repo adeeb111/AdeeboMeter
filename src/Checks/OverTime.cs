@@ -128,7 +128,7 @@ namespace AdeeboMeter
             if (!double.IsNaN(p.BestScore)) rows.Add(R(0, "Best day", p.BestDay.ToString(AdeeboMeter.Draw.Loc("dddd d MMMM"), c), "", "m"));
             if (!double.IsNaN(p.WorstScore) && p.WorstDay != p.BestDay) rows.Add(R(1, "Worst day", p.WorstDay.ToString(AdeeboMeter.Draw.Loc("dddd d MMMM"), c), "Open it in History to see what happened.", "m"));
             if (p.RushHour >= 0) rows.Add(R(3, "Rush hour", DayNames[p.RushDow] + "s " + p.RushHour.ToString("00", c) + ":00-" + ((p.RushHour + 1) % 24).ToString("00", c) + ":00 · router " + N1(p.RushGw) + " ms", "The slowest hour of the week on your own network.", "m"));
-            if (p.Laggiest != "") rows.Add(R(3, "Laggiest game", p.Laggiest + " · " + N0(p.LaggiestMs) + " ms on average", "From the Gamer Zone's history (kept " + Cfg.GameDays + " days).", "m"));
+            if (p.Laggiest != "") rows.Add(R(3, "Laggiest game", p.Laggiest + " · " + N0(p.LaggiestMs) + " ms on average", "From Gaming's history (kept " + Cfg.GameDays + " days).", "m"));
             double waits = p.BadMinutes + p.OutageUnrecorded;   /* rough minutes, plus the outage minutes History didn't already count as rough */
             if (waits > 0) rows.Add(R(3, "Time lost waiting", (waits < 90 ? N0(waits) + " minutes" : N0(waits / 60.0) + " hours") + " of outages and rough minutes", "", "i"));
         }

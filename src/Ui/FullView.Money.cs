@@ -92,7 +92,7 @@ namespace AdeeboMeter
                 }
             }
             finally { g.SmoothingMode = sm; }
-            using (var mb = new SolidBrush(Theme.Muted)) { string mn = L.T("Made-up numbers, for learning - not advice."); g.DrawString(mn, Draw.fTiny, mb, r.Right - g.MeasureString(mn, Draw.fTiny).Width - 14 * S, r.Bottom - 18 * S); }
+            using (var mb = new SolidBrush(Theme.Muted)) { string mn = L.T("Made-up numbers, for learning - not advice."); Draw.Str(g, mn, Draw.fTiny, mb, r.Right - g.MeasureString(mn, Draw.fTiny).Width - 14 * S, r.Bottom - 18 * S); }
             return r.Bottom + 12 * S;
         }
 

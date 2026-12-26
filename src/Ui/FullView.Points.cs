@@ -29,7 +29,7 @@ namespace AdeeboMeter
             new[] { "page.link", "link", "Wi-Fi and link", "signal, channel and roams" },
             new[] { "page.procs", "procs", "Apps", "which app uses the network" },
             new[] { "page.security", "security", "Security scorecard", "what's open and exposed on this PC" },
-            new[] { "page.gamer", "gamer", "Gamer Zone", "add a game and watch its ping" },
+            new[] { "page.gamer", "gamer", "Gaming", "add a game and watch its ping" },
             new[] { "page.travel", "travel", "Packet journey", "one conversation, packet by packet" },
             new[] { "page.replay", "replay", "History", "replay any minute of a day you recorded" },
             new[] { "page.changes", "changes", "What's happened", "everything on this PC and network for 7 days" },
@@ -128,14 +128,14 @@ namespace AdeeboMeter
         float PaintAwardSent(Graphics g, float x, float y, float w, Brush ink, Brush sub, Brush blue)
         {
             var box = new RectangleF(x, y, w, 128 * S); Theme.Fill(g, box, 14 * S, Theme.Soft);
-            g.DrawString(L.T("Your card is saved") + " - " + System.IO.Path.GetFileName(awardFile) + (awardCode != "" ? "  ·  " + awardCode : ""), Draw.fBodyB, ink, x + 18 * S, y + 14 * S);
-            g.DrawString(awardCode != "" ? L.T("Send it to the Hall of Fame: the claim code is checked and you're added automatically - no account needed.") : L.T("This copy of AdeeboMeter was built from the source, so the card has no claim code and can't go in the Hall of Fame. The download from the website can."), Draw.fSmall, sub, new RectangleF(x + 18 * S, y + 40 * S, w - 36 * S, 40 * S));
+            Draw.Str(g, L.T("Your card is saved") + " - " + System.IO.Path.GetFileName(awardFile) + (awardCode != "" ? "  ·  " + awardCode : ""), Draw.fBodyB, ink, x + 18 * S, y + 14 * S);
+            Draw.Str(g, awardCode != "" ? L.T("Send it to the Hall of Fame: the claim code is checked and you're added automatically - no account needed.") : L.T("This copy of AdeeboMeter was built from the source, so the card has no claim code and can't go in the Hall of Fame. The download from the website can."), Draw.fSmall, sub, new RectangleF(x + 18 * S, y + 40 * S, w - 36 * S, 40 * S));
             float bx = x + 18 * S;
             foreach (var b in new[] { new[] { "Send it to the Hall of Fame ›", HallOfFame.Form }, new[] { "The Hall of Fame page ›", HallOfFame.Page }, new[] { "Show the picture", "" } })
             {
                 if (awardCode == "" && b[1] == HallOfFame.Form) continue;
                 var sz = g.MeasureString(L.T(b[0]), Draw.fBodyB); var r = new RectangleF(bx, y + 86 * S, sz.Width + 4 * S, 26 * S);
-                g.DrawString(L.T(b[0]), Draw.fBodyB, blue, bx, y + 88 * S); string url = b[1];
+                Draw.Str(g, L.T(b[0]), Draw.fBodyB, blue, bx, y + 88 * S); string url = b[1];
                 ActNamed(pointsCanvas, r, delegate { if (url == HallOfFame.Form) SendCard(); else if (url != "") Crash.OpenUrl(url); else try { Program.Explorer("/select,\"" + awardFile + "\""); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("award card: " + e.Message); } }, L.T(b[0]));
                 bx += sz.Width + 28 * S;
             }
@@ -226,7 +226,7 @@ namespace AdeeboMeter
             hook = c => { if (c is ButtonBase || c is PillButton) c.Click += delegate { PageUsed(id); }; var tb = c as TextBox; if (tb != null) tb.KeyDown += delegate(object s, KeyEventArgs e) { if (e.KeyCode == Keys.Enter) PageUsed(id); }; foreach (Control k in c.Controls) hook(k); };
             hook(page);
         }
-        // a page's first real use (Gamer Zone: a game added; History: a real day on screen; the others: a click or a key there)
+        // a page's first real use (Gaming: a game added; History: a real day on screen; the others: a click or a key there)
         void PageUsed(string tabId)
         {
             if (!Cfg.Points) return;
@@ -254,7 +254,7 @@ namespace AdeeboMeter
         float PaintBadges(Graphics g, float x, float y, float w)
         {
             var groups = PtAll().Where(i => i.Group != "" && !Points.NoEarn.Contains(i.Key) && !Points.Me.Tried(i.Key)).GroupBy(i => i.Group).ToList();   /* 26 Dec: a badge opens its own list under the page - all of them at once were 700 rows; T91-3: tools that earn nothing never count against a badge */ if (groups.Count == 0) return y;
-            using (var muted = new SolidBrush(Theme.Muted)) g.DrawString(Kit.Sent("BADGES"), Draw.fBodyB, muted, x, y); y += 26 * S; float x0 = x, y0 = y, w0 = w; x += 12 * S; w -= 24 * S; y += 12 * S;
+            using (var muted = new SolidBrush(Theme.Muted)) Draw.Str(g, Kit.Sent("BADGES"), Draw.fBodyB, muted, x, y); y += 26 * S; float x0 = x, y0 = y, w0 = w; x += 12 * S; w -= 24 * S; y += 12 * S;
             float bw = 104 * S, bh = 128 * S; int per = Math.Max(1, (int)((w + 10 * S) / (bw + 10 * S))); int k = 0; Kit.Box(g, new RectangleF(x0, y0, w0, ((groups.Count + per - 1) / per) * (bh + 10 * S) + 10 * S));   /* two lines for a name: "Hardware nerds" was cut to "Hardware ner…" (1.1.6 walk) */
             using (var ink = new SolidBrush(Theme.Ink)) using (var muted = new SolidBrush(Theme.Muted))
             using (var center = new StringFormat { Alignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisWord })
@@ -270,8 +270,8 @@ namespace AdeeboMeter
                     if (some && !full) using (var ap = new Pen(Kit.Accent("learn"), 3 * S)) g.DrawArc(ap, c, -90, 360f * done / all);
                     string icon; if (!BadgeIcons.TryGetValue(gr.Key, out icon)) icon = "star";
                     Kit.Icon(g, icon, new RectangleF(c.X + 16 * S, c.Y + 16 * S, 24 * S, 24 * S), full ? Theme.Amber : some ? Kit.Accent("learn") : Theme.Muted);
-                    g.DrawString(L.T(gr.Key), Draw.fSmall, some ? ink : muted, new RectangleF(r.X, c.Bottom + 6 * S, bw, 36 * S), center);
-                    g.DrawString(done + " / " + all, Draw.fTiny, muted, new RectangleF(r.X, c.Bottom + 44 * S, bw, 16 * S), center);
+                    Draw.Str(g, L.T(gr.Key), Draw.fSmall, some ? ink : muted, new RectangleF(r.X, c.Bottom + 6 * S, bw, 36 * S), center);
+                    Draw.Str(g, done + " / " + all, Draw.fTiny, muted, new RectangleF(r.X, c.Bottom + 44 * S, bw, 16 * S), center);
                     k++;
                 }
             return y + ((k + per - 1) / per) * (bh + 10 * S) + 12 * S;
@@ -294,37 +294,37 @@ namespace AdeeboMeter
                     bool award = total >= Points.AwardAt;
                     var card = new RectangleF(x, y, w, 96 * S); Theme.Fill(g, card, 14 * S, award ? Theme.LvSoft(1) : Theme.BlueSoft);
                     if (award) Theme.Stroke(g, card, 14 * S, Theme.Amber, 2);
-                    g.DrawString(award ? "★  " + L.T("You got the Adeebo Award") + "  ·  " + total + " " + L.T("Points") : L.T(rank) + "  ·  " + total + " " + L.T(total == 1 ? "Adeebo Point" : "Points"), Draw.fTitle, ink, x + 18 * S, y + 14 * S);
+                    Draw.Str(g, award ? "★  " + L.T("You got the Adeebo Award") + "  ·  " + total + " " + L.T("Points") : L.T(rank) + "  ·  " + total + " " + L.T(total == 1 ? "Adeebo Point" : "Points"), Draw.fTitle, ink, x + 18 * S, y + 14 * S);
                     if (award)
                     {
                         // the award card: make it, then send it to the Hall of Fame
                         string mk = L.T(awardFile == "" ? "Make my award card" : "Make it again"); var ms = g.MeasureString(mk, Draw.fBodyB); var mr = new RectangleF(card.Right - ms.Width - 46 * S, y + 16 * S, ms.Width + 28 * S, 34 * S);
-                        Theme.Fill(g, mr, Kit.RBtn * S, Theme.Amber); using (var wb = new SolidBrush(Theme.OnColor(Theme.Amber))) g.DrawString(mk, Draw.fBodyB, wb, mr.X + 14 * S, mr.Y + (34 * S - ms.Height) / 2);
+                        Theme.Fill(g, mr, Kit.RBtn * S, Theme.Amber); using (var wb = new SolidBrush(Theme.OnColor(Theme.Amber))) Draw.Str(g, mk, Draw.fBodyB, wb, mr.X + 14 * S, mr.Y + (34 * S - ms.Height) / 2);
                         ActNamed(pointsCanvas, mr, delegate { MakeAwardCard(); }, mk);
                     }
-                    if (!Cfg.Points) g.DrawString(L.T("Earning is off (Settings › General). Your points are kept."), Draw.fSmall, sub, x + 18 * S, y + 46 * S);
+                    if (!Cfg.Points) Draw.Str(g, L.T("Earning is off (Settings › General). Your points are kept."), Draw.fSmall, sub, x + 18 * S, y + 46 * S);
                     else
                     {
                         float bw = Math.Min(360 * S, w - 36 * S), frac = next == "" ? 1f : 1f - (float)left / Math.Max(1, left + total - RankFloor(total));
                         var bar = new RectangleF(x + 18 * S, y + 54 * S, bw, 10 * S); Theme.Fill(g, bar, 5 * S, Theme.Track);
                         if (frac > 0) Theme.Fill(g, new RectangleF(bar.X, bar.Y, Math.Max(10 * S, bw * Math.Min(1f, frac)), bar.Height), 5 * S, Theme.Blue);
-                        g.DrawString(next == "" ? L.T("The top rank - about half of everything AdeeboMeter can teach, tried and understood. Well done.") : left + " " + L.T("to") + " " + L.T(next), Draw.fSmall, sub, bar.Right + 12 * S, y + 50 * S);
+                        Draw.Str(g, next == "" ? L.T("The top rank - about half of everything AdeeboMeter can teach, tried and understood. Well done.") : left + " " + L.T("to") + " " + L.T(next), Draw.fSmall, sub, bar.Right + 12 * S, y + 50 * S);
                     }
                     y += card.Height + 18 * S;
                     if (award && awardFile != "") y = PaintAwardSent(g, x, y, w, ink, sub, blue);
                     y = PaintBadges(g, x, y, w);
                     // how to earn
-                    g.DrawString(Kit.Sent("HOW TO EARN"), Draw.fBodyB, muted, x, y); y += 26 * S; var ways = new[] { new[] { "Try a tool's example, then run it", "+2, +4" }, new[] { "Run it again after 10 minutes", "+2" /* T94-3: Points.ReplayPts */ }, new[] { "Finish a Learn topic", "+2" }, new[] { "Answer its question first try", "+2" }, new[] { "Solve a lab challenge", "+4" }, new[] { "Get 5 or 10 subnets in a row", "+3, +5" }, new[] { "Explain a packet journey", "+3" }, new[] { "Open a page for the first time", "+2" }, new[] { "Finish a learning path", "+10" }, new[] { "Reach " + Points.AwardAt, "the Adeebo Award" } };
+                    Draw.Str(g, Kit.Sent("HOW TO EARN"), Draw.fBodyB, muted, x, y); y += 26 * S; var ways = new[] { new[] { "Try a tool's example, then run it", "+2, +4" }, new[] { "Run it again after 10 minutes", "+2" /* T94-3: Points.ReplayPts */ }, new[] { "Finish a Learn topic", "+2" }, new[] { "Answer its question first try", "+2" }, new[] { "Solve a lab challenge", "+4" }, new[] { "Get 5 or 10 subnets in a row", "+3, +5" }, new[] { "Explain a packet journey", "+3" }, new[] { "Open a page for the first time", "+2" }, new[] { "Finish a learning path", "+10" }, new[] { "Reach " + Points.AwardAt, "the Adeebo Award" } };
                     int wcols = w >= 640 * S ? 2 : 1, wrows = (ways.Length + wcols - 1) / wcols; float ww = (w - 36 * S - (wcols - 1) * 32 * S) / wcols;   /* 26 Dec (Adeeb: "looks cluttered"): short, and in two columns */
                     Kit.Box(g, new RectangleF(x, y, w, wrows * 28 * S + 22 * S)); y += 12 * S;
                     for (int hi = 0; hi < ways.Length; hi++)
                     {
                         var h = ways[hi]; float hx = x + 18 * S + (hi / wrows) * (ww + 32 * S), hy = y + (hi % wrows) * 28 * S; string pt = L.T(h[1]); float hw = g.MeasureString(pt, Draw.fBodyB).Width;
-                        g.DrawString(L.T(h[0]), Draw.fBody, ink, new RectangleF(hx, hy, ww - hw - 10 * S, 22 * S), nowrap); g.DrawString(pt, Draw.fBodyB, green, hx + ww - hw, hy);
+                        Draw.Str(g, L.T(h[0]), Draw.fBody, ink, new RectangleF(hx, hy, ww - hw - 10 * S, 22 * S), nowrap); Draw.Str(g, pt, Draw.fBodyB, green, hx + ww - hw, hy);
                     }
                     y += wrows * 28 * S + 28 * S;
                     // learning paths: progress for each
-                    g.DrawString(Kit.Sent("LEARNING PATHS"), Draw.fBodyB, muted, x, y); y += 26 * S;
+                    Draw.Str(g, Kit.Sent("LEARNING PATHS"), Draw.fBodyB, muted, x, y); y += 26 * S;
                     var byKey = PtAll().GroupBy(i => i.Key).ToDictionary(gr => gr.Key, gr => gr.First());
                     float pw = Math.Max(220 * S, (w - 28 * S) / 3);
                     for (int i = 0; i < Paths.Length; i++)
@@ -332,11 +332,11 @@ namespace AdeeboMeter
                         var pa = Paths[i]; int got = pa.Keys.Count(Points.Me.Has); bool fin = Points.Me.Has("path." + pa.Id) || got == pa.Keys.Length;
                         float px = w >= 700 * S ? x + i * (pw + 14 * S) : x, py = w >= 700 * S ? y : y + i * 96 * S; var pc = new RectangleF(px, py, w >= 700 * S ? pw : w, 84 * S);
                         if (fin) Theme.Fill(g, pc, Kit.RLg * S, Theme.LvSoft(0)); else Kit.Box(g, pc);
-                        g.DrawString((fin ? "✓ " : "") + L.T(pa.Title), Draw.fBodyB, ink, pc.X + 14 * S, pc.Y + 10 * S);
-                        g.DrawString(L.T(pa.Tag), Draw.fSmall, sub, new RectangleF(pc.X + 14 * S, pc.Y + 32 * S, pc.Width - 28 * S, 20 * S), nowrap);
+                        Draw.Str(g, (fin ? "✓ " : "") + L.T(pa.Title), Draw.fBodyB, ink, pc.X + 14 * S, pc.Y + 10 * S);
+                        Draw.Str(g, L.T(pa.Tag), Draw.fSmall, sub, new RectangleF(pc.X + 14 * S, pc.Y + 32 * S, pc.Width - 28 * S, 20 * S), nowrap);
                         var pb = new RectangleF(pc.X + 14 * S, pc.Y + 60 * S, pc.Width - 100 * S, 8 * S); Theme.Fill(g, pb, 4 * S, Theme.Track);
                         if (got > 0) Theme.Fill(g, new RectangleF(pb.X, pb.Y, Math.Max(8 * S, pb.Width * got / pa.Keys.Length), pb.Height), 4 * S, fin ? Theme.Green : Theme.Blue);
-                        g.DrawString(got + " / " + pa.Keys.Length + (fin ? "" : "  · +10"), Draw.fTiny, fin ? green : muted, pb.Right + 10 * S, pb.Y - 4 * S);
+                        Draw.Str(g, got + " / " + pa.Keys.Length + (fin ? "" : "  · +10"), Draw.fTiny, fin ? green : muted, pb.Right + 10 * S, pb.Y - 4 * S);
                         // Go: the first step not done yet
                         var nextKey = pa.Keys.FirstOrDefault(k2 => !Points.Me.Has(k2)); PtItem nx;
                         if (nextKey != null && byKey.TryGetValue(nextKey, out nx)) { var go = nx.Go; ActNamed(pointsCanvas, pc, delegate { go(); }, L.T(pa.Title) + " " + got + " / " + pa.Keys.Length); }
@@ -345,16 +345,16 @@ namespace AdeeboMeter
                 }
                 // every feature, grouped
                 x += 14 * S; w -= 28 * S;   /* each group is a card as wide as the ones above */
-                if (!searching && ptOpen == "") { g.DrawString(L.T("Pick a badge above, or search, to see its features."), Draw.fBody, sub, x - 14 * S, y); Need(pointsCanvas, y + 34 * S); return; }
+                if (!searching && ptOpen == "") { Draw.Str(g, L.T("Pick a badge above, or search, to see its features."), Draw.fBody, sub, x - 14 * S, y); Need(pointsCanvas, y + 34 * S); return; }
                 if (ptShow) { ptShow = false; float at = y - 8 * S; BeginInvoke((Action)delegate { if (!pointsCanvas.IsDisposed) pointsCanvas.AutoScrollPosition = new Point(0, (int)at); }); }
                 var items = PtFiltered().Where(i => searching || i.Group == ptOpen).ToList(); float rh = 30 * S, tagX = x + Math.Min(300 * S, w * 0.34f), ptsX = x + w - 150 * S;
-                if (items.Count == 0) { g.DrawString(L.T("Nothing matches - try another word."), Draw.fBody, sub, x, y); y += 30 * S; }
+                if (items.Count == 0) { Draw.Str(g, L.T("Nothing matches - try another word."), Draw.fBody, sub, x, y); y += 30 * S; }
                 foreach (var grp in items.GroupBy(i => i.Group))
                 {
                     var all = PtAll().Where(i => i.Group == grp.Key && !Points.NoEarn.Contains(i.Key) && !Points.Me.Tried(i.Key))   /* T94-4: a question answered wrong first time can't pay - not in the count */.ToList(); int done = all.Count(i => Points.Me.Has(i.Key));
-                    y += 6 * S; g.DrawString(L.T(grp.Key), Draw.fTiny, muted, x, y);
+                    y += 6 * S; Draw.Str(g, L.T(grp.Key), Draw.fTiny, muted, x, y);
                     string dn = all.Count == 0 ? L.T("no points") : done + " " + L.T("of") + " " + all.Count + " " + L.T(grp.Key == "Learn" ? "read" : "done"); var ds = g.MeasureString(dn, Draw.fTiny);
-                    g.DrawString(dn, Draw.fTiny, muted, x + w - ds.Width, y); y += 22 * S; Kit.Box(g, new RectangleF(x - 14 * S, y - 4 * S, w + 28 * S, grp.Count() * rh + 8 * S));
+                    Draw.Str(g, dn, Draw.fTiny, muted, x + w - ds.Width, y); y += 22 * S; Kit.Box(g, new RectangleF(x - 14 * S, y - 4 * S, w + 28 * S, grp.Count() * rh + 8 * S));
                     foreach (var it in grp)
                     {
                         if (y + rh >= top && y <= bottom)
@@ -362,11 +362,11 @@ namespace AdeeboMeter
                             bool has = Points.Me.Has(it.Key), rep = it.Replay && Points.Me.Replayed(it.Key);
                             var rr = new RectangleF(x - 6 * S, y, w + 12 * S, rh);
                             using (var dot = new SolidBrush(has ? Theme.Green : Theme.Line)) g.FillEllipse(dot, x, y + 10 * S, 10 * S, 10 * S);
-                            g.DrawString(it.Title, Draw.fBodyB, ink, new RectangleF(x + 18 * S, y + 5 * S, tagX - x - 26 * S, 22 * S), nowrap);
-                            g.DrawString(it.Tag, Draw.fSmall, sub, new RectangleF(tagX, y + 7 * S, ptsX - tagX - 10 * S, 22 * S), nowrap);
+                            Draw.Str(g, it.Title, Draw.fBodyB, ink, new RectangleF(x + 18 * S, y + 5 * S, tagX - x - 26 * S, 22 * S), nowrap);
+                            Draw.Str(g, it.Tag, Draw.fSmall, sub, new RectangleF(tagX, y + 7 * S, ptsX - tagX - 10 * S, 22 * S), nowrap);
                             string pts = it.Value == 0 ? L.T("no points") : (has ? "✓ " : "") + "+" + it.Value + (it.Replay ? (rep ? "  ·  " + L.T("replay") + " ✓" : "  ·  " + L.T("replay") + " +" + Points.ReplayPts) : "")   /* L-167 */;
-                            g.DrawString(pts, Draw.fSmall, it.Value == 0 ? muted : has ? green : ink, ptsX, y + 7 * S);
-                            g.DrawString(L.T("Go") + " ›", Draw.fBodyB, blue, x + w - 34 * S, y + 5 * S);
+                            Draw.Str(g, pts, Draw.fSmall, it.Value == 0 ? muted : has ? green : ink, ptsX, y + 7 * S);
+                            Draw.Str(g, L.T("Go") + " ›", Draw.fBodyB, blue, x + w - 34 * S, y + 5 * S);
                             var go = it.Go; ActNamed(pointsCanvas, rr, delegate { go(); }, it.Title + " " + pts);
                             g.DrawLine(line, x, y + rh, x + w, y + rh);
                         }

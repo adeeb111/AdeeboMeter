@@ -6,7 +6,7 @@ using System.Linq;
 
 namespace AdeeboMeter
 {
-    // Gamer Zone's panel on top: your ping, jitter / lost / link / background, and one verdict - ready to queue, or what to
+    // Gaming's panel on top: your ping, jitter / lost / link / background, and one verdict - ready to queue, or what to
     // fix first. Redrawn on its own each second (only the panel).
     sealed partial class FullView
     {
@@ -72,15 +72,15 @@ namespace AdeeboMeter
             float px = x + 22 * S;
             using (var sub = new SolidBrush(Theme.Sub)) using (var ink = new SolidBrush(plv == 0 ? Theme.Ink : Theme.LvText(plv)))
             {
-                g.DrawString(L.T("Your ping right now"), Draw.fSmall, sub, px, y + 16 * S);
+                Draw.Str(g, L.T("Your ping right now"), Draw.fSmall, sub, px, y + 16 * S);
                 string pv = double.IsNaN(ping) ? "--" : Ms(ping); var ps = g.MeasureString(pv, Draw.fHero);
-                g.DrawString(pv, Draw.fHero, ink, px - 2 * S, y + 32 * S);
-                g.DrawString(L.T("ms"), Draw.fBody, sub, px + ps.Width - 4 * S, y + 32 * S + ps.Height - g.MeasureString("ms", Draw.fBody).Height - 6 * S);
+                Draw.Str(g, pv, Draw.fHero, ink, px - 2 * S, y + 32 * S);
+                Draw.Str(g, L.T("ms"), Draw.fBody, sub, px + ps.Width - 4 * S, y + 32 * S + ps.Height - g.MeasureString("ms", Draw.fBody).Height - 6 * S);
             }
             float leftW = 230 * S;
             Draw.LvDot(g, vlv, px, y + h - 26 * S, 8 * S, 8 * S);
             using (var vb = new SolidBrush(Theme.LvText(vlv))) using (var ef = new StringFormat { FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter })
-                g.DrawString(shown, Draw.fBodyB, vb, new RectangleF(px + 14 * S, y + h - 31 * S, leftW - 14 * S, 20 * S), ef);
+                Draw.Str(g, shown, Draw.fBodyB, vb, new RectangleF(px + 14 * S, y + h - 31 * S, leftW - 14 * S, 20 * S), ef);
             // the four readings in columns, each a label over its value; a value is coloured only when it isn't fine
             var stats = new[] {
                 Tuple.Create("Jitter", double.IsNaN(s.Jitter) ? "-" : Ms(s.Jitter) + " ms", double.IsNaN(s.Jitter) ? 3 : s.Jitter > 20 ? 2 : s.Jitter > 8 ? 1 : 0),
@@ -93,8 +93,8 @@ namespace AdeeboMeter
                     for (int i = 0; i < stats.Length; i++)
                     {
                         float cx = sx + i * sw;
-                        g.DrawString(L.T(stats[i].Item1), Draw.fSmall, sub, new RectangleF(cx, y + 30 * S, sw - 10 * S, 20 * S), nw);
-                        using (var vb = new SolidBrush(stats[i].Item3 == 1 || stats[i].Item3 == 2 ? Theme.LvText(stats[i].Item3) : Theme.Ink)) g.DrawString(stats[i].Item2, Draw.fTitle, vb, new RectangleF(cx, y + 50 * S, sw - 10 * S, 28 * S), nw);
+                        Draw.Str(g, L.T(stats[i].Item1), Draw.fSmall, sub, new RectangleF(cx, y + 30 * S, sw - 10 * S, 20 * S), nw);
+                        using (var vb = new SolidBrush(stats[i].Item3 == 1 || stats[i].Item3 == 2 ? Theme.LvText(stats[i].Item3) : Theme.Ink)) Draw.Str(g, stats[i].Item2, Draw.fTitle, vb, new RectangleF(cx, y + 50 * S, sw - 10 * S, 28 * S), nw);
                     }
             LiveSpot(gamerCanvas, "gm.hud", r, gamerCanvas.BackColor, gg => PaintGamerHud(gg, x, y, w));   /* draws itself on the tick (perf hunt M1), not the whole page */
             return y + h + 16 * S;

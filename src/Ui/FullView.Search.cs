@@ -304,7 +304,7 @@ namespace AdeeboMeter
             using (var bg = new SolidBrush(Theme.Card)) g.FillRectangle(bg, b0);
             if (it.Header)
             {
-                using (var m = new SolidBrush(it.Acc == "" ? Theme.Muted : Kit.Ink(it.Acc))) g.DrawString(it.Title, Draw.fTiny, m, b0.X + 6 * S, b0.Bottom - 20 * S);
+                using (var m = new SolidBrush(it.Acc == "" ? Theme.Muted : Kit.Ink(it.Acc))) Draw.Str(g, it.Title, Draw.fTiny, m, b0.X + 6 * S, b0.Bottom - 20 * S);
                 return;
             }
             bool sel = (e.State & DrawItemState.Selected) != 0;
@@ -315,10 +315,10 @@ namespace AdeeboMeter
             using (var cb = new SolidBrush(sel ? Theme.Card : Kit.Soft(it.Acc))) g.FillEllipse(cb, ic);
             Kit.Icon(g, it.Icon, new RectangleF(ic.X + 6 * S, ic.Y + 6 * S, 14 * S, 14 * S), Kit.Accent(it.Acc));
             float tx = ic.Right + 10 * S, right = r.Right - 8 * S;
-            if (sel && it.Pin != null) { string ph = "Ctrl+P"; var ps = g.MeasureString(ph, Draw.fTiny); using (var m = new SolidBrush(Theme.Muted)) g.DrawString(ph, Draw.fTiny, m, right - ps.Width, r.Y + (r.Height - ps.Height) / 2); right -= ps.Width + 10 * S; }
+            if (sel && it.Pin != null) { string ph = "Ctrl+P"; var ps = g.MeasureString(ph, Draw.fTiny); using (var m = new SolidBrush(Theme.Muted)) Draw.Str(g, ph, Draw.fTiny, m, right - ps.Width, r.Y + (r.Height - ps.Height) / 2); right -= ps.Width + 10 * S; }
             float subW = 0;
-            if (it.Sub != "") { subW = Math.Min(g.MeasureString(it.Sub, Draw.fSmall).Width + 4, (right - tx) * 0.45f); using (var m = new SolidBrush(Theme.Muted)) g.DrawString(it.Sub, Draw.fSmall, m, new RectangleF(right - subW, r.Y + (r.Height - 18 * S) / 2, subW, 18 * S), SubFmt); }
-            using (var ink = new SolidBrush(Theme.Ink)) g.DrawString(it.Title, Draw.fBody, ink, new RectangleF(tx, r.Y + (r.Height - 20 * S) / 2, right - tx - subW - 10 * S, 22 * S), TitleFmt);
+            if (it.Sub != "") { subW = Math.Min(g.MeasureString(it.Sub, Draw.fSmall).Width + 4, (right - tx) * 0.45f); using (var m = new SolidBrush(Theme.Muted)) Draw.Str(g, it.Sub, Draw.fSmall, m, new RectangleF(right - subW, r.Y + (r.Height - 18 * S) / 2, subW, 18 * S), SubFmt); }
+            using (var ink = new SolidBrush(Theme.Ink)) Draw.Str(g, it.Title, Draw.fBody, ink, new RectangleF(tx, r.Y + (r.Height - 20 * S) / 2, right - tx - subW - 10 * S, 22 * S), TitleFmt);
         }
 
         // Ask's card: the answer, the line under it, three numbers with a bar each, the step Enter takes. English, like a tool's rows
@@ -329,26 +329,26 @@ namespace AdeeboMeter
             Theme.Fill(g, r, 10 * S, sel ? Kit.Soft(it.Acc) : Theme.Soft);
             Draw.LvDot(g, a.Lv, r.X + 12 * S, r.Y + 15 * S, 12 * S, 12 * S);
             float tx = r.X + 34 * S, tw = r.Right - tx - 12 * S, y = r.Y + 9 * S;
-            using (var ink = new SolidBrush(Theme.Ink)) g.DrawString(a.Title, Draw.fBodyB, ink, new RectangleF(tx, y, tw, 22 * S), TitleFmt);
+            using (var ink = new SolidBrush(Theme.Ink)) Draw.Str(g, a.Title, Draw.fBodyB, ink, new RectangleF(tx, y, tw, 22 * S), TitleFmt);
             using (var muted = new SolidBrush(Theme.Muted))
             {
-                if (a.Sub != "") g.DrawString(a.Sub, Draw.fSmall, muted, new RectangleF(tx, y + 23 * S, tw, 18 * S), TitleFmt);
+                if (a.Sub != "") Draw.Str(g, a.Sub, Draw.fSmall, muted, new RectangleF(tx, y + 23 * S, tw, 18 * S), TitleFmt);
                 y = r.Y + 56 * S;
                 using (var ink = new SolidBrush(Theme.Ink))
                 using (var right = new StringFormat(StringFormatFlags.NoWrap) { Alignment = StringAlignment.Far })
                     foreach (var f in a.Facts)
                     {
                         Kit.Icon(g, f.Icon, new RectangleF(tx, y + 1 * S, 14 * S, 14 * S), Theme.Muted);
-                        g.DrawString(f.Name, Draw.fSmall, ink, new RectangleF(tx + 20 * S, y, tw * 0.5f, 18 * S), TitleFmt);
+                        Draw.Str(g, f.Name, Draw.fSmall, ink, new RectangleF(tx + 20 * S, y, tw * 0.5f, 18 * S), TitleFmt);
                         string us = f.Usual != "" ? "  · " + f.Usual : ""; float uw = us != "" ? g.MeasureString(us, Draw.fSmall).Width : 0;
-                        if (us != "") g.DrawString(us, Draw.fSmall, muted, new RectangleF(r.Right - 12 * S - uw, y, uw + 2, 18 * S), right);
-                        g.DrawString(f.Value, Draw.fSmall, ink, new RectangleF(tx, y, tw - uw, 18 * S), right);
+                        if (us != "") Draw.Str(g, us, Draw.fSmall, muted, new RectangleF(r.Right - 12 * S - uw, y, uw + 2, 18 * S), right);
+                        Draw.Str(g, f.Value, Draw.fSmall, ink, new RectangleF(tx, y, tw - uw, 18 * S), right);
                         var bar = new RectangleF(tx + 20 * S, y + 19 * S, tw - 20 * S, 4 * S);
                         Theme.Fill(g, bar, 2 * S, Theme.Line);
                         if (f.Lv != 3) Theme.Fill(g, new RectangleF(bar.X, bar.Y, Math.Max(4 * S, bar.Width * f.Frac), bar.Height), 2 * S, Theme.Lv(f.Lv));
                         y += 30 * S;
                     }
-                g.DrawString(L.T("Enter") + " · " + it.Sub + "   ·   " + L.T("live numbers, nothing sent"), Draw.fTiny, muted, new RectangleF(tx, y + 4 * S, tw, 16 * S), TitleFmt);
+                Draw.Str(g, L.T("Enter") + " · " + it.Sub + "   ·   " + L.T("live numbers, nothing sent"), Draw.fTiny, muted, new RectangleF(tx, y + 4 * S, tw, 16 * S), TitleFmt);
             }
         }
 

@@ -68,7 +68,7 @@ footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);color:v
   <li><b>走动测试</b> (<code>walk.txt</code>）：你输入的房间名及各位置测量结果。在页面移除房间即可删除。</li>
   <li><b>已见程序</b> (<code>seen-apps.txt</code>）：联网程序的名称及首次发现时间，用于指出新程序。</li>
   <li><b>已记住的手机</b> (<code>phones.txt</code>，仅在你同意“记住此手机”后）：各手机的名称与专属密钥，绑定你的 Windows 账户。“忘记我的手机”可清空。</li>
-  <li><b>你的游戏</b> (<code>games.txt</code>, <code>valve-servers.txt</code>）：游戏专区中添加的游戏与服务器，以及刷新时获得的 Valve 公共服务器列表。开启历史时，还会每分钟记录所监测服务器。</li>
+  <li><b>你的游戏</b> (<code>games.txt</code>, <code>valve-servers.txt</code>）：游戏页面中添加的游戏与服务器，以及刷新时获得的 Valve 公共服务器列表。开启历史时，还会每分钟记录所监测服务器。</li>
   <li><b>体育</b> (<code>sportkeys.dat</code>, <code>sporthits.txt</code>）：你添加的 football-data.org 或 CricketData 密钥，绑定 Windows 账户，以及当天 CricketData 请求次数。</li>
   <li><b>市场</b> (<code>mk-calls.txt</code>，加拿大银行历史文件）：当天使用自有密钥的行情请求次数，以及绘图所需的汇率历史。</li>
   <li><b>播放流检查</b> (<code>streamlinks.bin</code>, <code>streamchecks.txt</code>）：你保存的播放链接，绑定 Windows 账户，以及检查结果。</li>
@@ -99,7 +99,7 @@ footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);color:v
   <li><b>登录页面检查：</b> 向 Windows 自己使用的测试页面（<code>msftconnecttest.com</code>）发一次请求：在你发起的检查中、每天的安静检查中，以及在没有任何设备回应 ping 的网络上每隔几分钟一次。</li>
   <li><b>每日安静检查：</b> 每天一次，让页面打开时就有结果：一次域名查询（<code>www.microsoft.com</code>），以及到 <code>1.1.1.1</code>、<code>8.8.8.8</code>、<code>9.9.9.9</code>、它们的 IPv6 地址和你的程序正在使用的最多三台服务器的计时连接（不传数据）。如果你保存了直播链接或选择了券商，还有到该链接服务器的五次连接和到券商的十次连接。其余部分只读取这台电脑。可在设置中关闭。</li>
   <li><b>固定目标监测：</b> 仅在你开启后，每 30 秒向固定的目标 ping 一次。</li>
-  <li><b>游戏专区：</b> 在你点击游戏之前什么都不发送。之后对该游戏的各地区进行 ping（或计时连接）；Valve 服务器列表来自 <code>api.steampowered.com</code> 仅当你添加 Valve 游戏或按“刷新”时。</li>
+  <li><b>游戏页面：</b> 在你点击游戏之前什么都不发送。之后对该游戏的各地区进行 ping（或计时连接）；Valve 服务器列表来自 <code>api.steampowered.com</code> 仅当你添加 Valve 游戏或按“刷新”时。</li>
 
   <li><b>流媒体：</b> 仅在播放时，每 10 秒（Penny 为 30 秒）与播放源自己的服务器建立一次计时连接（不含数据），以区分是对方变慢还是你这边变慢；如果始终没有应答，最多尝试六次。可在“设置 ›‘你看流媒体或做交易吗？’”中关闭。</li>
   <li><b>券商监测：</b> 在你选择券商之前什么都不发送。之后按预设频率与其公开地址建立计时连接（不含数据，不登录），仅在开市期间进行（若为加密货币选择全天，则全天候进行）。</li>
@@ -107,7 +107,7 @@ footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);color:v
   <li><b>加拿大银行数据：</b> 仅在市场页面打开（或晚间总结开启，或角落小组件显示某种货币）且应有较新数据时：列表中每种货币请求一次（首次获取自 2017 年起的历史），约每周获取一次商品指数、政策利率和通胀，来源为 <code>bankofcanada.ca</code>。不发送任何关于你的信息。</li>
   <li><b>其他货币汇率：</b> 仅针对加拿大银行不公布的货币（你列表中的，或你所在市场的），每天最多向 <code>open.er-api.com</code> 请求一次当天的汇率表。不会发送任何关于你或你电脑的信息。</li>
   <li><b>市场行情</b> （需你自己的密钥）：指数、公司和期货价格来自 <code>financialmodelingprep.com</code>, <code>finnhub.io</code> 或 <code>twelvedata.com</code> ，仅使用你添加了密钥的服务。Finnhub 和 Twelve Data 提供公司价格，不提供指数或期货。市场页面打开时按设定间隔 1-60 分钟获取，公司选择器也查询同一服务。</li>
-  <li><b>体育比分</b> （默认关闭）：体育页面打开时约每 5 分钟，或关注球队比赛且正在播放时，获取当天赛程与比分，来源为 <code>api-web.nhle.com</code>, <code>site.api.espn.com</code> 和 <code>feeds.bbci.co.uk</code>，以及 <code>api.football-data.org</code> 或 <code>api.cricapi.com</code> ，使用你自己的密钥。开启开赛提醒后，仅在所关注比赛临近时，电脑开机期间约每 30 分钟获取赛程。</li>
+  <li><b>体育比分</b> （默认关闭）：比分页面打开时约每 5 分钟，或关注球队比赛且正在播放时，获取当天赛程与比分，来源为 <code>api-web.nhle.com</code>, <code>site.api.espn.com</code> 和 <code>feeds.bbci.co.uk</code>，以及 <code>api.football-data.org</code> 或 <code>api.cricapi.com</code> ，使用你自己的密钥。开启开赛提醒后，仅在所关注比赛临近时，电脑开机期间约每 30 分钟获取赛程。</li>
   <li><b>手机等待室</b> （仅记住手机后）：在 AdeeboMeter 手机中继建立等待室（<code>adeebometer-remote.orkoadeeb.workers.dev</code>），供手机找到本机。内容已加密，中继无法读取。每小时还会请求一次 <code>adeebometer-live.orkoadeeb.workers.dev</code> 以校准时间。可用手机页面开关关闭，或在 IT 策略中设置 <code>phone_remote = off</code> 。</li>
   <li><b>服务看板监测</b> （仅设置分钟间隔后）：应用运行时，每隔几分钟与看板各主机建立一次不发送数据的连接。</li>
   <li><b>监测的设备</b> （仅你选择监测的设备）：在本地网络中每分钟向各设备发送一次 ping。</li>

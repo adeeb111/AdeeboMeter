@@ -151,7 +151,13 @@ namespace AdeeboMeter
         }
         static bool OldFormat(string drive)
         {
-            try { string p = Storage.FileFor(drive); if (!File.Exists(p)) return false; using (var r = new StreamReader(p, Encoding.UTF8)) return r.ReadLine() == "storage\t2"; }
+            try { string p = Storage.FileFor(drive); if (!File.Exists(p)) return false; using (var r = new StreamReader(p, Encoding.UTF8)) {
+                    if (r.ReadLine() == "storage\t2") return true;
+                    /* 26 Dec: a check kept by 1.1.9 could count files twice in "kinds of file" (fixed 22 Dec) - one that did is checked again soon */
+                    long counted = 0, kinds = 0; string l;
+                    while ((l = r.ReadLine()) != null) { var c = l.Split('\t'); if (c[0] == "sizes") counted = long.Parse(c[3], CultureInfo.InvariantCulture); else if (c[0] == "kind") kinds += long.Parse(c[2], CultureInfo.InvariantCulture); else if (kinds > 0) break; }
+                    return kinds > counted + counted / 50;
+                } }
             catch (Exception e) { if (e is OutOfMemoryException) throw; return false; }
         }
         // when a drive was last checked: the kept walk's time (read from the file's first lines only)

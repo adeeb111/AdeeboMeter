@@ -191,7 +191,7 @@ namespace AdeeboMeter
             using (var ln = new Pen(Theme.Line2)) { g.DrawLine(ln, r.X, r.Y, r.Right, r.Y); g.DrawLine(ln, r.X, r.Y + r.Height / 2, r.Right, r.Y + r.Height / 2); }
             using (var ln = new Pen(Theme.Line)) g.DrawLine(ln, r.X, r.Bottom, r.Right, r.Bottom);
             using (var m = new SolidBrush(Theme.Muted))
-                for (int i = 0; i <= 2; i++) { string t = (100 - 50 * i) + "%"; var ts = g.MeasureString(t, Draw.fTiny); g.DrawString(t, Draw.fTiny, m, r.X - 4 * S - ts.Width, r.Y + r.Height * i / 2 - ts.Height / 2); }
+                for (int i = 0; i <= 2; i++) { string t = (100 - 50 * i) + "%"; var ts = g.MeasureString(t, Draw.fTiny); Draw.Str(g, t, Draw.fTiny, m, r.X - 4 * S - ts.Width, r.Y + r.Height * i / 2 - ts.Height / 2); }
             if (v.T.Length < 2) return;
             var t0 = v.T[0]; double span = Math.Max(1, (v.At - t0).TotalSeconds); float floor = r.Bottom - 1.5f * S;   /* a flat line stays visible above the axis */
             var sm = g.SmoothingMode; g.SmoothingMode = SmoothingMode.AntiAlias;
@@ -215,7 +215,7 @@ namespace AdeeboMeter
             {
                 string t = L.T(o[1]); float w = g.MeasureString(t, Draw.fSmall).Width + 22 * S; var r = new RectangleF(x, y + 3 * S, w, 24 * S);
                 bool on = o[0] == cur; if (on) Theme.Fill(g, r, 7 * S, Theme.Card);
-                using (var b = new SolidBrush(on ? Theme.Ink : Theme.Sub)) g.DrawString(t, on ? Draw.fBodyB : Draw.fSmall, b, r.X + 11 * S, r.Y + (on ? 2 : 4) * S);
+                using (var b = new SolidBrush(on ? Theme.Ink : Theme.Sub)) Draw.Str(g, t, on ? Draw.fBodyB : Draw.fSmall, b, r.X + 11 * S, r.Y + (on ? 2 : 4) * S);
                 string id = o[0]; Act(c, r, delegate { pick(id); }, t); x += w;
             }
             return box;
@@ -226,7 +226,7 @@ namespace AdeeboMeter
             if (st == null || double.IsNaN(st[0])) return; float cx = x;
             using (var m = new SolidBrush(Theme.Muted))
                 foreach (var t in new[] { Tuple.Create(L.T("low"), st[0]), Tuple.Create(L.T("usual"), st[1]), Tuple.Create(L.T("high"), st[2]) })
-                { string s = t.Item1 + " " + GN0(t.Item2) + unit; g.DrawString(s, Draw.fTiny, m, cx, y); cx += g.MeasureString(s, Draw.fTiny).Width + 6 * S; }
+                { string s = t.Item1 + " " + GN0(t.Item2) + unit; Draw.Str(g, s, Draw.fTiny, m, cx, y); cx += g.MeasureString(s, Draw.fTiny).Width + 6 * S; }
         }
 
         // ================================================================== My PC › GPU
@@ -251,7 +251,7 @@ namespace AdeeboMeter
                 y = Kit.Header(g, x, y, seg.X - x - 14 * S, "g:gpu", gt, line, "home") + 4 * S;
                 int vlv; string verdict = GpuNow.Verdict(s, out vlv); if (kept) { vlv = 3; verdict = KeptText(s.At, true, DateTime.Now) + " · " + verdict; }   /* never a colour for now from an earlier reading */
                 Theme.Fill(g, new RectangleF(x, y + 5 * S, 9 * S, 9 * S), 4.5f * S, Theme.Lv(vlv));
-                using (var vb = new SolidBrush(vlv == 1 || vlv == 2 ? Theme.LvText(vlv) : Theme.Ink)) g.DrawString(verdict, Draw.fBody, vb, new RectangleF(x + 18 * S, y, w - 18 * S, 20 * S), nowrap);
+                using (var vb = new SolidBrush(vlv == 1 || vlv == 2 ? Theme.LvText(vlv) : Theme.Ink)) Draw.Str(g, verdict, Draw.fBody, vb, new RectangleF(x + 18 * S, y, w - 18 * S, 20 * S), nowrap);
                 LiveSpot(gpuCanvas, "verdict", new RectangleF(x, y, w, 20 * S)); y += 30 * S;
 
                 // ---- the history behind low / usual / high, and the chart
@@ -273,8 +273,8 @@ namespace AdeeboMeter
                         if (!double.IsNaN(s.Busy) && s.Busy > 0.5) using (var p = new Pen(Theme.Blue, 6 * S) { StartCap = LineCap.Round, EndCap = LineCap.Round }) g.DrawArc(p, rr, -90, (float)(3.6 * Math.Min(100, s.Busy)));
                         g.SmoothingMode = sm;
                         float bx = rr.Right + 14 * S;
-                        g.DrawString(L.T("GPU busy"), Draw.fSmall, muted, bx, r.Y + 14 * S);
-                        g.DrawString(double.IsNaN(s.Busy) ? "—" : GN0(s.Busy) + "%", Draw.fCardNum, ink, bx - 2 * S, r.Y + 30 * S);
+                        Draw.Str(g, L.T("GPU busy"), Draw.fSmall, muted, bx, r.Y + 14 * S);
+                        Draw.Str(g, double.IsNaN(s.Busy) ? "—" : GN0(s.Busy) + "%", Draw.fCardNum, ink, bx - 2 * S, r.Y + 30 * S);
                         LowUsualHigh(g, bx, r.Y + 70 * S, stBusy, "");
                         continue;
                     }
@@ -298,11 +298,11 @@ namespace AdeeboMeter
                         frac = double.IsNaN(s.Watts) || double.IsNaN(s.WattLimit) || s.WattLimit <= 0 ? double.NaN : s.Watts / s.WattLimit;
                         foot = double.IsNaN(s.Watts) ? noSensor : string.Join("   ", new[] { double.IsNaN(s.Clk) ? "" : GN0(s.Clk) + " MHz", double.IsNaN(s.Fan) ? "" : L.T("fan") + " " + GN0(s.Fan) + "%" }.Where(z => z != ""));
                     }
-                    g.DrawString(lab, Draw.fSmall, muted, new RectangleF(ix, r.Y + 12 * S, iw, 18 * S), nowrap);
-                    using (var vb = new SolidBrush(vc)) g.DrawString(val, Draw.fCardNum, vb, new RectangleF(ix - 2 * S, r.Y + 28 * S, iw + 4 * S, 34 * S), nowrap);
+                    Draw.Str(g, lab, Draw.fSmall, muted, new RectangleF(ix, r.Y + 12 * S, iw, 18 * S), nowrap);
+                    using (var vb = new SolidBrush(vc)) Draw.Str(g, val, Draw.fCardNum, vb, new RectangleF(ix - 2 * S, r.Y + 28 * S, iw + 4 * S, 34 * S), nowrap);
                     if (!double.IsNaN(frac)) MsBar(g, ix, r.Y + 64 * S, iw, frac, c);
                     if (i == 2 && !double.IsNaN(s.TempC)) LowUsualHigh(g, ix, r.Y + 74 * S, stTemp, "");
-                    else g.DrawString(foot, Draw.fTiny, muted, new RectangleF(ix, r.Y + 74 * S, iw, 16 * S), nowrap);
+                    else Draw.Str(g, foot, Draw.fTiny, muted, new RectangleF(ix, r.Y + 74 * S, iw, 16 * S), nowrap);
                 }
                 LiveSpot(gpuCanvas, "tiles", new RectangleF(x, y, w, (4 / cols) * (th + tg) - tg)); y += (4 / cols) * (th + tg) + 2 * S;
 
@@ -315,7 +315,7 @@ namespace AdeeboMeter
                     float lx = card.X + 16 * S + g.MeasureString(L.T("Who holds the graphics memory"), Draw.fBodyB).Width + 34 * S;
                     var top = s.Apps.FirstOrDefault(a => a.DedMb >= 64);
                     float linkW = 0; if (top != null) { string lt = L.T("Open an app's passport") + " ›"; linkW = g.MeasureString(lt, Draw.fSmall).Width; string tn = top.Name; MsLink(g, gpuCanvas, lt, card.Right - 16 * S - linkW, card.Y + 15 * S, delegate { OpenPassportByName(tn); }); }
-                    g.DrawString(lead, Draw.fSmall, muted, new RectangleF(lx, card.Y + 15 * S, Math.Max(10 * S, card.Right - 32 * S - linkW - lx), 18 * S), nowrap);
+                    Draw.Str(g, lead, Draw.fSmall, muted, new RectangleF(lx, card.Y + 15 * S, Math.Max(10 * S, card.Right - 32 * S - linkW - lx), 18 * S), nowrap);
                     var bar = new RectangleF(card.X + 16 * S, card.Y + 42 * S, card.Width - 32 * S, 24 * S);
                     var parts = new List<Tuple<string, double, Color>>(); var shades = new[] { Theme.Blue, Color.FromArgb(200, Theme.Blue), Color.FromArgb(130, Theme.Blue), Color.FromArgb(80, Theme.Blue) };
                     double named = 0; foreach (var a in s.Apps.Where(a => a.DedMb >= 64).Take(4)) { parts.Add(Tuple.Create(a.Name, a.DedMb, shades[parts.Count])); named += a.DedMb; }
@@ -328,9 +328,9 @@ namespace AdeeboMeter
                     {
                         string t = p.Item1 + " " + Gb1(p.Item2); var ts = g.MeasureString(t, Draw.fSmall);
                         if (lgx + ts.Width + 20 * S > bar.Right) break;
-                        Theme.Fill(g, new RectangleF(lgx, lgy + 4 * S, 9 * S, 9 * S), 2 * S, p.Item3); g.DrawString(t, Draw.fSmall, sub, lgx + 14 * S, lgy); lgx += ts.Width + 30 * S;
+                        Theme.Fill(g, new RectangleF(lgx, lgy + 4 * S, 9 * S, 9 * S), 2 * S, p.Item3); Draw.Str(g, t, Draw.fSmall, sub, lgx + 14 * S, lgy); lgx += ts.Width + 30 * S;
                     }
-                    if (parts.Count == 0) g.DrawString(L.T("No program holds much of it right now"), Draw.fSmall, muted, lgx, lgy);
+                    if (parts.Count == 0) Draw.Str(g, L.T("No program holds much of it right now"), Draw.fSmall, muted, lgx, lgy);
                     LiveSpot(gpuCanvas, "mem", card); y = card.Bottom + 12 * S;
                 }
                 else LiveSpot(gpuCanvas, "mem", RectangleF.Empty);
@@ -342,9 +342,9 @@ namespace AdeeboMeter
                 foreach (var e in GpuNow.EngOrder)
                 {
                     double v; if (!s.Eng.TryGetValue(e, out v)) v = double.NaN;   /* QA-026: not listed by Windows - a dash, not 0% */
-                    g.DrawString(L.T(GpuNow.EngName(e)), Draw.fSmall, ink, new RectangleF(dc.X + 16 * S, ey - 2 * S, 100 * S, 18 * S), nowrap);
+                    Draw.Str(g, L.T(GpuNow.EngName(e)), Draw.fSmall, ink, new RectangleF(dc.X + 16 * S, ey - 2 * S, 100 * S, 18 * S), nowrap);
                     if (!double.IsNaN(v)) MsBar(g, dc.X + 120 * S, ey + 4 * S, dc.Width - 186 * S, v / 100, Theme.Blue);
-                    string vt = double.IsNaN(v) ? "—" : GN0(v) + "%"; var vs = g.MeasureString(vt, Draw.fBodyB); using (var vb = new SolidBrush(v >= 0.5 ? Theme.Ink : Theme.Muted)) g.DrawString(vt, Draw.fBodyB, vb, dc.Right - 16 * S - vs.Width, ey - 3 * S);
+                    string vt = double.IsNaN(v) ? "—" : GN0(v) + "%"; var vs = g.MeasureString(vt, Draw.fBodyB); using (var vb = new SolidBrush(v >= 0.5 ? Theme.Ink : Theme.Muted)) Draw.Str(g, vt, Draw.fBodyB, vb, dc.Right - 16 * S - vs.Width, ey - 3 * S);
                     ey += 24 * S;
                 }
                 LiveSpot(gpuCanvas, "doing", dc); float cy0 = wide ? y : dc.Bottom + 12 * S;
@@ -353,19 +353,19 @@ namespace AdeeboMeter
                 MsLabel(g, "clock", ct, cc.X + 16 * S, cc.Y + 14 * S);
                 float kx = cc.X + 16 * S + g.MeasureString(ct, Draw.fBodyB).Width + 36 * S;
                 foreach (var kk in new[] { Tuple.Create(L.T("busy"), true), Tuple.Create(L.T("memory"), false) })   /* QA-022: told apart by the line, not only its shade */
-                { using (var p = GpuPen(kk.Item2)) g.DrawLine(p, kx, cc.Y + 23 * S, kx + 18 * S, cc.Y + 23 * S); g.DrawString(kk.Item1, Draw.fTiny, muted, kx + 22 * S, cc.Y + 16 * S); kx += g.MeasureString(kk.Item1, Draw.fTiny).Width + 38 * S; }
+                { using (var p = GpuPen(kk.Item2)) g.DrawLine(p, kx, cc.Y + 23 * S, kx + 18 * S, cc.Y + 23 * S); Draw.Str(g, kk.Item1, Draw.fTiny, muted, kx + 22 * S, cc.Y + 16 * S); kx += g.MeasureString(kk.Item1, Draw.fTiny).Width + 38 * S; }
                 var chart = new RectangleF(cc.X + 16 * S, cc.Y + 50 * S, cc.Width - 32 * S, 92 * S);
-                if (view == null || !view.Any) g.DrawString(gpuRange == "now" ? string.Format(L.T("Drawing as it reads, every {0} seconds..."), GpuNow.ReadEvery) : view == null ? L.T("Reading...") : view.Failed ? L.T("couldn't read") : Cfg.GpuHistory ? L.T("Not enough history yet - one point is kept each minute.") : L.T("GPU history is off in Settings."), Draw.fSmall, muted, chart.X, chart.Y + 30 * S);
+                if (view == null || !view.Any) Draw.Str(g, gpuRange == "now" ? string.Format(L.T("Drawing as it reads, every {0} seconds..."), GpuNow.ReadEvery) : view == null ? L.T("Reading...") : view.Failed ? L.T("couldn't read") : Cfg.GpuHistory ? L.T("Not enough history yet - one point is kept each minute.") : L.T("GPU history is off in Settings."), Draw.fSmall, muted, chart.X, chart.Y + 30 * S);
                 else
                 {
                     float scale = g.MeasureString("100%", Draw.fTiny).Width + 4 * S; chart.X += scale; chart.Width -= scale; if (g.IsVisible(cc)) GpuLines(g, chart, view);   /* only when this part is being redrawn */
                     string f = gpuRange == "7d" ? "ddd HH:mm" : "HH:mm"; string a0 = view.T[0].ToString(Draw.Loc(f), CultureInfo.CurrentCulture), a1 = L.T("now");
-                    g.DrawString(a0, Draw.fTiny, muted, chart.X, chart.Bottom + 6 * S); var a1s = g.MeasureString(a1, Draw.fTiny); g.DrawString(a1, Draw.fTiny, muted, chart.Right - a1s.Width, chart.Bottom + 6 * S);
+                    Draw.Str(g, a0, Draw.fTiny, muted, chart.X, chart.Bottom + 6 * S); var a1s = g.MeasureString(a1, Draw.fTiny); Draw.Str(g, a1, Draw.fTiny, muted, chart.Right - a1s.Width, chart.Bottom + 6 * S);
                 }
                 if (gpuRange != "now" && Cfg.GpuHistory && GpuNow.SaveFailing)   /* QA-035 */
                 {
                     string sf = L.T("Can't save the history - trying again each minute"); var ss = g.MeasureString(sf, Draw.fTiny); float sfw = Math.Min(ss.Width + 2, cc.Width - 150 * S);
-                    using (var ab = new SolidBrush(Theme.LvText(1))) g.DrawString(sf, Draw.fTiny, ab, new RectangleF(cc.X + (cc.Width - sfw) / 2, chart.Bottom + 6 * S, sfw, 16 * S), nowrap);
+                    using (var ab = new SolidBrush(Theme.LvText(1))) Draw.Str(g, sf, Draw.fTiny, ab, new RectangleF(cc.X + (cc.Width - sfw) / 2, chart.Bottom + 6 * S, sfw, 16 * S), nowrap);
                 }
                 y = Math.Max(dc.Bottom, cc.Bottom) + 12 * S;
 
@@ -381,16 +381,16 @@ namespace AdeeboMeter
                 /* 26 Dec: "not readable here" stood under six dashes on built-in graphics - what can't be read is named once */
                 string cant = ""; if (!s.NeedsSmi()) { cant = string.Join(", ", cells.Where(c => c.Item2 == "—").Select(c => c.Item1)); cells.RemoveAll(c => c.Item2 == "—"); if (cant != "") cant = L.F("Not readable here: {0}", cant); }
                 int rowsN = (cells.Count + dcols - 1) / dcols; det.Height = 46 * S + rowsN * 70 * S + (cant != "" ? 26 * S : 0); Kit.Box(g, det, 14 * S);
-                if (cant != "") g.DrawString(cant, Draw.fSmall, muted, new RectangleF(det.X + 16 * S, det.Bottom - 32 * S, det.Width - 32 * S, 20 * S), nowrap);
+                if (cant != "") Draw.Str(g, cant, Draw.fSmall, muted, new RectangleF(det.X + 16 * S, det.Bottom - 32 * S, det.Width - 32 * S, 20 * S), nowrap);
                 MsLabel(g, "settings", L.T("Details"), det.X + 16 * S, det.Y + 14 * S);
                 var hwl = L.T("Hardware") + " ›"; MsLink(g, gpuCanvas, hwl, det.Right - 16 * S - g.MeasureString(hwl, Draw.fSmall).Width, det.Y + 15 * S, delegate { MsGo("hw"); });
                 for (int i = 0; i < cells.Count; i++)
                 {
                     var c = cells[i]; float cx = det.X + 16 * S + (i % dcols) * (dw + 14 * S), cy = det.Y + 44 * S + (i / dcols) * 70 * S;
-                    g.DrawString(c.Item1, Draw.fSmall, muted, new RectangleF(cx, cy, dw, 18 * S), nowrap);
-                    using (var vb = new SolidBrush(c.Item4 == 1 ? Theme.LvText(1) : Theme.Ink)) g.DrawString(c.Item2, Draw.fBodyB, vb, new RectangleF(cx, cy + 17 * S, dw, 20 * S), nowrap);
+                    Draw.Str(g, c.Item1, Draw.fSmall, muted, new RectangleF(cx, cy, dw, 18 * S), nowrap);
+                    using (var vb = new SolidBrush(c.Item4 == 1 ? Theme.LvText(1) : Theme.Ink)) Draw.Str(g, c.Item2, Draw.fBodyB, vb, new RectangleF(cx, cy + 17 * S, dw, 20 * S), nowrap);
                     if (!double.IsNaN(c.Item3)) MsBar(g, cx, cy + 40 * S, dw, c.Item3, c.Item4 == 1 ? Theme.Amber : c.Item1 == L.T("Slot link") && c.Item4 == 0 ? Theme.Green : Theme.Blue);
-                    g.DrawString(c.Item5, Draw.fTiny, muted, new RectangleF(cx, cy + 49 * S, dw, 16 * S), nowrap);
+                    Draw.Str(g, c.Item5, Draw.fTiny, muted, new RectangleF(cx, cy + 49 * S, dw, 16 * S), nowrap);
                 }
                 LiveSpot(gpuCanvas, "details", det); y = det.Bottom + 12 * S;
             }
@@ -414,11 +414,11 @@ namespace AdeeboMeter
                 var sc = new RectangleF(x, y, w, 60 * S + whyH); Kit.Box(g, sc, 14 * S);
                 var tile = new RectangleF(sc.X + 16 * S, sc.Y + 16 * S, 44 * S, 44 * S); Theme.Fill(g, tile, 12 * S, Theme.LvSoft(hl)); Glyphs.Draw(g, h.Count == 0 ? "thermo" : "chip", new RectangleF(tile.X + 11 * S, tile.Y + 11 * S, 22 * S, 22 * S), Theme.LvText(hl));
                 string cp = Clock.Age(hwCopied).TotalSeconds < 3 ? L.T("Copied") : L.T("Copy report"); var cs = g.MeasureString(cp, Draw.fBodyB); var cr = new RectangleF(sc.Right - 16 * S - cs.Width - 28 * S, sc.Y + 22 * S, cs.Width + 28 * S, 32 * S);
-                using (var cb = new SolidBrush(Kit.Btn(g, cr, false))) g.DrawString(cp, Draw.fBodyB, cb, cr.X + 14 * S, cr.Y + 6 * S);
+                using (var cb = new SolidBrush(Kit.Btn(g, cr, false))) Draw.Str(g, cp, Draw.fBodyB, cb, cr.X + 14 * S, cr.Y + 6 * S);
                 Act(hwCanvas, cr, delegate { try { Clipboard.SetText(HwReportText()); hwCopied = DateTime.Now; } catch (Exception ce) { CopyFailed(ce); } hwCanvas.Invalidate(); }, cp);
                 float tx = tile.Right + 14 * S, tw = cr.X - tx - 14 * S;
-                g.DrawString(f == null && l == null ? L.T("Reading the hardware...") : h.Count == 0 ? L.T("Nothing is holding this PC back right now") : HwLive.Slowing(h) == 0 ? L.T("Nothing slows this PC right now, but it had errors in the last 30 days") : HwLive.Slowing(h) == 1 ? L.T("1 thing is holding this PC back") : string.Format(L.T("{0} things are holding this PC back"), HwLive.Slowing(h)), Draw.fHead, ink, new RectangleF(tx, sc.Y + 14 * S, tw, 26 * S), nowrap);
-                g.DrawString(why, Draw.fSmall, sub, new RectangleF(tx, sc.Y + 42 * S, tw, whyH));
+                Draw.Str(g, f == null && l == null ? L.T("Reading the hardware...") : h.Count == 0 ? L.T("Nothing is holding this PC back right now") : HwLive.Slowing(h) == 0 ? L.T("Nothing slows this PC right now, but it had errors in the last 30 days") : HwLive.Slowing(h) == 1 ? L.T("1 thing is holding this PC back") : string.Format(L.T("{0} things are holding this PC back"), HwLive.Slowing(h)), Draw.fHead, ink, new RectangleF(tx, sc.Y + 14 * S, tw, 26 * S), nowrap);
+                Draw.Str(g, why, Draw.fSmall, sub, new RectangleF(tx, sc.Y + 42 * S, tw, whyH));
                 y = sc.Bottom + 12 * S;
                 y = KeptLine(g, hwCanvas, x, y, w, hs == null ? DateTime.MinValue : hwAt, hwReading || (hs == null && hwFactsBusy), delegate { HwFactsLoad(true); }, L.T("Parts list and errors"));   /* the bars are live: only the list has a read time */   /* 1.1.9: the specs and errors read by the soft run - when, and Check again */
                 { string gl = L.T("Graphics card - how busy, and which app uses it") + " ›"; var gz = g.MeasureString(gl, Draw.fBody); MsLink(g, hwCanvas, gl, x, y, delegate { GoTab("gpu"); }); y += gz.Height + 12 * S; }
@@ -427,17 +427,17 @@ namespace AdeeboMeter
                 Func<RectangleF, string, string, string, float> Head = (r, icon, title, right) =>
                 {
                     MsLabel(g, icon, title, r.X + 16 * S, r.Y + 14 * S);
-                    if (right != "") { var rs = g.MeasureString(right, Draw.fSmall); g.DrawString(right, Draw.fSmall, muted, new RectangleF(Math.Max(r.X + 160 * S, r.Right - 16 * S - rs.Width), r.Y + 15 * S, Math.Min(rs.Width + 2, r.Width - 176 * S), 18 * S), nowrap); }
+                    if (right != "") { var rs = g.MeasureString(right, Draw.fSmall); Draw.Str(g, right, Draw.fSmall, muted, new RectangleF(Math.Max(r.X + 160 * S, r.Right - 16 * S - rs.Width), r.Y + 15 * S, Math.Min(rs.Width + 2, r.Width - 176 * S), 18 * S), nowrap); }
                     return r.Y + 44 * S;
                 };
                 // a row: name | bar | value (lv 1 amber)
                 Func<RectangleF, float, string, double, string, int, float> Row = (r, ry, name, frac, val, lv) =>
                 {
                     float nameW = 132 * S, valW = Math.Min(150 * S, r.Width * 0.32f);
-                    using (var nb = new SolidBrush(lv == 1 ? Theme.LvText(1) : Theme.Ink)) g.DrawString(name, lv == 1 ? Draw.fBodyB : Draw.fSmall, nb, new RectangleF(r.X + 16 * S, ry, nameW, 18 * S), nowrap);
+                    using (var nb = new SolidBrush(lv == 1 ? Theme.LvText(1) : Theme.Ink)) Draw.Str(g, name, lv == 1 ? Draw.fBodyB : Draw.fSmall, nb, new RectangleF(r.X + 16 * S, ry, nameW, 18 * S), nowrap);
                     if (!double.IsNaN(frac)) MsBar(g, r.X + 16 * S + nameW + 8 * S, ry + 6 * S, r.Width - 32 * S - nameW - valW - 20 * S, frac, lv == 1 ? Theme.Amber : Theme.Blue);
                     var vs = g.MeasureString(val, Draw.fSmall); float vw = Math.Min(vs.Width + 2, valW);
-                    using (var vb = new SolidBrush(lv == 1 ? Theme.LvText(1) : lv == 0 && val != "" && char.IsDigit(val[0]) ? Theme.Ink : Theme.Ink)) g.DrawString(val, lv == 1 ? Draw.fBodyB : Draw.fSmall, vb, new RectangleF(r.Right - 16 * S - vw, ry, vw, 18 * S), nowrap);
+                    using (var vb = new SolidBrush(lv == 1 ? Theme.LvText(1) : lv == 0 && val != "" && char.IsDigit(val[0]) ? Theme.Ink : Theme.Ink)) Draw.Str(g, val, lv == 1 ? Draw.fBodyB : Draw.fSmall, vb, new RectangleF(r.Right - 16 * S - vw, ry, vw, 18 * S), nowrap);
                     using (var ln = new Pen(Theme.Line2)) g.DrawLine(ln, r.X + 16 * S, ry + 23 * S, r.Right - 16 * S, ry + 23 * S);
                     return ry + 28 * S;
                 };
@@ -462,11 +462,11 @@ namespace AdeeboMeter
                     {
                         float bw = (pc.Width - 32 * S) / thr, bh = 30 * S, by = py + 4 * S;
                         for (int i = 0; i < thr; i++) { float hh = Math.Max(2 * S, bh * (float)Math.Min(1, lc.Threads[i] / 100)); Theme.Fill(g, new RectangleF(pc.X + 16 * S + i * bw, by + bh - hh, Math.Max(2 * S, bw - 3 * S), hh), 2 * S, Theme.Blue); }
-                        g.DrawString(L.T("each thread") + (lc.Parked >= 0 ? " · " + string.Format(L.T("parked: {0}"), lc.Parked) : ""), Draw.fTiny, muted, pc.X + 16 * S, by + bh + 4 * S); py = by + bh + 22 * S;
+                        Draw.Str(g, L.T("each thread") + (lc.Parked >= 0 ? " · " + string.Format(L.T("parked: {0}"), lc.Parked) : ""), Draw.fTiny, muted, pc.X + 16 * S, by + bh + 4 * S); py = by + bh + 22 * S;
                     }
-                    if (cnote != "") { g.DrawString(cnote, Draw.fTiny, muted, new RectangleF(pc.X + 16 * S, py + 2 * S, pc.Width - 32 * S, 32 * S)); py += 34 * S; }
+                    if (cnote != "") { Draw.Str(g, cnote, Draw.fTiny, muted, new RectangleF(pc.X + 16 * S, py + 2 * S, pc.Width - 32 * S, 32 * S)); py += 34 * S; }
                     string inside = f == null ? L.T("Reading...") : string.Join(" · ", new[] { lc != null && lc.NominalMhz > 0 /* one figure: WMI's and the counter's differ (2.3 then 1.8 GHz) */ ? L.T("base") + " " + (HwLive.BaseMhz(hs, lc) / 1000.0).ToString("0.0#", CultureInfo.CurrentCulture) + " GHz" : "", f.L2Kb > 0 ? "L2 " + (f.L2Kb >= 1024 ? (f.L2Kb / 1024.0).ToString("0.#", CultureInfo.CurrentCulture) + " MB" : f.L2Kb + " KB") : "", f.L3Kb > 0 ? "L3 " + (f.L3Kb / 1024.0).ToString("0.#", CultureInfo.CurrentCulture) + " MB" : "", string.Join(" ", f.Features), f.Virt == 1 ? L.T("virtualization on") : f.Virt == 0 ? L.T("virtualization off") : "", f.Family }.Where(z => z != ""));
-                    g.DrawString(inside, Draw.fTiny, muted, new RectangleF(pc.X + 16 * S, py + 2 * S, pc.Width - 32 * S, 32 * S));
+                    Draw.Str(g, inside, Draw.fTiny, muted, new RectangleF(pc.X + 16 * S, py + 2 * S, pc.Width - 32 * S, 32 * S));
                 }
                 // ---- memory
                 var mc = new RectangleF(wide ? x + cw + 12 * S : x, wide ? y : pc.Bottom + 12 * S, cw, 0);
@@ -482,7 +482,7 @@ namespace AdeeboMeter
                         float bx = bar.X; foreach (var p in new[] { Tuple.Create(Math.Max(0, used - comp), Theme.Blue), Tuple.Create(comp, Color.FromArgb(190, Theme.Blue)), Tuple.Create(cache, Color.FromArgb(90, Theme.Blue)) })
                         { float pw = (float)(bar.Width * p.Item1 / l.TotalMb); if (pw < 2 * S) continue; Theme.Fill(g, new RectangleF(bx, bar.Y, pw - 2 * S, bar.Height), 4 * S, p.Item2); bx += pw; }
                         string lg = string.Format(L.T("{0} in use"), Gb1(used)) + (comp > 0 ? "   " + string.Format(L.T("{0} compressed"), Gb1(comp)) : "") + (cache > 0 ? "   " + string.Format(L.T("{0} cache"), Gb1(cache)) : "") + "   " + string.Format(L.T("{0} free"), Gb1(Math.Max(0, l.AvailMb - cache)));
-                        g.DrawString(lg, Draw.fTiny, sub, new RectangleF(bar.X, bar.Bottom + 6 * S, bar.Width, 16 * S), nowrap);
+                        Draw.Str(g, lg, Draw.fTiny, sub, new RectangleF(bar.X, bar.Bottom + 6 * S, bar.Width, 16 * S), nowrap);
                     }
                     my += 50 * S;
                     my = Row(mc, my, L.T("Hard page reads"), l == null ? double.NaN : l.PagesIn / 1000, l == null || double.IsNaN(l.PagesIn) ? "—" : GN0(l.PagesIn) + " /s" + (l.PagesIn < Limits.PagesAmber ? " · " + L.T("not swapping") : ""), l != null && l.MemShort() ? 1 : 0);   /* amber as the Terminal: only when memory is also nearly full */
@@ -497,13 +497,13 @@ namespace AdeeboMeter
                             var st = i < nst ? f.Sticks[i] : null; var sr = new RectangleF(mc.X + 16 * S + (i % scol) * (sw + 6 * S), my + 4 * S + (i / scol) * 50 * S, sw, 44 * S);
                             if (st != null) Theme.Fill(g, sr, 8 * S, Theme.BlueSoft);
                             using (var p = new Pen(st != null ? Theme.BlueLine : Theme.Line)) using (var path = Theme.Round(sr, 8 * S)) g.DrawPath(p, path);
-                            g.DrawString(st == null ? L.T("empty") : HwTools.Gb(st.Gb), st == null ? Draw.fSmall : Draw.fBodyB, st == null ? muted : ink, new RectangleF(sr.X + 8 * S, sr.Y + 5 * S, sr.Width - 12 * S, 18 * S), nowrap);
-                            if (st != null) g.DrawString(string.Join(" · ", new[] { st.Slot, st.Maker, st.Part }.Where(z => z != "")), Draw.fTiny, muted, new RectangleF(sr.X + 8 * S, sr.Y + 24 * S, sr.Width - 12 * S, 16 * S), nowrap);
+                            Draw.Str(g, st == null ? L.T("empty") : HwTools.Gb(st.Gb), st == null ? Draw.fSmall : Draw.fBodyB, st == null ? muted : ink, new RectangleF(sr.X + 8 * S, sr.Y + 5 * S, sr.Width - 12 * S, 18 * S), nowrap);
+                            if (st != null) Draw.Str(g, string.Join(" · ", new[] { st.Slot, st.Maker, st.Part }.Where(z => z != "")), Draw.fTiny, muted, new RectangleF(sr.X + 8 * S, sr.Y + 24 * S, sr.Width - 12 * S, 16 * S), nowrap);
                         }
                         my += srow * 50 * S;
                     }
                     string mfoot = f == null || hs == null ? "" : string.Join(" · ", new[] { hs.Channels == 2 ? L.T("Dual channel") : hs.Channels == 1 ? L.T("Single channel") : hs.Channels > 2 ? hs.Channels + " " + L.T("channels") : "", f.MaxGb > 0 ? string.Format(L.T("up to {0} GB"), Math.Round(f.MaxGb)) : "", f.MemIntegrity == 1 ? L.T("memory integrity on") : "" }.Where(z => z != ""));
-                    g.DrawString(mfoot, Draw.fTiny, muted, new RectangleF(mc.X + 16 * S, my + 6 * S, mc.Width - 32 * S, 16 * S), nowrap);
+                    Draw.Str(g, mfoot, Draw.fTiny, muted, new RectangleF(mc.X + 16 * S, my + 6 * S, mc.Width - 32 * S, 16 * S), nowrap);
                 }
                 LiveSpot(hwCanvas, "cpu", pc); LiveSpot(hwCanvas, "ram", mc); y = Math.Max(pc.Bottom, mc.Bottom) + 12 * S;
 
@@ -516,12 +516,12 @@ namespace AdeeboMeter
                     {
                         double[] v = null; if (l != null) foreach (var lt in d.Letters.Split(',')) { double[] xx; if (lt.Trim() != "" && l.Disks.TryGetValue(lt.Trim(), out xx)) { v = xx; break; } }
                         bool ok = d.Health == 0, unk = d.Health == 5;
-                        g.DrawString(d.Name, Draw.fBodyB, ink, new RectangleF(dk.X + 16 * S, dy, dk.Width * 0.42f, 18 * S), nowrap);
-                        g.DrawString(d.WinGb() + " GB · " + d.Bus + (d.Media != "" && d.Bus != "NVMe" ? " " + d.Media : "") + (d.Letters != "" ? " · " + d.Letters : ""), Draw.fTiny, muted, new RectangleF(dk.X + 16 * S, dy + 18 * S, dk.Width * 0.42f, 16 * S), nowrap);
+                        Draw.Str(g, d.Name, Draw.fBodyB, ink, new RectangleF(dk.X + 16 * S, dy, dk.Width * 0.42f, 18 * S), nowrap);
+                        Draw.Str(g, d.WinGb() + " GB · " + d.Bus + (d.Media != "" && d.Bus != "NVMe" ? " " + d.Media : "") + (d.Letters != "" ? " · " + d.Letters : ""), Draw.fTiny, muted, new RectangleF(dk.X + 16 * S, dy + 18 * S, dk.Width * 0.42f, 16 * S), nowrap);
                         float bx = dk.X + 16 * S + dk.Width * 0.44f, bw = dk.Width - 32 * S - dk.Width * 0.44f - 130 * S;
                         if (v != null && !double.IsNaN(v[0])) MsBar(g, bx, dy + 10 * S, bw, v[0] / 100, Theme.Blue);
                         string val = (v != null && !double.IsNaN(v[1]) ? v[1].ToString("0.#", CultureInfo.CurrentCulture) + " ms · " : "") + (ok ? L.T("healthy") : unk ? L.T("not reported") : d.Health == 1 ? L.T("warning") : L.T("unhealthy"));
-                        var vs = g.MeasureString(val, Draw.fSmall); using (var vb = new SolidBrush(ok ? Theme.Ink : unk ? Theme.Muted : Theme.LvText(d.Health == 1 ? 1 : 2))) g.DrawString(val, Draw.fSmall, vb, dk.Right - 16 * S - Math.Min(vs.Width, 126 * S), dy + 4 * S);
+                        var vs = g.MeasureString(val, Draw.fSmall); using (var vb = new SolidBrush(ok ? Theme.Ink : unk ? Theme.Muted : Theme.LvText(d.Health == 1 ? 1 : 2))) Draw.Str(g, val, Draw.fSmall, vb, dk.Right - 16 * S - Math.Min(vs.Width, 126 * S), dy + 4 * S);
                         dy += 44 * S;
                     }
                 }
@@ -544,9 +544,9 @@ namespace AdeeboMeter
                     for (int i = 0; i < cells.Count; i++)
                     {
                         float cx = bp.X + 16 * S + (i % bc) * (bw + 14 * S), cy = by + (i / bc) * 54 * S;
-                        g.DrawString(cells[i][0], Draw.fTiny, muted, new RectangleF(cx, cy, bw, 16 * S), nowrap);
-                        g.DrawString(cells[i][1], Draw.fBodyB, ink, new RectangleF(cx, cy + 15 * S, bw, 20 * S), nowrap);
-                        if (cells[i][2] != "") g.DrawString(cells[i][2], Draw.fTiny, muted, new RectangleF(cx, cy + 34 * S, bw, 16 * S), nowrap);
+                        Draw.Str(g, cells[i][0], Draw.fTiny, muted, new RectangleF(cx, cy, bw, 16 * S), nowrap);
+                        Draw.Str(g, cells[i][1], Draw.fBodyB, ink, new RectangleF(cx, cy + 15 * S, bw, 20 * S), nowrap);
+                        if (cells[i][2] != "") Draw.Str(g, cells[i][2], Draw.fTiny, muted, new RectangleF(cx, cy + 34 * S, bw, 16 * S), nowrap);
                     }
                     if (!wide) bp.Height = Math.Max(bp.Height, 0);
                 }
@@ -560,10 +560,10 @@ namespace AdeeboMeter
                     float sy = Head(sd, "pc", L.T("Screens & devices"), "");
                     Action<string, string, string, string, int> Line = (name, small, mid, val, lv) =>
                     {
-                        g.DrawString(name, Draw.fBodyB, ink, new RectangleF(sd.X + 16 * S, sy, sd.Width * 0.36f, 18 * S), nowrap);
-                        if (small != "") g.DrawString(small, Draw.fTiny, muted, new RectangleF(sd.X + 16 * S, sy + 18 * S, sd.Width * 0.36f, 16 * S), nowrap);
-                        g.DrawString(mid, Draw.fSmall, muted, new RectangleF(sd.X + 16 * S + sd.Width * 0.38f, sy + 4 * S, sd.Width * 0.32f, 18 * S), nowrap);
-                        var vs = g.MeasureString(val, lv == 1 ? Draw.fBodyB : Draw.fSmall); using (var vb = new SolidBrush(lv == 1 ? Theme.LvText(1) : Theme.Ink)) g.DrawString(val, lv == 1 ? Draw.fBodyB : Draw.fSmall, vb, sd.Right - 16 * S - Math.Min(vs.Width, sd.Width * 0.28f), sy + 4 * S);
+                        Draw.Str(g, name, Draw.fBodyB, ink, new RectangleF(sd.X + 16 * S, sy, sd.Width * 0.36f, 18 * S), nowrap);
+                        if (small != "") Draw.Str(g, small, Draw.fTiny, muted, new RectangleF(sd.X + 16 * S, sy + 18 * S, sd.Width * 0.36f, 16 * S), nowrap);
+                        Draw.Str(g, mid, Draw.fSmall, muted, new RectangleF(sd.X + 16 * S + sd.Width * 0.38f, sy + 4 * S, sd.Width * 0.32f, 18 * S), nowrap);
+                        var vs = g.MeasureString(val, lv == 1 ? Draw.fBodyB : Draw.fSmall); using (var vb = new SolidBrush(lv == 1 ? Theme.LvText(1) : Theme.Ink)) Draw.Str(g, val, lv == 1 ? Draw.fBodyB : Draw.fSmall, vb, sd.Right - 16 * S - Math.Min(vs.Width, sd.Width * 0.28f), sy + 4 * S);
                         using (var ln = new Pen(Theme.Line2)) g.DrawLine(ln, sd.X + 16 * S, sy + 38 * S, sd.Right - 16 * S, sy + 38 * S);
                         sy += 44 * S;
                     };
@@ -579,9 +579,9 @@ namespace AdeeboMeter
                     float ey = Head(er, "warn", L.T("Hardware errors · 30 days"), "");
                     foreach (var r in rows)
                     {
-                        g.DrawString(r.Item1, Draw.fSmall, ink, new RectangleF(er.X + 16 * S, ey, er.Width - 120 * S, 18 * S), nowrap);
+                        Draw.Str(g, r.Item1, Draw.fSmall, ink, new RectangleF(er.X + 16 * S, ey, er.Width - 120 * S, 18 * S), nowrap);
                         string v = r.Item2 == -2 ? "…" : r.Item2 < 0 ? L.T("couldn't read") : r.Item2.ToString(CultureInfo.CurrentCulture); int lv = r.Item2 > 0 ? r.Item3 : r.Item2 == 0 ? 0 : 3;
-                        var vs = g.MeasureString(v, Draw.fBodyB); using (var vb = new SolidBrush(Theme.LvText(lv))) g.DrawString(v, Draw.fBodyB, vb, er.Right - 16 * S - vs.Width, ey - 1 * S);
+                        var vs = g.MeasureString(v, Draw.fBodyB); using (var vb = new SolidBrush(Theme.LvText(lv))) Draw.Str(g, v, Draw.fBodyB, vb, er.Right - 16 * S - vs.Width, ey - 1 * S);
                         using (var ln = new Pen(Theme.Line2)) g.DrawLine(ln, er.X + 16 * S, ey + 23 * S, er.Right - 16 * S, ey + 23 * S);
                         ey += 28 * S;
                     }
@@ -592,7 +592,7 @@ namespace AdeeboMeter
                 // ---- what isn't read
                 string nrt = L.T("Needs admin, so not shown: CPU and case fans · CPU core temperature and voltage · CPU power in watts · memory timings · disk wear and temperature."); float nrh = Draw.Measure(nrt, Draw.fSmall, (int)(w - 56 * S)).Height;
                 var nr = new RectangleF(x, y, w, Math.Max(40 * S, nrh + 22 * S)); Kit.Box(g, nr, 12 * S); Glyphs.Draw(g, "lock", new RectangleF(nr.X + 16 * S, nr.Y + 12 * S, 16 * S, 16 * S), Theme.Muted);
-                g.DrawString(nrt, Draw.fSmall, muted, new RectangleF(nr.X + 40 * S, nr.Y + 11 * S, nr.Width - 56 * S, nrh + 4));
+                Draw.Str(g, nrt, Draw.fSmall, muted, new RectangleF(nr.X + 40 * S, nr.Y + 11 * S, nr.Width - 56 * S, nrh + 4));
                 y = nr.Bottom + 20 * S;
             }
             Need(hwCanvas, y);
@@ -618,30 +618,30 @@ namespace AdeeboMeter
             {
                 var c = new RectangleF(x, y, lw, 70 * S + checks.Count * 28 * S); Kit.Box(g, c, 14 * S);
                 var tile = new RectangleF(c.X + 16 * S, c.Y + 14 * S, 32 * S, 32 * S); Theme.Fill(g, tile, 9 * S, Theme.LvSoft(lv)); Glyphs.Draw(g, "gpu", new RectangleF(tile.X + 7 * S, tile.Y + 7 * S, 18 * S, 18 * S), Theme.LvText(lv));
-                g.DrawString(L.T("Is it the graphics card?") + (game != null ? " · " + game.Name : ""), Draw.fSmall, muted, new RectangleF(tile.Right + 12 * S, c.Y + 12 * S, c.Width - 80 * S, 18 * S), nowrap);
-                using (var ab = new SolidBrush(lv == 1 ? Theme.LvText(1) : Theme.Ink)) g.DrawString(ans, Draw.fBodyB, ab, new RectangleF(tile.Right + 12 * S, c.Y + 30 * S, c.Width - 80 * S, 20 * S), nowrap);
+                Draw.Str(g, L.T("Is it the graphics card?") + (game != null ? " · " + game.Name : ""), Draw.fSmall, muted, new RectangleF(tile.Right + 12 * S, c.Y + 12 * S, c.Width - 80 * S, 18 * S), nowrap);
+                using (var ab = new SolidBrush(lv == 1 ? Theme.LvText(1) : Theme.Ink)) Draw.Str(g, ans, Draw.fBodyB, ab, new RectangleF(tile.Right + 12 * S, c.Y + 30 * S, c.Width - 80 * S, 20 * S), nowrap);
                 float cy = c.Y + 62 * S;
                 foreach (var ck in checks)
                 {
                     Theme.Fill(g, new RectangleF(c.X + 16 * S, cy + 5 * S, 8 * S, 8 * S), 4 * S, Theme.Lv(ck.Item4));
-                    g.DrawString(ck.Item1, Draw.fSmall, ink, new RectangleF(c.X + 32 * S, cy, 130 * S, 18 * S), nowrap);
+                    Draw.Str(g, ck.Item1, Draw.fSmall, ink, new RectangleF(c.X + 32 * S, cy, 130 * S, 18 * S), nowrap);
                     if (!double.IsNaN(ck.Item2)) MsBar(g, c.X + 168 * S, cy + 6 * S, c.Width - 168 * S - 170 * S, ck.Item2, ck.Item4 == 1 ? Theme.Amber : Theme.Blue);
-                    using (var vb = new SolidBrush(ck.Item4 == 1 ? Theme.LvText(1) : Theme.Ink)) g.DrawString(ck.Item3, Draw.fSmall, vb, new RectangleF(c.Right - 156 * S, cy, 140 * S, 18 * S), nowrap);
+                    using (var vb = new SolidBrush(ck.Item4 == 1 ? Theme.LvText(1) : Theme.Ink)) Draw.Str(g, ck.Item3, Draw.fSmall, vb, new RectangleF(c.Right - 156 * S, cy, 140 * S, 18 * S), nowrap);
                     cy += 28 * S;
                 }
                 var oc = new RectangleF(rx, wide ? y : c.Bottom + 12 * S, rw, wide ? c.Height : 56 * S + Math.Max(1, others.Count) * 30 * S + 30 * S); Kit.Box(g, oc, 14 * S);
                 MsLabel(g, "gpu", L.T("Also on the graphics card"), oc.X + 16 * S, oc.Y + 14 * S); float oy = oc.Y + 44 * S;
-                if (others.Count == 0) g.DrawString(L.T("Nothing else holds much of it"), Draw.fSmall, muted, oc.X + 16 * S, oy);
+                if (others.Count == 0) Draw.Str(g, L.T("Nothing else holds much of it"), Draw.fSmall, muted, oc.X + 16 * S, oy);
                 foreach (var a in others)
                 {
                     bool big = !s.Integrated && s.DedTotalMb > 0 && a.DedMb / s.DedTotalMb >= 0.25;
-                    g.DrawString(a.Name, Draw.fBodyB, ink, new RectangleF(oc.X + 16 * S, oy, oc.Width * 0.55f, 18 * S), nowrap);
+                    Draw.Str(g, a.Name, Draw.fBodyB, ink, new RectangleF(oc.X + 16 * S, oy, oc.Width * 0.55f, 18 * S), nowrap);
                     string v = GpuNow.Gb(a.DedMb) + (a.Busy >= 1 ? " · " + GN0(a.Busy) + "%" : ""); var vs = g.MeasureString(v, Draw.fSmall);
-                    using (var vb = new SolidBrush(big ? Theme.LvText(1) : Theme.Ink)) g.DrawString(v, Draw.fSmall, vb, oc.Right - 16 * S - vs.Width, oy + 1 * S);
+                    using (var vb = new SolidBrush(big ? Theme.LvText(1) : Theme.Ink)) Draw.Str(g, v, Draw.fSmall, vb, oc.Right - 16 * S - vs.Width, oy + 1 * S);
                     if (!s.Integrated && s.DedTotalMb > 0) MsBar(g, oc.X + 16 * S, oy + 20 * S, oc.Width - 32 * S, a.DedMb / s.DedTotalMb, big ? Theme.Amber : Theme.Blue);
                     oy += 30 * S;
                 }
-                g.DrawString(L.T("Frame rate isn't measured - it needs admin rights."), Draw.fTiny, muted, new RectangleF(oc.X + 16 * S, oc.Bottom - 22 * S, oc.Width - 32 * S, 16 * S), nowrap);
+                Draw.Str(g, L.T("Frame rate isn't measured - it needs admin rights."), Draw.fTiny, muted, new RectangleF(oc.X + 16 * S, oc.Bottom - 22 * S, oc.Width - 32 * S, 16 * S), nowrap);
                 return Math.Max(c.Bottom, oc.Bottom) + 16 * S;
             }
         }

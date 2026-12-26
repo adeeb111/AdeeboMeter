@@ -1,6 +1,6 @@
 # AdeeboMeter — How to Use It
 
-*Every section, what it's for and how to use it, in plain words. Version 1.1.9.*
+*Every section, what it's for and how to use it, in plain words. Version 2.0.*
 
 ---
 
@@ -136,7 +136,7 @@ A view decides which sections show, the widget style and how much is watched.
 | View | Made for |
 |---|---|
 | **Everyday** | browsing, calls, "is it me or the internet?" |
-| **Gamer** | ping, jitter and loss to your game's servers; the Gamer Zone |
+| **Gamer** | ping, jitter and loss to your game's servers |
 | **Streamer** | Netflix, YouTube, Twitch - every stream's dips and whose fault they were |
 | **Trader** | the line to your broker in market hours; currencies and commodities |
 | **Sports fan** | the teams you follow: live scores, what's next and the stream quality |
@@ -160,6 +160,8 @@ Click **View**, pick one - a short card says it's switching. Each view remembers
 
 ## 7. My Internet
 
+Each of these sections opens on a **Summary**: one sentence, a few cards, and what to look at first.
+
 - **Internet traffic** - who this PC talks to, on a world map: apps, countries, how much is encrypted, the IPv6 share and
   the busiest addresses.
 - **Where's the break?** - every layer from your PC to the internet, stopping at the first broken one.
@@ -170,33 +172,31 @@ Click **View**, pick one - a short card says it's switching. Each view remembers
 
 ## 8. My PC
 
-- **PC Care** - seven areas (Storage, Speed, Battery and sleep, Devices, Windows, Stability, Start-up), each
-  built from the Toolbox's own tools, with safe quick fixes that need no admin rights.
+- **Health** - seven areas (Storage, Speed, Battery and sleep, Devices, Windows, Stability, Start-up), each
+  built from the Toolbox's own tools, with safe quick fixes that need no admin rights. **More checks**
+  goes deeper: disk, memory, heat, battery.
 - **My storage** - what fills a drive, as a map you click into, and where space can come back: Downloads, the Recycle
   Bin, temp files, big files untouched for six months, and each app's install, cache and data. It deletes nothing - the
   buttons open the folder or Windows' own tools - and it says plainly what it can't see.
-- **Health** - every part of the PC against its own ceiling: disk, memory, heat, battery.
-- **GPU** - what the graphics card is doing and for which program. Temperature, power and clocks on NVIDIA cards.
-- **Hardware** - processor, memory sticks, disks, board and screens against what they are rated for.
-- **Network Doctor** - what changed on this PC: Windows updates, drivers, new hardware, restarts and crashes, and a small
-  daily snapshot of adapters, routes, DNS, proxy, firewall, apps and startup items.
+- **Hardware** - processor, memory sticks, disks, board and screens against what they are rated for. **Graphics card** opens
+  what it is doing and for which program, with temperature, power and clocks on NVIDIA cards.
 - **What's running** - every program in plain English: what it is, whether it's normal, whether it's busy.
 - **Your Wi-Fi / cable** - signal, channel, speed, roams and drops, neighbours on your channel.
-- **Live capture** - (with Wireshark installed) watch traffic live; stops by itself.
 
 ### 8.1 My Apps
 
-- **All apps** - every installed app with its size, data, cache, last use, internet use and CPU.
-- **Passport** - one app on one page: who signed it, how much you use it, crashes, disk, data, camera and microphone use.
+- **All apps** - every installed app with its size, data, cache, last use, internet use and CPU. Click one for its
+  **Passport**: who signed it, how much you use it, crashes, disk, data, camera and microphone use.
 - **Start-up** - what starts with Windows, who signed it and what is new.
 
 ### 8.2 My Security
 
-- **Overview** - what changed in 24 hours and what needs a look.
-- **Connections** - who your PC is talking to, by program, with names and countries.
-- **Privacy** - each camera, microphone and location use this week.
 - **Checkup** - *Is this PC secure?*: Windows' locks, missing Windows fixes, apps on CISA's actively-exploited list and
   certificate reminders. It never says "secure" - it says nothing risky was found, or which parts weren't checked.
+  **What changed** shows the last 24 hours.
+- **Connections** - who your PC is talking to, by program, with names and countries. **Live capture** (with Wireshark
+  installed) watches the traffic itself and stops on its own.
+- **Privacy** - each camera, microphone and location use this week.
 - **World** - where web attacks are aimed right now. Off until you turn it on.
 
 ### 8.3 AI & Agents
@@ -208,7 +208,9 @@ and cost. To let an assistant ask AdeeboMeter, see *AI assistants* in 18.
 
 ## 9. Streaming
 
-Turn on *Notice streams* and play something. AdeeboMeter recognises the service by its servers' names (never your tabs or
+**Stream check** says which quality will play now. **Scores** follows your teams and says if the match will play smoothly.
+
+For **Your streams**, turn on *Notice streams* and play something. AdeeboMeter recognises the service by its servers' names (never your tabs or
 titles) and records each stream: how long, every dip, and whose fault it was - your Wi-Fi, your provider or the service.
 
 ```
@@ -220,17 +222,19 @@ The heatmap shows when your streams dip across the month; *For your provider* su
 
 ---
 
-## 10. Markets (trading)
+## 10. Trading
 
-- **Your market** - Markets follows a country: 16 built in (Canada, United States, United Kingdom, Bangladesh and more)
+**Your line** is the way to your broker; **Prices** has the companies, currencies and markets you follow.
+
+- **Your market** - Prices follows a country: 16 built in (Canada, United States, United Kingdom, Bangladesh and more)
   or *Custom market* - rates in your currency, your exchange's hours and holidays, your index.
 - **Your broker** - name the broker; AdeeboMeter knocks lightly on its servers while the market is open (holidays and half
   days known) and records every slow moment. *Crypto, around the clock* watches 24/7.
 - **Day's numbers** - the Bank of Canada's daily currencies and weekly commodity index, with what moved.
-- **Companies** - Markets > Overview > *Companies*: pick from groups of big names or search by name or ticker (a private
+- **Companies** - Trading > Prices > *Companies*: pick from groups of big names or search by name or ticker (a private
   company such as Anthropic is marked, since it has no share price). *Follow* keeps it on the page; *Add to widget* puts up
   to four on the Markets widget.
-- **Quotes** need your own free key from Financial Modeling Prep, Finnhub or Twelve Data - Markets asks once, and *Check and
+- **Quotes** need your own free key from Financial Modeling Prep, Finnhub or Twelve Data - Prices asks once, and *Check and
   save* tries it before keeping it. Add more than one and, if one can't answer, the next one does. Keys stay encrypted on this PC.
 - **Evening summary** (opt-in) - after the close the folded widget shows the day's close for an hour and a half.
 
@@ -238,9 +242,9 @@ Everything here is **numbers, never advice** - AdeeboMeter never says what to bu
 
 ---
 
-## 11. Gamer Zone
+## 11. Gaming
 
-Add your games. Each game's regions are pinged in the background; while a game is open, its servers are checked every
+In **Your games**, add your games. Each game's regions are pinged in the background; while a game is open, its servers are checked every
 second. You get ping, jitter, loss and a grade, a match report when you close the game, and *who caused a spike* - your
 Wi-Fi, your PC, your provider or the game's server.
 
@@ -249,8 +253,8 @@ Wi-Fi, your PC, your provider or the game's server.
 ## 12. Toolbox
 
 254 tools in six sections - **Network**, **Devices**, **Traffic Lab**, **Engineer**, **Hardware nerds**, **Windows** - plus **Work it out** (the
-calculators). Three ways in, at the top of the page: **All tools** (every tool, grouped by the question it answers, with a
-count beside each question), **By question** ("Why can't I reach this site?" - the questions first, the tools under them)
+calculators). Three ways in, at the top of the page: **By question** ("Why can't I reach this site?" - the
+questions first, the tools under them), **All tools** (every tool, grouped by question, with a count beside each)
 and **By topic** (SNMP, DNS, DHCP...). The box at the top finds a tool by any word - *ping*, *certificate*, *Wi-Fi*.
 
 ```
@@ -288,6 +292,8 @@ trade latency), **commodities** (units, futures contracts, price per unit) and *
 - **Replay** - drag back through any minute of the last days (History must be on). The whole app shows that minute.
 - **What's happened** - this PC and network, marked major or minor: problems, incidents with a recording of the minutes
   around them, network events, restarts and who asked for them, updates installed, drives getting full.
+- **Network Doctor** - what changed on this PC: Windows updates, drivers, new hardware, restarts and crashes, and a small
+  daily snapshot of adapters, routes, DNS, proxy, firewall, apps and startup items.
 
 **Learn**
 
@@ -315,7 +321,7 @@ Toolbox > **My checks**.
 
 ```
  ● ● ●                    you@pc: / — Terminal                     [Copy all] [Save log]
-  Terminal · AdeeboMeter 1.1.9
+  Terminal · AdeeboMeter 2.0.0
   Right now  All quiet · router 4 ms · internet 17 ms · names 23 ms   (status for more)
 
   Ready-made scripts in /data/scripts  -  run one:  cd /data/scripts  then  ./network-check.sh
@@ -484,7 +490,7 @@ switch off in Settings, all listed in *About > What leaves your PC*. No cloud, n
 | see what a tool does before using it | open it and press Example |
 | learn the basics | Learn > Using AdeeboMeter |
 | find where the internet breaks | My Internet > Where's the break? |
-| look after the PC | My PC > PC Care |
+| look after the PC | My PC > Health |
 | check everything about the connection in one go | Terminal: `cd /data/scripts` then `./network-check.sh` |
 | run a script someone gave you | `open /data` and paste it into *scripts*, then `./its-name.sh` in the Terminal |
 | use the app without a mouse | Tab, the arrow keys and Enter; Ctrl+K to jump anywhere (see 4) |

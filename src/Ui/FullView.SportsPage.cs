@@ -51,7 +51,7 @@ namespace AdeeboMeter
             float sayH = g.MeasureString(say, Paper.Body, (int)(w - 220 * S)).Height;   /* 22 Dec (outside test): the last line was cut in half in a narrow window */
             var r = new RectangleF(x, y, w, Math.Max(96 * S, 64 * S + sayH)); Paper.Desk(g, r);
             Paper.DeskTitle(g, x + 18 * S, y + 14 * S, L.T("Scores and headlines"), null);
-            using (var ib = new SolidBrush(Paper.Ink)) g.DrawString(say, Paper.Body, ib, new RectangleF(x + 18 * S, y + 50 * S, w - 220 * S, sayH + 4 * S));
+            using (var ib = new SolidBrush(Paper.Ink)) Draw.Str(g, say, Paper.Body, ib, new RectangleF(x + 18 * S, y + 50 * S, w - 220 * S, sayH + 4 * S));
             if (!Policy.NoOnline) { var br = MkBtn(g, L.T("Turn on"), x + w - 46 * S - g.MeasureString(L.T("Turn on"), Draw.fBody).Width, y + (r.Height - 32 * S) / 2, true); Act(sportsCanvas, br, delegate { Cfg.Sports = true; Cfg.Save(); sportsCanvas.Invalidate(); }, L.T("Turn on")); }
             spOffH = r.Height; return false;
         }
@@ -77,10 +77,10 @@ namespace AdeeboMeter
             if (!spLink.Visible) spLink.Visible = true;
             spLink.BackColor = Theme.Page; spLink.ForeColor = Paper.Ink;
             var pr = new RectangleF(x + w - bw - pw - 10 * S, y, pw, fh); Theme.Fill(g, pr, 10 * S, Paper.DeskBg); Theme.Stroke(g, pr, 10 * S, Paper.Line, 1);
-            var ps = g.MeasureString(L.T("Paste"), Draw.fBtn); using (var ib = new SolidBrush(Paper.Ink)) g.DrawString(L.T("Paste"), Draw.fBtn, ib, pr.X + (pr.Width - ps.Width) / 2, pr.Y + (pr.Height - ps.Height) / 2);
+            var ps = g.MeasureString(L.T("Paste"), Draw.fBtn); using (var ib = new SolidBrush(Paper.Ink)) Draw.Str(g, L.T("Paste"), Draw.fBtn, ib, pr.X + (pr.Width - ps.Width) / 2, pr.Y + (pr.Height - ps.Height) / 2);
             Act(sportsCanvas, pr, delegate { try { if (Clipboard.ContainsText()) spLink.Text = Clipboard.GetText().Trim(); } catch (System.Runtime.InteropServices.ExternalException) { } });
             var tr = new RectangleF(x + w - bw, y, bw, fh); if (StreamCheck.Running) { Theme.Fill(g, tr, 10 * S, Paper.Soft); Theme.Stroke(g, tr, 10 * S, Paper.Line, 1); } else Theme.Fill(g, tr, 10 * S, Paper.Act);   /* review 24 Nov L-5 */
-            string tt = StreamCheck.Running ? L.T("Testing...") : L.T("Test my stream"); var ts = g.MeasureString(tt, Draw.fBtn); using (var wb = new SolidBrush(StreamCheck.Running ? Paper.Muted : Paper.OnFill(Paper.Act))) g.DrawString(tt, Draw.fBtn, wb, tr.X + (tr.Width - ts.Width) / 2, tr.Y + (tr.Height - ts.Height) / 2);
+            string tt = StreamCheck.Running ? L.T("Testing...") : L.T("Test my stream"); var ts = g.MeasureString(tt, Draw.fBtn); using (var wb = new SolidBrush(StreamCheck.Running ? Paper.Muted : Paper.OnFill(Paper.Act))) Draw.Str(g, tt, Draw.fBtn, wb, tr.X + (tr.Width - ts.Width) / 2, tr.Y + (tr.Height - ts.Height) / 2);
             Act(sportsCanvas, tr, SpTest, tt);
             return y + fh + 14 * S;
         }
@@ -117,7 +117,7 @@ namespace AdeeboMeter
             MkSpText(g, t, Paper.Small, on ? Theme.OnColor(Paper.Act) : Paper.Ink, r.X + 8 * S, r.Y + (r.Height - sz.Height) / 2);
             Act(sportsCanvas, r, delegate { Cfg.WPinGame = on ? "" : key; Cfg.Save(); sportsCanvas.Invalidate(); });
         }
-        void MkSpText(Graphics g, string t, Font f, Color c, float x, float y) { using (var b = new SolidBrush(c)) g.DrawString(t, f, b, x, y); }
+        void MkSpText(Graphics g, string t, Font f, Color c, float x, float y) { using (var b = new SolidBrush(c)) Draw.Str(g, t, f, b, x, y); }
         RectangleF MkSpButton(Graphics g, string t, float x, float y, bool primary)
         {
             var s = g.MeasureString(t, Draw.fBtn); var r = new RectangleF(x, y, s.Width + 28 * S, 38 * S);
@@ -131,7 +131,7 @@ namespace AdeeboMeter
             var r = new RectangleF(x, y, w, 196 * S); Paper.Desk(g, r);
             Paper.DeskTitle(g, x + 16 * S, y + 12 * S, match ? "Weather at Kick-off" : "Weather now", Cfg.WeatherOn && Cfg.WeatherPlace != "" ? "(" + Weather.PlaceName() + ")" : null);
             var h = Weather.HourAt(at.ToUniversalTime());
-            if (!Cfg.WeatherOn || h == null) { using (var ib = new SolidBrush(Paper.Ink)) g.DrawString(L.T(match ? "Turn on Weather in Settings to see the weather for your place at kick-off." : "Turn on Weather in Settings to see the weather for your place."), Paper.Body, ib, new RectangleF(x + 16 * S, y + 56 * S, w - 32 * S, 80 * S)); return r.Bottom + 16 * S; }
+            if (!Cfg.WeatherOn || h == null) { using (var ib = new SolidBrush(Paper.Ink)) Draw.Str(g, L.T(match ? "Turn on Weather in Settings to see the weather for your place at kick-off." : "Turn on Weather in Settings to see the weather for your place."), Paper.Body, ib, new RectangleF(x + 16 * S, y + 56 * S, w - 32 * S, 80 * S)); return r.Bottom + 16 * S; }
             Paper.WeatherGlyph(g, h.Code, new RectangleF(x + 16 * S, y + 58 * S, 64 * S, 64 * S), Weather.DayAt(h.Utc));
             MkSpText(g, Weather.Temp(h.Temp), Paper.Num, Paper.Head, x + 92 * S, y + 60 * S); MkSpText(g, L.T(Weather.Words(h.Code)), Paper.Body, Paper.Ink, x + 92 * S, y + 100 * S);
             float dx = x + w * 0.62f, dy = y + 60 * S;
@@ -194,7 +194,7 @@ namespace AdeeboMeter
             var r = new RectangleF(x, y, w, 250 * S); Paper.Desk(g, r);
             Paper.DeskTitle(g, x + 16 * S, y + 12 * S, L.T("Your Line at Kick-off Time"), ko.ToString(AdeeboMeter.Draw.Loc("dddd h tt"), CultureInfo.CurrentCulture) + " · " + L.T("last 6 weeks"));
             var slots = Cfg.History ? LineHours.SameSlot(ko, 2) : null;
-            if (!Cfg.History) { using (var ib = new SolidBrush(Paper.Ink)) g.DrawString(L.T("Turn on History in Settings: AdeeboMeter writes one line a minute on this PC, and this chart is made from it."), Paper.Body, ib, new RectangleF(x + 16 * S, y + 60 * S, w - 32 * S, 60 * S)); return r.Bottom + 16 * S; }
+            if (!Cfg.History) { using (var ib = new SolidBrush(Paper.Ink)) Draw.Str(g, L.T("Turn on History in Settings: AdeeboMeter writes one line a minute on this PC, and this chart is made from it."), Paper.Body, ib, new RectangleF(x + 16 * S, y + 60 * S, w - 32 * S, 60 * S)); return r.Bottom + 16 * S; }
             if (slots == null) { MkSpText(g, L.T("Reading your history..."), Paper.Body, Paper.Muted, x + 16 * S, y + 60 * S); return r.Bottom + 16 * S; }
             var ok = slots.Where(s => !double.IsNaN(s.Ms)).ToList();
             if (ok.Count == 0) { MkSpText(g, L.T("No history yet for this day and hour - ask again after a few weeks."), Paper.Body, Paper.Ink, x + 16 * S, y + 60 * S); return r.Bottom + 16 * S; }
@@ -214,7 +214,7 @@ namespace AdeeboMeter
             Paper.Pill(g, ok.Count < 3 ? L.T("Too little history") : lossy ? L.T("Watch out") : med < 50 ? L.T("Good") : L.T("Fair"), ox + 80 * S, y + 88 * S, ok.Count < 3 ? Paper.Muted : lossy ? Paper.Amber : med < 50 ? Paper.Green : Paper.Amber);
             float ty = y + 128 * S;
             foreach (var t in new[] { L.T("Delay is usually around") + " " + med.ToString("0", CultureInfo.CurrentCulture) + " ms", L.T("Based on") + " " + ok.Count + " " + L.T("of the last 6 weeks"), lossy ? L.T("Some weeks lost packets at this hour") : L.T("No drops at this hour") })
-            { Paper.Tick(g, new RectangleF(ox, ty + 1 * S, 16 * S, 16 * S), lossy && t.StartsWith(L.T("Some"), StringComparison.Ordinal) ? Paper.Amber : Paper.Green); using (var ib = new SolidBrush(Paper.Ink)) g.DrawString(t, Paper.Small, ib, new RectangleF(ox + 22 * S, ty, w * 0.34f - 30 * S, 36 * S)); ty += 34 * S; }
+            { Paper.Tick(g, new RectangleF(ox, ty + 1 * S, 16 * S, 16 * S), lossy && t.StartsWith(L.T("Some"), StringComparison.Ordinal) ? Paper.Amber : Paper.Green); using (var ib = new SolidBrush(Paper.Ink)) Draw.Str(g, t, Paper.Small, ib, new RectangleF(ox + 22 * S, ty, w * 0.34f - 30 * S, 36 * S)); ty += 34 * S; }
             return r.Bottom + 16 * S;
         }
         float SpChecklist(Graphics g, float x, float y, float w, Sports.Game next)
@@ -232,7 +232,7 @@ namespace AdeeboMeter
             {
                 var box = new RectangleF(x + 16 * S, ty, 22 * S, 22 * S);
                 if (it.Item1 == 1) Paper.Tick(g, box, Paper.Act); else { Theme.Fill(g, box, 4 * S, Paper.CardBg); Theme.Stroke(g, box, 4 * S, it.Item1 < 0 ? Paper.Line2 : Paper.Line, 1.4f); }
-                using (var ib = new SolidBrush(Paper.Ink)) g.DrawString(it.Item2, it.Item1 == 0 && it.Item3 != null && !it.Item2.Contains(L.T("Remind")) ? Paper.BodyB : Paper.Body, ib, new RectangleF(x + 48 * S, ty + 1 * S, w - 64 * S, 44 * S));
+                using (var ib = new SolidBrush(Paper.Ink)) Draw.Str(g, it.Item2, it.Item1 == 0 && it.Item3 != null && !it.Item2.Contains(L.T("Remind")) ? Paper.BodyB : Paper.Body, ib, new RectangleF(x + 48 * S, ty + 1 * S, w - 64 * S, 44 * S));
                 if (it.Item3 != null) Act(sportsCanvas, new RectangleF(x + 12 * S, ty - 4 * S, w - 24 * S, 34 * S), it.Item3);
                 ty += 44 * S;
             }
@@ -302,7 +302,7 @@ namespace AdeeboMeter
                 bool keyed = src[0] == "hockey" || src[0] == "news" || Sports.HasKey(src[0]);
                 string st = src[0] == "hockey" || src[0] == "news" ? L.T("no key needed") : keyed ? L.T("your key is set") : src[0] == "football" ? L.T("a key adds more leagues") : L.T("needs your free key");   /* R2-046: football works without a key (ESPN) */
                 if (src[0] == "football" && !keyed) keyed = true;
-                using (var kc = new SolidBrush(keyed ? Paper.Up : Paper.Amber)) using (var kf = new StringFormat { Trimming = StringTrimming.EllipsisWord, LineAlignment = StringAlignment.Center }) { bool btn = src[0] == "football" || src[0] == "cricket"; g.DrawString(st, Paper.BodyB, kc, new RectangleF(x + w * 0.5f, sy - 10 * S, w * 0.5f - (btn ? 184 : 16) * S, 40 * S), kf); }   /* beside its button, on two lines when it must */
+                using (var kc = new SolidBrush(keyed ? Paper.Up : Paper.Amber)) using (var kf = new StringFormat { Trimming = StringTrimming.EllipsisWord, LineAlignment = StringAlignment.Center }) { bool btn = src[0] == "football" || src[0] == "cricket"; Draw.Str(g, st, Paper.BodyB, kc, new RectangleF(x + w * 0.5f, sy - 10 * S, w * 0.5f - (btn ? 184 : 16) * S, 40 * S), kf); }   /* beside its button, on two lines when it must */
                 if (src[0] == "football" || src[0] == "cricket") { var kb = MkSpButton(g, Sports.HasKey(src[0]) ? L.T("Change key...") : L.T("Add my key..."), x + w - 170 * S, sy - 8 * S, false); string sp = src[0]; Act(sportsCanvas, kb, delegate { AskSportKey(sp); sportsCanvas.Invalidate(); }); }
                 sy += 40 * S;
             }
@@ -409,7 +409,7 @@ namespace AdeeboMeter
             var vr = new RectangleF(x, y, lw, 340 * S); Paper.Desk(g, vr);
             Paper.Ring(g, new RectangleF(x + (lw - 170 * S) / 2, y + 20 * S, 170 * S, 170 * S), res.Score);
             var vs = g.MeasureString(L.T(res.Verdict), Paper.Head2); MkSpText(g, L.T(res.Verdict), Paper.Head2, Paper.Head, x + (lw - vs.Width) / 2, y + 200 * S);
-            using (var ib = new SolidBrush(Paper.Ink)) using (var cf = new StringFormat { Alignment = StringAlignment.Center }) g.DrawString(res.Line, Paper.Body, ib, new RectangleF(x + 14 * S, y + 236 * S, lw - 28 * S, 60 * S), cf);
+            using (var ib = new SolidBrush(Paper.Ink)) using (var cf = new StringFormat { Alignment = StringAlignment.Center }) Draw.Str(g, res.Line, Paper.Body, ib, new RectangleF(x + 14 * S, y + 236 * S, lw - 28 * S, 60 * S), cf);
             var ws = res.When.ToString("g", CultureInfo.CurrentCulture) + (res.Kind != "" ? " · " + (res.Kind == "page" ? L.T("web page") : res.Kind) : "") + " · " + res.Host; var wz = g.MeasureString(ws, Paper.Small); MkSpText(g, ws, Paper.Small, Paper.Muted, x + Math.Max(8 * S, (lw - wz.Width) / 2), vr.Bottom - 28 * S);
             float qx = x + lw + 16 * S, qw = w - lw - 16 * S; var qr = new RectangleF(qx, y, qw, 340 * S); Paper.Desk(g, qr);
             float qy = Paper.DeskTitle(g, qx + 16 * S, y + 12 * S, "Which Quality Will Play", L.T("what each needs comes from the stream itself")) + 6 * S;
@@ -478,7 +478,7 @@ namespace AdeeboMeter
                 var nr = new RectangleF(tx + 16 * S, ty + 12 * S, 28 * S, 28 * S); var rc = t.Rank == 1 && tips.Count > 1 ? Paper.Down : t.Rank == 2 && tips.Count > 2 ? Paper.Amber : Paper.Navy; using (var nb = new SolidBrush(Paper.FillOf(rc))) g.FillEllipse(nb, nr);
                 var ns = g.MeasureString(t.Rank.ToString(CultureInfo.CurrentCulture), Draw.fBtn); MkSpText(g, t.Rank.ToString(CultureInfo.CurrentCulture), Draw.fBtn, Paper.OnFill(rc), nr.X + (nr.Width - ns.Width) / 2, nr.Y + (nr.Height - ns.Height) / 2);
                 MkSpText(g, L.T(t.Title), Paper.BodyB, Paper.Head, tx + 56 * S, ty + 10 * S);
-                using (var ib = new SolidBrush(Paper.Ink)) g.DrawString(L.T(t.Body), Paper.Small, ib, new RectangleF(tx + 56 * S, ty + 30 * S, tw - 72 * S, 20 * S));
+                using (var ib = new SolidBrush(Paper.Ink)) Draw.Str(g, L.T(t.Body), Paper.Small, ib, new RectangleF(tx + 56 * S, ty + 30 * S, tw - 72 * S, 20 * S));
                 MkSpText(g, L.T("seen:") + " " + t.Seen, Draw.fTiny, Paper.Muted, tx + 56 * S, ty + 48 * S);
                 ty += 64 * S;
             }
