@@ -410,7 +410,7 @@ namespace AdeeboMeter
                 // ---- the one line
                 var h = HwLive.Holding(hs, f, l, gs); int hl; HwLive.Headline(h, out hl); bool first = f == null && l == null; if (first) hl = 3;   /* 26 Dec: green and "no heat slowdown" before anything was read */
                 string why = first ? "" : h.Count > 0 ? string.Join(" · ", h.Where(z => z.Where != "errors").Select(z => z.Text)) + (h.Any(z => z.Where == "errors") ? (h.All(z => z.Where == "errors") ? "" : "  ·  ") + L.T("Past errors") + ": " + string.Join(" · ", h.Where(z => z.Where == "errors").Select(z => z.Text)) : "") : f != null && f.Whea == 0 && f.BlueScreens == 0 ? L.T("No heat slowdown, no hardware errors in 30 days.") : L.T("No heat slowdown right now.");
-                float whyH = Math.Min(36 * S, Draw.Measure(why, Draw.fSmall, (int)(w - 260 * S)).Height + 2);
+                float whyH = Math.Min(54 * S, Draw.Measure(why, Draw.fSmall, (int)(w - 132 * S - g.MeasureString(L.T("Copy report"), Draw.fBodyB).Width)).Height + 2);
                 var sc = new RectangleF(x, y, w, 60 * S + whyH); Kit.Box(g, sc, 14 * S);
                 var tile = new RectangleF(sc.X + 16 * S, sc.Y + 16 * S, 44 * S, 44 * S); Theme.Fill(g, tile, 12 * S, Theme.LvSoft(hl)); Glyphs.Draw(g, h.Count == 0 ? "thermo" : "chip", new RectangleF(tile.X + 11 * S, tile.Y + 11 * S, 22 * S, 22 * S), Theme.LvText(hl));
                 string cp = Clock.Age(hwCopied).TotalSeconds < 3 ? L.T("Copied") : L.T("Copy report"); var cs = g.MeasureString(cp, Draw.fBodyB); var cr = new RectangleF(sc.Right - 16 * S - cs.Width - 28 * S, sc.Y + 22 * S, cs.Width + 28 * S, 32 * S);
@@ -418,7 +418,7 @@ namespace AdeeboMeter
                 Act(hwCanvas, cr, delegate { try { Clipboard.SetText(HwReportText()); hwCopied = DateTime.Now; } catch (Exception ce) { CopyFailed(ce); } hwCanvas.Invalidate(); }, cp);
                 float tx = tile.Right + 14 * S, tw = cr.X - tx - 14 * S;
                 Draw.Str(g, f == null && l == null ? L.T("Reading the hardware...") : h.Count == 0 ? L.T("Nothing is holding this PC back right now") : HwLive.Slowing(h) == 0 ? L.T("Nothing slows this PC right now, but it had errors in the last 30 days") : HwLive.Slowing(h) == 1 ? L.T("1 thing is holding this PC back") : string.Format(L.T("{0} things are holding this PC back"), HwLive.Slowing(h)), Draw.fHead, ink, new RectangleF(tx, sc.Y + 14 * S, tw, 26 * S), nowrap);
-                Draw.Str(g, why, Draw.fSmall, sub, new RectangleF(tx, sc.Y + 42 * S, tw, whyH));
+                using (var cut = new StringFormat { Trimming = StringTrimming.EllipsisWord, FormatFlags = StringFormatFlags.LineLimit }) Draw.Str(g, why, Draw.fSmall, sub, new RectangleF(tx, sc.Y + 42 * S, tw, whyH + 2), cut);
                 y = sc.Bottom + 12 * S;
                 y = KeptLine(g, hwCanvas, x, y, w, hs == null ? DateTime.MinValue : hwAt, hwReading || (hs == null && hwFactsBusy), delegate { HwFactsLoad(true); }, L.T("Parts list and errors"));   /* the bars are live: only the list has a read time */   /* 1.1.9: the specs and errors read by the soft run - when, and Check again */
                 { string gl = L.T("Graphics card - how busy, and which app uses it") + " ›"; var gz = g.MeasureString(gl, Draw.fBody); MsLink(g, hwCanvas, gl, x, y, delegate { GoTab("gpu"); }); y += gz.Height + 12 * S; }

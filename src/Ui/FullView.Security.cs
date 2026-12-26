@@ -166,7 +166,7 @@ namespace AdeeboMeter
                     DateTime oldest = SecOldest(); bool old = !secBusy && oldest > DateTime.MinValue && Clock.Age(oldest).TotalDays > 2; string ago = oldest > DateTime.MinValue ? Checkups.Ago(oldest) : "";
                     string head = secBusy ? L.T("Checking") + ": " + secNow + "..." : res.Count == 0 ? L.T("Security checkup") : toFix == 0 && old ? string.Format(L.T("Last checked {0}. Check again to be sure."), ago) : toFix == 0 ? L.T(partial ? "Nothing to fix in the checks that ran." : "Nothing to fix on this PC.") : string.Format(L.T(toFix == 1 ? "{0} thing to fix on this PC." : "{0} things to fix on this PC."), toFix);
                     string sub = secMsg != "" ? secMsg : secBusy ? Math.Min(secOf, secDone + 1) + " " + L.T("of") + " " + secOf : res.Count == 0 ? Security.All.Count + " " + L.T("checks of this PC, your network and your sites.") : partial ? string.Format(L.T("{0} of {1} checks of this PC ran - press Check again for all of them."), pcHave, pcAll) : res.Count + " " + L.T("checks") + " · " + string.Format(L.T("checked {0}"), ago);
-                    float numW = res.Count > 0 ? 340 * S : 0, tw = w - 40 * S - numW;
+                    float numW = res.Count > 0 ? 270 * S : 0, tw = w - 40 * S - numW;
                     float hh = Draw.Measure(head, Draw.fBig, (int)tw).Height, sh = Draw.Measure(sub, Draw.fSmall, (int)tw).Height;
                     var card = new RectangleF(x, y, w, Math.Max(76 * S, 18 * S + hh + 4 * S + sh + 18 * S)); Kit.Box(g, card, 14 * S);
                     Draw.Str(g, head, Draw.fBig, ink, new RectangleF(x + 20 * S, y + 18 * S, tw, hh + 4));
@@ -181,7 +181,7 @@ namespace AdeeboMeter
                             ActNamed(secCanvas, cr, delegate { try { Clipboard.SetText(SecurityText()); secCopied = DateTime.Now; } catch (Exception ce) { CopyFailed(ce); } secCanvas.Invalidate(); }, L.T("Copy as text"));
                             nx = cr.X - 24 * S;
                         }
-                        foreach (var it in new[] { Tuple.Create(n[3], L.T("couldn't check"), Theme.Sub), Tuple.Create(n[0], L.T("fine"), Theme.LvText(0)), Tuple.Create(toFix, L.T("to fix"), toFix > 0 ? Theme.LvText(2) : Theme.Sub) })
+                        foreach (var it in new[] { Tuple.Create(n[3], L.T("couldn't check"), Theme.Sub), Tuple.Create(n[0], L.T("fine"), Theme.LvText(0)) })   /* what to fix is the headline: one check can find several things, so its number never added up to the checks here */
                         {
                             string v = it.Item1.ToString(CultureInfo.CurrentCulture); var vs = g.MeasureString(v, Draw.fCardNum); var ls = g.MeasureString(it.Item2, Draw.fSmall); float cw0 = Math.Max(vs.Width, ls.Width);
                             using (var vb = new SolidBrush(it.Item3)) Draw.Str(g, v, Draw.fCardNum, vb, nx - cw0 + (cw0 - vs.Width) / 2, y + 12 * S);
