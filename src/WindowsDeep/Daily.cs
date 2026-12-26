@@ -63,8 +63,8 @@ namespace AdeeboMeter
                     string[] was; int lv = Lv(kv.Value[0]);
                     if (!before.TryGetValue(kv.Key, out was)) { if (listy) made.Add(Say(check, lv, "New: " + kv.Key + (kv.Value[1] != "" ? " - " + kv.Value[1] : ""), check == "startup" ? "startup" : null)); continue; }
                     int lw = Lv(was[0]);
-                    if (lw != lv && (lv <= 2 || lw <= 2)) made.Add(Say(check, lv, kv.Key + ": " + (was[1] != "" ? was[1] : Level(lw)) + " -> " + (kv.Value[1] != "" ? kv.Value[1] : Level(lv)), sec && lv == 2 && lw != 2 ? "security" : null));
-                    else if (listy && Shape(was[1]) != Shape(kv.Value[1])) made.Add(Say(check, Math.Max(0, Math.Min(2, lv)), kv.Key + ": " + was[1] + " -> " + kv.Value[1], null));
+                    if (lw != lv && (lv <= 2 || lw <= 2)) made.Add(Say(check, lv, Named(kv.Key) + (was[1] != "" ? was[1] : Level(lw)) + " -> " + (kv.Value[1] != "" ? kv.Value[1] : Level(lv)), sec && lv == 2 && lw != 2 ? "security" : null));
+                    else if (listy && Shape(was[1]) != Shape(kv.Value[1])) made.Add(Say(check, Math.Max(0, Math.Min(2, lv)), Named(kv.Key) + was[1] + " -> " + kv.Value[1], null));
                     if (made.Count >= 10) break;
                 }
                 if (listy && made.Count < 10) foreach (var kv in before) if (!cur.ContainsKey(kv.Key)) { made.Add(Say(check, 0, "Gone: " + kv.Key, null)); if (made.Count >= 10) break; }
@@ -74,6 +74,7 @@ namespace AdeeboMeter
         }
         static int Lv(string s) { int v; return int.TryParse(s, NumberStyles.Integer, CultureInfo.InvariantCulture, out v) ? v : 3; }
         static string Level(int lv) { return lv == 0 ? "fine" : lv == 1 ? "worth a look" : lv == 2 ? "a problem" : "no reading"; }
+        internal static string Named(string name) { return name.EndsWith(":", StringComparison.Ordinal) ? name + " " : name + ": "; }   /* "Disk C:" already ends in one */
         static string Say(string check, int lv, string text, string major)
         {
             int l = lv >= 0 && lv <= 2 ? lv : 0;

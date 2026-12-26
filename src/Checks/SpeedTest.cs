@@ -272,7 +272,8 @@ IPAddress[] found;
             // hunt-5: the cap counts the measured bytes (after the warm-up second), with a hard ceiling at twice the cap - a line
             // over 850 Mb/s used to reach the cap inside the warm-up, measure nothing, and say the upload didn't take
             Func<bool> done = () => sw.Elapsed.TotalSeconds >= Seconds || Interlocked.Read(ref counted) >= cap || Interlocked.Read(ref bytes) >= 2 * cap || (run != null && run.Expired);
-            int streams = download ? 4 : 3; var th = new List<Thread>(); int fails = 0, upOk = 0, refused = 0; string seenColo = "";   /* upOk / refused: uploads the server took / turned away (20 Dec) */
+            int streams = download ? 4 : 3; var payload = download ? null : new byte[4 * 1024 * 1024];   /* only read, so the streams share one */
+            var th = new List<Thread>(); int fails = 0, upOk = 0, refused = 0; string seenColo = "";   /* upOk / refused: uploads the server took / turned away (20 Dec) */
             var live = new HttpWebRequest[streams];   /* carry-over (round-2 L52): each stream's request in flight, so the end of the test can abort a stalled one */
             // .NET allows 2 connections per server by default - the other streams would just queue
             try { var sp = ServicePointManager.FindServicePoint(new Uri(url)); if (sp.ConnectionLimit < streams + 1) sp.ConnectionLimit = streams + 1; } catch (UriFormatException) { }
@@ -281,7 +282,7 @@ IPAddress[] found;
                 int slot = i;
                 var t = new Thread(() =>
                 {
-                    var buf = new byte[64 * 1024]; var payload = download ? null : new byte[4 * 1024 * 1024];
+                    var buf = new byte[64 * 1024];
                     while (!done())
                     {
                         try

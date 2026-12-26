@@ -139,7 +139,7 @@ namespace AdeeboMeter
             Act(phoneCanvas, r, a); return r;
         }
         float PhHead(Graphics g, string t, float x, float y) { using (var m = new SolidBrush(Theme.Ink)) g.DrawString(Kit.Sent(t), Draw.fBodyB, m, x, y); return y + 26 * S; }
-        float PhText(Graphics g, string t, Font f, Color c, float x, float y, float w) { var h = Draw.Measure(t, f, (int)w).Height; using (var b = new SolidBrush(c)) g.DrawString(t, f, b, new RectangleF(x, y, w, h + 4)); return y + h + 6 * S; }
+        float PhText(Graphics g, string t, Font f, Color c, float x, float y, float w) { var h = Draw.Measure(t, f, (int)w).Height; using (var b = new SolidBrush(c)) using (var rd = Reads(t)) g.DrawString(t, f, b, new RectangleF(x, y, w, h + 4), rd); return y + h + 6 * S; }
         static string Mmss(TimeSpan l) { return ((int)l.TotalMinutes).ToString(CultureInfo.CurrentCulture) + ":" + l.Seconds.ToString("00", CultureInfo.InvariantCulture); }
 
         void PaintPhone(Graphics g)
@@ -347,7 +347,7 @@ namespace AdeeboMeter
             // put the phone's text on this PC's clipboard - off unless ticked, this run only
             var tk = new RectangleF(ix, cy + 4 * S, 18 * S, 18 * S); Theme.Fill(g, tk, 4 * S, PhoneHub.AutoClip ? Theme.Blue : Theme.Card); Theme.Stroke(g, tk, 4 * S, PhoneHub.AutoClip ? Theme.Blue : Theme.Line, 1);
             if (PhoneHub.AutoClip) Kit.Icon(g, "check", RectangleF.Inflate(tk, -3 * S, -3 * S), Color.White);
-            using (var s = new SolidBrush(Theme.Sub)) g.DrawString(L.T("Put text from my phone on this PC's clipboard (this time only)"), Draw.fSmall, s, tk.Right + 8 * S, cy + 4 * S);
+            { string ct = L.T("Put text from my phone on this PC's clipboard (this time only)"); using (var s = new SolidBrush(Theme.Sub)) using (var rd = Reads(ct)) g.DrawString(ct, Draw.fSmall, s, new RectangleF(tk.Right + 8 * S, cy + 4 * S, iw - 30 * S, 22 * S), rd); }
             ActNamed(phoneCanvas, new RectangleF(ix, cy, iw, 26 * S), delegate { PhoneHub.AutoClip = !PhoneHub.AutoClip; phoneCanvas.Invalidate(); }, L.T("Put text from my phone on this PC's clipboard (this time only)"));
             cy += 32 * S;
             c2.Height = cy + 8 * S - y; PhTall("c2", c2.Height); Theme.Stroke(g, c2, 18 * S, Theme.Line, 1); y = c2.Bottom + 16 * S;

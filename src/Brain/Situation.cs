@@ -1,6 +1,7 @@
 // AdeeboMeter - part of the source; see src/Program.cs for the overview and docs/THEORY-OF-EVERYTHING.md for the story.
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace AdeeboMeter
 {
@@ -112,6 +113,13 @@ namespace AdeeboMeter
             return Math.Max(0, 1 - below);
         }
         internal static bool LossSeen(int lost, int sent, double luck = LuckNet) { return lost >= LossAfter && sent > 0 && (double)lost / sent >= 0.05 && Luck(lost, sent) <= luck; }
+        // the loss a page may show, in %: one lost reply is luck (it was 5% of the last 20 - "too much lost", "calls will break up" under
+        // "Your internet is working well", 26 Dec), a few that could still be luck are "a little", and only a count that carries the claim is itself
+        internal static double LossShown(double[] v)
+        {
+            int sent = v.Count(z => !double.IsNaN(z)), lost = v.Count(z => z > 0); if (sent == 0) return double.NaN; double pc = 100.0 * lost / sent;
+            return lost <= 1 && sent >= 3 ? 0 : sent < 3 || LossSeen(lost, sent) || lost * 2 >= sent ? pc : Math.Min(pc, 2);
+        }
         // the short count when it carries the claim, else the long one (still going on: something was lost lately too)
         static bool Pick(int l1, int s1, int l2, int s2, bool lately, double luck, out int lost, out int sent)
         {

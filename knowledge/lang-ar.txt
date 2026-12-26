@@ -9486,3 +9486,14 @@ Something works hard	شيء ما يُجهد الجهاز
 Fine yesterday	كان جيدًا بالأمس
 What changed?	ما الذي تغيّر؟
 4G/5G	4G/5G
+REMEMBERED PHONES	الهواتف المحفوظة
+SEND TO THE PHONE	أرسل إلى الهاتف
+FROM THE PHONE	من الهاتف
+CHECKS THAT NEED BOTH	فحوصات تحتاج إلى الجهازين
+RUN ON YOUR PHONE	شغّلها على هاتفك
+1 connection	اتصال 1
+nothing on that list	لا شيء في تلك القائمة
+Better now.	تحسّن الوضع الآن.
+Get the new version	احصل على الإصدار الجديد
+{0} stopped unexpectedly	توقف {0} بشكل غير متوقع
+{0}: driver {1} years old	{0}: برنامج التشغيل عمره {1} سنة

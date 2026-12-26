@@ -162,7 +162,7 @@ namespace AdeeboMeter
         public double[] DownHist = Array.Empty<double>(), UpHist = Array.Empty<double>(), NetHist = Array.Empty<double>();   /* NetHist: the internet check, last 60 */
         public double GwMs = double.NaN;
         // hunt 19 H1-8: the middle of the last five samples (and loss over the last 30) - Ask judges these, so one spike is not "the slow part"
-        public double GwSteady = double.NaN, PingSteady = double.NaN, DnsSteady = double.NaN, CpuSteady = double.NaN, LossSteady = double.NaN;
+        public double GwSteady = double.NaN, PingSteady = double.NaN, DnsSteady = double.NaN, CpuSteady = double.NaN, LossSteady = double.NaN, LossRaw = double.NaN;   /* Raw: as counted; Steady: what a page may judge by (Situation.LossShown) */
         public bool Call; public double TodayDown, TodayUp;   /* bytes since midnight (while AdeeboMeter ran) */
         public bool OwnTraffic;   /* this PC's own download or upload fills the line */
         public string MemText = "", DiskText = "", DiskName = "";   /* Disk: the busiest one, DiskName its letters; DiskWin: the one Windows runs from (what the verdicts judge) */

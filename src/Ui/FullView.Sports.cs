@@ -112,7 +112,7 @@ namespace AdeeboMeter
                     string note; notes.TryGetValue(sp, out note);
                     if (sp == "football" && Sports.FromEspn && note == null)
                     {   /* the free default: ESPN, once a day - and how to get live scores */
-                        g.DrawString(L.T("From ESPN's free scoreboards, updated once a day."), Draw.fSmall, sub, new RectangleF(cx, cy, colW, 20 * S)); cy += 22 * S;
+                        string esT = L.T("From ESPN's free scoreboards, updated once a day."); float esH = Draw.Measure(esT, Draw.fSmall, (int)colW).Height; g.DrawString(esT, Draw.fSmall, sub, new RectangleF(cx, cy, colW, esH + 2)); cy += esH + 4 * S;
                         string em = Sports.EspnMissing; if (em != "") { float eh = Draw.Measure(em, Draw.fSmall, (int)colW).Height; using (var ab = new SolidBrush(Theme.LvText(1))) g.DrawString(em, Draw.fSmall, ab, new RectangleF(cx, cy, colW, eh + 2)); cy += eh + 4 * S; }   /* R2-045 */
                         var ekr = MkSpButton(g, L.T("Live scores: add my key..."), cx, cy, false); string spk = sp; ActNamed(sportsCanvas, ekr, delegate { AskSportKey(spk); }, L.T("Live scores: add my key...")); cy += 48 * S;
                     }
@@ -156,7 +156,7 @@ namespace AdeeboMeter
                 g.DrawString(tl, Draw.fSmall, sub, new RectangleF(x, y, w - 220 * S, 36 * S));
                 string eb = L.T("Teams..."); var es = g.MeasureString(eb, Draw.fBtn); var er = new RectangleF(x + w - es.Width - 20 * S, y - 4 * S, es.Width + 20 * S, 30 * S); Kit.Box(g, er, 10 * S);
                 g.DrawString(eb, Draw.fBtn, ink, er.X + 10 * S, er.Y + (30 * S - es.Height) / 2); ActNamed(sportsCanvas, er, AskTeams, eb); y += 40 * S;
-                g.DrawString(L.T("Updated") + " " + at.ToLocalTime().ToString("t", CultureInfo.CurrentCulture) + " · " + L.T("every 5 minutes while this page is open · cricket at most 90 calls a day (a free key allows 100) · keys are stored encrypted for your Windows account, never in the settings file") + " · ", Draw.fTiny, muted, new RectangleF(x, y, w, 34 * S));
+                g.DrawString(L.T("Updated") + " " + at.ToLocalTime().ToString("t", CultureInfo.CurrentCulture) + " · " + L.T("every 5 minutes while this page is open · cricket at most 90 calls a day (a free key allows 100) · keys are stored encrypted for your Windows account, never in the settings file"), Draw.fTiny, muted, new RectangleF(x, y, w, 34 * S));
                 y += 36 * S;
                 string kb = L.T("Change my keys..."); var ks = g.MeasureString(kb, Draw.fSmall); var kr = new RectangleF(x, y, ks.Width + 4 * S, 20 * S);
                 using (var lb = new SolidBrush(Kit.Ink("stream"))) g.DrawString(kb, Draw.fSmall, lb, kr.X, kr.Y); ActNamed(sportsCanvas, kr, delegate { var mm = Menus.Make(); mm.Items.Add(L.T("Football key (football-data.org)..."), null, delegate { AskSportKey("football"); }); mm.Items.Add(L.T("Cricket key (cricketdata.org)..."), null, delegate { AskSportKey("cricket"); }); mm.Items.Add(L.T("Turn Sports off"), null, delegate { Cfg.Sports = false; Cfg.Save(); sportsCanvas.Invalidate(); }); Menus.LetGo(mm); mm.Show(Cursor.Position); }, kb);

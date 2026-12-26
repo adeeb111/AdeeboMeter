@@ -80,6 +80,8 @@ namespace AdeeboMeter
                 want("a router whose own answers jump", "", 0, x => { x.GwSwing = 0.5; x.GwHigh = 90; });
                 want("slow names on a satellite line", "", 0, x => { x.NetMs = 620; x.UsualNet = 600; x.NamesMs = 1300; });
                 want("slow names on a quick line", "NamesSlow", 1, x => { x.NamesMs = 600; });
+                Func<int, int, double> shown = (lost, sent) => AdeeboMeter.Situation.LossShown(Enumerable.Range(0, sent).Select(i => i < lost ? 1.0 : 0).ToArray());
+                if (shown(1, 12) != 0 || shown(1, 20) != 0 || shown(2, 20) != 2 || shown(5, 20) != 25 || shown(3, 3) != 100 || !double.IsNaN(shown(0, 0))) bad.Add("loss shown: " + shown(1, 12) + " " + shown(2, 20) + " " + shown(5, 20));
                 want("the first seconds on a network", "", 3, x => { x.NetSent = 1; x.Few = true; });
                 if (!j(x => { }).LinkClean || j(x => { x.GwLost = 2; }).LinkClean || j(x => { x.Wifi = true; x.Signal = 28; }).LinkClean || j(x => { x.GwSwing = 0.3; x.NetSwing = 0.3; }).LinkClean) bad.Add("\"your router answers normally\" beside a doubtful link");
                 int l, s; double h; double X = double.NaN; Situation.Count(new[] { 2, X, X, X, X, X, 2, 2, X, 2.0 }, out l, out s); if (l != 1 || s != 5) bad.Add("an outage that's over counts as loss: " + l + "/" + s);

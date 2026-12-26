@@ -653,6 +653,7 @@ namespace AdeeboMeter
             new[] { "$5", "https://paypal.me/adeeb1111/5CAD" }, new[] { "$10", "https://paypal.me/adeeb1111/10CAD" }, new[] { "$20", "https://paypal.me/adeeb1111/20CAD" },
             new[] { "$50", "https://paypal.me/adeeb1111/50CAD" }, new[] { "Other amount", "https://paypal.me/adeeb1111" },
         };
+        readonly Dictionary<int, float> aboutH = new Dictionary<int, float>();
         void PaintAbout(Graphics g)
         {
             g.TranslateTransform(aboutCanvas.AutoScrollPosition.X, aboutCanvas.AutoScrollPosition.Y);
@@ -663,11 +664,16 @@ namespace AdeeboMeter
             {
                 // each numbered section sits on a raised card: the canvas is already the card colour, so a frame (edge + soft
                 // shadow) drawn once the section's height is known lifts it without hiding what's inside
-                float secTop = -1;
+                float secTop = -1; int secN = 0;
                 Func<float, float> Sec = delegate(float yy)
                 {
-                    if (secTop >= 0) { Kit.Frame(g, new RectangleF(x - 22 * S, secTop, w + 44 * S, yy - secTop + 12 * S)); yy += 28 * S; }
-                    secTop = yy; return yy - 2 * S;
+                    if (secTop >= 0)
+                    {   /* 26 Dec: white inside like every other card - painted first, at the height the last paint found */
+                        float sh = yy - secTop + 12 * S, had; if (!aboutH.TryGetValue(secN, out had)) had = 0;
+                        if (Math.Abs(had - sh) >= 1) { aboutH[secN] = sh; if (had == 0) Kit.Frame(g, new RectangleF(x - 22 * S, secTop, w + 44 * S, sh)); if (aboutCanvas.IsHandleCreated) aboutCanvas.BeginInvoke((Action)aboutCanvas.Invalidate); }
+                        yy += 28 * S; secN++;
+                    }
+                    secTop = yy; float bh; if (aboutH.TryGetValue(secN, out bh)) Kit.Box(g, new RectangleF(x - 22 * S, secTop, w + 44 * S, bh)); return yy - 2 * S;
                 };
                 Theme.Logo(g, new RectangleF(x, y, 56 * S, 56 * S), true);
                 g.DrawString(AdeeboMeter.L.T("AdeeboMeter"), Draw.fHero, ink, x + 70 * S, y - 2 * S);

@@ -218,6 +218,8 @@ namespace AdeeboMeter
                     new[] { "Things got worse starting the day after KB5046617 (Cumulative Update)", "Slower since update KB5046617" }, new[] { "Start-up took 1 min 42 s · 14 apps start with Windows", "Start-up took 1 min 42 s" },
                     new[] { "1 blue screen in 30 days", "1 blue screen in 30 days" } })
                     if (SectionSay.Brief(bt[0]) != bt[1]) throw new InvalidOperationException("brief: " + SectionSay.Brief(bt[0]));
+                if (SectionSay.Brief("Microsoft Defender Antivirus Service - 1× · last Tue 12:36 AM · stopped unexpectedly") != "Defender Antivirus stopped unexpectedly") throw new InvalidOperationException("brief: a stopped service");
+                if (SectionSay.Brief("Intel(R) Ethernet Connection (10) I219-V - 12.19.0.10 · Jul 22; 2020 (6.4 years old) · Intel") != "Ethernet Connection: driver 6.4 years old") throw new InvalidOperationException("brief: an old driver");
                 if (SectionSay.Brief(new string('a', 30) + " " + new string('b', 30)).Length > 43) throw new InvalidOperationException("brief length");
                 var h = SectionSay.HomePc(get, 3); if (h.Lv != 2 || h.Go != "care" || !h.Text.Contains("Storage")) throw new InvalidOperationException("home pc line");
                 var none = SectionSay.HomePc(id => null, 3); if (none.Lv != 3 || none.Go != "ck:healthy") throw new InvalidOperationException("never checked must not read fine");

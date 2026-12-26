@@ -237,7 +237,7 @@ namespace AdeeboMeter
         string PassTileLine(Storage.App a, AppUse u, out int lv)
         {
             lv = u != null && u.Lv > 0 ? u.Lv : 3;
-            if (lv != 3) return u.Why != "" ? u.Why : L.T("worth a look");
+            if (lv != 3) return L.T("worth a look");   /* 26 Dec: the reason was cut to "AdeeboMeter..." here; the passport says it whole */
             if (appsRun.ContainsKey(AppKey(a))) return L.T("running now");
             if (u != null && u.Hours >= 0.1) return string.Format(L.T("used {0} h in 30 days"), u.Hours.ToString("0.#", CultureInfo.CurrentCulture));
             if (u != null && u.Last != DateTime.MinValue) return string.Format(L.T("last used {0}"), MsWhen(u.Last));
@@ -320,7 +320,7 @@ namespace AdeeboMeter
                 {
                     if (t[0].Item2 != list[7] || t[1].Item2 != list[3]) bad.Add("the apps with a problem aren't first (red, then amber): " + t[0].Item2.Name + ", " + t[1].Item2.Name);
                     if (t[2].Item2 != list[15]) bad.Add("the most used isn't next: " + t[2].Item2.Name);
-                    int amb; if (PassTileLine(list[3], use[AppKey(list[3])], out amb) != "Test amber line" || amb != 1) bad.Add("the amber tile doesn't say its problem");
+                    int amb; if (PassTileLine(list[3], use[AppKey(list[3])], out amb) != L.T("worth a look") || amb != 1) bad.Add("the amber tile doesn't say it is worth a look");
                     for (int i = 0; i < t.Count; i++) for (int j = i + 1; j < t.Count; j++) if (t[i].Item1.IntersectsWith(t[j].Item1)) bad.Add("tiles " + i + " and " + j + " overlap");
                     List<KeyValuePair<RectangleF, Action>> al; acts.TryGetValue(passportCanvas, out al);
                     foreach (var z in t)
@@ -434,6 +434,7 @@ namespace AdeeboMeter
                 if (u != null && u.Look) look++;
             }
             appsInstalled = shown.Count; appsWeek = week; appsIdle = idle; appsIdleBytes = idleB; appsLook = look; appsDisk = disk;
+            var sm = appsSum; if (sm != null) { sm.Week = week; sm.Idle = idle; sm.IdleB = idleB; sm.Look = look; }   /* the Summary counts from the last soft run: it said 12 used this week, this page 17 */
         }
         // 21 Dec: is this running program (a GPU counter's process name) part of this app? - the passport's own matching, kept per app
         readonly Dictionary<string, AppPassport.P> gpuProbe = new Dictionary<string, AppPassport.P>(StringComparer.Ordinal);
@@ -507,7 +508,7 @@ namespace AdeeboMeter
         // an entry's dot: 1 new, no signature, or its file is gone; 0 signed; 3 turned off or not known (QA-065: that was green).
         // "?" (no file there) counts as gone only for a full path on this PC - "rundll32 x.dll" and a share off the VPN aren't
         // "MicrosoftEdgeAutoLaunch_5EFC0ECB77A7585FE9DCDD0B2E946A2B" is shown without its code
-        internal static string StartupShown(string name) { return System.Text.RegularExpressions.Regex.Replace(name ?? "", "_[0-9A-Fa-f]{16,}$", ""); }
+        internal static string StartupShown(string name) { return System.Text.RegularExpressions.Regex.Replace(System.Text.RegularExpressions.Regex.Replace(name ?? "", "_[0-9A-Fa-f]{16,}$", ""), @"^com\.squirrel\.[^.]+\.(?=.)", ""); }   /* and "com.squirrel.Teams.Teams" is Teams */
         // watching began under a day ago (or not yet): "nothing changed in 24 hours" isn't known
         internal static bool FirstDay(DateTime since, DateTime now) { return since == DateTime.MinValue || since > now.AddHours(-24); }
         // entries shown as one line: the same program and list, a name that differs only in its code, and the same state

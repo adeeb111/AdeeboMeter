@@ -195,8 +195,9 @@ namespace AdeeboMeter
         {
             // 25 Dec (Adeeb: "and for market the line check"): the line to your broker first, the market's hours and prices after
             Action page = delegate { GoTab("trline"); }, look = delegate { LineCheck.Check(null); GoTab("trline"); };
+            if (snap.Offline) return HeadNet();   /* before the broker: with no connection there is nothing to pick for (26 Dec) */
             if (Cfg.TradeHost == "") return new SayRow { Head = L.T("Pick your broker."), Line = L.T("Its line is then checked by itself once a day."), Btn = L.T("Pick your broker"), Go = page };
-            if (snap.Offline) return HeadNet(); var r = LineNow(); string b = BrokerName(Cfg.TradeHost); if (LineCheck.Checking) return new SayRow { Head = L.T("Checking your line..."), Line = b };
+            var r = LineNow(); string b = BrokerName(Cfg.TradeHost); if (LineCheck.Checking) return new SayRow { Head = L.T("Checking your line..."), Line = b };
             if (r.Score >= 0) return new SayRow { Lv = r.Score >= 80 ? 0 : r.Score >= 55 ? 1 : 2, Head = L.T(r.Verdict), Line = L.T(r.Line), Btn = L.T("Show me"), Go = page };
             var line = HeadNet(); if (line.Lv == 2) return line; var d = LineKept(); if (d == null) return new SayRow { Head = L.T("Your line hasn't been checked yet."), Line = b, Btn = L.T("Check my line"), Go = look };
             return new SayRow { Lv = PageKeep.LineLv(d), Head = LineSay(d), Line = b + "  \u00b7  " + LineWhen(d), Btn = L.T("Check again"), Go = look };

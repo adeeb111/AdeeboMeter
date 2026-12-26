@@ -58,6 +58,15 @@ namespace AdeeboMeter
         }
 
         static readonly string[] StoryPoints = { "The app and the port it uses", "Your Wi-Fi or cable, the router and your provider", "How many networks it crosses and who answers at the end" };
+        // 26 Dec: these cards had an edge but no white inside, unlike every other page - a card is painted before its own height is
+        // known. The last paint's height is used; a card that grew or shrank is painted once more
+        readonly float[] storyH = new float[4];
+        void StoryCard(Graphics g, int k, RectangleF r, bool end)
+        {
+            if (!end) { if (storyH[k] > 0) Kit.Box(g, new RectangleF(r.X, r.Y, r.Width, storyH[k]), 14 * S); return; }
+            if (Math.Abs(storyH[k] - r.Height) < 1) return; bool first = storyH[k] == 0; storyH[k] = r.Height; if (first) Kit.Frame(g, r, 14 * S);
+            if (travelCanvas.IsHandleCreated) travelCanvas.BeginInvoke((Action)travelCanvas.Invalidate);
+        }
         float PaintStory(Graphics g, float x, float y, float w)
         {
             // apps using the internet right now
@@ -67,7 +76,7 @@ namespace AdeeboMeter
             if (storyApp == null && storyTarget == "" && apps.Count > 0) StoryPick(apps[0]);
             // 24 Nov (Adeeb: "Network story page looks same old"): the page in cards like every other one - what to follow,
             // the way there, the timing and the packet's labels - with room between them
-            float cardTop = y, ox = x, ow = w; x += 18 * S; w -= 36 * S; y += 16 * S;
+            float cardTop = y, ox = x, ow = w; StoryCard(g, 0, new RectangleF(ox, cardTop, ow, 0), false); x += 18 * S; w -= 36 * S; y += 16 * S;
             using (var ib = new SolidBrush(Theme.Ink)) g.DrawString(L.T("Follow an app"), Draw.fHead, ib, x, y);
             y += 30 * S;
             float cx = x;
@@ -119,7 +128,7 @@ namespace AdeeboMeter
                 ActNamed(travelCanvas, new RectangleF(x, y, w, sh), delegate { ShowPage("conn"); }, seen);
                 y += sh + 16 * S;
             }
-            Kit.Frame(g, new RectangleF(ox, cardTop, ow, y - cardTop), 14 * S);
+            StoryCard(g, 0, new RectangleF(ox, cardTop, ow, y - cardTop), true);
             x = ox; w = ow; y += 20 * S;
             if (storyTarget == "") return Kit.Empty(g, x, y, Math.Min(w, 760 * S), "story", "home", "Follow one connection, box by box", "Pick an app above, or type a site, and I'll walk its traffic from this PC out to the far end - seven boxes, each one clickable.", StoryPoints);
 
@@ -143,7 +152,7 @@ namespace AdeeboMeter
                 new[] { double.IsNaN(nms) || double.IsNaN(gms) ? "-" : "+" + Math.Max(0, nms - gms).ToString("0", CultureInfo.CurrentCulture) + " ms", vpn ? "VPN" : "router → internet gap", double.IsNaN(nms) ? "2" : double.IsNaN(gms) ? "3" : nms - gms > 120 ? "1" : "0" },   /* 19 Dec (T59-3): no router time = the gap is unknown, not green */
                 new[] { hops > 0 ? hops + " networks" : ms(nms), hops > 0 ? "on the way" : "to the internet", "3" },
                 new[] { ShortIp(conv != null && conv.Host != "" ? conv.Host : storyTarget, 22), role != "" ? Draw.Trunc(role, 24) : storyIp != "" ? ShortIp(storyIp, 24) : "", r != null && r.Level >= 0 ? r.Level.ToString(CultureInfo.InvariantCulture) : "3" } };
-            cardTop = y; x += 18 * S; w -= 36 * S; y += 16 * S;
+            cardTop = y; StoryCard(g, 1, new RectangleF(ox, cardTop, ow, 0), false); x += 18 * S; w -= 36 * S; y += 16 * S;
             using (var ib = new SolidBrush(Theme.Ink)) using (var nw0 = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap }) g.DrawString(L.T("The way to") + " " + (storyApp ?? Draw.Trunc(storyTarget, 40)), Draw.fHead, ib, new RectangleF(x, y, w, 24 * S), nw0);
             y += 34 * S;
             // narrow window or large text: two rows of boxes (4 + 3) instead of seven squeezed ones
@@ -183,7 +192,7 @@ namespace AdeeboMeter
                 string two = L.T("The app's own connection:") + " " + ep + (storyLocal > 0 ? " (" + L.T("from local port") + " " + storyLocal + ")" : "") + ".  " + L.T("The trace and timing test reach") + " " + storyTarget + (tested != "" && tested != storyIp ? " = " + tested + " - " + L.T("a different server than the app's") : " " + L.T("on their own - they can land on a different server"));
                 float th = Draw.Measure(two, Draw.fSmall, (int)w).Height; using (var sb2 = new SolidBrush(Theme.Muted)) g.DrawString(two, Draw.fSmall, sb2, new RectangleF(x, y, w, th + 2)); y += th + 8 * S;
             }
-            y += 8 * S; Kit.Frame(g, new RectangleF(ox, cardTop, ow, y - cardTop), 14 * S);
+            y += 8 * S; StoryCard(g, 1, new RectangleF(ox, cardTop, ow, y - cardTop), true);
             x = ox; w = ow; y += 20 * S;
 
             // what happens in the chosen box: two lines, then what's behind it
@@ -228,7 +237,7 @@ namespace AdeeboMeter
             }
 
             // the timed handshake - its own card
-            cardTop = y; x += 18 * S; w -= 36 * S; y += 16 * S;
+            cardTop = y; StoryCard(g, 2, new RectangleF(ox, cardTop, ow, 0), false); x += 18 * S; w -= 36 * S; y += 16 * S;
             using (var ib = new SolidBrush(Theme.Ink)) g.DrawString(Kit.Sent("HOW LONG EACH STEP TAKES"), Draw.fHead, ib, x, y); Hint(travelCanvas, new RectangleF(x, y - 2 * S, w, 24 * S), "travel.LADDER");
             y += 34 * S;
             if (r == null || (!r.Done && !travelBusy))
@@ -239,7 +248,7 @@ namespace AdeeboMeter
                 y += 46 * S;
                 string why = L.T("This runs the same check as Check a destination: it looks up the name, connects, secures the connection and waits for the first reply. Nothing else is sent."); float wh = Draw.Measure(why, Draw.fSmall, (int)w).Height;
                 using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(why, Draw.fSmall, mb, new RectangleF(x, y, w, wh + 2));
-                y += wh + 16 * S; Kit.Frame(g, new RectangleF(ox, cardTop, ow, y - cardTop), 14 * S);
+                y += wh + 16 * S; StoryCard(g, 2, new RectangleF(ox, cardTop, ow, y - cardTop), true);
                 return y + 20 * S;
             }
             if (travelBusy && !r.Done) { using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(travelStatus, Draw.fBody, mb, x, y); y += 30 * S; }
@@ -268,7 +277,7 @@ namespace AdeeboMeter
                 using (var ib = new SolidBrush(Theme.Ink)) g.DrawString(ms(total) + " from name to first byte. Most of it: " + slow.Item1 + (slow.Item1.StartsWith("Connect", StringComparison.Ordinal) ? " - that's distance to the server." : slow.Item1.StartsWith("First", StringComparison.Ordinal) ? " - the server thinking." : "."), Draw.fBody, ib, new RectangleF(x, y, w, 40 * S));
                 y += 30 * S;
             }
-            y += 10 * S; Kit.Frame(g, new RectangleF(ox, cardTop, ow, y - cardTop), 14 * S);
+            y += 10 * S; StoryCard(g, 2, new RectangleF(ox, cardTop, ow, y - cardTop), true);
             x = ox; w = ow; y += 20 * S;
             if (r.Done && LiveCapture.Available) { y = PaintReal(g, x, y, w); y += 10 * S; }
             return y;

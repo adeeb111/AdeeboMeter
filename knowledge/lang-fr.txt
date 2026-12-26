@@ -9497,3 +9497,14 @@ Something works hard	Quelque chose travaille fort
 Fine yesterday	Ça marchait hier
 What changed?	Qu'est-ce qui a changé ?
 4G/5G	4G/5G
+REMEMBERED PHONES	Téléphones mémorisés
+SEND TO THE PHONE	Envoyer au téléphone
+FROM THE PHONE	Depuis le téléphone
+CHECKS THAT NEED BOTH	Tests qui demandent les deux
+RUN ON YOUR PHONE	À lancer sur votre téléphone
+1 connection	1 connexion
+nothing on that list	rien sur cette liste
+Better now.	Ça va mieux.
+Get the new version	Obtenir la nouvelle version
+{0} stopped unexpectedly	{0} s'est arrêté de façon inattendue
+{0}: driver {1} years old	{0} : pilote de {1} ans

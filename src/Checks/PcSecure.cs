@@ -146,6 +146,7 @@ namespace AdeeboMeter
         {
             string n = a.Name.ToLowerInvariant(), p = k.Product.ToLowerInvariant().Trim();
             string[] al; if (Alias.TryGetValue(p.StartsWith("chromium", StringComparison.Ordinal) ? "chromium" : p, out al)) return al.Any(x => n.StartsWith(x, StringComparison.Ordinal));   /* every "Chromium ..." part (V8, Mojo, Skia, ANGLE) is Chrome's and Edge's too */
+            if (p == "microsoft") return false;   /* 26 Dec: the list filed an Exchange Server flaw under the product "Microsoft" - OneDrive and Visual J# were blamed for it */
             if (p.Length < 4 || p == "windows" || k.Vendor.Equals("Microsoft", StringComparison.OrdinalIgnoreCase) && (p.StartsWith("windows", StringComparison.Ordinal) || p.StartsWith("win32k", StringComparison.Ordinal))) return false;   /* Windows itself is S2 */
             for (int i = n.IndexOf(p, StringComparison.Ordinal); i >= 0; i = n.IndexOf(p, i + 1, StringComparison.Ordinal))   /* a whole word: "zoom" in "Zoom Workplace", not in "Zoomify" - no regex, 3,000 apps x the year's list */
             {

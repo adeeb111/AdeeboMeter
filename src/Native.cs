@@ -113,6 +113,18 @@ namespace AdeeboMeter
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] public static extern int GetCurrentPackageFamilyName(ref int length, char[] name);
         [DllImport("kernel32.dll")] public static extern IntPtr GetCurrentProcess();
         [DllImport("kernel32.dll")] public static extern bool SetProcessWorkingSetSize(IntPtr p, IntPtr min, IntPtr max);
+        // 26 Dec: after every page had been opened the corner alone stayed at 117 MB, 18 of it ours - the rest was heap space Windows
+        // keeps for later. This hands the unused part of every heap back (Windows 8.1 and later; before that it only says no)
+        [StructLayout(LayoutKind.Sequential)] struct HeapOpt { public uint Version, Flags; }
+        [DllImport("kernel32.dll", SetLastError = true)] static extern bool HeapSetInformation(IntPtr heap, int cls, ref HeapOpt info, UIntPtr len);
+        // what screen readers and other window-reading programs asked of us is let go with the window: Windows held about 0.7 MB a look
+        // for good (195 MB open, 166 MB after closing). Whoever still reads asks again
+        [DllImport("UIAutomationCore.dll")] static extern int UiaDisconnectAllProviders();
+        internal static void DropReaders() { try { UiaDisconnectAllProviders(); } catch (DllNotFoundException) { } catch (EntryPointNotFoundException) { } }
+        internal static void TrimHeaps()
+        {
+            var o = new HeapOpt { Version = 1 }; HeapSetInformation(IntPtr.Zero, 3, ref o, (UIntPtr)8);
+        }
         // this process's private bytes, the number Process.PrivateMemorySize64 gives (perf hunt M6, 29 Nov): on .NET Framework that
         // property reads every process and thread on the PC to find this one, and the footer asked once a second. -1: not known.
         [StructLayout(LayoutKind.Sequential)] struct MemCounters { public uint cb, PageFaultCount; public UIntPtr PeakWorkingSetSize, WorkingSetSize, QuotaPeakPagedPoolUsage, QuotaPagedPoolUsage, QuotaPeakNonPagedPoolUsage, QuotaNonPagedPoolUsage, PagefileUsage, PeakPagefileUsage, PrivateUsage; }

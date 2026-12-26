@@ -513,7 +513,7 @@ namespace AdeeboMeter
         void HidePopups() { HideTopMenu(); HideBuddySheet(); HideLangSheet(); HidePageMenu(); if (viewSheet != null && viewSheet.Visible) HideViewSheet(); }
         // 21 Dec (Adeeb: "anything that takes time to open do a soft run"): each page switch is timed from here to the end of the
         // page's first paint; over 150 ms it is logged with the part spent in the switch itself (a read made on opening shows there)
-        string openTab = ""; System.Diagnostics.Stopwatch openSw; long openSync;
+        static string openTab = ""; System.Diagnostics.Stopwatch openSw; long openSync;
         internal readonly Dictionary<string, long> OpenMs = new Dictionary<string, long>(StringComparer.Ordinal);   /* the button sweep's list */
         void OpenPainted(DB c, long ms)
         {
@@ -626,7 +626,7 @@ namespace AdeeboMeter
             if (tab != "settings" && tab != "about" && tab != "points") lastPage = tab;
             DropEarlyTip();   /* the welcome turned back on (Settings) or setup reopened: the Esc tip waits again */
             SyncPointsBtn(); WatchUse(tab);
-            string sec = SecOf(tab); if (sec != "") lastIn[sec] = tab;
+            string sec = SecOf(tab); if (sec != "") lastIn[sec] = tab == "guide" ? "overview" : tab;   /* 26 Dec: after one look at a problem, Home opened on that old case every time */
             if (sec != curSec) { curSec = sec; BuildSubTabs(sec); }
             if (tab == "windows" && treeRows == null) LoadInside();
             if (tab == "changes") { changesSeen = DateTime.Now; Ledger.Seen(); }   /* 20 Dec: History opened - the tray mark and the Home line clear */

@@ -53,6 +53,8 @@ namespace AdeeboMeter
         List<SayRow> RowsOf(string page) { return page == "sumnet" ? RowsNet() : page == "sumpc" ? RowsPc() : page == "sumapps" ? RowsApps() : page == "sumsec" ? RowsSec() : page == "sumgamer" ? RowsGamer() : page == "sumstream" ? RowsWatch() : page == "sumtrade" ? RowsTrade() : page == "sumai" ? RowsAi() : RowsTime(); }
 
         // the plate: the gauge, the answer, one line under it, one button. Returns the y under it
+        // Reads() is for a page that isn't mirrored; on one that is, Txt turns the text itself - with both, Arabic sat at the button's end (26 Dec)
+        StringFormat SayFmt(Graphics g, string t) { return g == mirG ? new StringFormat() : Reads(t); }
         float PaintSay(Graphics g, DB c, float x, float y, float w, int lv, string head, string line, string btn, Action go)
         {
             float gw = w > 720 * S ? 150 * S : 0, bw = btn == "" ? 0 : g.MeasureString(btn, Draw.fBtn).Width + 36 * S, ix = x + 24 * S + gw, iw = Math.Max(120 * S, w - gw - 48 * S - (bw > 0 ? bw + 16 * S : 0));
@@ -63,8 +65,8 @@ namespace AdeeboMeter
                 Theme.Fill(g, r, 20 * S, OvPlate); if (Theme.HighContrast) Theme.Stroke(g, r, 20 * S, Theme.Line, 1);
                 if (gw > 0) { var gr = new RectangleF(x + 22 * S, y + (r.Height - gw * 0.55f) / 2, gw - 26 * S, gw * 0.55f); if (g == mirG) { var sr = MirScreen(g, gr); Unflipped(g, () => Theme.Gauge(g, sr, lv, OvInk)); } else Theme.Gauge(g, gr, lv, OvInk); }   /* the needle never flips */
                 float ty = y + (r.Height - hh - lh) / 2;
-                using (var b = new SolidBrush(OvInk)) using (var f = Reads(head)) Txt(g, head, hf, b, new RectangleF(ix, ty, iw + 4 * S, hh + 4), f);
-                if (line != "") using (var b = new SolidBrush(OvSoftInk)) using (var f = Reads(line)) Txt(g, line, Draw.fBody, b, new RectangleF(ix + 2 * S, ty + hh + 4 * S, iw, lh + 4), f);
+                using (var b = new SolidBrush(OvInk)) using (var f = SayFmt(g, head)) Txt(g, head, hf, b, new RectangleF(ix, ty, iw + 4 * S, hh + 4), f);
+                if (line != "") using (var b = new SolidBrush(OvSoftInk)) using (var f = SayFmt(g, line)) Txt(g, line, Draw.fBody, b, new RectangleF(ix + 2 * S, ty + hh + 4 * S, iw, lh + 4), f);
             }
             if (bw > 0)
             {
@@ -188,7 +190,7 @@ namespace AdeeboMeter
             var s = snap; int lv = s.Path.Length > 0 ? s.Path[0] : 3; var pf = s.Sit == null ? null : s.Sit.Worst(Situation.Part.Pc); bool mem, held, disk; PcReading(lv, pf, s, out mem, out held, out disk);
             bool bad = (lv == 1 || lv == 2) && pf != null, cpuBad = bad && !mem && !disk && pf.K != Situation.Kind.Space; var l = new List<SayCard>();
             string busy = s.Busiest != null && s.Busiest.Named ? s.Busiest.Name : "", top = s.TopMem.Count > 0 ? s.TopMem[0].Name : ""; bool nc = double.IsNaN(s.Cpu), nm = double.IsNaN(s.Mem);
-            l.Add(new SayCard { Icon = "cpu", Name = L.T("Speed"), Word = L.T(nc ? "Not measured yet" : s.Cpu > 88 ? "Very busy" : s.Cpu >= 70 ? "Busy" : "Plenty of room"), Line = !nc && s.Cpu >= 40 && busy != "" ? L.F("{0} is working the most.", busy) : nc || s.Cpu >= 40 ? "" : L.T("It's barely working."), Num = Draw.Fmt(s.Cpu, "0", "%"), Bar = s.Cpu / 100, Lv = nc ? 3 : cpuBad ? lv : 0, Go = delegate { GoTab("procs"); } });
+            l.Add(new SayCard { Icon = "cpu", Name = L.T("Speed"), Word = L.T(nc ? "Not measured yet" : s.Cpu > 88 ? "Very busy" : s.Cpu >= 70 ? "Busy" : cpuBad ? (held ? "A bit slow" : "Busy") : "Plenty of room"), Line = !nc && s.Cpu >= 40 && busy != "" ? L.F("{0} is working the most.", busy) : nc || s.Cpu >= 40 || cpuBad ? "" : L.T("It's barely working."), Num = Draw.Fmt(s.Cpu, "0", "%"), Bar = s.Cpu / 100, Lv = nc ? 3 : cpuBad ? lv : 0, Go = delegate { GoTab("procs"); } });
             l.Add(new SayCard { Icon = "chart", Name = L.T("Memory"), Word = L.T(nm ? "Not measured yet" : s.Mem >= 90 ? "Nearly full" : s.Mem >= 80 ? "Getting full" : "Plenty free"), Line = top != "" ? L.F("{0} holds the most.", top) : "", Num = Draw.Fmt(s.Mem, "0", "%"), Bar = s.Mem / 100, Lv = nm ? 3 : bad && mem ? lv : 0, Go = delegate { GoTab("hw"); } });
             double room; lock (careRes) if (!careBar.TryGetValue("disk", out room)) room = double.NaN; bool nr = double.IsNaN(room); var stt = SumTiles().FirstOrDefault(z => z.Id == "storage"); int rl = nr ? 3 : stt != null && stt.Known && !stt.Info && stt.Lv >= 1 ? stt.Lv : room >= 0.9 ? 2 : 0;   /* PC Care's own verdict on Storage: never "getting full" over a line that says it is fine */
             l.Add(new SayCard { Icon = "database", Name = L.T("Space"), Word = L.T(nr ? "Not measured yet" : room >= 0.9 ? "Nearly full" : rl > 0 && room >= 0.7 ? "Getting full" : rl > 0 ? "Worth a look" : "Fine for now"), Line = L.T("The drive Windows is on."), Num = nr ? "" : Draw.Fmt(room * 100, "0", "%"), Bar = room, Lv = rl, Go = delegate { GoTab("storage"); } });
@@ -222,13 +224,27 @@ namespace AdeeboMeter
                 Line = s.Offline || show == 3 ? "" : lv == 0 ? (ping < 60 && loss < 1 ? L.T("It answers quickly and nothing gets lost.") : "") : L.T(part == 1 ? "The trouble is between this PC and your router." : part == 2 ? "The trouble is at your provider." : part == 3 ? "The trouble is with finding websites by name." : "The trouble is out on the internet, past your router."),
                 Btn = L.T(bad ? "Find the break" : "Speed test"), Go = bad ? (Action)delegate { GoTab("break"); } : delegate { FixGo("run:speedtest"); } };
         }
+        // self-test (26 Dec): what the network Summaries say with no connection - their headline, and any line still called fine
+        internal List<string> TestOffline()
+        {
+            var was = snap; var said = new List<string>();
+            try
+            {
+                snap = new Snap { Offline = true, Waiting = false, Level = 2, Path = new[] { 0, 2, 2, 2, 2 }, Ping = 12, Jitter = 1, LossPct = 0, PingSteady = 12, LossSteady = 0, Cpu = 5, Mem = 40 };
+                foreach (var p in new[] { "sumnet", "sumgamer", "sumstream", "sumtrade" }) { var h = HeadOf(p); said.Add(p + "|" + h.Lv + "|" + h.Head); }
+                foreach (var c in CardsNet()) if (c.Lv == 0 && c.Icon != "wifi") said.Add("fine|" + c.Name);
+                foreach (var r in RowsNet().Take(4)) if (r.Lv == 0) said.Add("fine|" + r.Head);
+            }
+            finally { snap = was; }
+            return said;
+        }
         List<SayCard> CardsNet()
         {
             var s = snap; var l = new List<SayCard>(); var sp = SpeedTest.Last; double down = sp == null || sp.Down <= 0 ? double.NaN : sp.Down, ping = s.Offline ? double.NaN : SumPing(s), loss = s.Offline ? double.NaN : SumLoss(s); string kind; int sig; lock (M.L) { kind = M.AdapterKind; sig = M.WifiSignal; } string none = s.Offline ? "No answer" : "Not measured yet";
             bool nd = double.IsNaN(down), np = double.IsNaN(ping), nl = double.IsNaN(loss), wifi = kind == "Wi-Fi";
             l.Add(new SayCard { Icon = "traffic", Name = L.T("Speed"), Word = L.T(nd ? "Not measured yet" : down >= 100 ? "Fast" : down >= 25 ? "Good" : "Slow"), Line = L.T(nd ? "A speed test tells." : "From your last speed test."), Num = nd ? "" : Draw.Fmt(down, down < 10 ? "0.0" : "0", " Mb/s"), Lv = nd || s.Offline ? 3 : down >= 25 ? 0 : 1, Go = delegate { FixGo("run:speedtest"); } });
             l.Add(new SayCard { Icon = "clock", Name = L.T("Answers in"), Word = L.T(np ? none : ping < 60 ? "Quick" : ping < 150 ? "A bit slow" : "Slow"), Line = np ? "" : L.T(ping < 60 ? "Pages start right away." : "Pages take a moment to start."), Num = np ? "" : Draw.Fmt(Math.Round(ping / 2) * 2, "0", " ms"), Lv = np ? 3 : ping < 60 ? 0 : 1, Go = delegate { GoTab("break"); } });
-            l.Add(new SayCard { Icon = "pulse", Name = L.T("Steady"), Word = L.T(nl ? none : loss < 1 ? "Nothing lost" : loss < 3 ? "A little lost" : "Too much lost"), Line = nl ? "" : L.T(loss < 1 ? "Everything sent arrives." : "Some of what you send never arrives."), Num = nl ? "" : Draw.Fmt(loss, "0", "%"), Lv = nl ? 3 : loss < 1 ? 0 : loss < 3 ? 1 : 2, Go = delegate { GoTab("break"); } });
+            l.Add(new SayCard { Icon = "pulse", Name = L.T("Steady"), Word = L.T(nl ? none : loss < 1 ? "Nothing lost" : loss < 3 ? "A little lost" : "Too much lost"), Line = nl ? "" : L.T(loss < 1 ? "Everything sent arrives." : "Some of what you send never arrives."), Num = nl || Math.Abs(s.LossRaw - loss) >= 0.5 ? "" : Draw.Fmt(loss, "0", "%"), Lv = nl ? 3 : loss < 1 ? 0 : loss < 3 ? 1 : 2, Go = delegate { GoTab("break"); } });
             l.Add(wifi ? new SayCard { Icon = "wifi", Name = L.T("Your Wi-Fi"), Word = L.T(sig < 0 ? "Hidden by Windows" : sig >= 60 ? "Strong" : sig >= 40 ? "Fair" : "Weak"), Line = sig < 0 ? "" : L.T(sig >= 60 ? "You're close enough to the router." : "Closer to the router would help."), Num = sig < 0 ? "" : Draw.Fmt(sig, "0", "%"), Bar = sig < 0 ? double.NaN : sig / 100.0, Lv = sig < 0 ? 3 : sig >= 60 ? 0 : 1, Go = delegate { GoTab("link"); } }
                 : new SayCard { Icon = "switch", Name = L.T("Connection"), Word = L.T(s.Offline ? "Not connected" : s.LinkWait ? "Not measured yet" : "By cable"), Line = s.Offline || s.LinkWait ? "" : L.T("No Wi-Fi to worry about."), Lv = s.Offline ? 2 : s.LinkWait ? 3 : 0, Go = delegate { GoTab("link"); } });
             return l;
@@ -260,7 +276,7 @@ namespace AdeeboMeter
                 if (u.Last >= now.AddDays(-7)) a.Week++; if (u.Last == DateTime.MinValue || u.Last < now.AddDays(-90)) { a.Idle++; a.IdleB += Math.Max(0, p.Known); }
                 if (u.Look) { a.Look++; if (a.LookName == "" || u.Lv > worst || u.Lv == worst && u.Last > last) { worst = u.Lv; last = u.Last; a.LookName = p.Name; a.LookWhy = u.Why; } }
             }
-            var on = (start ?? new List<Startup.Item>()).Where(z => !z.Off).Select(z => z.Name).Distinct(StringComparer.OrdinalIgnoreCase).ToList(); a.Start = on.Count; a.Starts = string.Join(", ", on.Take(6)); return a;
+            var on = (start ?? new List<Startup.Item>()).Where(z => !z.Off).Select(z => z.Name).Distinct(StringComparer.OrdinalIgnoreCase).ToList(); a.Start = on.Count; a.Starts = string.Join(", ", on.Select(StartupShown).Distinct(StringComparer.OrdinalIgnoreCase).Take(6)); return a;
         }
         void AppsSumSoon()
         {
@@ -272,6 +288,7 @@ namespace AdeeboMeter
                 {
                     var l = PageKeep.Unrow<PageKeep.Apps>(ra); var u = PageKeep.Unrow<PageKeep.Uses>(ru); Dictionary<string, AppUse> d = null;
                     if (u != null) { d = new Dictionary<string, AppUse>(StringComparer.Ordinal); foreach (var r in u.List) if (r.Use != null && r.Key != "") d[r.Key] = r.Use; }
+                    if (l != null && l.List != null && d != null) { var run = new AppsWatch().Look(AppsProcs(), new AppsOwners(l.List), Clock.Mono, Native.ExePath, Environment.ProcessorCount); if (run != null) foreach (var rk in run.Keys) { AppUse ru1; if (d.TryGetValue(rk, out ru1)) ru1.Last = DateTime.Now; } }   /* running now is used this week, as on All apps (12 here, 17 there) */
                     if (l != null && l.List != null) appsSum = AppsSayOf(l.List, l.Start, d, u == null ? DateTime.Now : u.Since, DateTime.Now);
                 }
                 catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("apps summary: " + e.GetType().Name + " " + e.Message); }
@@ -337,7 +354,7 @@ namespace AdeeboMeter
             foreach (var t in list.Take(4))
             {
                 var o = t.Item2; var lk = SecLocks.FirstOrDefault(z => z[0] == t.Item1); string fx = o.Length > 5 && o[5].StartsWith("fix:", StringComparison.Ordinal) ? o[5].Substring(4) : "";
-                rows.Add(new SayRow { Icon = lk == null ? "shield" : lk[2], Lv = o[0] == "2" ? 2 : 1, Head = L.T(o[1]) + (o[2] != "" ? " - " + L.T(o[2]) : ""), Line = o.Length > 3 ? L.T(o[3]) : "", Btn = L.T(fx == "" ? "Open the checkup" : fx.StartsWith("url:", StringComparison.Ordinal) ? "Open the router" : "Open setting"), Go = fx == "" ? (Action)delegate { GoTab("security"); } : delegate { SecFix(fx); } });
+                rows.Add(new SayRow { Icon = lk == null ? "shield" : lk[2], Lv = o[0] == "2" ? 2 : 1, Head = L.T(o[1]) + (o[2] != "" ? " - " + L.T(o[2]) : ""), Line = o.Length > 3 ? L.T(o[3]) : "", Btn = L.T(fx == "" ? "Open the checkup" : SecFixWords(fx)), Go = fx == "" ? (Action)delegate { GoTab("security"); } : delegate { SecFix(fx); } });
             }
             int more = Math.Max(fix, list.Count) - rows.Count; if (list.Count > 0 && more > 0) rows.Add(new SayRow { Icon = "book", Head = string.Format(CultureInfo.CurrentCulture, L.T("{0} more in the checkup"), more), Go = delegate { GoTab("security"); } });
             var ok = d == null ? new List<string>() : Enumerable.Range(0, SecLocks.Length).Where(i => d.Locks[i] == 0).Select(i => L.T(SecLocks[i][1])).ToList();
@@ -376,7 +393,7 @@ namespace AdeeboMeter
                 new SayCard { Icon = "internet", Name = L.T("Internet drops"), Word = !rec ? L.T("Not recorded") : outs.Count == 0 && !down ? none : Count1(Math.Max(1, outs.Count), "One drop", "{0} drops"), Line = !rec ? "" : (outs.Count == 0 && blip && !down ? "" : L.T(down ? "It is down now." : outs.Count == 0 ? "It stayed up." : "It came back.")), Lv = !rec ? 3 : down ? 2 : outs.Count > 0 ? 1 : 0, Go = go },
                 new SayCard { Icon = "warn", Name = L.T("Problems"), Word = bad == 0 ? none : bad.ToString(CultureInfo.CurrentCulture), Lv = bad > 0 ? 2 : 0, Go = go },
                 new SayCard { Icon = "bulb", Name = L.T("Worth a look"), Word = look == 0 ? none : look.ToString(CultureInfo.CurrentCulture), Lv = look > 0 ? 1 : 0, Go = go },
-                new SayCard { Icon = "traffic", Name = L.T("Internet used"), Word = Usage.Mb(Usage.Today(Brain.NetKey)), Line = L.T("Today, on this network."), Lv = 0, Go = go } };
+                new SayCard { Icon = "traffic", Name = L.T("Internet used"), Word = Usage.Mb(Usage.Today(Brain.NetKey)), Line = L.T("Today, on this network."), Lv = 0, Go = delegate { GoTab("mynet"); } } };
         }
         List<SayRow> RowsTime()
         {

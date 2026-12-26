@@ -118,13 +118,13 @@ namespace AdeeboMeter
         public static Func<string, string> NameFor;   /* FullView: a panel's readable name from its Name ("learnInfo" -> Learn) */
         sealed class DbAcc : ControlAccessibleObject
         {
-            readonly DB o; public DbAcc(DB owner) : base(owner) { o = owner; }
+            readonly DB o; readonly List<Item> made = new List<Item>(); public DbAcc(DB owner) : base(owner) { o = owner; }   /* made: one object per place - a screen reader asks for them again and again, and each new one was kept until a collection (26 Dec: 0.7 MB a look) */
             // QA AM-CG-117-004 (28 Nov): with no name of its own, Windows named a panel after a nearby label - Learn's details read
             // "Find a process", Home the live-capture text. Its page's name instead (or none), and no borrowed description.
             public override string Name { get { var n = o.AccessibleName; if (!string.IsNullOrEmpty(n)) return n; var f = NameFor; return (f != null ? f(o.Name ?? "") : null) ?? ""; } }
             public override string Description { get { return o.AccessibleDescription ?? ""; } }
             public override int GetChildCount() { return o.Acc.Count; }
-            public override AccessibleObject GetChild(int i) { return i >= 0 && i < o.Acc.Count ? new Item(o, i, this) : null; }
+            public override AccessibleObject GetChild(int i) { if (i < 0 || i >= o.Acc.Count) return null; while (made.Count <= i) made.Add(new Item(o, made.Count, this)); return made[i]; }
         }
         sealed class Item : AccessibleObject
         {

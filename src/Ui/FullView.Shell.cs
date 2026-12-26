@@ -125,7 +125,7 @@ namespace AdeeboMeter
             try
             {
                 var sn = snap; Func<double, string> ms = v => double.IsNaN(v) ? "-" : v.ToString("0", CultureInfo.InvariantCulture) + " ms";
-                if (sn != null) { term.Write("  Right now  ", ShBlue); term.Write(sn.Headline, sn.Shown == 2 ? ShRed : sn.Shown == 1 ? ShAmber : sn.Shown == 0 ? ShGreen : ShDim); term.Write("  ·  router " + ms(M.GwPing.Avg(6)) + " · internet " + ms(M.NetPing.Avg(6)) + " · names " + ms(M.NamesMs(6)) + "   (status for more)\n", ShDim); }
+                if (sn != null) { term.Write("  Right now  ", ShBlue); term.Write(sn.Headline, sn.Shown == 2 ? ShRed : sn.Shown == 1 ? ShAmber : sn.Shown == 0 ? ShGreen : ShDim); term.Write("\n             router " + ms(M.GwPing.Avg(6)) + " · internet " + ms(M.NetPing.Avg(6)) + " · names " + ms(M.NamesMs(6)) + "   (status for more)\n", ShDim); }
             }
             catch (Exception e) { if (!(e is InvalidOperationException || e is NullReferenceException)) throw; }   /* a reading not there yet - the welcome still shows */
             term.Write("\n  " + L.T("Try") + "        ", ShDim); term.Write("ping 1.1.1.1", ShBlue); term.Write("  ·  ", ShDim); term.Write("top", ShBlue); term.Write("  ·  ", ShDim); term.Write("ls tools", ShBlue); term.Write("  ·  ", ShDim); term.Write("help", ShBlue); term.Write("\n", ShDim);

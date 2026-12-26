@@ -51,7 +51,7 @@ namespace AdeeboMeter
                 var p = DiskPdh.ForTest(); DiskPdh.Each(new List<KeyValuePair<string, double>> { d("0 C:", 97), d("1 E: F:", 0), d("_Total", 48) }, "C:", p); if (p.Top != 100 || p.TopName != "E: F:" || p.Win != 3) bad.Add("a backup to E:: " + p.Top + " " + p.TopName + " " + p.Win);
                 p = DiskPdh.ForTest(); DiskPdh.Each(new List<KeyValuePair<string, double>> { d("0 C:", 0), d("1 D:", 99), d("_Total", 49.5) }, "C:", p); if (p.Top != 100 || p.TopName != "C:" || p.Win != 100) bad.Add("C: flat out: " + p.Win);
                 p = DiskPdh.ForTest(); DiskPdh.Each(new List<KeyValuePair<string, double>> { d("_Total", 0) }, "C:", p); if (!double.IsNaN(p.Win) || !double.IsNaN(p.Top)) bad.Add("only the average was read");
-                string head; var m = made(i => false); m.DiskTop = 100; m.DiskTopName = "E:"; int lv = m.JudgeForTest(out head); var s = m.BuildSnap(); if (lv != 0 || s.Disk != 100 || s.DiskName != "E:" || s.DiskWin != 5) bad.Add("a copy to another drive: " + lv + " " + s.Disk + " " + head); if (Ask.Answer("pc", s, X, X, 0).Lv == 2) bad.Add("Ask calls a copy to another drive flat out");
+                string head; var m = made(i => false); m.DiskTop = 100; m.DiskTopName = "E:"; int lv = m.JudgeForTest(out head); var s = m.BuildSnap(); if (lv != 0 || s.Disk != 100 || s.DiskName != "E:" || s.DiskWin != 5) bad.Add("a copy to another drive: " + lv + " " + s.Disk + " " + head); if (Ask.Answer("pc", s, X, X, 0).Facts.First(f => f.Name == "Disk busy").Lv == 2) bad.Add("Ask calls a copy to another drive flat out");
                 end(bad);
             });
             /* rows: check | level | area | name | value; "V" as the name is a guided check's own end */

@@ -9477,3 +9477,14 @@ Something works hard	有程序在高负荷运行
 Fine yesterday	昨天还好好的
 What changed?	发生了什么变化？
 4G/5G	4G/5G
+REMEMBERED PHONES	已记住的手机
+SEND TO THE PHONE	发送到手机
+FROM THE PHONE	来自手机
+CHECKS THAT NEED BOTH	需要两台设备的检查
+RUN ON YOUR PHONE	在手机上运行
+1 connection	1 个连接
+nothing on that list	该列表中没有
+Better now.	现在好一些了。
+Get the new version	获取新版本
+{0} stopped unexpectedly	{0} 意外停止
+{0}: driver {1} years old	{0}：驱动程序已有 {1} 年

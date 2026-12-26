@@ -667,7 +667,7 @@ namespace AdeeboMeter
                     full = null; M.ViewOpen = false; drawnKey = "";
                     // closing the view frees its memory - 28 Nov (perf): after WinForms has disposed it. FormClosed comes first, so a
                     // collect here still found every page alive and freed nothing; the trim only paged it out
-                    try { marshal.BeginInvoke((Action)FreeMemory); }
+                    try { marshal.BeginInvoke((Action)delegate { if (full == null) Native.DropReaders();  System.Threading.Interlocked.Exchange(ref freedAt, 0); FreeMemory(); }); }
                     catch (InvalidOperationException) { }
                 };
             }
@@ -1028,7 +1028,7 @@ namespace AdeeboMeter
                 try
                 {
                     if (deep) System.Runtime.GCSettings.LargeObjectHeapCompactionMode = System.Runtime.GCLargeObjectHeapCompactionMode.CompactOnce;
-                    GC.Collect(); if (deep) { GC.WaitForPendingFinalizers(); GC.Collect(); }
+                    GC.Collect(); if (deep) { GC.WaitForPendingFinalizers(); GC.Collect(); try { Native.TrimHeaps(); } catch (EntryPointNotFoundException) { } }
                     if (deep) try { Native.SetProcessWorkingSetSize(Native.GetCurrentProcess(), (IntPtr)(-1), (IntPtr)(-1)); } catch { }
                 }
                 finally { System.Threading.Interlocked.Exchange(ref freedAt, Clock.Mono.Ticks / TimeSpan.TicksPerMillisecond); System.Threading.Interlocked.Exchange(ref freeing, 0); }

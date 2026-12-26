@@ -69,6 +69,13 @@ namespace AdeeboMeter
                 foreach (var q in new[] { "is it me or the phone company", "is it the box in the hallway", "should i call the phone company" }) { var g = Ask.Understand(q); if (g.Sure && g.Intent != "full") bad.Add("Ask: \"" + q + "\" -> " + g.Intent); }
                 end(bad);
             });
+            T("r200: offline, the four network Summaries say so and call nothing fine", () =>
+            {
+                var bad = new List<string>(); var fv = new FullView(null, M);
+                try { foreach (var l in fv.TestOffline()) { var p = l.Split('|'); if (p[0] == "fine" || p[1] != "2" || p[2] != L.T("You're offline.")) bad.Add(l); } }
+                finally { fv.Dispose(); }
+                end(bad);
+            });
             T("r119 rosa: the ISP report's game box is optional and says so", () =>
             {
                 var bad = new List<string>(); var fv = new FullView(null, M);

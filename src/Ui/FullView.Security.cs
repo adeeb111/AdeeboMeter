@@ -113,6 +113,8 @@ namespace AdeeboMeter
         }
         static int SecLevel(List<string[]> r) { var l = r.Select(x => int.Parse(x[0], CultureInfo.InvariantCulture)).ToList(); return l.Contains(2) ? 2 : l.Contains(1) ? 1 : l.Contains(0) ? 0 : 3; }
         static readonly HashSet<string> SecTools = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "UserAccountControlSettings.exe", "SystemPropertiesRemote.exe", "optionalfeatures.exe", "ncpa.cpl", "certmgr.msc", "certlm.msc", "taskschd.msc", "netplwiz.exe", "taskmgr.exe" };
+        // 26 Dec: an old Wireshark said "Open the router"
+        internal static string SecFixWords(string fx) { return fx.IndexOf("wireshark.org", StringComparison.Ordinal) > 0 || fx.IndexOf("npcap.com", StringComparison.Ordinal) > 0 ? "Get the new version" : fx.StartsWith("url:", StringComparison.Ordinal) ? "Open the router" : "Open setting"; }
         static void SecFix(string f)
         {
             try
@@ -192,7 +194,7 @@ namespace AdeeboMeter
                             float bw = 0;
                             if (fx != "")
                             {
-                                string bt = fx.StartsWith("url:", StringComparison.Ordinal) ? L.T("Open the router") : L.T("Open setting"); var bs = g.MeasureString(bt, Draw.fBtn);
+                                string bt = L.T(SecFixWords(fx)); var bs = g.MeasureString(bt, Draw.fBtn);
                                 var br = new RectangleF(x + w - 16 * S - bs.Width - 28 * S, ry + (rowH - 36 * S) / 2, bs.Width + 28 * S, 36 * S); bw = br.Width + 16 * S;
                                 Theme.Fill(g, br, 10 * S, Theme.Card); Theme.Stroke(g, br, 10 * S, Theme.Line, 1);
                                 using (var bb = new SolidBrush(Theme.BlueText)) g.DrawString(bt, Draw.fBtn, bb, br.X + 14 * S, br.Y + (36 * S - bs.Height) / 2);
@@ -203,7 +205,7 @@ namespace AdeeboMeter
                             {
                                 float tx = x + 38 * S, tw2 = w - 38 * S - 20 * S - bw;
                                 g.DrawString(L.T(o[1]) + (o[2] != "" ? " - " + o[2] : ""), Draw.fBodyB, ink, new RectangleF(tx, ry + 11 * S, tw2, 20 * S), nf);
-                                g.DrawString(o[3] != "" ? o[3] : o[2], Draw.fSmall, muted, new RectangleF(tx, ry + 33 * S, tw2, 18 * S), nf);
+                                g.DrawString(o[3], Draw.fSmall, muted, new RectangleF(tx, ry + 33 * S, tw2, 18 * S), nf);
                             }
                             if (id != "") ActNamed(secCanvas, new RectangleF(x, ry, w - bw, rowH), delegate { SecRun(id); }, L.T(o[1]) + (o[2] != "" ? " - " + o[2] : ""));   /* 20 Dec: missing Windows fixes and attacked apps aren't a check to run again */
                             ry += rowH; if (i + 1 < fix.Count) g.DrawLine(lp, x + 16 * S, ry, x + w - 16 * S, ry);

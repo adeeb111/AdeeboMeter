@@ -304,6 +304,7 @@ namespace AdeeboMeter
                     Draw.LvDot(g, lv, pc.X + 16 * S, py + 5 * S, 8 * S, 8 * S);
                     Txt(g, L.T(t[1]), Draw.fSmall, ink, new RectangleF(pc.X + 32 * S, py, pc.Width * 0.36f, 18 * S), nowrap);
                     string line = kept == null ? L.T("not run yet - click to run it") : ToolMemory.Line(kept) != "" ? ToolMemory.Line(kept) : L.T("Nothing to do");
+                    int pf, pl; if (t[0] == "pcsecure" && kept != null && SecCounts(out pf, out pl) && pf > 0) line = Count1(pf, "One thing to fix on this PC.", "{0} things to fix on this PC.");   /* 26 Dec: "13 things to fix" sat under this page's own "4 to fix" */
                     using (var lb = new SolidBrush(lv == 1 || lv == 2 ? Theme.LvText(lv) : Theme.Muted)) Txt(g, line, Draw.fSmall, lb, new RectangleF(pc.X + 32 * S + pc.Width * 0.36f, py, pc.Width * 0.64f - 48 * S, 18 * S), nowrap);
                     string id = t[0]; ActNamed(secviewCanvas, new RectangleF(pc.X + 10 * S, py - 4 * S, pc.Width - 20 * S, 26 * S), delegate { FixGo("run:" + id); }, L.T(t[1]) + ": " + line);
                     py += 30 * S;

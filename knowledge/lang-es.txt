@@ -9486,3 +9486,14 @@ Something works hard	Algo trabaja mucho
 Fine yesterday	Ayer iba bien
 What changed?	¿Qué cambió?
 4G/5G	4G/5G
+REMEMBERED PHONES	Teléfonos recordados
+SEND TO THE PHONE	Enviar al teléfono
+FROM THE PHONE	Desde el teléfono
+CHECKS THAT NEED BOTH	Pruebas que necesitan ambos
+RUN ON YOUR PHONE	Para usar en tu teléfono
+1 connection	1 conexión
+nothing on that list	nada en esa lista
+Better now.	Ya va mejor.
+Get the new version	Obtener la nueva versión
+{0} stopped unexpectedly	{0} se detuvo inesperadamente
+{0}: driver {1} years old	{0}: controlador de {1} años

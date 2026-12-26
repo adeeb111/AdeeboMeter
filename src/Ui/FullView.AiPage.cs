@@ -110,7 +110,7 @@ namespace AdeeboMeter
             }
             return c.Bottom;
         }
-        RectangleF AiCard(Graphics g, float x, float y, float w, float h) { var r = new RectangleF(x, y, w, h); Theme.Fill(g, r, 12 * S, Theme.Soft); return r; }
+        RectangleF AiCard(Graphics g, float x, float y, float w, float h) { var r = new RectangleF(x, y, w, h); Kit.Box(g, r, 12 * S); return r; }   /* 26 Dec: white like every other page's cards */
         void AiLabel(Graphics g, string icon, string text, float x, float y)
         {
             Ico(g, icon, new RectangleF(x, y + 1 * S, 15 * S, 15 * S), Theme.Muted);

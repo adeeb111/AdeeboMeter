@@ -73,7 +73,7 @@ namespace AdeeboMeter
                 if (h.Count != 1 || h[0].Text.Contains("hardware error") || HwLive.Headline(h, out lv).Contains("holding")) bad.Add("one blue screen: " + string.Join(" | ", h.Select(z => z.Text)));
                 if (LinkInfo.Years(3.73) != (3.7).ToString("0.#", CultureInfo.CurrentCulture) + " years old" || LinkInfo.Years(1.0) != "1 year old") bad.Add("driver age " + LinkInfo.Years(3.73));
                 if (new HwSpecs.Disk { Gb = 1024.2 }.WinGb() != "954") bad.Add("disk size " + new HwSpecs.Disk { Gb = 1024.2 }.WinGb());
-                if (FullView.StartupShown("MicrosoftEdgeAutoLaunch_5EFC0ECB77A7585FE9DCDD0B2E946A2B") != "MicrosoftEdgeAutoLaunch" || FullView.StartupShown("My_App") != "My_App") bad.Add("start-up name");
+                if (FullView.StartupShown("MicrosoftEdgeAutoLaunch_5EFC0ECB77A7585FE9DCDD0B2E946A2B") != "MicrosoftEdgeAutoLaunch" || FullView.StartupShown("My_App") != "My_App" || FullView.StartupShown("com.squirrel.Teams.Teams") != "Teams") bad.Add("start-up name");
                 done(bad);
             });
             T("r119 numbers: a Windows file signed in a catalog has a signer", () =>

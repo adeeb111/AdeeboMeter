@@ -44,6 +44,7 @@ namespace AdeeboMeter
             if (n == "sideNav") return L.T("Sections");
             if (n == "deeperCanvas") return Kit.Sent("LOOK DEEPER");   /* QA-010: its own heading, not Check a destination */
             string id; string[] t; if (!PanelPage.TryGetValue(n, out id)) return null;
+            string at = openTab ?? ""; if (n == "tradeCanvas" && OnTrade(at) || n == "sportsCanvas" && OnSports(at)) id = at;   /* one canvas, several pages: "Your line" was read out as Prices, "Stream check" as Scores */
             if (tabNames.TryGetValue(id, out t)) return L.T(t[0]);
             return id == "settings" ? L.T("Settings") : id == "points" ? L.T("Points") : id == "about" ? L.T("About") : null;
         }

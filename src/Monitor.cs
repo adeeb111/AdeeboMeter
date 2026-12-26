@@ -1307,7 +1307,7 @@ namespace AdeeboMeter
             // red in / out
             int part = f == null || f.Lv < 2 ? -1 : f.P == Situation.Part.Pc ? 0 : f.P == Situation.Part.Link ? 1 : f.P == Situation.Part.Names ? 3 : 2;   /* which part made it red */
             if (prevLevel >= 0 && level == 2 && prevLevel != 2) Events.Add(2, "verdict", headline, part);
-            else if (prevLevel == 2 && level != 2) { Events.Add(0, "verdict", Voice.P("Back to normal.", "Recovered.") + " " + headline); if (redFrom != DateTime.MinValue) Moments.Back(DateTime.Now - redFrom); }
+            else if (prevLevel == 2 && level != 2) { Events.Add(0, "verdict", (level == 1 ? AdeeboMeter.L.T("Better now.") : Voice.P("Back to normal.", "Recovered.")) + " " + headline);   /* 26 Dec: "Back to normal. The processor is held back to 75%" */ if (redFrom != DateTime.MinValue) Moments.Back(DateTime.Now - redFrom); }
             if (level == 2 && prevLevel != 2) redFrom = DateTime.Now; else if (level != 2) redFrom = DateTime.MinValue;
             prevLevel = level;
 
@@ -1442,7 +1442,7 @@ namespace AdeeboMeter
             }
             s.Ping = net; s.Jitter = jit; s.LossPct = loss; s.DnsMs = dns; s.GwMs = gw; s.NetHist = NetPing.Values(60);
             s.GwSteady = Ring.Middle(GwPing.Values(5)); s.PingSteady = Ring.Middle(NetPing.Values(5)); s.DnsSteady = Ring.Middle(Dns.Values(5)); s.CpuSteady = Ring.Middle(Cpu.Values(5));
-            s.LossSteady = double.IsNaN(loss) ? double.NaN : Loss.Avg(30) * 100;
+            s.LossSteady = double.IsNaN(loss) ? double.NaN : Situation.LossShown(Loss.Values(30)); s.LossRaw = double.IsNaN(loss) ? double.NaN : Loss.Avg(30) * 100;
             string kindNow; bool linkRead, fresh; lock (L) { kindNow = AdapterKind; linkRead = LinkRead; fresh = (Clock.Mono - linkReadAt).TotalSeconds < 30; }   /* fresh: with the Wi-Fi reading off it never answers - don't wait for it for good */
             s.LinkWait = !hasWifi && (!linkRead || kindNow == "Wi-Fi" && fresh); s.Busiest = Busiest;   /* on Wi-Fi, but its radio isn't read yet: checking, never a cable that is fine */
             if (s.LinkWait && s.Path != null && s.Path.Length > 1 && s.Path[1] == 0) { s.Path = (int[])s.Path.Clone(); s.Path[1] = 3; }

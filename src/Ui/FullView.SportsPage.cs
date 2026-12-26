@@ -151,7 +151,7 @@ namespace AdeeboMeter
             Paper.Pill(g, sIssue && lv >= 1 ? L.T("Problem") : lv == 0 ? L.T("Stable") : lv == 1 ? L.T("Busy") : lv == 2 ? L.T("Unsteady") : L.T("Checking"), x + w / 2, y + 50 * S, Paper.Lv(lv) == Paper.Up ? Paper.Green : Paper.Lv(lv));
             float dy = y + 88 * S;
             foreach (var kv in new[] { new[] { L.T("Latency:"), double.IsNaN(net) ? "-" : net.ToString("0", CultureInfo.CurrentCulture) + " ms" }, new[] { L.T("Jitter:"), double.IsNaN(jit) ? "-" : jit.ToString("0", CultureInfo.CurrentCulture) + " ms" }, new[] { L.T("Packet loss:"), double.IsNaN(loss) ? "-" : loss.ToString("0.0", CultureInfo.CurrentCulture) + "%" } }) { MkSpText(g, kv[0], Paper.BodyB, Paper.Head, x + 16 * S, dy); MkSpText(g, kv[1], Paper.Body, Paper.Ink, x + 140 * S, dy); dy += 24 * S; }
-            Paper.Spark(g, new RectangleF(x + w * 0.58f, y + 92 * S, w * 0.42f - 20 * S, 56 * S), hist, Paper.Up, true);
+            float sx = Math.Max(w * 0.58f, 208 * S); if (w - sx > 60 * S) Paper.Spark(g, new RectangleF(x + sx, y + 92 * S, w - sx - 20 * S, 56 * S), hist, Paper.Up, true);   /* never over the numbers */
             return r.Bottom + 16 * S;
         }
         float SpPcDesk(Graphics g, float x, float y, float w)
@@ -377,7 +377,7 @@ namespace AdeeboMeter
             var ir = new RectangleF(x, y, w, 150 * S); Paper.Desk(g, ir);
             float iy = Paper.DeskTitle(g, x + 16 * S, y + 12 * S, "Check Your Stream", L.T("about 30 seconds · it downloads the real video to see what your line can carry")) + 8 * S;
             iy = SpLinkBox(g, x + 16 * S, iy, w - 32 * S);
-            float cx = x + 16 * S; MkSpText(g, L.T("Saved on this PC:"), Paper.Small, Paper.Muted, cx, iy + 4 * S); cx += g.MeasureString(L.T("Saved on this PC:"), Paper.Small).Width + 8 * S;
+            float cx = x + 16 * S; if (StreamCheck.Links().Any()) MkSpText(g, L.T("Saved on this PC:"), Paper.Small, Paper.Muted, cx, iy + 4 * S); cx += g.MeasureString(L.T("Saved on this PC:"), Paper.Small).Width + 8 * S;
             foreach (var l in StreamCheck.Links().Take(4))
             {
                 var s = g.MeasureString(l[0], Draw.fSmall); var r = new RectangleF(cx, iy, s.Width + 24 * S, 28 * S); if (r.Right > x + w - 16 * S) break;

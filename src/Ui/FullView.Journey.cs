@@ -58,18 +58,18 @@ namespace AdeeboMeter
         float PaintJourney(Graphics g, float x, float y, float w)
         {
             var f = JFlowFromStory();
-            float top = y, ox = x, ow = w; x += 18 * S; w -= 36 * S; y += 16 * S;   /* 24 Nov: the journey is a card like the rest of the page */
+            float top = y, ox = x, ow = w; StoryCard(g, 3, new RectangleF(ox, top, ow, 0), false); x += 18 * S; w -= 36 * S; y += 16 * S;   /* 24 Nov: the journey is a card like the rest of the page */
             using (var ib = new SolidBrush(Theme.Ink)) g.DrawString(AdeeboMeter.Kit.Sent("PACKET JOURNEY"), Draw.fHead, ib, x, y); Hint(travelCanvas, new RectangleF(x, y - 2 * S, w, 24 * S), "travel.JOURNEY");
             y += 26 * S;
             if (f != null) using (var mb = new SolidBrush(Theme.Muted)) using (var nw0 = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
                 { g.DrawString((f.App != "" ? f.App + "  ·  " : "") + (f.Remote != "" ? f.Remote + (f.RemotePort > 0 ? ":" + f.RemotePort : "") : L.T("UDP port") + " " + f.LocalPort), Draw.fSmall, mb, new RectangleF(x, y, w, 20 * S), nw0); y += 30 * S; }
-            if (f == null) { y = Lead(g, AdeeboMeter.L.T("Pick a conversation: an app above, or the Journey button on any row in Connections (a game, a call, a download, a printer - anything)."), x, y, w, true); y += 6 * S; Kit.Frame(g, new RectangleF(ox, top, ow, y - top), 14 * S); return y + 20 * S; }
+            if (f == null) { y = Lead(g, AdeeboMeter.L.T("Pick a conversation: an app above, or the Journey button on any row in Connections (a game, a call, a download, a printer - anything)."), x, y, w, true); y += 6 * S; StoryCard(g, 3, new RectangleF(ox, top, ow, y - top), true); return y + 20 * S; }
             if (jHeld != null) using (var hb = new SolidBrush(Theme.LvText(1))) { string ht = L.T("Still recording the conversation above. You picked") + " " + jHeld + " - " + L.T("stop the recording to follow it."); float hh = Draw.Measure(ht, Draw.fSmall, (int)w).Height; g.DrawString(ht, Draw.fSmall, hb, new RectangleF(x, y, w, hh + 2)); y += hh + 8 * S; }
             if (jScrollTo) { jScrollTo = false; int want = (int)top - Sc(20); BeginInvoke((Action)delegate { travelCanvas.AutoScrollPosition = new Point(0, Math.Max(0, want)); }); }
             y = PaintJStack(g, x, y, w, f);
             y = PaintJTime(g, x, y, w, f);
             y = PaintJCapture(g, x, y, w, f);
-            y += 10 * S; Kit.Frame(g, new RectangleF(ox, top, ow, y - top), 14 * S);
+            y += 10 * S; StoryCard(g, 3, new RectangleF(ox, top, ow, y - top), true);
             return y + 20 * S;
         }
 

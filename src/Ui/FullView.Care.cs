@@ -449,7 +449,7 @@ namespace AdeeboMeter
                 }
                 if (!Kit.Off(g, r))
                 {
-                    Theme.Fill(g, r, 10 * S, Theme.Soft);
+                    Kit.Box(g, r, 12 * S);
                     g.DrawString(L.T(it[1]), Draw.fBodyB, ink, new RectangleF(r.X + 16 * S, r.Y + 12 * S, tw, 22 * S), nowrap);
                     float ty = r.Y + 36 * S;
                     if (admin && !id.StartsWith("ms-settings:", StringComparison.Ordinal))

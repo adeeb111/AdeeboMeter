@@ -97,6 +97,8 @@ namespace AdeeboMeter
             new[] { @"^Back online after waking - ([\d.,]+ s)", "Slow back from sleep ({0})", null },
             new[] { @"^(\d+) small things? to look at", "{0} things to look at", "1 thing to look at" },
             new[] { @"^Devices with a problem - (\d+)", "{0} devices with a problem", "1 device with a problem" },
+            new[] { @"^(?:Intel\(R\) )?(.+?)(?: \(\d+\).*?)? - [\d.]+ · .*\(([\d.,]+) years old\)", "{0}: driver {1} years old", null },
+            new[] { @"^(?:Microsoft )?(.+?)(?: Service)? - \d+× · last .* · stopped unexpectedly", "{0} stopped unexpectedly", null },   /* 26 Dec: the tile gave only the service's name */
             new[] { @"^(\d+) blue screens?\b", "{0} blue screens in 30 days", "1 blue screen in 30 days" },
             new[] { @"^no blue screens · (\d+) sudden restarts?", "{0} sudden restarts in 30 days", "1 sudden restart in 30 days" },
             new[] { @"^Start-up took ([^·]+?) ·", "Start-up took {0}", null },
@@ -193,6 +195,9 @@ namespace AdeeboMeter
         {
             /* hunt 19 H5-1: every judging tool's kept answer counts - a problem from any of them shows; Fine still needs the card's own check (Area) */
             var t = Area(new[] { id, title, icon, "" }.Concat(tools).ToArray(), x => { var r = get(x); return r != null && Clock.Age(r.At).TotalHours <= maxHours ? r : null; });
+            // the check's first row is its verdict under its own name ("Ready to play?  1 thing could spoil the match"): say the thing itself
+            var from = t.Known && !t.Info && t.Lv > 0 ? get(t.From) : null; var why = from == null || from.Rows == null ? null : from.Rows.Skip(1).FirstOrDefault(r => r.Length > 2 && r[0] == t.Lv.ToString(CultureInfo.InvariantCulture) && r[2] != "");
+            if (why != null && from.Rows[0][0] == why[0]) t.Line = why[2];
             t.Run = run; return t;
         }
     }

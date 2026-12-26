@@ -9486,3 +9486,14 @@ Something works hard	কিছু একটা বেশি চাপ দিচ�
 Fine yesterday	গতকাল ঠিক ছিল
 What changed?	কী বদলেছে?
 4G/5G	4G/5G
+REMEMBERED PHONES	মনে রাখা ফোন
+SEND TO THE PHONE	ফোনে পাঠান
+FROM THE PHONE	ফোন থেকে
+CHECKS THAT NEED BOTH	যে পরীক্ষায় দুটোই লাগে
+RUN ON YOUR PHONE	আপনার ফোনে চালান
+1 connection	1টি সংযোগ
+nothing on that list	ওই তালিকায় কিছু নেই
+Better now.	এখন ভালো।
+Get the new version	নতুন সংস্করণ নিন
+{0} stopped unexpectedly	{0} হঠাৎ বন্ধ হয়ে গেছে
+{0}: driver {1} years old	{0}: ড্রাইভার {1} বছরের পুরনো

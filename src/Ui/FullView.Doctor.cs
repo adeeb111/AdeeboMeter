@@ -95,7 +95,7 @@ namespace AdeeboMeter
                     string detail = s != null ? DocWhen(s, "ddd d MMM, HH:mm") + " · " + L.T(DocKind(s.Kind)) + " · " + s.F.Text : "";
                     float hh = Draw.Measure(head, Draw.fHead, (int)(w - 40 * S)).Height, dh = detail != "" ? Draw.Measure(detail, Draw.fBody, (int)(w - 40 * S)).Height : 0;
                     var card = new RectangleF(x, y, w, 20 * S + hh + (dh > 0 ? 8 * S + dh : 0) + (s != null ? 52 * S : 20 * S));
-                    Theme.Fill(g, card, 14 * S, s != null ? Theme.LvSoft(lv) : Theme.Soft); Theme.Stroke(g, card, 14 * S, s != null ? Theme.Lv(lv) : Theme.Line, 1);
+                    Theme.Fill(g, card, 14 * S, s != null ? Theme.LvSoft(lv) : Theme.Card); Theme.Stroke(g, card, 14 * S, s != null ? Theme.Lv(lv) : Theme.Line, 1);
                     using (var hb = new SolidBrush(s != null ? Theme.LvText(lv) : Theme.Ink)) g.DrawString(head, Draw.fHead, hb, new RectangleF(x + 20 * S, y + 16 * S, w - 40 * S, hh + 4));
                     float cy = y + 16 * S + hh + 8 * S;
                     if (dh > 0) { g.DrawString(detail, Draw.fBody, sub, new RectangleF(x + 20 * S, cy, w - 40 * S, dh + 4)); cy += dh + 10 * S; }

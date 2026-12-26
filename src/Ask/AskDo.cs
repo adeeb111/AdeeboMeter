@@ -55,7 +55,7 @@ namespace AdeeboMeter
             foreach (var w in ws) if (w.Length >= 4 && run.Contains(w) && !Common.Contains(w)) return w;
             return "";
         }
-        static readonly HashSet<string> Common = new HashSet<string>("it this that them one app program my pc computer system memory registry windows services service search idle start home code phone widgets settings network internet host time calculator store update speed test ping check".Split(' '), StringComparer.Ordinal);
+        static readonly HashSet<string> Common = new HashSet<string>("it this that them one app program my pc computer system memory registry windows services service search idle start home code phone widgets settings network internet host time calculator store update speed test ping check drive disk".Split(' '), StringComparer.Ordinal);
 
         internal sealed class When { public string Arg = "", Say = "", Period = ""; public double Hours = double.NaN; public int Days = 1; public bool Given; public DateTime Day = DateTime.MinValue;
             public DateTime From = DateTime.MinValue, To = DateTime.MinValue, At = DateTime.MinValue; public bool Span, Ahead; }   /* From - To: the time asked about (AskGate); At: a clock time; Span: "the last 7 days"; Ahead: still to come */

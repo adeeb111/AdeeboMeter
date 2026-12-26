@@ -607,8 +607,8 @@ namespace AdeeboMeter
             var others = s.Apps.Where(a => exe == null || a.Name.IndexOf(exe, StringComparison.OrdinalIgnoreCase) < 0).Take(3).ToList();
             var checks = new List<Tuple<string, double, string, int>> {
                 Tuple.Create(L.T("Graphics memory"), s.RoomMb() > 0 ? s.HeldMb() / s.RoomMb() : double.NaN, s.Integrated ? GpuNow.Gb(s.SharedUsedMb) : GpuNow.Gb(s.DedUsedMb) + " " + L.T("of") + " " + GpuNow.Gb(s.DedTotalMb), !s.Integrated && s.MemPct() >= Limits.GpuMemFull ? 1 : 0),
-                Tuple.Create(L.T("GPU busy"), s.Busy / 100, double.IsNaN(s.Busy) ? L.T("not read") : GN0(s.Busy) + "%", s.Busy >= 97 ? 1 : 0),
-                Tuple.Create(L.T("Temperature"), s.TempC / 100, double.IsNaN(s.TempC) ? L.T("not read") : GN0(s.TempC) + "°C" + (s.Hot() ? "" : " · " + L.T("not slowing")), s.Hot() ? 1 : 0) };
+                Tuple.Create(L.T("GPU busy"), s.Busy / 100, double.IsNaN(s.Busy) ? L.T("not read") : GN0(s.Busy) + "%", double.IsNaN(s.Busy) ? 3 : s.Busy >= 97 ? 1 : 0),
+                Tuple.Create(L.T("Temperature"), s.TempC / 100, double.IsNaN(s.TempC) ? L.T("not read") : GN0(s.TempC) + "°C" + (s.Hot() ? "" : " · " + L.T("not slowing")), double.IsNaN(s.TempC) ? 3 : s.Hot() ? 1 : 0) };   /* not read is grey, never green */
             if (l != null && !double.IsNaN(l.Busy)) checks.Add(Tuple.Create(L.T("Processor"), l.Busy / 100, GN0(l.Busy) + "%", l.Busy >= 95 ? 1 : 0));
             bool wide = w >= 860 * S; float lw = wide ? (w - 12 * S) * 0.58f : w, rx = wide ? x + lw + 12 * S : x, rw = wide ? w - lw - 12 * S : w;
             using (var ink = new SolidBrush(Theme.Ink)) using (var muted = new SolidBrush(Theme.Muted))

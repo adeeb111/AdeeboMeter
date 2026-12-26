@@ -193,7 +193,7 @@ namespace AdeeboMeter
                 if (cloud)
                 {
                     Glyphs.Draw(g, "cloud", Side(new RectangleF(chip.X + 12 * S, chip.Y + 26 * S, 14 * S, 14 * S)), Theme.Muted);
-                    g.DrawString(L.T("in the cloud, not checked"), Draw.fTiny, sub, Side(new RectangleF(chip.X + 30 * S, chip.Y + 26 * S, cw - 36 * S, 16 * S)), rtl ? rnf : nf);
+                    g.DrawString(L.T("not checked"), Draw.fTiny, sub, Side(new RectangleF(chip.X + 30 * S, chip.Y + 26 * S, cw - 36 * S, 16 * S)), rtl ? rnf : nf);
                 }
                 else
                 {
@@ -309,7 +309,7 @@ namespace AdeeboMeter
         float PaintStorageLeftovers(Graphics g, float x, float y, float w, Storage.Scan s, Brush ink, Brush sub, Brush mut, StringFormat nf, StringFormat rf)
         {
             var apps = storageApps; if (apps == null) return y;
-            var left = DriveCheck.Leftovers(s, apps); if (left.Count == 0) return y;
+            var left = StorageLists(s, apps).Left; if (left.Count == 0) return y;
             SPut(g, L.T("Leftovers from removed apps"), Draw.fHead, ink, x, y);
             float hw = g.MeasureString(L.T("Leftovers from removed apps"), Draw.fHead).Width;
             string tag = L.T("probably"); float tw = g.MeasureString(tag, Draw.fTiny).Width + 14 * S;
@@ -337,10 +337,22 @@ namespace AdeeboMeter
             return y + 34 * S;
         }
 
+        // the two lists worked out from a scan, once per scan: every paint went through thousands of folder names (84 ms a draw, 26 Dec)
+        sealed class StLists { public List<KeyValuePair<string, long>> Big, Left; public WeakReference Scan, Apps; public string BigKey = "", LeftKey = ""; }
+        readonly StLists stLists = new StLists();
+        StLists StorageLists(Storage.Scan s, List<Storage.App> apps)
+        {
+            var k = stLists; string key = s.Drive + "|" + s.At.Ticks + "|" + s.Counted + "|" + s.Files + "|" + s.Data.Count + "|" + s.Installs.Count;
+            if (k.Scan == null || !ReferenceEquals(k.Scan.Target, s)) { k.Scan = new WeakReference(s); k.BigKey = k.LeftKey = ""; }
+            if (apps == null) { if (k.Big == null || k.BigKey != key) { k.Big = DriveCheck.Biggest(s, 8); k.BigKey = key; } return k; }
+            key += "|" + apps.Count + "|" + Cfg.NotLeftover;
+            if (k.Left == null || k.LeftKey != key || k.Apps == null || !ReferenceEquals(k.Apps.Target, apps)) { k.Left = DriveCheck.Leftovers(s, apps); k.LeftKey = key; k.Apps = new WeakReference(apps); }
+            return k;
+        }
         // ---------- the biggest folders, a bar each
         float PaintStorageBiggest(Graphics g, float x, float y, float w, Storage.Scan s, Brush ink, Brush sub, Brush mut, StringFormat nf, StringFormat rf)
         {
-            var big = DriveCheck.Biggest(s, 8); if (big.Count == 0) return y;
+            var big = StorageLists(s, null).Big; if (big.Count == 0) return y;
             y = StorageSection(g, x, y, L.F("Biggest folders on {0}", s.Drive.TrimEnd('\\')), ink);
             long most = Math.Max(1, big[0].Value);
             var card = new RectangleF(x, y, w, big.Count * 46 * S + 8 * S); Kit.Box(g, card, 12 * S);

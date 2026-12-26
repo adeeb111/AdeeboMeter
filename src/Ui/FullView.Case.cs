@@ -122,6 +122,7 @@ namespace AdeeboMeter
             }
             double max = Math.Max(20, new[] { s.Gw, s.Net }.SelectMany(z => z).Where(v => !double.IsNaN(v)).DefaultIfEmpty(20).Max() * 1.15);
             float x0 = r.X + 4, w = r.Width - 8, top = r.Y + 4, h = r.Height - 8; int n = s.T.Count;
+            float key = f == null ? 16 : f.GetHeight(g) + 2; if (r.Height > key * 3.5f) { top += key; h -= key * 2; }   /* 26 Dec: the names and the times have their own rows - the lines ran through them */
             /* 19 Dec (T93-2): placed by their time, and a line never joins across a gap of more than 3 minutes (the PC asleep) */
             double span = Math.Max(1, (s.T[n - 1] - s.T[0]).TotalSeconds);
             Func<int, float> X = i => x0 + w * (float)((s.T[i] - s.T[0]).TotalSeconds / span);
