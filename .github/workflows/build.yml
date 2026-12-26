@@ -2,8 +2,8 @@
 # repository's source. One generated file is added: the Hall of Fame key (obj/HofKey.cs, from the HOF_KEY secret), so a rebuild
 # from the source alone differs from the release in those bytes; the build provenance (gh attestation verify) still proves
 # which workflow run and commit made each file.
-#   push to main or dev-* -> AdeeboMeter.exe on its own (one click, one file) plus the packaged zips, as workflow artifacts
-#                            (dev-* with an already released version number: built and self-tested only, nothing to download)
+#   push to main        -> AdeeboMeter.exe on its own (one click, one file) plus the packaged zips, as workflow artifacts
+#   push to dev-*       -> built and self-tested only, nothing to download (run it by hand on the branch, no tag, for a test copy)
 #   publish a release   -> the same files attached to that release (tag it v<version>, e.g. v1.0)
 #   run it by hand on main with a tag -> rebuilds that release's files from main and refreshes its notes
 name: build
@@ -51,7 +51,7 @@ jobs:
         # Only a release (or a by-hand rebuild of a tagged release) gets it: a push build is an "unofficial build" whose cards carry no code.
         env:
           HOF_KEY: ${{ (github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && github.event.inputs.tag != '')) && secrets.HOF_KEY || '' }}
-        # a push to dev-*: while the version is still a released one, the exe is built and tested but nothing is packaged or uploaded
+        # a push to dev-*: the exe is built and tested but nothing is packaged or uploaded
         run: ./release.ps1 -TestOnly:($env:GITHUB_EVENT_NAME -eq 'push' -and $env:GITHUB_REF -like 'refs/heads/dev-*')
       - name: Self-test - nothing is uploaded or released if it fails
         shell: pwsh
