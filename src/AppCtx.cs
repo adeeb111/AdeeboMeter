@@ -180,7 +180,7 @@ namespace AdeeboMeter
             {
                 try { if (Program.LowEnd) System.Threading.Thread.Sleep(45000); var ct = Cost.Start(); History.Tidy(); Cost.Stop("start.history-tidy", ct); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("tidy: " + e.Message); }
                 try { var ct = Cost.Start(); Outages.All(M, 7); Cost.Stop("start.outages", ct); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("outages warm: " + e.Message); }
-            }) { IsBackground = true, Name = "start-up tidy", Priority = System.Threading.ThreadPriority.BelowNormal }.Start();   /* review: the first list (History + Wi-Fi log) is built here, not on the window's first paint */
+            }) { IsBackground = true, Name = "start-up tidy" }.StartLow(System.Threading.ThreadPriority.BelowNormal);   /* review: the first list (History + Wi-Fi log) is built here, not on the window's first paint */
             Task.Factory.StartNew(() => { var ct = Cost.Start(); Remote.Sweep(); OverTime.SweepFriend(); Cost.Stop("start.sweep", ct); });
             // A crash last time left a note next to the exe: offer to report it (the report box, with the note; you see it before sending).
             try

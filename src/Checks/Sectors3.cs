@@ -167,7 +167,7 @@ namespace AdeeboMeter
                 }
                 catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("board watch: " + e.Message); }
                 finally { watching = false; }
-            }) { IsBackground = true, Priority = ThreadPriority.BelowNormal }.Start();
+            }) { IsBackground = true }.StartLow(ThreadPriority.BelowNormal);
         }
         // the log keeps 35 days
         static void Trim()

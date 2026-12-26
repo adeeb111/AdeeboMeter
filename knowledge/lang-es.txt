@@ -969,7 +969,6 @@ All tools (list)	Todas las herramientas (lista)
 Filter by app, host, IP or port	Filtrar por app, host, IP o puerto
 host, IP or URL - e.g. cloudflare.com:443	host, IP o URL, por ejemplo cloudflare.com:443
 Find a process or app	Buscar un proceso o app
-Site, app or server - e.g. outlook.office.com	Sitio, app o servidor, por ejemplo outlook.office.com
 Find a process	Buscar un proceso
 Search: DNS, TCP, svchost, jitter...	Buscar: DNS, TCP, svchost, jitter...
 Find a feature... mtr, dns, wifi, certificate	Buscar una función: mtr, dns, wifi, certificado
@@ -1163,7 +1162,6 @@ Memory and free disk space	Memoria y espacio libre en disco
 Your network adapter, Wi-Fi channel crowding, DNS, VPN and power settings	Adaptador de red, saturación Wi-Fi, DNS, VPN y ajustes de energía
 See your traffic, live	Mira tu tráfico en vivo
 Press Start and I'll put Wireshark's brain on your traffic. Nothing runs until you do.	Pulsa Iniciar y analizaré tu tráfico con Wireshark. No se ejecuta nada hasta que lo hagas.
-Press Start live capture. Nothing runs until you do.	Pulsa Iniciar captura en vivo. No se ejecuta nada hasta que lo hagas.
 Which apps and conversations use the most traffic	Qué apps y comunicaciones consumen más tráfico
 Call quality (loss, jitter, MOS) and Wireshark's own warnings	Calidad de llamada (pérdida, jitter, MOS) y avisos de Wireshark
 Stays on this PC - nothing is uploaded	Se queda en este PC. No se sube nada
@@ -1237,7 +1235,6 @@ reply	respuesta
 (sealed question)	(pregunta sellada)
 (silence)	(silencio)
 (your PC's time)	(hora de tu PC)
-(your preset's pace; every 2 s with Details on), only 9:30-16:00 Eastern on weekdays (or 24/7 for crypto, if you choose). It never logs in or sees your account.	(al ritmo de tu perfil; cada 2 s con Detalles activo), solo de 9:30-16:00 del Este en días laborables (o 24/7 para cripto si lo eliges). Nunca inicia sesión ni ve tu cuenta.
 + Make a view from what I have now	+ Crear una vista con mi configuración actual
 , IPTV players and more.	, reproductores IPTV y más.
 , no lag spikes.	, sin picos de retraso.
@@ -1265,7 +1262,6 @@ A fall and the rise to get back	Una caída y la subida para recuperarse
 A few got past you	Se te escaparon algunos
 A few moves a day is healthy - it means your PC hops to the stronger access point. Many moves, or drops, mean the access points overlap badly.	Unos pocos cambios al día son normales: tu PC pasa al punto de acceso más fuerte. Muchos cambios o cortes indican mala cobertura entre puntos de acceso.
 A file...	Un archivo...
-A light knock on your broker's server	Una prueba ligera al servidor del bróker
 A locked file and its code came from your phone	Llegó del teléfono un archivo cifrado y su código
 A month	Un mes
 A name for this view (what's on now: pages, pace, widget)	Nombre de esta vista (páginas, ritmo y widget actuales)
@@ -1333,7 +1329,6 @@ Changed: Fun lines off · Details on · How chatty: face only.	Cambios: bromas d
 Choose your view	Elige tu vista
 Classic tabs	Pestañas clásicas
 Clean session	Sesión sin problemas
-Click a stop to see how the packet's labels change along the way. Sizes shown are typical; Packet stack in the Toolbox works out any combination.	Pulsa una parada para ver cómo cambian las etiquetas del paquete. Los tamaños son habituales; Pila de paquetes en Herramientas calcula cualquier combinación.
 Click or press a key for the next colour · Esc to stop	Clic o una tecla para el siguiente color · Esc para terminar
 Click the square to replay that hour.	Pulsa el cuadro para reproducir esa hora.
 ClientHello - the name picks the certificate (SNI)	ClientHello: el nombre elige el certificado (SNI)
@@ -2568,7 +2563,6 @@ Only if a check you started fails: one request to the same test page Windows its
 Built to be trusted	Hecho para merecer tu confianza
 AdeeboMeter 	AdeeboMeter 
   ·  made by Adeeb Khan  ·  	  · creado por Adeeb Khan ·  
-THE PATH STORY  ·  WHO CARRIES YOUR TRAFFIC, FROM ROUTER NAMES	HISTORIA DEL RECORRIDO · QUIÉN TRANSPORTA TU TRÁFICO SEGÚN LOS NOMBRES DE ROUTER
 WHAT WE FOUND	LO QUE ENCONTRAMOS
 Saved to 	Guardado en 
  - without your weather place, broker, teams, the name you are called and your words of comfort (they stay on this PC).	 — sin lugar del tiempo, bróker, equipos, nombre de trato ni palabras de consuelo. Se quedan en este PC.
@@ -4196,7 +4190,6 @@ Some	Algo
 Some drops	Algunas caídas
 Some weeks lost packets at this hour	Algunas semanas se perdieron paquetes a esta hora
 Something else? Type it in the search box (Ctrl+K).	¿Otra cosa? Escríbela en la búsqueda (Ctrl+K).
-Something is working the PC hard - see What's running.	Algo está exigiendo mucho al PC: mira Qué se está ejecutando.
 Sounds like	Suena a
 Stable	Estable
 Start with ($)	Empezar con ($)
@@ -4386,7 +4379,6 @@ works	funciona
 you put in	aportas
 your key is set	tu clave está puesta
 your team	tu equipo
-{0} closed {1} ({2}).	{0} cerró {1} ({2}).
 {0} index {1} {2:0.0}% on the week.	Índice {0} {1} {2:0.0}% en la semana.
 {0} index {1} {2} weeks running.	Índice {0} {1} {2} semanas seguidas.
 Or tap what you see	O toca lo que ves
@@ -4821,7 +4813,6 @@ checked at	comprobado a las
 checks	comprobaciones
 connections	conexiones
 couldn't check	sin comprobar
-nothing was changed - each fix opens the Windows screen where you change it.	no se cambió nada: cada arreglo abre la pantalla de Windows donde lo cambias.
 to fix	por arreglar
 {0} things to fix on this PC.	{0} cosas que arreglar en este PC.
 {0} thing to fix on this PC.	{0} cosa que arreglar en este PC.
@@ -5561,7 +5552,6 @@ Football leagues · {0} first	Ligas de fútbol · {0} primero
 In {0}	En {0}
 Only today's rate is available for this pair - no history to chart.	Solo hay el tipo de hoy para este par: no hay historial que graficar.
 The {0} moved {1:0.0}% against the {2} this week.	El {0} se movió un {1:0.0} % frente al {2} esta semana.
-Your central bank's rate and inflation aren't on a free, keyless source here yet - this desk fills in for Canada only.	El tipo de tu banco central y la inflación aún no están en una fuente gratuita sin clave: este bloque solo se rellena para Canadá.
 Your currency	Tu moneda
 Your market:	Tu mercado:
 Your market	Tu mercado
@@ -5736,7 +5726,6 @@ Nothing to do	Nada que hacer
 Quick tidy	Limpieza rápida
 Drivers and devices	Controladores y dispositivos
 Quick fixes	Arreglos rápidos
-Safe, no admin rights, and the ones that change something ask first.	Seguros, sin permisos de administrador, y los que cambian algo preguntan primero.
 Clean old temp files	Limpiar archivos temporales antiguos
 Counting...	Contando...
 Nothing older than a week - nothing to clean.	Nada de hace más de una semana: nada que limpiar.
@@ -6380,7 +6369,6 @@ Your IT team turned online lookups off.	Tu equipo de TI desactivó las búsqueda
 Your country	Tu país
 an outage in that country	una caída en ese país
 countries	países
-open My internet first	abre primero Mi internet
 draw My internet once so it knows your provider	dibuja Mi internet una vez para que sepa tu proveedor
 fine now · {0} outage(s) today	bien ahora · {0} caída(s) hoy
 fine right now	bien ahora mismo
@@ -6689,7 +6677,6 @@ The hops weren't traced, so only the two ends are shown.	No se trazaron los salt
 The internet works, but website addresses can't be found because your DNS server isn't answering. Restart the router, or try another DNS server.	Internet funciona, pero no se encuentran las direcciones web porque tu servidor DNS no responde. Reinicia el router o prueba otro servidor DNS.
 Your way out works. The other end has a problem, or something blocks it.	Tu salida funciona. El otro extremo tiene un problema o algo lo bloquea.
 This PC hasn't found a router on this network. Reconnect to the Wi-Fi or plug the cable in again.	Este PC no encontró un router en esta red. Vuelve a conectarte al Wi-Fi o a enchufar el cable.
-Uses the registries' country lists, read on this PC	Usa las listas de países de los registros, leídas en este PC
 Your VPN is on - everything goes through it.	Su VPN está activa: todo pasa por ella.
 Your connection works - those servers don't answer	Su conexión funciona; esos servidores no responden
 Your provider's first router answers, but the internet beyond it doesn't - their network, or a firewall here.	El primer router del proveedor responde, pero internet más allá no: su red o un cortafuegos aquí.
@@ -7758,7 +7745,6 @@ Open Windows' own list	Abrir la lista de Windows
 Show less	Mostrar menos
 Home PC	PC de casa
 Strict	Estricto
-What matters on a home PC.	Lo que importa en un PC de casa.
 Also flags what a locked-down PC would turn off.	También señala lo que un PC blindado desactivaría.
 Windows didn't give the counts on this PC.	Windows no dio las cifras en este PC.
 Windows doesn't say which app	Windows no dice qué aplicación
@@ -8037,7 +8023,6 @@ Sessions where memory kept growing	Sesiones en que la memoria no dejó de crecer
 Installed (no Store apps)	Instaladas (sin Store)
 Installed	Instaladas
 Not seen running in 90 days	No vistas en marcha en 90 días
-named in a security or data line	nombradas en una línea de seguridad o de datos
 not seen running	no vista en marcha
 {0} seen running this week	{0} vistas en marcha esta semana
 {0} you could free	{0} que podrías liberar
@@ -8301,7 +8286,6 @@ Put a note on the timeline	Poner una nota en la cronología
 1 thread	1 hilo
 Also on the graphics card	También en la tarjeta gráfica
 BIOS	BIOS
-Bar = how busy · time = response · wear and temperature need admin	Barra = ocupación · tiempo = respuesta · desgaste y temperatura necesitan admin
 Board & power	Placa y energía
 Borrowed memory	Memoria prestada
 Busy now	Ocupado ahora
@@ -8314,7 +8298,6 @@ Driver time (DPC)	Tiempo de controladores (DPC)
 Dual channel	Doble canal
 Errors the hardware reported (WHEA)	Errores que informó el hardware (WHEA)
 Frame rate isn't measured - it needs admin rights.	La tasa de fotogramas no se mide - necesita permisos de admin.
-Frame rate isn't measured - it needs admin rights. Nothing here changes the card.	La tasa de fotogramas no se mide - necesita permisos de admin. Nada aquí cambia la tarjeta.
 GPU busy	GPU ocupada
 GPU fan	Ventilador de la GPU
 GPU history is off in Settings.	El historial de la GPU está desactivado en Ajustes.
@@ -8805,7 +8788,6 @@ Only the newest 500 events are shown	Solo se muestran los 500 eventos más recie
 History is off: only what was seen since AdeeboMeter started	El historial está desactivado: solo lo visto desde que se inició AdeeboMeter
 This month's record is full: only events are added	El registro de este mes está lleno: solo se añaden eventos
 No agent was seen running in this time	No se vio ningún agente en marcha en este tiempo
-Kept only while an agent runs and AdeeboMeter is open; a program shorter than a minute can be missed	Solo se guarda mientras un agente está en marcha y AdeeboMeter está abierto; un programa de menos de un minuto puede pasar desapercibido
 An agent keeps crashing	Un agente se bloquea una y otra vez
 Crashes in the last hour	Bloqueos en la última hora
 Last crash	Último bloqueo
@@ -9212,7 +9194,6 @@ Their next game shows up here.	Su próximo partido aparece aquí.
 Turn it on and it notices what plays, and who caused each dip.	Actívalo y detecta qué se reproduce y quién causó cada bajón.
 Turn it on to see which are running and what they use.	Actívalo para ver cuáles funcionan y qué usan.
 Turn on prices	Activar los precios
-Turn them on to see your teams here. Fetched only while Sports is open.	Actívalos para ver tus equipos aquí. Solo se piden con Deportes abierto.
 Usual cause	Causa habitual
 Watching AI agents is off.	El seguimiento de agentes de IA está desactivado.
 Watching your streams is off.	El seguimiento de tus emisiones está desactivado.
@@ -9561,3 +9542,23 @@ THE REAL WALK	EL RECORRIDO REAL
 The last 30 days, for each connection this PC used.	Los últimos 30 días, por cada conexión que usó este PC.
 WI-FI DROPS IN THE LAST 24 HOURS	CORTES DE WI-FI EN LAS ÚLTIMAS 24 HORAS
 checks of this PC, your network and your sites.	comprobaciones de este PC, tu red y tus sitios.
+Apps online now	Apps en línea ahora
+Check this server	Comprobar este servidor
+Checked while the market is open. It never logs in or sees your account.	Se comprueba con el mercado abierto. Nunca inicia sesión ni ve tu cuenta.
+Click a stop for more. Sizes are typical.	Haz clic en una parada para ver más. Tamaños típicos.
+Only Canada's rates are here so far.	Por ahora solo están las tasas de Canadá.
+Open My PC to see why.	Abre Mi PC para ver por qué.
+Past errors	Errores anteriores
+Pick an app.	Elige una app.
+Press Start live capture.	Pulsa Iniciar captura en vivo.
+Stops by itself after {0} min.	Se detiene solo tras {0} min.
+WHO CARRIES YOUR TRAFFIC, BY ROUTER NAME	QUIÉN LLEVA TU TRÁFICO, SEGÚN EL NOMBRE DEL ROUTER
+Which site won't open?	¿Qué sitio no abre?
+open Internet traffic first	abre primero Tráfico de internet
+{0} is closed on {1} ({2}).	{0} cierra el {1} ({2}).
+{0} used of {1}	{0} usados de {1}
+Largest packet	Paquete más grande
+Watch each step	Vigilar cada paso
+This list is from {0}.	Esta lista es de {0}.
+Turn them on to see your teams here. Fetched only while Scores is open.	Actívalos para ver tus equipos aquí. Solo se piden mientras Marcadores está abierto.
+Blue: typical ping to the internet. Red bars: connection drops that day. A dot on top: something changed that day. Click a day to replay it.	Azul: ping habitual a internet. Barras rojas: cortes ese día. Un punto arriba: algo cambió ese día. Haz clic en un día para reproducirlo.

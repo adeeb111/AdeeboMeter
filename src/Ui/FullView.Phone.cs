@@ -30,7 +30,7 @@ namespace AdeeboMeter
         // window you may be looking at never changes) and hand it over as a JPEG, at most 1200 px wide
         internal byte[] PeekPage(string page)
         {
-            if (!Remote.PeekPages.Contains(page)) return null;
+            if (!Remote.PeekPages.Contains(page)) return null; if (page == "travel") page = "dest";   /* an older phone page still asks for Network story */
             if (WindowState != FormWindowState.Normal) WindowState = FormWindowState.Normal;
             var want = new Size(Sc(1280), Sc(860)); if (Size != want) Size = want;
             tab = page; ShowTab(); if (page == "toolbox") EnsureToolbox();

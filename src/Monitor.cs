@@ -361,7 +361,7 @@ namespace AdeeboMeter
                             lastProxy = t0;
                             /* review r3: no wait at all (5 s of paused pings on work networks); the answer lands only on the network it was asked for */
                             int g0 = netGen;
-                            new Thread(() => { try { bool px = ProxyFor(ConnectUrl); if (g0 == netGen) NetProxied = px; } finally { System.Threading.Interlocked.Exchange(ref proxyBusy, 0); } }) { IsBackground = true, Name = "proxy", Priority = ThreadPriority.BelowNormal }.Start();
+                            new Thread(() => { try { bool px = ProxyFor(ConnectUrl); if (g0 == netGen) NetProxied = px; } finally { System.Threading.Interlocked.Exchange(ref proxyBusy, 0); } }) { IsBackground = true, Name = "proxy" }.StartLow(ThreadPriority.BelowNormal);
                         }
                         string gwNow; lock (L) gwNow = Gateway != "" ? Gateway : Gateway6;
                         // the DNS lookup skips the cache, so it reaches the DNS server: at most once a minute, every 15 s with the view open
@@ -490,7 +490,7 @@ namespace AdeeboMeter
         {
             if (!Cfg.Portal || Policy.NoOnline || (Clock.Mono - signAt).TotalSeconds < (SignInSeen == 1 ? 60 : 300) || System.Threading.Interlocked.CompareExchange(ref signBusy, 1, 0) != 0) return;
             int g0 = netGen; bool ever; lock (L) ever = NetEverReplied; signAt = Clock.Mono;
-            new Thread(() => { try { bool page = BreakCheck.IsSignIn(BreakCheck.SignInPage(), ever); if (g0 == netGen) SignInSeen = page ? 1 : 0; } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("sign-in look: " + e.Message); } finally { System.Threading.Interlocked.Exchange(ref signBusy, 0); } }) { IsBackground = true, Name = "signin", Priority = ThreadPriority.BelowNormal }.Start();
+            new Thread(() => { try { bool page = BreakCheck.IsSignIn(BreakCheck.SignInPage(), ever); if (g0 == netGen) SignInSeen = page ? 1 : 0; } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("sign-in look: " + e.Message); } finally { System.Threading.Interlocked.Exchange(ref signBusy, 0); } }) { IsBackground = true, Name = "signin" }.StartLow(ThreadPriority.BelowNormal);
         }
         // 22 Dec (truth test): when two of the last ten went unanswered it asks up to 24 times (12 s at most) - a line that loses one in five needs that many to prove it
         // a check someone started: up to 9 questions at once, only when the address looks wrong and the background hasn't asked enough
@@ -1307,7 +1307,7 @@ namespace AdeeboMeter
             // red in / out
             int part = f == null || f.Lv < 2 ? -1 : f.P == Situation.Part.Pc ? 0 : f.P == Situation.Part.Link ? 1 : f.P == Situation.Part.Names ? 3 : 2;   /* which part made it red */
             if (prevLevel >= 0 && level == 2 && prevLevel != 2) Events.Add(2, "verdict", headline, part);
-            else if (prevLevel == 2 && level != 2) { Events.Add(0, "verdict", (level == 1 ? AdeeboMeter.L.T("Better now.") : Voice.P("Back to normal.", "Recovered.")) + " " + headline);   /* 26 Dec: "Back to normal. The processor is held back to 75%" */ if (redFrom != DateTime.MinValue) Moments.Back(DateTime.Now - redFrom); }
+            else if (prevLevel == 2 && level != 2) { Events.Add(0, "verdict", level == 1 ? AdeeboMeter.L.T("Better now.") : Voice.P("Back to normal.", "Recovered."));   /* 26 Dec: "Back to normal. The processor is held back to 75%" */ if (redFrom != DateTime.MinValue) Moments.Back(DateTime.Now - redFrom); }
             if (level == 2 && prevLevel != 2) redFrom = DateTime.Now; else if (level != 2) redFrom = DateTime.MinValue;
             prevLevel = level;
 

@@ -60,7 +60,7 @@ namespace AdeeboMeter
             if (m != null) viewOpen = m.ViewOpen;
             if (running || stopAll || !Watching || m == null) return;
             running = true; wake.Reset();
-            thread = new Thread(() => Loop(m)) { IsBackground = true, Name = "broker watch", Priority = ThreadPriority.BelowNormal }; thread.Start();
+            thread = new Thread(() => Loop(m)) { IsBackground = true, Name = "broker watch" }; thread.StartLow();
         }
         static void Loop(Monitor m)
         {

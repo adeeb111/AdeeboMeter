@@ -34,7 +34,7 @@ namespace AdeeboMeter
                 catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("checkup " + d.Id + ": " + e); }
                 /* 19 Dec (T11-1): the verdict is posted first and busy is cleared with it, on the UI thread - no new run can start in between */
                 try { BeginInvoke((Action)(() => { ckVerdict = v; ckBusy = false; guideCanvas.Invalidate(); })); } catch (InvalidOperationException) { ckBusy = false; }
-            }) { IsBackground = true, Name = "checkup", Priority = System.Threading.ThreadPriority.BelowNormal }.Start();
+            }) { IsBackground = true, Name = "checkup" }.StartLow(System.Threading.ThreadPriority.BelowNormal);
         }
 
 

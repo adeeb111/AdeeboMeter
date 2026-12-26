@@ -43,13 +43,13 @@ namespace AdeeboMeter
         {
             var f = PcFinds(use).FirstOrDefault(z => !z.Soft); double cpu; lock (M.L) cpu = M.Cpu.Avg(10);
             if (PcFit.PcLeads(net.Lv, f)) return new SayRow { Lv = f.Lv, Head = L.T(f.Head), Line = FindLine(f) + (net.Lv == 0 ? "  \u00b7  " + L.T("Your internet is ready.") : ""), Btn = L.T("Show me"), Go = FindGo(f) };
-            if (f == null && !double.IsNaN(cpu)) net.Line = (net.Line == "" ? "" : net.Line + "  \u00b7  ") + L.T("Your PC is ready."); return net;
+            if (f == null && !double.IsNaN(cpu) && !(snap.Path.Length > 0 && snap.Path[0] > 0 && snap.Path[0] < 3)) net.Line = (net.Line == "" ? "" : net.Line + "  \u00b7  ") + L.T("Your PC is ready."); return net;
         }
         List<SayCard> BothCards(List<SayCard> net, string use)
         {
             foreach (var c in net) c.Group = "Your internet"; var f = PcFinds(use); Func<string[], int> lvOf = ids => f.Where(z => !z.Soft && Array.IndexOf(ids, z.Id) >= 0).Select(z => z.Lv).DefaultIfEmpty(0).Max();
             var pc = CardsPc(); double cpu; lock (M.L) cpu = M.Cpu.Avg(10); int cl = lvOf(new[] { "cpu" }), ml = lvOf(new[] { "mem" });
-            var p = pc[0]; p.Name = L.T("Processor"); p.Lv = double.IsNaN(cpu) ? 3 : cl; if (cl > 0) p.Word = L.T(cl == 2 ? "Very busy" : "Busy"); var m = pc[1]; m.Lv = double.IsNaN(snap.Mem) ? 3 : ml;
+            var p = pc[0]; bool heldPc = p.Lv == 1 || p.Lv == 2; p.Lv = double.IsNaN(cpu) ? 3 : cl > 0 ? cl : heldPc ? 1 : 0; if (cl > 0) p.Word = L.T(cl == 2 ? "Very busy" : "Busy"); else if (!heldPc && !double.IsNaN(cpu)) { p.Word = L.T(cpu >= 40 ? "Fine for now" : "Plenty of room"); p.Num = Draw.Fmt(cpu, "0", "%"); p.Bar = cpu / 100; }   /* 26 Dec: the plate's own 10-second reading - "Your PC is ready" stood over "Busy" */ var m = pc[1]; m.Lv = double.IsNaN(snap.Mem) ? 3 : ml;
             SayCard third;
             if (use == "trade") third = new SayCard { Icon = "clock", Name = L.T("Restart"), Word = L.T(restartDue ? "Waiting" : "None waiting"), Line = L.T("Windows restarts to finish updates."), Lv = restartDue ? 1 : 0, Go = delegate { GoTab("care"); } };
             else
@@ -136,7 +136,7 @@ namespace AdeeboMeter
         static string SpWhen(Sports.Game m) { return m.State == "live" ? L.T("Live") + (m.Detail != "" ? "  \u00b7  " + m.Detail : "") : m.State == "done" ? L.T("Finished") : m.State == "off" ? OffWord(m) : m.StartUtc == DateTime.MinValue ? "" : m.StartUtc.ToLocalTime().ToString(Draw.Loc(m.StartUtc.ToLocalTime().Date == DateTime.Today ? "HH:mm" : "ddd HH:mm"), CultureInfo.CurrentCulture); }
         SayRow HeadSports()
         {
-            if (!Cfg.Sports || Policy.NoOnline) return new SayRow { Head = L.T(Policy.NoOnline ? "Scores are off on this PC." : "Scores are off."), Line = L.T(Policy.NoOnline ? "Your IT team turned online lookups off." : "Turn them on to see your teams here. Fetched only while Sports is open."), Btn = Policy.NoOnline ? "" : L.T("Turn it on"), Go = delegate { Cfg.Sports = true; Cfg.Save(); sumCanvas.Invalidate(); } };
+            if (!Cfg.Sports || Policy.NoOnline) return new SayRow { Head = L.T(Policy.NoOnline ? "Scores are off on this PC." : "Scores are off."), Line = L.T(Policy.NoOnline ? "Your IT team turned online lookups off." : "Turn them on to see your teams here. Fetched only while Scores is open."), Btn = Policy.NoOnline ? "" : L.T("Turn it on"), Go = delegate { Cfg.Sports = true; Cfg.Save(); sumCanvas.Invalidate(); } };
             List<Sports.Game> games; lock (Sports.k) games = Sports.Games.ToList(); var teams = Sports.Teams(); Action scores = delegate { GoTab("sports"); };
             bool failed; lock (Sports.k) failed = Sports.Note.Count > 0 && Sports.FeedAt.Count == 0; if (failed) return new SayRow { Head = L.T("The scores couldn't be reached."), Line = L.T("It tries again in 5 minutes."), Btn = L.T("See the scores"), Go = scores };
             if (teams.Count == 0) return new SayRow { Head = L.T("Pick your teams."), Line = L.T("Their next game shows up here."), Btn = L.T("Follow a team..."), Go = AskTeams };

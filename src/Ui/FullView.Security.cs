@@ -141,7 +141,7 @@ namespace AdeeboMeter
                 foreach (var id in res.Keys.ToList()) res[id] = Security.Judge(id, res[id], Cfg.SecStrict);   /* the kept answers stay as found */
                 if (res.Count > 0) y = PaintSecLevel(g, x, y, w, muted);
                 int[] n = new int[4]; foreach (var r in res.Values) n[SecLevel(r)]++;
-                int toFix = n[1] + n[2]; secToFix = toFix;
+                int toFix = n[1] + n[2]; if (secVis != null && !secVis.Waiting && !secBusy) toFix = Math.Max(toFix, secVis.Fix.Count); secToFix = toFix;
                 {
                     /* 19 Dec (T60-1): a stopped or single-check run is never headlined as the whole checkup */
                     /* 1.1.9: this PC's checks are the page's own answer; the network's and the sites' join when Check again runs them.
@@ -149,7 +149,7 @@ namespace AdeeboMeter
                     int pcAll = Security.All.Count(SecPcOnly), pcHave = Security.All.Count(c => SecPcOnly(c) && res.ContainsKey(c.Id)); bool partial = !secBusy && pcHave < pcAll;
                     DateTime oldest = SecOldest(); bool old = !secBusy && oldest > DateTime.MinValue && Clock.Age(oldest).TotalDays > 2; string ago = oldest > DateTime.MinValue ? Checkups.Ago(oldest) : "";
                     string head = secBusy ? L.T("Checking") + ": " + secNow + "..." : res.Count == 0 ? L.T("Security checkup") : toFix == 0 && old ? string.Format(L.T("Last checked {0}. Check again to be sure."), ago) : toFix == 0 ? L.T(partial ? "Nothing to fix in the checks that ran." : "Nothing to fix on this PC.") : string.Format(L.T(toFix == 1 ? "{0} thing to fix on this PC." : "{0} things to fix on this PC."), toFix);
-                    string sub = secBusy ? Math.Min(secOf, secDone + 1) + " " + L.T("of") + " " + secOf : res.Count == 0 ? Security.All.Count + " " + L.T("checks of this PC, your network and your sites.") : partial ? string.Format(L.T("{0} of {1} checks of this PC ran - press Check again for all of them."), pcHave, pcAll) : res.Count + " " + L.T("checks") + " · " + string.Format(L.T("checked {0}"), ago) + " · " + L.T("nothing was changed - each fix opens the Windows screen where you change it.");
+                    string sub = secBusy ? Math.Min(secOf, secDone + 1) + " " + L.T("of") + " " + secOf : res.Count == 0 ? Security.All.Count + " " + L.T("checks of this PC, your network and your sites.") : partial ? string.Format(L.T("{0} of {1} checks of this PC ran - press Check again for all of them."), pcHave, pcAll) : res.Count + " " + L.T("checks") + " · " + string.Format(L.T("checked {0}"), ago);
                     float numW = res.Count > 0 ? 340 * S : 0, tw = w - 40 * S - numW;
                     float hh = Draw.Measure(head, Draw.fBig, (int)tw).Height, sh = Draw.Measure(sub, Draw.fSmall, (int)tw).Height;
                     var card = new RectangleF(x, y, w, Math.Max(76 * S, 18 * S + hh + 4 * S + sh + 18 * S)); Kit.Box(g, card, 14 * S);
@@ -184,6 +184,7 @@ namespace AdeeboMeter
                 foreach (var c in Security.All) { List<string[]> rr; if (!res.TryGetValue(c.Id, out rr)) continue; foreach (var o in rr.Where(o => o[0] == "2").Concat(rr.Where(o => o[0] == "1"))) fix.Add(Tuple.Create(c.Id, o)); }
                 // ...then the picture's own: missing Windows fixes (unless the updates check already said so) and apps with attacked flaws
                 if (vis != null) { bool upd = fix.Any(t => t.Item1 == "updates"); foreach (var t in vis.Fix.Where(t => t.Item1 == "" && (t.Item2 != vis.Patch || !upd))) fix.Add(Tuple.Create("", t.Item2)); }
+                fix = fix.OrderByDescending(t => t.Item2[0] == "2" ? 2 : 1).ToList();   /* the red ones first */
                 if (fix.Count > 0)
                 {
                     float rowH = 62 * S; var fc = new RectangleF(x, y, w, fix.Count * rowH); Kit.Box(g, fc, 14 * S); float ry = y;

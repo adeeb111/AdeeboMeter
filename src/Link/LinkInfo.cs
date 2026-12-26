@@ -881,7 +881,6 @@ namespace AdeeboMeter
                 s.Quality.Add(new[] { "Jitter", double.IsNaN(jit) ? "not measured" : jit.ToString("0.0", CultureInfo.CurrentCulture) + " ms" + (jitSure || mute ? "" : " (still measuring)"), !jitSure ? "3" : jit > 20 ? "2" : jit > 8 ? "1" : "0" });
                 bool lossSure = !mute && LossJudged(pings.Length, good.Length);   /* 19 Dec PC review: one lost ping of 3 just after opening was "33% - in the room" */
                 s.Quality.Add(new[] { "Loss", mute ? "not measured" : loss.ToString("0", CultureInfo.CurrentCulture) + "%" + (lossSure || mute ? "" : " (still measuring)"), !lossSure ? "3" : loss >= 5 ? "2" : loss > 0 ? "1" : "0" });
-                s.Quality.Add(new[] { "Based on", good.Length + " of the last " + pings.Length + " router pings" });
                 if (lossSure && loss >= 5) { lv = 2; notes.Insert(0, Voice.P("Packets are getting lost between you and the router (" + loss.ToString("0", CultureInfo.CurrentCulture) + "%). The trouble is between this PC and the router.", "Loss to the router: " + loss.ToString("0", CultureInfo.CurrentCulture) + "%.")); }
                 else if (jitSure && jit > 20) { lv = Math.Max(lv, 1); notes.Add("Jitter to the router is high (" + jit.ToString("0", CultureInfo.CurrentCulture) + " ms) - calls will feel choppy."); }
                 if (!jitSure || !lossSure) statsUnread = true;   /* not "great shape" from a handful of pings either */

@@ -969,7 +969,6 @@ All tools (list)	সব টুল (তালিকা)
 Filter by app, host, IP or port	অ্যাপ, হোস্ট, IP বা পোর্ট দিয়ে বাছুন
 host, IP or URL - e.g. cloudflare.com:443	host, IP বা URL—যেমন cloudflare.com:443
 Find a process or app	প্রক্রিয়া বা অ্যাপ খুঁজুন
-Site, app or server - e.g. outlook.office.com	সাইট, অ্যাপ বা সার্ভার—যেমন outlook.office.com
 Find a process	প্রক্রিয়া খুঁজুন
 Search: DNS, TCP, svchost, jitter...	খুঁজুন: DNS, TCP, svchost, jitter...
 Find a feature... mtr, dns, wifi, certificate	সুবিধা খুঁজুন... mtr, dns, wifi, certificate
@@ -1163,7 +1162,6 @@ Memory and free disk space	মেমরি ও ডিস্কের খাল�
 Your network adapter, Wi-Fi channel crowding, DNS, VPN and power settings	নেটওয়ার্ক অ্যাডাপ্টার, Wi-Fi চ্যানেলে ভিড়, DNS, VPN ও বিদ্যুতের সেটিংস
 See your traffic, live	আপনার ট্রাফিক সরাসরি দেখুন
 Press Start and I'll put Wireshark's brain on your traffic. Nothing runs until you do.	চালু করলে Wireshark দিয়ে আপনার ট্রাফিক বিশ্লেষণ করব। তার আগে কিছুই চলে না।
-Press Start live capture. Nothing runs until you do.	«সরাসরি ক্যাপচার শুরু করুন» চাপুন। তার আগে কিছুই চলে না।
 Which apps and conversations use the most traffic	কোন অ্যাপ ও সংযোগ সবচেয়ে বেশি ট্রাফিক ব্যবহার করে
 Call quality (loss, jitter, MOS) and Wireshark's own warnings	কলের মান (লস, জিটার, MOS) ও Wireshark-এর সতর্কতা
 Stays on this PC - nothing is uploaded	এই পিসিতেই থাকে—কিছু আপলোড হয় না
@@ -1237,7 +1235,6 @@ reply	উত্তর
 (sealed question)	(সিল করা প্রশ্ন)
 (silence)	(নীরব)
 (your PC's time)	(আপনার পিসির সময়)
-(your preset's pace; every 2 s with Details on), only 9:30-16:00 Eastern on weekdays (or 24/7 for crypto, if you choose). It never logs in or sees your account.	(আপনার বেছে নেওয়া গতিতে; বিস্তারিত চালু থাকলে প্রতি 2 s), কর্মদিবসে শুধু পূর্বাঞ্চলীয় সময় 9:30-16:00, অথবা চাইলে ক্রিপ্টোর জন্য 24/7। লগইন করে না, অ্যাকাউন্টও দেখে না।
 + Make a view from what I have now	+ এখনকার সেটিংস দিয়ে ভিউ বানান
 , IPTV players and more.	, IPTV প্লেয়ার ও আরও অনেক কিছু।
 , no lag spikes.	, হঠাৎ ল্যাগ বাড়েনি।
@@ -1265,7 +1262,6 @@ A fall and the rise to get back	কতটা পড়লে ফিরতে ক
 A few got past you	কয়েকটি আপনার চোখ এড়িয়েছে
 A few moves a day is healthy - it means your PC hops to the stronger access point. Many moves, or drops, mean the access points overlap badly.	দিনে কয়েকবার বদলানো স্বাভাবিক—পিসি ভালো সিগন্যালের অ্যাকসেস পয়েন্টে যাচ্ছে। বারবার বদলানো বা বিচ্ছিন্ন হওয়া মানে কভারেজ ঠিকমতো মেলেনি।
 A file...	একটি ফাইল...
-A light knock on your broker's server	ব্রোকারের সার্ভারে হালকা পরীক্ষা
 A locked file and its code came from your phone	ফোন থেকে লক করা ফাইল ও তার কোড এসেছে
 A month	এক মাস
 A name for this view (what's on now: pages, pace, widget)	এই ভিউয়ের নাম দিন (এখনকার পাতা, পরীক্ষার গতি, উইজেট)
@@ -1333,7 +1329,6 @@ Changed: Fun lines off · Details on · How chatty: face only.	বদলেছ�
 Choose your view	আপনার ভিউ বাছুন
 Classic tabs	ক্লাসিক ট্যাব
 Clean session	নতুন সেশন
-Click a stop to see how the packet's labels change along the way. Sizes shown are typical; Packet stack in the Toolbox works out any combination.	ধাপে ক্লিক করে পথে প্যাকেটের লেবেল কীভাবে বদলায় দেখুন। এখানে প্রচলিত আকার দেখানো; টুলবক্সের প্যাকেট স্ট্যাক যেকোনো সমন্বয় হিসাব করে।
 Click or press a key for the next colour · Esc to stop	পরের রঙ দেখতে ক্লিক করুন বা কী চাপুন · থামতে Esc
 Click the square to replay that hour.	সেই ঘণ্টা আবার দেখতে ঘরে ক্লিক করুন।
 ClientHello - the name picks the certificate (SNI)	ClientHello — নাম অনুযায়ী সার্টিফিকেট বাছা হয় (SNI)
@@ -2568,7 +2563,6 @@ Only if a check you started fails: one request to the same test page Windows its
 Built to be trusted	ভরসার কথা মাথায় রেখে তৈরি
 AdeeboMeter 	AdeeboMeter 
   ·  made by Adeeb Khan  ·  	  · তৈরি করেছেন Adeeb Khan ·  
-THE PATH STORY  ·  WHO CARRIES YOUR TRAFFIC, FROM ROUTER NAMES	পথের গল্প · রাউটারের নাম থেকে জানুন কারা ট্রাফিক বহন করে
 WHAT WE FOUND	যা পাওয়া গেছে
 Saved to 	সেভ হয়েছে: 
  - without your weather place, broker, teams, the name you are called and your words of comfort (they stay on this PC).	 — আবহাওয়ার জায়গা, ব্রোকার, দল, আপনার সম্বোধন ও সান্ত্বনার কথা বাদে। সেগুলো এই পিসিতেই থাকে।
@@ -4196,7 +4190,6 @@ Some	কিছু
 Some drops	কিছু ড্রপ
 Some weeks lost packets at this hour	কোনো কোনো সপ্তাহে এই সময়ে প্যাকেট হারিয়েছে
 Something else? Type it in the search box (Ctrl+K).	অন্য কিছু? সার্চ বক্সে লিখুন (Ctrl+K)।
-Something is working the PC hard - see What's running.	কিছু একটা পিসিকে খুব খাটাচ্ছে—«কী চলছে» দেখুন।
 Sounds like	শুনে মনে হচ্ছে
 Stable	স্থিতিশীল
 Start with ($)	শুরুতে ($)
@@ -4386,7 +4379,6 @@ works	কাজ করে
 you put in	আপনি দেন
 your key is set	আপনার কী বসানো আছে
 your team	আপনার দল
-{0} closed {1} ({2}).	{0} বন্ধ হয়েছে {1} ({2})।
 {0} index {1} {2:0.0}% on the week.	{0} সূচক সপ্তাহে {1} {2:0.0}%।
 {0} index {1} {2} weeks running.	{0} সূচক টানা {2} সপ্তাহ {1}।
 Or tap what you see	অথবা যা দেখছেন তাতে চাপুন
@@ -4821,7 +4813,6 @@ checked at	পরীক্ষা করা হয়েছে
 checks	পরীক্ষা
 connections	সংযোগ
 couldn't check	পরীক্ষা করা যায়নি
-nothing was changed - each fix opens the Windows screen where you change it.	কিছুই বদলানো হয়নি—প্রতিটি সমাধান Windows-এর সেই স্ক্রিন খোলে যেখানে আপনি বদলান।
 to fix	ঠিক করতে হবে
 {0} things to fix on this PC.	এই পিসিতে {0}টি জিনিস ঠিক করতে হবে।
 {0} thing to fix on this PC.	এই পিসিতে {0}টি জিনিস ঠিক করতে হবে।
@@ -5561,7 +5552,6 @@ Football leagues · {0} first	ফুটবল লিগ · আগে {0}
 In {0}	{0}-এ
 Only today's rate is available for this pair - no history to chart.	এই জোড়ার শুধু আজকের রেট আছে - চার্ট করার মতো ইতিহাস নেই।
 The {0} moved {1:0.0}% against the {2} this week.	এই সপ্তাহে {2}-এর বিপরীতে {0} {1:0.0}% নড়েছে।
-Your central bank's rate and inflation aren't on a free, keyless source here yet - this desk fills in for Canada only.	আপনার কেন্দ্রীয় ব্যাংকের হার আর মূল্যস্ফীতি এখনও বিনা কী-র ফ্রি উৎসে নেই - এই অংশ শুধু কানাডার জন্য ভরে।
 Your currency	আপনার মুদ্রা
 Your market:	আপনার বাজার:
 Your market	আপনার বাজার
@@ -5736,7 +5726,6 @@ Nothing to do	কিছু করার নেই
 Quick tidy	দ্রুত গোছানো
 Drivers and devices	ড্রাইভার ও ডিভাইস
 Quick fixes	দ্রুত সমাধান
-Safe, no admin rights, and the ones that change something ask first.	নিরাপদ, অ্যাডমিন লাগে না, আর যেগুলো কিছু বদলায় সেগুলো আগে জিজ্ঞেস করে।
 Clean old temp files	পুরোনো টেম্প ফাইল পরিষ্কার করুন
 Counting...	গোনা হচ্ছে...
 Nothing older than a week - nothing to clean.	এক সপ্তাহের পুরোনো কিছু নেই - পরিষ্কার করার কিছু নেই।
@@ -6380,7 +6369,6 @@ Your IT team turned online lookups off.	আপনার আইটি দল অ�
 Your country	আপনার দেশ
 an outage in that country	সেই দেশে বিভ্রাট
 countries	দেশ
-open My internet first	আগে আমার ইন্টারনেট খুলুন
 draw My internet once so it knows your provider	একবার আমার ইন্টারনেট আঁকুন যাতে আপনার প্রোভাইডার জানা যায়
 fine now · {0} outage(s) today	এখন ঠিক · আজ {0}টি বিভ্রাট
 fine right now	এই মুহূর্তে ঠিক
@@ -6689,7 +6677,6 @@ The hops weren't traced, so only the two ends are shown.	হপগুলো ট�
 The internet works, but website addresses can't be found because your DNS server isn't answering. Restart the router, or try another DNS server.	ইন্টারনেট কাজ করছে, কিন্তু DNS সার্ভার উত্তর না দেওয়ায় ওয়েবসাইটের ঠিকানা পাওয়া যাচ্ছে না। রাউটার রিস্টার্ট করুন, বা অন্য DNS সার্ভার চেষ্টা করুন।
 Your way out works. The other end has a problem, or something blocks it.	আপনার বাইরে যাওয়ার পথ কাজ করছে। সমস্যা অন্য প্রান্তে, বা কিছু সেটি আটকাচ্ছে।
 This PC hasn't found a router on this network. Reconnect to the Wi-Fi or plug the cable in again.	এই পিসি এই নেটওয়ার্কে কোনো রাউটার পায়নি। আবার Wi-Fi-তে যুক্ত হন বা তারটি আবার লাগান।
-Uses the registries' country lists, read on this PC	রেজিস্ট্রির দেশের তালিকা ব্যবহার করে, এই পিসিতেই পড়া হয়
 Your VPN is on - everything goes through it.	আপনার VPN চালু - সবকিছু এর মধ্য দিয়ে যায়।
 Your connection works - those servers don't answer	আপনার সংযোগ কাজ করছে - ওই সার্ভারগুলো সাড়া দিচ্ছে না
 Your provider's first router answers, but the internet beyond it doesn't - their network, or a firewall here.	প্রোভাইডারের প্রথম রাউটার সাড়া দেয়, কিন্তু তার পরের ইন্টারনেট দেয় না - তাদের নেটওয়ার্ক, বা এখানে কোনো ফায়ারওয়াল।
@@ -7758,7 +7745,6 @@ Open Windows' own list	Windows-এর নিজের তালিকা খু�
 Show less	কম দেখান
 Home PC	বাড়ির পিসি
 Strict	কড়া
-What matters on a home PC.	বাড়ির পিসিতে যা জরুরি।
 Also flags what a locked-down PC would turn off.	কড়া সুরক্ষার পিসিতে যা বন্ধ থাকত, তা-ও দেখায়।
 Windows didn't give the counts on this PC.	এই পিসিতে Windows হিসাবটা দেয়নি।
 Windows doesn't say which app	কোন অ্যাপ, Windows বলে না
@@ -8037,7 +8023,6 @@ Sessions where memory kept growing	যে সেশনে মেমরি বা
 Installed (no Store apps)	ইনস্টল করা (Store অ্যাপ বাদে)
 Installed	ইনস্টল করা
 Not seen running in 90 days	90 দিনে চলতে দেখা যায়নি
-named in a security or data line	নিরাপত্তা বা ডেটার লাইনে নাম আছে
 not seen running	চলতে দেখা যায়নি
 {0} seen running this week	এই সপ্তাহে {0}টি চলতে দেখা গেছে
 {0} you could free	{0} খালি করতে পারেন
@@ -8301,7 +8286,6 @@ Put a note on the timeline	টাইমলাইনে একটি নোট �
 1 thread	1টি থ্রেড
 Also on the graphics card	গ্রাফিক্স কার্ডে আরও আছে
 BIOS	BIOS
-Bar = how busy · time = response · wear and temperature need admin	বার = কতটা ব্যস্ত · সময় = সাড়া · ক্ষয় ও তাপমাত্রার জন্য অ্যাডমিন লাগে
 Board & power	বোর্ড ও পাওয়ার
 Borrowed memory	ধার করা মেমরি
 Busy now	এখন ব্যস্ত
@@ -8314,7 +8298,6 @@ Driver time (DPC)	ড্রাইভারের সময় (DPC)
 Dual channel	ডুয়াল চ্যানেল
 Errors the hardware reported (WHEA)	হার্ডওয়্যার যে ত্রুটি জানিয়েছে (WHEA)
 Frame rate isn't measured - it needs admin rights.	ফ্রেম রেট মাপা হয় না - অ্যাডমিন অনুমতি লাগে।
-Frame rate isn't measured - it needs admin rights. Nothing here changes the card.	ফ্রেম রেট মাপা হয় না - অ্যাডমিন অনুমতি লাগে। এখানে কিছুই কার্ড বদলায় না।
 GPU busy	GPU ব্যস্ত
 GPU fan	GPU ফ্যান
 GPU history is off in Settings.	সেটিংসে GPU ইতিহাস বন্ধ।
@@ -8805,7 +8788,6 @@ Only the newest 500 events are shown	শুধু সর্বশেষ ৫০�
 History is off: only what was seen since AdeeboMeter started	ইতিহাস বন্ধ: AdeeboMeter চালু হওয়ার পর যা দেখা গেছে শুধু তা-ই
 This month's record is full: only events are added	এই মাসের রেকর্ড ভর্তি: শুধু ঘটনা যোগ হচ্ছে
 No agent was seen running in this time	এই সময়ে কোনো এজেন্ট চলতে দেখা যায়নি
-Kept only while an agent runs and AdeeboMeter is open; a program shorter than a minute can be missed	এজেন্ট চললে ও AdeeboMeter খোলা থাকলেই কেবল রাখা হয়; এক মিনিটের কম সময়ের প্রোগ্রাম বাদ পড়তে পারে
 An agent keeps crashing	একটি এজেন্ট বারবার ক্র্যাশ করছে
 Crashes in the last hour	গত এক ঘণ্টায় ক্র্যাশ
 Last crash	শেষ ক্র্যাশ
@@ -9212,7 +9194,6 @@ Their next game shows up here.	তাদের পরের খেলা এখ�
 Turn it on and it notices what plays, and who caused each dip.	চালু করলে কী চলছে আর প্রতিটি বিঘ্নের কারণ ধরা পড়ে।
 Turn it on to see which are running and what they use.	কোনগুলো চলছে আর কী ব্যবহার করছে দেখতে চালু করুন।
 Turn on prices	দাম চালু করুন
-Turn them on to see your teams here. Fetched only while Sports is open.	আপনার দল দেখতে চালু করুন। শুধু স্পোর্টস খোলা থাকলে আনা হয়।
 Usual cause	সাধারণ কারণ
 Watching AI agents is off.	এআই এজেন্ট দেখা বন্ধ আছে।
 Watching your streams is off.	স্ট্রিম দেখা বন্ধ আছে।
@@ -9561,3 +9542,23 @@ THE REAL WALK	আসল পথ
 The last 30 days, for each connection this PC used.	গত ৩০ দিন, এই পিসির প্রতিটি সংযোগের জন্য।
 WI-FI DROPS IN THE LAST 24 HOURS	গত ২৪ ঘণ্টায় ওয়াই-ফাই বিচ্ছিন্নতা
 checks of this PC, your network and your sites.	এই পিসি, আপনার নেটওয়ার্ক ও সাইটের পরীক্ষা।
+Apps online now	এখন অনলাইনে থাকা অ্যাপ
+Check this server	এই সার্ভার পরীক্ষা করুন
+Checked while the market is open. It never logs in or sees your account.	বাজার খোলা থাকলে পরীক্ষা হয়। কখনও লগ ইন করে না বা আপনার অ্যাকাউন্ট দেখে না।
+Click a stop for more. Sizes are typical.	আরও জানতে একটি ধাপে ক্লিক করুন। আকারগুলো সাধারণ মান।
+Only Canada's rates are here so far.	এখন পর্যন্ত শুধু কানাডার হার এখানে আছে।
+Open My PC to see why.	কারণ দেখতে আমার পিসি খুলুন।
+Past errors	আগের ত্রুটি
+Pick an app.	একটি অ্যাপ বেছে নিন।
+Press Start live capture.	লাইভ ক্যাপচার শুরু চাপুন।
+Stops by itself after {0} min.	{0} মিনিট পর নিজে থেকেই থামে।
+WHO CARRIES YOUR TRAFFIC, BY ROUTER NAME	কে আপনার ট্রাফিক বহন করে, রাউটারের নাম অনুযায়ী
+Which site won't open?	কোন সাইট খুলছে না?
+open Internet traffic first	আগে ইন্টারনেট ট্রাফিক খুলুন
+{0} is closed on {1} ({2}).	{1} {0} বন্ধ থাকবে ({2})।
+{0} used of {1}	{1}-এর মধ্যে {0} ব্যবহৃত
+Largest packet	সবচেয়ে বড় প্যাকেট
+Watch each step	প্রতিটি ধাপ দেখুন
+This list is from {0}.	এই তালিকাটি {0}-এর।
+Turn them on to see your teams here. Fetched only while Scores is open.	আপনার দল এখানে দেখতে চালু করুন। শুধু স্কোর খোলা থাকলে আনা হয়।
+Blue: typical ping to the internet. Red bars: connection drops that day. A dot on top: something changed that day. Click a day to replay it.	নীল: ইন্টারনেটে সাধারণ পিং। লাল দণ্ড: সেদিনের সংযোগ বিচ্ছিন্নতা। উপরে বিন্দু: সেদিন কিছু বদলেছিল। রিপ্লে করতে একটি দিনে ক্লিক করুন।

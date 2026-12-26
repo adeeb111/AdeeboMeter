@@ -62,8 +62,8 @@ namespace AdeeboMeter
                     text = "Why is my AI model slow? (Toolbox, a Find-out-why check): each loaded model, how much of it runs on the processor instead of the graphics card, the card's memory, and what else holds it. Part of a model on the processor runs many times slower.";
                     chips.Add(Chip("Find out why (AI model)", "run_check", new Dictionary<string, object> { { "id", "aiwhy" }, { "inputs", new List<object>() } })); chips.Add(Open("Open AI & Agents", "ai")); break;
                 case "feat_sec":
-                    text = "My Security: Overview (what changed on this PC), Connections (who this PC talks to), Privacy, Checkup (Windows' locks, missing fixes, risky apps) and World. It never says \"secure\": it says what it found, and what it couldn't check.";
-                    chips.Add(Open("Open My Security", "secview")); chips.Add(Open("Open the Checkup", "security")); chips.Add(SetUpChip("security-evening", "Check security every evening")); break;
+                    text = "My Security: Summary, What changed, Connections (who this PC talks to), Privacy, Checkup (Windows' locks, missing fixes, risky apps) and World. It never says \"secure\": it says what it found, and what it couldn't check.";
+                    chips.Add(Open("Open My Security", "sumsec")); chips.Add(Open("Open the Checkup", "security")); chips.Add(SetUpChip("security-evening", "Check security every evening")); break;
                 case "feat_apps":
                     text = "My Apps: All apps (what each one used and who it talks to), Passport (one app's story: where it connects, when it first went online) and Start-up (what starts with Windows).";
                     chips.Add(Open("Open My Apps", "apps")); chips.Add(Open("Open Passport", "passport")); chips.Add(Open("Open Start-up", "startup")); break;

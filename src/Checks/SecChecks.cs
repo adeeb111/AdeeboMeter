@@ -57,7 +57,7 @@ namespace AdeeboMeter
         static List<Dictionary<string, object>> Wmi(string scope, string query)
         {
             string key = scope + "|" + query; KeyValuePair<long, List<Dictionary<string, object>>> had; long now = Clock.Mono.Ticks;
-            lock (wmiKept) { if (wmiKept.TryGetValue(key, out had) && now - had.Key < 20 * TimeSpan.TicksPerSecond) { wmiLate = false; return had.Value; } if (wmiKept.Count > 8) wmiKept.Clear(); }
+            lock (wmiKept) { if (wmiKept.TryGetValue(key, out had) && now - had.Key < (Share ? 20 : 3) * TimeSpan.TicksPerSecond   /* a check someone presses never gets an answer from before they changed something */) { wmiLate = false; return had.Value; } if (wmiKept.Count > 8) wmiKept.Clear(); }
             var l = WmiAsk(scope, query); if (l != null) lock (wmiKept) wmiKept[key] = new KeyValuePair<long, List<Dictionary<string, object>>>(Clock.Mono.Ticks, l);
             return l;
         }

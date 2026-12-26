@@ -51,7 +51,7 @@ namespace AdeeboMeter
             {
                 string kind, speed; lock (m.L) { kind = m.AdapterKind; speed = m.LinkSpeed; }
                 Add(l, 3, "Adapter", kind + (speed != "" ? " · " + speed : ""), L.T("This PC"));
-                var g = new GuideRun(); Investigate.Run("drops", m, g, delegate { });
+                var g = new GuideRun(); g.Title = "I keep disconnecting"; Investigate.Drops(m, g);   /* 26 Dec: the link's own rows - the whole investigation also judges this PC, and a slow processor stood here as "1 problem (Link)" */
                 foreach (var o in g.ObservedCopy()) { int lv; if (o.Length > 3 && int.TryParse(o[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out lv)) Add(l, lv, o[2], o[3], g.Title); }
                 if (g.Lv >= 0 && g.Finding != "") Add(l, g.Lv, "Verdict", g.Finding, g.Title);
             });

@@ -34,9 +34,9 @@ namespace AdeeboMeter
             JReset();
             storyApp = c.Proc; storyIp = c.RemoteIp ?? ""; storyPort = c.RemotePort; storyLocal = c.LocalPort; storyUdp = (c.Proto ?? "").StartsWith("UDP", StringComparison.Ordinal); storyBox = -1; realPkts = null; realDecode = null; realErr = "";
             storyTarget = storyIp != "" ? (c.Host != "" && c.Host != c.RemoteIp ? c.Host : c.RemoteIp) + (c.RemotePort != 443 ? ":" + c.RemotePort : "") : (c.Proc ?? "app") + " (UDP " + c.LocalPort + ")";
-            if (tab != "travel") journeyFrom = tab; ShowPage("travel"); jScrollTo = true; travelCanvas.Invalidate();
+            if (tab != "travel") journeyFrom = tab; storyNote = ""; ShowPage("travel"); travelCanvas.AutoScrollPosition = Point.Empty; travelCanvas.Invalidate();
         }
-        bool jScrollTo; string jHeld;
+        string jHeld;
         string jLabNote;   /* what went wrong opening the Network Lab, shown beside its link */
         void JReset() { if (jSess != null && !jSess.Done) jSess.Stop(); /* a new story never orphans a running capture */ jSess = null; jNotes = null; jKind = ""; jPlay = 0; jPlaying = false; jPing = null; JTimer(false); }
 
@@ -65,7 +65,6 @@ namespace AdeeboMeter
                 { g.DrawString((f.App != "" ? f.App + "  ·  " : "") + (f.Remote != "" ? f.Remote + (f.RemotePort > 0 ? ":" + f.RemotePort : "") : L.T("UDP port") + " " + f.LocalPort), Draw.fSmall, mb, new RectangleF(x, y, w, 20 * S), nw0); y += 30 * S; }
             if (f == null) { y = Lead(g, AdeeboMeter.L.T("Press Journey on any row in Connections."), x, y, w, true); y += 6 * S; StoryCard(g, 3, new RectangleF(ox, top, ow, y - top), true); return y + 20 * S; }
             if (jHeld != null) using (var hb = new SolidBrush(Theme.LvText(1))) { string ht = L.T("Still recording the conversation above. You picked") + " " + jHeld + " - " + L.T("stop the recording to follow it."); float hh = Draw.Measure(ht, Draw.fSmall, (int)w).Height; g.DrawString(ht, Draw.fSmall, hb, new RectangleF(x, y, w, hh + 2)); y += hh + 8 * S; }
-            if (jScrollTo) { jScrollTo = false; int want = (int)top - Sc(20); BeginInvoke((Action)delegate { travelCanvas.AutoScrollPosition = new Point(0, Math.Max(0, want)); }); }
             y = PaintJStack(g, x, y, w, f);
             y = PaintJTime(g, x, y, w, f);
             y = PaintJCapture(g, x, y, w, f);
@@ -111,14 +110,14 @@ namespace AdeeboMeter
                         g.DrawString(l.Name + "  " + (l.Approx ? "~" : "") + l.Bytes, Draw.fSmall, ink, cr, nowrap);
                         cy += chipH + 4 * S;
                     }
-                    int over = layers.Where(l => l.Kind != "f").Sum(l => l.Bytes);
+                    int over = layers.Sum(l => l.Bytes);
                     cy += 4 * S; g.DrawString((over > 0 ? "~" + over + " bytes of headers" : ""), Draw.fSmall, muted, new RectangleF(cx, cy, colW, 20 * S), nowrap); cy += 24 * S;
                     var tr = new RectangleF(cx, y, colW, cy - y); string tip = stops[i][2]; Act(travelCanvas, tr, delegate { jStackTip = jStackTip == tip ? null : tip; travelCanvas.Invalidate(); });
                     maxY = Math.Max(maxY, cy);
                 }
             y = maxY + 6 * S;
             if (jStackTip != null) y = Lead(g, jStackTip, x, y, w, false);
-            else { string ct = L.T("Click a stop to see how the packet's labels change along the way. Sizes shown are typical; Packet stack in the Toolbox works out any combination."); float chh = Draw.Measure(ct, Draw.fSmall, (int)w).Height; using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(ct, Draw.fSmall, mb, new RectangleF(x, y, w, chh + 2)); y += chh + 10 * S; }
+            else { string ct = L.T("Click a stop for more. Sizes are typical."); float chh = Draw.Measure(ct, Draw.fSmall, (int)w).Height; using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(ct, Draw.fSmall, mb, new RectangleF(x, y, w, chh + 2)); y += chh + 10 * S; }
             return y + 12 * S;
         }
         string jStackTip;
@@ -146,7 +145,7 @@ namespace AdeeboMeter
                 Theme.Fill(g, lr, Kit.RBtn * S, jPinging || f.Remote == "" ? Theme.Soft : Theme.Blue); using (var wb = new SolidBrush(jPinging || f.Remote == "" ? Theme.Muted : Theme.OnBlue)) g.DrawString(lab, Draw.fBodyB, wb, x + 14 * S, y + (32 * S - ls.Height) / 2);
                 if (!jPinging && f.Remote != "") ActNamed(travelCanvas, lr, JMeasure, lab);
                 y += 40 * S;
-                return Lead(g, f.Remote == "" ? "Capture first - the far end of a UDP conversation shows up in its packets." : "Latency is the distance travelled plus time spent waiting in queues. Jitter is how much that waiting changes from one packet to the next. Ten pings to the same server - one small packet a second - show how much of each you have.", x, y, w, true);
+                return f.Remote == "" ? Lead(g, "Capture first - the far end of a UDP conversation shows up in its packets.", x, y, w, true) : y;
             }
             var v = jPing.Where(d => !double.IsNaN(d)).ToList();
             if (v.Count == 0) return Lead(g, AdeeboMeter.L.T("The server didn't answer pings - many game and call servers ignore them. Capture the conversation instead: its own packets show the rhythm and the stalls."), x, y, w, true);

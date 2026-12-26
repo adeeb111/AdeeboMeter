@@ -114,7 +114,7 @@ namespace AdeeboMeter
                     if (s == null) { Kit.Icon(g, "disk", Side(new RectangleF(card.X + 14 * S, cy - 9 * S, 18 * S, 18 * S)), Theme.Muted); head = L.T(storageLooking ? "Reading..." : "Not checked yet"); tail = storageLooking ? "" : L.T("the first check can take 20 minutes or more"); }
                     else
                     {
-                        Kit.Icon(g, "check", Side(new RectangleF(card.X + 14 * S, cy - 9 * S, 18 * S, 18 * S)), Theme.Green);
+                        { bool aged = (now - s.At).TotalHours > 36; Kit.Icon(g, aged ? "clock" : "check", Side(new RectangleF(card.X + 14 * S, cy - 9 * S, 18 * S, 18 * S)), aged ? Theme.Muted : Theme.Green); }
                         head = KeptText(s.At, false, now);   /* 21 Dec: "Read 3 h ago", the words every kept page uses; over a day and a half, amber */
                         old = (now - s.At).TotalDays > DriveCheck.WeekDays + 1 || s.At > now.AddMinutes(5);
                         double nextDays = (DriveCheck.NextCheckAfter(s.At) - now).TotalDays;
@@ -197,7 +197,7 @@ namespace AdeeboMeter
                 else
                 {
                     var bar = new RectangleF(chip.X + 12 * S, chip.Bottom - 11 * S, cw - 24 * S, 4 * S); Theme.Fill(g, bar, 2 * S, Theme.Track);
-                    if (tot > 0) { float fw = Math.Max(2 * S, bar.Width * (float)((tot - free) / (double)tot)); Theme.Fill(g, new RectangleF(rtl ? bar.Right - fw : bar.X, bar.Y, fw, bar.Height), 2 * S, free < tot / 10 ? Theme.Amber : Theme.Blue); }
+                    if (tot > 0) { float fw = Math.Max(2 * S, bar.Width * (float)((tot - free) / (double)tot)); Theme.Fill(g, new RectangleF(rtl ? bar.Right - fw : bar.X, bar.Y, fw, bar.Height), 2 * S, LowLevel(tot, free) > 0 ? Theme.Lv(LowLevel(tot, free)) : Theme.Blue); }
                     string dn = d.Name;
                     if (!on) Act(storageCanvas, chip, delegate { storageDrive = dn; storageScan = null; storageApps = null; storageBin = -1; storageTrail.Clear(); storageNote = ""; StorageShown(); storageCanvas.Invalidate(); }, label);   /* hunt 19 H2-18: the bin was the last drive's */
                 }

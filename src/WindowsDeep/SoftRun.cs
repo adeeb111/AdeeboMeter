@@ -125,7 +125,7 @@ namespace AdeeboMeter
                 try { done = Go(due, away, late); }
                 catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("soft run: " + e.Message); }   /* a thread's escaped error would close the app */
                 finally { Now = ""; Running = false; Security.Unshare(); Ended = true; Program.Log((late ? "soft run (catching up): " : "soft run: ") + done + " of " + due.Count + " checks, " + (int)usedSec + " s used today" + (took.Count > 0 ? "; seconds each: " + string.Join(", ", took) : "")); took.Clear(); }
-            }) { IsBackground = true, Name = "soft run", Priority = ThreadPriority.Lowest }.Start();
+            }) { IsBackground = true, Name = "soft run" }.StartLow(ThreadPriority.Lowest);
         }
         static DateTime drivesOn = DateTime.MinValue;
         static readonly List<string> took = new List<string>();   /* 22 Dec: each check's own time, in the log - what a page would have waited */

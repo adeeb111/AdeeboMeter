@@ -850,7 +850,7 @@ namespace AdeeboMeter
         float PaintStory(Graphics g, DestResult d, float x, float y, float w)
         {
             var seg = d.Story ?? new List<string[]>(); var find = d.Findings ?? new List<string[]>();
-            using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(seg.Count > 0 ? AdeeboMeter.Kit.Sent(AdeeboMeter.L.T("THE PATH STORY  ·  WHO CARRIES YOUR TRAFFIC, FROM ROUTER NAMES")) : AdeeboMeter.L.T("WHAT WE FOUND"), Draw.fTiny, mb, x, y);
+            using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(seg.Count > 0 ? AdeeboMeter.Kit.Sent(AdeeboMeter.L.T("WHO CARRIES YOUR TRAFFIC, BY ROUTER NAME")) : AdeeboMeter.L.T("WHAT WE FOUND"), Draw.fTiny, mb, x, y);
             Hint(destCanvas, new RectangleF(x, y, w, 16 * S), "card.PATH STORY"); y += 22 * S;
             // chain of boxes, wrapping to the next line when needed
             float bx = x, bh = seg.Count > 0 ? 52 * S : -14 * S, gap = 26 * S;

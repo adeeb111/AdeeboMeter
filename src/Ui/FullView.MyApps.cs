@@ -107,13 +107,12 @@ namespace AdeeboMeter
             using (var ink = new SolidBrush(Theme.Ink)) using (var sub = new SolidBrush(Theme.Sub)) using (var muted = new SolidBrush(Theme.Muted))
             using (var nowrap = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
             {
-                var back = MsLink(g, passportCanvas, "‹ " + L.T("All apps"), x, y, delegate { tab = "apps"; ShowTab(); SyncNav(); }); y += 28 * S;
                 var a = passApp; var p = pass != null && a != null && AppPassport.Same(pass.App, a) ? pass : null; bool failed = p == null && passFailed && !passBusy;
                 if (a != null) { float y0 = y; y = PassTiles(g, x, y, w, true); if (y > y0) y += 14 * S; }   /* 1.1.9: the other apps, one row - a click jumps to one */
                 if (a != null) y = KeptLine(g, passportCanvas, x, y, w, p == null ? DateTime.MinValue : p.At, passBusy, delegate { passIconAsked.RemoveWhere(k => !passIcons.ContainsKey(k)); AppsCrashesOld(); PassBuild(); });   /* QA-063: an icon that couldn't be read is asked for again too */   /* 1.1.9: when it was put together, and Check again */
                 if (a == null)
                 {
-                    Txt(g, passWant != "" ? (appsList == null ? L.T("Reading your apps...") : string.Format(L.T("\"{0}\" isn't in the installed apps list."), passWant)) : appsList != null ? L.T("Pick an app below, or open one in All apps.") : L.T("Open an app in All apps to see its passport."), Draw.fBody, muted, x, y + 10 * S);
+                    Txt(g, passWant != "" ? (appsList == null ? L.T("Reading your apps...") : string.Format(L.T("\"{0}\" isn't in the installed apps list."), passWant)) : appsList != null ? L.T("Pick an app.") : L.T("Open an app in All apps to see its passport."), Draw.fBody, muted, x, y + 10 * S);
                     y = PassTiles(g, x, y + 44 * S, w, false);   /* 1.1.9: the apps worth a look, then the most used - a click opens its passport */
                     Need(passportCanvas, y + 16 * S); return;
                 }
@@ -463,7 +462,7 @@ namespace AdeeboMeter
                 Tuple.Create(L.T("On disk"), Storage.Size(appsDisk), "", 3),
                 full ? Tuple.Create(L.T("Not seen running in 90 days"), appsIdle.ToString("N0", CultureInfo.CurrentCulture), appsIdleBytes > 0 ? string.Format(L.T("{0} you could free"), Storage.Size(appsIdleBytes)) : "", 3)
                      : Tuple.Create(L.T("Not seen running yet"), appsIdle.ToString("N0", CultureInfo.CurrentCulture), string.Format(L.T("watching since {0}"), MsWhen(appsSince)), 3),
-                Tuple.Create(L.T("Worth a look"), appsLook.ToString("N0", CultureInfo.CurrentCulture), L.T("named in a security or data line"), appsLook > 0 ? 1 : 3) };
+                Tuple.Create(L.T("Worth a look"), appsLook.ToString("N0", CultureInfo.CurrentCulture), "", appsLook > 0 ? 1 : 3) };
             bool four = w >= 760 * S; int cols = four ? 4 : 2; float tg = 12 * S, tw = (w - (cols - 1) * tg) / cols, th = 74 * S;
             using (var ink = new SolidBrush(Theme.Ink)) using (var muted = new SolidBrush(Theme.Muted))
             using (var nowrap = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })

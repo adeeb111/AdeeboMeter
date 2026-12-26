@@ -56,7 +56,7 @@ namespace AdeeboMeter
                             try { var r = Compute(m, d0); lock (k) if (gen == g0) { all = r; allAt = DateTime.UtcNow; allDays = d0; } }   /* a "That was me" made meanwhile wins */
                             catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("outages: " + e.Message); }
                             finally { refreshing = false; }
-                        }) { IsBackground = true, Name = "outages", Priority = System.Threading.ThreadPriority.BelowNormal }.Start();
+                        }) { IsBackground = true, Name = "outages" }.StartLow(System.Threading.ThreadPriority.BelowNormal);
                     }
                 }
             }
@@ -67,7 +67,7 @@ namespace AdeeboMeter
                 if (System.Windows.Forms.Application.MessageLoop)
                 {
                     /* hunt 19 H5-11: a read that failed isn't tried again on every paint (a minute apart); a list another thread filled still says it landed */
-                    lock (k) if (!refreshing && (DateTime.UtcNow - coldFailed).TotalSeconds > 60) { refreshing = true; new System.Threading.Thread(() => { try { lock (cold) { bool need; int gc; lock (k) { need = all == null; gc = gen; } if (need) { var r = Compute(m, 7); lock (k) if (gen == gc && all == null) { all = r; allAt = DateTime.UtcNow; allDays = 7; } } Landed++;   /* 19 Dec (T73-2): a "That was me" made meanwhile wins on the cold path too */ } } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("outages: " + e.Message); lock (k) coldFailed = DateTime.UtcNow; } finally { refreshing = false; } }) { IsBackground = true, Name = "outages", Priority = System.Threading.ThreadPriority.BelowNormal }.Start(); }
+                    lock (k) if (!refreshing && (DateTime.UtcNow - coldFailed).TotalSeconds > 60) { refreshing = true; new System.Threading.Thread(() => { try { lock (cold) { bool need; int gc; lock (k) { need = all == null; gc = gen; } if (need) { var r = Compute(m, 7); lock (k) if (gen == gc && all == null) { all = r; allAt = DateTime.UtcNow; allDays = 7; } } Landed++;   /* 19 Dec (T73-2): a "That was me" made meanwhile wins on the cold path too */ } } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("outages: " + e.Message); lock (k) coldFailed = DateTime.UtcNow; } finally { refreshing = false; } }) { IsBackground = true, Name = "outages" }.StartLow(System.Threading.ThreadPriority.BelowNormal); }
                     return new List<O>();
                 }
                 lock (cold)

@@ -60,7 +60,7 @@ namespace AdeeboMeter
         }
         static Color DocKindColor(string k)
         {
-            return k == "update" || k == "app" ? Theme.Blue : k == "driver" ? Kit.Accent("toolbox") : k == "hardware" ? Kit.Accent("security") : k == "crash" ? Theme.Red : k == "restart" ? Theme.Grey : Kit.Accent("time");
+            return k == "update" || k == "app" ? Theme.Blue : k == "driver" ? Kit.Accent("toolbox") : k == "hardware" ? Kit.Accent("security") : k == "crash" ? Theme.Amber : k == "restart" ? Theme.Grey : Kit.Accent("time");
         }
         void DocOpenDay(DateTime t)
         {
@@ -139,7 +139,7 @@ namespace AdeeboMeter
                         DateTime dd = d.D; Act(doctorCanvas, colR, delegate { DocOpenDay(dd.AddHours(12)); });
                     }
                     y = top + chartH + 38 * S;
-                    g.DrawString(L.T("Blue: typical ping to the internet. Red bars: connection drops that day. A dot on top: something changed that day (red = the suspect). Click a day to replay it."), Draw.fSmall, muted, new RectangleF(x, y, w, 36 * S));
+                    g.DrawString(L.T(r.Suspect != null ? "Blue: typical ping to the internet. Red bars: connection drops that day. A dot on top: something changed that day (red = the suspect). Click a day to replay it." : "Blue: typical ping to the internet. Red bars: connection drops that day. A dot on top: something changed that day. Click a day to replay it."), Draw.fSmall, muted, new RectangleF(x, y, w, 36 * S));
                     y += 40 * S;
                 }
 

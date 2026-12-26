@@ -49,7 +49,7 @@ namespace AdeeboMeter
                 string r = ""; try { r = WorldOutages.Refresh(asn, cc); } catch (Exception e) { if (e is OutOfMemoryException) throw; r = e.Message; }
                 finally { outBusy = false; }
                 try { BeginInvoke((Action)(() => { outMsg = r; outMapKey = ""; outCanvas.Invalidate(); })); } catch (InvalidOperationException) { }
-            }) { IsBackground = true, Name = "outages", Priority = System.Threading.ThreadPriority.BelowNormal }.Start();
+            }) { IsBackground = true, Name = "outages" }.StartLow(System.Threading.ThreadPriority.BelowNormal);
         }
         DateTime outConnsAt = DateTime.MinValue;   /* when the comparison shown was made */
         DateTime outConnsFailed = DateTime.MinValue;   /* T132-3: the History read failed - said so, and tried again later */
@@ -63,7 +63,7 @@ namespace AdeeboMeter
                 List<WorldOutages.Conn> l = null; try { l = WorldOutages.Compare(30); outConnsFailed = DateTime.MinValue; KeepOwn("compare", new PageKeep.Compared { List = l }, 0, since); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("compare: " + e.Message); l = null; outConnsFailed = DateTime.Now; }
                 finally { outConnsBusy = false; }
                 try { BeginInvoke((Action)(() => { if (since != ToolMemory.Epoch) { if (tab == "outages") OutCompare(true); return; } if (l != null) { outConns = l; outConnsAt = DateTime.Now; } else if (outConns == null) outConns = new List<WorldOutages.Conn>(); outCanvas.Invalidate(); })); } catch (InvalidOperationException) { }
-            }) { IsBackground = true, Name = "compare", Priority = System.Threading.ThreadPriority.BelowNormal }.Start();
+            }) { IsBackground = true, Name = "compare" }.StartLow(System.Threading.ThreadPriority.BelowNormal);
         }
 
         void PaintOutagesPage(Graphics g)
@@ -105,7 +105,7 @@ namespace AdeeboMeter
                 if (outTab != "compare" && OutOld(snap))
                 {
                     var nr = new RectangleF(x, y, w, 40 * S); Theme.Fill(g, nr, 12 * S, Theme.LvSoft(1));
-                    using (var nb = new SolidBrush(Theme.LvText(1))) g.DrawString(L.F("This list is from {0}. Press Check again for the latest.", OutWhen(snap.Fetched)), Draw.fBodyB, nb, new RectangleF(x + 16 * S, y + 11 * S, w - 32 * S, 20 * S), nowrap); y += 52 * S;
+                    using (var nb = new SolidBrush(Theme.LvText(1))) g.DrawString(L.F(WorldOutages.Allowed ? "This list is from {0}. Press Check again for the latest." : "This list is from {0}.", OutWhen(snap.Fetched)), Draw.fBodyB, nb, new RectangleF(x + 16 * S, y + 11 * S, w - 32 * S, 20 * S), nowrap); y += 52 * S;
                 }
                 if (outTab == "map") y = PaintOutMap(g, x, y, w, snap, ink, sub, muted, nowrap);
                 else if (outTab == "day") y = PaintOutDay(g, x, y, w, snap, ink, sub, muted, nowrap);
@@ -175,7 +175,7 @@ namespace AdeeboMeter
             if (snap != null)
             {
                 bool stale = Clock.Age(snap.Fetched).TotalHours >= 2;   /* 19 Dec (T23-2): a time ahead is never fresh */   /* IDEA-001: a list 2 h+ old doesn't vouch for now */
-                rows.Add(Tuple.Create(asn == "" ? 3 : mineNet != null ? 4 : stale ? 3 : 0, L.T("Your provider"), asn == "" ? L.T("open My internet first") : mineNet != null ? string.Format(L.T("reported since {0}"), OutWhen(mineNet.Start)) : stale ? L.T("nothing on that list") : L.T("nothing reported")));
+                rows.Add(Tuple.Create(asn == "" ? 3 : mineNet != null ? 4 : stale ? 3 : 0, L.T("Your provider"), asn == "" ? L.T("open Internet traffic first") : mineNet != null ? string.Format(L.T("reported since {0}"), OutWhen(mineNet.Start)) : stale ? L.T("nothing on that list") : L.T("nothing reported")));
                 if (mineCc != null) rows.Add(Tuple.Create(4, mineCc.Name, string.Format(L.T("reported since {0}"), OutWhen(mineCc.Start))));
                 foreach (var c in snap.Countries.Where(e => e != mineCc).Take(3)) rows.Add(Tuple.Create(4, c.Name, string.Format(L.T("since {0} · {1}"), OutWhen(c.Start), OutLen(c.Min))));
                 foreach (var s2 in snap.Services.Take(3)) rows.Add(Tuple.Create(5, s2.Name, s2.Desc));
@@ -248,7 +248,7 @@ namespace AdeeboMeter
             Func<DateTime, float> X = t => barX + (float)Math.Max(0, Math.Min(1, (t - from).TotalMinutes / 1440.0)) * barW;
             var lanes = new[] {
                 Tuple.Create("pc", L.T("Seen here"), L.T("this PC's own checks"), here.Select(o => Tuple.Create(o.From, o.Ongoing ? to : o.To, Theme.Red)).ToList()),
-                Tuple.Create("route", L.T("Your provider"), asn == "" ? L.T("open My internet first") : L.T("reported publicly"), prov.Select(e => Tuple.Create(e.Start, e.End, OutPurple)).ToList()),
+                Tuple.Create("route", L.T("Your provider"), asn == "" ? L.T("open Internet traffic first") : L.T("reported publicly"), prov.Select(e => Tuple.Create(e.Start, e.End, OutPurple)).ToList()),
                 Tuple.Create("globe", CountryName(cc), L.T("reported publicly"), ctry.Select(e => Tuple.Create(e.Start, e.End, OutPurple)).ToList()),
                 Tuple.Create("cloud", L.T("Big services"), L.T("their status pages, now"), snap == null ? new List<Tuple<DateTime, DateTime, Color>>() : snap.Services.Select(s2 => Tuple.Create(snap.At.AddMinutes(-20), snap.At, OutPurple)).Take(1).ToList()) };
             foreach (var ln in lanes)

@@ -135,7 +135,7 @@ namespace AdeeboMeter
             }
             ps = ps.OrderBy(p => p.T).ToList(); v.MinutesRead = AiVal.Measured(ps.Select(p => p.T.Ticks / TimeSpan.TicksPerMinute).Distinct().Count());
             v.Points = Thin(ps, v.From, now, most); if (es.Count > 500) v.Notes.Add("Only the newest 500 events are shown"); v.Events = es.OrderByDescending(e => e.T).Take(500).ToList();
-            if (!Cfg.History) v.Notes.Add("History is off: only what was seen since AdeeboMeter started"); if (full) v.Notes.Add("This month's record is full: only events are added"); if (ps.Count == 0) v.Notes.Add("No agent was seen running in this time"); else v.Notes.Add("Kept only while an agent runs and AdeeboMeter is open; a program shorter than a minute can be missed");
+            if (!Cfg.History) v.Notes.Add("History is off: only what was seen since AdeeboMeter started"); if (full) v.Notes.Add("This month's record is full: only events are added"); if (ps.Count == 0) v.Notes.Add("No agent was seen running in this time");
             return v;
         }
         // at most `most` points: the average of what was read in each slice; a gap before a slice is said, never drawn over

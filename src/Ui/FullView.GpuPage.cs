@@ -394,7 +394,6 @@ namespace AdeeboMeter
                     g.DrawString(c.Item5, Draw.fTiny, muted, new RectangleF(cx, cy + 49 * S, dw, 16 * S), nowrap);
                 }
                 LiveSpot(gpuCanvas, "details", det); y = det.Bottom + 12 * S;
-                g.DrawString(L.T("Frame rate isn't measured - it needs admin rights. Nothing here changes the card."), Draw.fSmall, muted, new RectangleF(x, y, w, 20 * S), nowrap); y += 30 * S;
             }
             Need(gpuCanvas, y);
         }
@@ -411,7 +410,7 @@ namespace AdeeboMeter
             {
                 // ---- the one line
                 var h = HwLive.Holding(hs, f, l, gs); int hl; string head = HwLive.Headline(h, out hl);
-                string why = h.Count > 0 ? string.Join(" · ", h.Select(z => z.Text)) : f != null && f.Whea == 0 && f.BlueScreens == 0 ? L.T("No heat slowdown, no hardware errors in 30 days.") : L.T("No heat slowdown right now.");
+                string why = h.Count > 0 ? string.Join(" · ", h.Where(z => z.Where != "errors").Select(z => z.Text)) + (h.Any(z => z.Where == "errors") ? (h.All(z => z.Where == "errors") ? "" : "  ·  ") + L.T("Past errors") + ": " + string.Join(" · ", h.Where(z => z.Where == "errors").Select(z => z.Text)) : "") : f != null && f.Whea == 0 && f.BlueScreens == 0 ? L.T("No heat slowdown, no hardware errors in 30 days.") : L.T("No heat slowdown right now.");
                 float whyH = Math.Min(36 * S, Draw.Measure(why, Draw.fSmall, (int)(w - 260 * S)).Height + 2);
                 var sc = new RectangleF(x, y, w, 60 * S + whyH); Kit.Box(g, sc, 14 * S);
                 var tile = new RectangleF(sc.X + 16 * S, sc.Y + 16 * S, 44 * S, 44 * S); Theme.Fill(g, tile, 12 * S, Theme.LvSoft(hl)); Glyphs.Draw(g, h.Count == 0 ? "thermo" : "chip", new RectangleF(tile.X + 11 * S, tile.Y + 11 * S, 22 * S, 22 * S), Theme.LvText(hl));
@@ -526,7 +525,6 @@ namespace AdeeboMeter
                         var vs = g.MeasureString(val, Draw.fSmall); using (var vb = new SolidBrush(ok ? Theme.Ink : unk ? Theme.Muted : Theme.LvText(d.Health == 1 ? 1 : 2))) g.DrawString(val, Draw.fSmall, vb, dk.Right - 16 * S - Math.Min(vs.Width, 126 * S), dy + 4 * S);
                         dy += 44 * S;
                     }
-                    g.DrawString(L.T("Bar = how busy · time = response · wear and temperature need admin"), Draw.fTiny, muted, new RectangleF(dk.X + 16 * S, dk.Bottom - 22 * S, dk.Width - 32 * S, 16 * S), nowrap);
                 }
                 LiveSpot(hwCanvas, "disks", dk);
                 var bp = new RectangleF(wide ? x + cw + 12 * S : x, wide ? y : dk.Bottom + 12 * S, cw, 0);

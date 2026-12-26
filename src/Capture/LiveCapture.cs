@@ -139,11 +139,11 @@ namespace AdeeboMeter
                 feed.ErrorDataReceived += delegate(object s3, DataReceivedEventArgs e3) { string d3 = e3.Data ?? ""; if (d3.Trim() == "" || d3.IndexOf("Capturing on", StringComparison.Ordinal) >= 0 || d3.IndexOf("File:", StringComparison.Ordinal) >= 0) return; Error = Draw.Trunc(d3.Trim(), 140); Program.Log("dumpcap feed: " + d3); };
                 feed.BeginErrorReadLine();
                 Stream src = feed.StandardOutput.BaseStream, dst = lp.In;
-                new Thread(() => Pump(src, dst)) { IsBackground = true, Name = "capture pipe", Priority = ThreadPriority.BelowNormal }.Start();
+                new Thread(() => Pump(src, dst)) { IsBackground = true, Name = "capture pipe" }.StartLow(ThreadPriority.BelowNormal);
                 var lpErr = lp.Err;
-                new Thread(() => { try { string el; while ((el = lpErr.ReadLine()) != null) TsErr(el); } catch (IOException) { } catch (ObjectDisposedException) { } }) { IsBackground = true, Name = "tshark errors", Priority = ThreadPriority.BelowNormal }.Start();
+                new Thread(() => { try { string el; while ((el = lpErr.ReadLine()) != null) TsErr(el); } catch (IOException) { } catch (ObjectDisposedException) { } }) { IsBackground = true, Name = "tshark errors" }.StartLow(ThreadPriority.BelowNormal);
                 var p0 = ts; var o0 = tsOut;   /* 19 Dec (T11-6): the reader is bound to this tshark when it starts, not to whichever is current when its thread runs */
-                var t = new Thread(() => Reader(p0, o0)) { IsBackground = true, Name = "tshark", Priority = ThreadPriority.BelowNormal }; reader = t; t.Start();
+                var t = new Thread(() => Reader(p0, o0)) { IsBackground = true, Name = "tshark" }; reader = t; t.StartLow();
                 // ring buffer for Sniff
                 try { Directory.CreateDirectory(RingDir); foreach (var f in Directory.GetFiles(RingDir)) try { File.Delete(f); } catch { } } catch { }
                 var rp = new ProcessStartInfo(Dumpcap, "-i \"" + iface + "\" -p -q -b filesize:20000 -b files:5 -w \"" + Path.Combine(RingDir, "ring.pcapng") + "\"") { WorkingDirectory = Path.GetDirectoryName(Dumpcap), UseShellExecute = false, CreateNoWindow = true, RedirectStandardError = true };

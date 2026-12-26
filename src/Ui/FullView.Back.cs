@@ -18,7 +18,7 @@ namespace AdeeboMeter
         }
         void BackShow()
         {
-            if (backStrip == null) return; string to = BackTo(); bool on = to != ""; if (backStrip.Visible != on) backStrip.Visible = on;
+            if (tab != "travel") journeyFrom = ""; if (backStrip == null) return; string to = BackTo(); bool on = to != ""; if (backStrip.Visible != on) backStrip.Visible = on;
             /* a page opened for the first time gets its window then, and that moves it behind the strip: its own buttons went under it */
             if (on) { int at = leftPane.Controls.GetChildIndex(tabLine), me = leftPane.Controls.GetChildIndex(backStrip); if (me != at - 1) leftPane.Controls.SetChildIndex(backStrip, me < at ? at - 1 : at); }
             if (on && backShown != tab + ">" + to) { backShown = tab + ">" + to; backStrip.Invalidate(); }

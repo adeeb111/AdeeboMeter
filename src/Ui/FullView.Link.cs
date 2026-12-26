@@ -75,7 +75,7 @@ namespace AdeeboMeter
             Kit.Box(g, cr);
             using (var mb = new SolidBrush(Theme.Ink)) g.DrawString(Kit.Sent(title), Draw.fBodyB, mb, cr.X + 14 * S, cr.Y + 12 * S);   /* 24 Nov: sentence case */
             Hint(linkCanvas, new RectangleF(cr.X, cr.Y, cr.Width, 26 * S), keyPrefix + title);
-            float ry = cr.Y + 34 * S, lw = Math.Min(170 * S, cr.Width * 0.42f);
+            float ry = cr.Y + 34 * S, lw = Math.Min(210 * S, cr.Width * 0.46f);
             using (var muted = new SolidBrush(Theme.Muted))
             using (var nowrap = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
                 foreach (var row in rows)

@@ -66,7 +66,7 @@ namespace AdeeboMeter
                 catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("break: " + e.Message); if (!r.Done) { r.Verdict = L.T("The check stopped - try again"); r.Level = 1; r.Done = true; } lr.Done = true; }
                 finally { BreakEnd(r, lr, breakStop); breakBusy = false; __bz.End(); changed(); }
                 if (r.Done && lr.Done && r.Verdict != "" && !breakStop && !IsDisposed) try { PageKeep.Keep("break", PageKeep.Of(r, lr)); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("break keep: " + e.Message); }
-            }) { IsBackground = true, Name = "break", Priority = ThreadPriority.BelowNormal }.Start();
+            }) { IsBackground = true, Name = "break" }.StartLow(ThreadPriority.BelowNormal);
         }
 
         // stopped before it was whole: the last finished walk comes back

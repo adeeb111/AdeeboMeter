@@ -969,7 +969,6 @@ All tools (list)	جميع الأدوات (القائمة)
 Filter by app, host, IP or port	تصفية حسب التطبيق، المضيف، IP أو منفذ
 host, IP or URL - e.g. cloudflare.com:443	المضيف أو عنوان IP أو عنوان URL - على سبيل المثال cloudflare.com:443
 Find a process or app	ابحث عن عملية أو تطبيق
-Site, app or server - e.g. outlook.office.com	موقع أو تطبيق أو خادم - مثل outlook.office.com
 Find a process	ابحث عن عملية
 Search: DNS, TCP, svchost, jitter...	البحث: DNS، TCP ، svchost، jitter...
 Find a feature... mtr, dns, wifi, certificate	ابحث عن ميزة... mtr, dns, wifi, certificate
@@ -1163,7 +1162,6 @@ Memory and free disk space	الذاكرة والمساحة الحرة على ا�
 Your network adapter, Wi-Fi channel crowding, DNS, VPN and power settings	محوّل الشبكة، وازدحام قنوات Wi-Fi، وإعدادات DNS وVPN والطاقة
 See your traffic, live	شاهد حركة بياناتك مباشرةً
 Press Start and I'll put Wireshark's brain on your traffic. Nothing runs until you do.	اضغط «بدء» وسأشغّل محرّك Wireshark على حركة مرورك. لا شيء يعمل قبل أن تضغط.
-Press Start live capture. Nothing runs until you do.	اضغط «بدء الالتقاط المباشر». لا يعمل شيء حتى تفعل ذلك.
 Which apps and conversations use the most traffic	أي التطبيقات والمحادثات تستهلك أكبر قدر من البيانات
 Call quality (loss, jitter, MOS) and Wireshark's own warnings	جودة المكالمات (الفقد والتذبذب وMOS) وتحذيرات Wireshark نفسه
 Stays on this PC - nothing is uploaded	يبقى على هذا الجهاز — لا يُرفع أي شيء
@@ -1237,7 +1235,6 @@ reply	رد
 (sealed question)	(سؤال مختوم)
 (silence)	(صمت)
 (your PC's time)	(وقت جهاز الكمبيوتر الخاص بك)
-(your preset's pace; every 2 s with Details on), only 9:30-16:00 Eastern on weekdays (or 24/7 for crypto, if you choose). It never logs in or sees your account.	(بوتيرة إعدادك المسبق؛ كل 2 s مع تفعيل «التفاصيل»)، فقط 9:30-16:00 بالتوقيت الشرقي في أيام العمل (أو 24/7 للعملات الرقمية إن اخترت). لا يسجّل الدخول أبدًا ولا يرى حسابك.
 + Make a view from what I have now	+ إنشاء عرض مما لدي الآن
 , IPTV players and more.	، ومشغّلات IPTV وغيرها.
 , no lag spikes.	، دون قفزات في التأخير.
@@ -1265,7 +1262,6 @@ A fall and the rise to get back	هبوط، والصعود اللازم للتع�
 A few got past you	بعضها خدعك
 A few moves a day is healthy - it means your PC hops to the stronger access point. Many moves, or drops, mean the access points overlap badly.	بضع تنقّلات في اليوم أمر سليم - يعني أن حاسوبك ينتقل إلى نقطة الوصول الأقوى. أما التنقّلات أو الانقطاعات الكثيرة فتعني أن تداخل نقاط الوصول سيئ.
 A file...	ملف...
-A light knock on your broker's server	طلب فحص خفيف إلى خادم وسيطك
 A locked file and its code came from your phone	وصل ملف مقفل ورمزه من هاتفك
 A month	شهر
 A name for this view (what's on now: pages, pace, widget)	اسم لهذا العرض (ما هو مفعّل الآن: الصفحات والوتيرة والويدجت)
@@ -1333,7 +1329,6 @@ Changed: Fun lines off · Details on · How chatty: face only.	تم التغيي
 Choose your view	اختر طريقة العرض
 Classic tabs	علامات التبويب التقليدية
 Clean session	جلسة جديدة
-Click a stop to see how the packet's labels change along the way. Sizes shown are typical; Packet stack in the Toolbox works out any combination.	انقر محطة لترى كيف تتغيّر وسوم الحزمة على الطريق. الأحجام المعروضة نموذجية؛ وأداة «طبقات الحزمة» في صندوق الأدوات تحسب أي تركيبة.
 Click or press a key for the next colour · Esc to stop	انقر أو اضغط مفتاحًا للّون التالي · Esc للتوقف
 Click the square to replay that hour.	اضغط على المربع لإعادة عرض تلك الساعة
 ClientHello - the name picks the certificate (SNI)	ClientHello - الاسم يحدّد الشهادة (SNI)
@@ -2568,7 +2563,6 @@ Only if a check you started fails: one request to the same test page Windows its
 Built to be trusted	مبنيّ ليكون جديرًا بالثقة
 AdeeboMeter 	AdeeboMeter 
   ·  made by Adeeb Khan  ·  	  ·  صنع Adeeb Khan  ·  
-THE PATH STORY  ·  WHO CARRIES YOUR TRAFFIC, FROM ROUTER NAMES	قصة المسار  ·  من ينقل بياناتك، من أسماء الراوترات
 WHAT WE FOUND	ما وجدنا
 Saved to 	تم الحفظ في 
  - without your weather place, broker, teams, the name you are called and your words of comfort (they stay on this PC).	 - دون مكان الطقس والوسيط والفرق والاسم الذي تُنادى به وكلمات المواساة (تبقى على هذا الحاسوب).
@@ -4196,7 +4190,6 @@ Some	بعض
 Some drops	بعض الانقطاعات
 Some weeks lost packets at this hour	في بعض الأسابيع فُقدت حزم في هذه الساعة
 Something else? Type it in the search box (Ctrl+K).	شيء آخر؟ اكتبه في مربع البحث (Ctrl+K).
-Something is working the PC hard - see What's running.	شيء ما يُجهد الحاسوب — انظر «ما الذي يعمل الآن».
 Sounds like	يبدو مثل
 Stable	مستقر
 Start with ($)	البداية بـ ($)
@@ -4386,7 +4379,6 @@ works	يعمل
 you put in	تضعه أنت
 your key is set	مفتاحك مضبوط
 your team	فريقك
-{0} closed {1} ({2}).	{0} أُغلق {1} ({2}).
 {0} index {1} {2:0.0}% on the week.	مؤشر {0} {1} {2:0.0}% خلال الأسبوع.
 {0} index {1} {2} weeks running.	مؤشر {0} {1} لـ{2} أسابيع متتالية.
 Or tap what you see	أو اضغط على ما تراه
@@ -4821,7 +4813,6 @@ checked at	فُحص عند
 checks	فحوصات
 connections	اتصالات
 couldn't check	تعذّر فحصها
-nothing was changed - each fix opens the Windows screen where you change it.	لم يُغيَّر شيء - كل إصلاح يفتح شاشة Windows التي تغيّره منها.
 to fix	للإصلاح
 {0} things to fix on this PC.	{0} أمور تحتاج إلى إصلاح في هذا الحاسوب.
 {0} thing to fix on this PC.	{0} أمر يحتاج إلى إصلاح في هذا الحاسوب.
@@ -5561,7 +5552,6 @@ Football leagues · {0} first	دوريات كرة القدم · {0} أولًا
 In {0}	بـ {0}
 Only today's rate is available for this pair - no history to chart.	يتوفر سعر اليوم فقط لهذا الزوج - لا يوجد سجل لرسمه.
 The {0} moved {1:0.0}% against the {2} this week.	تحرّك {0} بنسبة {1:0.0}% مقابل {2} هذا الأسبوع.
-Your central bank's rate and inflation aren't on a free, keyless source here yet - this desk fills in for Canada only.	سعر الفائدة لدى بنكك المركزي والتضخّم غير متاحين بعد من مصدر مجاني بلا مفتاح - هذا القسم يمتلئ لكندا فقط.
 Your currency	عملتك
 Your market:	سوقك:
 Your market	سوقك
@@ -5736,7 +5726,6 @@ Nothing to do	لا شيء لفعله
 Quick tidy	ترتيب سريع
 Drivers and devices	التعريفات والأجهزة
 Quick fixes	إصلاحات سريعة
-Safe, no admin rights, and the ones that change something ask first.	آمنة، بلا صلاحيات مسؤول، وما يغيّر شيئًا يسأل أولًا.
 Clean old temp files	تنظيف الملفات المؤقتة القديمة
 Counting...	جارٍ العدّ...
 Nothing older than a week - nothing to clean.	لا شيء أقدم من أسبوع - لا شيء للتنظيف.
@@ -6380,7 +6369,6 @@ Your IT team turned online lookups off.	فريق تقنية المعلومات �
 Your country	بلدك
 an outage in that country	انقطاع في ذلك البلد
 countries	دول
-open My internet first	افتح الإنترنت الخاص بي أولاً
 draw My internet once so it knows your provider	ارسم إنترنتي مرة ليعرف مزوّدك
 fine now · {0} outage(s) today	جيد الآن · {0} انقطاع اليوم
 fine right now	جيد الآن
@@ -6689,7 +6677,6 @@ The hops weren't traced, so only the two ends are shown.	لم تُتتبَّع �
 The internet works, but website addresses can't be found because your DNS server isn't answering. Restart the router, or try another DNS server.	الإنترنت يعمل، لكن تعذّر العثور على عناوين المواقع لأن خادم DNS لا يرد. أعد تشغيل الراوتر أو جرّب خادم DNS آخر.
 Your way out works. The other end has a problem, or something blocks it.	طريقك إلى الإنترنت يعمل. المشكلة عند الطرف الآخر، أو أن شيئًا يحجبه.
 This PC hasn't found a router on this network. Reconnect to the Wi-Fi or plug the cable in again.	لم يجد هذا الجهاز راوترًا على هذه الشبكة. أعد الاتصال بشبكة Wi-Fi أو أعد توصيل الكابل.
-Uses the registries' country lists, read on this PC	يستخدم قوائم البلدان من السجلات، تُقرأ على هذا الحاسوب
 Your VPN is on - everything goes through it.	الـ VPN يعمل - كل شيء يمر عبره.
 Your connection works - those servers don't answer	اتصالك يعمل - تلك الخوادم لا تستجيب
 Your provider's first router answers, but the internet beyond it doesn't - their network, or a firewall here.	أول راوتر لدى المزوّد يستجيب، لكن الإنترنت بعده لا - شبكتهم، أو جدار حماية هنا.
@@ -7758,7 +7745,6 @@ Open Windows' own list	افتح قائمة Windows نفسها
 Show less	عرض أقل
 Home PC	حاسوب منزلي
 Strict	صارم
-What matters on a home PC.	ما يهم على حاسوب منزلي.
 Also flags what a locked-down PC would turn off.	يشير أيضًا إلى ما كان سيوقفه حاسوب مشدّد الحماية.
 Windows didn't give the counts on this PC.	لم يعطِ Windows الأرقام على هذا الحاسوب.
 Windows doesn't say which app	لا يذكر Windows أي تطبيق
@@ -8037,7 +8023,6 @@ Sessions where memory kept growing	جلسات ظلت فيها الذاكرة ت�
 Installed (no Store apps)	المثبتة (دون تطبيقات Store)
 Installed	مثبتة
 Not seen running in 90 days	لم تُرَ تعمل خلال 90 يومًا
-named in a security or data line	مذكورة في سطر أمان أو بيانات
 not seen running	لم يُرَ يعمل
 {0} seen running this week	{0} شوهدت تعمل هذا الأسبوع
 {0} you could free	{0} يمكنك تحريرها
@@ -8301,7 +8286,6 @@ Put a note on the timeline	وضع ملاحظة على الخط الزمني
 1 thread	1 خيط
 Also on the graphics card	أيضًا على بطاقة الرسوميات
 BIOS	BIOS
-Bar = how busy · time = response · wear and temperature need admin	الشريط = الانشغال · الزمن = الاستجابة · التآكل والحرارة يحتاجان صلاحيات المسؤول
 Board & power	اللوحة والطاقة
 Borrowed memory	ذاكرة مستعارة
 Busy now	مشغول الآن
@@ -8314,7 +8298,6 @@ Driver time (DPC)	وقت التعريفات (DPC)
 Dual channel	قناة مزدوجة
 Errors the hardware reported (WHEA)	أخطاء أبلغ عنها العتاد (WHEA)
 Frame rate isn't measured - it needs admin rights.	لا يُقاس معدل الإطارات - يحتاج صلاحيات المسؤول.
-Frame rate isn't measured - it needs admin rights. Nothing here changes the card.	لا يُقاس معدل الإطارات - يحتاج صلاحيات المسؤول. لا شيء هنا يغيّر البطاقة.
 GPU busy	انشغال GPU
 GPU fan	مروحة GPU
 GPU history is off in Settings.	سجل GPU متوقف في الإعدادات.
@@ -8805,7 +8788,6 @@ Only the newest 500 events are shown	تظهر أحدث 500 حدث فقط
 History is off: only what was seen since AdeeboMeter started	السجل متوقف: فقط ما شوهد منذ بدء AdeeboMeter
 This month's record is full: only events are added	سجل هذا الشهر ممتلئ: تُضاف الأحداث فقط
 No agent was seen running in this time	لم يُرَ أي وكيل يعمل في هذا الوقت
-Kept only while an agent runs and AdeeboMeter is open; a program shorter than a minute can be missed	يُحفظ فقط أثناء عمل وكيل و AdeeboMeter مفتوح؛ وقد يفوت برنامج أقصر من دقيقة
 An agent keeps crashing	وكيل يتعطّل باستمرار
 Crashes in the last hour	الأعطال في الساعة الأخيرة
 Last crash	آخر عطل
@@ -9212,7 +9194,6 @@ Their next game shows up here.	مباراتهم القادمة تظهر هنا.
 Turn it on and it notices what plays, and who caused each dip.	شغّلها لتلاحظ ما يُعرض ومن سبّب كل تراجع.
 Turn it on to see which are running and what they use.	شغّلها لترى أيها يعمل وما يستهلكه.
 Turn on prices	تشغيل الأسعار
-Turn them on to see your teams here. Fetched only while Sports is open.	شغّلها لترى فرقك هنا. تُجلب فقط أثناء فتح الرياضة.
 Usual cause	السبب المعتاد
 Watching AI agents is off.	متابعة وكلاء الذكاء الاصطناعي متوقفة.
 Watching your streams is off.	متابعة البث متوقفة.
@@ -9561,3 +9542,23 @@ THE REAL WALK	المسار الفعلي
 The last 30 days, for each connection this PC used.	آخر 30 يومًا، لكل اتصال استخدمه هذا الكمبيوتر.
 WI-FI DROPS IN THE LAST 24 HOURS	انقطاعات Wi-Fi في آخر 24 ساعة
 checks of this PC, your network and your sites.	فحوصات لهذا الكمبيوتر وشبكتك ومواقعك.
+Apps online now	التطبيقات المتصلة الآن
+Check this server	افحص هذا الخادم
+Checked while the market is open. It never logs in or sees your account.	يُفحص أثناء فتح السوق. لا يسجّل الدخول أبدًا ولا يرى حسابك.
+Click a stop for more. Sizes are typical.	انقر محطة لمعرفة المزيد. الأحجام نموذجية.
+Only Canada's rates are here so far.	أسعار كندا فقط متاحة هنا حتى الآن.
+Open My PC to see why.	افتح «جهازي» لمعرفة السبب.
+Past errors	أخطاء سابقة
+Pick an app.	اختر تطبيقًا.
+Press Start live capture.	اضغط بدء الالتقاط المباشر.
+Stops by itself after {0} min.	يتوقف تلقائيًا بعد {0} دقيقة.
+WHO CARRIES YOUR TRAFFIC, BY ROUTER NAME	من ينقل بياناتك، حسب اسم الموجّه
+Which site won't open?	أي موقع لا يفتح؟
+open Internet traffic first	افتح حركة الإنترنت أولًا
+{0} is closed on {1} ({2}).	{0} مغلق يوم {1} ({2}).
+{0} used of {1}	{0} مستخدم من {1}
+Largest packet	أكبر حزمة
+Watch each step	راقب كل خطوة
+This list is from {0}.	هذه القائمة من {0}.
+Turn them on to see your teams here. Fetched only while Scores is open.	فعّلها لرؤية فرقك هنا. تُجلب فقط أثناء فتح النتائج.
+Blue: typical ping to the internet. Red bars: connection drops that day. A dot on top: something changed that day. Click a day to replay it.	الأزرق: زمن الاستجابة المعتاد للإنترنت. الأشرطة الحمراء: انقطاعات ذلك اليوم. نقطة في الأعلى: تغيّر شيء ذلك اليوم. انقر يومًا لإعادة عرضه.

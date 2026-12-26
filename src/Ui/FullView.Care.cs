@@ -102,7 +102,7 @@ namespace AdeeboMeter
                 }
                 catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("pc care: " + e.Message); }
                 finally { careLight = false; }
-            }) { IsBackground = true, Name = "pc care look", Priority = ThreadPriority.BelowNormal }.Start();
+            }) { IsBackground = true, Name = "pc care look" }.StartLow(ThreadPriority.BelowNormal);
         }
         // Clean up pressed on a kept count: counted again first (seconds), then the question with the new number
         void CareCount()
@@ -115,7 +115,7 @@ namespace AdeeboMeter
                 catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("pc care: " + e.Message); }
                 finally { careCounting = false; lock (careRes) careChanged.Add("*"); }
                 if (ok) try { BeginInvoke((Action)delegate { if (!IsDisposed && tab == "care") CareFixRun("temp"); }); } catch (InvalidOperationException) { }
-            }) { IsBackground = true, Name = "pc care count", Priority = ThreadPriority.BelowNormal }.Start();
+            }) { IsBackground = true, Name = "pc care count" }.StartLow(ThreadPriority.BelowNormal);
         }
         // every card's tool, one after another, at a low priority - the window keeps answering
         void CareCheck() { CareCheck(false); }
@@ -168,7 +168,7 @@ namespace AdeeboMeter
                 }
                 catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("pc care: " + e.Message); }   /* a thread's escaped error would close the app */
                 finally { careNow = ""; careAt = DateTime.Now; careBusy = false; lock (careRes) careChanged.Add("*"); }
-            }) { IsBackground = true, Name = "pc care", Priority = ThreadPriority.BelowNormal }.Start();
+            }) { IsBackground = true, Name = "pc care" }.StartLow(ThreadPriority.BelowNormal);
             if (careCanvas != null) careCanvas.Invalidate();
         }
         // the window's tick: only what changed is drawn again - a card that got its result, the line that counts them
@@ -346,7 +346,7 @@ namespace AdeeboMeter
                     if (barTool != "") lock (careRes) { double bv; if (careBar.TryGetValue(barTool, out bv)) bar = bv; }
                     if (!double.IsNaN(bar))
                     {
-                        var track = new RectangleF(r.X + 12 * S, r.Bottom - 12 * S, r.Width - 24 * S, 3 * S); int blv = CareBarLv(bar, shown);
+                        var track = new RectangleF(r.X + 12 * S, r.Bottom - 12 * S, r.Width - 24 * S, 3 * S); int blv = id == "speed" && shown == 0 ? 0 : CareBarLv(bar, shown);
                         Theme.Fill(g, track, 2 * S, Theme.Dark ? Theme.Line : Theme.Line2);
                         Theme.Fill(g, new RectangleF(track.X, track.Y, Math.Max(track.Height, track.Width * (float)Math.Max(0, Math.Min(1, bar))), track.Height), 2 * S, blv > 0 ? Theme.LvText(blv) : blv < 0 ? Theme.Muted : tc);
                     }
@@ -398,7 +398,6 @@ namespace AdeeboMeter
 
                 // ---- quick fixes
                 g.DrawString(L.T("Quick fixes"), Draw.fHead, ink, x, y); y += 30 * S;
-                g.DrawString(L.T("Safe, no admin rights, and the ones that change something ask first."), Draw.fSmall, muted, x, y); y += 26 * S;
                 var ts = careTemp; bool tKept = ts == null && careTempKept != null && !careCounting; if (tKept) ts = careTempKept;
                 string tempLine = ts == null ? L.T("Counting...") : ts.Refused ? L.T("Your temp folder setting looks wrong - nothing to clean.") : ts.Files == 0 ? L.T("Nothing older than a week - nothing to clean.") : string.Format(L.T(ts.Partial ? "At least {0} files · {1} untouched for a week in your temp folder - the count stopped early." : "{0} files · {1} untouched for a week in your temp folder."), ts.Files.ToString("N0", CultureInfo.CurrentCulture), CareFix.Size(ts.Bytes));   /* Partial: QA 29 Nov CORE-L5 */
                 if (tKept) tempLine += "  ·  " + KeptText(careTempKeptAt, false, DateTime.Now);

@@ -97,7 +97,7 @@ namespace AdeeboMeter
                     float h = big ? 210 * S : 150 * S; var card = new RectangleF(x, y, w, h); Kit.Box(g, card);
                     float cx = x + 22 * S, cy = y + 18 * S;
                     g.DrawString(L.T("Watch your line to your broker"), Draw.fName, ink, cx, cy); cy += 28 * S;
-                    g.DrawString(L.T("A light knock on your broker's server") + " " + L.T("every") + " " + Trading.Sec + " s " + L.T("(your preset's pace; every 2 s with Details on), only 9:30-16:00 Eastern on weekdays (or 24/7 for crypto, if you choose). It never logs in or sees your account."), Draw.fBody, sub, new RectangleF(cx, cy, w - 44 * S, 44 * S)); cy += 48 * S;
+                    g.DrawString(L.T("Checked while the market is open. It never logs in or sees your account."), Draw.fBody, sub, new RectangleF(cx, cy, w - 44 * S, 44 * S)); cy += 48 * S;
                     float sbx = cx;
                     foreach (var b in Brokers)
                     {

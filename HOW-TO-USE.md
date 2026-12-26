@@ -166,7 +166,7 @@ Click **View**, pick one - a short card says it's switching. Each view remembers
 - **Data by app** (on Internet traffic) - what each app used, from Windows' own counts, with an optional 30-day limit.
 - **World outages** - big outages around the world right now.
 - **Check a destination** - is this site, server or game reachable, and how well? Pin it to watch it all day.
-- **Network story** - follow one connection box by box, from the app to the server, with the labels each hop adds.
+- **Packet journey** - press Journey on a row in Connections to follow it box by box, from the app to the server.
 
 ## 8. My PC
 

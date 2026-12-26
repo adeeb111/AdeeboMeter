@@ -82,7 +82,7 @@ namespace AdeeboMeter
             if (get("Content-Type") != "") rows.Add(new[] { "Content", Draw.Trunc(get("Content-Type").Split(';')[0], 40) });
             DateTime when; if (DateTime.TryParse(get("Date"), CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out when))
             { long agedS; long.TryParse(get("Age"), NumberStyles.Integer, CultureInfo.InvariantCulture, out agedS); double raw = (DateTime.UtcNow - when).TotalMinutes, off = raw - Math.Max(0, Math.Min(agedS, 86400 * 365)) / 60.0;   /* a cached answer's Date is old by its Age */
-              if (Math.Abs(raw) < Math.Abs(off)) off = raw;   /* 26 Dec: Cloudflare sends today's Date with the saved copy's Age - example.com said this PC was 168 min behind */
+              if (agedS > 120 && (raw * off <= 0 || Math.Abs(raw) < 2)) off = 0; else if (Math.Abs(raw) < Math.Abs(off)) off = raw;   /* 26 Dec: Cloudflare sends today's Date with the saved copy's Age - example.com said this PC was 168 min behind. When the two readings disagree about the direction, a saved copy can't tell */
               if (Math.Abs(off) >= 2) rows.Add(new[] { "Clock vs this server", "this PC is " + Math.Abs(off).ToString("0", CultureInfo.InvariantCulture) + " min " + (off > 0 ? "ahead of" : "behind") + " the server - a server's clock can be wrong too; the Clock check (ntp) tells which", "1" }); }   /* 19 Dec (H4-13): which way, and not blamed on this PC from one header */
             return rows;
         }
@@ -348,8 +348,8 @@ namespace AdeeboMeter
                     int days = cert != null ? (int)Math.Floor((cert.NotAfter - DateTime.Now).TotalDays) : 0;   /* expired an hour ago is -1, not 0 */
                     if (tlsUntrusted) r.CertWhy = why.Say.StartsWith("it's signed", StringComparison.Ordinal) ? "the certificate is" + why.Say.Substring(4) : why.Say;   /* 22 Dec: the one reader's words (TlsWhy) */
                     r.TlsMs = sw.Elapsed.TotalMilliseconds; r.TlsProto = proto; r.TlsIssuer = cert != null ? cert.GetNameInfo(X509NameType.SimpleName, true) : "";
-                    bool inspSure = false; if (cert != null && !tlsUntrusted) r.Inspected = Inspection.InspectedBy(cert, out inspSure);
-                    step(4, tlsUntrusted && !byAddr ? 2 : days < 14 ? 1 : 0, byAddr ? "by address" : tlsUntrusted ? "untrusted" : proto + " · " + r.TlsMs.ToString("0", CultureInfo.CurrentCulture) + " ms");
+                    bool inspSure = false; if (cert != null && (!tlsUntrusted || byAddr)) r.Inspected = Inspection.InspectedBy(cert, out inspSure);
+                    step(4, tlsUntrusted && !byAddr ? 2 : days < 14 ? 1 : 0, byAddr ? "by address" + (days < 14 ? " · expires in " + Math.Max(0, days) + " days" : "") : tlsUntrusted ? "untrusted" : proto + " · " + r.TlsMs.ToString("0", CultureInfo.CurrentCulture) + " ms");
                     if (cert != null)
                         r.AddCard("TLS CERTIFICATE", new List<string[]> {
                             new[] { "Name", Draw.Trunc(cert.GetNameInfo(X509NameType.SimpleName, false), 32) },
@@ -490,7 +490,7 @@ namespace AdeeboMeter
             Who(r, m, addrs);
             if (tlsStalled && mtu > 0 && mtu < 1492) Finish(   /* 19 Dec (H4-11): 1492 is PPPoE's normal size - a stall there has another cause */r, 2, Voice.Red("Classic MTU black hole: small packets walk through, big ones vanish. Path MTU is " + mtu + " - TLS stalls at the certificate.", "Path MTU is " + mtu + "; large packets are dropped, so TLS stalls. Check MSS clamping on the path."));
             else if (tlsStalled) Finish(r, 2, Voice.Red("TCP connects, then TLS just... stops. Something in the middle is holding the handshake - a proxy, a firewall, or an MTU problem.", "TLS handshake stalls after TCP connects (proxy, firewall or MTU)."));
-            else if (byAddr) Finish(r, 0, "The server answers. " + r.CertWhy.Substring(0, 1).ToUpperInvariant() + r.CertWhy.Substring(1) + " - normal when you check an address; use the name to check the whole way.");
+            else if (byAddr) Finish(r, r.Inspected != "" || r.Lv.Max(x => x == 3 ? 0 : x) >= 1 ? 1 : 0, "The server answers" + (r.Lv.Max(x => x == 3 ? 0 : x) >= 1 ? ", but a step on the way is slow or odd - see the amber line above. " : ". ") + r.CertWhy.Substring(0, 1).ToUpperInvariant() + r.CertWhy.Substring(1) + " - normal when you check an address; use the name to check the whole way.");
             else if (tlsUntrusted) Finish(r, 2, Voice.Red("Gets to the door but the bouncer won't let you in: " + r.CertWhy + ".", "The connection opens, but the secure lock fails: " + r.CertWhy + "."));
             else if (tlsFailed && tlsLegacy && tlsLegacySure) Finish(r, 2, Voice.Red("TCP is fine, but the server won't do TLS 1.2 or newer - it's stuck in the past (TLS 1.0 / 1.1). That's on the server.", "TLS handshake failed: the server likely supports only TLS 1.0/1.1."));
             else if (tlsFailed && tlsLegacy) Finish(r, 2, Voice.Red("TCP is fine, but the secure handshake broke - an old TLS version on the server, or a proxy or filter in between cutting it.", "TLS handshake failed: an old TLS version, or something in the path broke the handshake."));
@@ -503,7 +503,7 @@ namespace AdeeboMeter
                 string ttfbTxt = r.Lv[5] == 0 && r.Val[5] != null && r.Val[5].Contains("·") ? " - " + r.Val[5].Split('·').Last().Trim() + " to first byte" : "";
                 // bug-hunt L-207: an amber step on the way gets a plain verdict that says so - never "it isn't the network"
                 if (worst >= 1) Finish(r, 1, host + " is reachable" + ttfbTxt + ", but a step on the way is slow or odd - see the amber line above.");
-                else Finish(r, 0, Voice.P(host + " is happy to see you" + ttfbTxt + ". If it feels slow, it isn't the network.", host + " is reachable" + ttfbTxt + "."));
+                else Finish(r, 0, host + " is reachable" + ttfbTxt + ".");
             }
             changed();
         }

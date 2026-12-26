@@ -429,7 +429,7 @@ namespace AdeeboMeter
         {
             if (ui == null) ui = SynchronizationContext.Current;
             bool want = Cfg.McpLevel > 0 && !Report.Active;
-            if (want && !hostOn) { hostOn = true; int gen = ++hostGen; host = new Thread(() => Host(m, gen)) { IsBackground = true, Name = "mcp-host", Priority = ThreadPriority.BelowNormal }; host.Start(); Program.Log("mcp: on - assistants on this PC can ask (read-only)"); }
+            if (want && !hostOn) { hostOn = true; int gen = ++hostGen; host = new Thread(() => Host(m, gen)) { IsBackground = true, Name = "mcp-host" }; host.StartLow(); Program.Log("mcp: on - assistants on this PC can ask (read-only)"); }
             else if (!want && hostOn)
             {
                 hostOn = false; var c = current; if (c != null) try { c.Dispose(); } catch (Exception e) { if (e is OutOfMemoryException) throw; }
@@ -458,7 +458,7 @@ namespace AdeeboMeter
                     if (!hostOn || gen != hostGen) { p.Dispose(); p = null; break; }
                     p.EndWaitForConnection(ar);
                     var conn = p; p = null; current = null;
-                    new Thread(() => Answer(conn, m)) { IsBackground = true, Name = "mcp-answer", Priority = ThreadPriority.BelowNormal }.Start();
+                    new Thread(() => Answer(conn, m)) { IsBackground = true, Name = "mcp-answer" }.StartLow(ThreadPriority.BelowNormal);
                 }
                 catch (Exception e)
                 {

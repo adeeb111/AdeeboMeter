@@ -103,7 +103,7 @@ namespace AdeeboMeter
             var a = MkPill(g, L.T("Home PC"), x, y, !Cfg.SecStrict); Act(secCanvas, a, delegate { SecJudge(false); }, L.T("Home PC"));
             var b = MkPill(g, L.T("Strict"), a.Right + 8 * S, y, Cfg.SecStrict); Act(secCanvas, b, delegate { SecJudge(true); }, L.T("Strict"));
             using (var nf = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
-                g.DrawString(L.T(Cfg.SecStrict ? "Also flags what a locked-down PC would turn off." : "What matters on a home PC."), Draw.fSmall, muted, new RectangleF(b.Right + 12 * S, y + 8 * S, x + w - b.Right - 12 * S, 20 * S), nf);
+                g.DrawString(Cfg.SecStrict ? L.T("Also flags what a locked-down PC would turn off.") : "", Draw.fSmall, muted, new RectangleF(b.Right + 12 * S, y + 8 * S, x + w - b.Right - 12 * S, 20 * S), nf);
             return y + 44 * S;
         }
 

@@ -247,7 +247,7 @@ namespace AdeeboMeter
             pinBtn.Click += delegate { TogglePin(); };
             destBox.Box.TextChanged += delegate { SyncPinBtn(); };
             destBar.Controls.Add(destBox); destBar.Controls.Add(checkBtn); destBar.Controls.Add(pinBtn);
-            foreach (var t in new[] { "mtu|MTU per hop", "mtr|MTR", "ret|The way back", "owners|Who carries it" })
+            foreach (var t in new[] { "mtu|Largest packet", "mtr|Watch each step", "ret|The way back", "owners|Who carries it" })
             {
                 var p = t.Split('|'); var b = new PillButton(L.T(p[1]), PillButton.K.Chip) { Action = true, Tag = p[0], Margin = new Padding(Sc(8), Sc(3), 0, 0) };
                 b.Click += delegate(object s, EventArgs e) { string id = (string)((Control)s).Tag; tab = "toolbox"; ShowTab(); SelectTool(id); };
@@ -286,7 +286,7 @@ namespace AdeeboMeter
             var lb = new FlowLayoutPanel { Dock = DockStyle.Top, Height = Sc(64), BackColor = Theme.Page, Padding = new Padding(Sc(14), Sc(14), 0, 0), WrapContents = false };
             liveBtn = new PillButton(L.T("Start live capture"), PillButton.K.Primary); liveBtn.Click += delegate { ToggleLive(); };
             lb.Controls.Add(liveBtn);
-            Func<string> liveText = () => Policy.NoCapture ? L.T("Live capture is turned off by your IT team (AdeeboMeter.policy).") : LiveCapture.Available ? "Wireshark's tshark decodes your PC's own traffic. Off until you press Start; stops when you leave this tab, close the view, or after " + Cfg.LiveMin + " min (Settings)." : L.T("Needs Wireshark (tshark) and Npcap - not found on this PC.");
+            Func<string> liveText = () => Policy.NoCapture ? L.T("Live capture is turned off by your IT team (AdeeboMeter.policy).") : LiveCapture.Available ? L.F("Stops by itself after {0} min.", Cfg.LiveMin) : L.T("Needs Wireshark (tshark) and Npcap - not found on this PC.");
             var liveLbl = new Label { Text = liveText(), AutoSize = true, ForeColor = Theme.Muted, Font = Draw.fSmall, Margin = new Padding(Sc(10), Sc(10), 0, 0) };
             liveLbl.VisibleChanged += delegate { if (liveLbl.Visible) liveLbl.Text = liveText(); };   /* the minutes follow Settings */
             lb.Controls.Add(liveLbl);
@@ -679,7 +679,7 @@ namespace AdeeboMeter
         // 26 Dec (Adeeb: "see where we can simplify"): pages that show more of another page have no tab of their own. They open from that
         // page and lead back to it: page, the page it belongs to
         internal static readonly Dictionary<string, string> Under = new Dictionary<string, string>(StringComparer.Ordinal) {
-            { "gpu", "hw" }, { "health", "care" }, { "live", "conn" }, { "passport", "apps" }, { "secview", "security" }, { "travel", "dest" } };
+            { "gpu", "hw" }, { "health", "care" }, { "live", "conn" }, { "passport", "apps" }, { "secview", "security" }, { "travel", "dest" }, { "trsave", "sumtrade" } };
         internal static string TabOf(string page) { string p; return Under.TryGetValue(page, out p) ? p : page; }
         static string SecOf(string page) { page = TabOf(page); foreach (var sc in Secs) for (int i = 2; i < sc.Length; i++) if (sc[i] == page) return sc[0]; return ""; }
         internal static IEnumerable<KeyValuePair<string, string[]>> PageNames() { return tabNames; }   /* Ask pilot: the pages, as MindBot's app map */
@@ -995,7 +995,7 @@ namespace AdeeboMeter
             { var __bz = Busy.Begin("Listing connections"); try { 
                 List<Conn> l = null;
                 try { if (names && Cfg.IpNames) M.RefreshIpNames(); l = M.Connections(true); list.ReadFailed = false; } catch (Exception e) { list.ReadFailed = true; Program.Log("conns: " + e.Message); }
-                try { if (!IsDisposed) BeginInvoke((Action)delegate { refreshing = false; if (l != null && !IsDisposed) { list.Merge(l); connSnap = l; if (tab == "dest" && dest == null) { int hs = 0; foreach (var z in l) hs = unchecked(hs + (z.Key + z.State + z.Host).GetHashCode()); string tvk = l.Count + "|" + hs;   /* bug-hunt ML-139: an order-free sum - no join or sort of every connection */ if (tvk != travelKey) { travelKey = tvk; destCanvas.Invalidate(); } } } }); else refreshing = false; } catch { refreshing = false; }
+                try { if (!IsDisposed) BeginInvoke((Action)delegate { refreshing = false; if (l != null && !IsDisposed) { list.Merge(l); connSnap = l; if (tab == "dest" && (dest == null || dest == destKept || dest.Done)) { int hs = 0; foreach (var z in l) hs = unchecked(hs + (z.Key + z.State + z.Host).GetHashCode()); string tvk = l.Count + "|" + hs;   /* bug-hunt ML-139: an order-free sum - no join or sort of every connection */ if (tvk != travelKey) { travelKey = tvk; destCanvas.Invalidate(); } } } }); else refreshing = false; } catch { refreshing = false; }
             } finally { __bz.End(); } });
         }
 
@@ -1006,7 +1006,6 @@ namespace AdeeboMeter
             if (M.dnsCacheLocked && !live.Running) s += Voice.P("    |    Windows keeps its DNS cache admin-only here, so names show while Live capture runs", "    |    Host names: start Live capture (DNS cache is admin-only)");
             if (sniffStatus != "") s += "    |    " + sniffStatus;
             else if (!npcap) s += Voice.P("    |    Sniff needs Wireshark + Npcap - not on this PC.", "    |    Sniff needs Wireshark and Npcap.");
-            else s += "    |    Sniff: a row's Sniff button captures it for " + Cfg.SniffSec + " s and opens Wireshark";
             bool keep = Program.LastCapture != "" && File.Exists(Program.LastCapture);
             if (keep) s += "    ·    Keep this capture (click)";
             if (connStatus.Text != s) { connStatus.Text = s; connStatus.Invalidate(); } connStatus.Cursor = keep ? Cursors.Hand : Cursors.Default;
@@ -1136,7 +1135,7 @@ namespace AdeeboMeter
                 storyApp = "VALORANT-Win64-Shipping"; storyIp = "203.0.113.40"; storyPort = 7086; storyUdp = true; storyTarget = "203.0.113.40:7086";
                 jFlow = new Journey.Flow { Remote = storyIp, RemotePort = 7086, LocalPort = 61000, Udp = true, App = storyApp };
                 jSess = new Journey.Session(jFlow, Journey.Sample()); jKind = "realtime"; jPlay = 1.62; jPing = new[] { 31.0, 33, 30, 41, 32, 30, 55, 31, 30, 34 };
-                jNotes = Journey.Explain(jFlow, jSess.Snapshot(), jKind, true); jScrollTo = true; travelCanvas.Invalidate();
+                jNotes = Journey.Explain(jFlow, jSess.Snapshot(), jKind, true); travelCanvas.Invalidate();
             }
             else if (page == "travel" && destIn != null) CheckSite(destIn);
             if (page == "toolbox" && destIn != null) { var parts = destIn.Split('|'); SelectTool(parts[0]); for (int i = 1; i < parts.Length && i - 1 < tbBoxes.Count; i++) if (tbBoxes[i - 1] != null) tbBoxes[i - 1].Box.Text = parts[i]; StartTool(); }
@@ -1345,7 +1344,7 @@ namespace AdeeboMeter
             Kit.Box(g, new RectangleF(x, y, w, h), 14 * S); x += 18 * S; w -= 36 * S; y += 12 * S;
             using (var ink = new SolidBrush(Theme.Ink)) using (var sub = new SolidBrush(Theme.Sub))
             {
-                string t = L.T("Where this PC talks to"); var ts = g.MeasureString(t, Draw.fBodyB); g.DrawString(t, Draw.fBodyB, ink, x, y);
+                string t = L.T("Apps online now"); var ts = g.MeasureString(t, Draw.fBodyB); g.DrawString(t, Draw.fBodyB, ink, x, y);
                 g.DrawString(total + " " + L.T("connections from") + " " + apps.Count + " " + L.T("apps"), Draw.fSmall, sub, x + ts.Width + 8 * S, y);
                 y += ts.Height + 8 * S;
                 if (total == 0) return;

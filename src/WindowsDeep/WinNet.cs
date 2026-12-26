@@ -32,7 +32,7 @@ namespace AdeeboMeter
         {
             if (broken) return -1;
             bool due; lock (k) { due = !asking && (DateTime.UtcNow - at).TotalSeconds >= 10; if (due) { asking = true; at = DateTime.UtcNow; } }
-            if (due) new System.Threading.Thread(Ask) { IsBackground = true, Name = "winnet", Priority = System.Threading.ThreadPriority.BelowNormal }.Start();
+            if (due) new System.Threading.Thread(Ask) { IsBackground = true, Name = "winnet" }.StartLow(System.Threading.ThreadPriority.BelowNormal);
             return last;
         }
         // 1.1.8: the PC joined another network (or a VPN went on or off): the answer kept was about the last one - a sign-in page

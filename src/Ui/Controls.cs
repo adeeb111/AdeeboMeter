@@ -777,6 +777,7 @@ namespace AdeeboMeter
                     if (!act)
                     {
                         if (firstOfApp && Journeyable(c)) using (var b = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) g.DrawString(L.T("Journey"), Draw.fSmall, b, new RectangleF(x, cy - 13 * S, 66 * S, 26 * S), center);
+                        if (firstOfApp && CanSniff && c.State != "BOUND") using (var b = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) g.DrawString(L.T("Sniff"), Draw.fSmall, b, new RectangleF(x + 72 * S, cy - 13 * S, 58 * S, 26 * S), center);
                         continue;
                     }
                     bool can = CanSniff && c.State != "BOUND";

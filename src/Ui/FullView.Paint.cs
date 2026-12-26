@@ -264,6 +264,8 @@ namespace AdeeboMeter
 
         static readonly string[] DestIcons = { "search", "route", "speed", "join", "lock", "dest", "traffic", "go" };   /* DNS, Route, Ping, TCP, TLS, HTTP, Path MTU, Path */
         static readonly string[] DestWhat = { "name to address", "which way out", "reach and delay", "port opens", "certificate", "site answers", "biggest packet", "the hops" };   /* the ready page: what each step looks at */
+        // the deeper checks stand beside the box only while there is a finished result
+        void DestMoreShow(bool on) { if (destMore.Count > 0 && destMore[0].Tag != null && destMoreOn != on && destCanvas.IsHandleCreated) { destMoreOn = on; destCanvas.BeginInvoke((Action)delegate { foreach (var b in destMore) if (!b.IsDisposed) b.Visible = destMoreOn; }); } }
         readonly List<PillButton> destMore = new List<PillButton>(); bool destMoreOn;   /* MTU per hop, MTR, the way back, who carries it */
         readonly List<string> destRecent = new List<string>();
         void PaintDest(Graphics g)
@@ -274,7 +276,7 @@ namespace AdeeboMeter
             if (Cfg.PinWatch && Pinned.Host != "") y = PaintPinWatch(g, x, y, w);
             var pr = pinResults;
             if (pr != null) y = PaintPinTable(g, pr, x, y, w);
-            var d = dest;
+            var d = dest; DestMoreShow(d != null && d.Done);
             if (d == null && pr != null)
             {
                 using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(Voice.P("Click a row for the full story.", "Click a row for details."), Draw.fBody, mb, x, y);
@@ -351,7 +353,6 @@ namespace AdeeboMeter
             var cards = d != null ? d.CardsCopy() : new List<KeyValuePair<string, List<string[]>>>();
             if (cards.Count > 0) y = PaintDestCards(g, d, cards, x, y, w);
             if (done && !keptD && LiveCapture.Available) y = PaintReal(g, d.Input, x, y + 6 * S, w);
-            if (destMore.Count > 0 && destMore[0].Tag != null && destMoreOn != done && destCanvas.IsHandleCreated) { destMoreOn = done; destCanvas.BeginInvoke((Action)delegate { foreach (var b in destMore) if (!b.IsDisposed) b.Visible = destMoreOn; }); }
             Need(destCanvas, y);
         }
 
@@ -414,7 +415,7 @@ namespace AdeeboMeter
                         finally { outagesReady = 2; }
                         try { if (IsHandleCreated && !IsDisposed) BeginInvoke((Action)delegate { if (!changesCanvas.IsDisposed) changesCanvas.Invalidate(); }); }
                         catch (Exception e) { if (!(e is InvalidOperationException || e is ObjectDisposedException)) throw; }
-                    }) { IsBackground = true, Name = "outages first read", Priority = System.Threading.ThreadPriority.BelowNormal }.Start();
+                    }) { IsBackground = true, Name = "outages first read" }.StartLow(System.Threading.ThreadPriority.BelowNormal);
                 }
                 using (var muted = new SolidBrush(Theme.Muted))
                 {
@@ -563,7 +564,7 @@ namespace AdeeboMeter
                 if (!live.Running || v == null)
                 {
                     if (live.Running) g.DrawString(Voice.P("Warming up tshark...", "Starting..."), Draw.fBody, muted, x, y + 6 * S);
-                    else Kit.Empty(g, x, y + 6 * S, w, "traffic", "home", L.T("See your traffic, live"), Voice.P("Press Start and I'll put Wireshark's brain on your traffic. Nothing runs until you do.", "Press Start live capture. Nothing runs until you do."),
+                    else Kit.Empty(g, x, y + 6 * S, w, "traffic", "home", L.T("See your traffic, live"), L.T("Press Start live capture."),
                         LivePoints);
                     return;
                 }

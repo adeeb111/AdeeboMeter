@@ -167,7 +167,7 @@ namespace AdeeboMeter
                 foreach (var r in routeTable.Where(r => r.Dest >> 28 != 14 && r.Dest != 0xFFFFFFFF).OrderBy(r => r.Prefix).ThenBy(r => r.Metric).Take(60))
                 {
                     string what = r.Prefix == 0 ? "default route - everything not listed below" : r.Prefix == 32 ? (r.Dest >> 24 == 127 ? "this PC itself" : "one address") : (r.Dest >> 24) == 127 ? "loopback (this PC)" : "a network of " + Math.Pow(2, 32 - r.Prefix).ToString("N0", CultureInfo.CurrentCulture) + " addresses";
-                    g.DrawString(Routes.Ip(r.Dest) + "/" + r.Prefix, Draw.fMono, ink, x, y);
+                    g.DrawString(Routes.Ip(r.Dest) + "/" + r.Prefix, Draw.fMono, ink, x, y + 2 * S);
                     g.DrawString((r.OnLink ? "on this network" : "via " + r.Gateway) + " · " + Draw.Trunc(r.Iface, 22) + (r.Vpn ? " (VPN)" : "") + " · metric " + r.Metric, Draw.fSmall, muted, x + 190 * S, y + 2 * S);
                     g.DrawString(what, Draw.fSmall, muted, x + w * 0.66f, y + 2 * S);
                     y += 22 * S; g.DrawLine(line, x, y - 2 * S, x + w, y - 2 * S);
@@ -282,7 +282,7 @@ namespace AdeeboMeter
         }
         void CaptureReal(string host)
         {
-            if (travelBusy) return;
+            if (travelBusy) return; var by = dest;
             travelBusy = true; travelStatus = L.T("Recording 6 seconds..."); realErr = ""; realPkts = null; realDecode = null; realSel = -1; destCanvas.Invalidate();
             Task.Factory.StartNew(() =>
             {
@@ -301,7 +301,7 @@ namespace AdeeboMeter
                     }
                 }
                 catch (Exception e) { err = Draw.Trunc(e.Message, 80); }
-                try { BeginInvoke((Action)delegate { travelBusy = false; realPkts = pk; realErr = err != "" ? err : pk != null && pk.Count == 0 ? "No packets were seen - is a VPN or proxy carrying this traffic?" : ""; realFile = file; realHost = h; destCanvas.Invalidate(); }); } catch { travelBusy = false; }
+                try { BeginInvoke((Action)delegate { travelBusy = false; if (dest != by) { travelStatus = ""; destCanvas.Invalidate(); return; }   /* another site was checked meanwhile: these packets are not its */ realPkts = pk; realErr = err != "" ? err : pk != null && pk.Count == 0 ? "No packets were seen - is a VPN or proxy carrying this traffic?" : ""; realFile = file; realHost = h; destCanvas.Invalidate(); }); } catch { travelBusy = false; }
             }, TaskCreationOptions.LongRunning);
         }
         void ExplainPacket(int no)

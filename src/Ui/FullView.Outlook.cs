@@ -186,7 +186,7 @@ namespace AdeeboMeter
                 string sw = LineHours.SlowWords(byHour, days); int dr7 = LineHours.Drops7;
                 rows.Add(new[] { L.T("Network"), dr7 > 2 ? "1" : "0", dr7 > 2 ? L.T("Some drops") : L.T("Steady"), (dr7 <= 0 ? L.T("No drops in the last 7 days.") : dr7 + " " + L.T("drops in the last 7 days.")) + (sw != null ? " " + L.T("Expect the usual slow stretch:") + " " + sw + "." : ""), days + " " + L.T("days of History") });
             }
-            rows.Add(new[] { L.T("This PC"), clv.ToString(CultureInfo.InvariantCulture), clv == 0 ? L.T("Fine") : clv == 1 ? L.T("Busy") : clv == 2 ? L.T("Struggling") : L.T("Checking"), clv == 0 ? L.T("Nothing running hot right now.") : clv == 3 ? "" : L.T("Something is working the PC hard - see What's running."), L.T("live, right now") });
+            rows.Add(new[] { L.T("This PC"), clv.ToString(CultureInfo.InvariantCulture), clv == 0 ? L.T("Fine") : clv == 1 ? L.T("Busy") : clv == 2 ? L.T("Struggling") : L.T("Checking"), clv == 0 ? L.T("Nothing running hot right now.") : clv == 3 ? "" : L.T("Open My PC to see why."), "-" });
             var tr2 = new RectangleF(x, y, w, 52 * S + rows.Count * 44 * S); Kit.Box(g, tr2);
             OlText(g, L.T("The next day, in short"), Draw.fName, Theme.Ink, x + 20 * S, y + 16 * S);
             float ry = y + 50 * S;
@@ -220,11 +220,11 @@ namespace AdeeboMeter
             float ny = y + 56 * S;
             foreach (var kv in new[] { new[] { L.T("Router"), double.IsNaN(gw) ? "-" : gw.ToString("0", CultureInfo.CurrentCulture) + " ms" }, new[] { L.T("Internet"), double.IsNaN(net) ? "-" : net.ToString("0", CultureInfo.CurrentCulture) + " ms" }, new[] { L.T("Loss, recent"), double.IsNaN(loss) ? "-" : loss.ToString("0.0", CultureInfo.CurrentCulture) + "%" }, new[] { L.T("Drops this week"), LineHours.Drops7 < 0 ? (Cfg.History ? "..." : "-") : LineHours.Drops7 == 0 ? L.T("none") : LineHours.Drops7.ToString(CultureInfo.CurrentCulture) } })
             { OlText(g, kv[0], Draw.fSmall, Theme.Muted, nx + 20 * S, ny); OlTextR(g, kv[1], Draw.fBodyB, Theme.Ink, nr.Right - 20 * S, ny - 1 * S); ny += 26 * S; }
-            Paper.Spark(g, new RectangleF(nx + 20 * S, ny + 6 * S, cw - 40 * S, 36 * S), hist, Theme.Blue, true);
+            if (hist.Length >= 5) Paper.Spark(g, new RectangleF(nx + 20 * S, ny + 6 * S, cw - 40 * S, 36 * S), hist, Theme.Blue, true);
             // this PC
             var cr = new RectangleF(nx + cw + 16 * S, y, cw, ch); Kit.Box(g, cr); float cx = cr.X;
             double cpu, mem; lock (M.L) { cpu = M.Cpu.Avg(10); mem = M.Mem.Last; } var snap = M.Latest;
-            int clv = double.IsNaN(cpu) ? 3 : cpu > 85 || mem > 92 ? 2 : cpu > 60 || mem > 85 ? 1 : double.IsNaN(mem) ? 3 : 0;   /* Fine needs memory read too */
+            int clv = double.IsNaN(cpu) ? 3 : cpu > 85 || mem > 92 ? 2 : cpu > 60 || mem > 85 || M.Latest.Path.Length > 0 && (M.Latest.Path[0] == 1 || M.Latest.Path[0] == 2) ? 1 : double.IsNaN(mem) ? 3 : 0;   /* Fine needs memory read too */
             OlText(g, L.T("This PC"), Draw.fName, Theme.Ink, cx + 20 * S, y + 16 * S); OlChip(g, clv == 0 ? L.T("Fine") : clv == 1 ? L.T("Busy") : clv == 2 ? L.T("Struggling") : L.T("Checking"), cr.Right - 20 * S, y + 16 * S, clv);
             float cy = y + 58 * S;
             foreach (var bar in new[] { new object[] { "CPU", cpu }, new object[] { L.T("Memory"), mem } })

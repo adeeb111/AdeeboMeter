@@ -107,14 +107,14 @@ namespace AdeeboMeter
         {
             if (storyTarget == "")
             {
-                y = Kit.Empty(g, x, y, w, "story", "home", "Follow one connection", "Press Journey on any row in Connections.", null) + 4 * S;
+                y = Kit.Empty(g, x, y, w, "story", "home", "Packet journey", "Press Journey on any row in Connections.", null) + 4 * S;
                 MsLink(g, travelCanvas, L.T("Open Connections") + " ›", x, y, delegate { ShowPage("conn"); });
                 return y + 30 * S;
             }
             float cardTop, ox = x, ow = w;
 
             // the seven boxes
-            var r = dest != null && dest.Input == storyTarget ? dest : null;   /* the same server, checked */
+            var r = dest != null && (dest.Input == storyTarget || dest.Done && storyIp != "" && dest.Ip == storyIp) ? dest : null;   /* the same server, checked */
             string gw, kind, ssid, ch, localIp; int rx, sig; bool vpn; NetworkInterface nic;
             lock (M.L) { gw = M.Gateway; kind = M.AdapterKind; ssid = M.Ssid; ch = M.WifiChannel; rx = M.RxRate; sig = M.WifiSignal; vpn = M.VpnUp; nic = M.Primary; localIp = M.LocalIp; }
             double gms = M.GwPing.Avg(6), nms = M.NetPing.Avg(6);
@@ -165,6 +165,7 @@ namespace AdeeboMeter
             y += bh + 12 * S + (per < 7 ? bh + 14 * S : 0);
             string say = storyNote != "" ? storyNote : storyBox < 0 ? L.T("Click a step for more.") : "";
             if (say != "") { using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(say, Draw.fSmall, mb, x, y); y += 22 * S; }
+            if (r == null && storyIp != "" && !destRunning) { string cn = L.T("Check this server") + " ›", ct = storyTarget.StartsWith(storyIp, StringComparison.Ordinal) && storyIp.IndexOf(':') >= 0 ? "[" + storyIp + "]" + (storyPort != 443 ? ":" + storyPort : "") : storyTarget; MsLink(g, travelCanvas, cn, x, y, delegate { CheckSite(ct); }); y += 24 * S; }
             y += 8 * S; StoryCard(g, 1, new RectangleF(ox, cardTop, ow, y - cardTop), true);
             x = ox; w = ow; y += 20 * S;
 

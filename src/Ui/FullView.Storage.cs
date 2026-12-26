@@ -240,10 +240,10 @@ namespace AdeeboMeter
                         if (fc > 0) Theme.Fill(g, new RectangleF(rtl ? bar.Right - wc : bar.X, bar.Y, wc, bar.Height), 5 * S, Theme.Blue);
                     }
                     /* 19 Dec PC review: these are the check's numbers (the chips above are today's) - its day is said when it wasn't today */
-                    string head = (s.Total > 0 ? L.F("{0} used of {1} · {2} free", Storage.Size(used), Storage.Size(s.Total), Storage.Size(s.Free)) : L.F("{0} counted", Storage.Size(s.Counted))) + CheckDay(s.At, now);
+                    string head = (s.Total > 0 && CheckDay(s.At, now) != "" ? L.F("{0} used of {1}", Storage.Size(used), Storage.Size(s.Total)) : s.Total > 0 ? L.F("{0} used of {1} · {2} free", Storage.Size(used), Storage.Size(s.Total), Storage.Size(s.Free)) : L.F("{0} counted", Storage.Size(s.Counted))) + CheckDay(s.At, now);
                     g.DrawString(head, Draw.fBodyB, ink, new RectangleF(x, y, w, 24 * S), hnf);
                     y = bar.Bottom + 8 * S;
-                    string legend = (s.Total > 0 && s.Counted > used + used / 100 ? L.F("Blue: counted ({0}) - more than is used, because some files have several names and are counted under each", Storage.Size(s.Counted)) : L.F("Blue: counted ({0})", Storage.Size(s.Counted))) + (unseen > 0 ? "   " + L.F("Grey: can't see ({0})", Storage.Size(unseen)) + (s.BlockedCount > 0 ? "   " + string.Format(s.BlockedCount == 1 ? L.T("Can't see 1 folder") : L.T("Can't see {0} folders"), s.BlockedCount.ToString("N0", CultureInfo.CurrentCulture)) : "") : "");   /* 19 Dec (H2-22): always said when there is grey, and what it holds */
+                    string legend = (s.Total > 0 && s.Counted > used + used / 100 ? L.F("Blue: counted ({0}) - more than is used, because some files have several names and are counted under each", Storage.Size(s.Counted)) : L.F("Blue: counted ({0})", Storage.Size(s.Counted))) + (unseen > 0 ? "   " + L.F("Grey: can't see ({0})", Storage.Size(unseen)) : "") + (s.BlockedCount > 0 ? "   " + string.Format(s.BlockedCount == 1 ? L.T("Can't see 1 folder") : L.T("Can't see {0} folders"), s.BlockedCount.ToString("N0", CultureInfo.CurrentCulture)) : "");   /* 19 Dec (H2-22): always said when there is grey, and what it holds */
                     g.DrawString(legend, Draw.fSmall, sub, new RectangleF(x, y, w, 20 * S), hnf);
                     y += 24 * S;
                     y += 6 * S;

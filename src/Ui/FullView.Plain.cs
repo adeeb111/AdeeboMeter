@@ -191,8 +191,8 @@ namespace AdeeboMeter
             var s = snap; int lv = s.Path.Length > 0 ? s.Path[0] : 3; var pf = s.Sit == null ? null : s.Sit.Worst(Situation.Part.Pc); bool mem, held, disk; PcReading(lv, pf, s, out mem, out held, out disk);
             bool bad = (lv == 1 || lv == 2) && pf != null, cpuBad = bad && !mem && !disk && pf.K != Situation.Kind.Space; var l = new List<SayCard>();
             string busy = s.Busiest != null && s.Busiest.Named ? s.Busiest.Name : "", top = s.TopMem.Count > 0 ? s.TopMem[0].Name : ""; bool nc = double.IsNaN(s.Cpu), nm = double.IsNaN(s.Mem);
-            l.Add(new SayCard { Icon = "cpu", Name = L.T("Speed"), Word = L.T(nc ? "Not measured yet" : s.Cpu > 88 ? "Very busy" : s.Cpu >= 70 ? "Busy" : cpuBad ? (held ? "A bit slow" : "Busy") : "Plenty of room"), Line = !nc && s.Cpu >= 40 && busy != "" ? L.F("{0} is working the most.", busy) : nc || s.Cpu >= 40 || cpuBad ? "" : L.T("It's barely working."), Num = Draw.Fmt(s.Cpu, "0", "%"), Bar = s.Cpu / 100, Lv = nc ? 3 : cpuBad ? lv : 0, Go = delegate { GoTab("procs"); } });
-            l.Add(new SayCard { Icon = "chart", Name = L.T("Memory"), Word = L.T(nm ? "Not measured yet" : s.Mem >= 90 ? "Nearly full" : s.Mem >= 80 ? "Getting full" : s.Mem >= 70 ? "Fine for now" : "Plenty free"), Line = top != "" ? L.F("{0} holds the most.", top) : "", Num = Draw.Fmt(s.Mem, "0", "%"), Bar = s.Mem / 100, Lv = nm ? 3 : bad && mem ? lv : 0, Go = delegate { GoTab("hw"); } });
+            l.Add(new SayCard { Icon = "cpu", Name = L.T("Processor"), Word = L.T(nc ? "Not measured yet" : s.Cpu > 88 ? "Very busy" : s.Cpu >= 70 ? "Busy" : cpuBad ? (held ? "A bit slow" : "Busy") : "Plenty of room"), Line = !nc && s.Cpu >= 40 && busy != "" ? L.F("{0} is working the most.", busy) : nc || s.Cpu >= 40 || cpuBad ? "" : L.T("It's barely working."), Num = Draw.Fmt(s.Cpu, "0", "%"), Bar = s.Cpu / 100, Lv = nc ? 3 : cpuBad ? lv : 0, Go = delegate { GoTab("procs"); } });
+            l.Add(new SayCard { Icon = "chart", Name = L.T("Memory"), Word = L.T(nm ? "Not measured yet" : s.Mem >= 90 ? "Nearly full" : s.Mem >= 80 ? "Getting full" : s.Mem >= 70 ? "Fine for now" : "Plenty free"), Line = top != "" ? L.F("{0} holds the most.", top) : "", Num = Draw.Fmt(s.Mem, "0", "%"), Bar = s.Mem / 100, Lv = nm ? 3 : bad && mem ? lv : 0, Go = delegate { GoTab("procs"); } });
             double room; lock (careRes) if (!careBar.TryGetValue("disk", out room)) room = double.NaN; bool nr = double.IsNaN(room); var stt = SumTiles().FirstOrDefault(z => z.Id == "storage"); int rl = nr ? 3 : stt != null && stt.Known && !stt.Info && stt.Lv >= 1 ? stt.Lv : room >= 0.9 ? 2 : 0;   /* PC Care's own verdict on Storage: never "getting full" over a line that says it is fine */
             l.Add(new SayCard { Icon = "database", Name = L.T("Space"), Word = L.T(nr ? "Not measured yet" : room >= 0.9 ? "Nearly full" : rl > 0 && room >= 0.7 ? "Getting full" : rl > 0 ? "Worth a look" : "Fine for now"), Line = L.T("The drive Windows is on."), Num = nr ? "" : Draw.Fmt(room * 100, "0", "%"), Bar = room, Lv = rl, Go = delegate { GoTab("storage"); } });
             var ps = SystemInformation.PowerStatus; double bat = ps.BatteryLifePercent; bool has = bat >= 0 && bat <= 1 && (ps.BatteryChargeStatus & BatteryChargeStatus.NoSystemBattery) == 0 && ps.BatteryChargeStatus != BatteryChargeStatus.Unknown, plug = ps.PowerLineStatus == PowerLineStatus.Online;
@@ -202,8 +202,9 @@ namespace AdeeboMeter
         List<SayRow> RowsPc()
         {
             var ts = SumTiles(); var rows = new List<SayRow>();
-            foreach (var t in ts.Where(z => z.Known && !z.Failed && !z.Info && z.Lv >= 1).OrderByDescending(z => z.Lv)) { string id = t.Id; rows.Add(new SayRow { Icon = t.Icon, Lv = t.Lv == 2 ? 2 : 1, Head = L.T(t.Title), Line = CareLine(t), Go = delegate { CareGo(id); } }); }
-            var ok = ts.Where(z => z.Known && !z.Failed && (z.Info || z.Lv == 0)).Select(z => L.T(z.Title)).ToList(); var not = ts.Where(z => !z.Known || z.Failed).Select(z => L.T(z.Title)).ToList();
+            foreach (var t in ts.Where(z => z.Known && !z.Failed && !z.Info && z.Lv >= 1).OrderByDescending(z => z.Lv)) { string id = t.Id; rows.Add(new SayRow { Icon = t.Icon, Lv = t.Lv == 2 ? 2 : 1, Head = L.T(t.Title), Line = CareLine(t), Go = delegate { if (id == "storage") GoTab("storage"); else CareGo(id); } }); }
+            int pl = snap.Path.Length > 0 ? snap.Path[0] : 3; bool slow = pl == 1 || pl == 2;   /* the kept "fine" never stands under a live problem */
+            var ok = ts.Where(z => z.Known && !z.Failed && (z.Info || z.Lv == 0) && !(slow && z.Id == "speed")).Select(z => L.T(z.Title)).ToList(); var not = ts.Where(z => !z.Known || z.Failed).Select(z => L.T(z.Title)).ToList();
             if (ok.Count > 0) rows.Add(new SayRow { Icon = "cpu", Lv = 0, Head = L.T(rows.Count > 0 || not.Count > 0 ? "The rest is fine" : "Everything checked is fine"), Line = string.Join(", ", ok), Go = delegate { CareGo(""); } });
             if (not.Count > 0) rows.Add(new SayRow { Icon = "clock", Head = L.T("Not checked yet"), Line = string.Join(", ", not), Go = delegate { CareGo(""); } });
             rows.Add(new SayRow { Icon = "report", Head = L.T("Check my PC"), Line = L.T("Speed, disk, battery, stability - one report"), Go = delegate { FixGo("run:mypc"); } });   /* 25 Dec (2.0): from Home's row of quick checks */
@@ -254,8 +255,8 @@ namespace AdeeboMeter
         {
             var s = snap; double ping = SumPing(s), loss = SumLoss(s), jit = s.Jitter; if (s.Offline) ping = loss = jit = double.NaN; var rows = new List<SayRow>(); Action brk = delegate { GoTab("break"); }, test = delegate { FixGo("run:speedtest"); };
             int cl = CallLv(ping, jit, loss), gl = GameLv(ping, jit, loss); var sp = SpeedTest.Last; double down = sp == null ? double.NaN : sp.Down; bool fast = !double.IsNaN(down) && down > 0 && !s.Offline; string tell = L.T(s.Offline ? "You're offline." : "A speed test tells."), none = s.Offline ? "You're offline." : "Not measured yet"; int films = fast ? (int)(down / 25) : 0;
-            rows.Add(new SayRow { Icon = "users", Lv = cl, Head = L.T("Video calls"), Line = L.T(cl == 3 ? none : cl == 0 ? "They should stay smooth." : cl == 1 ? "They may stutter now and then." : "They are likely to break up."), Go = brk });
-            rows.Add(new SayRow { Icon = "game", Lv = gl, Head = L.T("Online games"), Line = L.T(gl == 3 ? none : gl == 0 ? "Quick enough for fast games." : gl == 1 ? "Fine for most games." : "You will feel a delay."), Go = brk });
+            rows.Add(new SayRow { Icon = "users", Lv = cl, Head = L.T("Video calls"), Line = L.T(cl == 3 ? none : cl == 0 ? "They should stay smooth." : cl == 1 ? "They may stutter now and then." : "They are likely to break up."), Go = delegate { FixGo("case:calls"); } });
+            rows.Add(new SayRow { Icon = "game", Lv = gl, Head = L.T("Online games"), Line = L.T(gl == 3 ? none : gl == 0 ? "Quick enough for fast games." : gl == 1 ? "Fine for most games." : "You will feel a delay."), Go = delegate { GoTab("sumgamer"); } });
             rows.Add(new SayRow { Icon = "play", Lv = !fast ? 3 : films >= 1 ? 0 : 1, Head = L.T("Films in 4K"), Line = !fast ? tell : films >= 2 ? string.Format(CultureInfo.CurrentCulture, L.T("About {0} at the same time."), Math.Min(films, 20)) : L.T(films == 1 ? "One at a time." : "Too slow for 4K. HD should work."), Go = test });
             rows.Add(new SayRow { Icon = "database", Lv = !fast ? 3 : 0, Head = L.T("Big downloads"), Line = !fast ? tell : L.F("A 50 GB game takes about {0}.", DownTime(50, down)), Go = test });
             var v = DbaPick(AppBytes.Current, dbaKept); var top = v.State == AppBytes.State.Ready ? v.Days[1].FirstOrDefault() : null;
@@ -310,7 +311,7 @@ namespace AdeeboMeter
                 new SayCard { Icon = "app", Name = L.T("Installed"), Word = no ? wait : Count1(a.N, "One app", "{0} apps"), Line = no || a.Week == 0 ? "" : L.F("{0} used this week", a.Week), Lv = no ? 3 : 0, Go = list },
                 new SayCard { Icon = "database", Name = L.T("Room"), Word = no ? wait : Storage.Size(a.Disk), Line = no || a.Top == "" ? "" : L.F("{0} takes the most room.", a.Top), Lv = no ? 3 : 0, Go = list },
                 new SayCard { Icon = "clock", Name = L.T("Start with Windows"), Word = no ? wait : a.Start == 0 ? L.T("None") : Count1(a.Start, "One app", "{0} apps"), Line = no || a.Start == 0 ? "" : L.T("Fewer means a quicker start."), Lv = no ? 3 : 0, Go = delegate { GoTab("startup"); } },
-                new SayCard { Icon = "shield", Name = L.T("Worth a look"), Word = no || !a.Use ? wait : a.Look == 0 ? L.T("None") : Count1(a.Look, "One app", "{0} apps"), Line = no || a.Look == 0 ? "" : a.LookName, Lv = no || !a.Use ? 3 : a.Look > 0 ? 1 : 0, Go = list } };
+                new SayCard { Icon = "shield", Name = L.T("Worth a look"), Word = no || !a.Use ? wait : a.Look == 0 ? L.T("None") : Count1(a.Look, "One app", "{0} apps"), Line = no || a.Look == 0 ? "" : a.LookName, Lv = no || !a.Use ? 3 : a.Look > 0 ? 1 : 0, Go = no || a.Look == 0 ? list : delegate { passApp = null; pass = null; passFailed = false; passWant = passWantPath = ""; GoTab("passport"); } } };   /* the picker lists the apps worth a look first */
         }
         List<SayRow> RowsApps()
         {
@@ -328,7 +329,7 @@ namespace AdeeboMeter
         SecVisualData SecNums(out int fix)
         {
             var d = secVis; if (d != null && d.Waiting) d = null; int look; fix = 0; if (d == null) return null;
-            if (!SecCounts(out fix, out look)) fix = d.Locks.Count(v => v == 2) + d.Fix.Count(t => t.Item1 == "" && t.Item2[0] == "2"); fix = Math.Max(fix, d.Fix.Count > 0 && fix == 0 ? d.Fix.Count : 0); return d;
+            if (!SecCounts(out fix, out look)) fix = d.Locks.Count(v => v == 2) + d.Fix.Count(t => t.Item1 == "" && t.Item2[0] == "2"); fix = Math.Max(fix, d.Fix.Count); return d;   /* 26 Dec: "4 things to fix" stood over a list of 10 */
         }
         SayRow HeadSec()
         {
@@ -359,7 +360,7 @@ namespace AdeeboMeter
             }
             int more = Math.Max(fix, list.Count) - rows.Count; if (list.Count > 0 && more > 0) rows.Add(new SayRow { Icon = "book", Head = string.Format(CultureInfo.CurrentCulture, L.T("{0} more in the checkup"), more), Go = delegate { GoTab("security"); } });
             var ok = d == null ? new List<string>() : Enumerable.Range(0, SecLocks.Length).Where(i => d.Locks[i] == 0).Select(i => L.T(SecLocks[i][1])).ToList();
-            if (ok.Count > 0) rows.Add(new SayRow { Icon = "lock", Lv = 0, Head = string.Format(CultureInfo.CurrentCulture, L.T(ok.Count == SecLocks.Length ? "All {0} of Windows' locks are fine" : "{0} of Windows' locks are fine"), ok.Count), Line = string.Join(", ", ok), Go = delegate { GoTab("security"); } });
+            if (ok.Count > 0 && ok.Count < SecLocks.Length) rows.Add(new SayRow { Icon = "lock", Lv = 0, Head = string.Format(CultureInfo.CurrentCulture, L.T(ok.Count == SecLocks.Length ? "All {0} of Windows' locks are fine" : "{0} of Windows' locks are fine"), ok.Count), Line = string.Join(", ", ok), Go = delegate { GoTab("security"); } });
             var ch = msChanges.Where(e => !SecWatch.Acked(e)).OrderByDescending(e => e.Lv == 1 || e.Lv == 2 ? e.Lv : 0).ThenByDescending(e => e.T).FirstOrDefault(); if (ch != null) rows.Add(new SayRow { Icon = MsKindIcon(ch.Kind), Lv = ch.Lv == 1 || ch.Lv == 2 ? ch.Lv : 3, Head = ch.Text, Line = MsWhen(ch.T), Go = delegate { GoTab("secview"); } });
             rows.Add(new SayRow { Icon = "internet", Head = L.T("Who your PC is talking to"), Line = L.T("Every app that is online now."), Go = delegate { GoTab("conn"); } });
             return rows;

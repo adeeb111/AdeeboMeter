@@ -968,7 +968,6 @@ All tools (list)	所有工具（列表）
 Filter by app, host, IP or port	按应用、主机、IP 或端口筛选
 host, IP or URL - e.g. cloudflare.com:443	主机、IP 或网址，例如 cloudflare.com:443
 Find a process or app	查找进程或应用
-Site, app or server - e.g. outlook.office.com	网站、应用或服务器，例如 outlook.office.com
 Find a process	查找进程
 Search: DNS, TCP, svchost, jitter...	搜索：DNS、TCP、svchost、抖动……
 Find a feature... mtr, dns, wifi, certificate	查找功能……mtr、dns、wifi、证书
@@ -1162,7 +1161,6 @@ Memory and free disk space	内存与磁盘剩余空间
 Your network adapter, Wi-Fi channel crowding, DNS, VPN and power settings	网卡、Wi-Fi 信道拥挤程度、DNS、VPN 和电源设置
 See your traffic, live	实时查看流量
 Press Start and I'll put Wireshark's brain on your traffic. Nothing runs until you do.	点击“开始”，我会用 Wireshark 的分析引擎检查流量。点击前不会运行。
-Press Start live capture. Nothing runs until you do.	点击“开始实时抓包”。点击前不会运行。
 Which apps and conversations use the most traffic	哪些应用和通信使用的流量最多
 Call quality (loss, jitter, MOS) and Wireshark's own warnings	通话质量（丢包、抖动、MOS）及 Wireshark 自身的警告
 Stays on this PC - nothing is uploaded	保存在本机，不会上传
@@ -1236,7 +1234,6 @@ reply	应答
 (sealed question)	（已封存的问题）
 (silence)	（静默）
 (your PC's time)	（电脑本地时间）
-(your preset's pace; every 2 s with Details on), only 9:30-16:00 Eastern on weekdays (or 24/7 for crypto, if you choose). It never logs in or sees your account.	（按预设频率；开启详情时每 2 s），仅在工作日美国东部时间 9:30-16:00 运行；如有选择，加密货币可全天候 24/7 检查。不会登录，也无法查看你的账户。
 + Make a view from what I have now	+ 根据当前内容创建视图
 , IPTV players and more.	、IPTV 播放器等。
 , no lag spikes.	，没有延迟突增。
@@ -1264,7 +1261,6 @@ A fall and the rise to get back	下跌后需要涨多少才能回本
 A few got past you	有几项没能识破
 A few moves a day is healthy - it means your PC hops to the stronger access point. Many moves, or drops, mean the access points overlap badly.	每天切换几次很正常，说明电脑在连接信号更强的接入点。频繁切换或断线则说明接入点覆盖重叠不佳。
 A file...	一个文件……
-A light knock on your broker's server	轻量探测券商服务器
 A locked file and its code came from your phone	手机发来了加密文件和解锁码
 A month	一个月
 A name for this view (what's on now: pages, pace, widget)	为此视图命名（保存当前页面、频率和小组件）
@@ -1332,7 +1328,6 @@ Changed: Fun lines off · Details on · How chatty: face only.	已更改：关�
 Choose your view	选择视图
 Classic tabs	经典标签页
 Clean session	全程正常
-Click a stop to see how the packet's labels change along the way. Sizes shown are typical; Packet stack in the Toolbox works out any combination.	点击途中的站点，查看数据包标签如何变化。图中大小为典型值；工具箱中的“协议封装”可计算任意组合。
 Click or press a key for the next colour · Esc to stop	点击或按键切换下一种颜色 · Esc 停止
 Click the square to replay that hour.	点击方块回放该小时。
 ClientHello - the name picks the certificate (SNI)	ClientHello：通过域名选择证书（SNI）
@@ -2567,7 +2562,6 @@ Only if a check you started fails: one request to the same test page Windows its
 Built to be trusted	值得信赖的设计
 AdeeboMeter 	AdeeboMeter 
   ·  made by Adeeb Khan  ·  	  · Adeeb Khan 开发 ·  
-THE PATH STORY  ·  WHO CARRIES YOUR TRAFFIC, FROM ROUTER NAMES	路径故事 · 根据路由器名称识别谁在传输你的流量
 WHAT WE FOUND	检查发现
 Saved to 	已保存到 
  - without your weather place, broker, teams, the name you are called and your words of comfort (they stay on this PC).	 ，不含天气地点、券商、球队、你的称呼和慰藉之语，这些仍保留在本机。
@@ -4194,7 +4188,6 @@ Some	部分
 Some drops	有少量断线
 Some weeks lost packets at this hour	部分星期的此时段出现过丢包
 Something else? Type it in the search box (Ctrl+K).	还有别的问题？在搜索框中输入（Ctrl+K）。
-Something is working the PC hard - see What's running.	有内容让电脑负载很高，请查看“正在运行”。
 Sounds like	说话风格
 Stable	稳定
 Start with ($)	初始金额（$）
@@ -4384,7 +4377,6 @@ works	可用
 you put in	你投入了
 your key is set	密钥已设置
 your team	你的球队
-{0} closed {1} ({2}).	{0} 收盘于 {1}（{2}）。
 {0} index {1} {2:0.0}% on the week.	{0} 指数本周{1} {2:0.0}%。
 {0} index {1} {2} weeks running.	{0} 指数已连续 {2} 周{1}。
 Or tap what you see	或点击你看到的情况
@@ -4811,7 +4803,6 @@ checked at	检查时间
 checks	项检查
 connections	条连接
 couldn't check	无法检查
-nothing was changed - each fix opens the Windows screen where you change it.	未做更改，每项修复只打开相应 Windows 设置页面，供你操作。
 to fix	项待修复
 {0} things to fix on this PC.	本机有 {0} 项需要修复。
 {0} thing to fix on this PC.	本机有 {0} 项需要修复。
@@ -5554,7 +5545,6 @@ Football leagues · {0} first	足球联赛 · {0} 优先
 In {0}	以 {0} 计
 Only today's rate is available for this pair - no history to chart.	这对货币只有今日汇率，没有历史可画图。
 The {0} moved {1:0.0}% against the {2} this week.	本周 {0} 兑 {2} 变动了 {1:0.0}%。
-Your central bank's rate and inflation aren't on a free, keyless source here yet - this desk fills in for Canada only.	你所在国家央行的利率和通胀暂时没有免费、免密钥的来源，这一栏只为加拿大显示。
 Your currency	你的货币
 Your market:	你的市场：
 Your market	你的市场
@@ -5729,7 +5719,6 @@ Nothing to do	无需处理
 Quick tidy	快速整理
 Drivers and devices	驱动和设备
 Quick fixes	快速修复
-Safe, no admin rights, and the ones that change something ask first.	安全，无需管理员权限；会改动东西的操作会先询问。
 Clean old temp files	清理旧的临时文件
 Counting...	正在统计...
 Nothing older than a week - nothing to clean.	没有超过一周的文件——无需清理。
@@ -6372,7 +6361,6 @@ Your IT team turned online lookups off.	你的 IT 团队关闭了在线查询。
 Your country	你的国家
 an outage in that country	该国家有中断
 countries	个国家
-open My internet first	先打开“我的互联网”
 draw My internet once so it knows your provider	先绘制一次“我的互联网”，以识别你的运营商
 fine now · {0} outage(s) today	现在正常 · 今天 {0} 次中断
 fine right now	目前正常
@@ -6681,7 +6669,6 @@ The hops weren't traced, so only the two ends are shown.	没有追踪各跳，�
 The internet works, but website addresses can't be found because your DNS server isn't answering. Restart the router, or try another DNS server.	互联网可用，但 DNS 服务器没有回应，所以找不到网站地址。请重启路由器，或换一个 DNS 服务器。
 Your way out works. The other end has a problem, or something blocks it.	你的出口正常。问题在对方，或者有东西拦截了连接。
 This PC hasn't found a router on this network. Reconnect to the Wi-Fi or plug the cable in again.	这台电脑在此网络上没有找到路由器。请重新连接 Wi-Fi 或重新插好网线。
-Uses the registries' country lists, read on this PC	使用注册机构的国家列表，在这台电脑上读取
 Your VPN is on - everything goes through it.	你的 VPN 已开启 - 所有流量都经过它。
 Your connection works - those servers don't answer	你的连接正常 - 是那些服务器没有响应
 Your provider's first router answers, but the internet beyond it doesn't - their network, or a firewall here.	运营商的第一台路由器有响应，但之后的互联网没有 - 是他们的网络，或这里的防火墙。
@@ -7750,7 +7737,6 @@ Open Windows' own list	打开 Windows 自带的列表
 Show less	收起
 Home PC	家用电脑
 Strict	严格
-What matters on a home PC.	家用电脑上重要的项目。
 Also flags what a locked-down PC would turn off.	还会标出严加防护的电脑会关闭的项目。
 Windows didn't give the counts on this PC.	Windows 没有提供这台电脑的统计。
 Windows doesn't say which app	Windows 未说明是哪个应用
@@ -8029,7 +8015,6 @@ Sessions where memory kept growing	内存持续增长的会话
 Installed (no Store apps)	已安装（不含 Store 应用）
 Installed	已安装
 Not seen running in 90 days	90 天内没见运行
-named in a security or data line	在安全或流量记录中被提到
 not seen running	没见运行
 {0} seen running this week	本周有 {0} 个在运行
 {0} you could free	可以腾出 {0}
@@ -8293,7 +8278,6 @@ Put a note on the timeline	在时间线上加一条备注
 1 thread	1 个线程
 Also on the graphics card	显卡上还有
 BIOS	BIOS
-Bar = how busy · time = response · wear and temperature need admin	条 = 繁忙程度 · 时间 = 响应 · 磨损和温度需要管理员权限
 Board & power	主板与电源
 Borrowed memory	借用的内存
 Busy now	当前繁忙
@@ -8306,7 +8290,6 @@ Driver time (DPC)	驱动占用 (DPC)
 Dual channel	双通道
 Errors the hardware reported (WHEA)	硬件报告的错误 (WHEA)
 Frame rate isn't measured - it needs admin rights.	不测帧率 - 需要管理员权限。
-Frame rate isn't measured - it needs admin rights. Nothing here changes the card.	不测帧率 - 需要管理员权限。这里不会更改显卡。
 GPU busy	GPU 繁忙
 GPU fan	GPU 风扇
 GPU history is off in Settings.	GPU 历史已在设置中关闭。
@@ -8797,7 +8780,6 @@ Only the newest 500 events are shown	仅显示最新的 500 个事件
 History is off: only what was seen since AdeeboMeter started	历史记录已关闭：仅包含 AdeeboMeter 启动后看到的内容
 This month's record is full: only events are added	本月记录已满：仅添加事件
 No agent was seen running in this time	这段时间未发现代理运行
-Kept only while an agent runs and AdeeboMeter is open; a program shorter than a minute can be missed	仅在代理运行且 AdeeboMeter 打开时保存；短于一分钟的程序可能漏记
 An agent keeps crashing	有代理反复崩溃
 Crashes in the last hour	过去一小时的崩溃次数
 Last crash	上次崩溃
@@ -9203,7 +9185,6 @@ Their next game shows up here.	它们的下一场比赛会显示在这里。
 Turn it on and it notices what plays, and who caused each dip.	开启后会发现在播什么，以及每次掉线是谁造成的。
 Turn it on to see which are running and what they use.	开启后可看到哪些在运行、用了多少。
 Turn on prices	开启价格
-Turn them on to see your teams here. Fetched only while Sports is open.	开启后可在这里看你的球队。仅在打开体育页时获取。
 Usual cause	常见原因
 Watching AI agents is off.	AI 代理监测已关闭。
 Watching your streams is off.	播放监测已关闭。
@@ -9552,3 +9533,23 @@ THE REAL WALK	实际查询过程
 The last 30 days, for each connection this PC used.	过去 30 天，这台电脑用过的每个连接。
 WI-FI DROPS IN THE LAST 24 HOURS	过去 24 小时的 Wi-Fi 掉线
 checks of this PC, your network and your sites.	项检查：这台电脑、你的网络和你的网站。
+Apps online now	当前联网的应用
+Check this server	检查此服务器
+Checked while the market is open. It never logs in or sees your account.	开市期间检查。从不登录，也看不到你的账户。
+Click a stop for more. Sizes are typical.	点击一站查看更多。大小为典型值。
+Only Canada's rates are here so far.	目前这里只有加拿大的利率。
+Open My PC to see why.	打开“我的电脑”查看原因。
+Past errors	过去的错误
+Pick an app.	选择一个应用。
+Press Start live capture.	按“开始实时捕获”。
+Stops by itself after {0} min.	{0} 分钟后自动停止。
+WHO CARRIES YOUR TRAFFIC, BY ROUTER NAME	谁在传输你的流量（按路由器名称）
+Which site won't open?	哪个网站打不开？
+open Internet traffic first	先打开“互联网流量”
+{0} is closed on {1} ({2}).	{0} {1}休市（{2}）。
+{0} used of {1}	已用 {0}，共 {1}
+Largest packet	最大数据包
+Watch each step	观察每一步
+This list is from {0}.	此列表来自 {0}。
+Turn them on to see your teams here. Fetched only while Scores is open.	开启后可在此查看你的球队。仅在“比分”打开时获取。
+Blue: typical ping to the internet. Red bars: connection drops that day. A dot on top: something changed that day. Click a day to replay it.	蓝色：到互联网的典型延迟。红条：当天的断线。顶部圆点：当天有变化。点击某天可回放。

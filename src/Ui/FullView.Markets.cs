@@ -289,10 +289,10 @@ namespace AdeeboMeter
                 if (l.Count >= 4) break;
             }
             var et = Trading.EasternNow();
-            for (int d = 1; d <= 7 && l.Count < 5; d++) { var day = et.Date.AddDays(d); foreach (var v in new[] { "us", "ca" }) { if (v == "ca" && !MyMarket.Canada) continue; var h = Markets.Holiday(day, v); if (h != null && h != "Weekend") l.Add(Tuple.Create(0, string.Format(CultureInfo.CurrentCulture, L.T("{0} closed {1} ({2})."), v == "us" ? L.T("New York") : L.T("Toronto"), day.ToString(AdeeboMeter.Draw.Loc("dddd"), CultureInfo.CurrentCulture), L.T(h)))); } }
+            for (int d = 1; d <= 7 && l.Count < 5; d++) { var day = et.Date.AddDays(d); foreach (var v in new[] { "us", "ca" }) { if (v == "ca" && !MyMarket.Canada) continue; var h = Markets.Holiday(day, v); if (h != null && h != "Weekend") l.Add(Tuple.Create(0, string.Format(CultureInfo.CurrentCulture, L.T("{0} is closed on {1} ({2})."), v == "us" ? L.T("New York") : L.T("Toronto"), day.ToString(AdeeboMeter.Draw.Loc("dddd"), CultureInfo.CurrentCulture), L.T(h)))); } }
             string hx = MyMarket.Current.Exchange;   /* your own exchange's closings, when it's not New York or Toronto */
             var hxEx = MarketData.Exchanges.FirstOrDefault(z => z.Name == hx); var hxToday = hxEx != null ? MarketData.LocalTo(hxEx, DateTime.UtcNow).Date : DateTime.Today;   /* hunters17: the exchange's own date, not this PC's */
-            if (hx != "New York" && hx != "Toronto") for (int d = 1; d <= 7 && l.Count < 5; d++) { var day = hxToday.AddDays(d); var h = MyMarket.Holiday(hx, day); if (!string.IsNullOrEmpty(h)) l.Add(Tuple.Create(0, string.Format(CultureInfo.CurrentCulture, L.T("{0} closed {1} ({2})."), L.T(hx), day.ToString(AdeeboMeter.Draw.Loc("dddd"), CultureInfo.CurrentCulture), L.T(h)))); }
+            if (hx != "New York" && hx != "Toronto") for (int d = 1; d <= 7 && l.Count < 5; d++) { var day = hxToday.AddDays(d); var h = MyMarket.Holiday(hx, day); if (!string.IsNullOrEmpty(h)) l.Add(Tuple.Create(0, string.Format(CultureInfo.CurrentCulture, L.T("{0} is closed on {1} ({2})."), L.T(hx), day.ToString(AdeeboMeter.Draw.Loc("dddd"), CultureInfo.CurrentCulture), L.T(h)))); }
             return l;
         }
 
@@ -570,7 +570,7 @@ namespace AdeeboMeter
                     Action<DateTime, DateTime> bar = (a, b) => { if (b <= from || a >= to) return; float x0 = bx + (float)((Math.Max(a.Ticks, from.Ticks) - from.Ticks) / (double)(to.Ticks - from.Ticks)) * bw, x1 = bx + (float)((Math.Min(b.Ticks, to.Ticks) - from.Ticks) / (double)(to.Ticks - from.Ticks)) * bw; Theme.Fill(g, new RectangleF(x0, track.Y, Math.Max(2, x1 - x0), track.Height), 4 * S, c); };
                     if (ex.LunchTo > ex.LunchFrom) { var l0 = ns.Item1 + (ex.LunchFrom - ex.Open); var l1 = ns.Item1 + (ex.LunchTo - ex.Open); bar(ns.Item1, l0); bar(l1, ns.Item2); } else bar(ns.Item1, ns.Item2);
                 }
-                var pr = Paper.Pill(g, st == "open" ? L.T("Open") : st == "lunch" ? L.T("Lunch") : L.T("Closed"), x + w - 40 * S, ty, st == "open" ? Paper.Green : st == "lunch" ? Paper.Amber : Paper.Muted);
+                var pr = Paper.Pill(g, st == "open" ? L.T("Open") : st == "lunch" ? L.T("Lunch") : L.T("Closed"), x + w - 50 * S, ty, st == "open" ? Paper.Green : st == "lunch" ? Paper.Amber : Paper.Muted);
                 ty += rh;
             }
             if (nowIn) { float nx = bx + (float)((nowL - from).TotalHours / 24) * bw; using (var np = new Pen(Paper.Red, 2 * S)) g.DrawLine(np, nx, y + 70 * S, nx, ty); }
@@ -845,7 +845,7 @@ namespace AdeeboMeter
             if (!MyMarket.Canada)   /* 1.1.7 (D7): the Bank of Canada's rate and Statistics Canada's inflation are Canada's; other markets say so plainly */
             {
                 Paper.DeskTitle(g, rx + 16 * S, y + 12 * S, L.T("Rates and prices"), MyMarket.Name(MyMarket.Current));
-                using (var ib = new SolidBrush(Paper.Muted)) g.DrawString(L.T("Your central bank's rate and inflation aren't on a free, keyless source here yet - this desk fills in for Canada only."), Paper.Small, ib, new RectangleF(rx + 16 * S, y + 52 * S, rw - 32 * S, 60 * S));
+                using (var ib = new SolidBrush(Paper.Muted)) g.DrawString(L.T("Only Canada's rates are here so far."), Paper.Small, ib, new RectangleF(rx + 16 * S, y + 52 * S, rw - 32 * S, 60 * S));
             }
             else Paper.DeskTitle(g, rx + 16 * S, y + 12 * S, L.T("Rates and prices"), MyMarket.Name(MyMarket.Current));
             if (MyMarket.Canada) {

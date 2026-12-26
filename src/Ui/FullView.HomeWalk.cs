@@ -68,7 +68,7 @@ namespace AdeeboMeter
                     });
                 }
                 catch (InvalidOperationException) { }
-            }) { IsBackground = true, Name = "walk my home", Priority = ThreadPriority.BelowNormal }.Start();
+            }) { IsBackground = true, Name = "walk my home" }.StartLow(ThreadPriority.BelowNormal);
         }
         void WalkNew() { if (walkBusy) return; if (Walks.Count > 0 && walks[walks.Count - 1].Rooms.Count == 0) return; walks.Add(new HomeWalk.Walk()); if (walks.Count > 2) walks.RemoveRange(0, walks.Count - 2); walkNote = ""; labCanvas.Invalidate(); }
 

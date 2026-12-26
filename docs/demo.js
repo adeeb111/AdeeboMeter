@@ -68,7 +68,7 @@
 
   /* sections and pages, in the app's order */
   var SECS = [
-    ["home", "home", ["overview", "guide"]], ["check", "world", ["sumnet", "mynet", "break", "outages", "dest", "travel"]],
+    ["home", "home", ["overview", "guide"]], ["check", "world", ["sumnet", "mynet", "break", "outages", "dest"]],
     ["pc", "cpu", ["sumpc", "care", "storage", "health", "gpu", "hw", "doctor", "procs", "link", "live"]], ["myapps", "app", ["sumapps", "apps", "passport", "startup"]], ["sec", "shield", ["sumsec", "secview", "conn", "privacy", "security", "world"]],
     ["time", "time", ["sumtime", "changes", "replay"]], ["toolbox", "tool", ["toolbox", "flows"]],
     ["gamer", "game", ["sumgamer", "gamer"]], ["stream", "play", ["sumstream", "stream", "sports"]], ["trade", "traffic", ["sumtrade", "trade"]], ["ai", "ai", ["sumai", "ai"]],
@@ -84,7 +84,7 @@
   function secName(id) { return { home: T("Home"), toolbox: T("Toolbox"), check: T("My Internet"), pc: T("My PC"), myapps: T("My Apps"), sec: T("My Security"), shell: T("Terminal"), lab: T("Lab"), ai: T("AI & Agents"), stream: T("Streaming"), sports: T("Sports"), trade: T("Trading"), gamer: T("Gaming"), time: T("History"), learn: T("Learn"), calc: T("Calculators") }[id]; }
   function pageName(id) {
     if (id.slice(0, 3) === "sum") return T("Summary");
-    return { overview: T("Today"), guide: T("What's wrong?"), toolbox: T("Toolbox"), flows: T("My checks"), mynet: T("Internet traffic"), "break": T("Where's the break?"), outages: T("World outages"), dest: T("Check a destination"), travel: T("Network story"), care: T("PC Care"), storage: T("My storage"), health: T("Health"), gpu: T("GPU"), hw: T("Hardware"), doctor: T("Network Doctor"), procs: T("What's running"), link: T("Your Wi-Fi"), live: T("Live capture"),
+    return { overview: T("Today"), guide: T("What's wrong?"), toolbox: T("Toolbox"), flows: T("My checks"), mynet: T("Internet traffic"), "break": T("Where's the break?"), outages: T("World outages"), dest: T("Check a destination"), care: T("PC Care"), storage: T("My storage"), health: T("Health"), gpu: T("GPU"), hw: T("Hardware"), doctor: T("Network Doctor"), procs: T("What's running"), link: T("Your Wi-Fi"), live: T("Live capture"),
       apps: T("All apps"), passport: T("Passport"), startup: T("Start-up"), secview: T("Details"), conn: T("Connections"), privacy: T("Privacy"), security: T("Checkup"), world: T("World"), shell: T("Terminal"), lab: T("Network Lab"), ai: T("Agents"), stream: T("Your streams"), sports: T("Scores"), trade: T("Prices"), gamer: T("Your games"), outlook: T("Outlook"), changes: T("What's happened"), replay: T("Replay"), learn: T("Lessons"), windows: T("Inside Windows"), phone: T("Your phone"), settings: T("Settings"), calc: T("Calculators") }[id];
   }
   function secOf(p) { for (var i = 0; i < SECS.length; i++) if (SECS[i][2].indexOf(p) >= 0) return SECS[i]; return null; }
@@ -282,7 +282,7 @@
   P.outages = function () { return title("world", C.blue, T("World outages"), T("What this PC saw, next to what was reported publicly - kept apart, so you know which is which.")) + '<div class="g g21"><div class="c">' + map("out") + '<p class="mu row">' + dot(2) + esc(T("an outage in that country")) + " " + dot(4) + esc(T("you")) + "</p></div><div>" + card("", '<div class="li">' + dot(0) + "<span><b>" + esc(T("This PC")) + "</b><small>" + esc(T("fine right now")) + '</small></span></div><div class="li">' + dot(1) + "<span><b>" + esc(T("yesterday")) + " · " + clock(1272) + "</b><small>" + esc(T("{0} min", 6)) + "</small></span></div>") + "</div></div>"; };
   P.dest = function () {
     var a = ["DNS", T("Route"), "Ping", "TCP", "TLS", "HTTP", T("Path MTU"), T("Path")];
-    return '<form id="df" class="row mb"><input class="in" id="dq" value="example.com" aria-label="' + esc(T("Check a destination")) + '"><button class="b p">' + esc(T("Check")) + "</button>" + btn("MTR", 'go="toolbox:mtr"') + btn(T("The way back"), 'go="toolbox:ret"') + btn(T("Who carries it"), 'go="toolbox:owners"') + '</form><div class="c f" id="dsay"><b>' + esc(T("Ready")) + '</b><p class="su">' + esc(T("Give me a host, an IP or a URL and press Check. Nothing runs until you do.")) + '</p></div><div class="hopl mt" id="hops">' + a.map(function (x, n) { return hop(n + 1, x, "", ""); }).join("") + '</div><div id="out"></div>';
+    return '<form id="df" class="row mb"><input class="in" id="dq" value="example.com" aria-label="' + esc(T("Check a destination")) + '"><button class="b p">' + esc(T("Check")) + "</button>" + btn("MTR", 'go="toolbox:mtr"') + btn(T("The way back"), 'go="toolbox:ret"') + btn(T("Who carries it"), 'go="toolbox:owners"') + '</form><div class="c f" id="dsay"><b>' + esc(T("Ready")) + '</b><p class="su">' + esc(T("Give me a host, an IP or a URL and press Check. Nothing runs until you do.")) + '</p></div><div class="hopl mt" id="hops">' + a.map(function (x, n) { return hop(n + 1, x, "", ""); }).join("") + '</div><div id="out"></div><div class="mt">' + trip() + "</div>";
   };
   function checkDest() {
     var h = D.querySelectorAll("#hops .hop"), v = ["9 ms", "Wi-Fi", "18 ms", "443", "TLS 1.3", "200 OK", "1500", "8"], i = 0;
@@ -294,10 +294,10 @@
       $("#dsay").innerHTML = '<b class="ok-t">' + esc(T("The site answers. Nothing on the way is broken.")) + "</b>"; results(["http", "mtr"], function (r) { var o = $("#out"); if (o && h[0].isConnected) o.innerHTML = '<div class="mt">' + rows(r[0].concat(r[1])) + "</div>"; });
     })();
   }
-  P.travel = function () {
+  function trip() {
     var apps = ["Microsoft Teams", "Microsoft Edge", "OneDrive", "Music Player"], n = S.trip || 0, srv = ["198.51.1.24:443", "203.0.113.8:443", "192.0.2.61:443", "198.51.1.77:4070"][n], st = [[T("App"), apps[n], 3], ["Windows", "TCP", 3], ["Wi-Fi", "866 Mb/s", 0], [T("Router"), "2 ms", 0], [T("Provider"), "+7 ms", 0], [T("Internet"), "18 ms", 0], [T("Server"), srv, 0]];
-    return title("story", C.blue, T("Network story"), "") + card(esc(T("Follow an app")), '<div class="row">' + chips(apps, "trip", n) + "</div>") + card(esc(T("The way to {0}", apps[n])), '<div class="hopl">' + st.map(function (x, i) { return hop(i + 1, x[0], x[1], x[2] ? "" : "ok"); }).join("") + "</div>") + card(esc(T("How long each step takes")), kv(T("Name lookups"), "9 ms", 14) + kv("TCP", "18 ms", 28) + kv("TLS", "21 ms", 33) + kv(T("first reply"), "64 ms", 100));
-  };
+    return card(esc(T("Follow an app")), '<div class="row">' + chips(apps, "trip", n) + "</div>") + card(esc(T("The way to {0}", apps[n])), '<div class="hopl">' + st.map(function (x, i) { return hop(i + 1, x[0], x[1], x[2] ? "" : "ok"); }).join("") + "</div>");
+  }
 
   /* ---- My PC */
   P.care = function () {
