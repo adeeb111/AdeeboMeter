@@ -9569,3 +9569,9 @@ Only inside a check you start: one tiny request to Windows' own test page, to ca
 Bottom right, the default. To move it, rest the mouse on it for a moment, then drag. A click opens AdeeboMeter.	右下角（默认）。要移动它，把鼠标停在上面片刻再拖动。单击打开 AdeeboMeter。
 You have {0}. Check now opens the website to compare. AdeeboMeter doesn't check by itself.	你的版本是 {0}。“立即检查”会打开网站进行比较。AdeeboMeter 不会自行检查。
 Only inside a check you start (What's wrong? and the full checkup): one request to the same test page Windows itself uses (msftconnecttest.com).	仅在你发起的“哪里不对劲？”或全面检查中，向 Windows 同款测试页面 msftconnecttest.com 请求一次。
+Playing {0} · up to {1} servers checked once a second	正在玩 {0} · 每秒检查最多 {1} 个服务器
+Playing {0} · checked every {1} s (once a second is off in Settings)	正在玩 {0} · 每 {1} 秒检查一次(每秒检查已在设置中关闭)
+Watching in the background every {0} s	后台监测,每 {0} 秒一次
+Watching in the background is off in Settings	后台监测已在设置中关闭
+Click another game to add it. Watching starts by itself when a game you added opens.	点击另一个游戏即可添加。你添加的游戏打开时会自动开始监测。
+Click another game to add it. Starting by itself is off in Settings.	点击另一个游戏即可添加。自动开始已在设置中关闭。

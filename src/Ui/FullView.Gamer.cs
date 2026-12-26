@@ -78,10 +78,10 @@ namespace AdeeboMeter
             using (var nowrap = new StringFormat { FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter })
             {
                 var pg = playing == null ? null : games.FirstOrDefault(z => z.Id == playing);
-                string head = pg != null ? "Playing " + pg.Name + (Cfg.GameFast ? " · up to " + GamePing.MaxServers + " servers checked once a second" : " · checked every " + Math.Max(1, Cfg.GameBgSec) + " s (once a second is off in Settings)") : mon.Count == 0 ? L.T("Pick a game to watch") : "Watching in the background " + (Cfg.GameBgSec > 0 ? "every " + Cfg.GameBgSec + " s" : "(off in Settings)");
+                string head = pg != null ? (Cfg.GameFast ? L.F("Playing {0} · up to {1} servers checked once a second", pg.Name, GamePing.MaxServers) : L.F("Playing {0} · checked every {1} s (once a second is off in Settings)", pg.Name, Math.Max(1, Cfg.GameBgSec))) : mon.Count == 0 ? L.T("Pick a game to watch") : (Cfg.GameBgSec > 0 ? L.F("Watching in the background every {0} s", Cfg.GameBgSec) : L.T("Watching in the background is off in Settings"));
                 g.DrawString(head, Draw.fTitle, ink, x, y); y += 32 * S;
                 // Review-2: say what was found - "already here" read as detected when none were
-                string lead = mon.Count == 0 ? L.T("Click a game to watch its servers. Nothing is sent until you do.") : "Click another game to add it. Monitoring starts by itself whenever a game you added opens" + (Cfg.GameAuto ? "." : " (that's off in Settings).");
+                string lead = mon.Count == 0 ? L.T("Click a game to watch its servers. Nothing is sent until you do.") : (Cfg.GameAuto ? L.T("Click another game to add it. Watching starts by itself when a game you added opens.") : L.T("Click another game to add it. Starting by itself is off in Settings."));
                 var lh = Draw.Measure(lead, Draw.fBody, (int)w).Height; g.DrawString(lead, Draw.fBody, sub, new RectangleF(x, y, w, lh + 4)); y += lh + 10 * S;
                 if (gamerNote != "") { var nh = Draw.Measure(gamerNote, Draw.fSmall, (int)w).Height; g.DrawString(gamerNote, Draw.fSmall, blue, new RectangleF(x, y, w, nh + 4)); y += nh + 10 * S; }
 

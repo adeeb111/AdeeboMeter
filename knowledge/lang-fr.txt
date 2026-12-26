@@ -9589,3 +9589,9 @@ Only inside a check you start: one tiny request to Windows' own test page, to ca
 Bottom right, the default. To move it, rest the mouse on it for a moment, then drag. A click opens AdeeboMeter.	En bas à droite, par défaut. Pour le déplacer, laissez la souris dessus un instant, puis glissez. Un clic ouvre AdeeboMeter.
 You have {0}. Check now opens the website to compare. AdeeboMeter doesn't check by itself.	Vous avez {0}. Vérifier ouvre le site pour comparer. AdeeboMeter ne vérifie pas tout seul.
 Only inside a check you start (What's wrong? and the full checkup): one request to the same test page Windows itself uses (msftconnecttest.com).	Seulement pendant une vérification que vous lancez (Qu'est-ce qui ne va pas ? et le bilan complet) : une requête à la page de test qu'utilise Windows lui-même (msftconnecttest.com).
+Playing {0} · up to {1} servers checked once a second	{0} en cours · jusqu'à {1} serveurs vérifiés chaque seconde
+Playing {0} · checked every {1} s (once a second is off in Settings)	{0} en cours · vérifié toutes les {1} s (chaque seconde est désactivé dans les Paramètres)
+Watching in the background every {0} s	Surveillance en arrière-plan toutes les {0} s
+Watching in the background is off in Settings	La surveillance en arrière-plan est désactivée dans les Paramètres
+Click another game to add it. Watching starts by itself when a game you added opens.	Cliquez sur un autre jeu pour l'ajouter. La surveillance démarre seule quand un jeu ajouté s'ouvre.
+Click another game to add it. Starting by itself is off in Settings.	Cliquez sur un autre jeu pour l'ajouter. Le démarrage automatique est désactivé dans les Paramètres.

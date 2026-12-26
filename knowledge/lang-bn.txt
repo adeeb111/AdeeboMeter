@@ -9578,3 +9578,9 @@ Only inside a check you start: one tiny request to Windows' own test page, to ca
 Bottom right, the default. To move it, rest the mouse on it for a moment, then drag. A click opens AdeeboMeter.	নিচে ডানে, ডিফল্ট। সরাতে মাউস একটু রেখে টানুন। ক্লিক করলে AdeeboMeter খোলে।
 You have {0}. Check now opens the website to compare. AdeeboMeter doesn't check by itself.	আপনার আছে {0}। এখন দেখুন চাপলে তুলনার জন্য ওয়েবসাইট খোলে। AdeeboMeter নিজে থেকে দেখে না।
 Only inside a check you start (What's wrong? and the full checkup): one request to the same test page Windows itself uses (msftconnecttest.com).	শুধু আপনার শুরু করা যাচাইয়ের ভেতরে (কী সমস্যা? ও পূর্ণ পরীক্ষা): Windows নিজে যে পরীক্ষার পেজ ব্যবহার করে সেখানে একটি অনুরোধ (msftconnecttest.com)।
+Playing {0} · up to {1} servers checked once a second	{0} খেলছেন · সর্বোচ্চ {1}টি সার্ভার প্রতি সেকেন্ডে পরীক্ষা হয়
+Playing {0} · checked every {1} s (once a second is off in Settings)	{0} খেলছেন · প্রতি {1} সেকেন্ডে পরীক্ষা হয় (প্রতি সেকেন্ডে পরীক্ষা সেটিংসে বন্ধ)
+Watching in the background every {0} s	প্রতি {0} সেকেন্ডে ব্যাকগ্রাউন্ডে নজর রাখছে
+Watching in the background is off in Settings	ব্যাকগ্রাউন্ডে নজর রাখা সেটিংসে বন্ধ
+Click another game to add it. Watching starts by itself when a game you added opens.	যোগ করতে আরেকটি গেমে ক্লিক করুন। আপনার যোগ করা গেম খুললে নজর রাখা নিজে থেকেই শুরু হয়।
+Click another game to add it. Starting by itself is off in Settings.	যোগ করতে আরেকটি গেমে ক্লিক করুন। নিজে থেকে শুরু হওয়া সেটিংসে বন্ধ।

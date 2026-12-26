@@ -9578,3 +9578,9 @@ Only inside a check you start: one tiny request to Windows' own test page, to ca
 Bottom right, the default. To move it, rest the mouse on it for a moment, then drag. A click opens AdeeboMeter.	أسفل اليمين، الوضع الافتراضي. لنقلها أبقِ الفأرة عليها لحظة ثم اسحب. النقرة تفتح AdeeboMeter.
 You have {0}. Check now opens the website to compare. AdeeboMeter doesn't check by itself.	لديك {0}. يفتح «تحقق الآن» الموقع للمقارنة. لا يتحقق AdeeboMeter من تلقاء نفسه.
 Only inside a check you start (What's wrong? and the full checkup): one request to the same test page Windows itself uses (msftconnecttest.com).	فقط ضمن فحص تبدؤه أنت (ما المشكلة؟ والفحص الكامل): طلب واحد إلى صفحة الاختبار نفسها التي يستخدمها Windows ‏(msftconnecttest.com).
+Playing {0} · up to {1} servers checked once a second	تلعب {0} · يُفحص حتى {1} من الخوادم كل ثانية
+Playing {0} · checked every {1} s (once a second is off in Settings)	تلعب {0} · فحص كل {1} ث (الفحص كل ثانية متوقف في الإعدادات)
+Watching in the background every {0} s	مراقبة في الخلفية كل {0} ث
+Watching in the background is off in Settings	المراقبة في الخلفية متوقفة في الإعدادات
+Click another game to add it. Watching starts by itself when a game you added opens.	انقر لعبة أخرى لإضافتها. تبدأ المراقبة تلقائيًا عند فتح لعبة أضفتها.
+Click another game to add it. Starting by itself is off in Settings.	انقر لعبة أخرى لإضافتها. البدء التلقائي متوقف في الإعدادات.
