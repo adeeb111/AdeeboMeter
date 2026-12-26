@@ -29,7 +29,7 @@ namespace AdeeboMeter
             public bool Off;    /* 21 Dec: skipped for now - kept in the script as "#off <line>" */
             public bool Box { get { return Kind == "repeat" || Kind == "each" || Kind == "if"; } }
         }
-        Panel flowPanel, termPanel, flowsPage, flowBuild, flowScriptArea, flowOutStrip; DB flowBar, flowCanvas, flowSide, flowList, flowRuns, flowOutline, flowOutHead;
+        Panel flowPanel, termPanel, flowBuild, flowScriptArea, flowOutStrip; DB flowBar, flowCanvas, flowSide, flowList, flowRuns, flowOutline, flowOutHead;
         TextBox flowText, flowEdit, flowOutText; List<FBlock> flow = new List<FBlock>(); FBlock flowSel; string flowCard = ""; bool flowSync;
         PillButton shTabTerm, shTabFlow; bool flowInShell;
         string flowView = "list", flowName = "my-flow", flowFrom = "";   /* flowFrom: the file the open flow was read from ("" new) */ Flows.Meta flowMeta = new Flows.Meta(); bool flowScript, flowDirty, flowOutOpen;
@@ -51,7 +51,6 @@ namespace AdeeboMeter
             shTabTerm.Click += delegate { ShowFlow(false); };
             shTabFlow.Click += delegate { ShowFlow(true); };
         }
-        Panel BuildFlowsPage() { flowsPage = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Bg, Visible = false }; return flowsPage; }
         void FlowHost(Control parent)
         {
             FlowEnsure();
@@ -65,12 +64,12 @@ namespace AdeeboMeter
             termPanel.Visible = !on; shTabTerm.Selected = !on; shTabFlow.Selected = on;
             if (on) FlowOpened(); else term.Focus();
         }
-        // from ShowTab: Toolbox › My checks shows the same panel
+        bool flowWant;   /* a link to My checks: the Terminal opens on Flow */
         void FlowsShow()
         {
-            if (flowsPage == null) return; flowsPage.Visible = tab == "flows";
-            if (tab == "flows") { FlowHost(flowsPage); FlowOpened(); }
-            else if (tab == "shell" && flowInShell && flowPanel != null) FlowHost(termPanel.Parent);
+            if (termPanel == null || tab != "shell") return;
+            if (flowWant) { flowWant = false; ShowFlow(true); }
+            else if (flowInShell && flowPanel != null) FlowHost(termPanel.Parent);
         }
         void FlowOpened() { flowInfosAt = DateTime.MinValue; flowKeptAt = DateTime.MinValue; FlowViewSet(flowView); }
 

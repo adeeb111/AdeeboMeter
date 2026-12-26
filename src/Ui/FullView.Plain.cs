@@ -127,7 +127,7 @@ namespace AdeeboMeter
         }
         // Home: one line per section, each the sentence its Summary opens with
         internal static readonly string[][] SumOnHome = { new[] { "sumnet", "world", "check" }, new[] { "sumpc", "cpu", "pc" }, new[] { "sumapps", "app", "myapps" }, new[] { "sumsec", "shield", "sec" }, new[] { "sumtime", "time", "time" } };
-        List<SayRow> HomeSums() { return SumOnHome.Where(z => !Cfg.Off(z[2])).Select(z => { var h = HeadOf(z[0]); string pg = z[0]; return new SayRow { Icon = z[1], Lv = h.Lv, Head = h.Head, Line = h.Line == "" ? L.T(NavName(z[2])) : L.T(NavName(z[2])) + "  \u00b7  " + h.Line, Go = delegate { GoTab(pg); } }; }).ToList(); }
+        List<SayRow> HomeSums() { return SumOnHome.Where(z => !Cfg.Off(z[2])).Select(z => { var h = z[0] == "sumpc" ? HeadPc(true) : HeadOf(z[0]); if (z[0] == "sumtime" && snap.Level >= 1 && MajorSay() == null) h.Line = ""; string pg = z[0]; return new SayRow { Icon = z[1], Lv = h.Lv, Head = h.Head, Line = h.Line == "" ? L.T(NavName(z[2])) : L.T(NavName(z[2])) + "  \u00b7  " + h.Line, Go = delegate { GoTab(pg); } }; }).ToList(); }
         string htSum = "";
         float PaintHomeSums(Graphics g, float x, float y, float w)
         {
@@ -171,10 +171,11 @@ namespace AdeeboMeter
             if (disk) return new SayRow { Lv = lv, Head = L.T("Your drive is slow right now."), Line = L.T("Something is reading or writing a lot.") };
             return new SayRow { Lv = lv, Head = L.T("Your PC is busy right now."), Line = busy != "" ? L.F("{0} is working the most.", busy) : L.T("Close what you don't need.") };
         }
-        SayRow HeadPc()
+        // home: the headline over it already names what the PC struggles with now, so its row says what the kept checks found - unless they found nothing
+        SayRow HeadPc(bool home = false)
         {
             var ts = SumTiles(); var cnt = SectionSay.Count(ts); bool busy = careBusy;
-            var now = PcNow(snap); if (now != null && !busy && !(cnt[2] > 0 && now.Lv < 2)) { now.Btn = L.T("Show me"); now.Go = delegate { GoTab("procs"); }; return now; }
+            var now = PcNow(snap); if (now != null && !busy && !(cnt[2] > 0 && now.Lv < 2) && !(home && cnt[1] + cnt[2] > 0)) { now.Btn = L.T("Show me"); now.Go = delegate { GoTab("procs"); }; return now; }
             int lv = busy || cnt[3] == ts.Count ? 3 : cnt[2] > 0 ? 2 : cnt[1] > 0 ? 1 : 0;
             var h = new SayRow { Lv = lv, Head = CarePlain(cnt, ts.Count, busy) }; if (busy) return h;
             if (cnt[3] == ts.Count) { h.Btn = L.T("Check my PC"); h.Go = delegate { GoTab("care"); CareCheck(); }; return h; }
@@ -201,7 +202,7 @@ namespace AdeeboMeter
         List<SayRow> RowsPc()
         {
             var ts = SumTiles(); var rows = new List<SayRow>();
-            foreach (var t in ts.Where(z => z.Known && !z.Failed && !z.Info && z.Lv >= 1).OrderByDescending(z => z.Lv)) { string id = t.Id; rows.Add(new SayRow { Icon = t.Icon, Lv = t.Lv == 2 ? 2 : 1, Head = L.T(t.Title), Line = CareLine(t), Btn = L.T("Show me"), Go = delegate { CareGo(id); } }); }
+            foreach (var t in ts.Where(z => z.Known && !z.Failed && !z.Info && z.Lv >= 1).OrderByDescending(z => z.Lv)) { string id = t.Id; rows.Add(new SayRow { Icon = t.Icon, Lv = t.Lv == 2 ? 2 : 1, Head = L.T(t.Title), Line = CareLine(t), Go = delegate { CareGo(id); } }); }
             var ok = ts.Where(z => z.Known && !z.Failed && (z.Info || z.Lv == 0)).Select(z => L.T(z.Title)).ToList(); var not = ts.Where(z => !z.Known || z.Failed).Select(z => L.T(z.Title)).ToList();
             if (ok.Count > 0) rows.Add(new SayRow { Icon = "cpu", Lv = 0, Head = L.T(rows.Count > 0 || not.Count > 0 ? "The rest is fine" : "Everything checked is fine"), Line = string.Join(", ", ok), Go = delegate { CareGo(""); } });
             if (not.Count > 0) rows.Add(new SayRow { Icon = "clock", Head = L.T("Not checked yet"), Line = string.Join(", ", not), Go = delegate { CareGo(""); } });
@@ -314,7 +315,7 @@ namespace AdeeboMeter
         List<SayRow> RowsApps()
         {
             var a = appsSum; var rows = new List<SayRow>(); if (a == null) return rows;
-            if (a.Look > 0) { string n = a.LookName; rows.Add(new SayRow { Icon = "shield", Lv = 1, Head = n, Line = a.LookWhy, Btn = L.T("Show me"), Go = delegate { OpenPassportByName(n); } }); }
+            if (a.Look > 0) { string n = a.LookName; rows.Add(new SayRow { Icon = "shield", Lv = 1, Head = n, Line = a.LookWhy, Go = delegate { OpenPassportByName(n); } }); }
             if (a.Top != "") { string t = a.Top; rows.Add(new SayRow { Icon = "database", Head = L.F("{0} takes the most room", t), Line = Storage.Size(a.TopB), Go = delegate { OpenPassportByName(t); } }); }
             if (a.Start > 0) rows.Add(new SayRow { Icon = "clock", Head = Count1(a.Start, "One app starts with Windows", "{0} apps start with Windows"), Line = a.Starts, Go = delegate { GoTab("startup"); } });
             if (a.Use && a.Full && a.Idle > 0) rows.Add(new SayRow { Icon = "app", Head = Count1(a.Idle, "One app wasn't seen running in 90 days", "{0} apps weren't seen running in 90 days"), Line = a.IdleB > 0 ? L.F("{0} you could free", Storage.Size(a.IdleB)) : "", Go = delegate { appsSort = "used"; GoTab("apps"); } });
@@ -354,7 +355,7 @@ namespace AdeeboMeter
             foreach (var t in list.Take(4))
             {
                 var o = t.Item2; var lk = SecLocks.FirstOrDefault(z => z[0] == t.Item1); string fx = o.Length > 5 && o[5].StartsWith("fix:", StringComparison.Ordinal) ? o[5].Substring(4) : "";
-                rows.Add(new SayRow { Icon = lk == null ? "shield" : lk[2], Lv = o[0] == "2" ? 2 : 1, Head = L.T(o[1]) + (o[2] != "" ? " - " + L.T(o[2]) : ""), Line = o.Length > 3 ? L.T(o[3]) : "", Btn = L.T(fx == "" ? "Open the checkup" : SecFixWords(fx)), Go = fx == "" ? (Action)delegate { GoTab("security"); } : delegate { SecFix(fx); } });
+                rows.Add(new SayRow { Icon = lk == null ? "shield" : lk[2], Lv = o[0] == "2" ? 2 : 1, Head = L.T(o[1]) + (o[2] != "" ? " - " + L.T(o[2]) : ""), Line = o.Length > 3 ? L.T(o[3]) : "", Btn = fx == "" ? "" : L.T(SecFixWords(fx)), Go = fx == "" ? (Action)delegate { GoTab("security"); } : delegate { SecFix(fx); } });
             }
             int more = Math.Max(fix, list.Count) - rows.Count; if (list.Count > 0 && more > 0) rows.Add(new SayRow { Icon = "book", Head = string.Format(CultureInfo.CurrentCulture, L.T("{0} more in the checkup"), more), Go = delegate { GoTab("security"); } });
             var ok = d == null ? new List<string>() : Enumerable.Range(0, SecLocks.Length).Where(i => d.Locks[i] == 0).Select(i => L.T(SecLocks[i][1])).ToList();

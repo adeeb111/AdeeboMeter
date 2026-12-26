@@ -152,7 +152,7 @@ namespace AdeeboMeter
                         low ? (busy ? "Busy and still on a narrow link: check the card sits in the top full-length slot, or the riser cable." : "Idle cards lower the link to save power - run this again with a game open to judge it.") : "", "w"));
                 }
                 if (u != null) foreach (var a in u.Item4.OrderByDescending(x => x.Value).Take(4)) rows.Add(R(0, "  " + a.Key, F(Math.Min(100, a.Value)) + "% of the card", "", "m"));   /* PC-042: an app is capped like the card */
-                if (u != null) rows.Add(R(3, "Counts", "the busiest engine (3D, compute, video), as Task Manager - the same number as My PC › GPU", "", "i"));   /* PC-041; 21 Dec: every engine now */
+                if (u != null) rows.Add(R(3, "Counts", "the busiest engine (3D, compute, video), as Task Manager - the same number as My PC › Hardware › Graphics card", "", "i"));   /* PC-041; 21 Dec: every engine now */
             }
             // a gaming laptop's classic: the game on the weak built-in GPU
             var dg = real.FirstOrDefault(g => !g.Integrated); var igp = real.FirstOrDefault(g => g.Integrated); string verdict; int lv = 0;

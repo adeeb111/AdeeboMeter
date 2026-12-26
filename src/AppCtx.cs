@@ -665,6 +665,7 @@ namespace AdeeboMeter
                 full.FormClosed += delegate
                 {
                     full = null; M.ViewOpen = false; drawnKey = "";
+                    memTrims = 0; memTrimMb = 0; memAt = DateTime.UtcNow.AddMinutes(-3.5);   /* 26 Dec: tries made with the window open held the corner's own clean-up back for up to 4 hours - looked at again in 90 s, when everything of the window is let go */
                     // closing the view frees its memory - 28 Nov (perf): after WinForms has disposed it. FormClosed comes first, so a
                     // collect here still found every page alive and freed nothing; the trim only paged it out
                     try { marshal.BeginInvoke((Action)delegate { if (full == null) Native.DropReaders();  System.Threading.Interlocked.Exchange(ref freedAt, 0); FreeMemory(); }); }

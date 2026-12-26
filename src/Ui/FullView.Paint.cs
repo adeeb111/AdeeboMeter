@@ -76,8 +76,10 @@ namespace AdeeboMeter
             using (var b = new SolidBrush(Theme.Ink)) using (var nf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap | (L.RunsRtl(t) ? StringFormatFlags.DirectionRightToLeft : 0), Trimming = StringTrimming.EllipsisCharacter, Alignment = L.RunsRtl(t) ? StringAlignment.Far : StringAlignment.Near })
                 g.DrawString(t, Draw.fHero, b, new RectangleF(Sc(18), (r.Height - th) / 2, HeadEnd() - Sc(26), th + 2), nf);
             float x = viewBtn.Right + 14 * S, right = headSearch.Visible ? headSearch.Left - Sc(14) : askBtn != null && askBtn.Visible ? askBtn.Left - Sc(14) : dotsBtn.Left - Sc(14);
-            if (Online.On || right - x < 120 * S || tab == "overview" || tab == "toolbox" || snap.Shown != 1 && snap.Shown != 2)   /* 25 Dec: only a problem is said here, and not where the page itself says it */ { verdictRect = RectangleF.Empty; return; }   /* the strip under it says it then */
-            if (PaintVerdict(g, header, x + 18 * S, r.Height / 2f, right) > x + 19 * S) Draw.LvDot(g, snap.Shown, x, r.Height / 2f - 5 * S, 10 * S, 10 * S);   /* no words, no dot on its own */
+            if (Online.On || right - x < 40 * S || tab == "overview" || tab == "toolbox" || snap.Shown != 1 && snap.Shown != 2)   /* 25 Dec: only a problem is said here, and not where the page itself says it */ { verdictRect = RectangleF.Empty; return; }   /* the strip under it says it then */
+            // 26 Dec: a dot that opens Home, where the problem is said in full - the sentence here was always cut short and followed every page
+            var dr = verdictRect = new RectangleF(x, r.Height / 2f - 18 * S, 36 * S, 36 * S); Theme.Fill(g, dr, 18 * S, Theme.LvSoft(snap.Shown)); Draw.LvDot(g, snap.Shown, dr.X + 13 * S, dr.Y + 13 * S, 10 * S, 10 * S);
+            ActNamed(header, dr, delegate { GoTab("overview"); }, (snap.Headline ?? "") == "" ? L.T("Home") : snap.Headline);
         }
         // the logo and the name: the side bar's top, or the top line in the Classic layout
         void PaintBrand(Graphics g, float x, float cy)

@@ -834,7 +834,7 @@
   },
   {
    "name": "flow_list",
-   "description": "The person's flows (Terminal › Flow, Toolbox › My checks): each one's name, when it runs (a time, an event like a VPN connecting, a dropout or a lag spike, or by hand), on or off, who proposed it, its last run and result, the next run - and the ready-made flows (copy one with flow_propose ready=<name>). A flow is a list of AdeeboMeter checks with conditions, kept as a Terminal script, that runs by itself and keeps its results as evidence. Read-only.",
+   "description": "The person's flows (Terminal › Flow): each one's name, when it runs (a time, an event like a VPN connecting, a dropout or a lag spike, or by hand), on or off, who proposed it, its last run and result, the next run - and the ready-made flows (copy one with flow_propose ready=<name>). A flow is a list of AdeeboMeter checks with conditions, kept as a Terminal script, that runs by itself and keeps its results as evidence. Read-only.",
    "inputSchema": {
     "type": "object",
     "properties": {}

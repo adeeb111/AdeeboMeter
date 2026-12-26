@@ -422,6 +422,7 @@ namespace AdeeboMeter
                 g.DrawString(why, Draw.fSmall, sub, new RectangleF(tx, sc.Y + 42 * S, tw, whyH));
                 y = sc.Bottom + 12 * S;
                 y = KeptLine(g, hwCanvas, x, y, w, hs == null ? DateTime.MinValue : hwAt, hwReading || (hs == null && hwFactsBusy), delegate { HwFactsLoad(true); }, L.T("Parts list and errors"));   /* the bars are live: only the list has a read time */   /* 1.1.9: the specs and errors read by the soft run - when, and Check again */
+                { string gl = L.T("Graphics card - how busy, and which app uses it") + " ›"; var gz = g.MeasureString(gl, Draw.fBody); MsLink(g, hwCanvas, gl, x, y, delegate { GoTab("gpu"); }); y += gz.Height + 12 * S; }
 
                 bool wide = w >= 860 * S; float cw = wide ? (w - 12 * S) / 2 : w;
                 Func<RectangleF, string, string, string, float> Head = (r, icon, title, right) =>

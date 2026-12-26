@@ -28,6 +28,7 @@ namespace AdeeboMeter
         static readonly Dictionary<string, string> PageWords = new Dictionary<string, string>(StringComparer.Ordinal)
         {
             { "health", "hardware cpu processor memory ram disk ssd drive storage battery temperature heat fan gpu graphics specs usb bottleneck slow pc" },
+            { "gpu", "gpu graphics card video card vram" }, { "flows", "my checks flow flows schedule automate" }, { "secview", "my security details what changed while you were away new programs" },
             { "procs", "apps programs processes running task manager what is using bandwidth upload download usage" },
             { "conn", "connections ports sockets who is my pc talking to netstat open ports" },
             { "link", "wifi wi-fi wireless signal channel router band 5ghz 2.4ghz ethernet cable adapter" },

@@ -5752,7 +5752,6 @@ Now: dry, most likely.	এখন: সম্ভবত বৃষ্টি হব�
 Now: forecast unknown.	এখন: পূর্বাভাস জানা নেই।
 Turn on Weather in Settings to see the weather for your place.	আপনার এলাকার আবহাওয়া দেখতে সেটিংসে আবহাওয়া চালু করুন।
 (none in this run)	(এবার চালিয়ে কিছু পাওয়া যায়নি)
-PC Care	পিসি কেয়ার
 Checking this PC... {0} of {1}	পিসি পরীক্ষা হচ্ছে... {1}টির মধ্যে {0}
 Not checked yet	এখনো পরীক্ষা হয়নি
 Everything looks fine	সব ঠিক আছে বলে মনে হচ্ছে
@@ -6445,7 +6444,7 @@ Use this widget	এই উইজেট ব্যবহার করুন
 What's wrong? here - the finding, what was seen, what's already known, the next step	কী সমস্যা? এখানেই - সিদ্ধান্ত, যা দেখা গেছে, যা আগে থেকে জানা, পরের ধাপ
 never fetched	কখনো আনা হয়নি
 what AdeeboMeter knows and remembers, as JSON for a script or an assistant - am what_happened, am status; --json after a tool, diagnose or checkup gives JSON too	AdeeboMeter যা জানে ও মনে রাখে, স্ক্রিপ্ট বা সহকারীর জন্য JSON আকারে - am what_happened, am status; কোনো টুল, diagnose বা checkup-এর পরে --json দিলেও JSON মেলে
-what AdeeboMeter already knows (outages, routes, History, PC Care) and which rules it sets off	AdeeboMeter আগে থেকে যা জানে (বিভ্রাট, পথ, ইতিহাস, পিসি কেয়ার) আর তা কোন নিয়ম চালু করে
+what AdeeboMeter already knows (outages, routes, History, PC health) and which rules it sets off	AdeeboMeter আগে থেকে যা জানে (বিভ্রাট, পথ, ইতিহাস, স্বাস্থ্য) আর তা কোন নিয়ম চালু করে
 On your widget now	এখন আপনার উইজেটে
 Put this on your widget	এটা আপনার উইজেটে রাখুন
 Your teams' scores in the corner all day - live, final, next game.	সারাদিন কোণে আপনার দলের স্কোর - লাইভ, শেষ ফল, পরের খেলা।
@@ -6875,7 +6874,7 @@ None over 100 MB - nothing forgotten here.	100 MB-এর বেশি কিছ�
 Nothing leaves this PC.	এই পিসি থেকে কিছুই বাইরে যায় না।
 Oldest first, by when they were last changed. Look before you delete - some are worth keeping.	সবচেয়ে পুরোনোটি আগে, শেষ কবে বদলেছে সেই অনুযায়ী। মোছার আগে দেখে নিন - কিছু রেখে দেওয়ার মতো।
 Open folder	ফোল্ডার খুলুন
-PC Care clears the ones older than a week, after asking	পিসি কেয়ার এক সপ্তাহের বেশি পুরোনোগুলো মোছে, জিজ্ঞেস করার পরে
+My PC › Health clears the ones older than a week, after asking	আমার পিসি › স্বাস্থ্য এক সপ্তাহের বেশি পুরোনোগুলো মোছে, জিজ্ঞেস করার পরে
 Reading the list of installed apps...	ইনস্টল করা অ্যাপের তালিকা পড়া হচ্ছে...
 Recycle Bin	রিসাইকেল বিন
 Scan	স্ক্যান
@@ -7446,7 +7445,7 @@ Your router answers - the internet hasn't been checked lately.	আপনার �
 a new-version check once a week	সপ্তাহে একবার নতুন সংস্করণ চেক
 lost packets	হারানো প্যাকেট
 match times near your teams' games	আপনার দলের খেলার কাছাকাছি সময় ম্যাচের সময়সূচি
-older than a week, of {0} in all - PC Care clears these, after asking	এক সপ্তাহের পুরনো, মোট {0}-এর মধ্যে - PC Care জিজ্ঞেস করে মুছে দেয়
+older than a week, of {0} in all - My PC › Health clears these, after asking	এক সপ্তাহের পুরনো, মোট {0}-এর মধ্যে - আমার পিসি › স্বাস্থ্য জিজ্ঞেস করে মুছে দেয়
 reading today's history...	আজকের ইতিহাস পড়ছে...
 switch to the view "{0}" - it sets how often the background checks run	"{0}" ভিউতে যান - এটি ব্যাকগ্রাউন্ড চেক কত ঘন ঘন চলবে তা ঠিক করে
 the country lists once a month	মাসে একবার দেশের তালিকা
@@ -8310,7 +8309,7 @@ Over it, the oldest runs go first.	এর বেশি হলে পুরোন
 500 MB	500 MB
 200 MB	200 MB
 100 MB	100 MB
-Each run of a flow (Terminal › Flow, Toolbox › My checks) in /data/flow-output - its report, results and output. Now {0}.	প্রতিটি ফ্লো চালানো (টার্মিনাল › ফ্লো, টুলবক্স › আমার পরীক্ষা) /data/flow-output-এ - এর রিপোর্ট, ফলাফল ও আউটপুট। এখন {0}।
+Each run of a flow (Terminal › Flow) in /data/flow-output - its report, results and output. Now {0}.	প্রতিটি ফ্লো চালানো (টার্মিনাল › ফ্লো) /data/flow-output-এ - এর রিপোর্ট, ফলাফল ও আউটপুট। এখন {0}।
 At most every {0} min · {1} a day	বড়জোর প্রতি {0} মিনিটে · দিনে {1}
 How often, at most	সর্বোচ্চ কত ঘন ঘন
 It runs only when you press Run, or an assistant asks.	শুধু আপনি চালান চাপলে বা কোনো সহকারী চাইলে চলে।
@@ -8391,7 +8390,7 @@ Not enough history yet - one point is kept each minute.	এখনো যথে�
 Nothing else holds much of it	আর কিছু বেশি দখল করে নেই
 Nothing is holding this PC back right now	এখন কিছুই এই পিসিকে পিছিয়ে রাখছে না
 Off: the GPU page shows only what it reads while open.	বন্ধ: GPU পাতা শুধু খোলা থাকার সময় যা পড়ে তা দেখায়।
-On: one line a minute about the graphics card (busy, memory, temperature, the top programs), kept 7 days - for My PC › GPU, and History is told when it is nearly full or hot.	চালু: প্রতি মিনিটে গ্রাফিক্স কার্ড নিয়ে এক লাইন (ব্যস্ততা, মেমরি, তাপমাত্রা, প্রধান প্রোগ্রাম), 7 দিন রাখা হয় - আমার পিসি › GPU-র জন্য, আর প্রায় ভরে গেলে বা গরম হলে ইতিহাসে জানানো হয়।
+On: one line a minute about the graphics card (busy, memory, temperature, the top programs), kept 7 days - for My PC › Hardware, and History is told when it is nearly full or hot.	চালু: প্রতি মিনিটে গ্রাফিক্স কার্ড নিয়ে এক লাইন (ব্যস্ততা, মেমরি, তাপমাত্রা, প্রধান প্রোগ্রাম), 7 দিন রাখা হয় - আমার পিসি › হার্ডওয়্যার-র জন্য, আর প্রায় ভরে গেলে বা গরম হলে ইতিহাসে জানানো হয়।
 Open an app's passport	একটি অ্যাপের পাসপোর্ট খুলুন
 Power plan	পাওয়ার প্ল্যান
 Processor	প্রসেসর
@@ -8504,7 +8503,7 @@ GPU	GPU
 Graphics card history	গ্রাফিক্স কার্ডের ইতিহাস
 Why is my AI model slow?	আমার এআই মডেল ধীর কেন?
 affected	প্রভাবিত
-close or pause the program holding the graphics card (My PC › GPU shows who)	যে প্রোগ্রাম গ্রাফিক্স কার্ড ধরে রেখেছে সেটি বন্ধ বা থামান (আমার পিসি › GPU দেখায় কোনটি)
+close or pause the program holding the graphics card (My PC › Hardware shows who)	যে প্রোগ্রাম গ্রাফিক্স কার্ড ধরে রেখেছে সেটি বন্ধ বা থামান (আমার পিসি › হার্ডওয়্যার দেখায় কোনটি)
 disk {0} ms → {1} ms	ডিস্ক {0} ms → {1} ms
 nothing in this window - diagnose <family> runs one	এই সময়ে কিছু নেই - diagnose <family> একটি চালায়
 one diagnosis in one shape: how sure, since when, what's affected, what wasn't measured - game, pc, net, calls, ai, all	এক রূপে একটি নির্ণয়: কতটা নিশ্চিত, কবে থেকে, কী প্রভাবিত, কী মাপা হয়নি - game, pc, net, calls, ai, all
@@ -9588,3 +9587,13 @@ Changes with too few days of History around them aren't compared.	যেসব �
 {0} copies	{0}টি কপি
 Open then	তখন খোলা
 Not readable here: {0}	এখানে পড়া যায় না: {0}
+More checks	আরও পরীক্ষা
+More checks - calls, name look-ups, VPN, crashes, slow leaks	আরও পরীক্ষা - কল, সাইটের নাম খোঁজা, VPN, ক্র্যাশ, ধীরে বাড়া মেমরি
+Graphics card - how busy, and which app uses it	গ্রাফিক্স কার্ড - কতটা ব্যস্ত, কোন অ্যাপ ব্যবহার করছে
+What changed, and what ran while you were away	কী বদলেছে, আর আপনি না থাকার সময় কী চলেছে
+Wait a moment before you play.	খেলার আগে একটু অপেক্ষা করুন।
+Windows is installing updates.	Windows আপডেট ইনস্টল করছে।
+Something is using your internet.	কিছু একটা আপনার ইন্টারনেট ব্যবহার করছে।
+Your network has a problem right now.	এই মুহূর্তে আপনার নেটওয়ার্কে একটা সমস্যা আছে।
+This list is from {0}. Press Check again for the latest.	এই তালিকা {0}-এর। সর্বশেষটা পেতে আবার পরীক্ষা করুন চাপুন।
+PC Care	পিসি কেয়ার

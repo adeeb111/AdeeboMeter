@@ -20,7 +20,7 @@ namespace AdeeboMeter
 {
     static class AskTopics
     {
-        public const string FlowsPage = "Toolbox › My checks";   /* the same flows are in Terminal › Flow */
+        public const string FlowsPage = "Terminal › Flow";
         static Dictionary<string, object> Chip(string label, string call, Dictionary<string, object> args = null)
         {
             var d = new Dictionary<string, object> { { "label", label }, { "call", call } };
@@ -53,7 +53,7 @@ namespace AdeeboMeter
                 case "flow_results": text = FlowResults(q, chips); break;
                 case "connect": text = Connect(q, System.Windows.Forms.Application.ExecutablePath, Cfg.McpLevel); chips.Add(Open("Open AI assistants settings", "settings:ai")); chips.Add(Chip("Copy the setup", "copy_mcp_setup")); break;
                 case "feat_gpu":
-                    text = "GPU (My PC › GPU): how busy the graphics card is per engine (AI, 3D, video), its memory and which programs hold it, and - where NVIDIA's nvidia-smi is installed - temperature, power and clocks.";
+                    text = "Graphics card (My PC › Hardware › Graphics card): how busy the graphics card is per engine (AI, 3D, video), its memory and which programs hold it, and - where NVIDIA's nvidia-smi is installed - temperature, power and clocks.";
                     chips.Add(Chip("Read the graphics card now", "gpu_now")); chips.Add(Open("Open GPU", "gpu")); chips.Add(SetUpChip("gpu-memory-full", "Keep evidence when graphics memory fills")); break;
                 case "feat_hw":
                     text = "Hardware (My PC › Hardware): what is inside this PC and what holds it back - the processor's speed now against resting, memory in use and each stick's speed against its rating, disks, board, BIOS and Secure Boot, screens' refresh, and hardware errors in 30 days.";
@@ -123,7 +123,7 @@ namespace AdeeboMeter
             if (free.Count > 0) lines.Add("Or I can set up a ready-made one now - " + string.Join("; ", free.Select(id => Title(id) + ": " + Low(ReadyOf(id)[2]).TrimEnd('.'))) + ".");
             if (named != null && Existing(named, flows) != null) lines.Add("You already have the " + Title(named) + " flow (" + (Existing(named, flows).M.On ? "on" : "off") + ").");
             foreach (var id in free) chips.Add(Chip("Set up " + Title(id), "flow_ready:" + id));
-            chips.Add(Open("Open My checks", "flows"));
+            chips.Add(Open("Open Flow", "flows"));
             return string.Join("\n", lines);
         }
 
@@ -140,14 +140,14 @@ namespace AdeeboMeter
             if (flows.Count == 0)
             {
                 foreach (var id in new[] { "lag-spike", "why-did-it-drop", "morning-health" }) chips.Add(Chip("Set up " + Title(id), "flow_ready:" + id));
-                chips.Add(Open("Open My checks", "flows"));
+                chips.Add(Open("Open Flow", "flows"));
                 return "No flows yet. A flow runs checks by itself (at a time, or when something happens) and keeps what it found. Ready-made ones: " + string.Join(", ", Flows.Ready.Select(r => Title(r[0]))) + ".";
             }
             var lines = new List<string> { flows.Count == 1 ? "You have 1 flow:" : "You have " + flows.Count.ToString(CultureInfo.InvariantCulture) + " flows:" };
             lines.AddRange(flows.Take(8).Select(FlowLine));
             if (flows.Count > 8) lines.Add("... and " + (flows.Count - 8).ToString(CultureInfo.InvariantCulture) + " more in " + FlowsPage + ".");
             foreach (var f in flows.Where(z => z.M.On || z.M.By == "").Take(2)) chips.Add(Chip("Run " + f.Name + " now", "flow_run", new Dictionary<string, object> { { "flow", f.Name } }));
-            chips.Add(Open("Open My checks", "flows"));
+            chips.Add(Open("Open Flow", "flows"));
             return string.Join("\n", lines);
         }
         // the person's flow a question names: the most of its name's words in the question
@@ -170,22 +170,22 @@ namespace AdeeboMeter
                 string named = ReadyNamed(q);
                 if (named != null && Existing(named, flows) == null)
                 {
-                    chips.Add(Chip("Set up " + Title(named), "flow_ready:" + named)); chips.Add(Open("Open My checks", "flows"));
+                    chips.Add(Chip("Set up " + Title(named), "flow_ready:" + named)); chips.Add(Open("Open Flow", "flows"));
                     return "You don't have the " + Title(named) + " flow yet. Set it up and it runs by itself " + Low(Flows.Trig.Parse(ReadyOf(named)[1]).Say()) + "; you can run it any time too.";
                 }
-                if (flows.Count == 0) { chips.Add(Open("Open My checks", "flows")); return "No flows yet - ask \"how do I make a flow\", or start from a ready-made one in " + FlowsPage + "."; }
+                if (flows.Count == 0) { chips.Add(Open("Open Flow", "flows")); return "No flows yet - ask \"how do I make a flow\", or start from a ready-made one in " + FlowsPage + "."; }
                 foreach (var x in flows.Take(4)) chips.Add(Chip("Run " + x.Name, "flow_run", new Dictionary<string, object> { { "flow", x.Name } }));
                 return "Which one? " + string.Join(", ", flows.Take(8).Select(x => x.Name)) + ".";
             }
-            if (!f.M.On && f.M.By != "") { chips.Add(Open("Open My checks", "flows")); return f.Name + " was proposed by " + f.M.By + " and waits for you: read its steps in " + FlowsPage + " and turn it on first."; }
-            chips.Add(Chip("Run " + f.Name + " now", "flow_run", new Dictionary<string, object> { { "flow", f.Name } })); chips.Add(Open("Open My checks", "flows"));
+            if (!f.M.On && f.M.By != "") { chips.Add(Open("Open Flow", "flows")); return f.Name + " was proposed by " + f.M.By + " and waits for you: read its steps in " + FlowsPage + " and turn it on first."; }
+            chips.Add(Chip("Run " + f.Name + " now", "flow_run", new Dictionary<string, object> { { "flow", f.Name } })); chips.Add(Open("Open Flow", "flows"));
             return f.Name + (f.M.On ? " runs by itself " + (f.T.Kind == "manual" ? "only when you press Run" : Low(f.T.Say())) : " is off") + ". Run it now? It takes seconds to a few minutes, using only checks that change nothing; what it finds goes to " + FlowsPage + " › Outputs.";
         }
         static string FlowResults(string q, List<object> chips)
         {
             var flows = Flows.List(); var f = FlowNamed(q, flows);
             var runs = Flows.Runs(f != null ? f.Name : null, 5);
-            chips.Add(Open("Open My checks", "flows"));
+            chips.Add(Open("Open Flow", "flows"));
             if (runs.Count == 0) return "No runs kept yet" + (f != null ? " of " + f.Name : "") + " - run a flow, or turn one on.";
             var lines = new List<string> { "The last " + (runs.Count == 1 ? "run" : runs.Count.ToString(CultureInfo.InvariantCulture) + " runs") + (f != null ? " of " + f.Name : "") + ", newest first:" };
             foreach (var r in runs)

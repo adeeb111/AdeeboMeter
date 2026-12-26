@@ -296,7 +296,7 @@ namespace AdeeboMeter
                     /* 19 Dec (T17-4): the kept PC Care answers count too - Home and PC Care lead with them, Ask mustn't say all is well beside them */
                     SectionSay.Tile kept = null;
                     try { kept = SectionSay.PcTiles(t => ToolMemory.Latest(t, 7 * 1440)).Where(t => t.Known && !t.Info && t.Lv == 2).FirstOrDefault(); } catch (Exception e) { if (e is OutOfMemoryException) throw; }
-                    if (kept != null) { Say(r, 1, "Right now it has room - but a recent check found a problem", kept.Title + ": " + kept.Line); r.Acts.Add(new[] { "Open PC Care", "care" }); }
+                    if (kept != null) { Say(r, 1, "Right now it has room - but a recent check found a problem", kept.Title + ": " + kept.Line); r.Acts.Add(new[] { "Open Health", "care" }); }
                     else if (cpu.Lv == 3 || mem.Lv == 3 || disk.Lv == 3) Say(r, 3, "Can't call it fine yet - some of it isn't measured", "Not measured: " + string.Join(", ", new[] { cpu, mem, disk }.Where(f => f.Lv == 3).Select(f => f.Name.ToLowerInvariant())));   /* 19 Dec (T45-1) */
                     else Say(r, 0, "Your PC has room to spare right now", "Processor, memory and disk all have headroom");
                 }

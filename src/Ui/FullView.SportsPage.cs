@@ -140,14 +140,23 @@ namespace AdeeboMeter
             MkSpText(g, match ? (h.Pop >= 50 ? L.T("At kick-off: rain likely.") : h.Pop >= 0 ? L.T("At kick-off: dry, most likely.") : L.T("At kick-off: forecast unknown.")) : (h.Pop >= 50 ? L.T("Now: rain likely.") : h.Pop >= 0 ? L.T("Now: dry, most likely.") : L.T("Now: forecast unknown.")), Paper.Small, Paper.Ink, band.X + 10 * S, band.Y + 8 * S);
             return r.Bottom + 16 * S;
         }
+        // the line's own state, for the outlook and the list before kick-off: 0 stable, 1 busy, 2 unsteady, 3 not known yet. A live problem
+        // counts when it is the network's; a busy PC is not one (26 Dec: "Problem" stood beside "Your network is stable")
+        int SpLine(out double net, out double jit, out double loss, out bool issue)
+        {
+            double[] hist; lock (M.L) { net = M.NetPing.Avg(30); loss = M.Loss.Avg(20) * 100; hist = M.NetPing.Values(30); }
+            var okv = hist.Where(v => !double.IsNaN(v)).ToList(); jit = okv.Count >= 3 ? Enumerable.Range(1, okv.Count - 1).Average(i => Math.Abs(okv[i] - okv[i - 1])) : double.NaN;
+            int lv = double.IsNaN(net) ? 3 : (!double.IsNaN(loss) && loss >= 2) || net > 100 ? 2 : net > 50 || jit > 20 ? 1 : 0;
+            int ilv; issue = LiveIssue(out ilv) != ""; var sit = snap.Sit;
+            if (issue && sit != null && sit.Found.Any(f => f.Lv > 0)) { var mine = sit.Found.Where(f => f.Lv > 0 && f.P != Situation.Part.Pc).ToList(); issue = mine.Count > 0; if (issue) ilv = Math.Min(2, mine.Max(f => f.Lv)); }
+            if (issue && (lv == 3 || ilv > lv)) lv = ilv;   /* ping can be fine while names fail; a live problem beats "not measured" too */
+            return lv;
+        }
         float SpNetDesk(Graphics g, float x, float y, float w)
         {
             var r = new RectangleF(x, y, w, 196 * S); Paper.Desk(g, r);
             Paper.DeskTitle(g, x + 16 * S, y + 12 * S, "Network Outlook", L.T("(your connection)"));
-            double net, jit, loss; double[] hist; lock (M.L) { net = M.NetPing.Avg(30); loss = M.Loss.Avg(20) * 100; hist = M.NetPing.Values(30); }
-            var okv = hist.Where(v => !double.IsNaN(v)).ToList(); jit = okv.Count >= 3 ? Enumerable.Range(1, okv.Count - 1).Average(i => Math.Abs(okv[i] - okv[i - 1])) : double.NaN;
-            int lv = double.IsNaN(net) ? 3 : (!double.IsNaN(loss) && loss >= 2) || net > 100 ? 2 : net > 50 || jit > 20 ? 1 : 0;
-            int silv; bool sIssue = LiveIssue(out silv) != ""; if (sIssue && (lv == 3 || silv > lv)) lv = silv;   /* 19 Dec (T45-3): a live problem beats "not measured" too (3 isn't worse than 1 or 2) */   /* review r2: ping can be fine while DNS fails - the headline's problem wins over "Stable" */
+            double net, jit, loss; double[] hist; lock (M.L) hist = M.NetPing.Values(30); bool sIssue; int lv = SpLine(out net, out jit, out loss, out sIssue);
             Paper.Pill(g, sIssue && lv >= 1 ? L.T("Problem") : lv == 0 ? L.T("Stable") : lv == 1 ? L.T("Busy") : lv == 2 ? L.T("Unsteady") : L.T("Checking"), x + w / 2, y + 50 * S, Paper.Lv(lv) == Paper.Up ? Paper.Green : Paper.Lv(lv));
             float dy = y + 88 * S;
             foreach (var kv in new[] { new[] { L.T("Latency:"), double.IsNaN(net) ? "-" : net.ToString("0", CultureInfo.CurrentCulture) + " ms" }, new[] { L.T("Jitter:"), double.IsNaN(jit) ? "-" : jit.ToString("0", CultureInfo.CurrentCulture) + " ms" }, new[] { L.T("Packet loss:"), double.IsNaN(loss) ? "-" : loss.ToString("0.0", CultureInfo.CurrentCulture) + "%" } }) { MkSpText(g, kv[0], Paper.BodyB, Paper.Head, x + 16 * S, dy); MkSpText(g, kv[1], Paper.Body, Paper.Ink, x + 140 * S, dy); dy += 24 * S; }
@@ -212,10 +221,10 @@ namespace AdeeboMeter
         {
             var r = new RectangleF(x, y, w, 250 * S); Paper.Desk(g, r);
             float ty = Paper.DeskTitle(g, x + 16 * S, y + 12 * S, "Before Kick-off", L.T("what to prepare")) + 8 * S;
-            double net, cpu; lock (M.L) { net = M.NetPing.Avg(10); cpu = M.Cpu.Avg(10); }
+            double net, jit, loss, cpu; bool issue; int nlv = SpLine(out net, out jit, out loss, out issue); lock (M.L) cpu = M.Cpu.Avg(10);
             var last = StreamCheck.Last; bool tested = last != null && Clock.Age(last.When).TotalHours < 12 && last.Score >= 55;
             var items = new List<Tuple<int, string, Action>> {
-                Tuple.Create(double.IsNaN(net) ? -1 : net < 80 ? 1 : 0, double.IsNaN(net) ? L.T("Checking your network...") : net < 80 ? L.T("Your network is stable - no action needed.") : L.T("Your network is slow right now."), (Action)null),
+                Tuple.Create(nlv == 3 ? -1 : nlv == 0 ? 1 : 0, nlv == 3 ? L.T("Checking your network...") : nlv == 0 ? L.T("Your network is stable - no action needed.") : L.T(issue ? "Your network has a problem right now." : "Your network is slow right now."), (Action)null),
                 Tuple.Create(double.IsNaN(cpu) ? -1 : cpu < 70 ? 1 : 0, double.IsNaN(cpu) ? L.T("Checking your PC...") : cpu < 70 ? L.T("Your PC is ready for streaming.") : L.T("Your PC is busy: close heavy apps."), (Action)null),
                 Tuple.Create(tested ? 1 : 0, tested ? L.T("Your stream link is tested.") : L.T("Test your stream link (recommended)."), (Action)delegate { GoTab("strcheck"); }),
                 Tuple.Create(Cfg.KickoffRemind ? 1 : 0, L.T("Remind me in the corner 15 minutes before kick-off") + (Cfg.KickoffRemind ? "" : "  " + L.T("(off)")), (Action)delegate { Cfg.KickoffRemind = !Cfg.KickoffRemind; Cfg.Save(); sportsCanvas.Invalidate(); }) };

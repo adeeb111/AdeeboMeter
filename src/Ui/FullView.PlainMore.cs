@@ -59,7 +59,7 @@ namespace AdeeboMeter
             }
             foreach (var c in new[] { p, m, third }) { c.Group = "Your PC"; net.Add(c); } return net;
         }
-        List<SayRow> PcRows(string use) { return PcFinds(use).Take(4).Select(f => new SayRow { Icon = f.Icon, Lv = f.Lv, Head = L.T(f.Head), Line = FindLine(f), Btn = L.T("Show me"), Go = FindGo(f) }).ToList(); }
+        List<SayRow> PcRows(string use) { return PcFinds(use).Take(4).Select(f => new SayRow { Icon = f.Icon, Lv = f.Lv, Head = L.T(f.Head), Line = FindLine(f), Go = FindGo(f) }).ToList(); }
         SayRow FeltRow() { return new SayRow { Icon = "question", Head = L.T("Did it feel slow?"), Line = L.T("Find out if it was the PC, the internet or the app."), Go = delegate { FixGo("tool:feltslow"); } }; }
 
         // ---------- the soft run's kept answers for these two sections, unpacked once each
@@ -111,7 +111,8 @@ namespace AdeeboMeter
         {
             if (snap.Offline) return HeadNet(); string id = GamePing.Me.Playing; var pg = id == null ? null : Games.All.FirstOrDefault(z => z.Id == id); Action page = delegate { GoTab("gamer"); };
             if (pg != null) { int lv; string ms = GameNow(pg, out lv); return new SayRow { Lv = lv, Head = L.F(lv == 0 ? "{0} is running well." : lv == 1 ? "{0} has a small delay." : lv == 2 ? "{0} is lagging." : "You're playing {0}.", pg.Name), Line = ms, Btn = L.T("Show me"), Go = page }; }
-            var s = snap; int g = GameLv(SumPing(s), s.Jitter, SumLoss(s));
+            var s = snap; int g = GameLv(SumPing(s), s.Jitter, SumLoss(s)); bool win = WinUpdating(HudBackground());
+            if (g == 0 && (win || LineBusy(s))) return new SayRow { Lv = 1, Head = L.T("Wait a moment before you play."), Line = L.T(win ? "Windows is installing updates." : "Something is using your internet."), Btn = L.T("Get ready to play"), Go = delegate { FixGo("run:prematch"); } };   /* as Your games says */
             return new SayRow { Lv = g, Head = L.T(g == 3 ? "Checking your internet..." : g == 0 ? "Ready to play." : g == 1 ? "Fine for most games." : "Games will lag right now."), Line = L.T(g == 0 ? "Your internet answers fast and steady." : g == 1 ? "Fast shooters may feel a little slow." : g == 2 ? "Your internet is too slow or loses too much." : ""), Btn = L.T("Get ready to play"), Go = delegate { FixGo("run:prematch"); } };
         }
         List<SayCard> CardsGamer() { return BothCards(CardsGamerNet(), "game"); }

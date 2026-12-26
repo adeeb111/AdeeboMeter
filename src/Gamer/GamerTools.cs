@@ -100,7 +100,7 @@ namespace AdeeboMeter
 
         // ---------- before you queue: what could spoil the match right now. Suggestions only - nothing is closed for you.
         // bug-hunt L-89: Steam's helper isn't listed - it runs whenever Steam does (games included), so it would warn every time
-        internal static readonly string[][] Updaters = { new[] { "TiWorker", "Windows Update is installing" }, new[] { "MoUsoCoreWorker", "Windows Update is working" }, new[] { "OneDrive", "OneDrive is running (it syncs in the background)" }, new[] { "EpicGamesLauncher", "Epic Games Launcher is open (it downloads updates)" }, new[] { "Battle.net", "Battle.net is open (it downloads updates)" }, new[] { "Dropbox", "Dropbox is running" }, new[] { "GoogleDriveFS", "Google Drive is syncing" }, new[] { "qbittorrent", "a torrent program is open" }, new[] { "utorrent", "a torrent program is open" } };
+        internal static readonly string[][] Updaters = { new[] { "TiWorker", "Windows Update is installing" }, new[] { "MoUsoCoreWorker", "Windows Update is working" }, new[] { "OneDrive", "OneDrive is running (it syncs in the background)" }, new[] { "EpicGamesLauncher", "Epic Games Launcher is open (it downloads updates)" }, new[] { "Battle.net", "Battle.net is open (it downloads updates)" }, new[] { "Dropbox", "Dropbox is running" }, new[] { "GoogleDriveFS", "Google Drive is running (it syncs in the background)" }, new[] { "qbittorrent", "a torrent program is open" }, new[] { "utorrent", "a torrent program is open" } };
         public static List<string[]> PreMatch(Monitor m, Toolkit.Run run)
         {
             var rows = new List<string[]>(); var s = m.Latest; int warn = 0;

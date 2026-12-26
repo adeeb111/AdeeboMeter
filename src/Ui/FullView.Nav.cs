@@ -35,9 +35,9 @@ namespace AdeeboMeter
             { "gpuCanvas", "gpu" }, { "hwCanvas", "hw" }, { "tradeCanvas", "trade" }, { "travelCanvas", "travel" }, { "destCanvas", "dest" }, { "healthCanvas", "health" },
             { "liveCanvas", "live" }, { "changesCanvas", "changes" }, { "linkCanvas", "link" }, { "procList", "procs" }, { "procInfo", "procs" },
             { "settingsCanvas", "settings" }, { "connStatus", "conn" }, { "connSum", "conn" },
-            { "passportCanvas", "passport" }, { "startupCanvas", "startup" }, { "flowList", "flows" }, { "aboutCanvas", "about" } };
+            { "passportCanvas", "passport" }, { "startupCanvas", "startup" }, { "flowList", "shell" }, { "aboutCanvas", "about" } };
         // every page there is, for the self-test's rule about slow checks (SoftPages)
-        internal static List<string> AllPages() { return Secs.SelectMany(s => s.Skip(2)).Concat(tabNames.Keys).Concat(PanelPage.Values).Distinct().ToList(); }
+        internal static List<string> AllPages() { return Secs.SelectMany(s => s.Skip(2)).Concat(Under.Keys).Concat(tabNames.Keys).Concat(PanelPage.Values).Distinct().ToList(); }
         static string PanelName(string n)
         {
             if (n == "sumCanvas") return L.T("Summary");

@@ -1403,7 +1403,7 @@ namespace AdeeboMeter
         static readonly string[][] ShRoots = { new[] { "pages", "AdeeboMeter - every page: cd into one, then  open" }, new[] { "tools", "AdeeboMeter - every tool by group: each one is a command" }, new[] { "data", "AdeeboMeter's own files - history, reports, recordings" }, new[] { "home", "your Windows folder (" + Environment.UserName + ") - read-only: look, and copy into /data" }, new[] { "mnt", "your drives (C: is /mnt/c) - read-only" }, new[] { "proc", "this PC as files - cpuinfo, meminfo, uptime, mounts" } };
         string ToolDir(string g) { return Regex.Replace(GroupName(g).ToLowerInvariant(), "[^a-z0-9]+", "-").Trim('-'); }
         /* 28 Nov: Secs became groups ({ group, its name, its pages... }) - list the groups and every page in them, so pages/shell is still there */
-        List<string> ShPageIds() { return Secs.Select(z => z[0]).Concat(Secs.SelectMany(z => z.Skip(2))).Concat(new[] { "calc", "reports", "lab", "settings", "about" }).Distinct().ToList(); }
+        List<string> ShPageIds() { return Secs.Select(z => z[0]).Concat(Secs.SelectMany(z => z.Skip(2))).Concat(Under.Keys).Concat(new[] { "flows", "calc", "reports", "lab", "settings", "about" }).Distinct().ToList(); }
         // what's in a virtual folder: (name, is a folder, a word about it)
         List<string[]> VirtualList(string v, out bool known)
         {
@@ -3038,7 +3038,7 @@ namespace AdeeboMeter
             if (low == "evidence")
             {
                 var f = Decide.Facts(M); var hit = Decide.Rules().Where(z => DiagFlows.Any(fl => Decide.Matches(z, fl, f))).Select(z => (object)new Dictionary<string, object> { { "rule", z.Id }, { "level", (double)z.Lv }, { "finding", Decide.Fill(z.Finding, f) } }).ToList();
-                OL(c, AdeeboMeter.Json.Write(new Dictionary<string, object> { { "facts", f.OrderBy(z => z.Key).ToDictionary(z => z.Key, z => (object)(z.Value == "1" ? "yes" : z.Value)) }, { "rules_that_fire", hit }, { "note", "What AdeeboMeter already knew (outages, routes, History, PC Care); nothing was measured now." } })); return 0;
+                OL(c, AdeeboMeter.Json.Write(new Dictionary<string, object> { { "facts", f.OrderBy(z => z.Key).ToDictionary(z => z.Key, z => (object)(z.Value == "1" ? "yes" : z.Value)) }, { "rules_that_fire", hit }, { "note", "What AdeeboMeter already knew (outages, routes, History, PC health); nothing was measured now." } })); return 0;
             }
             if (low == "verdict") { var v = Checkups.LastVerdict; if (v == null) { Err(c, "verdict: no checkup has run yet - checkup list"); return 3; } OL(c, AdeeboMeter.Json.Write(Dx.ToDict(v))); return ShLevel(v.Lv, v.Title, v.Sentence); }
             if (low == "tools")
@@ -3131,7 +3131,7 @@ namespace AdeeboMeter
         int ShEvidence(ShCtx c)
         {
             var f = Decide.Facts(M);
-            OL(c, Kit.Sent("WHAT IS KNOWN") + " (from outages, routes, History, PC Care - nothing measured now)", ShBlue);
+            OL(c, Kit.Sent("WHAT IS KNOWN") + " (from outages, routes, History, PC health - nothing measured now)", ShBlue);
             if (f.Count == 0) OL(c, "  nothing notable", ShDim);
             foreach (var kv in f.OrderBy(z => z.Key)) OL(c, "  " + kv.Key.PadRight(18) + (kv.Value == "1" ? "yes" : kv.Value), ShFg);
             OL(c, Kit.Sent("RULES THAT FIRE") + " (knowledge/decide.txt)", ShBlue); int n = 0;
@@ -3176,7 +3176,7 @@ namespace AdeeboMeter
             h("whatswrong [slow|site x|calls|drops|vpn|pc|full]", L.T("What's wrong? here - the finding, what was seen, what's already known, the next step"));
             h("diagnose <family> [--json] · --last 30m", L.T("one diagnosis in one shape: how sure, since when, what's affected, what wasn't measured - game, pc, net, calls, ai, all"));
             h("am help · am <question> [name=value]", L.T("what AdeeboMeter knows and remembers, as JSON for a script or an assistant - am what_happened, am status; --json after a tool, diagnose or checkup gives JSON too"));
-            h("evidence", L.T("what AdeeboMeter already knows (outages, routes, History, PC Care) and which rules it sets off"));
+            h("evidence", L.T("what AdeeboMeter already knows (outages, routes, History, PC health) and which rules it sets off"));
             h("checkup <id> [x] · checkup list · verdict", L.T("the tools together, one verdict - slow-pc, healthy, slow-net, no-net, calls, game, site, all"));
             h("ping -c 4 host · dig +short x · nc -zv host 443", L.T("Linux's own ping, dig, port check, whois, openssl s_client, telnet"));
             h("iwconfig · nmcli dev wifi · ethtool · resolvectl", L.T("Wi-Fi, adapters and DNS as Linux shows them; cat /etc/hosts, /etc/resolv.conf"));

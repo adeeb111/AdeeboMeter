@@ -283,7 +283,7 @@ namespace AdeeboMeter
             using (var nowrap = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
             using (var two = new StringFormat { Trimming = StringTrimming.EllipsisWord, FormatFlags = StringFormatFlags.LineLimit })
             {
-                y = Kit.Header(g, x, y, w, "cpu", "PC Care", Cfg.SoftHour == -2 ? "Checked when you open this page - nothing runs in the background." : "Got ready quietly once a day. Check again runs it in front of you.", "home") + 6 * S;   /* design 3: the same header on every page */
+                y = Kit.Header(g, x, y, w, "cpu", "Health", Cfg.SoftHour == -2 ? "Checked when you open this page - nothing runs in the background." : "Got ready quietly once a day. Check again runs it in front of you.", "home") + 6 * S;   /* design 3: the same header on every page */
 
                 // ---- the ring and the verdict (2 Dec mockup): how many areas are fine, worth a look, a problem, not checked - words and
                 // a count, never a score; then Check again
@@ -387,7 +387,10 @@ namespace AdeeboMeter
                     string sl = L.T("Security - Windows' locks, Windows fixes and apps with attacked flaws") + " ›"; var ss = g.MeasureString(sl, Draw.fBody); var sr = new RectangleF(x, y, Math.Min(w, ss.Width), ss.Height);
                     using (var lb = new SolidBrush(Theme.BlueText)) g.DrawString(sl, Draw.fBody, lb, sr, nowrap);
                     Act(careCanvas, sr, delegate { OpenNav("sec"); }); AccAt(careCanvas, Tuple.Create(sl, Rectangle.Round(sr), (Action)delegate { OpenNav("sec"); }));
-                    y += ss.Height + 22 * S;
+                    y += ss.Height + 8 * S;
+                    string mc = L.T("More checks - calls, name look-ups, VPN, crashes, slow leaks") + " ›"; var ms2 = g.MeasureString(mc, Draw.fBody); var mr = new RectangleF(x, y, Math.Min(w, ms2.Width), ms2.Height);
+                    using (var lb = new SolidBrush(Theme.BlueText)) g.DrawString(mc, Draw.fBody, lb, mr, nowrap);
+                    ActNamed(careCanvas, mr, delegate { GoTab("health"); }, mc); y += ms2.Height + 22 * S;
                 }
 
                 // ---- every PC tool, by kind (1.1.9, Adeeb: "hardware ... in my pc section as a section of tools")

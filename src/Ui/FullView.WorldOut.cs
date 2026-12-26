@@ -102,12 +102,18 @@ namespace AdeeboMeter
                 }
                 y += 46 * S;
                 if (outMsg != "") { using (var eb = new SolidBrush(Theme.LvText(1))) g.DrawString(outMsg, Draw.fSmall, eb, new RectangleF(x, y, w, 20 * S), nowrap); y += 24 * S; }
+                if (outTab != "compare" && OutOld(snap))
+                {
+                    var nr = new RectangleF(x, y, w, 40 * S); Theme.Fill(g, nr, 12 * S, Theme.LvSoft(1));
+                    using (var nb = new SolidBrush(Theme.LvText(1))) g.DrawString(L.F("This list is from {0}. Press Check again for the latest.", OutWhen(snap.Fetched)), Draw.fBodyB, nb, new RectangleF(x + 16 * S, y + 11 * S, w - 32 * S, 20 * S), nowrap); y += 52 * S;
+                }
                 if (outTab == "map") y = PaintOutMap(g, x, y, w, snap, ink, sub, muted, nowrap);
                 else if (outTab == "day") y = PaintOutDay(g, x, y, w, snap, ink, sub, muted, nowrap);
                 else y = PaintOutCompare(g, x, y, w, ink, sub, muted, nowrap);
                 Need(outCanvas, y + 16 * S);
             }
         }
+        static bool OutOld(WorldOutages.Snap s) { return s != null && Clock.Age(s.Fetched).TotalHours >= 2; }   /* a time ahead is never fresh */
         // 2 Dec (first live list): IODA reports outages that began days ago (the Netherlands: 22 Nov, 15,129 min) - a start
         // shown as "02:31" read as today, and "15129 min" as nothing. A start before today carries its date; a length reads in min, hours or days
         static string OutWhen(DateTime t) { return t.Date == DateTime.Today ? t.ToString(Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) : t.ToString(Draw.Loc("d MMM HH:mm"), CultureInfo.CurrentCulture); }
@@ -133,14 +139,14 @@ namespace AdeeboMeter
             string asn = WorldOutages.MyAsn(M), cc = WorldOutages.MyCountry(M);
             var mineNet = snap != null ? WorldOutages.MineAt(snap.Nets, asn, DateTime.Now, DateTime.Now, snap.Fetched) : null; var mineCc = snap != null ? WorldOutages.MineAt(snap.Countries, cc, DateTime.Now, DateTime.Now, snap.Fetched) : null;   /* final check M-3: an outage that ended isn't rung as yours now */
             // the map: drawn once per size, theme and list into a bitmap
-            string key = (int)mr.Width + "x" + (int)mr.Height + (Theme.Dark ? "d" : "l") + (snap != null ? snap.At.Ticks.ToString(CultureInfo.InvariantCulture) : "-");
+            string key = (int)mr.Width + "x" + (int)mr.Height + (Theme.Dark ? "d" : "l") + (snap != null ? snap.At.Ticks.ToString(CultureInfo.InvariantCulture) + (OutOld(snap) ? "o" : "") : "-"); Color spot = OutOld(snap) ? Theme.Grey : Theme.Red;
             if (outMapBmp == null || outMapKey != key)
             {
                 if (outMapBmp != null) outMapBmp.Dispose();
                 outMapBmp = new Bitmap(Math.Max(1, (int)mr.Width), Math.Max(1, (int)mr.Height)); outMapKey = key;
                 var hit = snap == null ? new Dictionary<string, int>() : snap.Countries.GroupBy(e => e.Code.ToUpperInvariant()).ToDictionary(gr => gr.Key, gr => gr.Max(e => e.Score));
                 int top = hit.Count > 0 ? Math.Max(1, hit.Values.Max()) : 1;
-                WorldMap.Paint(outMapBmp, c => { int sc; return hit.TryGetValue(c.Cc.ToUpperInvariant(), out sc) ? Color.FromArgb(70 + (int)(120 * Math.Min(1.0, Math.Log(1 + sc) / Math.Log(1 + top))), Theme.Red) : Theme.Track; });
+                WorldMap.Paint(outMapBmp, c => { int sc; return hit.TryGetValue(c.Cc.ToUpperInvariant(), out sc) ? Color.FromArgb(70 + (int)(120 * Math.Min(1.0, Math.Log(1 + sc) / Math.Log(1 + top))), spot) : Theme.Track; });
             }
             g.DrawImageUnscaled(outMapBmp, (int)mr.X, (int)mr.Y);
             // you: where your Windows region's country is (or My internet's place), ringed red when your provider has an outage
@@ -154,7 +160,7 @@ namespace AdeeboMeter
             }
             // the key under the map
             float ky = box.Bottom - 28 * S, kx = x + 16 * S;
-            foreach (var it in new[] { Tuple.Create(Color.FromArgb(150, Theme.Red), L.T("an outage in that country")), Tuple.Create(Theme.Blue, L.T("you")) })
+            foreach (var it in new[] { Tuple.Create(Color.FromArgb(150, spot), L.T("an outage in that country")), Tuple.Create(Theme.Blue, L.T("you")) })
             {
                 using (var kb = new SolidBrush(it.Item1)) g.FillEllipse(kb, kx, ky + 4 * S, 10 * S, 10 * S); g.DrawString(it.Item2, Draw.fSmall, muted, kx + 16 * S, ky); kx += 16 * S + g.MeasureString(it.Item2, Draw.fSmall).Width + 18 * S;
             }
@@ -207,7 +213,7 @@ namespace AdeeboMeter
                     if (r.Item1 == -1) { g.DrawString(r.Item2, Draw.fBodyB, ink, px, py + 14 * S); py += 38 * S; continue; }   /* a heading, no dot */
                     if (r.Item1 == 6) Act(outCanvas, new RectangleF(px, py, pw, 46 * S), delegate { tab = "mynet"; ShowTab(); SyncNav(); }, L.T("Internet traffic"));
                     g.DrawLine(lp, px, py, px + pw, py);
-                    Color dc = r.Item1 == 2 ? Theme.Red : r.Item1 == 4 ? Color.FromArgb(150, Theme.Red) : r.Item1 == 5 || r.Item1 == 1 ? Theme.Amber : r.Item1 == 3 ? Theme.Grey : r.Item1 == 6 ? Theme.Blue : Theme.Green;
+                    Color dc = r.Item1 == 2 ? Theme.Red : (r.Item1 == 4 || r.Item1 == 5) && OutOld(snap) ? Theme.Grey : r.Item1 == 4 ? Color.FromArgb(150, Theme.Red) : r.Item1 == 5 || r.Item1 == 1 ? Theme.Amber : r.Item1 == 3 ? Theme.Grey : r.Item1 == 6 ? Theme.Blue : Theme.Green;
                     using (var db = new SolidBrush(dc)) g.FillEllipse(db, px, py + 12 * S, 9 * S, 9 * S);
                     g.DrawString(r.Item2, Draw.fBodyB, ink, new RectangleF(px + 18 * S, py + 6 * S, pw - 18 * S, 20 * S), nowrap);
                     g.DrawString(r.Item3, Draw.fSmall, muted, new RectangleF(px + 18 * S, py + 26 * S, pw - 18 * S, 18 * S), nowrap);

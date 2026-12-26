@@ -212,6 +212,7 @@ namespace AdeeboMeter
                         }
                     y = fc.Bottom + 14 * S;
                 }
+                { string wc = L.T("What changed, and what ran while you were away") + " ›"; var ws = g.MeasureString(wc, Draw.fBody); MsLink(g, secCanvas, wc, x, y, delegate { GoTab("secview"); }); y += ws.Height + 14 * S; }
                 // what happened: who used the camera, microphone and location (1.1.9)
                 y = PaintSecUse(g, x, y, w);
                 // the groups: one line each, the checks as chips with their dot; open a group to see every chip

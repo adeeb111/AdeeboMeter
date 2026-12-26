@@ -39,14 +39,14 @@ history-off | drops,slow,whats | history_off | 3 | - | History is off, so only t
 #
 # ---- this PC (PC Care's security look)
 fixes-missing | pc,full,whats | fixes_missing | 2 | - | Windows security fixes: {fixes_missing}. | Settings › Windows Update › Check for updates, then restart.
-pc-risky | pc,full | pc_risky | 1 | - | PC Care › Security has {pc_risky} thing(s) to fix. | PC Care › Security lists them, each with the Windows page that changes it.
+pc-risky | pc,full | pc_risky | 1 | - | My Security › Checkup has {pc_risky} thing(s) to fix. | My Security › Checkup lists them, each with the Windows page that changes it.
 #
 # ---- checkups (Checkups.cs): their own facts are <tool id>:1 / <tool id>:2 (worth a look / a problem) and area.<area>:1 / :2
 slowpc-disk-memory | slow-pc,all | disk[latency/space]:2,pressure[memory]:1 | 2 | lead | Your PC is slow because of the drive ({disk[latency/space]:2}) - and memory is spilling onto it, so everything waits for the drive. | Free some space and see what is using the drive, then check again. Back up before you replace anything.
 slowpc-memory | slow-pc,all | pressure[memory]:2,!disk[latency/space]:2 | 2 | lead | Your PC is slow because memory is full ({pressure[memory]:2}). | Close what you don't need (What's running shows the biggest), or add memory if it's always full.
 slowpc-crashes | slow-pc,healthy,all | crash:2 | 1 | - | Apps or drivers crash: {crash:2}. A crashing app often feels like a slow PC. | Crashes and hangs lists which one, and when.
 slowpc-background | slow-pc,slow-net,calls,game | bg:1 | 1 | - | Something is busy in the background: {bg:1}. | It usually finishes by itself; Background jobs shows what it is.
-healthy-security | healthy,all | pcsecure:2 | 2 | lead | Fix this first: {pcsecure:2}. | PC Care › Security has the Windows page for each fix.
+healthy-security | healthy,all | pcsecure:2 | 2 | lead | Fix this first: {pcsecure:2}. | My Security › Checkup has the Windows page for each fix.
 healthy-drive | healthy,all | disk[-latency/-busy/-space]:2,!pcsecure:2 | 2 | lead | The drive needs attention: {disk[-latency/-busy/-space]:2}. | Back up what matters, then look at Disk: who, health, space.
 net-pc-bottleneck | slow-net,calls,game | pressure[memory]:2,!net_fault,!area.network:2,!area.wi-fi:2,!area.network:1,!area.wi-fi:1 | 2 | lead | This PC is the bottleneck, not the internet: {pressure[memory]:2}. | Close what's using memory, then try again.
 game-server | game | lag[server]:2,!lag[router/provider]:2,!net_fault,!area.network:2,!area.wi-fi:2 | 2 | lead | The lag looks like the game's side: {lag[server]:2}. | Nothing to fix at home - try another server or region.
@@ -72,7 +72,7 @@ startup-heavy | slow-pc,all | startup[verdict]:1 | 1 | - | Start-up is worth a l
 call-upload | before-call | speedtest[upload/quick]:1 | 1 | - | {speedtest[upload/quick]:1}. | Calls need about 3 Mbps up - pause uploads (cloud backup, OneDrive) for the call.
 # ---- 21 Dec (diagnosis): the PC's own evidence - the graphics card, drivers, firmware, hardware errors, the uploader, AI models
 gpu-holder-game | game | gpu_mem_full,gpu_holder | 1 | lead | The graphics card's memory is full ({gpu_mem_full}) and {gpu_holder} holds part of it - the game spills into slower memory and stutters. | Close it before you play - My PC › GPU shows every program on the card.
-gpu-full | game,slow-pc,ai,pc,all | gpu_mem_full,!gpu_holder | 1 | - | The graphics card's memory is nearly full ({gpu_mem_full}). | My PC › GPU shows what holds it.
+gpu-full | game,slow-pc,ai,pc,all | gpu_mem_full,!gpu_holder | 1 | - | The graphics card's memory is nearly full ({gpu_mem_full}). | My PC › Hardware › Graphics card shows what holds it.
 gpu-hot | game,slow-pc,ai,pc,healthy,all | gpu_hot | 1 | - | The graphics card is slowing down from heat ({gpu_hot}). | Clean the vents and fans; a laptop needs air under it.
 gpu-maxed | game | gpu_maxed,!gpu_mem_full | 3 | - | The graphics card is the limit right now ({gpu_maxed} busy) - lower the game's graphics settings for more frames. |
 gpu-reset | game,slow-pc,after-update,healthy,pc,all | gpu_reset_recent | 1 | - | The graphics driver stopped and restarted at {gpu_reset_recent} - a freeze or black flicker then was the driver, not the network. | Update the graphics driver from the maker's site.

@@ -5752,7 +5752,6 @@ Now: dry, most likely.	الآن: جاف على الأرجح.
 Now: forecast unknown.	الآن: التوقعات غير معروفة.
 Turn on Weather in Settings to see the weather for your place.	شغّل الطقس في الإعدادات لترى طقس منطقتك.
 (none in this run)	(لا شيء في هذا التشغيل)
-PC Care	العناية بالكمبيوتر
 Checking this PC... {0} of {1}	جارٍ فحص هذا الكمبيوتر... {0} من {1}
 Not checked yet	لم يُفحص بعد
 Everything looks fine	كل شيء يبدو جيدًا
@@ -6445,7 +6444,7 @@ Use this widget	استخدم هذه الأداة
 What's wrong? here - the finding, what was seen, what's already known, the next step	ما المشكلة؟ هنا - النتيجة، وما شوهد، وما هو معروف، والخطوة التالية
 never fetched	لم تُجلب قط
 what AdeeboMeter knows and remembers, as JSON for a script or an assistant - am what_happened, am status; --json after a tool, diagnose or checkup gives JSON too	ما يعرفه AdeeboMeter ويتذكره، بصيغة JSON لنص برمجي أو مساعد - am what_happened و am status؛ وإضافة --json بعد أداة أو diagnose أو checkup تعطي JSON أيضًا
-what AdeeboMeter already knows (outages, routes, History, PC Care) and which rules it sets off	ما يعرفه AdeeboMeter مسبقًا (الانقطاعات والمسارات والسجل والعناية بالحاسوب) وأي القواعد يُطلقها
+what AdeeboMeter already knows (outages, routes, History, PC health) and which rules it sets off	ما يعرفه AdeeboMeter مسبقًا (الانقطاعات والمسارات والسجل والصحة) وأي القواعد يُطلقها
 On your widget now	على أداتك الآن
 Put this on your widget	ضع هذا على أداتك
 Your teams' scores in the corner all day - live, final, next game.	نتائج فرقك في الزاوية طوال اليوم - مباشر ونهائي والمباراة التالية.
@@ -6875,7 +6874,7 @@ None over 100 MB - nothing forgotten here.	لا يوجد ما يزيد عن 100 
 Nothing leaves this PC.	لا شيء يغادر هذا الحاسوب.
 Oldest first, by when they were last changed. Look before you delete - some are worth keeping.	الأقدم أولاً، حسب آخر تعديل. انظر قبل أن تحذف - بعضها يستحق الاحتفاظ به.
 Open folder	فتح المجلد
-PC Care clears the ones older than a week, after asking	العناية بالحاسوب تمسح ما مضى عليه أكثر من أسبوع، بعد أن تسأل
+My PC › Health clears the ones older than a week, after asking	جهازي › الصحة تمسح ما مضى عليه أكثر من أسبوع، بعد أن تسأل
 Reading the list of installed apps...	نقرأ قائمة التطبيقات المثبتة...
 Recycle Bin	سلة المحذوفات
 Scan	فحص
@@ -7446,7 +7445,7 @@ Your router answers - the internet hasn't been checked lately.	الموجّه ي
 a new-version check once a week	فحص إصدار جديد مرة أسبوعيًا
 lost packets	حزم مفقودة
 match times near your teams' games	مواعيد المباريات قرب مباريات فرقك
-older than a week, of {0} in all - PC Care clears these, after asking	أقدم من أسبوع، من أصل {0} - يحذفها PC Care بعد السؤال
+older than a week, of {0} in all - My PC › Health clears these, after asking	أقدم من أسبوع، من أصل {0} - يحذفها جهازي › الصحة بعد السؤال
 reading today's history...	جارٍ قراءة سجل اليوم...
 switch to the view "{0}" - it sets how often the background checks run	التبديل إلى العرض "{0}" - يحدد عدد مرات تشغيل الفحوص في الخلفية
 the country lists once a month	قوائم البلدان مرة شهريًا
@@ -8310,7 +8309,7 @@ Over it, the oldest runs go first.	عند تجاوزها تُحذف التشغي
 500 MB	500 ميغابايت
 200 MB	200 ميغابايت
 100 MB	100 ميغابايت
-Each run of a flow (Terminal › Flow, Toolbox › My checks) in /data/flow-output - its report, results and output. Now {0}.	كل تشغيل لتدفق (الطرفية › تدفق، صندوق الأدوات › فحوصاتي) في /data/flow-output - تقريره ونتائجه ومخرجاته. الآن {0}.
+Each run of a flow (Terminal › Flow) in /data/flow-output - its report, results and output. Now {0}.	كل تشغيل لتدفق (الطرفية › تدفق) في /data/flow-output - تقريره ونتائجه ومخرجاته. الآن {0}.
 At most every {0} min · {1} a day	على الأكثر كل {0} دقيقة · {1} في اليوم
 How often, at most	كم مرة، على الأكثر
 It runs only when you press Run, or an assistant asks.	يعمل فقط عند ضغطك على تشغيل، أو حين يطلبه مساعد.
@@ -8391,7 +8390,7 @@ Not enough history yet - one point is kept each minute.	لا يوجد سجل ك�
 Nothing else holds much of it	لا شيء آخر يشغل الكثير منها
 Nothing is holding this PC back right now	لا شيء يُبطئ هذا الحاسوب الآن
 Off: the GPU page shows only what it reads while open.	متوقف: تعرض صفحة GPU ما تقرؤه فقط أثناء فتحها.
-On: one line a minute about the graphics card (busy, memory, temperature, the top programs), kept 7 days - for My PC › GPU, and History is told when it is nearly full or hot.	مفعّل: سطر كل دقيقة عن بطاقة الرسوميات (الانشغال، الذاكرة، الحرارة، أهم البرامج)، يُحفظ 7 أيام - لصفحة حاسوبي › GPU، ويُبلَّغ السجل عندما تكاد تمتلئ أو تسخن.
+On: one line a minute about the graphics card (busy, memory, temperature, the top programs), kept 7 days - for My PC › Hardware, and History is told when it is nearly full or hot.	مفعّل: سطر كل دقيقة عن بطاقة الرسوميات (الانشغال، الذاكرة، الحرارة، أهم البرامج)، يُحفظ 7 أيام - لصفحة حاسوبي › العتاد، ويُبلَّغ السجل عندما تكاد تمتلئ أو تسخن.
 Open an app's passport	افتح جواز تطبيق
 Power plan	خطة الطاقة
 Processor	المعالج
@@ -8504,7 +8503,7 @@ GPU	GPU
 Graphics card history	سجل بطاقة الرسوميات
 Why is my AI model slow?	لماذا نموذج الذكاء الاصطناعي بطيء؟
 affected	المتأثر
-close or pause the program holding the graphics card (My PC › GPU shows who)	أغلق البرنامج الذي يشغل بطاقة الرسوميات أو أوقفه مؤقتًا (حاسوبي › GPU يبيّن أيّها)
+close or pause the program holding the graphics card (My PC › Hardware shows who)	أغلق البرنامج الذي يشغل بطاقة الرسوميات أو أوقفه مؤقتًا (حاسوبي › العتاد يبيّن أيّها)
 disk {0} ms → {1} ms	القرص {0} م.ث ← {1} م.ث
 nothing in this window - diagnose <family> runs one	لا شيء في هذه الفترة - diagnose <العائلة> يشغّل واحدًا
 one diagnosis in one shape: how sure, since when, what's affected, what wasn't measured - game, pc, net, calls, ai, all	تشخيص واحد بشكل واحد: مدى اليقين، منذ متى، ما المتأثر، ما لم يُقس - game، pc، net، calls، ai، all
@@ -9588,3 +9587,13 @@ Changes with too few days of History around them aren't compared.	لا تُقا�
 {0} copies	{0} نسخ
 Open then	كانت مفتوحة
 Not readable here: {0}	لا يمكن قراءته هنا: {0}
+More checks	فحوصات أخرى
+More checks - calls, name look-ups, VPN, crashes, slow leaks	فحوصات أخرى - المكالمات وأسماء المواقع وVPN والأعطال وتسرّب الذاكرة
+Graphics card - how busy, and which app uses it	بطاقة الرسومات - مدى انشغالها والتطبيق الذي يستخدمها
+What changed, and what ran while you were away	ما الذي تغيّر، وما الذي عمل أثناء غيابك
+Wait a moment before you play.	انتظر لحظة قبل أن تلعب.
+Windows is installing updates.	يثبّت Windows التحديثات الآن.
+Something is using your internet.	هناك ما يستخدم اتصالك بالإنترنت.
+Your network has a problem right now.	توجد مشكلة في شبكتك الآن.
+This list is from {0}. Press Check again for the latest.	هذه القائمة من {0}. اضغط "افحص مجددًا" للحصول على الأحدث.
+PC Care	العناية بالكمبيوتر

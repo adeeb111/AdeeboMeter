@@ -58,7 +58,7 @@ namespace AdeeboMeter
         internal List<string> R119Switch()
         {
             var bad = new List<string>();
-            foreach (var pg in new[] { "overview", "security", "toolbox", "passport", "startup", "flows", "shell", "dest", "about", "settings", "overview" })
+            foreach (var pg in new[] { "overview", "security", "toolbox", "passport", "startup", "gpu", "shell", "dest", "about", "settings", "overview" })
             {
                 TestShow(pg);
                 if (paneHeld) bad.Add(pg + ": the panel is still held");

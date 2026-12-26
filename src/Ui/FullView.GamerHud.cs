@@ -38,6 +38,8 @@ namespace AdeeboMeter
             });
             return hudBg;
         }
+        static bool LineBusy(Snap s) { return !double.IsNaN(s.Down) && s.Down > 20 || !double.IsNaN(s.Up) && s.Up > 5; }
+        static bool WinUpdating(string bg) { return bg == GamerTools.Updaters[0][1]; }   /* its installer runs - the update service alone is there for hours, idle */
         // 24 Nov (Adeeb, v8: "the black screen doesn't go well with the flow"): the panel is a card like every other one, laid
         // out as the approved mockup - your ping big on the left with the verdict under it, then jitter, lost, link and
         // background in columns. No gauge, no neon, no line chart: the numbers and one coloured word say it.
@@ -49,7 +51,7 @@ namespace AdeeboMeter
             bool none = M.NetPing.Values(6).Length == 0;   /* review 1.1.6 U1 #2: nothing measured yet (or the internet check is off) is grey, never "no connection" */
             int plv = none ? 3 : double.IsNaN(ping) ? 2 : ping < 40 ? 0 : ping < 80 ? 1 : 2;
             string kind; int sig; lock (M.L) { kind = M.AdapterKind; sig = M.WifiSignal; }
-            string bg = HudBackground(); bool busy = !double.IsNaN(s.Down) && s.Down > 20 || !double.IsNaN(s.Up) && s.Up > 5;
+            string bg = HudBackground(); bool busy = LineBusy(s), win = WinUpdating(bg); if (!busy && !win) bg = "";   /* 26 Dec: "wait" stood beside the Summary's "ready" because a sync program was open, doing nothing */
             // the verdict
             string verdict = none ? (Cfg.NetSec == 0 ? "NOT CHECKED - the internet check is off in Settings" : "CHECKING YOUR CONNECTION...") : double.IsNaN(ping) ? "NO CONNECTION - check Home first" : bg != "" ? "WAIT - " + bg : busy ? "WAIT - SOMETHING IS USING YOUR LINE" : ping >= 80 || s.LossPct > 2 ? "EXPECT LAG - " + (s.LossPct > 2 ? "PACKETS ARE BEING LOST" : "THE LINE IS SLOW RIGHT NOW") : "READY TO QUEUE · GG";
             int vlv = none ? 3 : verdict.StartsWith("READY", StringComparison.Ordinal) ? 0 : verdict.StartsWith("NO", StringComparison.Ordinal) ? 2 : 1;
@@ -84,7 +86,7 @@ namespace AdeeboMeter
                 Tuple.Create("Jitter", double.IsNaN(s.Jitter) ? "-" : Ms(s.Jitter) + " ms", double.IsNaN(s.Jitter) ? 3 : s.Jitter > 20 ? 2 : s.Jitter > 8 ? 1 : 0),
                 Tuple.Create("Lost", double.IsNaN(s.LossPct) ? "-" : s.LossPct.ToString("0.#", CultureInfo.InvariantCulture) + "%", double.IsNaN(s.LossPct) ? 3 : s.LossPct > 2 ? 2 : s.LossPct > 0 ? 1 : 0),
                 Tuple.Create(kind == "Wi-Fi" ? "Wi-Fi" : "Link", kind == "Wi-Fi" ? (sig >= 0 ? sig + "%" : L.T("signal hidden")) : kind == "LAN" ? L.T("Cable") : (string.IsNullOrEmpty(kind) ? "-" : kind), string.IsNullOrEmpty(kind) ? 3 : kind == "Wi-Fi" && sig >= 0 && sig < 60 ? 1 : 0),
-                Tuple.Create("Background", bg != "" ? L.T("updating") : busy ? L.T("busy line") : L.T("quiet"), bg != "" || busy ? 1 : 0) };
+                Tuple.Create("Background", win ? L.T("updating") : busy ? L.T("busy line") : L.T("quiet"), bg != "" || busy ? 1 : 0) };
             float sx = x + leftW + 24 * S, sw = (x + w - 22 * S - sx) / stats.Length;
             if (sw > 70 * S)
                 using (var sub = new SolidBrush(Theme.Sub)) using (var nw = new StringFormat { FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter })

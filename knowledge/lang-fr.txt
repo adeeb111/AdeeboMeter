@@ -5764,7 +5764,6 @@ Now: dry, most likely.	Maintenant : sec, fort probablement.
 Now: forecast unknown.	Maintenant : prévisions inconnues.
 Turn on Weather in Settings to see the weather for your place.	Activez la Météo dans Paramètres pour voir la météo de votre coin.
 (none in this run)	(aucun lors de cette exécution)
-PC Care	Soins du PC
 Checking this PC... {0} of {1}	Vérification de ce PC... {0} sur {1}
 Not checked yet	Pas encore vérifié
 Everything looks fine	Tout semble en ordre
@@ -6457,7 +6456,7 @@ Use this widget	Utiliser ce widget
 What's wrong? here - the finding, what was seen, what's already known, the next step	Qu’est-ce qui ne va pas? ici - le constat, ce qui a été vu, ce qui est déjà connu, l’étape suivante
 never fetched	jamais récupérée
 what AdeeboMeter knows and remembers, as JSON for a script or an assistant - am what_happened, am status; --json after a tool, diagnose or checkup gives JSON too	ce qu’AdeeboMeter sait et retient, en JSON pour un script ou un assistant - am what_happened, am status ; --json après un outil, diagnose ou checkup donne aussi du JSON
-what AdeeboMeter already knows (outages, routes, History, PC Care) and which rules it sets off	ce qu’AdeeboMeter sait déjà (pannes, routes, historique, Entretien du PC) et les règles que cela déclenche
+what AdeeboMeter already knows (outages, routes, History, PC health) and which rules it sets off	ce qu’AdeeboMeter sait déjà (pannes, routes, historique, Santé) et les règles que cela déclenche
 On your widget now	Sur votre widget maintenant
 Put this on your widget	Mettre ceci sur votre widget
 Your teams' scores in the corner all day - live, final, next game.	Les scores de vos équipes dans le coin toute la journée - en direct, final, prochain match.
@@ -6887,7 +6886,7 @@ None over 100 MB - nothing forgotten here.	Aucun au-dessus de 100 Mo - rien d'ou
 Nothing leaves this PC.	Rien ne quitte ce PC.
 Oldest first, by when they were last changed. Look before you delete - some are worth keeping.	Les plus anciens d'abord, selon leur dernière modification. Regardez avant de supprimer - certains valent la peine d'être gardés.
 Open folder	Ouvrir le dossier
-PC Care clears the ones older than a week, after asking	Soin du PC efface ceux de plus d'une semaine, après vous avoir demandé
+My PC › Health clears the ones older than a week, after asking	Mon PC › Santé efface ceux de plus d'une semaine, après vous avoir demandé
 Reading the list of installed apps...	Lecture de la liste des applis installées...
 Recycle Bin	Corbeille
 Scan	Analyser
@@ -7458,7 +7457,7 @@ Your router answers - the internet hasn't been checked lately.	Votre routeur ré
 a new-version check once a week	une vérification de nouvelle version par semaine
 lost packets	paquets perdus
 match times near your teams' games	l'horaire des matchs près des rencontres de vos équipes
-older than a week, of {0} in all - PC Care clears these, after asking	de plus d'une semaine, sur {0} au total - PC Care les efface, après avoir demandé
+older than a week, of {0} in all - My PC › Health clears these, after asking	de plus d'une semaine, sur {0} au total - Mon PC › Santé les efface, après avoir demandé
 reading today's history...	lecture de l'historique du jour...
 switch to the view "{0}" - it sets how often the background checks run	passer à la vue « {0} » - elle règle la fréquence des vérifications en arrière-plan
 the country lists once a month	les listes de pays une fois par mois
@@ -8322,7 +8321,7 @@ Over it, the oldest runs go first.	Au-delà, les exécutions les plus anciennes 
 500 MB	500 Mo
 200 MB	200 Mo
 100 MB	100 Mo
-Each run of a flow (Terminal › Flow, Toolbox › My checks) in /data/flow-output - its report, results and output. Now {0}.	Chaque exécution d'un flux (Terminal › Flux, Boîte à outils › Mes vérifications) dans /data/flow-output - son rapport, ses résultats et sa sortie. Actuellement {0}.
+Each run of a flow (Terminal › Flow) in /data/flow-output - its report, results and output. Now {0}.	Chaque exécution d'un flux (Terminal › Flux) dans /data/flow-output - son rapport, ses résultats et sa sortie. Actuellement {0}.
 At most every {0} min · {1} a day	Au plus toutes les {0} min · {1} par jour
 How often, at most	À quelle fréquence, au plus
 It runs only when you press Run, or an assistant asks.	Il tourne seulement quand vous appuyez sur Lancer, ou qu'un assistant le demande.
@@ -8403,7 +8402,7 @@ Not enough history yet - one point is kept each minute.	Pas encore assez d'histo
 Nothing else holds much of it	Rien d'autre n'en occupe beaucoup
 Nothing is holding this PC back right now	Rien ne freine ce PC pour le moment
 Off: the GPU page shows only what it reads while open.	Désactivé : la page GPU n'affiche que ce qu'elle lit pendant qu'elle est ouverte.
-On: one line a minute about the graphics card (busy, memory, temperature, the top programs), kept 7 days - for My PC › GPU, and History is told when it is nearly full or hot.	Activé : une ligne par minute sur la carte graphique (occupation, mémoire, température, principaux programmes), gardée 7 jours - pour Mon PC › GPU, et l'Historique est prévenu quand elle est presque pleine ou chaude.
+On: one line a minute about the graphics card (busy, memory, temperature, the top programs), kept 7 days - for My PC › Hardware, and History is told when it is nearly full or hot.	Activé : une ligne par minute sur la carte graphique (occupation, mémoire, température, principaux programmes), gardée 7 jours - pour Mon PC › Matériel, et l'Historique est prévenu quand elle est presque pleine ou chaude.
 Open an app's passport	Ouvrir le passeport d'une appli
 Power plan	Mode d'alimentation
 Processor	Processeur
@@ -8516,7 +8515,7 @@ GPU	GPU
 Graphics card history	Historique de la carte graphique
 Why is my AI model slow?	Pourquoi mon modèle d'IA est-il lent ?
 affected	touché
-close or pause the program holding the graphics card (My PC › GPU shows who)	fermez ou mettez en pause le programme qui occupe la carte graphique (Mon PC › GPU montre lequel)
+close or pause the program holding the graphics card (My PC › Hardware shows who)	fermez ou mettez en pause le programme qui occupe la carte graphique (Mon PC › Matériel montre lequel)
 disk {0} ms → {1} ms	disque {0} ms → {1} ms
 nothing in this window - diagnose <family> runs one	rien sur cette période - diagnose <famille> en lance un
 one diagnosis in one shape: how sure, since when, what's affected, what wasn't measured - game, pc, net, calls, ai, all	un diagnostic sous une seule forme : quelle certitude, depuis quand, ce qui est touché, ce qui n'a pas été mesuré - game, pc, net, calls, ai, all
@@ -9599,3 +9598,13 @@ Changes with too few days of History around them aren't compared.	Les changement
 {0} copies	{0} copies
 Open then	Ouvertes alors
 Not readable here: {0}	Non lisible ici : {0}
+More checks	Plus de contrôles
+More checks - calls, name look-ups, VPN, crashes, slow leaks	Plus de contrôles - appels, noms de sites, VPN, plantages, fuites lentes
+Graphics card - how busy, and which app uses it	Carte graphique - son activité et l'appli qui l'utilise
+What changed, and what ran while you were away	Ce qui a changé, et ce qui a tourné en votre absence
+Wait a moment before you play.	Attendez un instant avant de jouer.
+Windows is installing updates.	Windows installe des mises à jour.
+Something is using your internet.	Quelque chose utilise votre connexion.
+Your network has a problem right now.	Votre réseau a un problème en ce moment.
+This list is from {0}. Press Check again for the latest.	Cette liste date du {0}. Appuyez sur Vérifier à nouveau pour l'actualiser.
+PC Care	Soins du PC

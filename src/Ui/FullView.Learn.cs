@@ -91,6 +91,7 @@ namespace AdeeboMeter
                 y = BackLink(g, "‹ " + (card != null ? L.T(card[1]) : L.T("All of Learn")), x, y, delegate { learnSel = ""; });
             }
             if (learnSel.StartsWith("game:", StringComparison.Ordinal)) { y = PaintGame(g, learnSel.Substring(5), x, y, w); Need(learnInfo, y + 20 * S); return; }
+            if (learnSel == "") { var all = Knowledge.Learn(); var first = LearnGroups.Select(z => all.FirstOrDefault(t => t["kind"] == z[0])).FirstOrDefault(t => t != null); if (first != null) { learnSel = "topic:" + first.Id; learnList.Invalidate(); } }
             if (learnSel == "") { y = Title2(g, AdeeboMeter.L.T("Learn"), x, y, w); y = Lead2(g, AdeeboMeter.L.T("Labs at the top: play with how networks behave, with your own numbers. Below them, two lines and a picture each - new to networking? Start with The layers, in plain words."), x, y, w); Need(learnInfo, y); return; }
             if (learnSel == "lab:netlab") { y = PaintNetLab(g, x, y, w); Need(learnInfo, y + 20 * S); return; }   /* 1.1.6: the Network Lab card */
             if (learnSel.StartsWith("lab:", StringComparison.Ordinal)) { y = PaintLab(learnInfo, g, learnSel.Substring(4), x, y, w); Need(learnInfo, y + 20 * S); return; }

@@ -202,11 +202,12 @@ namespace AdeeboMeter
             idle = new PillButton("Bound / listening", PillButton.K.Chip) { Margin = new Padding(Sc(10), Sc(3), 0, 0) };
             idle.Click += delegate { idle.Selected = !idle.Selected; list.ShowIdle = idle.Selected; list.Rebuild(); };
             chips.Controls.Add(idle);
+            var liveGo = new PillButton("Live capture", PillButton.K.Chip) { Action = true, Margin = new Padding(Sc(10), Sc(3), 0, 0) }; liveGo.Click += delegate { GoTab("live"); }; chips.Controls.Add(liveGo);
             chips.Resize += delegate
             {
                 // shrink the filter box first, then hide app chips from the right (typing in the box still filters by any app).
                 // (Visible can't be read back here - it reports false until the window is shown - so hidden chips are tracked in a set.)
-                var apps = chips.Controls.Cast<Control>().Where(c => c is PillButton && c != idle && (string)c.Tag != "All").ToList();
+                var apps = chips.Controls.Cast<Control>().Where(c => c is PillButton && c != idle && c != liveGo && (string)c.Tag != "All").ToList();
                 var hide = new HashSet<Control>();
                 Func<int> others = () => chips.Controls.Cast<Control>().Where(c => c != search && !hide.Contains(c)).Sum(c => c.Width + c.Margin.Horizontal);
                 int room = chips.ClientSize.Width - chips.Padding.Horizontal - search.Margin.Horizontal - Sc(8);
@@ -246,6 +247,7 @@ namespace AdeeboMeter
             pinBtn.Click += delegate { TogglePin(); };
             destBox.Box.TextChanged += delegate { SyncPinBtn(); };
             destBar.Controls.Add(destBox); destBar.Controls.Add(checkBtn); destBar.Controls.Add(pinBtn);
+            var storyGo = new PillButton("Network story", PillButton.K.Chip) { Action = true, Margin = new Padding(Sc(8), Sc(3), 0, 0) }; storyGo.Click += delegate { string t = destBox.Box.Text.Trim(); GoTab("travel"); if (t != "") { travelBox.Box.Text = t; StorySite(); } }; destBar.Controls.Add(storyGo);
             foreach (var t in new[] { "mtu|MTU per hop", "mtr|MTR", "ret|The way back", "owners|Who carries it" })
             {
                 var p = t.Split('|'); var b = new PillButton(L.T(p[1]), PillButton.K.Chip) { Action = true, Tag = p[0], Margin = new Padding(Sc(8), Sc(3), 0, 0) };
@@ -349,8 +351,8 @@ namespace AdeeboMeter
             aboutPage.Controls.Add(aboutCanvas);
 
             left.Controls.Add(BuildOverviewPage()); left.Controls.Add(BuildToolboxPage()); left.Controls.Add(BuildGuidePage()); left.Controls.Add(BuildReplayPage());
-            left.Controls.Add(BuildAiPage()); left.Controls.Add(BuildSumPage()); foreach (var msp in BuildMySecPages()) left.Controls.Add(msp); foreach (var map in BuildMyAppsPages()) left.Controls.Add(map); left.Controls.Add(BuildFlowsPage()); foreach (var gp in BuildGpuPages()) left.Controls.Add(gp); left.Controls.Add(BuildTravelPage()); left.Controls.Add(BuildInsidePage()); left.Controls.Add(BuildLearnPage()); left.Controls.Add(BuildSecurityPage()); left.Controls.Add(BuildOutagesPage()); left.Controls.Add(BuildMyNetPage()); left.Controls.Add(BuildBreakPage()); left.Controls.Add(BuildStoragePage()); left.Controls.Add(BuildAppsPage()); left.Controls.Add(BuildGamerPage()); left.Controls.Add(BuildStreamPage()); left.Controls.Add(BuildSportsPage()); left.Controls.Add(BuildTradePage()); left.Controls.Add(BuildOutlookPage()); left.Controls.Add(BuildShellPage()); left.Controls.Add(BuildLabPage());
-            left.Controls.Add(connPage); left.Controls.Add(linkPage); left.Controls.Add(procPage); left.Controls.Add(settingsPage); left.Controls.Add(aboutPage); left.Controls.Add(BuildPointsPage()); left.Controls.Add(BuildDoctorPage()); left.Controls.Add(BuildCarePage()); left.Controls.Add(BuildPhonePage()); left.Controls.Add(BuildMinePage()); left.Controls.Add(destPage); left.Controls.Add(healthPage); left.Controls.Add(changesPage); left.Controls.Add(livePage); left.Controls.Add(tabLine); left.Controls.Add(subTabs); left.Controls.Add(tabs);
+            left.Controls.Add(BuildAiPage()); left.Controls.Add(BuildSumPage()); foreach (var msp in BuildMySecPages()) left.Controls.Add(msp); foreach (var map in BuildMyAppsPages()) left.Controls.Add(map); foreach (var gp in BuildGpuPages()) left.Controls.Add(gp); left.Controls.Add(BuildTravelPage()); left.Controls.Add(BuildInsidePage()); left.Controls.Add(BuildLearnPage()); left.Controls.Add(BuildSecurityPage()); left.Controls.Add(BuildOutagesPage()); left.Controls.Add(BuildMyNetPage()); left.Controls.Add(BuildBreakPage()); left.Controls.Add(BuildStoragePage()); left.Controls.Add(BuildAppsPage()); left.Controls.Add(BuildGamerPage()); left.Controls.Add(BuildStreamPage()); left.Controls.Add(BuildSportsPage()); left.Controls.Add(BuildTradePage()); left.Controls.Add(BuildOutlookPage()); left.Controls.Add(BuildShellPage()); left.Controls.Add(BuildLabPage());
+            left.Controls.Add(connPage); left.Controls.Add(linkPage); left.Controls.Add(procPage); left.Controls.Add(settingsPage); left.Controls.Add(aboutPage); left.Controls.Add(BuildPointsPage()); left.Controls.Add(BuildDoctorPage()); left.Controls.Add(BuildCarePage()); left.Controls.Add(BuildPhonePage()); left.Controls.Add(BuildMinePage()); left.Controls.Add(destPage); left.Controls.Add(healthPage); left.Controls.Add(changesPage); left.Controls.Add(livePage); left.Controls.Add(BuildBackStrip()); left.Controls.Add(tabLine); left.Controls.Add(subTabs); left.Controls.Add(tabs);
             side = new DB { Name = "side", Dock = DockStyle.Fill, BackColor = Theme.Bg, Margin = new Padding(0), Tag = "bg" };
             side.Paint += delegate(object s, PaintEventArgs e) { Prep(e.Graphics); PaintSide(e.Graphics, side.ClientRectangle); }; Wire(side);
             body.Controls.Add(left, 0, 0); body.Controls.Add(side, 1, 0);
@@ -531,6 +533,7 @@ namespace AdeeboMeter
         }
         void ShowTab0()
         {
+            if (tab == "flows") { tab = "shell"; flowWant = true; }   /* My checks is the Terminal's Flow */
             HidePopups(); if (tab != "overview") homeWrong = false;   /* Home always opens on its answer */
             if (linePages.Count > 0 && pathPanel != null) SayHost.Invalidate();   /* the strip's line depends on whether the new page speaks (25 Nov) */
             if (tab == "toolbox" && animTimer != null && !animTimer.Enabled) animTimer.Start();   /* review 1.1.6 U1 #13: the picture animation stopped itself off the Toolbox */
@@ -560,7 +563,7 @@ namespace AdeeboMeter
         bool HoldPane()
         {
             if (paneHeld || leftPane == null || !leftPane.IsHandleCreated || !leftPane.Visible || WindowState == FormWindowState.Minimized || shownTab == tab) return false;
-            foreach (var p in new[] { tab, shownTab }) if (p == "" || p == "shell" || p == "flows") return false;
+            foreach (var p in new[] { tab, shownTab }) if (p == "" || p == "shell") return false;
             if (leftPane.ContainsFocus && (subTabs == null || !subTabs.ContainsFocus)) return false;
             Native.SendMessage(leftPane.Handle, 0x000B, IntPtr.Zero, IntPtr.Zero); return paneHeld = true;   /* WM_SETREDRAW off */
         }
@@ -628,7 +631,7 @@ namespace AdeeboMeter
             if (tab != "settings" && tab != "about" && tab != "points") lastPage = tab;
             DropEarlyTip();   /* the welcome turned back on (Settings) or setup reopened: the Esc tip waits again */
             SyncPointsBtn(); WatchUse(tab);
-            string sec = SecOf(tab); if (sec != "") lastIn[sec] = tab == "guide" ? "overview" : tab;   /* 26 Dec: after one look at a problem, Home opened on that old case every time */
+            string sec = SecOf(tab); if (sec != "") lastIn[sec] = tab == "guide" ? "overview" : TabOf(tab);   /* 26 Dec: after one look at a problem, Home opened on that old case every time */
             if (sec != curSec) { curSec = sec; BuildSubTabs(sec); }
             if (tab == "windows" && treeRows == null) LoadInside();
             if (tab == "changes") { changesSeen = DateTime.Now; Ledger.Seen(); }   /* 20 Dec: History opened - the tray mark and the Home line clear */
@@ -636,7 +639,7 @@ namespace AdeeboMeter
             SetTipKey(null); ThemeScrollbars(leftPane ?? (Control)this);
             if (tab != "live" && live.Running && !liveByShell) { LiveOff(false); liveView = null; }   /* started from the Terminal (capture start): it keeps running until capture stop or its limit */   /* hunt 19 H6-1: the button says Stopping... and waits until it has */
             if (minePage != null) minePage.Visible = tab == "mine";
-            foreach (Control c in subTabs.Controls) ((PillButton)c).Selected = (string)c.Tag == tab;
+            foreach (Control c in subTabs.Controls) ((PillButton)c).Selected = (string)c.Tag == TabOf(tab); BackShow();
         }
         // 25 Dec (Adeeb: "the first tab called summary"): the sections with several pages open on their Summary (FullView.Plain.cs)
         // sections: id, name, then its pages in order (the first is where the section opens the first time)
@@ -647,11 +650,11 @@ namespace AdeeboMeter
             // History, Learn - with the Toolbox and the view pages (Gamer, Streaming, Markets, Sports, Outlook) still their own
             // entries: two ways in. Every page is still here; only where it lives changed.
             new[] { "home", "Home", "overview", "guide" },
-            new[] { "check", "My Internet", "sumnet", "mynet", "break", "outages", "dest", "travel" },   /* 13 Dec (Adeeb): Network story moved here from History */   /* 5 Dec (Adeeb): Internet traffic, Where's the break?, World outages, Check a destination */   /* 5 Dec (Adeeb, the My Internet blueprint): the section is My Internet - who this PC talks to, the world's outages, then one destination */
-            new[] { "pc", "My PC", "sumpc", "care", "storage", "health", "gpu", "hw", "doctor", "procs", "link", "live" },   /* 21 Dec (Adeeb: "build all"): GPU and Hardware */
-            new[] { "myapps", "My Apps", "sumapps", "apps", "passport", "startup" },   /* 21 Dec (Adeeb): My apps moved here; Passport and Start-up are new */
-            new[] { "sec", "My Security", "sumsec", "secview", "conn", "privacy", "security", "world" },   /* 21 Dec (Adeeb: "build all"): the old Security page is the Checkup, Connections moved here; Overview, Privacy and World are new */
-            new[] { "toolbox", "Toolbox", "toolbox", "flows" },   /* 21 Dec (Adeeb): My checks - the Terminal's Flow, here too */
+            new[] { "check", "My Internet", "sumnet", "mynet", "break", "outages", "dest" },   /* 13 Dec (Adeeb): Network story moved here from History */   /* 5 Dec (Adeeb): Internet traffic, Where's the break?, World outages, Check a destination */   /* 5 Dec (Adeeb, the My Internet blueprint): the section is My Internet - who this PC talks to, the world's outages, then one destination */
+            new[] { "pc", "My PC", "sumpc", "care", "storage", "hw", "procs", "link" },   /* 21 Dec (Adeeb: "build all"): GPU and Hardware */
+            new[] { "myapps", "My Apps", "sumapps", "apps", "startup" },   /* 21 Dec (Adeeb): My apps moved here; Passport and Start-up are new */
+            new[] { "sec", "My Security", "sumsec", "security", "conn", "privacy", "world" },   /* 21 Dec (Adeeb: "build all"): the old Security page is the Checkup, Connections moved here; Overview, Privacy and World are new */
+            new[] { "toolbox", "Toolbox", "toolbox" },
             new[] { "shell", "Terminal", "shell" },   /* 28 Nov (Adeeb): the Terminal is its own entry, not inside Check */
             new[] { "lab", "Lab", "lab" },   /* 29 Nov (Adeeb: "make lab outside as Lab"): the Network Lab is its own entry, not inside Learn */
             new[] { "gamer", "Gaming", "sumgamer", "gamer" },
@@ -659,7 +662,7 @@ namespace AdeeboMeter
             new[] { "stream", "Streaming", "sumstream", "strcheck", "stream", "sports" },   /* 25 Dec (Adeeb: "sports and stream could be one") */
             new[] { "trade", "Trading", "sumtrade", "trline", "trade", "trsave" },
             new[] { "ai", "AI & Agents", "sumai", "ai" },   /* 22 Dec (Adeeb): in its own view and in Everything, agents or not */
-            new[] { "time", "History", "sumtime", "changes", "replay" },   /* 13 Dec (Adeeb): What's happened first - everything of the last 7 days */
+            new[] { "time", "History", "sumtime", "changes", "replay", "doctor" },   /* 13 Dec (Adeeb): What's happened first - everything of the last 7 days */
             new[] { "learn", "Learn", "learn", "windows" } };
         // Simple mode shows only these sections; pages of the others still open when something links to them (a Fix a problem
         // answer that needs a Toolbox tool, say) - only their tab is hidden
@@ -674,13 +677,18 @@ namespace AdeeboMeter
             Cfg.Mode = m; Cfg.Save(); ApplyMode();
             if (overviewCanvas != null) overviewCanvas.Invalidate();
         }
-        static string SecOf(string page) { foreach (var sc in Secs) for (int i = 2; i < sc.Length; i++) if (sc[i] == page) return sc[0]; return ""; }
+        // 26 Dec (Adeeb: "see where we can simplify"): pages that show more of another page have no tab of their own. They open from that
+        // page and lead back to it: page, the page it belongs to
+        internal static readonly Dictionary<string, string> Under = new Dictionary<string, string>(StringComparer.Ordinal) {
+            { "gpu", "hw" }, { "health", "care" }, { "live", "conn" }, { "passport", "apps" }, { "secview", "security" }, { "travel", "dest" } };
+        internal static string TabOf(string page) { string p; return Under.TryGetValue(page, out p) ? p : page; }
+        static string SecOf(string page) { page = TabOf(page); foreach (var sc in Secs) for (int i = 2; i < sc.Length; i++) if (sc[i] == page) return sc[0]; return ""; }
         internal static IEnumerable<KeyValuePair<string, string[]>> PageNames() { return tabNames; }   /* Ask pilot: the pages, as MindBot's app map */
         static readonly Dictionary<string, string[]> tabNames = new Dictionary<string, string[]> {
             { "overview", new[] { "Today", "Today" } }, { "sumnet", new[] { "Summary", "Summary" } }, { "sumpc", new[] { "Summary", "Summary" } }, { "sumapps", new[] { "Summary", "Summary" } }, { "sumsec", new[] { "Summary", "Summary" } }, { "sumtime", new[] { "Summary", "Summary" } }, { "sumgamer", new[] { "Summary", "Summary" } }, { "sumstream", new[] { "Summary", "Summary" } }, { "sumtrade", new[] { "Summary", "Summary" } }, { "sumai", new[] { "Summary", "Summary" } },
             { "conn", new[] { "Connections", "Connections" } }, { "link", new[] { "Your Wi-Fi", "Wi-Fi" } }, { "procs", new[] { "What's running", "Running" } }, { "live", new[] { "Live capture", "Live" } },
-            { "guide", new[] { "What's wrong?", "Problem" } }, { "dest", new[] { "Check a destination", "Destination" } }, { "outages", new[] { "World outages", "Outages" } }, { "mynet", new[] { "Internet traffic", "Traffic" } }, { "break", new[] { "Where's the break?", "Break" } }, { "health", new[] { "Health", "Health" } }, { "gpu", new[] { "GPU", "GPU" } }, { "hw", new[] { "Hardware", "Hardware" } },
-            { "shell", new[] { "Terminal", "Shell" } }, { "lab", new[] { "Network Lab", "Lab" } }, { "doctor", new[] { "Network Doctor", "Doctor" } }, { "care", new[] { "PC Care", "PC Care" } }, { "storage", new[] { "My storage", "Storage" } }, { "apps", new[] { "All apps", "All apps" } }, { "passport", new[] { "Passport", "Passport" } }, { "flows", new[] { "My checks", "Checks" } }, { "startup", new[] { "Start-up", "Start-up" } }, { "toolbox", new[] { "Toolbox", "Toolbox" } }, { "gamer", new[] { "Your games", "Games" } }, { "stream", new[] { "Your streams", "Streams" } }, { "strcheck", new[] { "Stream check", "Check" } }, { "sports", new[] { "Scores", "Scores" } }, { "trade", new[] { "Prices", "Prices" } }, { "trsave", new[] { "Money", "Money" } }, { "trline", new[] { "Your line", "Line" } }, { "outlook", new[] { "Outlook", "Outlook" } }, { "security", new[] { "Checkup", "Checkup" } }, { "secview", new[] { "Details", "Details" } }, { "privacy", new[] { "Privacy", "Privacy" } }, { "world", new[] { "World", "World" } },
+            { "guide", new[] { "What's wrong?", "Problem" } }, { "dest", new[] { "Check a destination", "Destination" } }, { "outages", new[] { "World outages", "Outages" } }, { "mynet", new[] { "Internet traffic", "Traffic" } }, { "break", new[] { "Where's the break?", "Break" } }, { "health", new[] { "More checks", "More checks" } }, { "gpu", new[] { "Graphics card", "Graphics card" } }, { "hw", new[] { "Hardware", "Hardware" } },
+            { "shell", new[] { "Terminal", "Shell" } }, { "lab", new[] { "Network Lab", "Lab" } }, { "doctor", new[] { "Network Doctor", "Doctor" } }, { "care", new[] { "Health", "Health" } }, { "storage", new[] { "My storage", "Storage" } }, { "apps", new[] { "All apps", "All apps" } }, { "passport", new[] { "Passport", "Passport" } }, { "flows", new[] { "Flow", "Flow" } }, { "startup", new[] { "Start-up", "Start-up" } }, { "toolbox", new[] { "Toolbox", "Toolbox" } }, { "gamer", new[] { "Your games", "Games" } }, { "stream", new[] { "Your streams", "Streams" } }, { "strcheck", new[] { "Stream check", "Check" } }, { "sports", new[] { "Scores", "Scores" } }, { "trade", new[] { "Prices", "Prices" } }, { "trsave", new[] { "Money", "Money" } }, { "trline", new[] { "Your line", "Line" } }, { "outlook", new[] { "Outlook", "Outlook" } }, { "security", new[] { "Checkup", "Checkup" } }, { "secview", new[] { "What changed", "What changed" } }, { "privacy", new[] { "Privacy", "Privacy" } }, { "world", new[] { "World", "World" } },
             { "travel", new[] { "Network story", "Story" } },
             { "replay", new[] { "Replay", "Replay" } }, { "changes", new[] { "What's happened", "Happened" } },
             { "ai", new[] { "Agents", "Agents" } },

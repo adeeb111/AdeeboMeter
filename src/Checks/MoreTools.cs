@@ -32,7 +32,7 @@ namespace AdeeboMeter
         public static List<string[]> Tidy(Monitor m, Toolkit.Run run)
         {
             var rows = new List<string[]>();
-            rows.Add(R(3, "How this works", "This check only looks - it deletes, ends and changes nothing (PC Care has the few safe fixes)", "Each line opens the Windows screen where you decide. Not here on purpose: memory \"boosters\", registry cleaners, cache wipers and service \"optimisers\" - they don't make Windows faster and can break it.", "w"));
+            rows.Add(R(3, "How this works", "This check only looks - it deletes, ends and changes nothing (My PC › Health has the few safe fixes)", "Each line opens the Windows screen where you decide. Not here on purpose: memory \"boosters\", registry cleaners, cache wipers and service \"optimisers\" - they don't make Windows faster and can break it.", "w"));
             // temp files older than a week
             /* review: PC Care's own count (never through a link, an unreadable folder skipped, not the end) - both say the same number */
             run.Status = L.T("Looking at your temp folder..."); var ts = CareFix.ScanTemp(); long tb = ts.Bytes; int tn = ts.Files;

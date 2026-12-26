@@ -5745,7 +5745,6 @@ Now: dry, most likely.	现在：大概率无雨。
 Now: forecast unknown.	现在：暂无预报。
 Turn on Weather in Settings to see the weather for your place.	在设置中开启天气，查看当地天气。
 (none in this run)	（本次运行未发现）
-PC Care	电脑养护
 Checking this PC... {0} of {1}	正在检查这台电脑... 第 {0}/{1} 项
 Not checked yet	尚未检查
 Everything looks fine	一切正常
@@ -6437,7 +6436,7 @@ Use this widget	使用这个小组件
 What's wrong? here - the finding, what was seen, what's already known, the next step	这里运行“哪里出了问题？” - 结论、观察到的、已知的、下一步
 never fetched	从未获取
 what AdeeboMeter knows and remembers, as JSON for a script or an assistant - am what_happened, am status; --json after a tool, diagnose or checkup gives JSON too	AdeeboMeter 已知和记录的内容，以 JSON 提供给脚本或助手 - am what_happened、am status；在工具、diagnose 或 checkup 后加 --json 也会输出 JSON
-what AdeeboMeter already knows (outages, routes, History, PC Care) and which rules it sets off	AdeeboMeter 已知的信息（中断、路由、历史记录、电脑保养）以及触发了哪些规则
+what AdeeboMeter already knows (outages, routes, History, PC health) and which rules it sets off	AdeeboMeter 已知的信息（中断、路由、历史记录、健康）以及触发了哪些规则
 On your widget now	已在你的小组件上
 Put this on your widget	放到你的小组件上
 Your teams' scores in the corner all day - live, final, next game.	全天在角落显示你关注球队的比分 - 直播、终场、下一场。
@@ -6867,7 +6866,7 @@ None over 100 MB - nothing forgotten here.	没有超过 100 MB 的 - 这里没�
 Nothing leaves this PC.	任何内容都不会离开这台电脑。
 Oldest first, by when they were last changed. Look before you delete - some are worth keeping.	按最后修改时间，最旧的在前。删除前先看看 - 有些值得保留。
 Open folder	打开文件夹
-PC Care clears the ones older than a week, after asking	电脑保养会在询问后清除超过一周的文件
+My PC › Health clears the ones older than a week, after asking	我的电脑 › 健康会在询问后清除超过一周的文件
 Reading the list of installed apps...	正在读取已安装应用列表...
 Recycle Bin	回收站
 Scan	扫描
@@ -7438,7 +7437,7 @@ Your router answers - the internet hasn't been checked lately.	路由器有响�
 a new-version check once a week	每周一次新版本检查
 lost packets	丢包
 match times near your teams' games	你的球队比赛前后的赛程
-older than a week, of {0} in all - PC Care clears these, after asking	超过一周的，共 {0} - PC Care 询问后清除
+older than a week, of {0} in all - My PC › Health clears these, after asking	超过一周的，共 {0} - 我的电脑 › 健康 询问后清除
 reading today's history...	正在读取今天的历史...
 switch to the view "{0}" - it sets how often the background checks run	切换到视图“{0}” - 它决定后台检查的频率
 the country lists once a month	每月一次国家列表
@@ -8302,7 +8301,7 @@ Over it, the oldest runs go first.	超过时先删最旧的运行。
 500 MB	500 MB
 200 MB	200 MB
 100 MB	100 MB
-Each run of a flow (Terminal › Flow, Toolbox › My checks) in /data/flow-output - its report, results and output. Now {0}.	每次流程运行（终端 › 流程，工具箱 › 我的检查）都在 /data/flow-output - 报告、结果和输出。现在 {0}。
+Each run of a flow (Terminal › Flow) in /data/flow-output - its report, results and output. Now {0}.	每次流程运行（终端 › 流程）都在 /data/flow-output - 报告、结果和输出。现在 {0}。
 At most every {0} min · {1} a day	最多每 {0} 分钟 · 每天 {1} 次
 How often, at most	最多多频繁
 It runs only when you press Run, or an assistant asks.	只在你按运行或助手请求时运行。
@@ -8383,7 +8382,7 @@ Not enough history yet - one point is kept each minute.	历史还不够 - 每分
 Nothing else holds much of it	没有别的程序占用很多
 Nothing is holding this PC back right now	目前没有什么拖慢这台电脑
 Off: the GPU page shows only what it reads while open.	关闭：GPU 页面只显示打开时读到的内容。
-On: one line a minute about the graphics card (busy, memory, temperature, the top programs), kept 7 days - for My PC › GPU, and History is told when it is nearly full or hot.	开启：每分钟记录一行显卡信息（繁忙、显存、温度、主要程序），保留 7 天 - 用于 我的电脑 › GPU，显存快满或过热时会写入历史。
+On: one line a minute about the graphics card (busy, memory, temperature, the top programs), kept 7 days - for My PC › Hardware, and History is told when it is nearly full or hot.	开启：每分钟记录一行显卡信息（繁忙、显存、温度、主要程序），保留 7 天 - 用于 我的电脑 › 硬件，显存快满或过热时会写入历史。
 Open an app's passport	打开应用护照
 Power plan	电源计划
 Processor	处理器
@@ -8496,7 +8495,7 @@ GPU	GPU
 Graphics card history	显卡历史
 Why is my AI model slow?	我的 AI 模型为什么慢？
 affected	受影响
-close or pause the program holding the graphics card (My PC › GPU shows who)	关闭或暂停占用显卡的程序（我的电脑 › GPU 会显示是谁）
+close or pause the program holding the graphics card (My PC › Hardware shows who)	关闭或暂停占用显卡的程序（我的电脑 › 硬件 会显示是谁）
 disk {0} ms → {1} ms	磁盘 {0} ms → {1} ms
 nothing in this window - diagnose <family> runs one	这段时间内没有 - diagnose <类别> 会运行一次
 one diagnosis in one shape: how sure, since when, what's affected, what wasn't measured - game, pc, net, calls, ai, all	一种格式的一次诊断：有多确定、从何时开始、影响了什么、什么没测到 - game、pc、net、calls、ai、all
@@ -9579,3 +9578,13 @@ Changes with too few days of History around them aren't compared.	前后历史�
 {0} copies	{0} 个副本
 Open then	当时打开
 Not readable here: {0}	此处无法读取：{0}
+More checks	更多检查
+More checks - calls, name look-ups, VPN, crashes, slow leaks	更多检查 - 通话、域名查询、VPN、崩溃、内存缓慢增长
+Graphics card - how busy, and which app uses it	显卡 - 有多忙，哪个应用在用
+What changed, and what ran while you were away	有什么变化，以及您离开时运行了什么
+Wait a moment before you play.	开始游戏前请稍等。
+Windows is installing updates.	Windows 正在安装更新。
+Something is using your internet.	有程序正在使用您的网络。
+Your network has a problem right now.	您的网络目前有问题。
+This list is from {0}. Press Check again for the latest.	此列表来自 {0}。按“重新检查”获取最新内容。
+PC Care	电脑养护

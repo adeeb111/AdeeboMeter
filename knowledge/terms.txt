@@ -2476,7 +2476,7 @@ tag: The usual suspects, measured.
 what: Sizes Downloads, Temp, Teams and browser caches, OneDrive's local copies, Windows Update leftovers and the previous Windows, with a time limit.
 how: Sizes Downloads, Temp, Teams and browser caches, OneDrive's local copies, Windows Update leftovers and the previous Windows, with a time limit.
 why: Each comes with where to clean it safely.
-without: This check deletes nothing - each place opens in one click, and PC Care can clean old temp files after asking.
+without: This check deletes nothing - each place opens in one click, and My PC › Health can clean old temp files after asking.
 
 == tb.bg
 friendly: Background jobs
@@ -4234,7 +4234,7 @@ friendly: Check my PC - one report, everything that matters
 cat: term
 close: -1
 tag: One report on this PC's health: disk, memory, crashes, start-up, updates and security.
-what: Runs the PC Care checks one after another and puts what needs a look at the top.
+what: Runs the My PC › Health checks one after another and puts what needs a look at the top.
 how: Reads Windows on this PC - nothing is sent.
 why: The quickest answer to "why is my PC slow or acting up?"
 without: Offline.

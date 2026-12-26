@@ -23,7 +23,7 @@ namespace AdeeboMeter
             using (new System.Threading.Timer(_ => { var w = pressing; if (w != null && !told && (DateTime.UtcNow - pressAt).TotalSeconds > 15) { told = true; Program.Log("button sweep: still in \"" + w + "\" after 15 s"); } }, null, 5000, 5000))
             {
             foreach (var sec in Secs)
-                foreach (var page in sec.Skip(2))
+                foreach (var page in sec.Skip(2).SelectMany(p => new[] { p }.Concat(Under.Where(u => u.Value == p).Select(u => u.Key))))
                 {
                     OpenMs.Remove(page); TestShow(page); Application.DoEvents(); pages++;
                     foreach (var c in SweepCanvases(this))
