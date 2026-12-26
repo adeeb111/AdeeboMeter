@@ -2357,14 +2357,12 @@ Light: always light, whatever Windows uses.	Light: فاتح دائمًا، مه�
 No place yet.	لم يُحدّد مكان بعد.
 ) - Remove forgets it and the kept forecast.	) - «إزالة» تنسى المكان والتوقعات المحفوظة.
 Accuracy	الدقة
-Better: refreshed every 6 hours while the PC is on (never catching up on missed ones) - at most 4 small requests a day (if the weather service can't be reached, it tries again every 30 minutes until it answers).	أفضل: يتم تحديث كل ساعات 6 بينما يعمل الكمبيوتر (لا يتم التقاط تلك التي تفتقد) - في الغالب 4 طلبات صغيرة يوميا. إن تعذّر الوصول إلى خدمة الطقس، يعيد المحاولة كل 30 دقيقة حتى تستجيب.
 Normal: one request for today and the next 2 days, then quiet until less than a day is left - about one every 2 days. Rain times 2-3 days out can be off.	عادي: طلب واحد لتوقّعات اليوم واليومين التاليين (2)، ثم لا استعلامات حتى يتبقّى أقل من يوم — أي طلب كل 2 يوم تقريبًا. قد لا تكون مواعيد المطر بعد 2-3 أيام دقيقة.
 Temperature in	وحدة الحرارة
 How temperatures show in the widget and here.	كيف تظهر درجات الحرارة في الويدجت وهنا.
 Weather in the widget	الطقس في الويدجت
 Off: only the buddy's face shows the weather.	متوقف: وجه الرفيق وحده يُظهر الطقس.
 On: the buddy talks in the mood and persona below. Facts, numbers and reports never change.	مفعّل: يتحدث الرفيق بالمزاج والشخصية أدناه. الحقائق والأرقام والتقارير لا تتغير أبدًا.
-How the buddy feels: Chill is easy-going, Roast teases the gear (never you), Hype cheers, Support is kind, Bossy gives orders, Emo is relatable.	مزاج الرفيق: هادئ مسترخٍ، وساخر يمازح الأجهزة (لا يمازحك أبدًا)، وحماسي يشجّع، والدعم لطيف، وآمر يعطي الأوامر، وإيمو قريب منك.
 Your name: 	اسمك: 
 (not set)	(غير محدد)
  - kept only in the settings file.	 - يُحفظ في ملف الإعدادات فقط.
@@ -2397,7 +2395,6 @@ The last 30 seconds next to the numbers, and a minute on the card.	آخر 30 ث�
 Numbers only.	الأرقام فقط
 Downloaded and uploaded since midnight, on the card.	ما تم تنزيله ورفعه منذ منتصف الليل، على البطاقة.
 How it behaves	طريقة العمل
-Quiet: the corner never changes by itself - no moments, no evening summary, no words from your view. Just like before 1.1.5.	هادئ: لا يتغيّر ويدجت الزاوية من تلقاء نفسه أبدًا - لا لحظات ولا ملخص مسائي ولا عبارات من طريقة العرض. كما كان قبل 1.1.5.
 Follows my view: the Streamer view names what's playing, the Trader view the broker's delay - plus the moments.	حسب طريقة العرض: عرض «البث» يسمّي ما يُشغَّل، وعرض «التداول» يبيّن تأخير الوسيط - إضافةً إلى اللحظات.
 Quiet + moments: calm all day; the buddy's face changes for a few seconds when something good happens (a clean game session, a stream with no dips, the internet back, a new speed record...). Hover to see why.	هادئ + لحظات: هادئ طوال اليوم؛ ويتغيّر وجه الرفيق لبضع ثوانٍ عندما يحدث شيء جيد (جلسة لعب سلسة، بث دون هبوط، عودة الإنترنت، رقم قياسي جديد للسرعة...). مرّر الفأرة لمعرفة السبب.
 A little bigger (1.3x) - easier to read at a glance.	أكبر قليلًا (1.3x) - أسهل قراءة بنظرة واحدة.
@@ -2446,7 +2443,6 @@ Off: the game's servers stay at the background pace.	متوقف: تبقى خوا
 Notices when a game you added starts (by its program name) and switches to watching it closely.	يلاحظ بدء لعبة أضفتها (من اسم برنامجها) وينتقل إلى مراقبتها عن كثب.
 Off: games are only watched at the background pace.	متوقف: تُراقَب الألعاب بوتيرة الخلفية فقط.
 Notice streams	اكتشاف البث
-On: notices Netflix, YouTube, Prime, Twitch, IPTV players and more by their server names (never your tabs or titles) and keeps a record of each stream's dips and whose fault they were.	مفعّل: يلاحظ Netflix وYouTube وPrime وTwitch ومشغّلات IPTV وغيرها من أسماء خوادمها (لا من علامات تبويبك أو العناوين أبدًا)، ويحتفظ بسجل حالات هبوط كل بث ومن المتسبب فيها.
  The Streaming page is hidden in Navigation, so nothing is watched.	 صفحة «البث» مخفية في «التنقّل»، لذلك لا يُراقَب شيء.
 Off: streams are not noticed or recorded.	متوقف: لا تُلاحظ البثوث ولا تُسجَّل.
 Your broker	وسيطك
@@ -2464,7 +2460,6 @@ On: your broker is watched 24/7, weekends too - crypto never closes.	مفعّل:
 Off: only in stock-market hours.	متوقف: في ساعات سوق الأسهم فقط.
 Day's numbers	إحصاءات اليوم
 Off - your IT team turned online lookups off (AdeeboMeter.policy).	متوقف - أوقف فريق تقنية المعلومات البحث عبر الإنترنت (AdeeboMeter.policy).
-On: currencies (daily) and commodity prices (weekly) from the Bank of Canada - free, official, no account. Fetched only when the Trading page or the evening summary needs newer numbers.	مفعّل: العملات (يوميًا) وأسعار السلع (أسبوعيًا) من بنك كندا - مجانية ورسمية ودون حساب. تُجلب فقط عندما تحتاج صفحة التداول أو الملخص المسائي إلى أرقام أحدث.
 Off: no currencies or commodities.	متوقف: لا عملات ولا سلع.
 Evening summary in the widget	ملخص المساء في الويدجت
 Off: the widget never changes by itself.	متوقف: لا يتغيّر الويدجت من تلقاء نفسه أبدًا.
@@ -2473,7 +2468,6 @@ One line a minute per server, on this PC only, with the rest of the history	سط
 A Windows notification only when there's something to do (Wi-Fi keeps dropping, internet gone, slower than usual, a suspicious new program...). Silent while you present.	إشعار من Windows فقط عندما يكون هناك ما تفعله (انقطاع Wi-Fi المتكرر، غياب الإنترنت، بطء غير معتاد، برنامج جديد مريب...). صامت أثناء العروض التقديمية.
 No alerts between 22:00 and 07:00.	لا تنبيهات بين 22:00 و07:00.
 Alerts any time of day.	تنبيهات في أي وقت من اليوم.
-Notices programs talking to the internet for the first time, from odd folders or at night, and big uploads - and suggests what to look at. It never blocks anything. (First 24 hours: learning what's normal.)	يلاحظ البرامج التي تتصل بالإنترنت لأول مرة، أو من مجلدات غريبة أو ليلًا، وعمليات الرفع الكبيرة - ويقترح ما تنظر فيه. لا يحظر شيئًا أبدًا. (أول 24 ساعة: يتعلّم ما هو طبيعي.)
 Warns at 80% of 	يحذّر عند 80% من 
  GB (hotspots, metered plans). Counted on this PC from Windows' own counters.	 GB (نقاط الاتصال، الباقات المحدودة). يُحسب على هذا الحاسوب من عدّادات Windows نفسه.
 Off. Usage is still counted in What's happened.	متوقف. لا يزال الاستخدام يُحسب في «ما الذي حدث».
@@ -3992,8 +3986,6 @@ Labs at the top: play with how networks behave, with your own numbers. Below the
 Records this lesson's traffic (	يسجّل بيانات هذا الدرس (
 While it records: 	أثناء التسجيل: 
 Nothing of that kind happened in those 10 seconds. 	لم يحدث شيء من هذا النوع خلال تلك الثواني الـ 10. 
-Turn on History in Settings and AdeeboMeter writes down who is on your air once an hour (the list Windows already has - no extra scanning), kept 7 days on this PC.	فعّل السجل في الإعدادات ليسجّل AdeeboMeter الشبكات اللاسلكية القريبة مرة كل ساعة، اعتمادًا على قائمة Windows الموجودة دون فحص إضافي. تُحفظ البيانات 7 أيام على هذا الجهاز.
-Nothing recorded yet - the first reading comes within the hour (Windows' location permission for desktop apps is needed to see neighbours).	لا توجد بيانات بعد — يظهر أول قياس خلال ساعة. يلزم إذن الموقع لتطبيقات سطح المكتب في Windows لرؤية الشبكات المجاورة.
 PACKET ANATOMY  ·  WHAT'S INSIDE ONE FULL-SIZE PACKET ON YOUR LINK	تشريح الحزمة  ·  ما الذي تحتويه حزمة بالحجم الكامل على اتصالك؟
 Reading the routing table...	جارٍ قراءة جدول التوجيه...
 Every packet that leaves your PC is matched against this table. The most specific match wins (the longest prefix - a /24 beats a /0); if two are equally specific, the lowest metric wins. Type an address in the box above and press Enter on this page to see which route it takes.	تُطابق كل حزمة تغادر جهازك مع هذا الجدول. يُختار المسار الأكثر تحديدًا، أي الأطول بادئة؛ فتتقدّم /24 على /0. وعند تساوي التحديد يُختار المسار ذو المقياس الأقل. اكتب عنوانًا في المربع أعلاه واضغط Enter في هذه الصفحة لمعرفة مساره.
@@ -4455,7 +4447,6 @@ A device on my network is missing	جهاز على شبكتي مفقود
 Everything seen on this network	كل ما شوهد على هذه الشبكة
 Pick what it feels like - I check it step by step.	اختر ما تشعر به — أفحصه خطوة بخطوة.
  (I can't name it)	 (لا أستطيع تسميته)
-Every answer says where each fact came from - measured, Windows-reported, seen in packets or inferred - and what I couldn't establish.	كل إجابة تذكر مصدر كل معلومة — مُقاسة، أو أبلغ عنها Windows، أو شوهدت في الحزم، أو مُستنتجة — وما لم أتمكن من إثباته.
 Each fact is labelled: measured, Windows-reported, seen in packets, inferred or unavailable.	كل معلومة موسومة: مُقاسة، أو أبلغ عنها Windows، أو شوهدت في الحزم، أو مُستنتجة، أو غير متاحة.
 Report saved - show it	حُفظ التقرير — اعرضه
 Make a report (PDF)	أنشئ تقريرًا (PDF)
@@ -4801,7 +4792,6 @@ Save a copy of all my diagrams	حفظ نسخة من كل مخططاتي
 That file holds several diagrams - the first one is opened; each one you change is kept in Your diagrams.	يحتوي هذا الملف على عدة مخططات - فُتح أولها؛ وكل مخطط تغيّره يُحفظ في «مخططاتك».
 diagrams saved to	مخططات حُفظت في
 Windows didn't answer about your connection - asking again in a few seconds.	لم يُجب Windows عن اتصالك - سأسأل مجددًا بعد بضع ثوانٍ.
-Windows' own Wi-Fi report (netsh wlan) can take 10 to 15 seconds - the adapter, the networks around you, then the band and channel.	قد يستغرق تقرير Wi-Fi الخاص بـ Windows (netsh wlan) من 10 إلى 15 ثانية - المحوّل، ثم الشبكات من حولك، ثم النطاق والقناة.
 Postponed	مؤجلة
 Cancelled	ملغاة
 Suspended	معلّقة
@@ -5133,7 +5123,6 @@ Asking Windows about your connection...	جارٍ سؤال Windows عن اتصا�
 Reading...	جارٍ قراءة البيانات...
 Not a single drop. Rock solid.	ولا انقطاع واحد. ثابت كالصخر.
 No drops in 24 h.	لا انقطاعات خلال 24 h.
-Cable is the gold standard: no interference, no roaming, no neighbours. If calls still stutter, the problem is further out - check a destination.	الكابل هو المعيار الذهبي: لا تداخل ولا تجوال ولا جيران. إن ظلت المكالمات تتقطع فالمشكلة أبعد - افحص وجهة.
 Wired links have no radio interference; look further along the path if problems persist.	الارتباطات السلكية بلا تداخل لاسلكي؛ ابحث أبعد على المسار إن استمرت المشكلات.
 Click anything for the plain-English story. I only explain - I never close anything.	انقر أي شيء لشرح بلغة بسيطة. أنا أشرح فقط - لا أغلق شيئًا أبدًا.
 Click a process for its explanation. AdeeboMeter never closes processes.	انقر عملية لرؤية شرحها. AdeeboMeter لا يغلق العمليات أبدًا.
@@ -5292,8 +5281,6 @@ Not measured yet.	لم يُقَس بعد.
 up to 1 GB to the speed server you picked	حتى 1 GB إلى خادم السرعة الذي اخترته
 Same network twice	الشبكة نفسها مرتين
 start game monitoring on its own when a game opens	بدء مراقبة اللعبة تلقائيًا عند فتحها
-Only inside a check you start (What's wrong? and the full checkup): one tiny request to the same test page Windows uses, to catch hotel and airport sign-in pages.	فقط ضمن فحص تبدؤه أنت (ما المشكلة؟ والفحص الكامل): طلب صغير إلى صفحة الاختبار نفسها التي يستخدمها Windows، لاكتشاف صفحات تسجيل الدخول في الفنادق والمطارات.
-Only inside a check you start (What's wrong? and the full checkup): one request to the same test page Windows itself uses (msftconnecttest.com).	فقط ضمن فحص تبدؤه أنت (ما المشكلة؟ والفحص الكامل): طلب واحد إلى صفحة الاختبار نفسها التي يستخدمها Windows ‏(msftconnecttest.com).
 Checks use TLS with Windows' own certificate validation (Windows picks TLS 1.2 or 1.3). One exception: when you ask the TLS inspector for a different name, it accepts a certificate for another name and says so on its page. Inputs are validated; no shell is ever used.	تستخدم الفحوص TLS مع تحقق Windows من الشهادات (يختار Windows ‏TLS 1.2 أو 1.3). استثناء واحد: عندما تطلب من فاحص TLS اسمًا مختلفًا، يقبل شهادة لاسم آخر ويذكر ذلك في صفحته. المدخلات يُتحقق منها؛ ولا يُستخدم أي shell أبدًا.
 and {0} more - Open a file... in the lab lists them all	و{0} أخرى - فتح ملف... في المختبر يعرضها كلها
 Move widget	نقل الأداة
@@ -5350,7 +5337,6 @@ Off. A single game can still go on the widget: Show on widget, on the Sports pag
 Off: the widget keeps your style while you play.	معطّل: تحتفظ الأداة بنمطك أثناء اللعب.
 Oil	النفط
 On the widget	على الأداة
-On: an hour before rain, snow or a storm (by the forecast), the widget shows the weather, and goes back once it has started. It's a forecast from Open-Meteo - not radar or official warnings.	مفعّل: قبل ساعة من المطر أو الثلج أو العاصفة (حسب التوقعات)، تعرض الأداة الطقس، وتعود بعد أن يبدأ. إنها توقعات من Open-Meteo - ليست رادارًا ولا تحذيرات رسمية.
 On: when you point at the widget after a while, a blue line says what changed - a goal, a price move, the rain moving, a network event.	مفعّل: عندما تشير إلى الأداة بعد مدة، يقول سطر أزرق ما الذي تغيّر - هدف، تحرك سعر، تأخر المطر، حدث في الشبكة.
 Packet loss	فقدان الحزم
 Pick one in Settings › Widget	اختر واحدًا في الإعدادات › الأداة
@@ -5372,7 +5358,6 @@ Up to six readings you pick.	حتى ست قراءات تختارها.
 Waiting for the first price	بانتظار السعر الأول
 What this row of My widget shows.	ما يعرضه هذا السطر من أداتي.
 Where the widget sits while a game you added is open - away from your minimap, say. Dragging it while you play moves this one.	مكان الأداة أثناء فتح لعبة أضفتها - بعيدًا عن الخريطة المصغرة مثلًا. سحبها أثناء اللعب ينقل هذا المكان.
-While a game you added is open, the widget becomes the gamer card whatever style it's on, stays over the game in borderless full screen, and shows a one-minute match recap when the game closes.	أثناء فتح لعبة أضفتها، تصبح الأداة بطاقة الألعاب أيًا كان نمطها، وتبقى فوق اللعبة في ملء الشاشة بلا حواف، وتعرض ملخص مباراة لدقيقة عند إغلاق اللعبة.
 While a game you follow is live (and only then). Hockey needs no key. Football and cricket use your own keys: every 2 minutes or every minute needs a paid plan. Cricket calls today: 	أثناء بث مباشر لمباراة تتابعها (وفقط عندها). الهوكي لا يحتاج إلى مفتاح. كرة القدم والكريكيت تستخدمان مفاتيحك: كل دقيقتين أو كل دقيقة يحتاج إلى خطة مدفوعة. طلبات الكريكيت اليوم: 
 While a team you follow plays, the widget shows the score; 5 minutes after the final it goes back to yours. Not on battery.	أثناء لعب فريق تتابعه، تعرض الأداة النتيجة؛ وبعد 5 دقائق من النهاية تعود إلى أداتك. ليس أثناء العمل على البطارية.
 Worst	الأسوأ
@@ -5454,14 +5439,10 @@ No price for this symbol - check it in Settings › Widget	لا سعر لهذا 
 Start time not given yet	وقت البداية لم يُعلن بعد
 The quote service didn't accept your key - check it on the Markets page	خدمة الأسعار لم تقبل مفتاحك - تحقّق منه في صفحة الأسواق
 Today's free calls are used up - prices are from earlier	نفدت المكالمات المجانية لليوم - الأسعار من وقت سابق
-Where the widget sits while a game you added is open - away from your minimap, say. Dragging it while you play moves this one. Picking the corner it's in keeps the distance.	مكان الأداة أثناء فتح لعبة أضفتها - بعيدًا عن الخريطة المصغرة مثلًا. سحبها أثناء اللعب ينقل هذا المكان. اختيار الزاوية التي هي فيها يحفظ المسافة.
 forecast from	توقعات من
 tray › Stop holding lets it go	منطقة الإشعارات › إيقاف التثبيت يحررها
 New year, same old internet hiccups.	عام جديد، نفس عثرات الإنترنت القديمة.
-Bottom right, the default. To move it, rest the mouse still on it for a moment, then drag - or tray › Corner widget › Move widget. A click opens AdeeboMeter.	أسفل اليمين، الافتراضي. لنقلها، أبقِ الفأرة ثابتة عليها لحظة ثم اسحب - أو منطقة الإشعارات › أداة الزاوية › نقل الأداة. النقر يفتح AdeeboMeter.
-On: the widget disappears as the mouse comes near, so it never covers what you point at - except when a window covers its corner, where resting on it still opens it. To move it, use the tray: Corner widget > Move widget.	مفعّل: تختفي الأداة عند اقتراب الفأرة، فلا تغطي ما تشير إليه أبدًا - إلا عندما تغطي نافذة زاويتها، حيث يفتحها البقاء عليها. لنقلها، استخدم منطقة الإشعارات: أداة الزاوية > نقل الأداة.
 Hover wait	مهلة التحويم
-How long to rest the mouse on the widget before it brightens or opens - a mouse just passing over leaves it alone.	المدة التي تُبقي فيها الفأرة على الأداة قبل أن تضيء أو تنفتح - مرور الفأرة فقط لا يغيّر شيئًا.
 Rest here a little longer to move it	ابقَ هنا قليلًا لتحريكها
 With a dashed outline, drag it to move it	عندما يظهر إطار متقطع، اسحبها لتحريكها
 Right-click the tray icon for everything else	انقر بزر الفأرة الأيمن على أيقونة منطقة الإشعارات لكل شيء آخر
@@ -5703,7 +5684,6 @@ Report	التقرير
 the path, the hours, the message	المسار والساعات والرسالة
 Open What's wrong? and pick the problem you have.	افتح «ما الخطأ؟» واختر مشكلتك.
 Report for my provider measures the path for a few minutes and sets it next to a week of history. It says what was checked at your end (your PC, Wi-Fi, router) and writes a message you can paste into a support chat. Private addresses and your Wi-Fi name are left out.	يقيس تقرير لمزوّد الإنترنت المسار لبضع دقائق ويقارنه بسجل أسبوع. يذكر ما تم فحصه عندك (الجهاز وWi-Fi والراوتر) ويكتب رسالة يمكنك لصقها في محادثة الدعم. تُستبعد العناوين الخاصة واسم شبكة Wi-Fi لديك.
-You have {0}. Check now opens the website, which compares it with the newest - AdeeboMeter itself never checks on its own.	لديك الإصدار {0}. «تحقق الآن» يفتح الموقع الذي يقارنه بالأحدث - لا يتحقق AdeeboMeter بنفسه أبدًا.
 Check my PC	افحص حاسوبي
 Speed, disk, battery, stability - one report	السرعة والقرص والبطارية والاستقرار - تقرير واحد
 Check my connection	افحص اتصالي
@@ -6505,8 +6485,6 @@ Call quality	جودة المكالمة
 Game	اللعبة
 Web	الويب
 Proxy	الوكيل
-memory, disk, startup, crashes, drivers, updates	الذاكرة، القرص، بدء التشغيل، الأعطال، التعريفات، التحديثات
-security, Windows fixes, drive, battery, crashes	الأمان، إصلاحات Windows، القرص، البطارية، الأعطال
 Wi-Fi, router, provider, DNS, under load	Wi-Fi، الراوتر، المزوّد، DNS، تحت الحمل
 link, router, names, the way out	الرابط، الراوتر، الأسماء، طريق الخروج
 jitter, upload, Wi-Fi, VPN, under load	التذبذب، الرفع، Wi-Fi، VPN، تحت الحمل
@@ -6522,7 +6500,6 @@ Blue screens and sudden restarts (30 days)	الشاشات الزرقاء وإع�
 Start-up apps and boot time	تطبيقات بدء التشغيل ومدة الإقلاع
 Why won't it print?	لماذا لا تطبع؟
 It broke after an update	تعطّل بعد تحديث
-updates, drivers, services, crashes, blue screens	التحديثات، التعريفات، الخدمات، الأعطال، الشاشات الزرقاء
 Before a call or meeting	قبل مكالمة أو اجتماع
 Services	الخدمات
 Blue screens	الشاشات الزرقاء
@@ -7002,7 +6979,6 @@ Memory ran short during the check, so fewer folders are listed; the totals are c
 No installed app matches these names. Look inside before deleting.	لا يطابق أي تطبيق مثبّت هذه الأسماء. انظر داخلها قبل الحذف.
 Not a leftover	ليس بقايا
 Off: drives are checked only when you press Scan now in My storage.	متوقف: لا تُفحص الأقراص إلا عند الضغط على افحص الآن في مساحة التخزين.
-On: one slow pass a week, mostly while the PC is idle, and never on battery or in a game. If a week goes by, it catches up gently while you work. Never opens your files or downloads cloud files. My storage and My apps show it.	مفعّل: مرور بطيء واحد أسبوعيًا، غالبًا عندما يكون الحاسوب خاملًا، ولا يعمل أبدًا على البطارية أو أثناء اللعب. إذا مضى أسبوع فإنه يلحق بهدوء أثناء عملك. لا يفتح ملفاتك أبدًا ولا ينزّل ملفات السحابة. تعرضه مساحة التخزين وتطبيقاتي.
 Online-only files are never opened or downloaded. "Kept on this PC" takes real space; the cloud app can free it.	لا تُفتح الملفات المتاحة عبر الإنترنت فقط ولا تُنزَّل أبدًا. «المحفوظ على هذا الحاسوب» يشغل مساحة حقيقية، ويمكن لتطبيق السحابة تحريرها.
 Open {0}	فتح {0}
 Press Scan now to see what fills this drive.	اضغط افحص الآن لترى ما يملأ هذا القرص.
@@ -7842,7 +7818,6 @@ Major	مهم
 Minor	ثانوي
 Patterns	أنماط
 Nothing here in the last 7 days.	لا شيء هنا في آخر 7 أيام.
-Nothing pops up. Something major puts a small mark on the tray icon and one line on Home until you open History. Only the broker and kickoff reminders show as a Windows notification.	لا شيء يظهر فجأة. الحدث المهم يضع علامة صغيرة على أيقونة منطقة الإشعارات وسطرًا في الرئيسية حتى تفتح السجل. فقط تذكيرات الوسيط وبداية المباراة تظهر كإشعار من Windows.
 Off: nothing is shown - no mark, no line, no reminder. Everything is still recorded in History.	إيقاف: لا يظهر شيء - لا علامة ولا سطر ولا تذكير. ويبقى كل شيء مسجلًا في السجل.
 Internet down over 2 minutes	انقطاع الإنترنت لأكثر من دقيقتين
 The same problem 3 times in 7 days	المشكلة نفسها 3 مرات خلال 7 أيام
@@ -7983,7 +7958,6 @@ Off: My Security shows only the checkup and what other watchers wrote.	متوق�
 Off: My Security › World shows only the flaws attacked this week.	متوقف: تعرض أمني › العالم الثغرات المُهاجَمة هذا الأسبوع فقط.
 On this PC ({0}) - update it	على هذا الكمبيوتر ({0}) - حدّثه
 On this PC ({0}) - updated since	على هذا الكمبيوتر ({0}) - حُدّث بعدها
-On: My Security notes new apps waiting for connections, start-up items, proxy and hosts file changes, each camera and microphone use and big uploads - read on this PC, never sent.	مفعّل: تسجّل أمني التطبيقات الجديدة التي تنتظر اتصالات وعناصر بدء التشغيل وتغييرات الوكيل وملف hosts وكل استخدام للكاميرا والميكروفون والرفع الكبير - يُقرأ على هذا الكمبيوتر ولا يُرسل أبدًا.
 On: My Security › World gets where web attacks are aimed and come from only when you press Refresh - from adeebometer.com's Live service (Cloudflare Radar's public figures). Nothing about your PC is sent.	مفعّل: تجلب أمني › العالم وجهة هجمات الويب ومصدرها فقط عند الضغط على تحديث - من خدمة Live في adeebometer.com (أرقام Cloudflare Radar العامة). لا يُرسل شيء عن جهازك.
 Only when you press Refresh on My Security › World: adeebometer-live.orkoadeeb.workers.dev (Cloudflare Radar's public attack figures). Nothing about your PC is sent.	فقط عند الضغط على تحديث في أمني › العالم: adeebometer-live.orkoadeeb.workers.dev (أرقام هجمات Cloudflare Radar العامة). لا يُرسل شيء عن جهازك.
 Open the checkup	افتح الفحص
@@ -8542,7 +8516,6 @@ the last fix	آخر إصلاح
 the network didn't change, but this PC got slower after it - {0}	لم تتغير الشبكة، لكن هذا الحاسوب أصبح أبطأ بعدها - {0}
 this PC too: {0}	وهذا الحاسوب أيضًا: {0}
 My AI model is slow	نموذج الذكاء الاصطناعي بطيء
-where the model runs, graphics card room, speed against usual	أين يعمل النموذج، مساحة بطاقة الرسوميات، السرعة مقارنة بالمعتاد
 AI model	نموذج الذكاء الاصطناعي
 Graphics	الرسوميات
 confirmed	مؤكد
@@ -9431,7 +9404,6 @@ Practise	تدرّب
 Your diagrams	مخططاتك
 Draw a network. Then break it.	ارسم شبكة. ثم اعطلها.
 See the path a packet takes, and where it stops.	شاهد مسار الحزمة وأين تتوقف.
-The lab opens in its own window, one at a time, and keeps what you drew. It needs Microsoft Edge, which comes with Windows.	يفتح المختبر في نافذة خاصة، واحدة في كل مرة، ويحتفظ بما رسمت. يحتاج إلى Microsoft Edge الذي يأتي مع Windows.
 Run a trace first, then it can be drawn.	شغّل تتبعًا أولًا، ثم يمكن رسمه.
 Trace	تتبع
 Ask their names	اسأل عن أسمائها
@@ -9577,3 +9549,32 @@ What this PC saw, next to what was reported.	ما رآه هذا الكمبيوت
 Press Check again to get the world's outages.	اضغط «تحقق مجددًا» لجلب أعطال العالم.
 From IODA and the services' status pages, through adeebometer-live.orkoadeeb.workers.dev. Nothing about this PC is sent.	من IODA وصفحات حالة الخدمات عبر adeebometer-live.orkoadeeb.workers.dev. لا يُرسل شيء عن هذا الكمبيوتر.
 Measured with a ping, or a timed connection when a server ignores ping. "Estimate" means the cloud region the game runs in.	يُقاس بـ ping، أو باتصال موقوت إذا تجاهل الخادم ping. «Estimate» تعني المنطقة السحابية التي تعمل فيها اللعبة.
+Windows' Wi-Fi report can take 10 to 15 seconds.	قد يستغرق تقرير Wi-Fi من Windows من 10 إلى 15 ثانية.
+Turn on History in Settings to keep an hourly list of nearby networks for 7 days, on this PC.	فعّل السجل في الإعدادات لحفظ قائمة بالشبكات القريبة كل ساعة لمدة 7 أيام على هذا الكمبيوتر.
+Nothing yet. The first reading comes within the hour. Windows must let desktop apps use your location.	لا شيء بعد. تأتي القراءة الأولى خلال ساعة. يجب أن يسمح Windows لتطبيقات سطح المكتب بالموقع.
+A cable is the steadiest link. If calls still stutter, the problem is further out.	الكابل هو أكثر وصلة ثباتًا. إذا ظلت المكالمات متقطعة فالمشكلة أبعد من ذلك.
+Every answer says where its facts came from.	كل إجابة تذكر مصدر حقائقها.
+memory, disk, start-up, crashes	الذاكرة، القرص، بدء التشغيل، الأعطال
+security, Windows fixes, drive, battery	الأمان، إصلاحات Windows، القرص، البطارية
+where it runs, and how fast	أين يعمل، وبأي سرعة
+updates, drivers, crashes	التحديثات، التعريفات، الأعطال
+Opens in its own window and keeps what you drew. Needs Microsoft Edge.	يفتح في نافذته ويحفظ ما رسمته. يحتاج إلى Microsoft Edge.
+Better: refreshed every 6 hours while the PC is on, about 4 small requests a day.	أفضل: يُحدَّث كل 6 ساعات ما دام الكمبيوتر يعمل، نحو 4 طلبات صغيرة يوميًا.
+Anything older is deleted every night. 6 months take only a few MB, and you get a review before they go.	يُحذف الأقدم كل ليلة. لا تشغل 6 أشهر إلا بضعة ميغابايت، وتحصل على مراجعة قبل حذفها.
+Nothing pops up. Something major marks the tray icon and adds a line on Home. Only broker and kick-off reminders use Windows notifications.	لا شيء ينبثق. الأمر المهم يضع علامة على أيقونة الدرج وسطرًا في الرئيسية. تذكيرات الوسيط والمباريات وحدها تستخدم إشعارات Windows.
+Notices new programs going online, odd folders and big uploads, and suggests what to look at. It never blocks anything. It spends the first 24 hours learning.	يلاحظ البرامج الجديدة المتصلة والمجلدات الغريبة والرفع الكبير، ويقترح ما تنظر إليه. لا يحظر شيئًا أبدًا. يتعلم خلال أول 24 ساعة.
+On: My Security notes listening apps, start-up items, proxy and hosts changes, camera and microphone use, and big uploads. Read on this PC, never sent.	مفعّل: يسجل «أماني» التطبيقات المنتظرة وعناصر بدء التشغيل وتغييرات الوكيل وملف hosts والكاميرا والميكروفون والرفع الكبير. يُقرأ على هذا الكمبيوتر ولا يُرسل.
+On: the widget shows the weather an hour before rain, snow or a storm. It's a forecast from Open-Meteo, not an official warning.	مفعّل: تعرض الأداة الطقس قبل ساعة من المطر أو الثلج أو العاصفة. هذا توقع من Open-Meteo وليس تحذيرًا رسميًا.
+On: currencies daily and commodities weekly from the Bank of Canada, only when the Trading page or evening summary needs them.	مفعّل: العملات يوميًا والسلع أسبوعيًا من بنك كندا، فقط عندما تحتاجها صفحة التداول أو ملخص المساء.
+On: notices Netflix, YouTube, Twitch and others by their server names, never your tabs or titles, and records each stream's dips.	مفعّل: يلاحظ Netflix وYouTube وTwitch وغيرها من أسماء خوادمها، لا من علامات تبويبك أو عناوينك، ويسجل انخفاضات كل بث.
+On: one slow pass a week, mostly while the PC is idle, never on battery or in a game. It never opens or downloads your files.	مفعّل: مرور بطيء واحد أسبوعيًا، غالبًا أثناء خمول الكمبيوتر، لا على البطارية ولا أثناء اللعب. لا يفتح ملفاتك ولا ينزّلها.
+On: the widget hides as the mouse comes near. To move it, use the tray: Corner widget > Move widget.	مفعّل: تختفي الأداة عند اقتراب الفأرة. لنقلها استخدم الدرج: أداة الزاوية > نقل الأداة.
+Quiet: the corner never changes by itself. No moments, no evening summary.	هادئ: لا تتغير الزاوية من تلقاء نفسها. لا لحظات ولا ملخص مسائي.
+While a game you added is open, the widget becomes the gamer card and stays over the game. A one-minute recap follows.	أثناء فتح لعبة أضفتها تصبح الأداة بطاقة اللعب وتبقى فوقها. ثم يظهر ملخص لمدة دقيقة.
+Where the widget sits while a game you added is open. Drag it while you play to move only this one.	مكان الأداة أثناء فتح لعبة أضفتها. اسحبها أثناء اللعب لتغيير هذا المكان فقط.
+Chill is easy-going, Roast teases the gear, Hype cheers, Support is kind, Bossy gives orders, Emo is relatable.	Chill هادئ، Roast يمازح الأجهزة، Hype يشجع، Support لطيف، Bossy يعطي الأوامر، Emo يشبهك.
+How long to rest the mouse on the widget before it brightens or opens.	مدة إبقاء الفأرة على الأداة قبل أن تضيء أو تفتح.
+Only inside a check you start: one tiny request to Windows' own test page, to catch hotel and airport sign-in pages.	فقط ضمن فحص تبدأه: طلب صغير واحد إلى صفحة اختبار Windows لاكتشاف صفحات الدخول في الفنادق والمطارات.
+Bottom right, the default. To move it, rest the mouse on it for a moment, then drag. A click opens AdeeboMeter.	أسفل اليمين، الوضع الافتراضي. لنقلها أبقِ الفأرة عليها لحظة ثم اسحب. النقرة تفتح AdeeboMeter.
+You have {0}. Check now opens the website to compare. AdeeboMeter doesn't check by itself.	لديك {0}. يفتح «تحقق الآن» الموقع للمقارنة. لا يتحقق AdeeboMeter من تلقاء نفسه.
+Only inside a check you start (What's wrong? and the full checkup): one request to the same test page Windows itself uses (msftconnecttest.com).	فقط ضمن فحص تبدؤه أنت (ما المشكلة؟ والفحص الكامل): طلب واحد إلى صفحة الاختبار نفسها التي يستخدمها Windows ‏(msftconnecttest.com).

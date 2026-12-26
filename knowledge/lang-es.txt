@@ -2357,14 +2357,12 @@ Light: always light, whatever Windows uses.	Light: siempre claro, sin importar e
 No place yet.	Sin ubicación.
 ) - Remove forgets it and the kept forecast.	). Eliminar olvida el lugar y su pronóstico guardado.
 Accuracy	Precisión
-Better: refreshed every 6 hours while the PC is on (never catching up on missed ones) - at most 4 small requests a day (if the weather service can't be reached, it tries again every 30 minutes until it answers).	Mejor: actualiza cada 6 horas con el PC encendido, sin recuperar actualizaciones omitidas. Como máximo 4 consultas pequeñas al día. Si el servicio del tiempo no responde, lo intenta de nuevo cada 30 minutos hasta que conteste.
 Normal: one request for today and the next 2 days, then quiet until less than a day is left - about one every 2 days. Rain times 2-3 days out can be off.	Normal: consulta hoy y los próximos 2 días. Espera hasta que quede menos de un día, aproximadamente una consulta cada 2 días. La hora de lluvia a 2-3 días puede variar.
 Temperature in	Temperatura en
 How temperatures show in the widget and here.	Cómo aparece la temperatura en el widget y aquí.
 Weather in the widget	Tiempo en el widget
 Off: only the buddy's face shows the weather.	Desactivado: solo la cara del compañero refleja el tiempo.
 On: the buddy talks in the mood and persona below. Facts, numbers and reports never change.	Activado: el compañero habla con el ánimo y la personalidad elegidos. Los hechos, cifras e informes no cambian.
-How the buddy feels: Chill is easy-going, Roast teases the gear (never you), Hype cheers, Support is kind, Bossy gives orders, Emo is relatable.	Ánimo del compañero: Relajado es tranquilo; Bromista se burla del equipo, nunca de ti; Entusiasta anima; Comprensivo acompaña; Mandón da órdenes; Emotivo expresa sentimientos cercanos.
 Your name: 	Tu nombre: 
 (not set)	(sin definir)
  - kept only in the settings file.	 — solo se guarda en el archivo de ajustes.
@@ -2397,7 +2395,6 @@ The last 30 seconds next to the numbers, and a minute on the card.	Últimos 30 s
 Numbers only.	Solo cifras.
 Downloaded and uploaded since midnight, on the card.	Descargado y subido desde medianoche, en la tarjeta.
 How it behaves	Comportamiento
-Quiet: the corner never changes by itself - no moments, no evening summary, no words from your view. Just like before 1.1.5.	Callado: la esquina no cambia sola. Sin momentos, resumen de tarde ni mensajes de tu vista. Como antes de 1.1.5.
 Follows my view: the Streamer view names what's playing, the Trader view the broker's delay - plus the moments.	Según mi vista: Streaming muestra qué se reproduce y Mercados el retraso del bróker, además de los momentos.
 Quiet + moments: calm all day; the buddy's face changes for a few seconds when something good happens (a clean game session, a stream with no dips, the internet back, a new speed record...). Hover to see why.	Callado + momentos: tranquilo todo el día. La cara cambia unos segundos cuando pasa algo bueno: partida sin problemas, streaming sin caídas, vuelve internet, récord de velocidad... Pon el puntero para saber por qué.
 A little bigger (1.3x) - easier to read at a glance.	Un poco más grande (1.3x), más fácil de leer de un vistazo.
@@ -2446,7 +2443,6 @@ Off: the game's servers stay at the background pace.	Desactivado: los servidores
 Notices when a game you added starts (by its program name) and switches to watching it closely.	Detecta por el nombre del programa cuándo abres un juego añadido y pasa a supervisarlo de cerca.
 Off: games are only watched at the background pace.	Desactivado: solo supervisa juegos al ritmo de segundo plano.
 Notice streams	Detectar transmisiones
-On: notices Netflix, YouTube, Prime, Twitch, IPTV players and more by their server names (never your tabs or titles) and keeps a record of each stream's dips and whose fault they were.	Activado: reconoce Netflix, YouTube, Prime, Twitch, reproductores IPTV y más por sus servidores, nunca tus pestañas o títulos. Registra las caídas de cada transmisión y su causa.
  The Streaming page is hidden in Navigation, so nothing is watched.	 Streaming está oculto en Navegación, así que no se supervisa nada.
 Off: streams are not noticed or recorded.	Desactivado: no detecta ni registra transmisiones.
 Your broker	Tu bróker
@@ -2464,7 +2460,6 @@ On: your broker is watched 24/7, weekends too - crypto never closes.	Activado: s
 Off: only in stock-market hours.	Desactivado: solo en horario bursátil.
 Day's numbers	Cifras del día
 Off - your IT team turned online lookups off (AdeeboMeter.policy).	Desactivado: TI bloqueó las consultas en línea (AdeeboMeter.policy).
-On: currencies (daily) and commodity prices (weekly) from the Bank of Canada - free, official, no account. Fetched only when the Trading page or the evening summary needs newer numbers.	Activado: divisas diarias y materias primas semanales del Bank of Canada. Gratis, oficial y sin cuenta. Solo se consultan cuando Mercados o el resumen de tarde necesitan datos nuevos.
 Off: no currencies or commodities.	Desactivado: sin divisas ni materias primas.
 Evening summary in the widget	Resumen de tarde en el widget
 Off: the widget never changes by itself.	Desactivado: el widget nunca cambia solo.
@@ -2473,7 +2468,6 @@ One line a minute per server, on this PC only, with the rest of the history	Una 
 A Windows notification only when there's something to do (Wi-Fi keeps dropping, internet gone, slower than usual, a suspicious new program...). Silent while you present.	Avisos de Windows solo si hace falta actuar: cortes de Wi-Fi o internet, lentitud inusual, programa nuevo sospechoso... Silencioso durante presentaciones.
 No alerts between 22:00 and 07:00.	Sin avisos entre 22:00 y 07:00.
 Alerts any time of day.	Avisos a cualquier hora.
-Notices programs talking to the internet for the first time, from odd folders or at night, and big uploads - and suggests what to look at. It never blocks anything. (First 24 hours: learning what's normal.)	Detecta programas que contactan internet por primera vez, desde carpetas extrañas o de noche, y subidas grandes. Sugiere qué revisar, sin bloquear nada. Primeras 24 horas: aprende lo normal.
 Warns at 80% of 	Avisa al llegar al 80% de 
  GB (hotspots, metered plans). Counted on this PC from Windows' own counters.	 GB (hotspots y planes limitados). Se cuenta en este PC con los contadores de Windows.
 Off. Usage is still counted in What's happened.	Desactivado. El uso se sigue contando en Lo que ha pasado.
@@ -3992,8 +3986,6 @@ Labs at the top: play with how networks behave, with your own numbers. Below the
 Records this lesson's traffic (	Graba el tráfico de esta lección (
 While it records: 	Durante la grabación: 
 Nothing of that kind happened in those 10 seconds. 	No ocurrió nada de ese tipo en esos 10 segundos. 
-Turn on History in Settings and AdeeboMeter writes down who is on your air once an hour (the list Windows already has - no extra scanning), kept 7 days on this PC.	Activa Historial en Ajustes para registrar redes vecinas una vez por hora. Usa la lista de Windows sin escaneos extra y la guarda 7 días en este PC.
-Nothing recorded yet - the first reading comes within the hour (Windows' location permission for desktop apps is needed to see neighbours).	Aún no hay registros. La primera lectura llega en una hora. Para ver vecinos hace falta permiso de ubicación de Windows para apps de escritorio.
 PACKET ANATOMY  ·  WHAT'S INSIDE ONE FULL-SIZE PACKET ON YOUR LINK	ANATOMÍA DEL PAQUETE · QUÉ CONTIENE UN PAQUETE COMPLETO EN TU ENLACE
 Reading the routing table...	Leyendo la tabla de rutas...
 Every packet that leaves your PC is matched against this table. The most specific match wins (the longest prefix - a /24 beats a /0); if two are equally specific, the lowest metric wins. Type an address in the box above and press Enter on this page to see which route it takes.	Cada paquete saliente se compara con esta tabla. Gana la ruta más específica, el prefijo más largo: /24 gana a /0. A igual prefijo, gana la métrica más baja. Escribe una dirección arriba y pulsa Enter en esta página para ver qué ruta usa.
@@ -4455,7 +4447,6 @@ A device on my network is missing	Falta un dispositivo en mi red
 Everything seen on this network	Todo lo visto en esta red
 Pick what it feels like - I check it step by step.	Elige cómo se siente: lo reviso paso a paso.
  (I can't name it)	 (no sé decir qué es)
-Every answer says where each fact came from - measured, Windows-reported, seen in packets or inferred - and what I couldn't establish.	Cada respuesta dice de dónde salió cada dato (medido, informado por Windows, visto en paquetes o deducido) y qué no pude establecer.
 Each fact is labelled: measured, Windows-reported, seen in packets, inferred or unavailable.	Cada dato va etiquetado: medido, informado por Windows, visto en paquetes, deducido o no disponible.
 Report saved - show it	Informe guardado: mostrarlo
 Make a report (PDF)	Crear un informe (PDF)
@@ -4801,7 +4792,6 @@ Save a copy of all my diagrams	Guardar una copia de todos mis diagramas
 That file holds several diagrams - the first one is opened; each one you change is kept in Your diagrams.	Ese archivo contiene varios diagramas: se abre el primero; cada uno que cambies se guarda en Tus diagramas.
 diagrams saved to	diagramas guardados en
 Windows didn't answer about your connection - asking again in a few seconds.	Windows no respondió sobre tu conexión - lo intento de nuevo en unos segundos.
-Windows' own Wi-Fi report (netsh wlan) can take 10 to 15 seconds - the adapter, the networks around you, then the band and channel.	El informe de Wi-Fi de Windows (netsh wlan) puede tardar de 10 a 15 segundos: el adaptador, las redes cercanas y luego la banda y el canal.
 Postponed	Aplazado
 Cancelled	Cancelado
 Suspended	Suspendido
@@ -5133,7 +5123,6 @@ Asking Windows about your connection...	Preguntando a Windows por tu conexión..
 Reading...	Leyendo...
 Not a single drop. Rock solid.	Ni un solo corte. Sólido como una roca.
 No drops in 24 h.	Sin cortes en 24 h.
-Cable is the gold standard: no interference, no roaming, no neighbours. If calls still stutter, the problem is further out - check a destination.	El cable es el estándar de oro: sin interferencias, sin itinerancia, sin vecinos. Si las llamadas siguen entrecortándose, el problema está más lejos: comprueba un destino.
 Wired links have no radio interference; look further along the path if problems persist.	Los enlaces por cable no tienen interferencia de radio; mira más adelante en la ruta si los problemas siguen.
 Click anything for the plain-English story. I only explain - I never close anything.	Haz clic en lo que sea para la explicación en lenguaje sencillo. Yo solo explico: nunca cierro nada.
 Click a process for its explanation. AdeeboMeter never closes processes.	Haz clic en un proceso para ver su explicación. AdeeboMeter nunca cierra procesos.
@@ -5292,8 +5281,6 @@ Not measured yet.	Aún sin medir.
 up to 1 GB to the speed server you picked	hasta 1 GB al servidor de velocidad que elegiste
 Same network twice	La misma red dos veces
 start game monitoring on its own when a game opens	empezar a vigilar un juego por su cuenta cuando se abre
-Only inside a check you start (What's wrong? and the full checkup): one tiny request to the same test page Windows uses, to catch hotel and airport sign-in pages.	Solo dentro de una comprobación que inicias (¿Qué pasa? y la revisión completa): una petición mínima a la misma página de prueba que usa Windows, para detectar páginas de inicio de sesión de hoteles y aeropuertos.
-Only inside a check you start (What's wrong? and the full checkup): one request to the same test page Windows itself uses (msftconnecttest.com).	Solo dentro de una comprobación que inicias (¿Qué pasa? y la revisión completa): una petición a la misma página de prueba que usa el propio Windows (msftconnecttest.com).
 Checks use TLS with Windows' own certificate validation (Windows picks TLS 1.2 or 1.3). One exception: when you ask the TLS inspector for a different name, it accepts a certificate for another name and says so on its page. Inputs are validated; no shell is ever used.	Las comprobaciones usan TLS con la validación de certificados del propio Windows (Windows elige TLS 1.2 o 1.3). Una excepción: cuando pides otro nombre al inspector TLS, acepta un certificado de otro nombre y lo dice en su página. Las entradas se validan; nunca se usa un shell.
 and {0} more - Open a file... in the lab lists them all	y {0} más: Abrir un archivo... en el laboratorio los muestra todos
 Move widget	Mover el widget
@@ -5350,7 +5337,6 @@ Off. A single game can still go on the widget: Show on widget, on the Sports pag
 Off: the widget keeps your style while you play.	Desactivado: el widget mantiene tu estilo mientras juegas.
 Oil	Petróleo
 On the widget	En el widget
-On: an hour before rain, snow or a storm (by the forecast), the widget shows the weather, and goes back once it has started. It's a forecast from Open-Meteo - not radar or official warnings.	Activado: una hora antes de lluvia, nieve o tormenta (según el pronóstico), el widget muestra el tiempo y vuelve cuando ya ha empezado. Es un pronóstico de Open-Meteo - no un radar ni avisos oficiales.
 On: when you point at the widget after a while, a blue line says what changed - a goal, a price move, the rain moving, a network event.	Activado: cuando señalas el widget después de un rato, una línea azul dice qué cambió - un gol, un movimiento de precio, la lluvia que se mueve, un evento de red.
 Packet loss	Pérdida de paquetes
 Pick one in Settings › Widget	Elige uno en Ajustes › Widget
@@ -5372,7 +5358,6 @@ Up to six readings you pick.	Hasta seis lecturas que eliges.
 Waiting for the first price	Esperando el primer precio
 What this row of My widget shows.	Lo que muestra esta fila de Mi widget.
 Where the widget sits while a game you added is open - away from your minimap, say. Dragging it while you play moves this one.	Dónde se coloca el widget mientras un juego que añadiste está abierto - lejos de tu minimapa, por ejemplo. Arrastrarlo mientras juegas mueve este.
-While a game you added is open, the widget becomes the gamer card whatever style it's on, stays over the game in borderless full screen, and shows a one-minute match recap when the game closes.	Mientras un juego que añadiste está abierto, el widget se convierte en la tarjeta gamer sea cual sea su estilo, se queda sobre el juego en pantalla completa sin bordes y muestra un resumen de un minuto al cerrar el juego.
 While a game you follow is live (and only then). Hockey needs no key. Football and cricket use your own keys: every 2 minutes or every minute needs a paid plan. Cricket calls today: 	Mientras un partido que sigues está en directo (y solo entonces). El hockey no necesita clave. El fútbol y el críquet usan tus propias claves: cada 2 minutos o cada minuto necesita un plan de pago. Llamadas de críquet hoy: 
 While a team you follow plays, the widget shows the score; 5 minutes after the final it goes back to yours. Not on battery.	Mientras juega un equipo que sigues, el widget muestra el marcador; 5 minutos después del final vuelve al tuyo. No con batería.
 Worst	Peor
@@ -5454,14 +5439,10 @@ No price for this symbol - check it in Settings › Widget	No hay precio para es
 Start time not given yet	Hora de inicio aún no indicada
 The quote service didn't accept your key - check it on the Markets page	El servicio de cotizaciones no aceptó tu clave - revísala en la página Mercados
 Today's free calls are used up - prices are from earlier	Se agotaron las llamadas gratis de hoy - precios de antes
-Where the widget sits while a game you added is open - away from your minimap, say. Dragging it while you play moves this one. Picking the corner it's in keeps the distance.	Dónde se coloca el widget mientras un juego añadido está abierto - lejos de tu minimapa, por ejemplo. Arrastrarlo mientras juegas mueve esta. Elegir la esquina en la que está mantiene la distancia.
 forecast from	previsión de las
 tray › Stop holding lets it go	bandeja › Dejar de mantener lo suelta
 New year, same old internet hiccups.	Año nuevo, los mismos hipos de internet.
-Bottom right, the default. To move it, rest the mouse still on it for a moment, then drag - or tray › Corner widget › Move widget. A click opens AdeeboMeter.	Abajo a la derecha, por defecto. Para moverlo, deja el ratón quieto sobre él un momento y arrastra - o bandeja › Widget de esquina › Mover widget. Un clic abre AdeeboMeter.
-On: the widget disappears as the mouse comes near, so it never covers what you point at - except when a window covers its corner, where resting on it still opens it. To move it, use the tray: Corner widget > Move widget.	Activado: el widget desaparece cuando el ratón se acerca, para no tapar lo que señalas - salvo cuando una ventana cubre su esquina, donde quedarte encima aún lo abre. Para moverlo, usa la bandeja: Widget de esquina > Mover widget.
 Hover wait	Espera al pasar el cursor
-How long to rest the mouse on the widget before it brightens or opens - a mouse just passing over leaves it alone.	Cuánto tiempo dejar el ratón sobre el widget antes de que se ilumine o se abra: un ratón que solo pasa lo deja tranquilo.
 Rest here a little longer to move it	Quédate un poco más aquí para moverlo
 With a dashed outline, drag it to move it	Con un contorno discontinuo, arrástralo para moverlo
 Right-click the tray icon for everything else	Haz clic derecho en el icono de la bandeja para todo lo demás
@@ -5703,7 +5684,6 @@ Report	Informe
 the path, the hours, the message	la ruta, las horas, el mensaje
 Open What's wrong? and pick the problem you have.	Abre ¿Qué pasa? y elige el problema que tienes.
 Report for my provider measures the path for a few minutes and sets it next to a week of history. It says what was checked at your end (your PC, Wi-Fi, router) and writes a message you can paste into a support chat. Private addresses and your Wi-Fi name are left out.	Informe para mi proveedor mide la ruta unos minutos y la compara con una semana de historial. Dice qué se comprobó de tu lado (PC, Wi-Fi, router) y escribe un mensaje para pegar en el chat de soporte. Las direcciones privadas y el nombre de tu Wi-Fi quedan fuera.
-You have {0}. Check now opens the website, which compares it with the newest - AdeeboMeter itself never checks on its own.	Tienes la {0}. Comprobar ahora abre la web, que la compara con la más reciente; AdeeboMeter nunca comprueba por su cuenta.
 Check my PC	Revisar mi PC
 Speed, disk, battery, stability - one report	Velocidad, disco, batería, estabilidad: un solo informe
 Check my connection	Revisar mi conexión
@@ -6505,8 +6485,6 @@ Call quality	Calidad de llamada
 Game	Juego
 Web	Web
 Proxy	Proxy
-memory, disk, startup, crashes, drivers, updates	memoria, disco, inicio, bloqueos, controladores, actualizaciones
-security, Windows fixes, drive, battery, crashes	seguridad, parches de Windows, disco, batería, bloqueos
 Wi-Fi, router, provider, DNS, under load	Wi-Fi, router, proveedor, DNS, con carga
 link, router, names, the way out	enlace, router, nombres, la salida
 jitter, upload, Wi-Fi, VPN, under load	jitter, subida, Wi-Fi, VPN, con carga
@@ -6522,7 +6500,6 @@ Blue screens and sudden restarts (30 days)	Pantallazos azules y reinicios repent
 Start-up apps and boot time	Apps de inicio y tiempo de arranque
 Why won't it print?	¿Por qué no imprime?
 It broke after an update	Se rompió tras una actualización
-updates, drivers, services, crashes, blue screens	actualizaciones, controladores, servicios, cierres, pantallazos azules
 Before a call or meeting	Antes de una llamada o reunión
 Services	Servicios
 Blue screens	Pantallazos azules
@@ -7002,7 +6979,6 @@ Memory ran short during the check, so fewer folders are listed; the totals are c
 No installed app matches these names. Look inside before deleting.	Ninguna app instalada coincide con estos nombres. Mira dentro antes de borrar.
 Not a leftover	No es un resto
 Off: drives are checked only when you press Scan now in My storage.	Desactivado: las unidades solo se revisan al pulsar Analizar ahora en Mi almacenamiento.
-On: one slow pass a week, mostly while the PC is idle, and never on battery or in a game. If a week goes by, it catches up gently while you work. Never opens your files or downloads cloud files. My storage and My apps show it.	Activado: una pasada lenta por semana, sobre todo con el PC inactivo, y nunca con batería ni durante un juego. Si pasa una semana, se pone al día con suavidad mientras trabajas. Nunca abre tus archivos ni descarga archivos de la nube. Mi almacenamiento y Mis apps lo muestran.
 Online-only files are never opened or downloaded. "Kept on this PC" takes real space; the cloud app can free it.	Los archivos solo en línea nunca se abren ni se descargan. «Guardado en este PC» ocupa espacio real; la app de la nube puede liberarlo.
 Open {0}	Abrir {0}
 Press Scan now to see what fills this drive.	Pulsa Analizar ahora para ver qué llena esta unidad.
@@ -7842,7 +7818,6 @@ Major	Importante
 Minor	Menor
 Patterns	Patrones
 Nothing here in the last 7 days.	Nada aquí en los últimos 7 días.
-Nothing pops up. Something major puts a small mark on the tray icon and one line on Home until you open History. Only the broker and kickoff reminders show as a Windows notification.	Nada aparece de golpe. Algo importante pone una pequeña marca en el icono de la bandeja y una línea en Inicio hasta que abras el Historial. Solo los avisos del bróker y del inicio del partido salen como notificación de Windows.
 Off: nothing is shown - no mark, no line, no reminder. Everything is still recorded in History.	Desactivado: no se muestra nada - ni marca, ni línea, ni aviso. Todo se sigue registrando en el Historial.
 Internet down over 2 minutes	Internet caído más de 2 minutos
 The same problem 3 times in 7 days	El mismo problema 3 veces en 7 días
@@ -7983,7 +7958,6 @@ Off: My Security shows only the checkup and what other watchers wrote.	Desactiva
 Off: My Security › World shows only the flaws attacked this week.	Desactivado: Mi seguridad › Mundo solo muestra los fallos atacados esta semana.
 On this PC ({0}) - update it	En este PC ({0}) - actualízalo
 On this PC ({0}) - updated since	En este PC ({0}) - actualizado después
-On: My Security notes new apps waiting for connections, start-up items, proxy and hosts file changes, each camera and microphone use and big uploads - read on this PC, never sent.	Activado: Mi seguridad anota apps nuevas que esperan conexiones, elementos de inicio, cambios del proxy y del archivo hosts, cada uso de cámara y micrófono y las subidas grandes - leído en este PC, nunca enviado.
 On: My Security › World gets where web attacks are aimed and come from only when you press Refresh - from adeebometer.com's Live service (Cloudflare Radar's public figures). Nothing about your PC is sent.	Activado: Mi seguridad › Mundo obtiene adónde apuntan y de dónde vienen los ataques web solo al pulsar Actualizar - del servicio Live de adeebometer.com (cifras públicas de Cloudflare Radar). No se envía nada de tu PC.
 Only when you press Refresh on My Security › World: adeebometer-live.orkoadeeb.workers.dev (Cloudflare Radar's public attack figures). Nothing about your PC is sent.	Solo al pulsar Actualizar en Mi seguridad › Mundo: adeebometer-live.orkoadeeb.workers.dev (cifras públicas de ataques de Cloudflare Radar). No se envía nada de tu PC.
 Open the checkup	Abrir la revisión
@@ -8542,7 +8516,6 @@ the last fix	el último arreglo
 the network didn't change, but this PC got slower after it - {0}	la red no cambió, pero este PC se volvió más lento después - {0}
 this PC too: {0}	este PC también: {0}
 My AI model is slow	Mi modelo de IA va lento
-where the model runs, graphics card room, speed against usual	dónde corre el modelo, espacio en la tarjeta gráfica, velocidad frente a lo habitual
 AI model	Modelo de IA
 Graphics	Gráficos
 confirmed	confirmado
@@ -9431,7 +9404,6 @@ Practise	Practicar
 Your diagrams	Tus diagramas
 Draw a network. Then break it.	Dibuja una red. Luego rómpela.
 See the path a packet takes, and where it stops.	Mira el camino de un paquete y dónde se detiene.
-The lab opens in its own window, one at a time, and keeps what you drew. It needs Microsoft Edge, which comes with Windows.	El laboratorio se abre en su propia ventana, una a la vez, y guarda lo que dibujaste. Necesita Microsoft Edge, que viene con Windows.
 Run a trace first, then it can be drawn.	Haz primero una traza y podrá dibujarse.
 Trace	Trazar
 Ask their names	Preguntar sus nombres
@@ -9577,3 +9549,32 @@ What this PC saw, next to what was reported.	Lo que vio este PC, junto a lo que 
 Press Check again to get the world's outages.	Pulsa Comprobar de nuevo para ver las caídas del mundo.
 From IODA and the services' status pages, through adeebometer-live.orkoadeeb.workers.dev. Nothing about this PC is sent.	De IODA y las páginas de estado de los servicios, a través de adeebometer-live.orkoadeeb.workers.dev. No se envía nada sobre este PC.
 Measured with a ping, or a timed connection when a server ignores ping. "Estimate" means the cloud region the game runs in.	Medido con un ping, o una conexión cronometrada si el servidor ignora el ping. «Estimate» es la región en la nube del juego.
+Windows' Wi-Fi report can take 10 to 15 seconds.	El informe de Wi-Fi de Windows puede tardar de 10 a 15 segundos.
+Turn on History in Settings to keep an hourly list of nearby networks for 7 days, on this PC.	Activa el historial en Ajustes para guardar cada hora las redes cercanas durante 7 días, en este PC.
+Nothing yet. The first reading comes within the hour. Windows must let desktop apps use your location.	Nada todavía. La primera lectura llega en menos de una hora. Windows debe permitir la ubicación a las apps de escritorio.
+A cable is the steadiest link. If calls still stutter, the problem is further out.	El cable es la conexión más estable. Si las llamadas aún se cortan, el problema está más lejos.
+Every answer says where its facts came from.	Cada respuesta dice de dónde salen sus datos.
+memory, disk, start-up, crashes	memoria, disco, inicio, cierres
+security, Windows fixes, drive, battery	seguridad, parches de Windows, disco, batería
+where it runs, and how fast	dónde se ejecuta y a qué velocidad
+updates, drivers, crashes	actualizaciones, controladores, cierres
+Opens in its own window and keeps what you drew. Needs Microsoft Edge.	Se abre en su propia ventana y guarda lo que dibujas. Necesita Microsoft Edge.
+Better: refreshed every 6 hours while the PC is on, about 4 small requests a day.	Mejor: se actualiza cada 6 horas con el PC encendido, unas 4 peticiones pequeñas al día.
+Anything older is deleted every night. 6 months take only a few MB, and you get a review before they go.	Lo más antiguo se borra cada noche. 6 meses ocupan solo unos MB, y recibes un resumen antes.
+Nothing pops up. Something major marks the tray icon and adds a line on Home. Only broker and kick-off reminders use Windows notifications.	No salta nada. Algo grave marca el icono de la bandeja y añade una línea en Inicio. Solo los avisos del bróker y del partido usan notificaciones de Windows.
+Notices new programs going online, odd folders and big uploads, and suggests what to look at. It never blocks anything. It spends the first 24 hours learning.	Detecta programas nuevos en línea, carpetas raras y subidas grandes, y sugiere qué mirar. Nunca bloquea nada. Aprende durante las primeras 24 horas.
+On: My Security notes listening apps, start-up items, proxy and hosts changes, camera and microphone use, and big uploads. Read on this PC, never sent.	Activado: Mi seguridad anota apps a la escucha, inicios, cambios de proxy y hosts, cámara, micrófono y subidas grandes. Se lee en este PC, nunca se envía.
+On: the widget shows the weather an hour before rain, snow or a storm. It's a forecast from Open-Meteo, not an official warning.	Activado: el widget muestra el tiempo una hora antes de lluvia, nieve o tormenta. Es un pronóstico de Open-Meteo, no un aviso oficial.
+On: currencies daily and commodities weekly from the Bank of Canada, only when the Trading page or evening summary needs them.	Activado: divisas a diario y materias primas cada semana del Banco de Canadá, solo cuando la página de mercados o el resumen de la tarde lo necesita.
+On: notices Netflix, YouTube, Twitch and others by their server names, never your tabs or titles, and records each stream's dips.	Activado: detecta Netflix, YouTube, Twitch y otros por el nombre de sus servidores, nunca tus pestañas ni títulos, y anota los bajones.
+On: one slow pass a week, mostly while the PC is idle, never on battery or in a game. It never opens or downloads your files.	Activado: una pasada lenta por semana, sobre todo con el PC inactivo, nunca con batería ni en un juego. Nunca abre ni descarga tus archivos.
+On: the widget hides as the mouse comes near. To move it, use the tray: Corner widget > Move widget.	Activado: el widget se oculta al acercar el ratón. Para moverlo, usa la bandeja: Widget de esquina > Mover widget.
+Quiet: the corner never changes by itself. No moments, no evening summary.	Tranquilo: la esquina nunca cambia sola. Sin momentos ni resumen de la tarde.
+While a game you added is open, the widget becomes the gamer card and stays over the game. A one-minute recap follows.	Mientras un juego añadido está abierto, el widget pasa a ser la tarjeta de juego y queda encima. Después sale un resumen de un minuto.
+Where the widget sits while a game you added is open. Drag it while you play to move only this one.	Dónde se coloca el widget con un juego añadido abierto. Arrástralo mientras juegas para mover solo esta posición.
+Chill is easy-going, Roast teases the gear, Hype cheers, Support is kind, Bossy gives orders, Emo is relatable.	Chill es tranquilo, Roast se burla del equipo, Hype anima, Support es amable, Bossy da órdenes, Emo te entiende.
+How long to rest the mouse on the widget before it brightens or opens.	Cuánto dejar el ratón sobre el widget antes de que se ilumine o se abra.
+Only inside a check you start: one tiny request to Windows' own test page, to catch hotel and airport sign-in pages.	Solo dentro de una comprobación que inicias: una pequeña petición a la página de prueba de Windows, para detectar portales de hoteles y aeropuertos.
+Bottom right, the default. To move it, rest the mouse on it for a moment, then drag. A click opens AdeeboMeter.	Abajo a la derecha, por defecto. Para moverlo, deja el ratón encima un momento y arrastra. Un clic abre AdeeboMeter.
+You have {0}. Check now opens the website to compare. AdeeboMeter doesn't check by itself.	Tienes {0}. Comprobar abre el sitio web para comparar. AdeeboMeter no comprueba por sí solo.
+Only inside a check you start (What's wrong? and the full checkup): one request to the same test page Windows itself uses (msftconnecttest.com).	Solo dentro de una comprobación que inicias (¿Qué pasa? y la revisión completa): una petición a la misma página de prueba que usa el propio Windows (msftconnecttest.com).

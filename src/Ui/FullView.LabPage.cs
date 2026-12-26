@@ -109,7 +109,7 @@ namespace AdeeboMeter
             float x2 = two ? x + cw + gap : x; y2 = two ? y : y1;
             y2 = PaintSayRows(g, labCanvas, x2, LabCap(g, "Practise", x2, y2), cw, LabPlayRows(), 60 * S);
             y2 = PaintSayRows(g, labCanvas, x2, LabCap(g, "Your diagrams", x2, y2), cw, LabSavedRows(), 60 * S);
-            y = Math.Max(y1, y2); string foot = L.T("The lab opens in its own window, one at a time, and keeps what you drew. It needs Microsoft Edge, which comes with Windows."); float fh = Draw.Measure(foot, Draw.fSmall, (int)w).Height;
+            y = Math.Max(y1, y2); string foot = L.T("Opens in its own window and keeps what you drew. Needs Microsoft Edge."); float fh = Draw.Measure(foot, Draw.fSmall, (int)w).Height;
             using (var mut = new SolidBrush(Theme.Muted)) using (var ff = Reads(foot)) Txt(g, foot, Draw.fSmall, mut, new RectangleF(x + 4 * S, y, w - 8 * S, fh + 4), ff); Need(labCanvas, y + fh);
         }
         float LabCap(Graphics g, string s, float x, float y) { using (var b = new SolidBrush(Theme.Sub)) Txt(g, L.T(s), Draw.fBodyB, b, x + 4 * S, y); return y + 26 * S; }

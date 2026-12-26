@@ -2357,14 +2357,12 @@ Light: always light, whatever Windows uses.	Light: Windows-এর থিম য�
 No place yet.	এখনও কোনো জায়গা ঠিক করা হয়নি।
 ) - Remove forgets it and the kept forecast.	)। সরিয়ে দিলে জায়গাটি ও সেভ করা পূর্বাভাস মুছে যাবে।
 Accuracy	নির্ভুলতা
-Better: refreshed every 6 hours while the PC is on (never catching up on missed ones) - at most 4 small requests a day (if the weather service can't be reached, it tries again every 30 minutes until it answers).	আরও ভালো: পিসি চালু থাকলে প্রতি 6 ঘণ্টায় আপডেট হয়। বাদ পড়া আপডেট পরে চালায় না। দিনে সর্বোচ্চ 4টি ছোট অনুরোধ। আবহাওয়া সার্ভিসে পৌঁছানো না গেলে, উত্তর না পাওয়া পর্যন্ত প্রতি 30 মিনিটে আবার চেষ্টা করে।
 Normal: one request for today and the next 2 days, then quiet until less than a day is left - about one every 2 days. Rain times 2-3 days out can be off.	স্বাভাবিক: আজ ও পরের 2 দিনের জন্য একবার অনুরোধ করে। পূর্বাভাস এক দিনের কম বাকি থাকলে আবার করে, প্রায় প্রতি 2 দিনে একবার। 2-3 দিন পরের বৃষ্টির সময় এদিক-ওদিক হতে পারে।
 Temperature in	তাপমাত্রার একক
 How temperatures show in the widget and here.	উইজেট ও এখানে তাপমাত্রা যেভাবে দেখাবে।
 Weather in the widget	উইজেটে আবহাওয়া
 Off: only the buddy's face shows the weather.	বন্ধ: শুধু সঙ্গীর মুখে আবহাওয়া বোঝায়।
 On: the buddy talks in the mood and persona below. Facts, numbers and reports never change.	চালু: নিচের মেজাজ ও ব্যক্তিত্ব অনুযায়ী সঙ্গী কথা বলে। তথ্য, সংখ্যা ও রিপোর্ট বদলায় না।
-How the buddy feels: Chill is easy-going, Roast teases the gear (never you), Hype cheers, Support is kind, Bossy gives orders, Emo is relatable.	সঙ্গীর মেজাজ: শান্ত স্বচ্ছন্দ থাকে, ঠাট্টা ডিভাইস নিয়ে মজা করে (আপনাকে নিয়ে নয়), উৎসাহী উৎসাহ দেয়, সহায়ক যত্ন করে, হুকুমবাজ আদেশ দেয়, আবেগী মনের কথা বলে।
 Your name: 	আপনার নাম: 
 (not set)	(দেওয়া হয়নি)
  - kept only in the settings file.	 — শুধু সেটিংস ফাইলে থাকে।
@@ -2397,7 +2395,6 @@ The last 30 seconds next to the numbers, and a minute on the card.	সংখ্�
 Numbers only.	শুধু সংখ্যা।
 Downloaded and uploaded since midnight, on the card.	মধ্যরাত থেকে ডাউনলোড ও আপলোডের পরিমাণ কার্ডে দেখায়।
 How it behaves	আচরণ
-Quiet: the corner never changes by itself - no moments, no evening summary, no words from your view. Just like before 1.1.5.	চুপচাপ: কোণার উইজেট নিজে থেকে বদলায় না। বিশেষ মুহূর্ত, সন্ধ্যার সারাংশ বা ভিউয়ের লেখা দেখায় না। 1.1.5-এর আগের মতো।
 Follows my view: the Streamer view names what's playing, the Trader view the broker's delay - plus the moments.	আমার ভিউ অনুযায়ী: স্ট্রিমার ভিউতে কী চলছে, ট্রেডার ভিউতে ব্রোকারের বিলম্ব ও বিশেষ মুহূর্ত দেখায়।
 Quiet + moments: calm all day; the buddy's face changes for a few seconds when something good happens (a clean game session, a stream with no dips, the internet back, a new speed record...). Hover to see why.	চুপচাপ + বিশেষ মুহূর্ত: সারাদিন শান্ত থাকে। ভালো কিছু হলে কয়েক সেকেন্ডের জন্য সঙ্গীর মুখ বদলায় (সমস্যাহীন গেম, বাধাহীন স্ট্রিম, ইন্টারনেট ফিরে আসা, গতির নতুন রেকর্ড...)। কারণ দেখতে মাউস রাখুন।
 A little bigger (1.3x) - easier to read at a glance.	একটু বড় (1.3x), এক নজরে পড়া সহজ।
@@ -2446,7 +2443,6 @@ Off: the game's servers stay at the background pace.	বন্ধ: গেম স
 Notices when a game you added starts (by its program name) and switches to watching it closely.	যোগ করা গেম চালু হলে প্রোগ্রামের নাম দেখে বুঝতে পারে এবং ঘন ঘন চেক করে।
 Off: games are only watched at the background pace.	বন্ধ: গেম শুধু ব্যাকগ্রাউন্ডের স্বাভাবিক বিরতিতে চেক হয়।
 Notice streams	স্ট্রিম শনাক্ত করুন
-On: notices Netflix, YouTube, Prime, Twitch, IPTV players and more by their server names (never your tabs or titles) and keeps a record of each stream's dips and whose fault they were.	চালু: সার্ভারের নাম দেখে Netflix, YouTube, Prime, Twitch, IPTV প্লেয়ার ও অন্য স্ট্রিম চেনে (আপনার ট্যাব বা ভিডিওর নাম দেখে না)। প্রতিটি স্ট্রিমের ধীর মুহূর্ত ও কার কারণে হয়েছে তা রাখে।
  The Streaming page is hidden in Navigation, so nothing is watched.	 নেভিগেশনে স্ট্রিমিং পাতা লুকানো, তাই নজর রাখা হচ্ছে না।
 Off: streams are not noticed or recorded.	বন্ধ: স্ট্রিম শনাক্ত বা রেকর্ড করে না।
 Your broker	আপনার ব্রোকার
@@ -2464,7 +2460,6 @@ On: your broker is watched 24/7, weekends too - crypto never closes.	চাল�
 Off: only in stock-market hours.	বন্ধ: শুধু শেয়ারবাজার চলাকালে।
 Day's numbers	আজকের পরিসংখ্যান
 Off - your IT team turned online lookups off (AdeeboMeter.policy).	বন্ধ: আপনার IT টিম অনলাইন তথ্য খোঁজা বন্ধ করেছে (AdeeboMeter.policy)।
-On: currencies (daily) and commodity prices (weekly) from the Bank of Canada - free, official, no account. Fetched only when the Trading page or the evening summary needs newer numbers.	চালু: Bank of Canada থেকে মুদ্রার হার (দৈনিক) ও পণ্যমূল্য (সাপ্তাহিক)। ফ্রি, সরকারি তথ্য, অ্যাকাউন্ট লাগে না। ট্রেডিং পাতা বা সন্ধ্যার সারাংশে নতুন সংখ্যা দরকার হলেই আনে।
 Off: no currencies or commodities.	বন্ধ: মুদ্রা বা পণ্যমূল্য দেখায় না।
 Evening summary in the widget	উইজেটে সন্ধ্যার সামারি
 Off: the widget never changes by itself.	বন্ধ: উইজেট নিজে থেকে বদলায় না।
@@ -2473,7 +2468,6 @@ One line a minute per server, on this PC only, with the rest of the history	প�
 A Windows notification only when there's something to do (Wi-Fi keeps dropping, internet gone, slower than usual, a suspicious new program...). Silent while you present.	কিছু করার প্রয়োজন হলেই Windows নোটিফিকেশন দেয় (Wi-Fi বারবার বিচ্ছিন্ন, ইন্টারনেট নেই, স্বাভাবিকের চেয়ে ধীর, সন্দেহজনক নতুন প্রোগ্রাম...)। প্রেজেন্টেশনের সময় নীরব থাকে।
 No alerts between 22:00 and 07:00.	22:00 থেকে 07:00-এর মধ্যে সতর্কতা দেয় না।
 Alerts any time of day.	দিনের যেকোনো সময় সতর্কতা দেয়।
-Notices programs talking to the internet for the first time, from odd folders or at night, and big uploads - and suggests what to look at. It never blocks anything. (First 24 hours: learning what's normal.)	প্রথমবার ইন্টারনেটে যোগাযোগ করা প্রোগ্রাম, অস্বাভাবিক ফোল্ডার বা রাতের যোগাযোগ এবং বড় আপলোড লক্ষ করে। কী দেখা উচিত তা জানায়, কিছু ব্লক করে না। (প্রথম 24 ঘণ্টা: স্বাভাবিক ব্যবহার শিখে।)
 Warns at 80% of 	সতর্ক করে 80% হলে, সীমা 
  GB (hotspots, metered plans). Counted on this PC from Windows' own counters.	 GB (হটস্পট, সীমিত ডেটা প্যাকেজ)। এই পিসিতে Windows-এর নিজস্ব কাউন্টার থেকে হিসাব হয়।
 Off. Usage is still counted in What's happened.	বন্ধ। ব্যবহার এখনও "কী ঘটেছে"-তে গোনা হয়।
@@ -3992,8 +3986,6 @@ Labs at the top: play with how networks behave, with your own numbers. Below the
 Records this lesson's traffic (	এই পাঠের ট্রাফিক রেকর্ড করে (
 While it records: 	রেকর্ডের সময়: 
 Nothing of that kind happened in those 10 seconds. 	ওই 10 সেকেন্ডে এমন কিছু ঘটেনি। 
-Turn on History in Settings and AdeeboMeter writes down who is on your air once an hour (the list Windows already has - no extra scanning), kept 7 days on this PC.	সেটিংসে ইতিহাস চালু করলে AdeeboMeter ঘণ্টায় একবার আশপাশের Wi-Fi-এর তালিকা রাখে (Windows-এর তালিকাই, বাড়তি স্ক্যান নয়)। এই পিসিতে 7 দিন থাকে।
-Nothing recorded yet - the first reading comes within the hour (Windows' location permission for desktop apps is needed to see neighbours).	এখনও কিছু রেকর্ড হয়নি। ঘণ্টার মধ্যে প্রথম তথ্য আসবে। আশপাশের নেটওয়ার্ক দেখতে Windows-এ ডেস্কটপ অ্যাপের লোকেশন অনুমতি লাগে।
 PACKET ANATOMY  ·  WHAT'S INSIDE ONE FULL-SIZE PACKET ON YOUR LINK	প্যাকেটের গঠন · আপনার সংযোগে পূর্ণ আকারের প্যাকেটের ভেতরে যা থাকে
 Reading the routing table...	রাউটিং টেবিল পড়ছে...
 Every packet that leaves your PC is matched against this table. The most specific match wins (the longest prefix - a /24 beats a /0); if two are equally specific, the lowest metric wins. Type an address in the box above and press Enter on this page to see which route it takes.	পিসি থেকে বের হওয়া প্রতিটি প্যাকেট এই টেবিলের সঙ্গে মেলায়। সবচেয়ে নির্দিষ্ট রুট জেতে (দীর্ঘতম প্রিফিক্স: /24 জেতে /0-এর চেয়ে)। সমান নির্দিষ্ট হলে কম মেট্রিক জেতে। ওপরের বাক্সে ঠিকানা লিখে এই পাতায় Enter চাপলে কোন রুট নেবে দেখবেন।
@@ -4455,7 +4447,6 @@ A device on my network is missing	আমার নেটওয়ার্কে
 Everything seen on this network	এই নেটওয়ার্কে যা কিছু দেখা গেছে
 Pick what it feels like - I check it step by step.	কেমন লাগছে বাছুন—আমি ধাপে ধাপে পরীক্ষা করব।
  (I can't name it)	 (নাম বলতে পারছি না)
-Every answer says where each fact came from - measured, Windows-reported, seen in packets or inferred - and what I couldn't establish.	প্রতিটি উত্তর বলে প্রতিটি তথ্য কোথা থেকে এসেছে—মাপা, Windows-এর জানানো, প্যাকেটে দেখা বা অনুমান—আর কী নিশ্চিত করতে পারিনি।
 Each fact is labelled: measured, Windows-reported, seen in packets, inferred or unavailable.	প্রতিটি তথ্যে লেবেল আছে: মাপা, Windows-এর জানানো, প্যাকেটে দেখা, অনুমান বা পাওয়া যায়নি।
 Report saved - show it	রিপোর্ট সংরক্ষিত—দেখান
 Make a report (PDF)	একটি রিপোর্ট তৈরি করুন (PDF)
@@ -4801,7 +4792,6 @@ Save a copy of all my diagrams	আমার সব ডায়াগ্রা�
 That file holds several diagrams - the first one is opened; each one you change is kept in Your diagrams.	এই ফাইলে কয়েকটি ডায়াগ্রাম আছে - প্রথমটি খোলা হয়েছে; যেটিই বদলাবেন সেটি «আপনার ডায়াগ্রাম»-এ রাখা হবে।
 diagrams saved to	টি ডায়াগ্রাম সেভ হয়েছে:
 Windows didn't answer about your connection - asking again in a few seconds.	Windows আপনার সংযোগ নিয়ে উত্তর দেয়নি - কয়েক সেকেন্ড পরে আবার জিজ্ঞেস করছি।
-Windows' own Wi-Fi report (netsh wlan) can take 10 to 15 seconds - the adapter, the networks around you, then the band and channel.	Windows-এর নিজস্ব Wi-Fi রিপোর্ট (netsh wlan) পেতে ১০ থেকে ১৫ সেকেন্ড লাগতে পারে - অ্যাডাপ্টার, আশেপাশের নেটওয়ার্ক, তারপর ব্যান্ড ও চ্যানেল।
 Postponed	স্থগিত
 Cancelled	বাতিল
 Suspended	মুলতুবি
@@ -5133,7 +5123,6 @@ Asking Windows about your connection...	Windows-কে আপনার সংয
 Reading...	পড়া হচ্ছে...
 Not a single drop. Rock solid.	একবারও বিচ্ছিন্ন হয়নি। পাথরের মতো মজবুত।
 No drops in 24 h.	24 h-এ কোনো বিচ্ছিন্নতা নেই।
-Cable is the gold standard: no interference, no roaming, no neighbours. If calls still stutter, the problem is further out - check a destination.	কেবলই সেরা মান: কোনো ইন্টারফেরেন্স নেই, রোমিং নেই, প্রতিবেশী নেই। তবুও কল আটকালে সমস্যা আরও দূরে - একটি গন্তব্য যাচাই করুন।
 Wired links have no radio interference; look further along the path if problems persist.	তারযুক্ত লিংকে রেডিও ইন্টারফেরেন্স নেই; সমস্যা থাকলে পথের আরও সামনে দেখুন।
 Click anything for the plain-English story. I only explain - I never close anything.	সহজ ভাষায় ব্যাখ্যা পেতে যেকোনো কিছুতে ক্লিক করুন। আমি শুধু ব্যাখ্যা করি - কখনো কিছু বন্ধ করি না।
 Click a process for its explanation. AdeeboMeter never closes processes.	ব্যাখ্যা দেখতে একটি প্রসেসে ক্লিক করুন। AdeeboMeter কখনো প্রসেস বন্ধ করে না।
@@ -5292,8 +5281,6 @@ Not measured yet.	এখনো মাপা হয়নি।
 up to 1 GB to the speed server you picked	আপনার বেছে নেওয়া স্পিড সার্ভারে সর্বোচ্চ 1 GB
 Same network twice	একই নেটওয়ার্ক দুবার
 start game monitoring on its own when a game opens	কোনো গেম খুললে নিজে থেকেই গেম নজরদারি শুরু করা
-Only inside a check you start (What's wrong? and the full checkup): one tiny request to the same test page Windows uses, to catch hotel and airport sign-in pages.	শুধু আপনার শুরু করা যাচাইয়ের ভেতরে (কী সমস্যা? ও পূর্ণ পরীক্ষা): হোটেল ও বিমানবন্দরের সাইন-ইন পেজ ধরতে Windows যে পরীক্ষার পেজ ব্যবহার করে সেখানে একটি ছোট অনুরোধ।
-Only inside a check you start (What's wrong? and the full checkup): one request to the same test page Windows itself uses (msftconnecttest.com).	শুধু আপনার শুরু করা যাচাইয়ের ভেতরে (কী সমস্যা? ও পূর্ণ পরীক্ষা): Windows নিজে যে পরীক্ষার পেজ ব্যবহার করে সেখানে একটি অনুরোধ (msftconnecttest.com)।
 Checks use TLS with Windows' own certificate validation (Windows picks TLS 1.2 or 1.3). One exception: when you ask the TLS inspector for a different name, it accepts a certificate for another name and says so on its page. Inputs are validated; no shell is ever used.	যাচাইগুলো Windows-এর নিজস্ব সার্টিফিকেট যাচাইসহ TLS ব্যবহার করে (Windows TLS 1.2 বা 1.3 বেছে নেয়)। একটি ব্যতিক্রম: TLS ইন্সপেক্টরে অন্য নাম চাইলে সেটি অন্য নামের সার্টিফিকেট গ্রহণ করে এবং তার পেজে তা জানায়। ইনপুট যাচাই করা হয়; কখনো কোনো শেল ব্যবহার হয় না।
 and {0} more - Open a file... in the lab lists them all	আরও {0}টি - ল্যাবে Open a file... সবগুলো দেখায়
 Move widget	উইজেট সরান
@@ -5350,7 +5337,6 @@ Off. A single game can still go on the widget: Show on widget, on the Sports pag
 Off: the widget keeps your style while you play.	বন্ধ: খেলার সময় উইজেট আপনার স্টাইলেই থাকে।
 Oil	তেল
 On the widget	উইজেটে আছে
-On: an hour before rain, snow or a storm (by the forecast), the widget shows the weather, and goes back once it has started. It's a forecast from Open-Meteo - not radar or official warnings.	চালু: বৃষ্টি, তুষার বা ঝড়ের (পূর্বাভাস অনুযায়ী) এক ঘণ্টা আগে উইজেট আবহাওয়া দেখায়, শুরু হলে ফিরে যায়। এটা Open-Meteo-র পূর্বাভাস - রাডার বা সরকারি সতর্কতা নয়।
 On: when you point at the widget after a while, a blue line says what changed - a goal, a price move, the rain moving, a network event.	চালু: কিছুক্ষণ পর উইজেটে পয়েন্ট করলে একটা নীল লাইন বলে কী বদলেছে - একটা গোল, দামের ওঠানামা, বৃষ্টির সময় সরে যাওয়া, নেটওয়ার্কের কোনো ঘটনা।
 Packet loss	প্যাকেট লস
 Pick one in Settings › Widget	সেটিংস › উইজেট থেকে একটা বেছে নিন
@@ -5372,7 +5358,6 @@ Up to six readings you pick.	আপনার বাছা সর্বোচ্�
 Waiting for the first price	প্রথম দামের অপেক্ষায়
 What this row of My widget shows.	আমার উইজেটের এই সারি কী দেখায়।
 Where the widget sits while a game you added is open - away from your minimap, say. Dragging it while you play moves this one.	আপনার যোগ করা গেম খোলা থাকলে উইজেট কোথায় বসবে - যেমন মিনিম্যাপ থেকে দূরে। খেলার সময় টেনে সরালে এটাই বদলায়।
-While a game you added is open, the widget becomes the gamer card whatever style it's on, stays over the game in borderless full screen, and shows a one-minute match recap when the game closes.	আপনার যোগ করা গেম খোলা থাকলে উইজেট যেকোনো স্টাইলেই গেমার কার্ড হয়ে যায়, বর্ডারলেস ফুল স্ক্রিনে গেমের ওপর থাকে, আর গেম বন্ধ হলে এক মিনিটের ম্যাচ সারাংশ দেখায়।
 While a game you follow is live (and only then). Hockey needs no key. Football and cricket use your own keys: every 2 minutes or every minute needs a paid plan. Cricket calls today: 	আপনার অনুসরণ করা খেলা লাইভ থাকলে (শুধু তখনই)। হকির কি লাগে না। ফুটবল আর ক্রিকেট আপনার নিজের কি ব্যবহার করে: প্রতি 2 মিনিট বা প্রতি মিনিটের জন্য পেইড প্ল্যান লাগে। আজ ক্রিকেট কল: 
 While a team you follow plays, the widget shows the score; 5 minutes after the final it goes back to yours. Not on battery.	আপনার দল খেললে উইজেট স্কোর দেখায়; শেষ হওয়ার 5 মিনিট পর আপনারটায় ফেরে। ব্যাটারিতে নয়।
 Worst	সবচেয়ে খারাপ
@@ -5454,14 +5439,10 @@ No price for this symbol - check it in Settings › Widget	এই সিম্�
 Start time not given yet	শুরুর সময় এখনও জানানো হয়নি
 The quote service didn't accept your key - check it on the Markets page	কোট সার্ভিস আপনার কি নেয়নি - বাজার পাতায় দেখে নিন
 Today's free calls are used up - prices are from earlier	আজকের ফ্রি কল শেষ - দাম আগের
-Where the widget sits while a game you added is open - away from your minimap, say. Dragging it while you play moves this one. Picking the corner it's in keeps the distance.	আপনার যোগ করা গেম খোলা থাকলে উইজেট কোথায় থাকবে - যেমন মিনিম্যাপ থেকে দূরে। খেলার সময় টেনে সরালে এটাই বদলায়। যে কোণে আছে সেটা বাছলে দূরত্ব থাকে।
 forecast from	পূর্বাভাস
 tray › Stop holding lets it go	ট্রে › ধরে রাখা বন্ধ দিলে ছেড়ে দেয়
 New year, same old internet hiccups.	নতুন বছর, ইন্টারনেটের সেই পুরোনো হেঁচকি।
-Bottom right, the default. To move it, rest the mouse still on it for a moment, then drag - or tray › Corner widget › Move widget. A click opens AdeeboMeter.	নিচে ডানে, ডিফল্ট। সরাতে, মাউস কিছুক্ষণ এর ওপর স্থির রাখুন, তারপর টানুন - অথবা ট্রে › কোণের উইজেট › উইজেট সরান। ক্লিক করলে AdeeboMeter খোলে।
-On: the widget disappears as the mouse comes near, so it never covers what you point at - except when a window covers its corner, where resting on it still opens it. To move it, use the tray: Corner widget > Move widget.	চালু: মাউস কাছে এলে উইজেট মিলিয়ে যায়, তাই আপনি যেখানে দেখাচ্ছেন তা কখনো ঢাকে না - তবে কোনো উইন্ডো এর কোণ ঢাকলে, এর ওপর স্থির থাকলে এখনও খোলে। সরাতে ট্রে ব্যবহার করুন: কোণের উইজেট > উইজেট সরান।
 Hover wait	হোভারের অপেক্ষা
-How long to rest the mouse on the widget before it brightens or opens - a mouse just passing over leaves it alone.	উইজেট উজ্জ্বল হওয়া বা খোলার আগে মাউস কতক্ষণ এর ওপর রাখতে হবে - শুধু মাউস পার হয়ে গেলে কিছু হয় না।
 Rest here a little longer to move it	সরাতে এখানে আরেকটু থামুন
 With a dashed outline, drag it to move it	ড্যাশ দেওয়া রেখা দেখা গেলে টেনে সরান
 Right-click the tray icon for everything else	বাকি সবকিছুর জন্য ট্রে আইকনে রাইট-ক্লিক করুন
@@ -5703,7 +5684,6 @@ Report	রিপোর্ট
 the path, the hours, the message	পথ, সময়, বার্তা
 Open What's wrong? and pick the problem you have.	What's wrong? খুলে আপনার সমস্যাটি বেছে নিন।
 Report for my provider measures the path for a few minutes and sets it next to a week of history. It says what was checked at your end (your PC, Wi-Fi, router) and writes a message you can paste into a support chat. Private addresses and your Wi-Fi name are left out.	আমার ইন্টারনেট সেবাদাতার জন্য রিপোর্ট কয়েক মিনিট পথ মাপে আর এক সপ্তাহের ইতিহাসের পাশে রাখে। আপনার দিকে কী দেখা হয়েছে (পিসি, Wi-Fi, রাউটার) তা বলে, আর সাপোর্ট চ্যাটে পেস্ট করার বার্তা লেখে। প্রাইভেট ঠিকানা আর Wi-Fi-এর নাম বাদ থাকে।
-You have {0}. Check now opens the website, which compares it with the newest - AdeeboMeter itself never checks on its own.	আপনার কাছে {0} আছে। এখনই দেখুন ওয়েবসাইট খোলে, যা সবচেয়ে নতুনটির সাথে তুলনা করে - AdeeboMeter নিজে কখনও চেক করে না।
 Check my PC	আমার পিসি চেক করুন
 Speed, disk, battery, stability - one report	স্পিড, ডিস্ক, ব্যাটারি, স্থিতিশীলতা - এক রিপোর্টে
 Check my connection	আমার কানেকশন চেক করুন
@@ -6505,8 +6485,6 @@ Call quality	কলের মান
 Game	গেম
 Web	ওয়েব
 Proxy	প্রক্সি
-memory, disk, startup, crashes, drivers, updates	মেমরি, ডিস্ক, স্টার্টআপ, ক্র্যাশ, ড্রাইভার, আপডেট
-security, Windows fixes, drive, battery, crashes	নিরাপত্তা, Windows ফিক্স, ড্রাইভ, ব্যাটারি, ক্র্যাশ
 Wi-Fi, router, provider, DNS, under load	Wi-Fi, রাউটার, প্রোভাইডার, DNS, চাপের মধ্যে
 link, router, names, the way out	লিংক, রাউটার, নাম, বের হওয়ার পথ
 jitter, upload, Wi-Fi, VPN, under load	জিটার, আপলোড, Wi-Fi, VPN, চাপের মধ্যে
@@ -6522,7 +6500,6 @@ Blue screens and sudden restarts (30 days)	ব্লু স্ক্রিন �
 Start-up apps and boot time	স্টার্ট-আপ অ্যাপ ও বুট সময়
 Why won't it print?	প্রিন্ট হচ্ছে না কেন?
 It broke after an update	আপডেটের পরে সমস্যা শুরু
-updates, drivers, services, crashes, blue screens	আপডেট, ড্রাইভার, সার্ভিস, ক্র্যাশ, ব্লু স্ক্রিন
 Before a call or meeting	কল বা মিটিংয়ের আগে
 Services	সার্ভিস
 Blue screens	ব্লু স্ক্রিন
@@ -7002,7 +6979,6 @@ Memory ran short during the check, so fewer folders are listed; the totals are c
 No installed app matches these names. Look inside before deleting.	কোনো ইনস্টল করা অ্যাপের সঙ্গে এই নাম মেলে না। মোছার আগে ভেতরে দেখে নিন।
 Not a leftover	অবশিষ্ট নয়
 Off: drives are checked only when you press Scan now in My storage.	বন্ধ: শুধু আমার স্টোরেজে এখনই স্ক্যান চাপলে ড্রাইভ পরীক্ষা হয়।
-On: one slow pass a week, mostly while the PC is idle, and never on battery or in a game. If a week goes by, it catches up gently while you work. Never opens your files or downloads cloud files. My storage and My apps show it.	চালু: সপ্তাহে একবার ধীরে পরীক্ষা, বেশিরভাগ সময় পিসি অলস থাকলে; ব্যাটারিতে বা খেলার সময় কখনো নয়। এক সপ্তাহ পার হলে আপনার কাজের ফাঁকে আলতোভাবে সেরে নেয়। কখনো আপনার ফাইল খোলে না বা ক্লাউড ফাইল ডাউনলোড করে না। আমার স্টোরেজ ও আমার অ্যাপে দেখা যায়।
 Online-only files are never opened or downloaded. "Kept on this PC" takes real space; the cloud app can free it.	শুধু-অনলাইন ফাইল কখনো খোলা বা ডাউনলোড হয় না। "এই পিসিতে রাখা" আসল জায়গা নেয়; ক্লাউড অ্যাপ তা খালি করতে পারে।
 Open {0}	{0} খুলুন
 Press Scan now to see what fills this drive.	এই ড্রাইভ কী দিয়ে ভরা দেখতে এখনই স্ক্যান চাপুন।
@@ -7842,7 +7818,6 @@ Major	গুরুতর
 Minor	সাধারণ
 Patterns	ধরন
 Nothing here in the last 7 days.	গত ৭ দিনে এখানে কিছু নেই।
-Nothing pops up. Something major puts a small mark on the tray icon and one line on Home until you open History. Only the broker and kickoff reminders show as a Windows notification.	কিছুই হঠাৎ ভেসে ওঠে না। গুরুতর কিছু হলে ইতিহাস খোলা পর্যন্ত ট্রে আইকনে একটি ছোট চিহ্ন আর হোমে একটি লাইন থাকে। শুধু ব্রোকার আর খেলা শুরুর রিমাইন্ডার Windows নোটিফিকেশন হিসেবে আসে।
 Off: nothing is shown - no mark, no line, no reminder. Everything is still recorded in History.	বন্ধ: কিছুই দেখানো হয় না - কোনো চিহ্ন, লাইন বা রিমাইন্ডার নয়। তবু সবকিছু ইতিহাসে লেখা থাকে।
 Internet down over 2 minutes	ইন্টারনেট ২ মিনিটের বেশি বন্ধ
 The same problem 3 times in 7 days	৭ দিনে একই সমস্যা ৩ বার
@@ -7983,7 +7958,6 @@ Off: My Security shows only the checkup and what other watchers wrote.	বন্
 Off: My Security › World shows only the flaws attacked this week.	বন্ধ: আমার নিরাপত্তা › বিশ্ব শুধু এই সপ্তাহে আক্রান্ত ত্রুটি দেখায়।
 On this PC ({0}) - update it	এই পিসিতে ({0}) - আপডেট করুন
 On this PC ({0}) - updated since	এই পিসিতে ({0}) - এর পরে আপডেট হয়েছে
-On: My Security notes new apps waiting for connections, start-up items, proxy and hosts file changes, each camera and microphone use and big uploads - read on this PC, never sent.	চালু: আমার নিরাপত্তা নোট রাখে সংযোগের অপেক্ষায় থাকা নতুন অ্যাপ, স্টার্ট-আপ আইটেম, প্রক্সি ও hosts ফাইলের বদল, প্রতিটি ক্যামেরা ও মাইক্রোফোন ব্যবহার এবং বড় আপলোড - এই পিসিতেই পড়া হয়, কখনো পাঠানো হয় না।
 On: My Security › World gets where web attacks are aimed and come from only when you press Refresh - from adeebometer.com's Live service (Cloudflare Radar's public figures). Nothing about your PC is sent.	চালু: আমার নিরাপত্তা › বিশ্ব শুধু রিফ্রেশ চাপলে আনে ওয়েব আক্রমণ কোথায় লক্ষ্য করে ও কোথা থেকে আসে - adeebometer.com-এর Live সেবা থেকে (Cloudflare Radar-এর প্রকাশ্য সংখ্যা)। আপনার পিসির কিছুই পাঠানো হয় না।
 Only when you press Refresh on My Security › World: adeebometer-live.orkoadeeb.workers.dev (Cloudflare Radar's public attack figures). Nothing about your PC is sent.	শুধু আমার নিরাপত্তা › বিশ্ব-তে রিফ্রেশ চাপলে: adeebometer-live.orkoadeeb.workers.dev (Cloudflare Radar-এর প্রকাশ্য আক্রমণের সংখ্যা)। আপনার পিসির কিছুই পাঠানো হয় না।
 Open the checkup	চেকআপ খুলুন
@@ -8542,7 +8516,6 @@ the last fix	শেষ সমাধান
 the network didn't change, but this PC got slower after it - {0}	নেটওয়ার্ক বদলায়নি, কিন্তু এরপর এই পিসি ধীর হয়েছে - {0}
 this PC too: {0}	এই পিসিও: {0}
 My AI model is slow	আমার এআই মডেল ধীর
-where the model runs, graphics card room, speed against usual	মডেল কোথায় চলে, গ্রাফিক্স কার্ডে জায়গা, স্বাভাবিকের তুলনায় গতি
 AI model	এআই মডেল
 Graphics	গ্রাফিক্স
 confirmed	নিশ্চিত
@@ -9431,7 +9404,6 @@ Practise	অনুশীলন
 Your diagrams	আপনার ডায়াগ্রাম
 Draw a network. Then break it.	একটি নেটওয়ার্ক আঁকুন। তারপর ভাঙুন।
 See the path a packet takes, and where it stops.	একটি প্যাকেট কোন পথে যায়, কোথায় থামে দেখুন।
-The lab opens in its own window, one at a time, and keeps what you drew. It needs Microsoft Edge, which comes with Windows.	ল্যাব নিজের উইন্ডোতে খোলে, একবারে একটি, আর আপনার আঁকা রেখে দেয়। এর Microsoft Edge দরকার, যা Windows-এ থাকে।
 Run a trace first, then it can be drawn.	আগে একটি ট্রেস চালান, তারপর আঁকা যাবে।
 Trace	ট্রেস
 Ask their names	নাম জিজ্ঞাসা করুন
@@ -9577,3 +9549,32 @@ What this PC saw, next to what was reported.	এই পিসি যা দে�
 Press Check again to get the world's outages.	বিশ্বের বিভ্রাট দেখতে আবার চেক করুন চাপুন।
 From IODA and the services' status pages, through adeebometer-live.orkoadeeb.workers.dev. Nothing about this PC is sent.	IODA ও সার্ভিসগুলোর স্ট্যাটাস পাতা থেকে, adeebometer-live.orkoadeeb.workers.dev-এর মাধ্যমে। এই পিসি সম্পর্কে কিছু পাঠানো হয় না।
 Measured with a ping, or a timed connection when a server ignores ping. "Estimate" means the cloud region the game runs in.	পিং দিয়ে মাপা, সার্ভার পিং উপেক্ষা করলে সময় মাপা সংযোগ দিয়ে। "Estimate" মানে গেমটি যে ক্লাউড অঞ্চলে চলে।
+Windows' Wi-Fi report can take 10 to 15 seconds.	Windows-এর Wi-Fi রিপোর্টে 10 থেকে 15 সেকেন্ড লাগতে পারে।
+Turn on History in Settings to keep an hourly list of nearby networks for 7 days, on this PC.	সেটিংসে ইতিহাস চালু করলে কাছের নেটওয়ার্কের ঘণ্টাপ্রতি তালিকা 7 দিন এই পিসিতে থাকবে।
+Nothing yet. The first reading comes within the hour. Windows must let desktop apps use your location.	এখনো কিছু নেই। প্রথম তথ্য এক ঘণ্টার মধ্যে আসবে। ডেস্কটপ অ্যাপকে লোকেশন ব্যবহারের অনুমতি Windows-এ দিতে হবে।
+A cable is the steadiest link. If calls still stutter, the problem is further out.	তারের সংযোগ সবচেয়ে স্থির। কল তবু আটকালে সমস্যা আরও দূরে।
+Every answer says where its facts came from.	প্রতিটি উত্তরে তথ্যের উৎস বলা থাকে।
+memory, disk, start-up, crashes	মেমরি, ডিস্ক, স্টার্ট-আপ, ক্র্যাশ
+security, Windows fixes, drive, battery	নিরাপত্তা, Windows ফিক্স, ড্রাইভ, ব্যাটারি
+where it runs, and how fast	কোথায় চলে, কত দ্রুত
+updates, drivers, crashes	আপডেট, ড্রাইভার, ক্র্যাশ
+Opens in its own window and keeps what you drew. Needs Microsoft Edge.	নিজের উইন্ডোতে খোলে, আপনার আঁকা রেখে দেয়। Microsoft Edge লাগে।
+Better: refreshed every 6 hours while the PC is on, about 4 small requests a day.	ভালো: পিসি চালু থাকলে প্রতি 6 ঘণ্টায় হালনাগাদ, দিনে প্রায় 4টি ছোট অনুরোধ।
+Anything older is deleted every night. 6 months take only a few MB, and you get a review before they go.	এর চেয়ে পুরোনো সব প্রতি রাতে মুছে যায়। 6 মাসে মাত্র কয়েক MB লাগে, মোছার আগে একটি পর্যালোচনা পাবেন।
+Nothing pops up. Something major marks the tray icon and adds a line on Home. Only broker and kick-off reminders use Windows notifications.	কিছু পপ-আপ হয় না। বড় কিছু হলে ট্রে আইকনে চিহ্ন আর হোমে একটি লাইন আসে। শুধু ব্রোকার ও খেলা শুরুর রিমাইন্ডার Windows নোটিফিকেশন দেয়।
+Notices new programs going online, odd folders and big uploads, and suggests what to look at. It never blocks anything. It spends the first 24 hours learning.	নতুন প্রোগ্রাম অনলাইনে গেলে, অদ্ভুত ফোল্ডার ও বড় আপলোড খেয়াল করে, কী দেখবেন বলে। কখনো কিছু ব্লক করে না। প্রথম 24 ঘণ্টা শেখে।
+On: My Security notes listening apps, start-up items, proxy and hosts changes, camera and microphone use, and big uploads. Read on this PC, never sent.	চালু: আমার নিরাপত্তা অপেক্ষমাণ অ্যাপ, স্টার্ট-আপ, প্রক্সি ও hosts বদল, ক্যামেরা-মাইক ব্যবহার ও বড় আপলোড টুকে রাখে। এই পিসিতেই পড়া, কখনো পাঠানো হয় না।
+On: the widget shows the weather an hour before rain, snow or a storm. It's a forecast from Open-Meteo, not an official warning.	চালু: বৃষ্টি, তুষার বা ঝড়ের এক ঘণ্টা আগে উইজেট আবহাওয়া দেখায়। এটি Open-Meteo-র পূর্বাভাস, সরকারি সতর্কতা নয়।
+On: currencies daily and commodities weekly from the Bank of Canada, only when the Trading page or evening summary needs them.	চালু: ব্যাংক অব কানাডা থেকে দিনে মুদ্রা ও সপ্তাহে পণ্যের দাম, শুধু ট্রেডিং পাতা বা সন্ধ্যার সারাংশের দরকার হলে।
+On: notices Netflix, YouTube, Twitch and others by their server names, never your tabs or titles, and records each stream's dips.	চালু: Netflix, YouTube, Twitch ইত্যাদি সার্ভারের নামে চেনে, আপনার ট্যাব বা শিরোনাম নয়, আর প্রতিটি স্ট্রিমের বাধা টুকে রাখে।
+On: one slow pass a week, mostly while the PC is idle, never on battery or in a game. It never opens or downloads your files.	চালু: সপ্তাহে একবার ধীরে দেখে, বেশিরভাগ পিসি অলস থাকলে, ব্যাটারিতে বা গেমে নয়। আপনার ফাইল কখনো খোলে বা ডাউনলোড করে না।
+On: the widget hides as the mouse comes near. To move it, use the tray: Corner widget > Move widget.	চালু: মাউস কাছে এলে উইজেট লুকায়। সরাতে ট্রে ব্যবহার করুন: কর্নার উইজেট > উইজেট সরান।
+Quiet: the corner never changes by itself. No moments, no evening summary.	শান্ত: কোণ নিজে থেকে বদলায় না। কোনো মুহূর্ত বা সন্ধ্যার সারাংশ নেই।
+While a game you added is open, the widget becomes the gamer card and stays over the game. A one-minute recap follows.	আপনার যোগ করা গেম খোলা থাকলে উইজেট গেমার কার্ড হয়ে গেমের ওপরে থাকে। পরে এক মিনিটের সারাংশ আসে।
+Where the widget sits while a game you added is open. Drag it while you play to move only this one.	যোগ করা গেম খোলা থাকলে উইজেট কোথায় থাকবে। খেলার সময় টেনে শুধু এটিই সরান।
+Chill is easy-going, Roast teases the gear, Hype cheers, Support is kind, Bossy gives orders, Emo is relatable.	Chill সহজ, Roast যন্ত্র নিয়ে মজা করে, Hype উৎসাহ দেয়, Support সদয়, Bossy হুকুম দেয়, Emo আপনার মতো।
+How long to rest the mouse on the widget before it brightens or opens.	উইজেট উজ্জ্বল হওয়া বা খোলার আগে মাউস কতক্ষণ রাখতে হবে।
+Only inside a check you start: one tiny request to Windows' own test page, to catch hotel and airport sign-in pages.	শুধু আপনার শুরু করা চেকে: হোটেল ও বিমানবন্দরের সাইন-ইন পাতা ধরতে Windows-এর টেস্ট পাতায় একটি ছোট অনুরোধ।
+Bottom right, the default. To move it, rest the mouse on it for a moment, then drag. A click opens AdeeboMeter.	নিচে ডানে, ডিফল্ট। সরাতে মাউস একটু রেখে টানুন। ক্লিক করলে AdeeboMeter খোলে।
+You have {0}. Check now opens the website to compare. AdeeboMeter doesn't check by itself.	আপনার আছে {0}। এখন দেখুন চাপলে তুলনার জন্য ওয়েবসাইট খোলে। AdeeboMeter নিজে থেকে দেখে না।
+Only inside a check you start (What's wrong? and the full checkup): one request to the same test page Windows itself uses (msftconnecttest.com).	শুধু আপনার শুরু করা যাচাইয়ের ভেতরে (কী সমস্যা? ও পূর্ণ পরীক্ষা): Windows নিজে যে পরীক্ষার পেজ ব্যবহার করে সেখানে একটি অনুরোধ (msftconnecttest.com)।

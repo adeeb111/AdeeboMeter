@@ -2356,14 +2356,12 @@ Light: always light, whatever Windows uses.	浅色：始终使用浅色，不跟
 No place yet.	尚未设置地点。
 ) - Remove forgets it and the kept forecast.	），点击“移除”会同时删除地点和缓存预报。
 Accuracy	准确度
-Better: refreshed every 6 hours while the PC is on (never catching up on missed ones) - at most 4 small requests a day (if the weather service can't be reached, it tries again every 30 minutes until it answers).	更及时：电脑开机时每 6 小时刷新，不补发错过的请求，每天最多 4 次轻量请求。天气服务无法连接时，每 30 分钟重试，直到收到响应。
 Normal: one request for today and the next 2 days, then quiet until less than a day is left - about one every 2 days. Rain times 2-3 days out can be off.	标准：一次获取今天和未来 2 天的预报，剩余不足一天时才再次查询，约每 2 天一次。2-3 天后的降雨时间可能不准。
 Temperature in	温度单位
 How temperatures show in the widget and here.	小组件和此处的温度显示方式。
 Weather in the widget	小组件中的天气
 Off: only the buddy's face shows the weather.	关闭：只有小助手的表情反映天气。
 On: the buddy talks in the mood and persona below. Facts, numbers and reports never change.	开启：小助手按下面的心情和角色说话。事实、数值和报告不变。
-How the buddy feels: Chill is easy-going, Roast teases the gear (never you), Hype cheers, Support is kind, Bossy gives orders, Emo is relatable.	小助手的心情：佛系轻松、吐槽只调侃设备不针对你、打气充满鼓励、暖心温和、指挥官爱发号施令、多愁善感容易共情。
 Your name: 	你的名字： 
 (not set)	（未设置）
  - kept only in the settings file.	 ，仅保存在设置文件中。
@@ -2396,7 +2394,6 @@ The last 30 seconds next to the numbers, and a minute on the card.	数值旁显�
 Numbers only.	仅显示数值。
 Downloaded and uploaded since midnight, on the card.	卡片显示午夜以来的下载和上传用量。
 How it behaves	行为方式
-Quiet: the corner never changes by itself - no moments, no evening summary, no words from your view. Just like before 1.1.5.	安静：角落不会自动变化，没有精彩时刻、晚间总结或视图提示，与 1.1.5 之前相同。
 Follows my view: the Streamer view names what's playing, the Trader view the broker's delay - plus the moments.	跟随视图：流媒体视图显示当前播放，交易视图显示券商延迟，同时显示精彩时刻。
 Quiet + moments: calm all day; the buddy's face changes for a few seconds when something good happens (a clean game session, a stream with no dips, the internet back, a new speed record...). Hover to see why.	安静与关键时刻：平时保持安静，遇到好事时小助手表情会变化几秒，例如游戏全程稳定、播放无降速、恢复联网或刷新速度纪录。悬停可查看原因。
 A little bigger (1.3x) - easier to read at a glance.	稍大（1.3x），更容易一眼看清。
@@ -2445,7 +2442,6 @@ Off: the game's servers stay at the background pace.	关闭：游戏服务器始
 Notices when a game you added starts (by its program name) and switches to watching it closely.	根据程序名称检测已添加游戏的启动，并切换为密集监测。
 Off: games are only watched at the background pace.	关闭：仅按后台频率监测游戏。
 Notice streams	发现直播
-On: notices Netflix, YouTube, Prime, Twitch, IPTV players and more by their server names (never your tabs or titles) and keeps a record of each stream's dips and whose fault they were.	开启：根据服务器域名识别 Netflix、YouTube、Prime、Twitch、IPTV 播放器等，绝不读取标签页或标题；记录每次播放降速及原因。
  The Streaming page is hidden in Navigation, so nothing is watched.	 “流媒体”页面已在导航设置中隐藏，因此不会监测。
 Off: streams are not noticed or recorded.	关闭：不识别或记录播放活动。
 Your broker	你的券商
@@ -2463,7 +2459,6 @@ On: your broker is watched 24/7, weekends too - crypto never closes.	开启：�
 Off: only in stock-market hours.	关闭：仅在股票市场交易时段监测。
 Day's numbers	今日数据
 Off - your IT team turned online lookups off (AdeeboMeter.policy).	已关闭，你的 IT 团队禁用了在线查询（AdeeboMeter.policy）。
-On: currencies (daily) and commodity prices (weekly) from the Bank of Canada - free, official, no account. Fetched only when the Trading page or the evening summary needs newer numbers.	开启：从加拿大银行获取每日汇率和每周商品价格，免费、官方、无需账号。仅在交易页面或晚间总结需要较新数据时获取。
 Off: no currencies or commodities.	关闭：不查询汇率或商品价格。
 Evening summary in the widget	小组件中的晚间摘要
 Off: the widget never changes by itself.	关闭：小组件不会自动变化。
@@ -2472,7 +2467,6 @@ One line a minute per server, on this PC only, with the rest of the history	每�
 A Windows notification only when there's something to do (Wi-Fi keeps dropping, internet gone, slower than usual, a suspicious new program...). Silent while you present.	仅在需要处理时显示 Windows 通知，例如 Wi-Fi 频繁断线、断网、比平常慢或可疑新程序。演示期间保持静默。
 No alerts between 22:00 and 07:00.	22:00 到 07:00 之间不提醒。
 Alerts any time of day.	全天均可提醒。
-Notices programs talking to the internet for the first time, from odd folders or at night, and big uploads - and suggests what to look at. It never blocks anything. (First 24 hours: learning what's normal.)	留意首次联网、从异常文件夹运行或夜间联网的程序，以及大量上传，并提示检查方向。不会阻止任何内容。最初 24 小时用于学习正常模式。
 Warns at 80% of 	用量达到以下额度的 80% 时提醒： 
  GB (hotspots, metered plans). Counted on this PC from Windows' own counters.	 GB（热点或按流量计费套餐）。根据 Windows 自带计数器统计本机用量。
 Off. Usage is still counted in What's happened.	已关闭。用量仍会记录在“发生了什么”中。
@@ -3991,8 +3985,6 @@ Labs at the top: play with how networks behave, with your own numbers. Below the
 Records this lesson's traffic (	记录本课程的流量（
 While it records: 	记录期间： 
 Nothing of that kind happened in those 10 seconds. 	这 10 秒内没有出现该类活动。 
-Turn on History in Settings and AdeeboMeter writes down who is on your air once an hour (the list Windows already has - no extra scanning), kept 7 days on this PC.	在设置中开启历史后，AdeeboMeter 每小时记录一次周围 Wi-Fi，读取 Windows 已有列表，不额外扫描，仅在本机保留 7 天。
-Nothing recorded yet - the first reading comes within the hour (Windows' location permission for desktop apps is needed to see neighbours).	尚无记录，首次读取会在一小时内进行。查看邻居网络需要允许 Windows 桌面应用访问位置。
 PACKET ANATOMY  ·  WHAT'S INSIDE ONE FULL-SIZE PACKET ON YOUR LINK	数据包结构 · 链路上一个完整大小的数据包包含什么
 Reading the routing table...	正在读取路由表……
 Every packet that leaves your PC is matched against this table. The most specific match wins (the longest prefix - a /24 beats a /0); if two are equally specific, the lowest metric wins. Type an address in the box above and press Enter on this page to see which route it takes.	每个出站包都按此表选择路径，最长前缀优先，例如 /24 胜过 /0；前缀相同时，跃点数值较低的优先。在上方输入地址并按 Enter，可查看实际选择的路由。
@@ -4453,7 +4445,6 @@ A device on my network is missing	网络中少了一台设备
 Everything seen on this network	此网络中发现的所有设备
 Pick what it feels like - I check it step by step.	选择你的感受，我会逐步检查。
  (I can't name it)	 （无法识别名称）
-Every answer says where each fact came from - measured, Windows-reported, seen in packets or inferred - and what I couldn't establish.	每份结果都说明事实来自实测、Windows、抓包还是推断，也会指出无法确定的部分。
 Each fact is labelled: measured, Windows-reported, seen in packets, inferred or unavailable.	每项事实均标注来源：实测、Windows 报告、抓包观察、推断或不可用。
 Report saved - show it	报告已保存，点击查看
 Make a report (PDF)	生成报告（PDF）
@@ -4791,7 +4782,6 @@ Save a copy of all my diagrams	保存所有网络图的副本
 That file holds several diagrams - the first one is opened; each one you change is kept in Your diagrams.	文件包含多张图，先打开第一张；每张被修改的图都会保存在“你的网络图”中。
 diagrams saved to	张网络图已保存到
 Windows didn't answer about your connection - asking again in a few seconds.	Windows 没有返回连接信息，几秒后重试。
-Windows' own Wi-Fi report (netsh wlan) can take 10 to 15 seconds - the adapter, the networks around you, then the band and channel.	Windows 自带的 Wi-Fi 报告 netsh wlan 可能需要 10 到 15 秒，依次读取网卡、周围网络、频段和信道。
 Postponed	延期
 Cancelled	取消
 Suspended	暂停
@@ -5123,7 +5113,6 @@ Asking Windows about your connection...	正在向 Windows 查询连接信息…�
 Reading...	正在读取……
 Not a single drop. Rock solid.	一次都没断，稳得很。
 No drops in 24 h.	24 h 内无断线。
-Cable is the gold standard: no interference, no roaming, no neighbours. If calls still stutter, the problem is further out - check a destination.	有线连接没有无线干扰、漫游或邻居信道影响。若通话仍卡顿，应检查更远的路径，可运行目的地检查。
 Wired links have no radio interference; look further along the path if problems persist.	有线没有无线干扰，若仍有问题，请检查后续路径。
 Click anything for the plain-English story. I only explain - I never close anything.	点击任意项目查看通俗说明。我只解释，绝不关闭程序。
 Click a process for its explanation. AdeeboMeter never closes processes.	点击进程查看解释，AdeeboMeter 不会关闭进程。
@@ -5282,8 +5271,6 @@ Not measured yet.	尚未测量。
 up to 1 GB to the speed server you picked	向所选测速服务器传输最多 1 GB
 Same network twice	同一网络出现两次
 start game monitoring on its own when a game opens	游戏启动时自动开始监测
-Only inside a check you start (What's wrong? and the full checkup): one tiny request to the same test page Windows uses, to catch hotel and airport sign-in pages.	仅在你发起的“哪里不对劲？”或全面检查中，向 Windows 同款测试页面发一个轻量请求，识别酒店或机场登录页面。
-Only inside a check you start (What's wrong? and the full checkup): one request to the same test page Windows itself uses (msftconnecttest.com).	仅在你发起的“哪里不对劲？”或全面检查中，向 Windows 同款测试页面 msftconnecttest.com 请求一次。
 Checks use TLS with Windows' own certificate validation (Windows picks TLS 1.2 or 1.3). One exception: when you ask the TLS inspector for a different name, it accepts a certificate for another name and says so on its page. Inputs are validated; no shell is ever used.	检查使用 TLS 和 Windows 自带证书验证，由 Windows 选择 TLS 1.2 或 1.3。唯一例外是你让 TLS 查看器使用不同域名时，它可接受其他域名的证书，并在页面明确说明。输入均经过验证，绝不调用 shell。
 and {0} more - Open a file... in the lab lists them all	另有 {0} 项，在实验室选择“打开文件……”可列出全部
 Move widget	移动小组件
@@ -5340,7 +5327,6 @@ Off. A single game can still go on the widget: Show on widget, on the Sports pag
 Off: the widget keeps your style while you play.	关闭：游戏时保留你的小组件样式。
 Oil	原油
 On the widget	在小组件上
-On: an hour before rain, snow or a storm (by the forecast), the widget shows the weather, and goes back once it has started. It's a forecast from Open-Meteo - not radar or official warnings.	开启：预报雨、雪或风暴前一小时，小组件切换为天气，开始后恢复。预报来自 Open-Meteo，不是雷达或官方警报。
 On: when you point at the widget after a while, a blue line says what changed - a goal, a price move, the rain moving, a network event.	开启：隔一段时间再指向小组件，会用蓝色文字说明变化，例如进球、价格变动、降雨时间调整或网络事件。
 Packet loss	丢包
 Pick one in Settings › Widget	在设置 › 小组件中选择
@@ -5362,7 +5348,6 @@ Up to six readings you pick.	最多选择六项读数。
 Waiting for the first price	等待首次价格
 What this row of My widget shows.	“我的小组件”中此行显示的内容。
 Where the widget sits while a game you added is open - away from your minimap, say. Dragging it while you play moves this one.	已添加游戏运行时，小组件所在的位置，例如避开小地图。游戏中拖动会调整此位置。
-While a game you added is open, the widget becomes the gamer card whatever style it's on, stays over the game in borderless full screen, and shows a one-minute match recap when the game closes.	已添加游戏打开时，无论原样式如何，小组件都会切为玩家卡片，在无边框全屏游戏上方显示，并在游戏关闭后展示一分钟对局回顾。
 While a game you follow is live (and only then). Hockey needs no key. Football and cricket use your own keys: every 2 minutes or every minute needs a paid plan. Cricket calls today: 	仅在你关注的比赛进行时查询。冰球无需密钥，足球和板球使用你自己的密钥。每 2 分钟或每分钟更新需要付费套餐。今日板球请求： 
 While a team you follow plays, the widget shows the score; 5 minutes after the final it goes back to yours. Not on battery.	关注球队比赛时，小组件显示比分，终场 5 分钟后恢复你的样式。使用电池时不切换。
 Worst	最差
@@ -5444,14 +5429,10 @@ No price for this symbol - check it in Settings › Widget	此代码没有价格
 Start time not given yet	开始时间尚未公布
 The quote service didn't accept your key - check it on the Markets page	行情服务未接受你的密钥，请在市场页面检查
 Today's free calls are used up - prices are from earlier	今日免费请求已用完，显示的是此前价格
-Where the widget sits while a game you added is open - away from your minimap, say. Dragging it while you play moves this one. Picking the corner it's in keeps the distance.	已添加游戏打开时的小组件位置，可避开小地图。游戏中拖动会更改此位置，选择当前角落会保留边距。
 forecast from	预报来自
 tray › Stop holding lets it go	托盘 › 停止保持可恢复
 New year, same old internet hiccups.	新年到了，网络还是偶尔打嗝。
-Bottom right, the default. To move it, rest the mouse still on it for a moment, then drag - or tray › Corner widget › Move widget. A click opens AdeeboMeter.	默认在右下角。鼠标静止停留片刻后拖动，或使用“托盘 › 角落小组件 › 移动小组件”。点击打开 AdeeboMeter。
-On: the widget disappears as the mouse comes near, so it never covers what you point at - except when a window covers its corner, where resting on it still opens it. To move it, use the tray: Corner widget > Move widget.	开启：鼠标靠近时小组件消失，避免遮挡；但有窗口盖住角落时，停留仍会展开。移动请使用“托盘 › 角落小组件 > 移动小组件”。
 Hover wait	悬停等待
-How long to rest the mouse on the widget before it brightens or opens - a mouse just passing over leaves it alone.	鼠标在小组件上停留多久才变亮或展开，路过不会触发。
 Rest here a little longer to move it	再停留片刻即可移动
 With a dashed outline, drag it to move it	出现虚线边框后，可拖动移动
 Right-click the tray icon for everything else	右键托盘图标可使用其他功能
@@ -5696,7 +5677,6 @@ Report	报告
 the path, the hours, the message	路径、时段、消息
 Open What's wrong? and pick the problem you have.	打开“出什么问题了？”，选你遇到的问题。
 Report for my provider measures the path for a few minutes and sets it next to a week of history. It says what was checked at your end (your PC, Wi-Fi, router) and writes a message you can paste into a support chat. Private addresses and your Wi-Fi name are left out.	给网络运营商的报告会测量几分钟路径，并与一周的历史对照。它说明你这边检查了什么（电脑、Wi-Fi、路由器），并写好一段可粘贴到客服聊天里的文字。私有地址和你的 Wi-Fi 名称不会包含在内。
-You have {0}. Check now opens the website, which compares it with the newest - AdeeboMeter itself never checks on its own.	你的版本是 {0}。“立即检查”会打开网站，与最新版本对比——AdeeboMeter 自己从不检查。
 Check my PC	检查我的电脑
 Speed, disk, battery, stability - one report	速度、硬盘、电池、稳定性——一份报告
 Check my connection	检查我的网络
@@ -6497,8 +6477,6 @@ Call quality	通话质量
 Game	游戏
 Web	网页
 Proxy	代理
-memory, disk, startup, crashes, drivers, updates	内存、磁盘、启动项、崩溃、驱动、更新
-security, Windows fixes, drive, battery, crashes	安全、Windows 补丁、硬盘、电池、崩溃
 Wi-Fi, router, provider, DNS, under load	Wi-Fi、路由器、运营商、DNS、负载下
 link, router, names, the way out	链路、路由器、域名、出口
 jitter, upload, Wi-Fi, VPN, under load	抖动、上传、Wi-Fi、VPN、负载下
@@ -6514,7 +6492,6 @@ Blue screens and sudden restarts (30 days)	蓝屏和意外重启（30 天）
 Start-up apps and boot time	开机启动的应用和开机时间
 Why won't it print?	为什么打印不了？
 It broke after an update	更新后出了问题
-updates, drivers, services, crashes, blue screens	更新、驱动、服务、崩溃、蓝屏
 Before a call or meeting	通话或会议之前
 Services	服务
 Blue screens	蓝屏
@@ -6994,7 +6971,6 @@ Memory ran short during the check, so fewer folders are listed; the totals are c
 No installed app matches these names. Look inside before deleting.	没有已安装的应用与这些名称匹配。删除前请先查看里面的内容。
 Not a leftover	不是残留
 Off: drives are checked only when you press Scan now in My storage.	关闭：只有在“我的存储”中按“立即扫描”时才检查磁盘。
-On: one slow pass a week, mostly while the PC is idle, and never on battery or in a game. If a week goes by, it catches up gently while you work. Never opens your files or downloads cloud files. My storage and My apps show it.	开启：每周慢速检查一次，大多在电脑空闲时进行，使用电池或玩游戏时从不进行。如果超过一周，会在您工作时轻缓地补上。从不打开您的文件，也不下载云端文件。在“我的存储”和“我的应用”中显示。
 Online-only files are never opened or downloaded. "Kept on this PC" takes real space; the cloud app can free it.	仅在线文件从不打开或下载。“保留在此电脑上”占用真实空间；云应用可以释放它。
 Open {0}	打开 {0}
 Press Scan now to see what fills this drive.	按“立即扫描”查看是什么占满了这个磁盘。
@@ -7834,7 +7810,6 @@ Major	重要
 Minor	次要
 Patterns	规律
 Nothing here in the last 7 days.	最近 7 天这里没有内容。
-Nothing pops up. Something major puts a small mark on the tray icon and one line on Home until you open History. Only the broker and kickoff reminders show as a Windows notification.	不会弹出任何东西。重要事件会在托盘图标上加一个小标记，并在主页显示一行，直到你打开历史。只有券商和开赛提醒会显示为 Windows 通知。
 Off: nothing is shown - no mark, no line, no reminder. Everything is still recorded in History.	关闭：什么都不显示——没有标记、没有提示行、没有提醒。所有内容仍会记录在历史中。
 Internet down over 2 minutes	断网超过 2 分钟
 The same problem 3 times in 7 days	7 天内同一问题出现 3 次
@@ -7975,7 +7950,6 @@ Off: My Security shows only the checkup and what other watchers wrote.	关闭:�
 Off: My Security › World shows only the flaws attacked this week.	关闭:我的安全 › 世界只显示本周遭攻击的漏洞。
 On this PC ({0}) - update it	在这台电脑上({0})- 请更新
 On this PC ({0}) - updated since	在这台电脑上({0})- 之后已更新
-On: My Security notes new apps waiting for connections, start-up items, proxy and hosts file changes, each camera and microphone use and big uploads - read on this PC, never sent.	开启:我的安全会记下等待连接的新应用、开机启动项、代理和 hosts 文件的更改、每次摄像头和麦克风的使用以及大量上传——在这台电脑上读取,从不发送。
 On: My Security › World gets where web attacks are aimed and come from only when you press Refresh - from adeebometer.com's Live service (Cloudflare Radar's public figures). Nothing about your PC is sent.	开启:只有在你按刷新时,我的安全 › 世界才获取网络攻击指向哪里、来自哪里——来自 adeebometer.com 的 Live 服务(Cloudflare Radar 的公开数据)。不会发送你电脑的任何信息。
 Only when you press Refresh on My Security › World: adeebometer-live.orkoadeeb.workers.dev (Cloudflare Radar's public attack figures). Nothing about your PC is sent.	只在你在我的安全 › 世界中按刷新时:adeebometer-live.orkoadeeb.workers.dev(Cloudflare Radar 的公开攻击数据)。不会发送你电脑的任何信息。
 Open the checkup	打开检查
@@ -8534,7 +8508,6 @@ the last fix	上次修复
 the network didn't change, but this PC got slower after it - {0}	网络没有变化，但这台电脑之后变慢了 - {0}
 this PC too: {0}	这台电脑也是：{0}
 My AI model is slow	我的 AI 模型很慢
-where the model runs, graphics card room, speed against usual	模型在哪里运行、显卡空间、与平时相比的速度
 AI model	AI 模型
 Graphics	显卡
 confirmed	已确认
@@ -9422,7 +9395,6 @@ Practise	练习
 Your diagrams	你的图
 Draw a network. Then break it.	画一个网络，再把它弄坏。
 See the path a packet takes, and where it stops.	看数据包走哪条路，停在哪里。
-The lab opens in its own window, one at a time, and keeps what you drew. It needs Microsoft Edge, which comes with Windows.	实验室在自己的窗口打开，一次一个，并保留你的图。它需要 Windows 自带的 Microsoft Edge。
 Run a trace first, then it can be drawn.	先运行一次追踪，才能画出来。
 Trace	追踪
 Ask their names	询问设备名
@@ -9568,3 +9540,32 @@ What this PC saw, next to what was reported.	这台电脑观察到的情况，�
 Press Check again to get the world's outages.	点按“再次检查”获取全球故障。
 From IODA and the services' status pages, through adeebometer-live.orkoadeeb.workers.dev. Nothing about this PC is sent.	来自 IODA 和各服务的状态页，经由 adeebometer-live.orkoadeeb.workers.dev。不会发送这台电脑的任何信息。
 Measured with a ping, or a timed connection when a server ignores ping. "Estimate" means the cloud region the game runs in.	用 ping 测量；服务器不回应 ping 时用计时连接。“Estimate”表示游戏所在的云区域。
+Windows' Wi-Fi report can take 10 to 15 seconds.	Windows 的 Wi-Fi 报告可能需要 10 到 15 秒。
+Turn on History in Settings to keep an hourly list of nearby networks for 7 days, on this PC.	在设置中打开历史记录，可在这台电脑上保留 7 天的附近网络每小时列表。
+Nothing yet. The first reading comes within the hour. Windows must let desktop apps use your location.	还没有记录。首次读数会在一小时内出现。需要在 Windows 中允许桌面应用使用位置。
+A cable is the steadiest link. If calls still stutter, the problem is further out.	有线连接最稳定。如果通话仍卡顿，问题在更远的地方。
+Every answer says where its facts came from.	每个答案都会说明依据来自哪里。
+memory, disk, start-up, crashes	内存、磁盘、启动、崩溃
+security, Windows fixes, drive, battery	安全、Windows 修补、硬盘、电池
+where it runs, and how fast	运行位置和速度
+updates, drivers, crashes	更新、驱动、崩溃
+Opens in its own window and keeps what you drew. Needs Microsoft Edge.	在独立窗口中打开，并保留你的绘图。需要 Microsoft Edge。
+Better: refreshed every 6 hours while the PC is on, about 4 small requests a day.	更好：电脑开着时每 6 小时刷新一次，每天约 4 个小请求。
+Anything older is deleted every night. 6 months take only a few MB, and you get a review before they go.	更早的内容每晚删除。6 个月只占几 MB，删除前会给你一份回顾。
+Nothing pops up. Something major marks the tray icon and adds a line on Home. Only broker and kick-off reminders use Windows notifications.	不会弹窗。重大事件会标记托盘图标，并在主页加一行。只有券商和开赛提醒使用 Windows 通知。
+Notices new programs going online, odd folders and big uploads, and suggests what to look at. It never blocks anything. It spends the first 24 hours learning.	留意新联网的程序、异常文件夹和大量上传，并提示该看什么。从不拦截任何内容。前 24 小时用于学习。
+On: My Security notes listening apps, start-up items, proxy and hosts changes, camera and microphone use, and big uploads. Read on this PC, never sent.	开启：“我的安全”记录监听中的应用、启动项、代理和 hosts 更改、摄像头和麦克风使用以及大量上传。只在本机读取，从不发送。
+On: the widget shows the weather an hour before rain, snow or a storm. It's a forecast from Open-Meteo, not an official warning.	开启：雨雪或风暴前一小时，小组件显示天气。这是 Open-Meteo 的预报，不是官方警报。
+On: currencies daily and commodities weekly from the Bank of Canada, only when the Trading page or evening summary needs them.	开启：从加拿大银行获取每日货币和每周商品价格，仅在交易页面或晚间摘要需要时。
+On: notices Netflix, YouTube, Twitch and others by their server names, never your tabs or titles, and records each stream's dips.	开启：通过服务器名称识别 Netflix、YouTube、Twitch 等，从不读取标签页或标题，并记录每次卡顿。
+On: one slow pass a week, mostly while the PC is idle, never on battery or in a game. It never opens or downloads your files.	开启：每周慢速检查一次，多在电脑空闲时，不在电池供电或游戏中进行。从不打开或下载你的文件。
+On: the widget hides as the mouse comes near. To move it, use the tray: Corner widget > Move widget.	开启：鼠标靠近时小组件会隐藏。要移动它，请用托盘：角落小组件 > 移动小组件。
+Quiet: the corner never changes by itself. No moments, no evening summary.	安静：角落不会自行变化。没有时刻提示，也没有晚间摘要。
+While a game you added is open, the widget becomes the gamer card and stays over the game. A one-minute recap follows.	你添加的游戏打开时，小组件变为游戏卡片并保持在游戏上方。之后显示一分钟回顾。
+Where the widget sits while a game you added is open. Drag it while you play to move only this one.	你添加的游戏打开时小组件的位置。游戏中拖动只会移动这个位置。
+Chill is easy-going, Roast teases the gear, Hype cheers, Support is kind, Bossy gives orders, Emo is relatable.	Chill 随和，Roast 调侃设备，Hype 加油，Support 温柔，Bossy 发号施令，Emo 感同身受。
+How long to rest the mouse on the widget before it brightens or opens.	鼠标停留多久后小组件变亮或打开。
+Only inside a check you start: one tiny request to Windows' own test page, to catch hotel and airport sign-in pages.	仅在你启动的检查中：向 Windows 自己的测试页发送一个小请求，用于发现酒店和机场登录页。
+Bottom right, the default. To move it, rest the mouse on it for a moment, then drag. A click opens AdeeboMeter.	右下角（默认）。要移动它，把鼠标停在上面片刻再拖动。单击打开 AdeeboMeter。
+You have {0}. Check now opens the website to compare. AdeeboMeter doesn't check by itself.	你的版本是 {0}。“立即检查”会打开网站进行比较。AdeeboMeter 不会自行检查。
+Only inside a check you start (What's wrong? and the full checkup): one request to the same test page Windows itself uses (msftconnecttest.com).	仅在你发起的“哪里不对劲？”或全面检查中，向 Windows 同款测试页面 msftconnecttest.com 请求一次。

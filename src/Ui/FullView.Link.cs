@@ -95,7 +95,7 @@ namespace AdeeboMeter
             float x = 14 * S, y = 6 * S, w = linkCanvas.ClientSize.Width - 28 * S;
             var ls = linkSnap;
             if (ls == null) { using (var mb = new SolidBrush(Theme.Muted)) { int secs = (int)(DateTime.UtcNow - lastLink).TotalSeconds; linkAskRect = Rectangle.Ceiling(new RectangleF(x + linkCanvas.AutoScrollPosition.X, y + 10 * S + linkCanvas.AutoScrollPosition.Y, w, 30 * S)); g.DrawString(linkErr != null ? L.T("Windows didn't answer about your connection - asking again in a few seconds.") + "  (" + linkErr + ")" : Voice.P("Asking Windows about your connection...", "Reading...") + (secs >= 2 ? "  " + secs + " s" : ""), Draw.fBody, mb, new RectangleF(x, y + 10 * S, w, 30 * S));
-                  if (linkErr == null && secs >= 2) using (var db = new SolidBrush(Theme.Muted)) g.DrawString(L.T("Windows' own Wi-Fi report (netsh wlan) can take 10 to 15 seconds - the adapter, the networks around you, then the band and channel."), Draw.fSmall, db, new RectangleF(x, y + 40 * S, w, 40 * S)); } return; }   /* 1.1.6 test: a still line read as stuck */
+                  if (linkErr == null && secs >= 2) using (var db = new SolidBrush(Theme.Muted)) g.DrawString(L.T("Windows' Wi-Fi report can take 10 to 15 seconds."), Draw.fSmall, db, new RectangleF(x, y + 40 * S, w, 40 * S)); } return; }   /* 1.1.6 test: a still line read as stuck */
             { var la = linkAir; y = KeptLine(g, linkCanvas, x, y + 4 * S, w, la == null ? DateTime.MinValue : la.At, linkAirReading, delegate { linkAirWant = true; RefreshLink(true); }); }   /* 1.1.9: the networks around you, the driver and the day's drops - when they were read, and Refresh */
             string title = L.T(ls.Wifi ? "Your Wi-Fi" : "Your cable") + "  ·  " + Draw.Trunc(ls.Adapter, 50) + "  ·  " + L.T("updated") + " " + ls.At.ToString(AdeeboMeter.Draw.Loc(ls.At.Date == DateTime.Today ? "HH:mm:ss" : "d MMM HH:mm"), CultureInfo.CurrentCulture);   /* v8: sentence case */
             float vh = Draw.Measure(ls.Verdict, Draw.fTitle, (int)(w - 32 * S)).Height;
@@ -124,7 +124,7 @@ namespace AdeeboMeter
             if (ls.Wifi) y = PaintWars(g, x, y, w);
             if (!ls.Wifi)
             {
-                string tip = Voice.P("Cable is the gold standard: no interference, no roaming, no neighbours. If calls still stutter, the problem is further out - check a destination.", "Wired links have no radio interference; look further along the path if problems persist.");
+                string tip = Voice.P("A cable is the steadiest link. If calls still stutter, the problem is further out.", "Wired links have no radio interference; look further along the path if problems persist.");
                 var th = Draw.Measure(tip, Draw.fBody, (int)w).Height;
                 using (var sb = new SolidBrush(Theme.Sub)) g.DrawString(tip, Draw.fBody, sb, new RectangleF(x, y, w, th + 4)); y += th + 20 * S;
             }
@@ -296,8 +296,8 @@ namespace AdeeboMeter
             using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(Kit.Sent("NEIGHBOUR WARS  ·  7 DAYS ON YOUR AIR") + (wars != null && Cfg.History && wars.Nets.Count > 10 ? "  ·  10 / " + wars.Nets.Count : ""), Draw.fTiny, mb, x, y);
             Hint(linkCanvas, new RectangleF(x, y - 2 * S, w, 18 * S), "link.WARS"); y += 22 * S;
             var wr = wars;
-            if (!Cfg.History) return Lead(g, AdeeboMeter.L.T("Turn on History in Settings and AdeeboMeter writes down who is on your air once an hour (the list Windows already has - no extra scanning), kept 7 days on this PC."), x, y, w, true);
-            if (wr == null || wr.Nets.Count == 0 || wr.MyChannel <= 0) return Lead(g, AdeeboMeter.L.T("Nothing recorded yet - the first reading comes within the hour (Windows' location permission for desktop apps is needed to see neighbours)."), x, y, w, true);
+            if (!Cfg.History) return Lead(g, AdeeboMeter.L.T("Turn on History in Settings to keep an hourly list of nearby networks for 7 days, on this PC."), x, y, w, true);
+            if (wr == null || wr.Nets.Count == 0 || wr.MyChannel <= 0) return Lead(g, AdeeboMeter.L.T("Nothing yet. The first reading comes within the hour. Windows must let desktop apps use your location."), x, y, w, true);
             var days = wr.DaysSeen.Skip(Math.Max(0, wr.DaysSeen.Count - 7)).ToList();
             float nameW = Math.Min(240 * S, w * 0.3f), infoW = Math.Min(230 * S, w * 0.28f), dayW = Math.Max(30 * S, (w - nameW - infoW) / Math.Max(1, days.Count));
             using (var muted = new SolidBrush(Theme.Muted)) using (var sub = new SolidBrush(Theme.Sub)) using (var amb = new SolidBrush(Theme.LvText(1))) using (var c = new StringFormat { Alignment = StringAlignment.Center })
