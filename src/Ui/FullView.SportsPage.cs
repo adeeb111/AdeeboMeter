@@ -52,7 +52,7 @@ namespace AdeeboMeter
             var r = new RectangleF(x, y, w, Math.Max(120 * S, 64 * S + sayH)); Paper.Desk(g, r);
             Paper.DeskTitle(g, x + 18 * S, y + 14 * S, L.T("Scores and headlines"), null);
             using (var ib = new SolidBrush(Paper.Ink)) g.DrawString(say, Paper.Body, ib, new RectangleF(x + 18 * S, y + 50 * S, w - 220 * S, sayH + 4 * S));
-            if (!Policy.NoOnline) { var br = Paper.Pill(g, L.T("Turn on"), x + w - 90 * S, y + 46 * S, Paper.Act, true); Act(sportsCanvas, br, delegate { Cfg.Sports = true; Cfg.Save(); sportsCanvas.Invalidate(); }, L.T("Turn on")); }
+            if (!Policy.NoOnline) { var br = MkBtn(g, L.T("Turn on"), x + w - 46 * S - g.MeasureString(L.T("Turn on"), Draw.fBody).Width, y + 46 * S, true); Act(sportsCanvas, br, delegate { Cfg.Sports = true; Cfg.Save(); sportsCanvas.Invalidate(); }, L.T("Turn on")); }
             spOffH = r.Height; return false;
         }
         float spOffH;
@@ -291,7 +291,7 @@ namespace AdeeboMeter
                 bool keyed = src[0] == "hockey" || src[0] == "news" || Sports.HasKey(src[0]);
                 string st = src[0] == "hockey" || src[0] == "news" ? L.T("no key needed") : keyed ? L.T("your key is set") : src[0] == "football" ? L.T("no key needed - a key gives more leagues") : L.T("needs your free key");   /* R2-046: football works without a key (ESPN) */
                 if (src[0] == "football" && !keyed) keyed = true;
-                MkSpText(g, st, Paper.BodyB, keyed ? Paper.Up : Paper.Amber, x + w * 0.5f, sy);
+                using (var kc = new SolidBrush(keyed ? Paper.Up : Paper.Amber)) using (var kf = new StringFormat { Trimming = StringTrimming.EllipsisWord, LineAlignment = StringAlignment.Center }) { bool btn = src[0] == "football" || src[0] == "cricket"; g.DrawString(st, Paper.BodyB, kc, new RectangleF(x + w * 0.5f, sy - 10 * S, w * 0.5f - (btn ? 184 : 16) * S, 40 * S), kf); }   /* beside its button, on two lines when it must */
                 if (src[0] == "football" || src[0] == "cricket") { var kb = MkSpButton(g, Sports.HasKey(src[0]) ? L.T("Change key...") : L.T("Add my key..."), x + w - 170 * S, sy - 8 * S, false); string sp = src[0]; Act(sportsCanvas, kb, delegate { AskSportKey(sp); sportsCanvas.Invalidate(); }); }
                 sy += 40 * S;
             }

@@ -381,7 +381,7 @@ namespace AdeeboMeter
                 if (health == null)
                 {
                     if (healthRunning) g.DrawString(Voice.P("Poking around...", "Running..."), Draw.fBody, muted, x, y + 6 * S);
-                    else Kit.Empty(g, x, y + 6 * S, Math.Min(w, 760 * S), "cpu", "home", L.T("A quick once-over of this PC"), Voice.P("Press Run health check and I'll look at the things that make a PC feel slow or flaky. Takes a few seconds.", "Press Run health check. Takes a few seconds."),
+                    else Kit.Empty(g, x, y + 6 * S, w, "cpu", "home", L.T("A quick once-over of this PC"), Voice.P("Press Run health check and I'll look at the things that make a PC feel slow or flaky. Takes a few seconds.", "Press Run health check. Takes a few seconds."),
                         HealthPoints);
                     return;
                 }
@@ -612,7 +612,7 @@ namespace AdeeboMeter
                 if (!live.Running || v == null)
                 {
                     if (live.Running) g.DrawString(Voice.P("Warming up tshark...", "Starting..."), Draw.fBody, muted, x, y + 6 * S);
-                    else Kit.Empty(g, x, y + 6 * S, Math.Min(w, 760 * S), "traffic", "home", L.T("See your traffic, live"), Voice.P("Press Start and I'll put Wireshark's brain on your traffic. Nothing runs until you do.", "Press Start live capture. Nothing runs until you do."),
+                    else Kit.Empty(g, x, y + 6 * S, w, "traffic", "home", L.T("See your traffic, live"), Voice.P("Press Start and I'll put Wireshark's brain on your traffic. Nothing runs until you do.", "Press Start live capture. Nothing runs until you do."),
                         LivePoints);
                     return;
                 }

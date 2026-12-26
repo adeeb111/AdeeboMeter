@@ -523,7 +523,8 @@ namespace AdeeboMeter
                 y = card.Bottom + 22 * S;
                 g.DrawString(L.T("Ready-made"), Draw.fBodyB, sub, x, y); var hs = g.MeasureString(L.T("Ready-made"), Draw.fBodyB);
                 g.DrawString(L.T("Use one as it is, or open it and change it. Assistants can run them too."), Draw.fSmall, mut, x + hs.Width + 10 * S, y); y += 30 * S;
-                int cols = w >= 900 * S ? 4 : w >= 640 * S ? 3 : 2; float gap = 12 * S, cw = (w - (cols - 1) * gap) / cols, ch = 112 * S;
+                int cols = w >= 900 * S ? 4 : w >= 640 * S ? 3 : 2; float gap = 12 * S, cw = (w - (cols - 1) * gap) / cols, ch = 128 * S;
+                using (var when = new StringFormat { LineAlignment = StringAlignment.Far, FormatFlags = StringFormatFlags.LineLimit, Trimming = StringTrimming.EllipsisWord })   /* 26 Dec: "When graphics memory is nea" - two lines when it needs them */
                 using (var two = new StringFormat { FormatFlags = StringFormatFlags.LineLimit | (L.IsRtl ? StringFormatFlags.DirectionRightToLeft : 0), Trimming = StringTrimming.EllipsisWord })   /* two whole lines, never half of a third */
                 for (int i = 0; i < Flows.Ready.Length; i++)
                 {
@@ -533,7 +534,7 @@ namespace AdeeboMeter
                     g.DrawString(L.T(Flows.ReadyTitle(r[0])), Draw.fBodyB, ink, new RectangleF(tile.Right + 8 * S, cr.Y + 16 * S, cr.Width - 60 * S, 20 * S), nw);
                     g.DrawString(L.T(r[2]), Draw.fSmall, sub, new RectangleF(cr.X + 14 * S, cr.Y + 46 * S, cr.Width - 28 * S, 2 * Draw.fSmall.GetHeight(g) + 2), two);
                     string uw = L.T("Use it"); var us = g.MeasureString(uw, Draw.fSmall);
-                    g.DrawString(t.Say(), Draw.fSmall, mut, new RectangleF(cr.X + 14 * S, cr.Bottom - 26 * S, cr.Width - us.Width - 40 * S, 18 * S), nw);
+                    g.DrawString(t.Say(), Draw.fSmall, mut, new RectangleF(cr.X + 14 * S, cr.Bottom - 10 * S - 2 * Draw.fSmall.GetHeight(g), cr.Width - us.Width - 36 * S, 2 * Draw.fSmall.GetHeight(g) + 2), when);
                     var ur = new RectangleF(cr.Right - 14 * S - us.Width, cr.Bottom - 26 * S, us.Width, 18 * S); using (var bb = new SolidBrush(Theme.BlueText)) g.DrawString(uw, Draw.fSmall, bb, ur.X, ur.Y);
                     string id = r[0]; Act(flowList, cr, delegate { FlowUseReady(id); }, L.T(Flows.ReadyTitle(r[0])) + " - " + uw);
                 }
@@ -1228,7 +1229,7 @@ namespace AdeeboMeter
             // 26 Dec (Adeeb): an empty list was a white half-page with one line in it - now one card that says what comes here, and the way to it
             if (all.Count == 0)
             {
-                bool picky = flowKeptFilter != "" || flowKeptFound; float ew = Math.Min(W - 2 * ox, 760 * S);
+                bool picky = flowKeptFilter != "" || flowKeptFound; float ew = W - 2 * ox;
                 y = Kit.Empty(g, ox, oy, ew, picky ? "search" : "time", "mine", picky ? "Nothing matches" : "No runs kept yet", picky ? "No kept run fits what you picked above." : "Run a flow, or turn one on. What each run found is kept here.", null);
                 if (picky) FlowBtn(g, flowRuns, L.T("Show every run"), ox, y, false, delegate { flowKeptFilter = ""; flowKeptFound = false; flowRuns.Invalidate(); flowBar.Invalidate(); });
                 else FlowBtn(g, flowRuns, L.T("My flows"), ox, y, true, delegate { FlowViewSet("list"); });

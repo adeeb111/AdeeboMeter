@@ -253,8 +253,8 @@ namespace AdeeboMeter
         float PaintBadges(Graphics g, float x, float y, float w)
         {
             var groups = PtAll().Where(i => i.Group != "" && !Points.NoEarn.Contains(i.Key) && !Points.Me.Tried(i.Key)).GroupBy(i => i.Group).ToList();   /* T91-3: tools that earn nothing never count against a badge */ if (groups.Count == 0) return y;
-            using (var muted = new SolidBrush(Theme.Muted)) g.DrawString(Kit.Sent("BADGES"), Draw.fTiny, muted, x, y); y += 22 * S;
-            float bw = 104 * S, bh = 128 * S; int per = Math.Max(1, (int)((w + 10 * S) / (bw + 10 * S))); int k = 0;   /* two lines for a name: "Hardware nerds" was cut to "Hardware ner…" (1.1.6 walk) */
+            using (var muted = new SolidBrush(Theme.Muted)) g.DrawString(Kit.Sent("BADGES"), Draw.fBodyB, muted, x, y); y += 26 * S; float x0 = x, y0 = y, w0 = w; x += 12 * S; w -= 24 * S; y += 12 * S;
+            float bw = 104 * S, bh = 128 * S; int per = Math.Max(1, (int)((w + 10 * S) / (bw + 10 * S))); int k = 0; Kit.Box(g, new RectangleF(x0, y0, w0, ((groups.Count + per - 1) / per) * (bh + 10 * S) + 10 * S));   /* two lines for a name: "Hardware nerds" was cut to "Hardware ner…" (1.1.6 walk) */
             using (var ink = new SolidBrush(Theme.Ink)) using (var muted = new SolidBrush(Theme.Muted))
             using (var center = new StringFormat { Alignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisWord })
                 foreach (var gr in groups)
@@ -311,21 +311,23 @@ namespace AdeeboMeter
                     if (award && awardFile != "") y = PaintAwardSent(g, x, y, w, ink, sub, blue);
                     y = PaintBadges(g, x, y, w);
                     // how to earn
-                    g.DrawString(Kit.Sent("HOW TO EARN"), Draw.fTiny, muted, x, y); y += 20 * S;
-                    foreach (var h in new[] { new[] { "Open a tool's Example, then run it for real", "+2, or +4 for the longer tests" }, new[] { "Run a tool marked replay again, 10 minutes or more later", "+2, once" /* T94-3: Points.ReplayPts */ }, new[] { "Read a Learn topic to the end", "+2" }, new[] { "Answer its Check yourself question right first time", "+2" }, new[] { "Meet a lab's challenge", "+4" }, new[] { "Subnetting practice: 5 in a row, then 10 in a row", "+3, then +5" }, new[] { "Explain a packet journey of your own", "+3" }, new[] { "Use a page for the first time", "+2" }, new[] { "Finish a learning path", "+10" }, new[] { "Reach " + Points.AwardAt, "the Adeebo Award" } })
+                    g.DrawString(Kit.Sent("HOW TO EARN"), Draw.fBodyB, muted, x, y); y += 26 * S; var ways = new[] { new[] { "Open a tool's Example, then run it for real", "+2, or +4 for the longer tests" }, new[] { "Run a tool marked replay again, 10 minutes or more later", "+2, once" /* T94-3: Points.ReplayPts */ }, new[] { "Read a Learn topic to the end", "+2" }, new[] { "Answer its Check yourself question right first time", "+2" }, new[] { "Meet a lab's challenge", "+4" }, new[] { "Subnetting practice: 5 in a row, then 10 in a row", "+3, then +5" }, new[] { "Explain a packet journey of your own", "+3" }, new[] { "Use a page for the first time", "+2" }, new[] { "Finish a learning path", "+10" }, new[] { "Reach " + Points.AwardAt, "the Adeebo Award" } };
+                    Kit.Box(g, new RectangleF(x, y, w, ways.Length * 26 * S + 22 * S)); y += 12 * S;
+                    foreach (var h in ways)
                     {
-                        g.DrawString(L.T(h[0]), Draw.fBody, ink, x, y); g.DrawString(L.T(h[1]), Draw.fBodyB, green, x + Math.Min(420 * S, w * 0.6f), y); y += 24 * S;
+                        g.DrawString(L.T(h[0]), Draw.fBody, ink, new RectangleF(x + 18 * S, y, Math.Min(420 * S, w * 0.6f) - 24 * S, 22 * S), nowrap); g.DrawString(L.T(h[1]), Draw.fBodyB, green, new RectangleF(x + Math.Min(420 * S, w * 0.6f), y, w - Math.Min(420 * S, w * 0.6f) - 10 * S, 22 * S), nowrap); y += 26 * S;
                     }
+                    y += 16 * S;
                     g.DrawString(L.T("Kept on this PC only. Every feature is below - Go takes you straight there."), Draw.fSmall, muted, x, y + 4 * S); y += 34 * S;
                     // learning paths: progress for each
-                    g.DrawString(Kit.Sent("LEARNING PATHS"), Draw.fTiny, muted, x, y); y += 22 * S;
+                    g.DrawString(Kit.Sent("LEARNING PATHS"), Draw.fBodyB, muted, x, y); y += 26 * S;
                     var byKey = PtAll().GroupBy(i => i.Key).ToDictionary(gr => gr.Key, gr => gr.First());
                     float pw = Math.Max(220 * S, (w - 28 * S) / 3);
                     for (int i = 0; i < Paths.Length; i++)
                     {
                         var pa = Paths[i]; int got = pa.Keys.Count(Points.Me.Has); bool fin = Points.Me.Has("path." + pa.Id) || got == pa.Keys.Length;
                         float px = w >= 700 * S ? x + i * (pw + 14 * S) : x, py = w >= 700 * S ? y : y + i * 96 * S; var pc = new RectangleF(px, py, w >= 700 * S ? pw : w, 84 * S);
-                        Theme.Fill(g, pc, 12 * S, fin ? Theme.LvSoft(0) : Theme.Soft);
+                        if (fin) Theme.Fill(g, pc, Kit.RLg * S, Theme.LvSoft(0)); else Kit.Box(g, pc);
                         g.DrawString((fin ? "✓ " : "") + L.T(pa.Title), Draw.fBodyB, ink, pc.X + 14 * S, pc.Y + 10 * S);
                         g.DrawString(L.T(pa.Tag), Draw.fSmall, sub, new RectangleF(pc.X + 14 * S, pc.Y + 32 * S, pc.Width - 28 * S, 20 * S), nowrap);
                         var pb = new RectangleF(pc.X + 14 * S, pc.Y + 60 * S, pc.Width - 100 * S, 8 * S); Theme.Fill(g, pb, 4 * S, Theme.Track);
@@ -338,6 +340,7 @@ namespace AdeeboMeter
                     y += (w >= 700 * S ? 84 * S : Paths.Length * 96 * S) + 22 * S;
                 }
                 // every feature, grouped
+                x += 14 * S; w -= 28 * S;   /* each group is a card as wide as the ones above */
                 var items = PtFiltered().ToList(); float rh = 30 * S, tagX = x + Math.Min(300 * S, w * 0.34f), ptsX = x + w - 150 * S;
                 if (items.Count == 0) { g.DrawString(L.T("Nothing matches - try another word."), Draw.fBody, sub, x, y); y += 30 * S; }
                 foreach (var grp in items.GroupBy(i => i.Group))
@@ -345,7 +348,7 @@ namespace AdeeboMeter
                     var all = PtAll().Where(i => i.Group == grp.Key && !Points.NoEarn.Contains(i.Key) && !Points.Me.Tried(i.Key))   /* T94-4: a question answered wrong first time can't pay - not in the count */.ToList(); int done = all.Count(i => Points.Me.Has(i.Key));
                     y += 6 * S; g.DrawString(L.T(grp.Key), Draw.fTiny, muted, x, y);
                     string dn = all.Count == 0 ? L.T("no points") : done + " " + L.T("of") + " " + all.Count + " " + L.T(grp.Key == "Learn" ? "read" : "done"); var ds = g.MeasureString(dn, Draw.fTiny);
-                    g.DrawString(dn, Draw.fTiny, muted, x + w - ds.Width, y); y += 22 * S;
+                    g.DrawString(dn, Draw.fTiny, muted, x + w - ds.Width, y); y += 22 * S; Kit.Box(g, new RectangleF(x - 14 * S, y - 4 * S, w + 28 * S, grp.Count() * rh + 8 * S));
                     foreach (var it in grp)
                     {
                         if (y + rh >= top && y <= bottom)

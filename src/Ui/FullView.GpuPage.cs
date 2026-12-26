@@ -244,11 +244,11 @@ namespace AdeeboMeter
                 {
                     line = string.Join(" · ", new[] { s.Integrated ? L.T("built-in graphics") : Gb1(s.DedTotalMb), s.Driver != "" ? L.T("driver") + " " + s.Driver : "", s.MaxWidth > 0 ? "PCIe " + s.LinkGen + ".0 x" + s.LinkWidth : "", s.Nv ? L.T("sensors from NVIDIA's own nvidia-smi") : L.T("Windows' own GPU counters") }.Where(z => z != ""));
                 }
-                y = Kit.Header(g, x, y, seg.X - x - 14 * S, "g:gpu", gt, line, "home") + 4 * S;
-                if (s == null || !s.Real)
+                if (s == null || !s.Real)   /* 26 Dec: one card, once - it said "Reading the graphics card..." twice on bare grey */
                 {
-                    int lv0; g.DrawString(GpuNow.Verdict(s, out lv0), Draw.fBody, muted, new RectangleF(x, y, w, 40 * S)); Need(gpuCanvas, y + 60 * S); return;
+                    int lv0; y = Kit.Empty(g, x, seg.Bottom + 14 * S, w, "cpu", "home", gt, s == null ? "This takes a few seconds." : GpuNow.Verdict(s, out lv0), null); Need(gpuCanvas, y); return;
                 }
+                y = Kit.Header(g, x, y, seg.X - x - 14 * S, "g:gpu", gt, line, "home") + 4 * S;
                 int vlv; string verdict = GpuNow.Verdict(s, out vlv); if (kept) { vlv = 3; verdict = KeptText(s.At, true, DateTime.Now) + " · " + verdict; }   /* never a colour for now from an earlier reading */
                 Theme.Fill(g, new RectangleF(x, y + 5 * S, 9 * S, 9 * S), 4.5f * S, Theme.Lv(vlv));
                 using (var vb = new SolidBrush(vlv == 1 || vlv == 2 ? Theme.LvText(vlv) : Theme.Ink)) g.DrawString(verdict, Draw.fBody, vb, new RectangleF(x + 18 * S, y, w - 18 * S, 20 * S), nowrap);

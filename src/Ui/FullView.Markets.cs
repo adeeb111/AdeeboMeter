@@ -114,7 +114,7 @@ namespace AdeeboMeter
             var r = new RectangleF(x, y, w, Math.Max(120 * S, 64 * S + sayH)); Paper.Desk(g, r);
             Paper.DeskTitle(g, x + 18 * S, y + 14 * S, MyMarket.Canada ? L.T("Currencies, commodities and Canada's rates") : L.T("Currencies and commodities"), null);
             using (var ink = new SolidBrush(Paper.Ink)) g.DrawString(say, Paper.Body, ink, new RectangleF(x + 18 * S, y + 50 * S, w - 220 * S, sayH + 4 * S));
-            if (!Policy.NoOnline) { var br = Paper.Pill(g, L.T("Turn on"), x + w - 90 * S, y + 46 * S, Paper.Act, true); Act(tradeCanvas, br, delegate { Cfg.TradeFx = true; Cfg.Save(); tradeCanvas.Invalidate(); }, L.T("Turn on")); }
+            if (!Policy.NoOnline) { var br = MkBtn(g, L.T("Turn on"), x + w - 46 * S - g.MeasureString(L.T("Turn on"), Draw.fBody).Width, y + 46 * S, true); Act(tradeCanvas, br, delegate { Cfg.TradeFx = true; Cfg.Save(); tradeCanvas.Invalidate(); }, L.T("Turn on")); }
             return r.Bottom + 16 * S;
         }
 

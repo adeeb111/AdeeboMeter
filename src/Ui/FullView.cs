@@ -230,7 +230,10 @@ namespace AdeeboMeter
             connSum = new DB { Name = "connSum", Dock = DockStyle.Top, Height = Sc(96), BackColor = Theme.Page };
             connSum.Paint += delegate(object s, PaintEventArgs e) { Prep(e.Graphics); PaintConnSum(e.Graphics); };
             list.Changed += delegate { connSum.Invalidate(); };
-            connPage.Controls.Add(list); connPage.Controls.Add(connStatus); connPage.Controls.Add(connSum); connPage.Controls.Add(chips); connPage.Controls.Add(HeadStrip("shield", "Connections"));   /* filters on top, then the bar that sums what they show (review L-3) */
+            // 26 Dec: the table sits in a card like the bar above it (it was a white slab from edge to edge)
+            var listCard = new DB { Name = "connCard", Dock = DockStyle.Fill, BackColor = Theme.Page, Padding = new Padding(Sc(24), Sc(12), Sc(24), Sc(12)) };
+            listCard.Paint += delegate(object s, PaintEventArgs e) { Prep(e.Graphics); Kit.Box(e.Graphics, new RectangleF(16 * S, 4 * S, listCard.ClientSize.Width - 32 * S, listCard.ClientSize.Height - 8 * S)); }; listCard.Controls.Add(list);
+            connPage.Controls.Add(listCard); connPage.Controls.Add(connStatus); connPage.Controls.Add(connSum); connPage.Controls.Add(chips); connPage.Controls.Add(HeadStrip("shield", "Connections"));   /* filters on top, then the bar that sums what they show (review L-3) */
             StyleChips();
 
             // Destination page
@@ -318,7 +321,7 @@ namespace AdeeboMeter
             // 5 Dec (Adeeb: a quick scroll back stacked ghost headers): the column header was pinned inside the scrolling canvas, and
             // Windows copies the canvas's pixels on every scroll step before any repaint lands. Now it's its own strip above the list -
             // nothing pinned scrolls, nothing smears, and a scroll no longer repaints the whole list
-            procHead = new DB { Name = "procHead", Dock = DockStyle.Top, Height = Sc(30), BackColor = Theme.Page, Margin = new Padding(0) };
+            procHead = new DB { Name = "procHead", Dock = DockStyle.Top, Height = Sc(38), BackColor = Theme.Page, Margin = new Padding(0) };
             procHead.Paint += delegate(object s, PaintEventArgs e) { Prep(e.Graphics); PaintProcHead(e.Graphics); }; Wire(procHead);
             procList.ClientSizeChanged += delegate { procHead.Invalidate(); };   /* review 5 Dec: the scroll bar coming or going changes only the inner width - the header's columns follow it */   /* the scroll bar coming or going moves the columns */
             var listBox = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Page, Margin = new Padding(0) };

@@ -555,8 +555,8 @@ namespace AdeeboMeter
                 bool reading = (stBusy || items == null && myAppsLoading) && !StartupLate(stAsked, Clock.Mono);
                 string wait = !reading && (stFailed || StartupLate(stAsked, Clock.Mono)) ? L.T("couldn't read") : L.T("Reading..."), pill = items == null ? wait : string.Format(L.T("{0} start with Windows"), on) + (fresh > 0 ? " · " + string.Format(L.T("{0} new in 30 days"), fresh) : "");
                 var ps = g.MeasureString(pill, Draw.fSmall); var pr = new RectangleF(SideLook ? x : x + w - ps.Width - 18 * S, SideLook ? y : y + 6 * S, ps.Width + 18 * S, 24 * S);
-                Theme.Fill(g, pr, 12 * S, Theme.LvSoft(fresh > 0 ? 1 : 3)); using (var pb = new SolidBrush(Theme.LvText(fresh > 0 ? 1 : 3))) Txt(g, pill, Draw.fSmall, pb, pr.X + 9 * S, pr.Y + 4 * S);
-                y += (SideLook ? 34 : 50) * S;
+                bool say = items != null || !reading; if (say) Theme.Fill(g, pr, 12 * S, Theme.LvSoft(fresh > 0 ? 1 : 3)); if (say) using (var pb = new SolidBrush(Theme.LvText(fresh > 0 ? 1 : 3))) Txt(g, pill, Draw.fSmall, pb, pr.X + 9 * S, pr.Y + 4 * S);
+                y += (SideLook ? say ? 34 : 0 : 50) * S;
                 y = KeptLine(g, startupCanvas, x, y, w, items == null ? DateTime.MinValue : stAt, reading, delegate { StartupLoad(); });   /* 1.1.9: read by the soft run with My apps - when, and Check again */
                 var card = new RectangleF(x, y, w, 46 * S + Math.Max(1, rows == null ? 1 : rows.Count) * 46 * S + 36 * S); Kit.Box(g, card, 14 * S);
                 MsLabel(g, "pc", L.T("What starts with Windows"), card.X + 16 * S, card.Y + 14 * S);

@@ -86,6 +86,8 @@ namespace AdeeboMeter
             if (pn == "wininit.exe" || pn == "smss.exe") return "Part of Windows starting up.";
             if (pn == "taskeng.exe" || pn == "taskhostw.exe") return "A scheduled task.";
             if (par != null) return "Started by " + par.Name + ".";
+            /* these always outlive the program that started them - "its parent has exited" said nothing */
+            if (n == "explorer.exe") return "Part of signing in to Windows."; if (n == "winlogon.exe" || n == "wininit.exe" || n == "csrss.exe") return "Part of Windows starting up.";
             return p.Pid <= 4 ? "Part of Windows itself." : "Its parent has already exited.";
         }
     }

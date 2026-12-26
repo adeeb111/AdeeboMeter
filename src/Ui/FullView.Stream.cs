@@ -136,7 +136,7 @@ namespace AdeeboMeter
                     y += 22 * S;
                     y = PaintStreamPatterns(g, all, x, y, w);
                 }
-                else y = Kit.Empty(g, x, y, Math.Min(w, 760 * S), "time", "stream", L.T("No streams recorded yet"), L.T("Play a match, a show or a live channel for a couple of minutes. Every dip shows up here, with whose fault it was."), StreamPoints);
+                else y = Kit.Empty(g, x, y, w, "time", "stream", L.T("No streams recorded yet"), L.T("Play a match, a show or a live channel for a couple of minutes. Every dip shows up here, with whose fault it was."), StreamPoints);
             }
             Need(streamCanvas, y + 10 * S);
         }
@@ -150,9 +150,10 @@ namespace AdeeboMeter
             {
                 if (s == null)
                 {
-                    var card = new RectangleF(x, y, w, 96 * S); Kit.Box(g, card);
+                    string who = L.T("Recognised by their servers' names: ") + string.Join(", ", Streams.Known.Take(12).Select(z => z.Name)) + L.T(", IPTV players and more."); float wh = Draw.Measure(who, Draw.fSmall, (int)(w - 360 * S)).Height;
+                    var card = new RectangleF(x, y, w, Math.Max(96 * S, 60 * S + wh)); Kit.Box(g, card);
                     g.DrawString(L.T("Nothing streaming right now"), Draw.fName, ink, x + 20 * S, y + 16 * S);
-                    g.DrawString(L.T("Recognised by their servers' names: ") + string.Join(", ", Streams.Known.Take(12).Select(z => z.Name)) + L.T(", IPTV players and more."), Draw.fSmall, sub, new RectangleF(x + 20 * S, y + 44 * S, w - 360 * S, 40 * S));
+                    g.DrawString(who, Draw.fSmall, sub, new RectangleF(x + 20 * S, y + 44 * S, w - 360 * S, wh + 4));
                     string mt = Streams.Manual != "" ? L.T("Watching: ") + Streams.Manual + L.T(" (stop)") : L.T("Not listed? Tell it what you're watching"); var ms = g.MeasureString(mt, Draw.fBodyB);
                     var mr = new RectangleF(card.Right - ms.Width - 40 * S, y + 30 * S, ms.Width + 24 * S, 34 * S); Theme.Fill(g, mr, Kit.RBtn * S, Kit.Soft("stream"));
                     using (var mb = new SolidBrush(Kit.Ink("stream"))) g.DrawString(mt, Draw.fBodyB, mb, mr.X + 12 * S, mr.Y + (34 * S - ms.Height) / 2);

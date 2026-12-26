@@ -9491,3 +9491,41 @@ Better now.	现在好一些了。
 Get the new version	获取新版本
 {0} stopped unexpectedly	{0} 意外停止
 {0}: driver {1} years old	{0}：驱动程序已有 {1} 年
+Who started whom	谁启动了谁
+How Windows starts	Windows 如何启动
+Inside svchost	svchost 内部
+Deep dives	深入了解
+Every program, under the one that started it.	每个程序都列在启动它的程序下面。
+From power on to your desktop, in order.	从开机到桌面，按顺序排列。
+One program, svchost.exe, runs many Windows services.	一个程序 svchost.exe 运行着许多 Windows 服务。
+What starts by itself when you sign in.	登录时自动启动的程序。
+The programs people ask about most.	大家最常问到的程序。
+Nothing by that name.	没有这个名称的项目。
+1 service	1 个服务
+{0} services	{0} 个服务
+{0} running	{0} 个在运行
+since {0}	自 {0} 起
+not running	未运行
+already finished - it starts Explorer, then exits	已完成 - 它启动资源管理器后就退出
+Safe to close	可以关闭
+Best left running	最好让它继续运行
+Don't close it	不要关闭它
+Managed by your IT team	由您的 IT 团队管理
+What it's doing now	它现在在做什么
+Still running, but Windows wouldn't give its numbers.	仍在运行，但 Windows 不提供它的数据。
+It has exited.	它已退出。
+Where it comes from	它从哪里来
+Why it started	启动原因
+Runs from	运行位置
+It started	它启动了
+Services inside	内部的服务
+Why it starts	为什么会启动
+Added in	添加位置
+Runs	运行
+To turn it off	如何关闭
+About it	关于它
+What it does	作用
+Why you need it	为什么需要它
+If it weren't there	如果没有它
+Nothing for this day yet	这一天还没有记录
+This takes a few seconds.	这需要几秒钟。

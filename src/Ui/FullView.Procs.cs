@@ -119,7 +119,7 @@ namespace AdeeboMeter
         {
             g.TranslateTransform(procList.AutoScrollPosition.X, procList.AutoScrollPosition.Y);
             Begin(procList);
-            float x = 14 * S, y = 4 * S, w = procList.ClientSize.Width - 22 * S, rh = 42 * S;
+            float x = 30 * S, y = 2 * S, w = procList.ClientSize.Width - 50 * S, rh = 46 * S;
             string q = procSearch.Box.Text.Trim();
             // bug-hunt ML-142: filtered and sorted only when the list, the search or the order changes - not on every paint
             string pk = q + "|" + procByCpu; if (!ReferenceEquals(procRowsFor, procs) || pk != procRowsKey) { procRowsFor = procs; procRowsKey = pk; procRowsByCat.Clear();
@@ -130,27 +130,29 @@ namespace AdeeboMeter
             using (var ink = new SolidBrush(Theme.Ink)) using (var muted = new SolidBrush(Theme.Muted)) using (var sub = new SolidBrush(Theme.Sub)) using (var line = new Pen(Theme.Line2))
             using (var nowrap = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
             {
-                if (procRowsCount == 0) g.DrawString(procs.Count == 0 ? Voice.P("Reading the process list...", "Loading...") : "Nothing matches.", Draw.fBody, muted, x, y + 8 * S);
+                // 26 Dec (Adeeb: "a lot of UI issues still left"): one white card - its top is the header strip (procHead), so this starts above the view
+                float tall = procRowsCount == 0 ? 48 * S : procRowsByCat.Values.Sum(l => l.Count == 0 ? 0 : 32 * S + l.Count * rh) + 10 * S; Kit.Box(g, new RectangleF(14 * S, -40 * S, w + 32 * S, tall + 42 * S));
+                if (procRowsCount == 0) { g.DrawString(procs.Count == 0 ? Voice.P("Reading the process list...", "Loading...") : L.T("Nothing by that name."), Draw.fBody, muted, x, y + 8 * S); y += 48 * S; }
                 foreach (var cat in Explain.CatOrder)
                 {
                     List<ProcRow> rows; if (!procRowsByCat.TryGetValue(cat, out rows)) rows = new List<ProcRow>();
                     if (rows.Count == 0) continue;
                     y += 8 * S;
-                    g.DrawString(L.T(cat) + "  ·  " + rows.Count, Draw.fTiny, muted, x, y); y += 20 * S;
+                    g.DrawString(L.T(cat) + "  ·  " + rows.Count, Draw.fTiny, muted, x, y); y += 24 * S;
                     foreach (var i in rows)
                     {
-                        var a = i.A; var rr = new RectangleF(0, y, w + 8 * S, rh);
-                        if (a.Name == procSel) Theme.Fill(g, rr, 8 * S, Theme.RowSel);
+                        var a = i.A; var rr = new RectangleF(x - 10 * S, y, w + 20 * S, rh);
+                        if (a.Name == procSel) Theme.Fill(g, new RectangleF(rr.X, rr.Y + 1 * S, rr.Width, rr.Height - 3 * S), 10 * S, Theme.BlueSoft);
                         Theme.Fill(g, new RectangleF(x, y + rh / 2 - 5 * S, 10 * S, 10 * S), 5 * S, i.E == null ? Theme.Grey : i.E.Close == 2 ? Theme.Red : i.E.Close == 3 ? Theme.C("#8250DF") : i.E.Close == 1 ? Theme.Amber : Theme.Green);
                         string title = i.E != null ? i.E.Friendly : a.Name;
                         string subl = (i.E != null ? i.E.Tag : "not in the guide - click to see what the file says") + (a.Count > 1 ? "   ·   " + a.Count + " copies" : "");
                         float tx = x + 20 * S, tw = w - 20 * S - 150 * S;
-                        g.DrawString(title + (i.E != null && !string.Equals(i.E.Friendly, a.Name, StringComparison.OrdinalIgnoreCase) ? "  (" + a.Name + ")" : ""), Draw.fBodyB, ink, new RectangleF(tx, y + 4 * S, tw, 18 * S), nowrap);
-                        g.DrawString(subl, Draw.fSmall, muted, new RectangleF(tx, y + 22 * S, tw, 16 * S), nowrap);
+                        g.DrawString(title + (i.E != null && !string.Equals(i.E.Friendly, a.Name, StringComparison.OrdinalIgnoreCase) ? "  (" + a.Name + ")" : ""), Draw.fBodyB, ink, new RectangleF(tx, y + 5 * S, tw, 18 * S), nowrap);
+                        g.DrawString(subl, Draw.fSmall, muted, new RectangleF(tx, y + 23 * S, tw, 18 * S), nowrap);
                         string mem = Draw.MemStr(a.Mem), cpu = a.CpuText("0.0");
-                        var ms = g.MeasureString(mem, Draw.fBodyB); g.DrawString(mem, Draw.fBodyB, ink, x + w - 64 * S - ms.Width, y + 12 * S);
-                        var cs = g.MeasureString(cpu, Draw.fBodyB); g.DrawString(cpu, Draw.fBodyB, sub, x + w - cs.Width, y + 12 * S);
-                        g.DrawLine(line, x, y + rh - 1, x + w, y + rh - 1);
+                        var ms = g.MeasureString(mem, Draw.fBodyB); g.DrawString(mem, Draw.fBodyB, ink, x + w - 64 * S - ms.Width, y + 14 * S);
+                        var cs = g.MeasureString(cpu, Draw.fBodyB); g.DrawString(cpu, Draw.fBodyB, sub, x + w - cs.Width, y + 14 * S);
+                        if (!ReferenceEquals(i, rows[rows.Count - 1])) g.DrawLine(line, x, y + rh - 1, x + w, y + rh - 1);
                         var captured = a; ActNamed(procList, rr, delegate { SelectProc(captured); }, a.Name + "  " + mem + "  " + cpu);
                         y += rh;
                     }
@@ -162,15 +164,15 @@ namespace AdeeboMeter
         void PaintProcHead(Graphics g)
         {
             Begin(procHead);
-            float x = 14 * S, w = procList.ClientSize.Width - 22 * S, hh = procHead.ClientSize.Height;
+            float x = 30 * S, w = procList.ClientSize.Width - 50 * S, hh = procHead.ClientSize.Height; Kit.Box(g, new RectangleF(14 * S, 6 * S, w + 32 * S, hh + 60 * S));
             using (var line = new Pen(Theme.Line2)) g.DrawLine(line, x, hh - 1, x + w, hh - 1);
             using (var muted = new SolidBrush(Theme.Muted)) using (var on = new SolidBrush(Theme.Ink))
             {
-                g.DrawString(Kit.Sent("APP"), Draw.fTiny, muted, x + 20 * S, 9 * S);
+                g.DrawString(Kit.Sent("APP"), Draw.fTiny, muted, x + 20 * S, 16 * S);
                 string mh = Kit.Sent("MEMORY") + (procByCpu ? "" : " ▼"), ch = Kit.Sent("CPU") + (procByCpu ? " ▼" : "");
                 var mz = g.MeasureString(mh, Draw.fTiny); var cz = g.MeasureString(ch, Draw.fTiny);
                 float mx = x + w - 64 * S - mz.Width, cx = x + w - cz.Width;
-                g.DrawString(mh, Draw.fTiny, procByCpu ? muted : on, mx, 9 * S); g.DrawString(ch, Draw.fTiny, procByCpu ? on : muted, cx, 9 * S);
+                g.DrawString(mh, Draw.fTiny, procByCpu ? muted : on, mx, 16 * S); g.DrawString(ch, Draw.fTiny, procByCpu ? on : muted, cx, 16 * S);
                 ActNamed(procHead, new RectangleF(mx - 6 * S, 0, mz.Width + 12 * S, hh), delegate { procByCpu = false; procHead.Invalidate(); procList.Invalidate(); }, mh);
                 ActNamed(procHead, new RectangleF(cx - 6 * S, 0, cz.Width + 12 * S, hh), delegate { procByCpu = true; procHead.Invalidate(); procList.Invalidate(); }, ch);
             }

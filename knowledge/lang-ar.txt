@@ -9500,3 +9500,41 @@ Better now.	تحسّن الوضع الآن.
 Get the new version	احصل على الإصدار الجديد
 {0} stopped unexpectedly	توقف {0} بشكل غير متوقع
 {0}: driver {1} years old	{0}: برنامج التشغيل عمره {1} سنة
+Who started whom	من شغّل من
+How Windows starts	كيف يبدأ Windows
+Inside svchost	داخل svchost
+Deep dives	نظرة أعمق
+Every program, under the one that started it.	كل برنامج تحت البرنامج الذي شغّله.
+From power on to your desktop, in order.	من التشغيل إلى سطح المكتب، بالترتيب.
+One program, svchost.exe, runs many Windows services.	برنامج واحد، svchost.exe، يشغّل كثيرًا من خدمات Windows.
+What starts by itself when you sign in.	ما يبدأ وحده عند تسجيل دخولك.
+The programs people ask about most.	البرامج التي يسأل عنها الناس أكثر.
+Nothing by that name.	لا شيء بهذا الاسم.
+1 service	خدمة واحدة
+{0} services	{0} خدمات
+{0} running	{0} قيد التشغيل
+since {0}	منذ {0}
+not running	لا يعمل
+already finished - it starts Explorer, then exits	انتهى بالفعل - يشغّل المستكشف ثم يُغلق
+Safe to close	يمكن إغلاقه
+Best left running	الأفضل تركه يعمل
+Don't close it	لا تغلقه
+Managed by your IT team	يديره فريق تقنية المعلومات لديك
+What it's doing now	ما يفعله الآن
+Still running, but Windows wouldn't give its numbers.	ما زال يعمل، لكن Windows لا يعطي أرقامه.
+It has exited.	لقد أُغلق.
+Where it comes from	من أين يأتي
+Why it started	لماذا بدأ
+Runs from	يعمل من
+It started	شغّل
+Services inside	الخدمات بداخله
+Why it starts	لماذا يبدأ
+Added in	أُضيف في
+Runs	يشغّل
+To turn it off	لإيقافه
+About it	عنه
+What it does	ما يفعله
+Why you need it	لماذا تحتاجه
+If it weren't there	لو لم يكن موجودًا
+Nothing for this day yet	لا شيء لهذا اليوم بعد
+This takes a few seconds.	يستغرق هذا بضع ثوانٍ.

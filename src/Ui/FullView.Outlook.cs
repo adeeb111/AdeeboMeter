@@ -41,6 +41,8 @@ namespace AdeeboMeter
         static string R0(double v) { return double.IsNaN(v) ? "-" : Math.Round(v).ToString(CultureInfo.InvariantCulture); }
         string olLiveKey = "";   /* what the live cards showed */
         void OlText(Graphics g, string t, Font f, Color c, float x, float y) { using (var b = new SolidBrush(c)) g.DrawString(t, f, b, x, y); }
+        // words kept inside a box: on one line that ends in "…", or on as many as they need
+        void OlTextIn(Graphics g, string t, Font f, Color c, RectangleF r, bool one) { using (var b = new SolidBrush(c)) using (var sf = new StringFormat { FormatFlags = one ? StringFormatFlags.NoWrap : 0, Trimming = StringTrimming.EllipsisCharacter }) g.DrawString(t, f, b, r, sf); }
         void OlTextR(Graphics g, string t, Font f, Color c, float right, float y) { var s = g.MeasureString(t, f); using (var b = new SolidBrush(c)) g.DrawString(t, f, b, right - s.Width, y); }
         RectangleF OlChip(Graphics g, string t, float right, float y, int lv)
         {
@@ -131,7 +133,7 @@ namespace AdeeboMeter
             OlTextR(g, Cfg.History ? days + " " + L.T("days of History on this PC") : L.T("History is off"), Draw.fSmall, Theme.Muted, sr.Right - 20 * S, y + 20 * S);
             if (!Cfg.History) using (var sb = new SolidBrush(Theme.Sub)) g.DrawString(L.T("Turn on History in Settings: AdeeboMeter writes one line a minute on this PC, and this chart is made from it."), Draw.fBody, sb, new RectangleF(x + 20 * S, y + 60 * S, lw3 - 40 * S, 60 * S));
             else if (byHour == null) OlText(g, L.T("Reading your history..."), Draw.fBody, Theme.Muted, x + 20 * S, y + 60 * S);
-            else if (days < 5) using (var sb = new SolidBrush(Theme.Sub)) g.DrawString(L.T("Not enough history yet to show a pattern - ask again in a few days.") + " (" + days + " / 5)", Draw.fBody, sb, new RectangleF(x + 20 * S, y + 44 * S, lw3 - 40 * S, 24 * S));   /* R2-075: the same 5 days the rest of the page waits for */
+            else if (days < 5) using (var sb = new SolidBrush(Theme.Sub)) g.DrawString(L.T("Not enough history yet to show a pattern - ask again in a few days.") + " (" + days + " / 5)", Draw.fBody, sb, new RectangleF(x + 20 * S, y + 44 * S, lw3 - 40 * S, 60 * S));   /* R2-075: the same 5 days the rest of the page waits for */
             else
             {
                 string words = LineHours.SlowWords(byHour, days);
@@ -153,11 +155,11 @@ namespace AdeeboMeter
             if (next != null) items.Add(new[] { next.Home + " " + L.T("vs") + " " + next.Away, next.State == "live" ? L.T("playing now") : next.StartUtc.ToLocalTime().ToString(AdeeboMeter.Draw.Loc("dddd h:mm tt"), CultureInfo.CurrentCulture) + " · " + L.T("a team you follow"), "sports" });
             if (ses != null) items.Add(new[] { nst == "open" ? L.T("Markets are open") : L.T("Markets open") + " " + ses.Item1.ToString(AdeeboMeter.Draw.Loc("dddd h:mm tt"), CultureInfo.CurrentCulture), L.T("New York") + " · " + TsxLine(ses), "trade" });   /* round 6: the times are New York's */
             if (rainAt != null) items.Add(new[] { L.T("Rain from about") + " " + rainAt.Utc.ToLocalTime().ToString(AdeeboMeter.Draw.Loc("h tt"), CultureInfo.CurrentCulture), rainAt.Pop + "% " + L.T("chance"), "" });
-            if (items.Count == 0) OlText(g, L.T("Nothing planned - follow a team or turn on the markets numbers."), Draw.fSmall, Theme.Muted, ux + 20 * S, uy);
+            if (items.Count == 0) OlTextIn(g, L.T("Nothing planned - follow a team or turn on the markets numbers."), Draw.fSmall, Theme.Muted, new RectangleF(ux + 20 * S, uy, ur.Width - 40 * S, 60 * S), false);
             foreach (var it in items.Take(3))
             {
                 var ir = new RectangleF(ux + 16 * S, uy, ur.Width - 32 * S, 44 * S); Theme.Stroke(g, ir, 10 * S, Theme.Line2, 1);
-                OlText(g, it[0], Draw.fBodyB, Theme.Ink, ir.X + 12 * S, ir.Y + 4 * S); OlText(g, it[1], Draw.fTiny, Theme.Muted, ir.X + 12 * S, ir.Y + 24 * S);
+                OlTextIn(g, it[0], Draw.fBodyB, Theme.Ink, new RectangleF(ir.X + 12 * S, ir.Y + 4 * S, ir.Width - 20 * S, 20 * S), true); OlTextIn(g, it[1], Draw.fTiny, Theme.Muted, new RectangleF(ir.X + 12 * S, ir.Y + 24 * S, ir.Width - 20 * S, 18 * S), true);
                 if (it[2] != "") { string to = it[2]; ActNamed(oc, ir, delegate { tab = to; ShowTab(); SyncNav(); }, it[0]); }
                 uy += 50 * S;
             }

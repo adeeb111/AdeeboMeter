@@ -9511,3 +9511,41 @@ Better now.	Ça va mieux.
 Get the new version	Obtenir la nouvelle version
 {0} stopped unexpectedly	{0} s'est arrêté de façon inattendue
 {0}: driver {1} years old	{0} : pilote de {1} ans
+Who started whom	Qui a lancé qui
+How Windows starts	Comment Windows démarre
+Inside svchost	Dans svchost
+Deep dives	En détail
+Every program, under the one that started it.	Chaque programme, sous celui qui l'a lancé.
+From power on to your desktop, in order.	De l'allumage à votre bureau, dans l'ordre.
+One program, svchost.exe, runs many Windows services.	Un seul programme, svchost.exe, fait tourner beaucoup de services Windows.
+What starts by itself when you sign in.	Ce qui démarre tout seul quand vous ouvrez une session.
+The programs people ask about most.	Les programmes sur lesquels on pose le plus de questions.
+Nothing by that name.	Rien sous ce nom.
+1 service	1 service
+{0} services	{0} services
+{0} running	{0} en marche
+since {0}	depuis {0}
+not running	pas en marche
+already finished - it starts Explorer, then exits	déjà terminé - il lance l'Explorateur, puis se ferme
+Safe to close	Peut être fermé
+Best left running	Mieux vaut le laisser tourner
+Don't close it	Ne le fermez pas
+Managed by your IT team	Géré par votre équipe informatique
+What it's doing now	Ce qu'il fait en ce moment
+Still running, but Windows wouldn't give its numbers.	Toujours en marche, mais Windows ne donne pas ses chiffres.
+It has exited.	Il s'est fermé.
+Where it comes from	D'où il vient
+Why it started	Pourquoi lancé
+Runs from	Emplacement
+It started	Il a lancé
+Services inside	Services à l'intérieur
+Why it starts	Pourquoi il démarre
+Added in	Ajouté dans
+Runs	Lance
+To turn it off	Le désactiver
+About it	À propos
+What it does	Ce qu'il fait
+Why you need it	Son utilité
+If it weren't there	Sans lui
+Nothing for this day yet	Rien pour ce jour encore
+This takes a few seconds.	Cela prend quelques secondes.

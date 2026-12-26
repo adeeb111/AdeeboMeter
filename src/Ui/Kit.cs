@@ -175,7 +175,7 @@ namespace AdeeboMeter
         {
             title = L.T(title); body = L.T(body);
             // 24 Nov: no ghost sketch beside it any more - a placeholder picture read as content; the card says it in words
-            float tw = w - 104 * S, bh = Draw.Measure(body, Draw.fBody, (int)tw).Height;
+            float tw = w - 128 * S, bh = Draw.Measure(body, Draw.fBody, (int)tw).Height;
             float ph = 0; if (points != null) foreach (var p in points) ph += Draw.Measure(L.T(p), Draw.fBody, (int)(tw - 20 * S)).Height + 6 * S;
             var r = new RectangleF(x, y, w, Math.Max(108 * S, 58 * S + bh + (ph > 0 ? ph + 12 * S : 0) + 22 * S));
             Box(g, r);
@@ -232,7 +232,9 @@ namespace AdeeboMeter
         static float Asc(Font f) { var m = f.FontFamily; return f.Size * m.GetCellAscent(f.Style) / m.GetEmHeight(f.Style); }
         internal static float CardR(float rad) { return rad >= RMd * S ? RLg * S : rad; }
         public static void Box(Graphics g, RectangleF r) { Box(g, r, RLg * S); }
-        public static void Box(Graphics g, RectangleF r, float rad) { rad = CardR(rad); if (Off(g, r)) return; Theme.Fill(g, r, rad, Theme.Card); Frame(g, r, rad); }
+        /* 26 Dec: a card around a long list is drawn only as far as it can be seen - a 15,000 px shadow costs memory for nothing */
+        static RectangleF Near(Graphics g, RectangleF r) { if (r.Height < 2000 * S) return r; var c = g.ClipBounds; float a = Math.Max(r.Y, c.Y - 60 * S), b = Math.Min(r.Bottom, c.Bottom + 60 * S); return b - a < 1 ? r : new RectangleF(r.X, a, r.Width, b - a); }
+        public static void Box(Graphics g, RectangleF r, float rad) { rad = CardR(rad); if (Off(g, r)) return; r = Near(g, r); Theme.Fill(g, r, rad, Theme.Card); Frame(g, r, rad); }
         public static void Frame(Graphics g, RectangleF r) { Frame(g, r, RLg * S); }
         public static void Frame(Graphics g, RectangleF r, float rad)
         {

@@ -130,7 +130,7 @@ namespace AdeeboMeter
             }
             StoryCard(g, 0, new RectangleF(ox, cardTop, ow, y - cardTop), true);
             x = ox; w = ow; y += 20 * S;
-            if (storyTarget == "") return Kit.Empty(g, x, y, Math.Min(w, 760 * S), "story", "home", "Follow one connection, box by box", "Pick an app above, or type a site, and I'll walk its traffic from this PC out to the far end - seven boxes, each one clickable.", StoryPoints);
+            if (storyTarget == "") return Kit.Empty(g, x, y, w, "story", "home", "Follow one connection, box by box", "Pick an app above, or type a site, and I'll walk its traffic from this PC out to the far end - seven boxes, each one clickable.", StoryPoints);
 
             // the seven boxes
             var r = travelDest != null && travelDest.Input == storyTarget ? travelDest : null;

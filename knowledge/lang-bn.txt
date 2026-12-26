@@ -9500,3 +9500,41 @@ Better now.	এখন ভালো।
 Get the new version	নতুন সংস্করণ নিন
 {0} stopped unexpectedly	{0} হঠাৎ বন্ধ হয়ে গেছে
 {0}: driver {1} years old	{0}: ড্রাইভার {1} বছরের পুরনো
+Who started whom	কে কাকে চালু করেছে
+How Windows starts	Windows কীভাবে চালু হয়
+Inside svchost	svchost-এর ভেতরে
+Deep dives	বিস্তারিত
+Every program, under the one that started it.	প্রতিটি প্রোগ্রাম, যেটি তাকে চালু করেছে তার নিচে।
+From power on to your desktop, in order.	চালু করা থেকে ডেস্কটপ পর্যন্ত, ক্রম অনুসারে।
+One program, svchost.exe, runs many Windows services.	একটি প্রোগ্রাম, svchost.exe, অনেকগুলো Windows সার্ভিস চালায়।
+What starts by itself when you sign in.	আপনি সাইন ইন করলে যা নিজে থেকে চালু হয়।
+The programs people ask about most.	যেসব প্রোগ্রাম নিয়ে মানুষ সবচেয়ে বেশি জানতে চায়।
+Nothing by that name.	এই নামে কিছু নেই।
+1 service	১টি সার্ভিস
+{0} services	{0}টি সার্ভিস
+{0} running	{0}টি চলছে
+since {0}	{0} থেকে
+not running	চলছে না
+already finished - it starts Explorer, then exits	আগেই শেষ - এটি Explorer চালু করে, তারপর বন্ধ হয়
+Safe to close	বন্ধ করা যায়
+Best left running	চলতে দেওয়াই ভালো
+Don't close it	এটি বন্ধ করবেন না
+Managed by your IT team	আপনার আইটি দল এটি পরিচালনা করে
+What it's doing now	এখন যা করছে
+Still running, but Windows wouldn't give its numbers.	এখনো চলছে, তবে Windows এর হিসাব দেয় না।
+It has exited.	এটি বন্ধ হয়ে গেছে।
+Where it comes from	কোথা থেকে এসেছে
+Why it started	কেন চালু হয়েছে
+Runs from	যেখান থেকে চলে
+It started	চালু করেছে
+Services inside	ভেতরের সার্ভিস
+Why it starts	কেন চালু হয়
+Added in	যোগ হয়েছে
+Runs	যা চালায়
+To turn it off	বন্ধ করতে
+About it	এটি সম্পর্কে
+What it does	কী করে
+Why you need it	কেন দরকার
+If it weren't there	না থাকলে
+Nothing for this day yet	এই দিনের জন্য এখনো কিছু নেই
+This takes a few seconds.	এতে কয়েক সেকেন্ড লাগে।

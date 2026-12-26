@@ -204,13 +204,12 @@ namespace AdeeboMeter
                 if (data == null || data.M.Count == 0)
                 {
                     string t = replayLoading || (data == null && Cfg.History) ? L.T("Reading that day...") : Cfg.History ? Voice.P("Nothing recorded for this day yet - history writes one line a minute, so give it a few minutes.", "No history for this day yet (one line is written per minute).") : Voice.P("History is off, so there's nothing to replay. Turn it on in Settings - it stays on this PC and deletes itself after the days you choose.", "History is off. Enable it in Settings to replay past minutes.");
-                    g.DrawString(t, Draw.fBody, muted, new RectangleF(x, y, w, 60 * S));
+                    if (replayLoading || (data == null && Cfg.History)) g.DrawString(t, Draw.fBody, muted, new RectangleF(x, y, w, 60 * S)); else y = Kit.Empty(g, x, y, w, "time", "mine", Cfg.History ? "Nothing for this day yet" : "History is off", t, null);
                     if (!replayLoading && !(data == null && Cfg.History))
                     {
                         // nothing yet: show what a day looks like - made-up, under a banner
-                        string ek = L.T("See an example day") + "  ›"; var es = g.MeasureString(ek, Draw.fBodyB); float ey = y + 50 * S;
-                        using (var eb = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) g.DrawString(ek, Draw.fBodyB, eb, x, ey);
-                        ActNamed(replayCanvas, new RectangleF(x, ey, es.Width, es.Height), delegate
+                        string ek = L.T("See an example day"); var er = MkBtn(g, ek, x, y, true);
+                        ActNamed(replayCanvas, er, delegate
                         {
                             var d = ExampleDay.Make(replayDay ?? DateTime.Today); var med = new double[History.Cols]; for (int c = 0; c < History.Cols; c++) med[c] = Median(d, c);
                             replayData = d; replayMed = med; replayIdx = 19 * 60 + 5; replayExample = true; replayKey = ""; replayCanvas.Invalidate();
