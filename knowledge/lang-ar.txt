@@ -7959,7 +7959,7 @@ Aimed here: the same as the week before	الموجّهة إلى هنا: كما �
 Aimed here: up from {0}% the week before	الموجّهة إلى هنا: ارتفعت من {0}% في الأسبوع السابق
 All in History	الكل في السجل
 Apps online	تطبيقات متصلة
-Asked only when you press Refresh. Nothing about this PC is sent.	يُطلب فقط عند الضغط على تحديث. لا يُرسل شيء عن هذا الكمبيوتر.
+Asked only when you press Check again. Nothing about this PC is sent.	يُطلب فقط عند الضغط على افحص مجددًا. لا يُرسل شيء عن هذا الكمبيوتر.
 Camera and microphone today	الكاميرا والميكروفون اليوم
 Changes today	تغييرات اليوم
 Couldn't reach the threat snapshot:	تعذّر الوصول إلى لقطة التهديدات:
@@ -8175,7 +8175,10 @@ New flow	تدفق جديد
 Next run: {0}	التشغيل التالي: {0}
 No flows yet - start from a ready-made one below, or + New flow.	لا تدفقات بعد - ابدأ بتدفق جاهز أدناه، أو + تدفق جديد.
 No other flow yet.	لا يوجد تدفق آخر بعد.
-No runs kept yet - run a flow, or turn one on.	لا تشغيلات محفوظة بعد - شغّل تدفقًا أو فعّل واحدًا.
+No runs kept yet	لا تشغيلات محفوظة بعد
+Run a flow, or turn one on. What each run found is kept here.	شغّل تدفقًا أو فعّل واحدًا. ما وجده كل تشغيل يُحفظ هنا.
+No kept run fits what you picked above.	لا يوجد تشغيل محفوظ يطابق ما اخترته أعلاه.
+Show every run	إظهار كل التشغيلات
 No steps yet - press + to add the first one.	لا خطوات بعد - اضغط + لإضافة الأولى.
 No, all fine	لا، كل شيء بخير
 No, it's fine	لا، إنه بخير

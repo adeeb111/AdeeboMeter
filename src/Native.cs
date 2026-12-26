@@ -120,6 +120,8 @@ namespace AdeeboMeter
         // what screen readers and other window-reading programs asked of us is let go with the window: Windows held about 0.7 MB a look
         // for good (195 MB open, 166 MB after closing). Whoever still reads asks again
         [DllImport("UIAutomationCore.dll")] static extern int UiaDisconnectAllProviders();
+        // (26 Dec: this ends only the newer kind of reader's hold. The older kind, MSAA, keeps a closed window alive when it quits without
+        // letting go, until Windows notices - CoDisconnectContext isn't supported here (0x80004021) - so ReaderRest looks once more later)
         internal static void DropReaders() { try { UiaDisconnectAllProviders(); } catch (DllNotFoundException) { } catch (EntryPointNotFoundException) { } }
         internal static void TrimHeaps()
         {

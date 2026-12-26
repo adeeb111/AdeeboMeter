@@ -7959,7 +7959,7 @@ Aimed here: the same as the week before	এখানে লক্ষ্য: আ�
 Aimed here: up from {0}% the week before	এখানে লক্ষ্য: আগের সপ্তাহের {0}% থেকে বেড়েছে
 All in History	সব ইতিহাসে
 Apps online	অনলাইনে থাকা অ্যাপ
-Asked only when you press Refresh. Nothing about this PC is sent.	শুধু রিফ্রেশ চাপলে চাওয়া হয়। এই পিসির কিছুই পাঠানো হয় না।
+Asked only when you press Check again. Nothing about this PC is sent.	শুধু আবার পরীক্ষা করুন চাপলে চাওয়া হয়। এই পিসির কিছুই পাঠানো হয় না।
 Camera and microphone today	আজ ক্যামেরা ও মাইক্রোফোন
 Changes today	আজকের পরিবর্তন
 Couldn't reach the threat snapshot:	হুমকির স্ন্যাপশট পাওয়া যায়নি:
@@ -8175,7 +8175,10 @@ New flow	নতুন ফ্লো
 Next run: {0}	পরের চালানো: {0}
 No flows yet - start from a ready-made one below, or + New flow.	এখনও কোনো ফ্লো নেই - নিচের তৈরি একটি দিয়ে শুরু করুন, বা + নতুন ফ্লো।
 No other flow yet.	এখনও আর কোনো ফ্লো নেই।
-No runs kept yet - run a flow, or turn one on.	এখনও কোনো চালানো রাখা নেই - একটি ফ্লো চালান বা চালু করুন।
+No runs kept yet	এখনও কোনো চালানো রাখা নেই
+Run a flow, or turn one on. What each run found is kept here.	একটি ফ্লো চালান বা চালু করুন। প্রতিবার যা পাওয়া যায় তা এখানে রাখা হয়।
+No kept run fits what you picked above.	উপরে যা বেছেছেন তার সঙ্গে রাখা কোনো চালানো মেলে না।
+Show every run	সব চালানো দেখান
 No steps yet - press + to add the first one.	এখনও কোনো ধাপ নেই - প্রথমটি যোগ করতে + চাপুন।
 No, all fine	না, সব ঠিক
 No, it's fine	না, ঠিক আছে

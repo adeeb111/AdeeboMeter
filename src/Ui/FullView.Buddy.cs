@@ -266,7 +266,7 @@ namespace AdeeboMeter
                 string id = WStyleIds[i]; bool on = Cfg.WidgetStyle == id;
                 var r = new RectangleF(x + (k % cols) * (cw + 12 * S), y + (k / cols) * (ch + 12 * S), cw, ch); k++;
                 if (Kit.Off(g, r)) { ActNamed(settingsCanvas, r, delegate { Cfg.WidgetStyle = id; Cfg.Save(); Invalidate(true); }, L.T(WStyle[i])); continue; }
-                Theme.Fill(g, r, 12 * S, on ? Theme.BlueSoft : Theme.Soft); Theme.Stroke(g, r, 12 * S, on ? Theme.Blue : Theme.Line, on ? 2 : 1);
+                Theme.Fill(g, r, 12 * S, on ? Theme.BlueSoft : Theme.Card); Theme.Stroke(g, r, 12 * S, on ? Theme.Blue : Theme.Line, on ? 2 : 1);
                 using (var tb = new SolidBrush(on ? (Theme.Dark ? Theme.Ink : Theme.BlueDark) : Theme.Ink)) g.DrawString(L.T(WStyle[i]), Draw.fBodyB, tb, r.X + 12 * S, r.Y + 10 * S);
                 using (var hb = new SolidBrush(Theme.Muted)) using (var sf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter })
                     g.DrawString(L.T(WStyleHint[i]), Draw.fSmall, hb, new RectangleF(r.X + 12 * S, r.Y + 30 * S, r.Width - 24 * S, 18 * S), sf);

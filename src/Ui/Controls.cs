@@ -101,6 +101,32 @@ namespace AdeeboMeter
     // ================================================================== own controls (no stock Windows look - the topogram lesson)
     // what the window was doing last - read by the freeze watchdog so "it hangs" comes with a cause in the log
     static class UiActivity { public static volatile string Doing = ""; public static volatile bool ToolRunning; }
+    // a screen reader's every look makes Windows objects that go only with a collection, and this app makes too little garbage of its own
+    // for one to come: reading every page left about 13 MB more than opening them did (26 Dec). So one clean-up when the reader has been
+    // quiet for 4 s, or once a minute while it never is. With no reader nothing here runs, not even the timer
+    static class ReaderRest
+    {
+        internal const int Quiet = 4000, Longest = 60000, Few = 12, Late = 13 * 60000;   /* Late: a reader that quit without letting go is dropped by Windows after some minutes - one more look then */
+        static int looks, last, since; static bool on, late; static readonly object k = new object(); static System.Threading.Timer timer; internal static int Done;
+        internal static bool Due(int n, int quiet, int busy) { return n > 0 && (quiet >= Quiet || busy >= Longest); }
+        internal static void Looked()
+        {
+            lock (k)
+            {
+                int now = Environment.TickCount; looks++; last = now; if (on || looks < Few) return; on = true; late = false; since = now;
+                if (timer == null) timer = new System.Threading.Timer(delegate { Tick(); }); timer.Change(2000, 2000);
+            }
+        }
+        static void Tick()
+        {
+            lock (k)
+            {
+                int now = Environment.TickCount; if (late) late = false; else if (!on) return; else if (!Due(looks, unchecked(now - last), unchecked(now - since))) return; else late = true;
+                looks = 0; on = false; timer.Change(late ? Late : System.Threading.Timeout.Infinite, System.Threading.Timeout.Infinite);
+            }
+            GC.Collect(); GC.WaitForPendingFinalizers(); GC.Collect(); try { Native.TrimHeaps(); } catch (EntryPointNotFoundException) { } System.Threading.Interlocked.Increment(ref Done);
+        }
+    }
     sealed class DB : Panel, ITouchDrag
     {
         public DB() { DoubleBuffered = true; ResizeRedraw = true; }
@@ -123,7 +149,7 @@ namespace AdeeboMeter
             // "Find a process", Home the live-capture text. Its page's name instead (or none), and no borrowed description.
             public override string Name { get { var n = o.AccessibleName; if (!string.IsNullOrEmpty(n)) return n; var f = NameFor; return (f != null ? f(o.Name ?? "") : null) ?? ""; } }
             public override string Description { get { return o.AccessibleDescription ?? ""; } }
-            public override int GetChildCount() { return o.Acc.Count; }
+            public override int GetChildCount() { ReaderRest.Looked(); return o.Acc.Count; }
             public override AccessibleObject GetChild(int i) { if (i < 0 || i >= o.Acc.Count) return null; while (made.Count <= i) made.Add(new Item(o, made.Count, this)); return made[i]; }
         }
         sealed class Item : AccessibleObject
@@ -484,7 +510,7 @@ namespace AdeeboMeter
         {
             var g = e.Graphics; float S = Draw.S; g.SmoothingMode = SmoothingMode.AntiAlias; g.TextRenderingHint = Draw.WindowText; g.TextContrast = Draw.Contrast;
             g.Clear(Parent != null ? Parent.BackColor : BackColor);   /* not FillRectangle: with anti-aliasing on, its top and left pixel rows were only half painted - a grey frame (5 Dec, "grid visible") */
-            Kit.BarFrame(g, this, Theme.Soft, hot, down, false, Focused);   /* 21 Dec: the same field frame as its neighbours; the blue magnifier is what catches the eye */
+            Kit.BarFrame(g, this, Theme.Card, hot, down, false, Focused);   /* 21 Dec: the same field frame as its neighbours; the blue magnifier is what catches the eye */
             if (Width < 100 * S) { Kit.Icon(g, "search", new RectangleF((Width - 16 * S) / 2, (Height - 16 * S) / 2, 16 * S, 16 * S), Kit.Accent("home")); return; }   /* narrow: the magnifier alone */
             Kit.Icon(g, "search", new RectangleF(12 * S, (Height - 16 * S) / 2, 16 * S, 16 * S), Kit.Accent("home"));
             string k = "Ctrl K"; var ks = g.MeasureString(k, Draw.fTiny);

@@ -155,7 +155,7 @@ namespace AdeeboMeter
                 L.Add(new SetItem { Sec = sec, Label = label, Tag = tag, Help = help, Opts = opts, Cur = cur, Set = set, Show = show, Keys = keys ?? "" });
             };
             // General
-            { var vs = Views.All(); add("General", "View", TagPc, () => { var cur = vs.FirstOrDefault(v => v[0] == Cfg.View); return (cur != null ? AdeeboMeter.L.T(cur[2]) + ". " : "") + AdeeboMeter.L.T("Each view keeps your own changes - switch any time from the View button at the top. Learn is in every view."); }, vs.Select(v => v[1]).ToArray(), () => vs.FindIndex(v => v[0] == Cfg.View), i => SwitchView(vs[i][0]), null, "view mode simple pro engineer gamer streamer trader everyday advanced beginner tabs"); }
+            { var vs = Views.All(); add("General", "View", TagPc, () => { var cur = vs.FirstOrDefault(v => v[0] == Cfg.View); return (cur != null ? AdeeboMeter.L.T(cur[2]).TrimEnd('.', '。', '।', ' ') + (AdeeboMeter.L.Code == "zh" ? "。" : AdeeboMeter.L.Code == "bn" ? "। " : ". ") : "") + AdeeboMeter.L.T("Each view keeps your own changes - switch any time from the View button at the top. Learn is in every view."); }, vs.Select(v => v[1]).ToArray(), () => vs.FindIndex(v => v[0] == Cfg.View), i => SwitchView(vs[i][0]), null, "view mode simple pro engineer gamer streamer trader everyday advanced beginner tabs"); }
             add("General", "Language", TagPc, () => Cfg.Lang == "en" ? AdeeboMeter.L.T("English. A change takes full effect after a restart.") : AdeeboMeter.L.T("Preview: some text is still in English. Restart AdeeboMeter to apply the language everywhere."), AdeeboMeter.L.Languages.Select(l => l[1]).ToArray(), () => Math.Max(0, Array.FindIndex(AdeeboMeter.L.Languages, l => l[0] == Cfg.Lang)), i => PickLanguage(AdeeboMeter.L.Languages[i][0]), null, "language french français español spanish arabic العربية bengali বাংলা");
             add("General", "Theme", TagPc, () => { int th = Cfg.GetTheme(); return th == 2 ? AdeeboMeter.L.T("Neon: near-black with electric cyan - accents glow softly.") : th == 3 ? AdeeboMeter.L.T("Midnight: deep navy with aqua - calm for long nights.") : th == 4 ? AdeeboMeter.L.T("Sunset: warm plum with coral.") : th == 5 ? AdeeboMeter.L.T("Mint: light and fresh, soft green.") : th == 1 ? AdeeboMeter.L.T("Dark: always dark, whatever Windows uses.") : th == 0 ? AdeeboMeter.L.T("Light: always light, whatever Windows uses.") : AdeeboMeter.L.T("Follow Windows switches light and dark with your Windows setting."); }, SetS18, () => { int th = Cfg.GetTheme(); return th < 0 ? 0 : Math.Min(SetS18.Length - 1, th + 1); }, i => Cfg.SetTheme(i - 1), null, "dark light colour color theme neon midnight sunset mint");
             // 24 Nov: the Details switch left the ⋯ menu - it only adds engineers' extra numbers now (worst values, sources, link rates)
@@ -394,7 +394,7 @@ namespace AdeeboMeter
                         string lead = AdeeboMeter.L.T("The widget stays light. Heavy tools run only while this window is open. These set how much it watches in the background.");
                         var lh = Draw.Measure(lead, Draw.fBody, (int)w).Height; g.DrawString(lead, Draw.fBody, sub, new RectangleF(x, y, w, lh + 4)); y += lh + 14 * S;
                         string[][] presets = { new[] { "penny", "Penny", AdeeboMeter.L.T("The lightest touch. Router every 30 s, internet every 5 min, Wi-Fi every 2 min (every 10 s while this window is open), no call watching.") }, SetS0, SetSG };
-                        int cols = w > 640 * S ? 3 : 2; float pw = (w - (cols - 1) * 12 * S) / cols, ph = 112 * S;
+                        int cols = w > 640 * S ? 3 : 2; float pw = (w - (cols - 1) * 12 * S) / cols, ph = 50 * S; foreach (var p0 in presets) ph = Math.Max(ph, Draw.Measure(AdeeboMeter.L.T(p0[2]), Draw.fSmall, (int)(pw - 28 * S)).Height); ph += 64 * S;   /* 26 Dec: as tall as the longest text - the third line was cut through the middle */
                         for (int i = 0; i < presets.Length; i++)
                         {
                             var r = new RectangleF(x + (i % cols) * (pw + 12 * S), y + (i / cols) * (ph + 12 * S), pw, ph); bool on = Cfg.Preset == presets[i][0];
@@ -582,7 +582,7 @@ namespace AdeeboMeter
             }
             float segX = (wrap ? rtl : !rtl) ? x + w - ow : x;
             var seg = new RectangleF(segX, wrap ? y + 32 * S + hh : y + 4 * S, ow, 30 * S);
-            Theme.Fill(g, seg, 15 * S, Theme.Soft); Theme.Stroke(g, seg, 15 * S, Theme.Line, 1);
+            Theme.Fill(g, seg, 15 * S, Theme.Card); Theme.Stroke(g, seg, 15 * S, Theme.Line, 1);
             float sx = rtl ? seg.Right - S : seg.X + S;
             using (var center = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
                 for (int i = 0; i < opts.Length; i++)

@@ -287,7 +287,7 @@ namespace AdeeboMeter
             var vf = d == null ? Draw.fBody : Draw.fTitle;   /* v8: the ready-state instructions in body type - a verdict earns the big type */
             float vh = Draw.Measure(verdict, vf, (int)(w - 32 * S)).Height;
             var vb = new RectangleF(x, y, w, vh + 48 * S);
-            Color bg = lv == -2 ? Theme.BlueSoft : lv == 3 ? Theme.Soft : Theme.LvSoft(lv), fg = lv == -2 ? Theme.BlueDark : lv == 3 ? Theme.Sub : Theme.LvText(lv);
+            Color bg = lv == -2 ? Theme.BlueSoft : lv == 3 ? Theme.Card : Theme.LvSoft(lv), fg = lv == -2 ? Theme.BlueDark : lv == 3 ? Theme.Sub : Theme.LvText(lv);
             Theme.Fill(g, vb, 10 * S, bg);
             using (var b = new SolidBrush(fg)) { g.DrawString(Kit.Sent(title), Draw.fBodyB, b, x + 16 * S, y + 12 * S); g.DrawString(verdict, vf, b, new RectangleF(x + 16 * S, y + 34 * S, w - 32 * S, vh + 4)); }
             y += vb.Height + 20 * S;
@@ -324,7 +324,7 @@ namespace AdeeboMeter
                     {
                         string ip = a0.Ip, t = ip + (a0.App != "?" ? "  ·  " + a0.App : ""); var cs = g.MeasureString(t, Draw.fSmall); float cw = cs.Width + 24 * S;
                         if (cx0 + cw > x + w) { cx0 = x; cy0 += 36 * S; }
-                        var cr = new RectangleF(cx0, cy0, cw, 28 * S); Theme.Fill(g, cr, 14 * S, Theme.Soft); Theme.Stroke(g, cr, 14 * S, Theme.Line, 1);
+                        var cr = new RectangleF(cx0, cy0, cw, 28 * S); Theme.Fill(g, cr, 14 * S, Theme.Card); Theme.Stroke(g, cr, 14 * S, Theme.Line, 1);
                         using (var cb = new SolidBrush(Theme.Sub)) g.DrawString(t, Draw.fSmall, cb, cr.X + 12 * S, cr.Y + (cr.Height - cs.Height) / 2);
                         Act(destCanvas, cr, delegate { if (destRunning) return; destBox.Box.Text = ip; StartDest(); }, L.T("Check") + " " + ip);
                         cx0 += cw + 8 * S;

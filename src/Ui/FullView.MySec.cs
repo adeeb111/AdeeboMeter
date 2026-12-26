@@ -431,7 +431,7 @@ namespace AdeeboMeter
                 Ico(g, "world", new RectangleF(sb.X + 16 * S, sb.Y + 19 * S, 20 * S, 20 * S), Theme.Sub);
                 string head = snap == null ? L.T("No snapshot yet") : string.Format(L.T("Snapshot of the last 7 days · taken {0}"), MsWhen(snap.Fetched));
                 Txt(g, head, Draw.fBodyB, ink, new RectangleF(sb.X + 46 * S, sb.Y + 10 * S, sb.Width - 200 * S, 20 * S), nowrap);
-                string note = thrMsg != "" ? thrMsg : snap != null && snap.NotSetUp ? L.T("The attack figures aren't set up on the Live service yet.") : snap != null && snap.Why != "" ? L.T("The attack figures were unavailable - try again later.") : L.T("Asked only when you press Refresh. Nothing about this PC is sent.");
+                string note = thrMsg != "" ? thrMsg : snap != null && snap.NotSetUp ? L.T("The attack figures aren't set up on the Live service yet.") : snap != null && snap.Why != "" ? L.T("The attack figures were unavailable - try again later.") : L.T("Asked only when you press Check again. Nothing about this PC is sent.");
                 using (var nb = new SolidBrush(thrMsg != "" ? Theme.LvText(1) : Theme.Muted)) Txt(g, note, Draw.fSmall, nb, new RectangleF(sb.X + 46 * S, sb.Y + 31 * S, sb.Width - 200 * S, 18 * S), nowrap);
                 if (WorldThreats.Allowed)
                 {

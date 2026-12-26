@@ -158,7 +158,7 @@ namespace AdeeboMeter
                     Hint(tbCanvas, r, "tb." + tid);
                     if (!Kit.Off(g, r))
                     {
-                        Theme.Fill(g, r, 10 * S, Theme.Soft);
+                        Theme.Fill(g, r, 10 * S, Theme.Card);
                         var term = Explain.Term("tb." + t.Id); string tag = term != null ? term.Tag : "";
                         Theme.Fill(g, orr, 9 * S, Theme.Blue); using (var wb = new SolidBrush(Theme.OnBlue)) g.DrawString(L.T("Open"), Draw.fPill, wb, orr.X + 10 * S, orr.Y + (28 * S - os.Height) / 2);
                         if (hasEx) g.DrawString(L.T("Example"), Draw.fPill, lb, er.X + 4 * S, er.Y + 2 * S);

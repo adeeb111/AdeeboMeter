@@ -136,6 +136,12 @@ namespace AdeeboMeter
                 var bad = new List<string>(); var ids = Enumerable.Range(0, 68).Select(i => "c" + i).ToList();
                 if (!SoftRun.NewHere(ids, id => int.Parse(id.Substring(1)) < 15 ? DateTime.Now : (DateTime?)null)) bad.Add("15 of 68 done isn't settled"); if (SoftRun.NewHere(ids, id => int.Parse(id.Substring(1)) < 64 ? DateTime.Now : (DateTime?)null)) bad.Add("4 left is"); end(bad);
             });
+            T("2.0 keep: a screen reader's leftovers go once it is quiet, or once a minute while it never is - and never with no reader", () =>
+            {
+                var bad = new List<string>(); if (ReaderRest.Due(0, 99999, 99999)) bad.Add("with no reader"); if (ReaderRest.Due(50, 500, 3000)) bad.Add("while it is still reading");
+                if (!ReaderRest.Due(50, 4000, 5000)) bad.Add("not when it has gone quiet"); if (!ReaderRest.Due(50, 100, 60000)) bad.Add("not after a minute of reading");
+                if (ReaderRest.Late < 10 * 60000) bad.Add("the late look comes before Windows drops a reader that quit"); end(bad);
+            });
             T("r119 keep: memory is tidied once a day with the window open too, never while someone is at the PC", () =>
             {
                 var bad = new List<string>(); if (!AppCtx.DailyTrim(25, false, 400) || !AppCtx.DailyTrim(25, true, 1900)) bad.Add("not after a day"); if (AppCtx.DailyTrim(25, true, 400) || AppCtx.DailyTrim(25, false, 10) || AppCtx.DailyTrim(5, false, 9000)) bad.Add("while the PC is in use, or too often");

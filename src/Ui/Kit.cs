@@ -340,7 +340,7 @@ namespace AdeeboMeter
         {
             text = L.T(text); var f = Draw.fHead; var sz = g.MeasureString(text, f);
             var r = new RectangleF(x, y, sz.Width + 46 * S, 36 * S);
-            Theme.Fill(g, r, 10 * S, hot ? Soft(accent) : Theme.Soft);
+            Theme.Fill(g, r, 10 * S, hot ? Soft(accent) : Theme.Card);
             Icon(g, L.IsRtl ? "go" : "back", new RectangleF(L.IsRtl ? r.Right - 28 * S : x + 12 * S, y + 10 * S, 16 * S, 16 * S), hot ? Accent(accent) : Theme.Sub);   /* design 4: in Arabic "back" points right, on the right */
             using (var b = new SolidBrush(hot ? Ink(accent) : Theme.Ink)) g.DrawString(text, f, b, L.IsRtl ? x + 12 * S : x + 34 * S, y + (r.Height - sz.Height) / 2);
             return r;

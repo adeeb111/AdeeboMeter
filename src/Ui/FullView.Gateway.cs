@@ -214,7 +214,7 @@ namespace AdeeboMeter
             else if (string.IsNullOrEmpty(kind)) items.Add(new object[] { "switch", L.T("not yet"), Levels.Unknown });   /* 17 Dec: no adapter known isn't a green "Cable" */
             else items.Add(new object[] { "switch", L.T("Cable"), 0 });
             items.Add(new object[] { "pc", L.T("PC busy") + " " + (double.IsNaN(cpu) ? "-" : cpu.ToString("0", CultureInfo.CurrentCulture) + "%"), double.IsNaN(cpu) ? 3 : cpu > 90 ? 2 : cpu > 75 ? 1 : 0 });
-            var bar = new RectangleF(x, y, w, 40 * S); Theme.Fill(g, bar, 12 * S, Theme.Soft);
+            var bar = new RectangleF(x, y, w, 40 * S); Theme.Fill(g, bar, 12 * S, Theme.Card);
             // kept live on its own by NowTick, the page around it isn't redrawn - and it draws itself (perf hunt M1: a narrow Invalidate
             // still ran the whole page, Markets' fetches and Line Check included, whenever these numbers moved)
             { bool paper = c == tradeCanvas; float lx = x, ly = y, lw = w; LiveSpot(c, "now", bar, paper ? Paper.Bg : c.BackColor, gg => { if (paper) SpotGround(gg, c); NowLine(gg, c, lx, ly, lw); }); }

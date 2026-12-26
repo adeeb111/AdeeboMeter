@@ -7951,7 +7951,7 @@ Aimed here: the same as the week before	瞄准这里:与前一周相同
 Aimed here: up from {0}% the week before	瞄准这里:比前一周的 {0}% 上升
 All in History	全部在历史中
 Apps online	联网的应用
-Asked only when you press Refresh. Nothing about this PC is sent.	只在你按刷新时获取。不会发送这台电脑的任何信息。
+Asked only when you press Check again. Nothing about this PC is sent.	只在你按重新检查时获取。不会发送这台电脑的任何信息。
 Camera and microphone today	今天的摄像头和麦克风
 Changes today	今天的变化
 Couldn't reach the threat snapshot:	无法获取威胁快照:
@@ -8167,7 +8167,10 @@ New flow	新流程
 Next run: {0}	下次运行：{0}
 No flows yet - start from a ready-made one below, or + New flow.	还没有流程 - 从下面的现成流程开始，或 + 新流程。
 No other flow yet.	还没有其他流程。
-No runs kept yet - run a flow, or turn one on.	还没有保留的运行 - 运行一个流程，或打开一个。
+No runs kept yet	还没有保留的运行
+Run a flow, or turn one on. What each run found is kept here.	运行一个流程，或打开一个。每次运行的结果都保留在这里。
+No kept run fits what you picked above.	没有保留的运行符合上面的选择。
+Show every run	显示所有运行
 No steps yet - press + to add the first one.	还没有步骤 - 按 + 加第一步。
 No, all fine	否，一切正常
 No, it's fine	否，没问题

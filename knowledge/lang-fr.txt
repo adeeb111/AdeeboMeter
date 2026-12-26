@@ -7971,7 +7971,7 @@ Aimed here: the same as the week before	Visant ce pays : comme la semaine d'avan
 Aimed here: up from {0}% the week before	Visant ce pays : en hausse, {0} % la semaine d'avant
 All in History	Tout dans l'historique
 Apps online	Applis en ligne
-Asked only when you press Refresh. Nothing about this PC is sent.	Demandé seulement quand vous appuyez sur Actualiser. Rien sur ce PC n'est envoyé.
+Asked only when you press Check again. Nothing about this PC is sent.	Demandé seulement quand vous appuyez sur Vérifier à nouveau. Rien sur ce PC n'est envoyé.
 Camera and microphone today	Caméra et micro aujourd'hui
 Changes today	Changements aujourd'hui
 Couldn't reach the threat snapshot:	Impossible d'obtenir l'instantané des menaces :
@@ -8187,7 +8187,10 @@ New flow	Nouveau flux
 Next run: {0}	Prochaine exécution : {0}
 No flows yet - start from a ready-made one below, or + New flow.	Pas encore de flux - partez d'un flux tout prêt ci-dessous, ou + Nouveau flux.
 No other flow yet.	Pas encore d'autre flux.
-No runs kept yet - run a flow, or turn one on.	Aucune exécution gardée - lancez un flux, ou activez-en un.
+No runs kept yet	Aucune exécution gardée
+Run a flow, or turn one on. What each run found is kept here.	Lancez un flux, ou activez-en un. Ce que chaque exécution a trouvé est gardé ici.
+No kept run fits what you picked above.	Aucune exécution gardée ne correspond à votre choix ci-dessus.
+Show every run	Tout afficher
 No steps yet - press + to add the first one.	Pas encore d'étapes - appuyez sur + pour ajouter la première.
 No, all fine	Non, tout va bien
 No, it's fine	Non, ça va

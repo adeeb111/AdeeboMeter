@@ -114,7 +114,7 @@ namespace AdeeboMeter
         {
             g.TranslateTransform(insideList.AutoScrollPosition.X, insideList.AutoScrollPosition.Y);
             Begin(insideList);
-            float x = 14 * S, y = 8 * S, w = insideList.ClientSize.Width - 22 * S;
+            float x = 28 * S, y = 16 * S, w = insideList.ClientSize.Width - 50 * S;
             if (treeRows == null)
             {
                 bool failed = insideFailed != DateTime.MinValue && Clock.Age(insideFailed).TotalSeconds < 30;
@@ -124,19 +124,20 @@ namespace AdeeboMeter
             }
             var items = InsideItems(); float rh = 40 * S;
             int first = (int)Math.Max(0, (-insideList.AutoScrollPosition.Y - y) / rh), last = first + (int)(insideList.ClientSize.Height / rh) + 2;
+            Kit.Box(g, new RectangleF(14 * S, 8 * S, w + 28 * S, items.Count * rh + 16 * S));
             using (var ink = new SolidBrush(Theme.Ink)) using (var muted = new SolidBrush(Theme.Muted)) using (var line = new Pen(Theme.Line2))
             using (var nowrap = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
                 for (int i = 0; i < items.Count; i++)
                 {
                     if (i < first || i > last) { y += rh; continue; }   /* draw only what's on screen */
                     var it = items[i]; int depth = int.Parse(it[3], CultureInfo.InvariantCulture); float ix = x + Math.Min(depth, 12) * 16 * S;
-                    var rr = new RectangleF(0, y, insideList.ClientSize.Width, rh);
+                    var rr = new RectangleF(x - 8 * S, y, w + 16 * S, rh);
                     if (it[0] == insideSelKey) Theme.Fill(g, rr, 8 * S, Theme.RowSel);
                     if (depth > 0) using (var tp = new Pen(Theme.Line, 1)) { g.DrawLine(tp, ix - 10 * S, y, ix - 10 * S, y + rh / 2); g.DrawLine(tp, ix - 10 * S, y + rh / 2, ix - 3 * S, y + rh / 2); }
                     g.DrawString(it[1], Draw.fBodyB, ink, new RectangleF(ix, y + 3 * S, w - (ix - x), 18 * S), nowrap);
                     g.DrawString(it[2], Draw.fSmall, muted, new RectangleF(ix, y + 21 * S, w - (ix - x), 16 * S), nowrap);
                     string key = it[0]; ActNamed(insideList, rr, delegate { SelectInside(key); }, it[1] + "  " + it[2]);
-                    y += rh; g.DrawLine(line, x, y, x + w, y);
+                    y += rh; if (i < items.Count - 1) g.DrawLine(line, x, y, x + w, y);
                 }
             var need = new Size(0, (int)(y + 20 * S)); SetNeed(insideList, need);
         }

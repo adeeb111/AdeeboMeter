@@ -414,7 +414,7 @@ namespace AdeeboMeter
         float FlowSeg(Graphics g, Control c, string[][] items, string on, float x, float y, Action<string> pick)
         {
             float w = 6 * S; foreach (var it in items) w += g.MeasureString(L.T(it[1]), Draw.fSmall).Width + 28 * S;
-            var r = new RectangleF(x, y, w, 34 * S); Theme.Fill(g, r, 10 * S, Theme.Soft); float ix = x + 3 * S;
+            var r = new RectangleF(x, y, w, 34 * S); Theme.Fill(g, r, 10 * S, Theme.Track); float ix = x + 3 * S;
             foreach (var it in items)
             {
                 string t = L.T(it[1]); var ts = g.MeasureString(t, Draw.fSmall); var ir = new RectangleF(ix, y + 3 * S, ts.Width + 28 * S, 28 * S);
@@ -1222,31 +1222,39 @@ namespace AdeeboMeter
         void PaintFlowRuns(Graphics g)
         {
             g.TranslateTransform(flowRuns.AutoScrollPosition.X, flowRuns.AutoScrollPosition.Y); Begin(flowRuns);
-            float y = 0, W = flowRuns.ClientSize.Width, lw = Math.Min(440 * S, W * 0.42f);
+            float y = 0, W = flowRuns.ClientSize.Width, ox = 16 * S, oy = 16 * S, lw = Math.Min(440 * S, W * 0.42f);
             var all = (flowKept ?? new List<Flows.Kept>()).Where(z => (flowKeptFilter == "" || z.Flow.Equals(flowKeptFilter, StringComparison.OrdinalIgnoreCase)) && (!flowKeptFound || z.Worst >= 1)).ToList();
             var sel = all.FirstOrDefault(z => z.Folder == flowKeptSel) ?? all.FirstOrDefault();
-            Theme.Fill(g, new RectangleF(0, 0, lw, Math.Max(flowRuns.ClientSize.Height, all.Count * 58 * S + 60 * S) + 4000), 0, Theme.Card);
-            using (var ln = new Pen(Theme.Line)) g.DrawLine(ln, lw, 0, lw, Math.Max(flowRuns.ClientSize.Height, all.Count * 58 * S + 60 * S) + 4000);
+            // 26 Dec (Adeeb): an empty list was a white half-page with one line in it - now one card that says what comes here, and the way to it
+            if (all.Count == 0)
+            {
+                bool picky = flowKeptFilter != "" || flowKeptFound; float ew = Math.Min(W - 2 * ox, 760 * S);
+                y = Kit.Empty(g, ox, oy, ew, picky ? "search" : "time", "mine", picky ? "Nothing matches" : "No runs kept yet", picky ? "No kept run fits what you picked above." : "Run a flow, or turn one on. What each run found is kept here.", null);
+                if (picky) FlowBtn(g, flowRuns, L.T("Show every run"), ox, y, false, delegate { flowKeptFilter = ""; flowKeptFound = false; flowRuns.Invalidate(); flowBar.Invalidate(); });
+                else FlowBtn(g, flowRuns, L.T("My flows"), ox, y, true, delegate { FlowViewSet("list"); });
+                Need(flowRuns, y + 40 * S); return;
+            }
+            int shownRuns = Math.Min(200, all.Count); Kit.Box(g, new RectangleF(ox, oy, lw, 46 * S + shownRuns * 58 * S));
             using (var ink = new SolidBrush(Theme.Ink)) using (var mut = new SolidBrush(Theme.Muted)) using (var sub = new SolidBrush(Theme.Sub))
             using (var nw = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
             {
-                g.DrawString(all.Count == 0 ? L.T("No runs kept yet - run a flow, or turn one on.") : L.T("Every run, newest first"), Draw.fSmall, mut, 16 * S, 14 * S); y = 38 * S;
+                g.DrawString(L.T("Every run, newest first"), Draw.fSmall, mut, ox + 14 * S, oy + 12 * S); y = oy + 38 * S;
                 foreach (var k in all.Take(200))
                 {
-                    var r = new RectangleF(0, y, lw, 58 * S); if (k == sel) Theme.Fill(g, r, 0, Theme.BlueSoft);
-                    using (var lnp = new Pen(Theme.Line2)) g.DrawLine(lnp, 14 * S, y, lw - 14 * S, y);
-                    g.DrawString(MsWhen(k.Start) + (k.Start.Date == DateTime.Today ? "" : " " + k.Start.ToString(Draw.Loc("HH:mm"), CultureInfo.CurrentCulture)), Draw.fSmall, mut, new RectangleF(14 * S, y + 10 * S, 104 * S, 36 * S));
-                    Draw.LvDot(g, k.Worst < 0 ? 3 : k.Worst, 122 * S, y + 15 * S, 8 * S, 8 * S);
-                    g.DrawString(k.Flow, Draw.fBodyB, ink, new RectangleF(136 * S, y + 9 * S, lw - 200 * S, 20 * S), nw);
-                    g.DrawString(k.Why + " · " + k.Found, Draw.fSmall, mut, new RectangleF(136 * S, y + 30 * S, lw - 200 * S, 18 * S), nw);
+                    var r = new RectangleF(ox + 6 * S, y, lw - 12 * S, 58 * S); if (k == sel) Theme.Fill(g, r, 10 * S, Theme.BlueSoft);
+                    using (var lnp = new Pen(Theme.Line2)) g.DrawLine(lnp, ox + 14 * S, y, ox + lw - 14 * S, y);
+                    g.DrawString(MsWhen(k.Start) + (k.Start.Date == DateTime.Today ? "" : " " + k.Start.ToString(Draw.Loc("HH:mm"), CultureInfo.CurrentCulture)), Draw.fSmall, mut, new RectangleF(ox + 14 * S, y + 10 * S, 104 * S, 36 * S));
+                    Draw.LvDot(g, k.Worst < 0 ? 3 : k.Worst, ox + 122 * S, y + 15 * S, 8 * S, 8 * S);
+                    g.DrawString(k.Flow, Draw.fBodyB, ink, new RectangleF(ox + 136 * S, y + 9 * S, lw - 200 * S, 20 * S), nw);
+                    g.DrawString(k.Why + " · " + k.Found, Draw.fSmall, mut, new RectangleF(ox + 136 * S, y + 30 * S, lw - 200 * S, 18 * S), nw);
                     string d = k.Secs >= 60 ? ((int)k.Secs / 60).ToString(CultureInfo.CurrentCulture) + ":" + ((int)k.Secs % 60).ToString("00", CultureInfo.InvariantCulture) : k.Secs.ToString("0", CultureInfo.CurrentCulture) + " s";
-                    var ds = g.MeasureString(d, Draw.fSmall); g.DrawString(d, Draw.fSmall, mut, lw - 14 * S - ds.Width, y + 10 * S);
+                    var ds = g.MeasureString(d, Draw.fSmall); g.DrawString(d, Draw.fSmall, mut, ox + lw - 14 * S - ds.Width, y + 10 * S);
                     string f0 = k.Folder; Act(flowRuns, r, delegate { flowKeptSel = f0; flowRuns.Invalidate(); }, k.Flow + " " + MsWhen(k.Start));
                     y += 58 * S;
                 }
                 float ly = y;
                 // the picked run
-                float rx = lw + 24 * S, rw = W - lw - 48 * S, ry = 18 * S;
+                float rx = ox + lw + 20 * S, rw = W - rx - ox, ry = 18 * S;
                 if (sel != null && rw > 200 * S)
                 {
                     g.DrawString(MsWhen(sel.Start) + (sel.Start.Date == DateTime.Today ? "" : " " + sel.Start.ToString(Draw.Loc("HH:mm"), CultureInfo.CurrentCulture)) + " · " + sel.Why + (sel.By != "" ? " · " + sel.By : "") + " · " + sel.Secs.ToString("0", CultureInfo.CurrentCulture) + " s", Draw.fSmall, mut, new RectangleF(rx, ry, rw, 18 * S), nw); ry += 20 * S;

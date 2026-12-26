@@ -99,7 +99,7 @@ namespace AdeeboMeter
             for (int i = 0; i < n; i++)
             {
                 var r = new RectangleF(x + (i % cols) * (cw + 10 * S), y + (i / cols) * (ch + 10 * S), cw, ch); bool on = i == cur;
-                Theme.Fill(g, r, 12 * S, on ? Kit.Soft(acc) : Theme.Soft); Theme.Stroke(g, r, 12 * S, on ? Kit.Accent(acc) : Theme.Line, on ? 2 : 1);
+                Theme.Fill(g, r, 12 * S, on ? Kit.Soft(acc) : Theme.Card); Theme.Stroke(g, r, 12 * S, on ? Kit.Accent(acc) : Theme.Line, on ? 2 : 1);
                 if (on) Kit.Icon(g, "check", new RectangleF(r.Right - 26 * S, r.Y + 10 * S, 16 * S, 16 * S), Kit.Accent(acc));
                 if (theme) ThemeSwatch(g, new RectangleF(r.X + 14 * S, r.Y + 46 * S, 56 * S, 22 * S), i - 1);
                 using (var b = new SolidBrush(on ? Kit.Ink(acc) : Theme.Ink)) using (var sf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter })

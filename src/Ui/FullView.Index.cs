@@ -91,12 +91,12 @@ namespace AdeeboMeter
             {
                 if (rail)
                 {
-                    float ry = top;
+                    float ry = top + 8 * S; Kit.Box(g, new RectangleF(x, top, rw, items.Count * 40 * S + 44 * S));
                     for (int i = 0; i < items.Count; i++)
                     {
                         var it = items[i]; bool on = tbFilter == "" && tbQ == it[0];
-                        if (i == 2) { g.DrawString(Kit.Sent("BY QUESTION"), Draw.fTiny, muted, x + 12 * S, ry + 8 * S); ry += 28 * S; }
-                        var rr = new RectangleF(x, ry, rw, 38 * S);
+                        if (i == 2) { g.DrawString(Kit.Sent("BY QUESTION"), Draw.fTiny, muted, x + 20 * S, ry + 8 * S); ry += 28 * S; }
+                        var rr = new RectangleF(x + 8 * S, ry, rw - 16 * S, 38 * S);
                         if (on) { Theme.Fill(g, rr, 10 * S, Theme.BlueSoft); }   /* v8: the picked row in the app's one selection colour (was each group's tint - brown in dark) */
                         using (var nf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter })
                         {   /* Pinned carries a drawn star (was a ★ character), the other rows line up after it */
@@ -107,7 +107,6 @@ namespace AdeeboMeter
                         string q = it[0]; ActNamed(tbCanvas, rr, delegate { tbSearch.Box.Text = ""; tbQ = q; tbCanvas.AutoScrollPosition = Point.Empty; tbCanvas.Invalidate(); }, it[1]);
                         ry += 40 * S;
                     }
-                    using (var p = new Pen(Theme.Line)) g.DrawLine(p, x + rw + 12 * S, top, x + rw + 12 * S, Math.Max(ry, top + 200 * S));
                     railEnd = ry + 20 * S;   /* one height for the whole page (rail and list): two Need calls a paint flipped the scrollbar on every repaint - the blinking */
                 }
                 else if (!own)
@@ -165,22 +164,22 @@ namespace AdeeboMeter
                 idxTiles.Clear();
                 // 24 Nov (the approved mockup): a list in two columns - name, one line on what it does, the last result - instead of
                 // a wall of same-size cards; a question's heading in plain words with its count
-                int cols = cw > 760 * S ? 2 : 1; float tw = (cw - (cols - 1) * 24 * S) / cols, th = 58 * S;
+                int cols = cw > 760 * S ? 2 : 1; float tw = (cw - 20 * S - (cols - 1) * 24 * S) / cols, th = 58 * S;
                 foreach (var grp in groups)
                 {
                     py += 18 * S;
                     g.DrawString(grp.Key, Draw.fHead, ink, cx, py); var gk = g.MeasureString(grp.Key, Draw.fHead);
                     g.DrawString(grp.Count().ToString(CultureInfo.CurrentCulture), Draw.fSmall, muted, cx + gk.Width + 4 * S, py + (gk.Height - Draw.fSmall.GetHeight(g)) / 2);
-                    py += gk.Height + 8 * S; int n = 0;
+                    py += gk.Height + 8 * S; int n = 0; Kit.Box(g, new RectangleF(cx, py, cw, ((grp.Count() + cols - 1) / cols) * th + 8 * S)); py += 4 * S;
                     foreach (var t in grp)
                     {
-                        var r = new RectangleF(cx + (n % cols) * (tw + 24 * S), py + (n / cols) * th, tw, th); n++;
+                        var r = new RectangleF(cx + 10 * S + (n % cols) * (tw + 24 * S), py + (n / cols) * th, tw, th); n++;
                         idxTiles.Add(new KeyValuePair<RectangleF, string>(r, t.Id));
                         if (!Kit.Off(g, r)) ToolTile(g, t, r, t.Id == idxHot);
                         string id = t.Id; ActNamed(tbCanvas, r, delegate { OpenFromIndex(id); }, ToolName(t)); Hint(tbCanvas, new RectangleF(r.X, r.Y, r.Width - 28 * S, r.Height), "tb." + id);   /* the ? clear of the row's › (release check screenshots) */
                         if (!StarterPins.Contains(id)) ActNamed(tbCanvas, PinStar(r), delegate { SetPin(id, !MyPins().Contains(id)); tbCanvas.Invalidate(); }, L.T("Pin") + " " + ToolName(t));   /* review 1.1.6 U1 #4 */
                     }
-                    py += ((n + cols - 1) / cols) * th;
+                    py += ((n + cols - 1) / cols) * th + 4 * S;
                 }
                 Need(tbCanvas, Math.Max(railEnd, py + 30 * S));
             }

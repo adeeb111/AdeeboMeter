@@ -120,7 +120,7 @@ namespace AdeeboMeter
             bool pinned = MyTabs().Any(t => t.Items.Contains("tool:" + cur.Id));
             string pt = L.T(pinned ? "Pinned" : "Pin"); var pz = g.MeasureString(pt, Draw.fBtn);
             var pr = new RectangleF(right - pz.Width - 40 * S, y + 2 * S, pz.Width + 40 * S, 32 * S);
-            Theme.Fill(g, pr, 10 * S, pinned ? Kit.Soft("mine") : Theme.Soft);
+            Theme.Fill(g, pr, 10 * S, pinned ? Kit.Soft("mine") : Theme.Card);
             Kit.Icon(g, pinned ? "check" : "pin", new RectangleF(pr.X + 10 * S, pr.Y + 8 * S, 16 * S, 16 * S), pinned ? Kit.Accent("mine") : Theme.Sub);
             using (var b = new SolidBrush(pinned ? Kit.Ink("mine") : Theme.Ink)) g.DrawString(pt, Draw.fBtn, b, pr.X + 30 * S, pr.Y + (pr.Height - pz.Height) / 2);
             string tid = cur.Id; if (!pinned) Act(tbHead, pr, delegate { PinToMine("tool:" + tid); tbHead.Invalidate(); });
@@ -128,7 +128,7 @@ namespace AdeeboMeter
             if (SideLook)   /* 25 Dec: the star left the list's rows - a tool goes to the top of the Toolbox from its own page */
             {
                 bool star = MyPins().Contains(tid); var sr = new RectangleF(px - 34 * S, y + 2 * S, 34 * S, 32 * S);
-                Theme.Fill(g, sr, 10 * S, Theme.Soft); Kit.Icon(g, "star", new RectangleF(sr.X + 9 * S, sr.Y + 8 * S, 16 * S, 16 * S), star ? Theme.BlueText : Theme.Muted);
+                Theme.Fill(g, sr, 10 * S, Theme.Card); Kit.Icon(g, "star", new RectangleF(sr.X + 9 * S, sr.Y + 8 * S, 16 * S, 16 * S), star ? Theme.BlueText : Theme.Muted);
                 ActNamed(tbHead, sr, delegate { SetPin(tid, !MyPins().Contains(tid)); tbHead.Invalidate(); }, L.T("Keep at the top of the Toolbox")); px = sr.X - 10 * S;
             }
             if (Cfg.Points && Points.Value(cur.Id) > 0 && !Points.NoEarn.Contains(cur.Id))

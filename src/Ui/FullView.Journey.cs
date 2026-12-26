@@ -220,7 +220,7 @@ namespace AdeeboMeter
             foreach (var m in new[] { new[] { "q", "Quick · 100 packets" }, new[] { "n", "Normal · 1,000 or 30 s" } })
             {
                 bool on = (m[0] == "q") == jQuick; var ts = g.MeasureString(L.T(m[1]), Draw.fSmall); var mr = new RectangleF(cx, y + 4 * S, ts.Width + 20 * S, 26 * S);
-                Theme.Fill(g, mr, 13 * S, on ? Theme.BlueSoft : Theme.Soft); if (on) Theme.Stroke(g, mr, 13 * S, Theme.Blue, 1);
+                Theme.Fill(g, mr, 13 * S, on ? Theme.BlueSoft : Theme.Card); if (on) Theme.Stroke(g, mr, 13 * S, Theme.Blue, 1);
                 using (var tb = new SolidBrush(on ? Theme.Ink : Theme.Sub)) g.DrawString(L.T(m[1]), Draw.fSmall, tb, cx + 10 * S, y + 4 * S + (26 * S - ts.Height) / 2);
                 if (!rec) { bool q = m[0] == "q"; ActNamed(travelCanvas, mr, delegate { jQuick = q; travelCanvas.Invalidate(); }, L.T(m[1])); }
                 cx = mr.Right + 6 * S;
