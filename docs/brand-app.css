@@ -164,3 +164,27 @@ input.search:focus{box-shadow:0 0 0 1px var(--blue),0 0 0 4px color-mix(in srgb,
 .btn,.in,.seg,.cbtn,.ibtn,.tabs button,.thb,.vchip,.row.sel,.st,.card.face .btn,.card.face .big3>div,.ic,.ic.qc,.vopt .ic,.qa .qc,.peekbox,.pwords span,.sc-in{border-radius:var(--r-md)}
 .seg button,.mini button,.pre,.card.langrow .phone-locale select{border-radius:var(--r-sm)}
 .voices button{border-radius:var(--r-pill)}
+
+/* ---- 2.0 (26 Dec): the PC app's Home on the phone - the plate with its stops, one black button, a line for each thing */
+.card.face .dial{overflow:visible;margin-bottom:8px}
+.card.face .vh{font-size:25px;line-height:1.12}
+.card.face .pl{margin:4px 0 0;font-size:15px}
+.way{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);margin-top:16px}
+.way>div{position:relative}.way>div+div:before{content:"";position:absolute;top:21px;inset-inline:calc(-50% + 30px) calc(50% + 30px);border-top:3px dotted #8CAEF2}
+.st4{width:44px;height:44px;border-radius:14px;border:2px solid #8CAEF2;background:#326DE4;display:grid;place-items:center;margin:0 auto 6px;position:relative;color:#fff}
+.st4.s0{border-color:#5EF2B0}.st4.s1{border-color:#FCD34D}.st4.s2{border-color:#FFB4AA}
+.way small{display:block;color:#E2EAFB;font-size:13px}.way b{display:block;font:700 17px/1.2 "Barlow SC","Barlow",sans-serif;color:#fff;overflow-wrap:anywhere}
+.askb{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;margin:0 0 12px;padding:0 18px;border:0;border-radius:var(--r-lg);background:#16191E;color:#fff;font:600 16px/1.2 "Barlow","Segoe UI",system-ui,sans-serif;text-align:start;cursor:pointer}
+.askb span{flex:1}.askb i{display:grid}.askb i.up{transform:rotate(180deg)}
+:root:not([data-theme="light"]) .askb{background:color-mix(in srgb,var(--blue) 16%,var(--card));color:var(--ink)}
+.sums{padding:4px 14px}.sums .row:first-child{border-top:0}
+.sums .ic{width:38px;height:38px}
+.ic.l0{color:var(--green)!important}.ic.l1{color:var(--amber)!important}.ic.l2{color:var(--red)!important}.ic.l3{color:var(--sub)!important}
+.scs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0 0 12px}
+.sc2{margin:0;padding:12px 14px;min-height:104px;display:flex;flex-direction:column}
+.sh2{display:flex;align-items:center;gap:7px;font-size:13px;color:var(--sub)}.sh2 .i{color:var(--blue);flex:none}.sh2 b{font-weight:600;min-width:0;overflow-wrap:anywhere}.sh2 i{font-style:normal;margin-inline-start:auto;white-space:nowrap}
+.sc2 strong{font:700 19px/1.2 "Barlow SC","Barlow",sans-serif;margin:8px 0}.w1{color:var(--amber)}.w2{color:var(--red)}.w3{color:var(--sub)}
+.sbar{display:block;height:6px;border-radius:9px;background:var(--edge);overflow:hidden;margin-top:auto}.sbar i{display:block;height:100%;border-radius:9px;background:var(--ink)}
+/* the companion's line sits level with its face, and its sleeping z isn't cut */
+.say2{align-items:center}.say2 svg{overflow:visible}
+.card.vcard+.fine,.card+.fine{margin:0 2px 14px}

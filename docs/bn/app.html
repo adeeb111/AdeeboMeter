@@ -508,7 +508,7 @@ textarea.in{resize:vertical;min-height:120px}
   // changes). It arrives in sealed pieces, is put together here and kept only in this page's memory - never saved.
   // 21 Nov: a big icon on each, like the PC's pages
   var PEEKI = { overview: "home", link: "wifi", procs: "list", health: "cpu", changes: "report", travel: "map", toolbox: "tools", guide: "book", gamer: "game", stream: "play", trade: "chart", security: "lock", replay: "clock", dest: "search", learn: "bulb" };
-  var PEEKS = [["overview", "Home"], ["link", "Link"], ["procs", "Apps"], ["health", "Health"], ["changes", "Changes"], ["travel", "Network story"], ["toolbox", "Toolbox"], ["guide", "Guide"], ["gamer", "Gamer"], ["stream", "Streaming"], ["trade", "Markets"], ["security", "Security"], ["replay", "History"], ["dest", "Check a site"], ["learn", "Learn"]];   /* 21 Nov: the PC already allowed History and Check; Learn added on both sides */
+  var PEEKS = [["overview", "Home"], ["link", "Link"], ["procs", "Apps"], ["health", "Health"], ["changes", "History"], ["travel", "Network story"], ["toolbox", "Toolbox"], ["guide", "Guide"], ["gamer", "Gaming"], ["stream", "Streaming"], ["trade", "Trading"], ["security", "Security"], ["replay", "Replay"], ["dest", "Check a site"], ["learn", "Learn"]];   /* 21 Nov: the PC already allowed History and Check; Learn added on both sides */
   var peek = { pg: "overview", rid: "", parts: [], img: "", err: "", at: 0, big: false };
   function peekAsk(pg) { if (phase !== "live") return; peek.pg = pg; peek.rid = rid(); peek.parts = []; peek.err = ""; send({ t: "peek", rid: peek.rid, page: pg }); draw(); }
   function peekGot(c) {
@@ -753,7 +753,7 @@ textarea.in{resize:vertical;min-height:120px}
       var v = r.t.slice().sort(function (a, b) { return a - b; }); r.med = v.length ? v[Math.floor(v.length / 2)] : null; r.jit = v.length > 1 ? v[v.length - 1] - v[0] : null;
       return r;
     })();
-    phoneP = lim(job, 30000).catch(function () { return { at: Date.now(), t: [], tries: 7, fail: 7, err: 1, org: "", v6: null, type: navigator.connection ? navigator.connection.type || "" : "" }; }).then(function (r) { if (gen !== phoneGen) return r; me = r; phoneBusy = false; phoneP = null; var l = r.err ? 2 : Math.max(0, worst(phoneRows(r))); addAct.med = r.err ? null : r.med; addAct("everyday", r.err ? "This phone couldn't reach the internet" : "This phone checked", r.err ? "" : Math.round(r.med) + " ms, spread " + Math.round(r.jit) + " ms" + (r.type === "wifi" ? " · Wi-Fi" : r.type === "cellular" ? " · mobile data" : ""), l); draw(); return r; });
+    phoneP = lim(job, 30000).catch(function () { return { at: Date.now(), t: [], tries: 7, fail: 7, err: 1, org: "", v6: null, type: navigator.connection ? navigator.connection.type || "" : "" }; }).then(function (r) { if (gen !== phoneGen) return r; me = r; phoneBusy = false; phoneP = null; var l = phoneLv(r); addAct.med = r.err ? null : r.med; addAct("everyday", r.err ? "This phone couldn't reach the internet" : "This phone checked", r.err ? "" : Math.round(r.med) + " ms, spread " + Math.round(r.jit) + " ms" + (r.type === "wifi" ? " · Wi-Fi" : r.type === "cellular" ? " · mobile data" : ""), l); draw(); return r; });
     return phoneP;
   }
   function phoneRows(r, localized) {
@@ -939,14 +939,44 @@ textarea.in{resize:vertical;min-height:120px}
   function vrow() { var v = vdef(S.view); return '<div class="vrow"><button class="vchip" data-act="sheet" data-s="view">' + ic(v[1], 20) + '<small>' + esc(tr("Activity view")) + '</small><b>' + v[2] + '</b>' + ic("cdown", 18) + '</button></div>'; }
   function meta(r, who) { return (who || "This phone") + (r && r.at ? " · " + hm(r.at) : "") + (r && r.n ? " · " + r.n + " tries" : ""); }
   function dialSvg(deg) { return '<svg class="dial" viewBox="0 0 400 200" aria-hidden="true"><line class="tick" x1="362.0" y1="190.0" x2="376.0" y2="190.0"/><line class="tick" x1="359.5" y1="161.9" x2="367.4" y2="160.5"/><line class="tick" x1="352.2" y1="134.6" x2="359.7" y2="131.9"/><line class="tick" x1="340.3" y1="109.0" x2="352.4" y2="102.0"/><line class="tick" x1="324.1" y1="85.9" x2="330.2" y2="80.7"/><line class="tick" x1="304.1" y1="65.9" x2="309.3" y2="59.8"/><line class="tick" x1="281.0" y1="49.7" x2="288.0" y2="37.6"/><line class="tick" x1="255.4" y1="37.8" x2="258.1" y2="30.3"/><line class="tick" x1="228.1" y1="30.5" x2="229.5" y2="22.6"/><line class="tick" x1="200.0" y1="28.0" x2="200.0" y2="14.0"/><line class="tick" x1="171.9" y1="30.5" x2="170.5" y2="22.6"/><line class="tick" x1="144.6" y1="37.8" x2="141.9" y2="30.3"/><line class="tick" x1="119.0" y1="49.7" x2="112.0" y2="37.6"/><line class="tick" x1="95.9" y1="65.9" x2="90.7" y2="59.8"/><line class="tick" x1="75.9" y1="85.9" x2="69.8" y2="80.7"/><line class="tick" x1="59.7" y1="109.0" x2="47.6" y2="102.0"/><line class="tick" x1="47.8" y1="134.6" x2="40.3" y2="131.9"/><line class="tick" x1="40.5" y1="161.9" x2="32.6" y2="160.5"/><line class="tick" x1="38.0" y1="190.0" x2="24.0" y2="190.0"/><g fill="none" stroke-width="18" stroke-linecap="round"><path d="M61.4 170.5A140 140 0 0 1 113.8 79.7" stroke="#5EF2B0"/><path d="M147.6 60.2A140 140 0 0 1 252.4 60.2" stroke="#FCD34D"/><path d="M286.2 79.7A140 140 0 0 1 338.6 170.5" stroke="#FFB4AA"/></g><g class="needle" style="--r:' + deg + 'deg"><line x1="200" y1="190" x2="200" y2="70" stroke="#fff" stroke-width="6" stroke-linecap="round"/></g><circle cx="200" cy="190" r="12" fill="#fff"/></svg>'; }
+  // 2.0, as on the PC: every view opens with the plate - one sentence, one line under it, one button
+  function plate(lv, head, line, tag, btn, more) {
+    return '<div class="card vcard face"><div class="tag2">' + tag + '</div>' + dialSvg(lv === 0 ? -48 : lv === 1 ? 0 : lv === 2 ? 48 : -84) + '<div class="vh">' + esc(head) + '</div>' + (line ? '<p class="pl">' + esc(line) + '</p>' : '') + (more || '') + (btn || '') + '</div>';
+  }
+  function pbtn(attr, icn, t, off) { return '<button class="btn" ' + attr + (off ? ' disabled' : '') + '>' + ic(icn, 18) + ' ' + esc(tr(t)) + '</button>'; }
+  function stops(L) { return '<div class="way">' + L.map(function (x) { return '<div><span class="st4 s' + x[3] + '">' + ic(x[0], 22) + '</span><small>' + esc(tr(x[1])) + '</small><b>' + esc(tr(x[2])) + '</b></div>'; }).join("") + '</div>'; }
+  var LVW = ["Fine", "Slow", "Problem", "–"];
+  function goodRow(attr, icn, lv, t, s) { return rowBtn(attr, icn, "l" + lv, esc(tr(t)), esc(s)); }
+  // the same limits as the PC's My Internet; one missed request out of seven is a hiccup, two are loss
+  function goodFor() {
+    var a = '';
+    if (me) {
+      var call = me.err ? 3 : me.fail > 1 || me.med >= 300 || me.jit >= 150 ? 2 : me.fail || me.med >= 150 || me.jit >= 80 ? 1 : 0, game = me.err ? 3 : me.fail > 1 || me.med >= 150 ? 2 : me.fail || me.med >= 60 || me.jit >= 80 ? 1 : 0, off = tr("Not measured yet");
+      a += goodRow('data-view="calls"', "headset", call, "Video calls", call === 3 ? off : tr(["They should stay smooth.", "They may stutter now and then.", "They are likely to break up."][call])) +
+        goodRow('data-view="gaming"', "game", game, "Online games", game === 3 ? off : tr(["Quick enough for fast games.", "Fast shooters may feel a little slow.", "Games will lag right now."][game])) +
+        goodRow('data-go="phone"', "phone", 3, "This phone", me.err ? off : ltr(Math.round(me.med) + " ms") + " · " + trFormat("spread {v} ms", { v: Math.round(me.jit) }) + (me.v6 ? " · IPv6" : ""));
+    }
+    if (phase === "none" && !recLoad()) a += goodRow('data-go="addpc"', "pc", 3, "Add your Windows PC", tr("Scan the QR code on your PC"));
+    return a ? '<div class="card list sums">' + a + '</div>' : '';
+  }
+  // one way in when something is wrong: what you see, then the steps for it
+  function wrongBox() {
+    return '<button class="askb" data-act="wrong" aria-expanded="' + !!S.wrong + '">' + ic("help", 20) + '<span>' + esc(tr(S.wrong ? "What do you see?" : "Something feels wrong?")) + '</span><i class="' + (S.wrong ? "up" : "") + '">' + ic("cdown", 18) + '</i></button>' +
+      (S.wrong ? '<div class="card list sums">' + GUIDES.map(function (g) { return rowBtn('data-guide="' + g[0] + '"', "g_" + g[0], "l3", esc(tr(g[1])), esc(tr(g[2]))); }).join("") + '</div>' : '');
+  }
+  // slow is amber, a problem is red: no answer, two of seven lost, or a wait you can't work with
+  function netLv(r) { return r.err || r.fail > 1 || r.med >= 300 || r.jit >= 150 ? 2 : r.fail || r.med >= 60 || r.jit >= 30 ? 1 : 0; }
+  function phoneLv(r) { return Math.max(netLv(r), !r.err && r.dns >= 80 ? 1 : 0); }
+  function ltr(s) { return "\u2066" + s + "\u2069"; }   /* "36 ms" keeps its order in Arabic */
   function verdictEveryday() {
-    if (!me) { if (!phoneBusy) setTimeout(function () { if (!me && !phoneBusy) phoneCheck(); }, 50); return '<div class="card vcard face"><div class="tag2"><span class="lc" data-i18n="THIS PHONE">THIS PHONE</span></div>' + dialSvg(-84) + '<div class="vh"><span data-i18n="Measuring...">' + esc(tr("Measuring...")) + '</span></div><div style="color:var(--sub)"><span data-i18n="A few seconds.">' + esc(tr("A few seconds.")) + '</span></div><button class="btn" disabled>' + ic("refresh", 18) + ' ' + esc(tr("Measuring...")) + '</button></div>'; }
-    var lv = worst(phoneRows(me)), ty = me.type === "cellular" ? "MOBILE DATA" : me.type === "wifi" ? "WI-FI" : "";
-    return '<div class="card vcard face"><div class="tag2"><span class="lc">' + esc(tr("THIS PHONE")) + '</span>' + (ty ? " · " + (ty === "WI-FI" ? '<span class="keep">Wi-Fi</span>' : esc(tr(ty))) : "") + (me.org ? ' · <span class="keep">' + esc(me.org) + '</span>' : "") + ' · ' + hm(me.at) + '</div>' + dialSvg(me.err ? 62 : lv <= 0 ? -48 : lv === 1 ? 0 : 46) + '<div class="vh">'  + esc(tr(me.err ? "Couldn't reach the internet" : lv <= 0 ? "Low, steady delay" : lv === 1 ? "A bit slow or uneven" : "Slow or uneven")) + '</div>' +
-      (me.err ? '<div style="color:var(--sub)">' + esc(phoneRows(me, true)[0][3]) + '</div>' : '<div class="big3"><div><small><span data-i18n="Delay">Delay</span></small><b>' + ms(Math.round(me.med)) + '</b></div><div><small><span data-i18n="Spread">Spread</span></small><b>' + ms(Math.round(me.jit)) + '</b></div><div><small>IPv6</small><b>' + (me.v6 == null ? "–" : esc(tr(me.v6 ? "Yes" : "No"))) + '</b></div></div>' +
-        (S.mode !== "advanced" && S.mode !== "engineer" ? "" : '<p class="fine" style="margin:8px 0 0">' + esc(tr("Timed to the nearest internet edge server")) + (me.colo ? " (" + esc(me.colo) + ")" : "") + ' at ' + hm(me.at)  + '. ' + esc(tr("Other screens time other servers, so their numbers differ.")) + '</p>') +
-        (lv >= 1 ? '<p style="margin:8px 0 0"><b><span data-i18n="Next:">Next:</span></b> <span data-i18n="check again closer to the router. Still uneven? Tools › My connection shows which step is slow.">' + esc(tr("check again closer to the router. Still uneven? Tools › My connection shows which step is slow.")) + '</span></p>' : '')) +
-      '<button class="btn" data-act="phone2"' + (phoneBusy ? " disabled" : "") + '>' + ic("refresh", 18) + (' ' + esc(tr(phoneBusy ? "Measuring..." : "Check this phone again"))) + '</button></div>';
+    if (!me) { if (!phoneBusy) setTimeout(function () { if (!me && !phoneBusy) phoneCheck(); }, 50); return plate(3, tr("Checking your internet..."), tr("A few seconds."), '<span>' + esc(tr("This phone")) + '</span>', pbtn('', "refresh", "Measuring...", true), stops([["phone", "This phone", "–", 3], ["search", "Name lookups", "–", 3], ["globe", "The internet", "–", 3]])) + wrongBox(); }
+    var ty = me.type === "cellular" ? tr("Mobile data") : me.type === "wifi" ? "Wi-Fi" : "", off = me.err && navigator.onLine === false;
+    var n = me.err || me.dns == null ? 3 : me.dns < 80 ? 0 : 1, net = netLv(me), lv = phoneLv(me);
+    var head = me.err ? off ? "You're offline." : "Your internet has a problem." : lv === 0 ? "Your internet is working well." : lv === 1 ? "Your internet is a bit slow." : "Your internet has a problem.";
+    var line = me.err ? off ? "" : phoneRows(me, true)[0][3] : lv === 0 ? tr("It answers quickly and nothing gets lost.") : net < n && n < 3 ? tr("The trouble is with finding websites by name.") : me.fail ? tr("Some of what you send never arrives.") : me.type === "cellular" ? "" : tr("Closer to the router would help.");
+    return plate(lv, tr(head), line, '<span>' + esc(tr("This phone")) + '</span>' + (ty ? ' · <bdi class="keep">' + esc(ty) + '</bdi>' : '') + (me.org ? ' · <bdi class="keep">' + esc(me.org.replace(/,?\s+(Inc|LLC|Ltd|Corp|GmbH|S\.?A)\.?$/i, "")) + '</bdi>' : '') + ' · <bdi style="white-space:nowrap">' + hm(me.at) + '</bdi>',
+      pbtn('data-act="phone2"', "refresh", phoneBusy ? "Measuring..." : "Check this phone again", phoneBusy),
+      stops([["phone", "This phone", off ? "Not connected" : "Connected", off ? 2 : 0], ["search", "Name lookups", LVW[n], n], ["globe", "The internet", off ? "–" : LVW[net], off ? 3 : net]])) + wrongBox() + goodFor();
   }
   function gameCards() {
     return '<div class="hrow"><b>Your games</b><button class="lnk" data-act="sheet" data-s="games">Edit</button></div><div class="gscroll">' + myGames.map(function (id) {
@@ -956,14 +986,15 @@ textarea.in{resize:vertical;min-height:120px}
   }
   function verdictGaming() {
     var g = pick(GAMES, S.game) || GAMES[0], r = DAY.game[g[0]], a = gameCards();
-    if (!r) a += '<div class="card vcard"><div class="tag2">' + esc(g[1].toUpperCase()) + '</div><div class="vh">Not checked yet today</div><div style="color:var(--sub);font-size:14px">' + esc(trFormat("Times {n} server regions from this phone - about 10 seconds.", { n: gregs(g).length })) + '</div></div>';
+    var gb = pbtn('data-act="measure" data-k="game"', "game", measuring === "game" ? "Checking..." : "Measure now", !!measuring), top;
+    if (!r) top = plate(3, tr("Not checked yet today"), trFormat("Times {n} server regions from this phone - about 10 seconds.", { n: gregs(g).length }), '<span class="keep">' + esc(g[1]) + '</span>', gb);
     else {
       var b = r.regs[0], l = lvR({ med: b[2], jit: b[3] }, 60, 120), mx = Math.max.apply(null, r.regs.slice(0, 4).map(function (x) { return x[2] || 0; }).concat([1]));
-      a += '<div class="card vcard"><div style="display:flex;gap:10px;align-items:flex-start"><div style="flex:1;min-width:0"><div class="tag2">' + esc(g[1].toUpperCase()) + ' · ' + esc(tr("LOWEST MEASURED DELAY")) + '</div><div class="vbig">' + ms(b[2]) + '</div><div style="color:var(--sub);font-size:13px">' + esc(b[0] + " · " + b[1]) + ' · ' + esc(trFormat("spread {v} ms · this phone · {t}", { v: b[3], t: hm(r.at) })) + '</div></div><span class="badge' + (l === 0 ? "" : l === 1 ? " warn" : " bad") + '">' + (l === 0 ? "✓ Low delay" : l === 1 ? "! Some delay" : "! High delay") + '</span></div>' +
-        '<div class="bars">' + r.regs.slice(0, 4).map(function (x) { var ll = lvR({ med: x[2], jit: x[3] }, 60, 120); return '<div><span>' + esc(x[0]) + '</span><i style="--w:' + Math.round(100 * (x[2] || mx) / (mx * 1.15)) + '%;--c:var(' + (ll === 0 ? "--green" : ll === 1 ? "--amber" : "--red") + ')"></i><b>' + (x[2] == null ? "–" : x[2]) + '</b></div>'; }).join("") + '</div>' +
+      top = plate(l, tr(["Ready to play.", "Fine for most games.", "You will feel a delay.", "No answer"][l]), b[2] == null ? "" : b[0] + " · " + b[1] + " · " + ltr(b[2] + " ms") + " · " + trFormat("spread {v} ms", { v: b[3] }), '<span class="keep">' + esc(g[1]) + '</span> · ' + hm(r.at), gb);
+      a += '<div class="card vcard"><div class="bars">' + r.regs.slice(0, 4).map(function (x) { var ll = lvR({ med: x[2], jit: x[3] }, 60, 120); return '<div><span>' + esc(x[0]) + '</span><i style="--w:' + Math.round(100 * (x[2] || mx) / (mx * 1.15)) + '%;--c:var(' + (ll === 0 ? "--green" : ll === 1 ? "--amber" : "--red") + ')"></i><b>' + (x[2] == null ? "–" : x[2]) + '</b></div>'; }).join("") + '</div>' +
         (g[5] === "m" ? '<p class="fine">' + esc(trFormat("To the big cloud city nearest each of {g}'s server regions - an estimate of distance.", { g: g[1] }) + " " + tr(g[4] && g[0] !== "freefire" ? "If the game lets you pick a server, pick the lowest." : g[0] === "freefire" ? "Free Fire puts you in your account's region." : "The game picks the server for you.")) + '</p>' : g[3] ? '<p class="fine">' + esc(trFormat("{g} uses its own relays, which a browser can't reach - these are the nearby cloud regions.", { g: g[1] })) + '</p>' : '<p class="fine">To the cloud region next to the servers - an estimate. Real game ping and whose lag it is: on your PC.</p>') + '</div>';
     }
-    return a + '<div class="btns"><button class="btn" data-act="measure" data-k="game"' + (measuring ? " disabled" : "") + '>' + ic("game", 18) + (measuring === "game" ? " " + esc(tr("Checking...")) : " " + esc(tr("Measure now"))) + '</button><button class="btn ghost" data-go="walk">' + ic("walk", 18) + ' Wi-Fi walk</button></div>';
+    return top + wrongBox() + a + '<button class="btn ghost" data-go="walk">' + ic("walk", 18) + ' Wi-Fi walk</button>';
   }
   function svcCards(list, store, kind) {
     var good = 0, done = 0, at = 0;
@@ -974,11 +1005,11 @@ textarea.in{resize:vertical;min-height:120px}
   function verdictList(kind) {
     var L = kind === "svc" ? SVC.filter(function (x) { return mySvc.indexOf(x[0]) >= 0; }) : CALL.filter(function (x) { return myCalls.indexOf(x[0]) >= 0; });
     var c = svcCards(L, kind === "svc" ? DAY.svc : DAY.call, kind), all = c.done && c.good === c.done;
-    var a = '<div class="card vcard" style="display:flex;gap:12px;align-items:center"><span class="vdot ' + (!c.done ? "off" : all ? "ok" : c.good ? "warn" : "bad") + '">' + ic(!c.done ? "clock" : all ? "check" : "bang", 22) + '</span><div style="flex:1;min-width:0"><div class="vh" style="font-size:20px">' +
-      (!c.done ? "Not checked yet today" : c.good + " of " + c.done + ": low, steady delay") + '</div><div style="color:var(--sub);font-size:13px">' + (c.done ? "This phone · " + hm(c.at) + " · 5 tries each" : kind === "svc" ? "Delay and steadiness to each service - no speed test" : "Delay and steadiness to each service, before you join") + '</div></div></div>';
+    var a = plate(!c.done ? 3 : all ? 0 : c.good ? 1 : 2, !c.done ? tr("Not checked yet today") : c.good + " of " + c.done + ": low, steady delay", tr(c.done ? "" : kind === "svc" ? "Delay and steadiness to each service - no speed test" : "Delay and steadiness to each service, before you join"), '<span>' + esc(tr(kind === "svc" ? "Streaming" : "Work calls")) + '</span>' + (c.done ? ' · ' + hm(c.at) : ''),
+      pbtn('data-act="measure" data-k="' + kind + '"', "refresh", measuring === kind ? "Checking..." : "Measure now", !!measuring)) + wrongBox();
     a += '<div class="hrow"><b>' + (kind === "svc" ? "Your services" : "Your call apps") + '</b><button class="lnk" data-act="sheet" data-s="' + kind + '">Edit</button></div><div class="sgrid">' + c.cards + '</div>';
     a += '<p class="fine">' + (kind === "svc" ? "Steady delay helps a stream start fast and keep going; it can't promise a picture quality. Why it buffered last night: on your PC." : "Calls want under 100 ms and little spread. It times each app's front door, not a real call.") + '</p>';
-    return a + '<button class="btn" data-act="measure" data-k="' + kind + '"' + (measuring ? " disabled" : "") + '>' + ic("refresh", 18) + (measuring === kind ? " " + esc(tr("Checking...")) : " " + esc(tr("Measure now"))) + '</button>';
+    return a;
   }
   function etNow() { var p = new Intl.DateTimeFormat("en-US", { timeZone: "America/Toronto", weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date()), o = {}; p.forEach(function (x) { o[x.type] = x.value; }); return { d: o.weekday, m: (+o.hour) * 60 + (+o.minute) }; }
   function verdictTrade() {
@@ -988,8 +1019,9 @@ textarea.in{resize:vertical;min-height:120px}
     var T = DAY.trade, m = T && T.m, fx = m && m.fx && m.fx.items ? m.fx.items.filter(function (i) { return i.c === "USD" || i.c === "EUR"; }) : [], ix = m && m.idx && m.idx.items ? m.idx.items.filter(function (i) { return i.c === "ENER" || i.c === "BCPI"; }) : [];
     var NM = { USD: "US dollar", EUR: "Euro", ENER: "Energy (oil, gas)", BCPI: "All commodities" };
     if (fx.length || ix.length) a += '<div class="hrow"><b>Today\'s numbers</b><span class="fineh">Bank of Canada</span></div><div class="card list">' + fx.concat(ix).map(function (i) { var up = i.p != null && i.v > i.p, dn = i.p != null && i.v < i.p; return '<div class="row" style="cursor:default"><div class="tx"><b>' + esc(tr(NM[i.c])) + '</b><span>' + esc(i.c.length === 3 ? trFormat("1 {c} in CAD", { c: i.c }) : tr("index, week before → now")) + '</span></div><b>' + (i.v == null ? '–' : i.v < 10 ? i.v.toFixed(4) : i.v.toFixed(1)) + (up ? ' <span style="color:var(--green)">▲</span>' : dn ? ' <span style="color:var(--red)">▼</span>' : '') + '</b></div>'; }).join("") + '</div>';
-    if (T) a += '<div class="card vcard"><div class="tag2">' + esc(tr("YOUR LINE TO THE MARKETS")) + ' · ' + esc(tr("THIS PHONE")) + ' · ' + hm(T.at) + '</div><div class="big3"><div><small>Canada cloud</small><b>' + ms(T.ca.med) + '</b></div><div><small>US East cloud</small><b>' + ms(T.us.med) + '</b></div><div><small>' + esc(tr("Delay variation")) + '</small><b>' + ms(Math.max(T.ca.jit || 0, T.us.jit || 0)) + '</b></div></div><p class="fine">Your broker\'s own line: on your PC (Trading).</p></div>';
-    return a + '<button class="btn" data-act="measure" data-k="trade"' + (measuring ? " disabled" : "") + '>' + ic("refresh", 18) + (measuring === "trade" ? " Checking..." : T ? " Check again" : " Check my line and today's numbers") + '</button>';
+    var tl = !T ? 3 : Math.max(lvR(T.ca, 60, 120), lvR(T.us, 60, 120));
+    return plate(tl, tr(["Your line to the markets is quick.", "Your line to the markets is a bit slow.", "Your line to the markets is slow.", T ? "No answer" : "Your line hasn't been checked yet."][tl]), T ? tr("Canada") + " " + (T.ca.med == null ? "–" : ltr(T.ca.med + " ms")) + " · " + tr("US East") + " " + (T.us.med == null ? "–" : ltr(T.us.med + " ms")) : "", '<span>' + esc(tr("Trading")) + '</span>' + (T ? ' · ' + hm(T.at) : ''),
+      pbtn('data-act="measure" data-k="trade"', "refresh", measuring === "trade" ? "Checking..." : "Measure now", !!measuring)) + wrongBox() + a + (T ? '<p class="fine">Your broker\'s own line: on your PC (Trading).</p>' : '');
   }
   function viewBody() { var v = S.view || "everyday"; return v === "gaming" ? verdictGaming() : v === "calls" ? verdictList("call") : v === "stream" ? verdictList("svc") : v === "trade" ? verdictTrade() : verdictEveryday() + (v === "fix" ? '<button class="btn ghost" data-go="tools">' + ic("tools", 18) + ' Every tool</button>' : ''); }
   function quick() {
@@ -1031,7 +1063,7 @@ textarea.in{resize:vertical;min-height:120px}
     if (phase === "live" && !liveAt) return '<div class="card hero"><span>' + ic("pc", 54) + '</span><div style="flex:1;min-width:0"><span class="pill"><span class="led warn"></span>Connected · waiting for the first reading</span><b>Your PC</b><span class="m">' + esc(tr("A few seconds.")) + '</span></div></div>';
     if (phase === "ended" || !isLive()) return '<button class="card hero" data-go="pair"><span>' + ic("pc", 54) + '</span><div style="flex:1;min-width:0"><span class="pill"><span class="led warn"></span>Not live' + (liveAt ? ' · last reading ' + ago(age()) + ' ago' : '') + '</span><b>' + (phase === "ended" ? "Session ended" : "No reading from your PC") + '</b><span class="m">' + esc(phase === "ended" ? "Scan the code on your PC again to reconnect" : "The PC may be asleep, or its internet dropped") + '</span></div>' + ic("chev") + '</button>';
     var L = live || {}, s = Math.max(0, Math.round(L.left || 0));
-    return '<button class="card hero" data-go="pc"><span style="display:flex;align-items:center;gap:6px">' + ic("pc", 40) + '<span style="opacity:.8">⇄</span>' + ic("phone", 28) + '</span><div style="flex:1;min-width:0"><span class="pill"><span class="led"></span>Connected · live</span><b>PC engine online</b><span class="m">🔒 encrypted · ' + Math.floor(s / 60) + ':' + ("0" + s % 60).slice(-2) + ' left</span></div>' + ic("chev") + '</button>';
+    return '<button class="card hero" data-go="pc"><span style="display:flex;align-items:center;gap:6px">' + ic("pc", 40) + '<span style="opacity:.8">⇄</span>' + ic("phone", 28) + '</span><div style="flex:1;min-width:0"><span class="pill"><span class="led"></span>Connected · live</span><b>' + esc(tr("Your PC")) + '</b><span class="m">🔒 encrypted · ' + Math.floor(s / 60) + ':' + ("0" + s % 60).slice(-2) + ' left</span></div>' + ic("chev") + '</button>';
   }
   function glance() {
     var L = live || {}, on = phase === "live" && liveAt;
@@ -1061,8 +1093,8 @@ textarea.in{resize:vertical;min-height:120px}
     var a = hdr('<span class="amword shine">Adeebo<span class="m">Meter</span></span>', "").replace('<div class="t">', wide() ? '<div class="t">' : amLogo(36) + '<div class="t">');
     var pcCard = phase !== "none" || recLoad() ? hero() : "";
     if (wide()) return a + '<div class="two"><div>' + vrow() + say() + pcCard + viewBody() + '</div><div>' + quick() + actList(4) + (phase === "live" ? glance() : "") + '</div></div>';
-    if (!pcCard) pcCard = '<button class="pcrow2" data-go="' + (hasPc() ? "pair" : "addpc") + '" style="margin-top:0">' + ic("pc", 24) + '<span class="tx"><b>' + esc(tr(hasPc() ? "Connect your PC" : "Add your Windows PC")) + '</b><span dir="auto">' + esc(tr("Scan the QR code on your PC")) + '</span></span>' + ic("chev", 18) + '</button>';
-    return a + say() + viewBody() + vrow() + pcCard + quick() + actList(3) + (phase === "live" ? glance() : "");
+    if (!pcCard && (S.view && S.view !== "everyday" && S.view !== "fix")) pcCard = '<button class="pcrow2" data-go="' + (hasPc() ? "pair" : "addpc") + '" style="margin-top:0">' + ic("pc", 24) + '<span class="tx"><b>' + esc(tr(hasPc() ? "Connect your PC" : "Add your Windows PC")) + '</b><span dir="auto">' + esc(tr("Scan the QR code on your PC")) + '</span></span>' + ic("chev", 18) + '</button>';
+    return a + say() + (phase === "live" ? pcCard : "") + viewBody() + (phase === "live" ? "" : pcCard) + vrow() + quick() + actList(3) + (phase === "live" ? glance() : "");
   };
 
 
@@ -1116,22 +1148,22 @@ textarea.in{resize:vertical;min-height:120px}
     var sig = w.sig, b = band(String(w.ch || "")), lv = sig == null ? 3 : sig >= 60 ? 0 : sig >= 35 ? 1 : 2;
     return '<div class="card"><h2 style="margin:0 0 10px"><span style="display:flex;gap:8px;align-items:center;text-transform:none;letter-spacing:0;font-size:16px;color:var(--ink)">' + ic("wifi", 20) + esc(w.ssid) + '</span>' + where("pc") + '</h2><div class="stats">' + stat("signal", lv === 0 ? "c-green" : lv === 1 ? "c-amber" : "c-red", "Signal", sig == null ? "–" : pct(sig), lv) + stat("wifi", "c-blue", "Band", b || "–") + stat("chart", "c-purple", "Channel", esc(String(w.ch || "–").replace(/\s*\(.*$/, ""))) + '</div>' + (w.rate != null ? '<p style="margin:10px 2px 0;color:var(--sub);font-size:14px">Link rate ' + Math.round(w.rate) + ' Mb/s' + (lv === 2 ? '<span> · </span><span>' + esc(tr("weak signal - closer to the router, or 5 GHz if it reaches")) + '</span>' : '') + '</p>' : '') + '</div>';
   }
+  function sumCard(icn, name, word, num, lv, bar) { return '<div class="card sc2"><div class="sh2">' + ic(icn, 18) + '<b>' + esc(tr(name)) + '</b><i dir="ltr">' + num + '</i></div><strong class="w' + lv + '">' + esc(tr(word)) + '</strong>' + (bar == null ? '' : '<span class="sbar"><i style="width:' + Math.max(0, Math.min(100, Math.round(bar))) + '%"></i></span>') + '</div>'; }
   VIEWS.pc = function () {
     if (phase !== "live" && !live) return hdr("My PC", "") + needPc("Install AdeeboMeter on your Windows PC, open ⋯ › Your phone in it, and press Scan the code on your PC here.");
     var t = S.pcTab, L = live || {}, on = isLive();
     var a = hdr("My PC", '<span class="pill"><span class="led' + (on ? '' : ' warn') + '"></span>' + (on ? "Connected · live" : phase === "ended" ? "Session ended" : phase === "live" && !liveAt ? "Connected · waiting for the first reading" : "Not live · " + ago(age()) + " ago") + '</span>');
-    a += '<div class="pcart"><svg viewBox="0 0 120 90" width="140" aria-hidden="true"><rect x="10" y="6" width="100" height="62" rx="7" fill="#0E2147" stroke="#CFE0FF" stroke-width="4"/><rect x="18" y="14" width="84" height="46" rx="3" fill="' + (on ? "#1F6FEB" : "#3A4A66") + '"/><path d="M18 50 Q50 30 102 40 L102 60 L18 60z" fill="#3B8BFF" opacity="' + (on ? ".6" : ".15") + '"/><rect x="46" y="70" width="28" height="8" fill="#CFE0FF"/><rect x="34" y="78" width="52" height="5" rx="2.5" fill="#CFE0FF"/></svg></div>';
-    a += '<div class="acts"><button class="act main" data-act="checkup"' + (phase !== "live" || busy ? " disabled" : "") + '><i>' + ic("play", 24) + '</i>' + (busy ? "Running" : "Checkup") + '</button><button class="act" data-act="stop"' + (busy ? "" : " disabled") + '><i>' + ic("stop", 20) + '</i>Stop</button><button class="act" data-act="report"><i>' + ic("report", 22) + '</i>Report</button></div>';
-    if (phase === "live") a += '<button class="btn ghost" data-act="bye" style="margin:0 0 14px">' + ic("stop", 18) + ' End session</button>';
+    var pl = on && L.lv >= 0 && L.lv <= 2 ? L.lv : 3;
+    if (t === "overview") a += plate(pl, on ? L.head || tr("Your PC") : tr(phase === "ended" ? "Session ended" : "No reading from your PC"), "", '<span>' + esc(tr("Your PC")) + '</span>', busy ? '<button class="btn" data-act="stop">' + ic("stop", 18) + ' ' + esc(tr("Stop")) + '</button>' : pbtn('data-act="checkup"', "play", "Full checkup", phase !== "live")) +
+      '<div class="btns" style="margin:0 0 14px"><button class="btn ghost" data-act="report">' + ic("report", 18) + ' ' + esc(tr("Report")) + '</button>' + (phase === "live" ? '<button class="btn ghost" data-act="bye">' + ic("stop", 18) + ' ' + esc(tr("End session")) + '</button>' : '') + '</div>';
     if (busy) a += '<div class="card" style="display:flex;gap:10px;align-items:center"><span class="led warn"></span><div style="flex:1;font-weight:600">' + esc(V("busy", busy) || trFormat("Running {x} on your PC...", { x: tr(busy) })) + '</div></div>';
-    a += '<div class="seg">' + [["overview", "Overview"], ["checks", "Checks"], ["results", "Results" + (results.length ? " · " + results.length : "")], ["files", "Files"], ["peek", "Screen"]].map(function (k) { return '<button data-pct="' + k[0] + '" class="' + (t === k[0] ? 'on' : '') + '">' + k[1] + '</button>'; }).join("") + '</div>';
+    a += '<div class="seg">' + [["overview", "Summary"], ["checks", "Checks"], ["results", "Results" + (results.length ? " · " + results.length : "")], ["files", "Files"], ["peek", "Screen"]].map(function (k) { return '<button data-pct="' + k[0] + '" class="' + (t === k[0] ? 'on' : '') + '">' + k[1] + '</button>'; }).join("") + '</div>';
     if (t === "overview") {
-      a += (wide() ? '<div class="two"><div>' : '') + '<div class="card"><h2 style="margin-bottom:12px"><span style="display:flex;gap:8px;align-items:center;text-transform:none;letter-spacing:0;font-size:16px;color:var(--ink)">' + ic("pc", 20) + ' PC status</span><span class="badge' + (on ? '' : ' warn') + '">' + (on ? 'Online' : ago(age()) + ' ago') + '</span></h2>' +
-        (L.head ? '<p style="margin:-4px 2px 12px;font-weight:600">' + esc(L.head) + '</p>' : '') +
-        '<div class="stats" style="margin-bottom:8px">' + stat("cpu", "c-blue", "CPU", pct(L.cpu), lvOf(L.cpu, 80, 95)) + stat("mem", "c-blue", "Memory", pct(L.mem), lvOf(L.mem, 85, 95)) + stat("disk", "c-blue", "Disk", pct(L.disk), lvOf(L.disk, 85, 95)) + '</div>' +
-        '<div class="stats two">' + stat("up", "c-green", "Up", mb(L.up)) + stat("down", "c-purple", "Down", mb(L.down)) + '</div>' +
-        (S.mode !== "everyday" ? '<div class="stats" style="margin-top:8px">' + stat("signal", "c-cyan", "Ping", ms(L.ping), lvOf(L.ping, 80, 200)) + stat("router", "c-cyan", "Router", ms(L.gw), lvOf(L.gw, 20, 80)) + stat("chart", "c-cyan", "Loss", L.loss == null ? "–" : Math.round(L.loss * 10) / 10 + '<small>%</small>', lvOf(L.loss, 1, 3)) + '</div>' : '') +
-        area(hP, "var(--cyan)") + '</div>' + wifiCard(L);
+      var W3 = ["Plenty of room", "Busy", "Very busy", "Not measured yet"], M3 = ["Plenty free", "Getting full", "Nearly full", "Not measured yet"], P3 = ["Quick", "A bit slow", "Slow", "Not measured yet"], cl = lvOf(L.cpu, 80, 95), ml = lvOf(L.mem, 85, 95), dl = lvOf(L.disk, 85, 95), nl = lvOf(L.ping, 60, 150);
+      a += (wide() ? '<div class="two"><div>' : '') + '<div class="scs">' + sumCard("cpu", "Processor", W3[cl], pct(L.cpu), cl, L.cpu) + sumCard("mem", "Memory", M3[ml], pct(L.mem), ml, L.mem) + sumCard("disk", "Disk", W3[dl], pct(L.disk), dl, L.disk) + sumCard("clock", "Answers in", P3[nl], ms(L.ping), nl) + '</div>' +
+        '<div class="card"><div class="stats two">' + stat("down", "c-blue", "Down", mb(L.down)) + stat("up", "c-blue", "Up", mb(L.up)) + '</div>' +
+        (S.mode !== "everyday" ? '<div class="stats two" style="margin-top:8px">' + stat("router", "c-blue", "Router", ms(L.gw), lvOf(L.gw, 20, 80)) + stat("chart", "c-blue", "Loss", L.loss == null ? "–" : Math.round(L.loss * 10) / 10 + '<small>%</small>', lvOf(L.loss, 1, 3)) + '</div>' : '') +
+        area(hP, "var(--blue)") + '</div>' + wifiCard(L);
       if (L.game) a += '<div class="card"><h2 style="margin:0 0 6px">' + ic("game", 18) + ' ' + esc(L.game.name) + '</h2><div style="font-size:15px">' + esc(L.game.srv) + ' · <b>' + (L.game.now != null ? Math.round(L.game.now) + " ms" : "–") + '</b> · ' + esc(L.game.grade) + '</div>' + area(L.game.hist || [], "var(--green)") + '</div>';
       if (L.stream && L.stream.on === "1") a += '<div class="card"><h2 style="margin:0 0 6px">📺 ' + esc(L.stream.what) + '</h2><div style="color:var(--sub)">' + (L.stream.dips ? L.stream.dips + " drops" + (L.stream.last ? " · last " + esc(L.stream.last) : "") : "Smooth so far") + '</div></div>';
       a += (wide() ? '</div><div>' : '') + '<div class="card list">' + rowBtn('data-pct="checks"', "search", "c-blue bg-blue", "Run a check on your PC", "Ping, trace, ports, DNS, devices…") + rowBtn('data-pct="results"', "list", "c-blue bg-blue", "Results", results.length ? results.length + " this session, problems first" : "Your checks will show here") + rowBtn('data-pct="files"', "send", "c-blue bg-blue", "Files, text and clipboard", "Phone ⇄ PC, encrypted") + rowBtn('data-act="widget"', "chart", "c-blue bg-blue", "Widget mode", "Stand the phone by your screen") + '</div>' + (L.trade ? '<div class="card"><h2 style="margin:0 0 6px">' + ic("chart", 18) + ' ' + esc(tr(L.trade.venue)) + ' · ' + esc(tr(L.trade.open === "1" ? "open" : "closed")) + '</h2><div style="color:var(--sub)">' + esc(L.trade.head || "") + '</div></div>' : '') + (wide() ? '</div></div>' : '');
@@ -2368,7 +2400,7 @@ textarea.in{resize:vertical;min-height:120px}
     var y0 = window.scrollY;
     var pal = PALS.indexOf(S.theme) >= 0 ? S.theme : "", th = pal ? (pal === "mint" ? "light" : "dark") : S.theme === "system" ? (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark") : S.theme;
     document.documentElement.setAttribute("data-theme", th); if (pal) document.documentElement.setAttribute("data-pal", pal); else document.documentElement.removeAttribute("data-pal"); document.documentElement.setAttribute("data-contrast", S.hc ? "high" : "");
-    view = S.tab === "widget" ? "widget" : S.tab;
+    view = S.tab === "widget" ? "widget" : S.tab; if (S.tab !== "home") S.wrong = false;   /* Home reopens on its answer */
     var f = VIEWS[S.tab] || VIEWS.home, keep = document.activeElement && document.activeElement.id, pos = keep && document.activeElement.selectionStart;
     if (S.sheet && !sheetWas) sheetFrom = document.activeElement && document.activeElement !== document.body ? document.activeElement : lastTapped;   /* hunters17 phone L-18: an iPhone tap doesn't focus the button - the last tapped one is remembered instead */   /* QA 1.1.7 phone ML-9: the button that opened a sheet gets the keyboard back when it closes */
     entrance(S.tab); morph($("app"), S.tab === "web" ? "" : f() + footHtml() + (S.tab === "home" ? sheetHtml() : "")); $("web").hidden = S.tab !== "web"; document.body.classList.toggle("inweb", S.tab === "web");
@@ -2468,6 +2500,7 @@ textarea.in{resize:vertical;min-height:120px}
     if (act === "sheet") { S.sheet = A("data-s"); draw(); return; }
     if (act === "closesheet") { closeSheet(); draw(); return; }
     if (act === "measure") { measure(A("data-k")); return; }
+    if (act === "wrong") { S.wrong = !S.wrong; draw(); return; }
     if (act === "phone2") { phoneCheck(); return; }
     if (act === "scanqr") { scanStart(); return; }
     if (act === "roastshare") { roastShare(); return; }
