@@ -1,12 +1,11 @@
 using System;
 using System.Diagnostics;
 using System.IO;
-using System.Reflection;
 
 namespace AdeeboMeter
 {
     // 22 Dec: what is different when the Microsoft Store installed this copy (Program.Packaged). Everything here asks Windows' own
-    // package calls (by name, as AppBytes does - csc needs no Windows SDK) and falls back to what the installed copy does.
+    // package calls (WinCall) and falls back to what the installed copy does.
     static class StoreCopy
     {
         // the assistants' command: the alias in store\Package.appxmanifest - the same name as the installed copy's link (Mcp.LinkIn)
@@ -17,19 +16,12 @@ namespace AdeeboMeter
 
         // ---------- where the files really are: Windows keeps a Store copy's new AppData files in the package's own LocalCache and
         // shows them to the app at the usual path - File Explorer sees only the real place
-        static string cache;
-        static string LocalCache()
+        static string LocalCache() { string f = Family(); return f == "" ? "" : Path.Combine(Local, "Packages", f, "LocalCache"); }
+        // the package's own name, the same in every version; "" when this copy isn't from the Store
+        internal static string Family()
         {
-            if (cache != null) return cache;
-            string c = "";
-            try
-            {
-                var t = Type.GetType("Windows.Storage.ApplicationData, Windows.Storage, ContentType=WindowsRuntime", false);
-                object now = t == null ? null : t.GetProperty("Current").GetValue(null, null), dir = now == null ? null : t.GetProperty("LocalCacheFolder").GetValue(now, null);
-                if (dir != null) c = dir.GetType().GetProperty("Path").GetValue(dir, null) as string ?? "";
-            }
-            catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("store copy: Windows didn't say where its files are - " + (e.InnerException ?? e).Message); }
-            return cache = c;
+            int n = 0; if (Native.GetCurrentPackageFamilyName(ref n, null) != 122 || n <= 0 || n > 300) return "";   /* 122: the name's length is in n */
+            var b = new char[n]; return Native.GetCurrentPackageFamilyName(ref n, b) != 0 ? "" : new string(b, 0, Math.Max(0, n - 1));   /* n counts the closing NUL */
         }
         internal static string RealFolder(string dir) { return Program.Packaged ? RealFolder(dir, Local, LocalCache()) : dir; }
         // the private folder when it is there; otherwise the usual one (files an installed copy made are changed in place)
@@ -54,12 +46,16 @@ namespace AdeeboMeter
             if (!Program.Packaged) return false;
             try
             {
-                var t = Type.GetType("Windows.ApplicationModel.AppInstance, Windows.ApplicationModel, ContentType=WindowsRuntime", false);
-                object a = t == null ? null : t.GetMethod("GetActivatedEventArgs", Type.EmptyTypes).Invoke(null, null); if (a == null) return false;
-                var i = Type.GetType("Windows.ApplicationModel.Activation.IActivatedEventArgs, Windows.ApplicationModel, ContentType=WindowsRuntime", false);
-                return i != null && IsSignIn(i.GetProperty("Kind").GetValue(a, null));
+                return IsSignIn(StartKind());
             }
             catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("store copy: how it was started isn't known - " + (e.InnerException ?? e).Message); return false; }
+        }
+        // AppInstance.GetActivatedEventArgs().Kind; -1: Windows has nothing to say about this start
+        internal static int StartKind()
+        {
+            IntPtr f = IntPtr.Zero, a = IntPtr.Zero; bool owed = WinCall.Begin();
+            try { f = WinCall.Factory("Windows.ApplicationModel.AppInstance", "9d11e77f-9ea6-47af-a6ec-46784c5ba254"); a = WinCall.Ptr(f, 7); return a == IntPtr.Zero ? -1 : WinCall.Int(a, 6); }
+            finally { WinCall.Free(ref a); WinCall.Free(ref f); WinCall.End(owed); }
         }
         internal static bool IsSignIn(object kind) { return kind != null && Convert.ToInt32(kind, System.Globalization.CultureInfo.InvariantCulture) == StartupTaskKind; }
         // a second start by the startup task: true = end now, without a word; false = go on. Nothing running (the lock is a dead

@@ -1514,10 +1514,7 @@ namespace AdeeboMeter
             {
                 try
                 {
-                    int n = 0;
-                    if (Native.GetCurrentPackageFamilyName(ref n, null) != 122 || n <= 0 || n > 300) return false;
-                    var buf = new char[n]; if (Native.GetCurrentPackageFamilyName(ref n, buf) != 0) return false;
-                    string pfn = new string(buf, 0, Math.Max(0, n - 1));   /* n counts the closing NUL */
+                    string pfn = StoreCopy.Family(); if (pfn == "") return false;
                     using (var k = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\Classes\Local Settings\Software\Microsoft\Windows\CurrentVersion\AppModel\SystemAppData\" + pfn + @"\AdeeboMeter"))
                     {
                         object v = k == null ? null : k.GetValue("State");

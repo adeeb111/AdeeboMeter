@@ -36,6 +36,8 @@ namespace AdeeboMeter
             }));
             T("Store copy: a second start at sign-in ends without a word", () =>
             {
+                if (Type.GetType("Mono.Runtime") == null) { IntPtr fa = IntPtr.Zero; bool owed = WinCall.Begin(); try { fa = WinCall.Factory("Windows.ApplicationModel.AppInstance", "9d11e77f-9ea6-47af-a6ec-46784c5ba254"); if (fa == IntPtr.Zero) throw new Exception("Windows' start answer isn't there"); } finally { WinCall.Free(ref fa); WinCall.End(owed); } }
+                if (!Program.Packaged && StoreCopy.Family() != "") throw new Exception("a package name without a package");
                 if (!StoreCopy.IsSignIn(1020) || StoreCopy.IsSignIn(0) || StoreCopy.IsSignIn(3) || StoreCopy.IsSignIn(null)) throw new Exception("which start is Windows' own");
                 bool c = false; int took = 0; Func<bool> take = () => { took++; return true; };
                 if (!StoreCopy.EndQuietly(true, () => 1, take, ref c) || c || took != 0) throw new Exception("a copy runs: the sign-in start should end");

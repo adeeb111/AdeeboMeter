@@ -2,17 +2,14 @@
 // Data by app (1.1.9, Adeeb 19 Dec): how much each app sent and received - today, 7 days, 30 days. Windows counts this itself
 // all the time (Settings > Network & internet > Data usage); this only asks it, so nothing of ours runs in the background and
 // the days AdeeboMeter was closed are in it too.
-//   - asked through Windows' own connection profile (Windows.Networking.Connectivity), by name at run time: the app builds
-//     with the compiler that ships in Windows, which has no Windows Runtime references. No admin
+//   - asked through Windows' own connection profile (Windows.Networking.Connectivity), called directly (WinCall.cs). No admin
 //   - for the connection in use only. Read when the page opens, never sent. The last counts are kept for the page
 //     (PageKeep, "page:bytes") only while history is recorded, and Delete all saved history takes them
 //   - a PC that refuses (a policy, an old Windows) says so on the page, with the way to Windows' own list
 using System;
-using System.Collections;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
-using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -58,11 +55,12 @@ namespace AdeeboMeter
 
         internal static View Read(DateTimeOffset now)
         {
-            var v = new View { At = now.LocalDateTime };
+            var v = new View { At = now.LocalDateTime }; IntPtr f = IntPtr.Zero, p = IntPtr.Zero; bool owed = false;
             try
             {
-                var p = Static("NetworkInformation", "GetInternetConnectionProfile"); if (p == null) { v.State = State.Offline; return v; }
-                v.Net = Program.Plain(Convert.ToString(Need(Win("ConnectionProfile").GetProperty("ProfileName"), "ProfileName").GetValue(p, null), CultureInfo.InvariantCulture) ?? "").Trim();
+                owed = WinCall.Begin(); f = WinCall.Factory(Ns + ".NetworkInformation", "5074f851-950d-4165-9c15-365619481eea");
+                p = WinCall.Ptr(f, 7); if (p == IntPtr.Zero) { v.State = State.Offline; return v; }   /* GetInternetConnectionProfile */
+                IntPtr named = WinCall.As(p, "71ba143c-598e-49d0-84eb-8febaedcc195"); try { v.Net = Program.Plain(WinCall.Text(named, 6)).Trim(); } finally { WinCall.Free(ref named); }
                 var today = new DateTimeOffset(now.LocalDateTime.Date);
                 var t = Ask(p, today, now); var week = Ask(p, now.AddDays(-7), now); var before = Ask(p, now.AddDays(-30), now.AddDays(-7)); var month = Ask(p, now.AddDays(-30), now);
                 v.Days = Judge(t, week, before, month); v.State = State.Ready;
@@ -70,33 +68,35 @@ namespace AdeeboMeter
             catch (Exception e)
             {
                 if (e is OutOfMemoryException) throw;
-                var x = e; while ((x is TargetInvocationException || x is AggregateException) && x.InnerException != null) x = x.InnerException;
-                v.State = State.Refused; v.Why = Draw.Trunc(x.Message, 120); v.Wiring = x is MissingMemberException || x is TypeLoadException || x is ArgumentException || x is InvalidCastException || x is NullReferenceException;
+                var x = e; v.State = State.Refused; v.Why = Draw.Trunc(x.Message, 120); v.Wiring = x is MissingMemberException || x is TypeLoadException || x is ArgumentException || x is InvalidCastException || x is NullReferenceException;
                 Program.Log("data by app: " + x.GetType().Name + " " + x.Message);
             }
+            finally { WinCall.Free(ref p); WinCall.Free(ref f); WinCall.End(owed); }
             return v;
         }
 
-        // ---------- Windows' side, by name
+        // ---------- Windows' side
         const string Ns = "Windows.Networking.Connectivity";
-        static T Need<T>(T x, string what) where T : class { if (x == null) throw new MissingMemberException("no " + what); return x; }
-        static Type Win(string name) { return Need(Type.GetType(Ns + "." + name + ", " + Ns + ", ContentType=WindowsRuntime", false), name); }
-        static object Static(string type, string method) { return Need(Win(type).GetMethod(method, Type.EmptyTypes), method).Invoke(null, null); }
-        static List<KeyValuePair<string, long[]>> Ask(object profile, DateTimeOffset from, DateTimeOffset to)
+        // GetAttributedNetworkUsageAsync(from, to, states): times are file times; the states are two numbers, both 0 = don't care
+        [System.Runtime.InteropServices.UnmanagedFunctionPointer(System.Runtime.InteropServices.CallingConvention.StdCall)] delegate int UsageFn(IntPtr self, long from, long to, long states, out IntPtr op);
+        static List<KeyValuePair<string, long[]>> Ask(IntPtr profile, DateTimeOffset from, DateTimeOffset to)
         {
-            var l = new List<KeyValuePair<string, long[]>>(); if (to <= from) return l;
-            Type states = Win("NetworkUsageStates"), item = Win("AttributedNetworkUsage"), list = typeof(IReadOnlyList<>).MakeGenericType(item);
-            var op = Need(Win("ConnectionProfile").GetMethod("GetAttributedNetworkUsageAsync"), "GetAttributedNetworkUsageAsync").Invoke(profile, new object[] { from, to, Activator.CreateInstance(states) });
-            var ext = Need(Type.GetType("System.WindowsRuntimeSystemExtensions, System.Runtime.WindowsRuntime, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089", false), "WindowsRuntimeSystemExtensions");
-            var asTask = Need(ext.GetMethods().FirstOrDefault(m => m.Name == "AsTask" && m.GetParameters().Length == 1 && m.GetParameters()[0].ParameterType.Name == "IAsyncOperation`1"), "AsTask");
-            var task = (Task)asTask.MakeGenericMethod(list).Invoke(null, new[] { op });
-            if (!task.Wait(15000)) throw new TimeoutException("Windows didn't answer in 15 s");
-            var all = task.GetType().GetProperty("Result").GetValue(task, null) as IEnumerable; if (all == null) return l;
-            PropertyInfo id = Need(item.GetProperty("AttributionId"), "AttributionId"), down = Need(item.GetProperty("BytesReceived"), "BytesReceived"), up = Need(item.GetProperty("BytesSent"), "BytesSent");
-            foreach (var o in all) l.Add(new KeyValuePair<string, long[]>(id.GetValue(o, null) as string ?? "", new[] { Num(down.GetValue(o, null)), Num(up.GetValue(o, null)) }));
-            return l;
+            var l = new List<KeyValuePair<string, long[]>>(); if (to <= from) return l; IntPtr p3 = IntPtr.Zero, op = IntPtr.Zero, all = IntPtr.Zero;
+            try
+            {
+                p3 = WinCall.As(profile, "578c2528-4cd9-4161-8045-201cfd5b115c"); WinCall.Ok(WinCall.Slot<UsageFn>(p3, 6)(p3, from.ToFileTime(), to.ToFileTime(), 0, out op));
+                all = WinCall.Wait(op, 15000); if (all == IntPtr.Zero) return l; int n = WinCall.Int(all, 7); var at = WinCall.Slot<WinCall.AtPtr>(all, 6);
+                for (int i = 0; i < n; i++)
+                {
+                    IntPtr o; WinCall.Ok(at(all, i, out o));
+                    try { l.Add(new KeyValuePair<string, long[]>(WinCall.Text(o, 8), new[] { Num(WinCall.Long(o, 7)), Num(WinCall.Long(o, 6)) })); }   /* 8 whose, 7 received, 6 sent */
+                    finally { WinCall.Free(ref o); }
+                }
+                return l;
+            }
+            finally { WinCall.Free(ref all); WinCall.Free(ref op); WinCall.Free(ref p3); }
         }
-        static long Num(object o) { decimal d = Convert.ToDecimal(o, CultureInfo.InvariantCulture); return d <= 0 ? 0 : d >= long.MaxValue / 4 ? long.MaxValue / 4 : (long)d; }
+        static long Num(ulong d) { return d >= long.MaxValue / 4 ? long.MaxValue / 4 : (long)d; }
 
         // ---------- ours: one row per app, the biggest first, and which are new
         // new: used the internet in the last 7 days (1 MB or more) and not once in the 23 days before. With nothing on record
