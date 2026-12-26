@@ -33,7 +33,6 @@ namespace AdeeboMeter
             if (gpuPage == null) return;
             gpuPage.Visible = tab == "gpu"; hwPage.Visible = tab == "hw";
             if (tab == "gpu") { gpuSigs = null; gpuSaidAt = DateTime.MinValue; KeptShow("gpu"); GpuNow.Touch(); GpuHistLoad(); }
-            if (tab != "hw" && HwLive.Last == null && SecOf(tab) == "pc") HwLive.Refresh();   /* 26 Dec: the first reading takes over a second (two samples) - ready before Hardware is opened, one page away */
             if (tab == "hw") { hwSig = ""; hwSaidAt = DateTime.MinValue; HwLive.Touch(); GpuNow.Touch(); HwFactsLoad(false); }
         }
         // the 1 s tick: keep what's shown fresh, a reading every 5 s (the readers run on their own threads); redraw only when a
@@ -234,7 +233,7 @@ namespace AdeeboMeter
         void PaintGpuPage(Graphics g)
         {
             g.TranslateTransform(gpuCanvas.AutoScrollPosition.X, gpuCanvas.AutoScrollPosition.Y);
-            float x = 22 * S, y = 16 * S, w = gpuCanvas.ClientSize.Width - 44 * S; Begin(gpuCanvas);
+            float x = 24 * S, y = 16 * S, w = gpuCanvas.ClientSize.Width - 48 * S; Begin(gpuCanvas);
             var s = GpuNow.Last ?? gpuKept; bool kept = GpuNow.Last == null && s != null;
             using (var ink = new SolidBrush(Theme.Ink)) using (var muted = new SolidBrush(Theme.Muted)) using (var sub = new SolidBrush(Theme.Sub))
             using (var nowrap = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
@@ -402,7 +401,7 @@ namespace AdeeboMeter
         void PaintHwPage(Graphics g)
         {
             g.TranslateTransform(hwCanvas.AutoScrollPosition.X, hwCanvas.AutoScrollPosition.Y);
-            float x = 22 * S, y = 16 * S, w = hwCanvas.ClientSize.Width - 44 * S; Begin(hwCanvas);
+            float x = 24 * S, y = 16 * S, w = hwCanvas.ClientSize.Width - 48 * S; Begin(hwCanvas);
             var hs = hwSpecs;   /* the copy the facts thread took - never WMI in paint */
             var f = HwLive.FactsNow; var l = HwLive.Last; var gs = GpuNow.Last;
             using (var ink = new SolidBrush(Theme.Ink)) using (var muted = new SolidBrush(Theme.Muted)) using (var sub = new SolidBrush(Theme.Sub))

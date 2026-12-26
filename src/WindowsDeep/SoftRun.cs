@@ -124,7 +124,7 @@ namespace AdeeboMeter
                 int done = 0;
                 try { done = Go(due, away, late); }
                 catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("soft run: " + e.Message); }   /* a thread's escaped error would close the app */
-                finally { Now = ""; Running = false; Security.Unshare(); Ended = true; Program.Log((late ? "soft run (catching up): " : "soft run: ") + done + " of " + due.Count + " checks, " + (int)usedSec + " s used today" + (took.Count > 0 ? "; seconds each: " + string.Join(", ", took) : "")); took.Clear(); }
+                finally { Now = ""; Running = false; if (done >= due.Count) Security.Unshare();   /* cut short: the next part still uses the answers, 15 minutes at most */ Ended = true; Program.Log((late ? "soft run (catching up): " : "soft run: ") + done + " of " + due.Count + " checks, " + (int)usedSec + " s used today" + (took.Count > 0 ? "; seconds each: " + string.Join(", ", took) : "")); took.Clear(); }
             }) { IsBackground = true, Name = "soft run" }.StartLow(ThreadPriority.Lowest);
         }
         static DateTime drivesOn = DateTime.MinValue;
@@ -160,8 +160,8 @@ namespace AdeeboMeter
                 try { box[0] = job.Do(mon, run) ?? new List<string[]>(); }
                 catch (Exception e) { if (e is OutOfMemoryException) throw; box[1] = e; }
                 finally { if (bg) DriveCheck.Background(false); lock (stuck) stuck.Remove(job.Id); }
-            }) { IsBackground = true, Name = "soft run " + job.Id, Priority = ThreadPriority.Lowest };
-            lock (stuck) stuck.Add(job.Id); th.Start();
+            }) { IsBackground = true, Name = "soft run " + job.Id };
+            lock (stuck) stuck.Add(job.Id); th.StartLow(ThreadPriority.Lowest);
             var t0 = Clock.Mono;
             while (!th.Join(500))
             {

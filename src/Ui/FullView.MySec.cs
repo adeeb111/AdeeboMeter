@@ -143,7 +143,7 @@ namespace AdeeboMeter
         void PaintSecView(Graphics g)
         {
             g.TranslateTransform(secviewCanvas.AutoScrollPosition.X, secviewCanvas.AutoScrollPosition.Y);
-            float x = 22 * S, y = 16 * S, w = secviewCanvas.ClientSize.Width - 44 * S; Begin(secviewCanvas);
+            float x = 24 * S, y = 16 * S, w = secviewCanvas.ClientSize.Width - 48 * S; Begin(secviewCanvas);
             var d = secVis; var acked = msChanges.Where(SecWatch.Acked).ToList(); var ch = msChanges.Where(e => !acked.Contains(e)).ToList();
             int fix = d == null ? 0 : d.Locks.Count(v => v == 2) + d.Fix.Count(t => t.Item1 == "" && t.Item2[0] == "2");
             int look = (d == null ? 0 : d.Locks.Count(v => v == 1) + d.Fix.Count(t => t.Item1 == "" && t.Item2[0] == "1"));
@@ -315,7 +315,7 @@ namespace AdeeboMeter
         void PaintPrivacy(Graphics g)
         {
             g.TranslateTransform(privacyCanvas.AutoScrollPosition.X, privacyCanvas.AutoScrollPosition.Y);
-            float x = 22 * S, y = 16 * S, w = privacyCanvas.ClientSize.Width - 44 * S; Begin(privacyCanvas);
+            float x = 24 * S, y = 16 * S, w = privacyCanvas.ClientSize.Width - 48 * S; Begin(privacyCanvas);
             var now = DateTime.Now; bool live = msSess.Any(s => s.Open);
             y = MsHead(g, privacyCanvas, x, y, w, L.T("Privacy"), live ? L.T("In use now") : MsOld || msVer < 0 ? KeptText(msAt, true, now) : L.T("Not in use"), live ? 1 : MsOld || msVer < 0 ? 3 : 0);
             using (var ink = new SolidBrush(Theme.Ink)) using (var muted = new SolidBrush(Theme.Muted))
@@ -388,7 +388,7 @@ namespace AdeeboMeter
         void PaintWorld(Graphics g)
         {
             g.TranslateTransform(worldCanvas.AutoScrollPosition.X, worldCanvas.AutoScrollPosition.Y);
-            float x = 22 * S, y = 16 * S, w = worldCanvas.ClientSize.Width - 44 * S; Begin(worldCanvas);
+            float x = 24 * S, y = 16 * S, w = worldCanvas.ClientSize.Width - 48 * S; Begin(worldCanvas);
             var snap = WorldThreats.Last(); bool have = snap != null && !snap.NotSetUp && snap.Target.Count > 0;
             y = MsHead(g, worldCanvas, x, y, w, L.T("World"), have && !SideLook ? L.T("Snapshot") : "", 3);   /* 26 Dec: the bar right under it says "Snapshot of the last 7 days" */
             using (var ink = new SolidBrush(Theme.Ink)) using (var sub = new SolidBrush(Theme.Sub)) using (var muted = new SolidBrush(Theme.Muted))

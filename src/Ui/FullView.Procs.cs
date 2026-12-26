@@ -119,7 +119,7 @@ namespace AdeeboMeter
         {
             g.TranslateTransform(procList.AutoScrollPosition.X, procList.AutoScrollPosition.Y);
             Begin(procList);
-            float x = 30 * S, y = 2 * S, w = procList.ClientSize.Width - 50 * S, rh = 46 * S;
+            float x = 40 * S, y = 2 * S, w = procList.ClientSize.Width - 60 * S, rh = 46 * S;
             string q = procSearch.Box.Text.Trim();
             // bug-hunt ML-142: filtered and sorted only when the list, the search or the order changes - not on every paint
             string pk = q + "|" + procByCpu; if (!ReferenceEquals(procRowsFor, procs) || pk != procRowsKey) { procRowsFor = procs; procRowsKey = pk; procRowsByCat.Clear();
@@ -131,7 +131,7 @@ namespace AdeeboMeter
             using (var nowrap = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
             {
                 // 26 Dec (Adeeb: "a lot of UI issues still left"): one white card - its top is the header strip (procHead), so this starts above the view
-                float tall = procRowsCount == 0 ? 48 * S : procRowsByCat.Values.Sum(l => l.Count == 0 ? 0 : 32 * S + l.Count * rh) + 10 * S; Kit.Box(g, new RectangleF(14 * S, -40 * S, w + 32 * S, tall + 42 * S));
+                float tall = procRowsCount == 0 ? 48 * S : procRowsByCat.Values.Sum(l => l.Count == 0 ? 0 : 32 * S + l.Count * rh) + 10 * S; Kit.Box(g, new RectangleF(24 * S, -40 * S, w + 32 * S, tall + 42 * S));
                 if (procRowsCount == 0) { g.DrawString(procs.Count == 0 ? Voice.P("Reading the process list...", "Loading...") : L.T("Nothing by that name."), Draw.fBody, muted, x, y + 8 * S); y += 48 * S; }
                 foreach (var cat in Explain.CatOrder)
                 {
@@ -164,7 +164,7 @@ namespace AdeeboMeter
         void PaintProcHead(Graphics g)
         {
             Begin(procHead);
-            float x = 30 * S, w = procList.ClientSize.Width - 50 * S, hh = procHead.ClientSize.Height; Kit.Box(g, new RectangleF(14 * S, 6 * S, w + 32 * S, hh + 60 * S));
+            float x = 40 * S, w = procList.ClientSize.Width - 60 * S, hh = procHead.ClientSize.Height; Kit.Box(g, new RectangleF(24 * S, 6 * S, w + 32 * S, hh + 60 * S));
             using (var line = new Pen(Theme.Line2)) g.DrawLine(line, x, hh - 1, x + w, hh - 1);
             using (var muted = new SolidBrush(Theme.Muted)) using (var on = new SolidBrush(Theme.Ink))
             {

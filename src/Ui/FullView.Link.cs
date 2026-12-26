@@ -92,7 +92,7 @@ namespace AdeeboMeter
         {
             g.TranslateTransform(linkCanvas.AutoScrollPosition.X, linkCanvas.AutoScrollPosition.Y);
             Begin(linkCanvas);
-            float x = 14 * S, y = 6 * S, w = linkCanvas.ClientSize.Width - 28 * S;
+            float x = 24 * S, y = 6 * S, w = linkCanvas.ClientSize.Width - 48 * S;
             var ls = linkSnap;
             if (ls == null) { using (var mb = new SolidBrush(Theme.Muted)) { int secs = (int)(DateTime.UtcNow - lastLink).TotalSeconds; linkAskRect = Rectangle.Ceiling(new RectangleF(x + linkCanvas.AutoScrollPosition.X, y + 10 * S + linkCanvas.AutoScrollPosition.Y, w, 30 * S)); g.DrawString(linkErr != null ? L.T("Windows didn't answer about your connection - asking again in a few seconds.") + "  (" + linkErr + ")" : Voice.P("Asking Windows about your connection...", "Reading...") + (secs >= 2 ? "  " + secs + " s" : ""), Draw.fBody, mb, new RectangleF(x, y + 10 * S, w, 30 * S));
                   if (linkErr == null && secs >= 2) using (var db = new SolidBrush(Theme.Muted)) g.DrawString(L.T("Windows' Wi-Fi report can take 10 to 15 seconds."), Draw.fSmall, db, new RectangleF(x, y + 40 * S, w, 40 * S)); } return; }   /* 1.1.6 test: a still line read as stuck */

@@ -41,7 +41,7 @@ namespace AdeeboMeter
             Paper.Ground(g, new RectangleF(0, 0, tradeCanvas.ClientSize.Width, tradeCanvas.ClientSize.Height));
             g.TranslateTransform(tradeCanvas.AutoScrollPosition.X, tradeCanvas.AutoScrollPosition.Y);
             Begin(tradeCanvas); Paper.Fonts();
-            float x = 22 * S, y = 18 * S, w = tradeCanvas.ClientSize.Width - 44 * S;
+            float x = 24 * S, y = 18 * S, w = tradeCanvas.ClientSize.Width - 48 * S;
             if (tab == "trline")
             {
                 y = MkLine(g, x, y, w); y = PaintReady(g, tradeCanvas, "trade", x, y, w); Need(tradeCanvas, y); return;   /* 26 Dec: the score first; Ready for the open? after it */

@@ -60,8 +60,8 @@ namespace AdeeboMeter
                 if (g != gen) return;   /* a newer Start came in while waiting */
                 stop = false;
                 view = Carry(view, g, secs);
-                worker = new Thread(() => Run(m, g, secs)) { IsBackground = true, Name = "my internet", Priority = ThreadPriority.BelowNormal };
-                worker.Start();
+                worker = new Thread(() => Run(m, g, secs)) { IsBackground = true, Name = "my internet" };
+                worker.StartLow();
             }
             Version++;
         }

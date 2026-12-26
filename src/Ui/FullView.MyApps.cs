@@ -103,7 +103,7 @@ namespace AdeeboMeter
         void PaintPassport(Graphics g)
         {
             g.TranslateTransform(passportCanvas.AutoScrollPosition.X, passportCanvas.AutoScrollPosition.Y);
-            float x = 22 * S, y = 16 * S, w = passportCanvas.ClientSize.Width - 44 * S; Begin(passportCanvas);
+            float x = 24 * S, y = 16 * S, w = passportCanvas.ClientSize.Width - 48 * S; Begin(passportCanvas);
             using (var ink = new SolidBrush(Theme.Ink)) using (var sub = new SolidBrush(Theme.Sub)) using (var muted = new SolidBrush(Theme.Muted))
             using (var nowrap = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
             {
@@ -538,7 +538,7 @@ namespace AdeeboMeter
         void PaintStartupPage(Graphics g)
         {
             g.TranslateTransform(startupCanvas.AutoScrollPosition.X, startupCanvas.AutoScrollPosition.Y);
-            float x = 22 * S, y = 16 * S, w = startupCanvas.ClientSize.Width - 44 * S; Begin(startupCanvas);
+            float x = 24 * S, y = 16 * S, w = startupCanvas.ClientSize.Width - 48 * S; Begin(startupCanvas);
             var items = stItems; var watchFrom = SecWatch.FirstSeen("base|start");
             int on = items == null ? 0 : items.Count(z => !z.Off), fresh = 0; var now = DateTime.Now;
             var rows = items == null ? null : items.Select(z => { var t = StartupSeen(z, items, SecWatch.FirstSeen); return new { it = z, seen = t, age = StartupAgeOf(z, t, watchFrom, SecWatch.FirstSeen("base|startstore"), now) }; }).OrderBy(z => z.it.Off).ThenByDescending(z => z.seen).ToList();

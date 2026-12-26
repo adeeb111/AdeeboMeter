@@ -440,7 +440,7 @@ namespace AdeeboMeter
         {
             symRect = null;   /* set again where the tiles are drawn; a page without them gets no hover */
             g.TranslateTransform(overviewCanvas.AutoScrollPosition.X, overviewCanvas.AutoScrollPosition.Y);
-            float x = 18 * S, y = 16 * S, w = overviewCanvas.ClientSize.Width - 36 * S;
+            float x = 24 * S, y = 16 * S, w = overviewCanvas.ClientSize.Width - 48 * S;
             Begin(overviewCanvas);
             var s = snap;
             using (var ink = new SolidBrush(Theme.Ink)) using (var muted = new SolidBrush(Theme.Muted)) using (var sub = new SolidBrush(Theme.Sub)) using (var line = new Pen(Theme.Line2))

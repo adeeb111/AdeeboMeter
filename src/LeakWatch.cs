@@ -28,10 +28,16 @@ namespace AdeeboMeter
                 if (rises[i] >= 3) climbing += (climbing == "" ? "" : ", ") + names[i] + " +" + (r[i] - first[i]);
             }
             last = r;
-            Program.Log("leak watch: " + Text(r) + " (since settling: " + Delta(r) + ")" + (climbing != "" ? " - climbing 3 hours running: " + climbing : ""));
+            Program.Log("leak watch: " + Text(r) + " (since settling: " + Delta(r) + ")" + (climbing != "" ? " - climbing 3 hours running: " + climbing : "") + " - " + Parts());
         }
         static long Slack(int i) { return i == 4 ? 2 : i == 3 ? 2 : 10; }   /* noise allowed per hour: 10 handles/objects, 2 threads, 2 MB */
         public static long[] ReadNow() { return Read(); }
+        // 26 Dec: what the MB are - .NET's own, and Windows' main heap in use and held. The rest is code and libraries
+        internal static string Parts()
+        {
+            long used, held; bool ok = Native.MainHeap(out used, out held); Func<long, string> mb = b => (b / 1048576.0).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture);
+            return (Native.PrivateBytes() >> 20) + " MB: .NET " + mb(GC.GetTotalMemory(false)) + (ok ? ", Windows heap " + mb(used) + " in use of " + mb(held) + " held" : "");
+        }
         static long[] Read()
         {
             try

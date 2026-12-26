@@ -271,7 +271,7 @@ namespace AdeeboMeter
         void PaintDest(Graphics g)
         {
             g.TranslateTransform(destCanvas.AutoScrollPosition.X, destCanvas.AutoScrollPosition.Y);
-            float x = 14 * S, y = 6 * S, w = destCanvas.ClientSize.Width - 28 * S;
+            float x = 24 * S, y = 6 * S, w = destCanvas.ClientSize.Width - 48 * S;
             Begin(destCanvas);
             if (Cfg.PinWatch && Pinned.Host != "") y = PaintPinWatch(g, x, y, w);
             var pr = pinResults;
@@ -361,7 +361,7 @@ namespace AdeeboMeter
         void PaintHealth(Graphics g)
         {
             g.TranslateTransform(healthCanvas.AutoScrollPosition.X, healthCanvas.AutoScrollPosition.Y);
-            float x = 14 * S, y = 4 * S, w = healthCanvas.ClientSize.Width - 28 * S;
+            float x = 24 * S, y = 4 * S, w = healthCanvas.ClientSize.Width - 48 * S;
             Begin(healthCanvas);
             y = PaintToolResult(g, x, y, w);
             using (var ink = new SolidBrush(Theme.Ink)) using (var muted = new SolidBrush(Theme.Muted)) using (var sub = new SolidBrush(Theme.Sub)) using (var line = new Pen(Theme.Line2))
@@ -450,7 +450,7 @@ namespace AdeeboMeter
         void PaintChanges(Graphics g)
         {
             g.TranslateTransform(changesCanvas.AutoScrollPosition.X, changesCanvas.AutoScrollPosition.Y);
-            float x = 14 * S, y = 12 * S, w = changesCanvas.ClientSize.Width - 28 * S;
+            float x = 24 * S, y = 12 * S, w = changesCanvas.ClientSize.Width - 48 * S;
             Begin(changesCanvas);
             y = PaintNotes(g, x, y, w);
             y = PaintInsights(g, x, y, w);
@@ -553,7 +553,7 @@ namespace AdeeboMeter
         void PaintLive(Graphics g)
         {
             g.TranslateTransform(liveCanvas.AutoScrollPosition.X, liveCanvas.AutoScrollPosition.Y);
-            float x = 14 * S, y = 4 * S, w = liveCanvas.ClientSize.Width - 28 * S;
+            float x = 24 * S, y = 4 * S, w = liveCanvas.ClientSize.Width - 48 * S;
             Begin(liveCanvas);
             using (var ink = new SolidBrush(Theme.Ink)) using (var muted = new SolidBrush(Theme.Muted)) using (var sub = new SolidBrush(Theme.Sub))
             using (var nowrap = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })

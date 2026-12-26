@@ -239,7 +239,7 @@ namespace AdeeboMeter
 
             // Destination page
             destPage = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Page, Visible = false };
-            var destBar = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, MinimumSize = new Size(0, Sc(64)), BackColor = Theme.Page, Padding = new Padding(Sc(14), Sc(14), Sc(8), Sc(6)), WrapContents = true };   /* the chips wrap onto a second line instead of running off the side */
+            var destBar = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, MinimumSize = new Size(0, Sc(64)), BackColor = Theme.Page, Padding = new Padding(Sc(21), Sc(14), Sc(8), Sc(6)), WrapContents = true };   /* the chips wrap onto a second line instead of running off the side */
             destBox = new RoundBox(Sc(340), Draw.fInput, "host, IP or URL - e.g. cloudflare.com:443");
             destBox.Box.KeyDown += delegate(object s, KeyEventArgs e) { if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; StartDest(); } };
             checkBtn = new PillButton("Check", PillButton.K.Primary); checkBtn.Click += delegate { StartDest(); };
@@ -253,7 +253,7 @@ namespace AdeeboMeter
                 b.Click += delegate(object s, EventArgs e) { string id = (string)((Control)s).Tag; tab = "toolbox"; ShowTab(); SelectTool(id); };
                 b.Visible = false; destMore.Add(b); destBar.Controls.Add(b);   /* 26 Dec: they go deeper into a result, so they come with one */
             }
-            pinBar = new FlowLayoutPanel { Dock = DockStyle.Top, Height = Sc(42), BackColor = Theme.Page, Padding = new Padding(Sc(14), Sc(4), 0, 0), WrapContents = false };
+            pinBar = new FlowLayoutPanel { Dock = DockStyle.Top, Height = Sc(42), BackColor = Theme.Page, Padding = new Padding(Sc(21), Sc(4), 0, 0), WrapContents = false };
             destCanvas = new DB { Name = "destCanvas", Dock = DockStyle.Fill, BackColor = Theme.Page, AutoScroll = true };
             destCanvas.Paint += delegate(object s, PaintEventArgs e) { Prep(e.Graphics); PaintDest(e.Graphics); };
             Wire(destCanvas);
@@ -262,7 +262,7 @@ namespace AdeeboMeter
 
             // Health page
             healthPage = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Page, Visible = false };
-            var hb = new FlowLayoutPanel { Dock = DockStyle.Top, Height = Sc(64), BackColor = Theme.Page, Padding = new Padding(Sc(14), Sc(14), 0, 0), WrapContents = false };
+            var hb = new FlowLayoutPanel { Dock = DockStyle.Top, Height = Sc(64), BackColor = Theme.Page, Padding = new Padding(Sc(21), Sc(14), 0, 0), WrapContents = false };
             healthBtn = new PillButton(L.T("Run health check"), PillButton.K.Primary); healthBtn.Click += delegate { StartHealth(); };
             hb.Controls.Add(healthBtn);
             foreach (var t in new[] { new[] { "precall", L.T("Pre-call check") }, new[] { "dns", "DNS speed test" }, new[] { "vpn", "VPN map" }, new[] { "see", L.T("What can AdeeboMeter see here?") } })
@@ -283,7 +283,7 @@ namespace AdeeboMeter
 
             // Live capture page
             livePage = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Page, Visible = false };
-            var lb = new FlowLayoutPanel { Dock = DockStyle.Top, Height = Sc(64), BackColor = Theme.Page, Padding = new Padding(Sc(14), Sc(14), 0, 0), WrapContents = false };
+            var lb = new FlowLayoutPanel { Dock = DockStyle.Top, Height = Sc(64), BackColor = Theme.Page, Padding = new Padding(Sc(21), Sc(14), 0, 0), WrapContents = false };
             liveBtn = new PillButton(L.T("Start live capture"), PillButton.K.Primary); liveBtn.Click += delegate { ToggleLive(); };
             lb.Controls.Add(liveBtn);
             Func<string> liveText = () => Policy.NoCapture ? L.T("Live capture is turned off by your IT team (AdeeboMeter.policy).") : LiveCapture.Available ? L.F("Stops by itself after {0} min.", Cfg.LiveMin) : L.T("Needs Wireshark (tshark) and Npcap - not found on this PC.");
@@ -310,7 +310,7 @@ namespace AdeeboMeter
 
             // What's running page
             procPage = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Page, Visible = false };
-            var pbar = new FlowLayoutPanel { Dock = DockStyle.Top, Height = Sc(64), BackColor = Theme.Page, Padding = new Padding(Sc(14), Sc(14), 0, 0), WrapContents = false };
+            var pbar = new FlowLayoutPanel { Dock = DockStyle.Top, Height = Sc(64), BackColor = Theme.Page, Padding = new Padding(Sc(21), Sc(14), 0, 0), WrapContents = false };
             procSearch = new RoundBox(Sc(300), Draw.fBody, L.T("Find a process or app"));
             procSearch.Box.TextChanged += delegate { procList.AutoScrollPosition = Point.Empty; procList.Invalidate(); };
             pbar.Controls.Add(procSearch);
@@ -1339,7 +1339,7 @@ namespace AdeeboMeter
         DB connSum;
         void PaintConnSum(Graphics g)
         {
-            float x = 16 * S, y = 12 * S, w = connSum.ClientSize.Width - 32 * S, h = connSum.ClientSize.Height - 18 * S;
+            float x = 24 * S, y = 12 * S, w = connSum.ClientSize.Width - 48 * S, h = connSum.ClientSize.Height - 18 * S;
             var apps = list.ByApp(); int total = apps.Sum(a => a.Value);
             Kit.Box(g, new RectangleF(x, y, w, h), 14 * S); x += 18 * S; w -= 36 * S; y += 12 * S;
             using (var ink = new SolidBrush(Theme.Ink)) using (var sub = new SolidBrush(Theme.Sub))

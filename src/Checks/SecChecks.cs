@@ -162,11 +162,15 @@ namespace AdeeboMeter
         }
         // the newest installed update's date (shared with "Is this PC secure?"), MinValue when Windows doesn't say
         internal static DateTime LastHotfix() { bool late; return LastHotfix(out late); }
+        static readonly object fixLock = new object(); static DateTime fixKept; static long fixAt;
         internal static DateTime LastHotfix(out bool late)
         {
+            /* a 4-second question, asked by three checks: one answer serves a background run (15 min) or one pressed Checkup (1 min) */
+            lock (fixLock) if (fixAt != 0 && Clock.Mono.Ticks - fixAt < (Share ? 15 : 1) * TimeSpan.TicksPerMinute) { late = false; return fixKept; }
             var hf = Wmi(@"root\cimv2", "SELECT InstalledOn FROM Win32_QuickFixEngineering"); late = hf == null && wmiLate;
             DateTime last = DateTime.MinValue;
             if (hf != null) foreach (var h in hf) { DateTime d; var t = Convert.ToString(h["InstalledOn"], CultureInfo.InvariantCulture); if (DateTime.TryParse(t, CultureInfo.InvariantCulture, DateTimeStyles.None, out d) || DateTime.TryParse(t, CultureInfo.CurrentCulture, DateTimeStyles.None, out d))   /* WMI writes M/d/yyyy whatever the PC's language (Get-HotFix's known trap) - so invariant first */ if (d > last && d <= DateTime.Now.AddDays(1)) last = d; }
+            if (last != DateTime.MinValue) lock (fixLock) { fixKept = last; fixAt = Clock.Mono.Ticks; }
             return last;
         }
         static List<string[]> Updates(Monitor m, List<string> s)
@@ -862,7 +866,7 @@ namespace AdeeboMeter
         // Only on the background run's own threads: a check someone presses is always read fresh
         [ThreadStatic] internal static bool Share;
         static readonly Dictionary<string, KeyValuePair<long, List<string[]>>> shared = new Dictionary<string, KeyValuePair<long, List<string[]>>>(StringComparer.Ordinal);
-        internal static void Unshare() { lock (shared) shared.Clear(); }
+        internal static void Unshare() { lock (shared) shared.Clear(); lock (wmiKept) wmiKept.Clear(); lock (fixLock) fixAt = 0; }
         public static List<string[]> RunOne(Check c, Monitor m, List<string> sites)
         {
             KeyValuePair<long, List<string[]>> had; long now = Clock.Mono.Ticks;
@@ -870,7 +874,7 @@ namespace AdeeboMeter
             try
             {
                 var r = c.Run(m, sites ?? new List<string>()); if (r == null || r.Count == 0) return One(3, c.Title, "no result", "", null);
-                if (Share && sites == null && !r.Any(z => z.Length > 4 && z[4] == "u")) lock (shared) shared[c.Id] = new KeyValuePair<long, List<string[]>>(Clock.Mono.Ticks, r.Select(z => (string[])z.Clone()).ToList());   /* "couldn't read it" is asked again */
+                if (Share && sites == null && !r.Any(z => z[0] == "3" || z.Length > 4 && z[4] == "u")) lock (shared) shared[c.Id] = new KeyValuePair<long, List<string[]>>(Clock.Mono.Ticks, r.Select(z => (string[])z.Clone()).ToList());   /* "couldn't read it" is asked again */
                 return r;
             }
             catch (Exception e) { Program.Log("security " + c.Id + ": " + e); return One(3, c.Title, "couldn't check - " + Draw.Trunc(e.Message, 80), "", null); }

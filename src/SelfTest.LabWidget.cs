@@ -733,6 +733,8 @@ namespace AdeeboMeter
                 if (zero.First(z => z[0].StartsWith("HSTS", StringComparison.Ordinal))[1] != "cleared (max-age=0)") throw new InvalidOperationException("max-age=0 clears HSTS");
                 if (big.Count == 0) throw new InvalidOperationException("a huge max-age");
                 string dn = DateTime.UtcNow.ToString("r", CultureInfo.InvariantCulture); if (DestCheck.HttpRows("HTTP/1.1 200 OK", "HTTP/1.1 200 OK\r\nDate: " + dn + "\r\nAge: 10168\r\n\r\n", 20, true).Any(z => z[0].StartsWith("Clock", StringComparison.Ordinal))) throw new InvalidOperationException("a right clock was called wrong by a saved copy's age");
+                Func<double, int, bool> clock = (min, age) => DestCheck.HttpRows("HTTP/1.1 200 OK", "HTTP/1.1 200 OK\r\nDate: " + DateTime.UtcNow.AddMinutes(-min).ToString("r", CultureInfo.InvariantCulture) + (age > 0 ? "\r\nAge: " + age : "") + "\r\n\r\n", 20, true).Any(z => z[0].StartsWith("Clock", StringComparison.Ordinal));
+                if (clock(169.5, 10168)) throw new InvalidOperationException("a saved copy's own old date was called a wrong clock"); if (!clock(10, 0) || !clock(-10, 0)) throw new InvalidOperationException("a clock 10 minutes off isn't said"); if (!clock(-10, 600)) throw new InvalidOperationException("a clock 10 minutes behind isn't said with a saved copy");
                 if (DestCheck.HttpRows("HTTP/1.1 503 Service Unavailable", "HTTP/1.1 503 Service Unavailable\r\n\r\n", 20, false)[0][2] != "2") throw new InvalidOperationException("a 5xx is a problem");
             });
             T("language fonts: English -> Arabic -> English puts the same type back, and Settings > Text switches Barlow, Segoe UI and Easy to read both ways", () =>

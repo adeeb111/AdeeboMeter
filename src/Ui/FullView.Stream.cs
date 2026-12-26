@@ -49,7 +49,7 @@ namespace AdeeboMeter
         {
             g.TranslateTransform(streamCanvas.AutoScrollPosition.X, streamCanvas.AutoScrollPosition.Y);
             Begin(streamCanvas);
-            float x = 18 * S, y = 16 * S, w = streamCanvas.ClientSize.Width - 36 * S;
+            float x = 24 * S, y = 16 * S, w = streamCanvas.ClientSize.Width - 48 * S;
             y = Kit.Header(g, x, y, w, NavIcon("stream"), "Streaming", "Your streams, and what spoils them", "home");   /* design 3: the same header on every page */
             y = NowLine(g, streamCanvas, x, y, w);   /* back 24 Nov (Adeeb): the router ping and a busy PC are what spoil a stream */
             var all = WatchKit.Recent("stream");

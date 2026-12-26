@@ -127,6 +127,15 @@ namespace AdeeboMeter
         {
             var o = new HeapOpt { Version = 1 }; HeapSetInformation(IntPtr.Zero, 3, ref o, (UIntPtr)8);
         }
+        // the process's main heap only: it is never destroyed while we look, as another library's could be
+        [StructLayout(LayoutKind.Sequential)] struct HeapSum { public uint cb; public UIntPtr Allocated, Committed, Reserved, MaxReserve; }
+        [DllImport("kernel32.dll")] static extern IntPtr GetProcessHeap();
+        [DllImport("kernel32.dll")] static extern bool HeapSummary(IntPtr heap, uint flags, ref HeapSum s);
+        internal static bool MainHeap(out long used, out long held)
+        {
+            used = held = 0; try { var s = new HeapSum(); s.cb = (uint)Marshal.SizeOf(typeof(HeapSum)); if (!HeapSummary(GetProcessHeap(), 0, ref s)) return false; used = (long)s.Allocated.ToUInt64(); held = (long)s.Committed.ToUInt64(); return true; }
+            catch (EntryPointNotFoundException) { return false; }
+        }
         // this process's private bytes, the number Process.PrivateMemorySize64 gives (perf hunt M6, 29 Nov): on .NET Framework that
         // property reads every process and thread on the PC to find this one, and the footer asked once a second. -1: not known.
         [StructLayout(LayoutKind.Sequential)] struct MemCounters { public uint cb, PageFaultCount; public UIntPtr PeakWorkingSetSize, WorkingSetSize, QuotaPeakPagedPoolUsage, QuotaPagedPoolUsage, QuotaPeakNonPagedPoolUsage, QuotaNonPagedPoolUsage, PagefileUsage, PeakPagefileUsage, PrivateUsage; }

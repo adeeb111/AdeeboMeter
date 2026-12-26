@@ -1014,11 +1014,11 @@ namespace AdeeboMeter
         // hunters17 + 1.1.7 M8: the full collection runs on a worker thread, at most once a minute - it paused the corner widget
         // when it ran on the window's thread (every 5 minutes over budget, and on every window close)
         static int freeing; static long freedAt;
-        static void FreeMemory()
+        static bool FreeMemory()   /* false: one has just run, or runs now */
         {
             Draw.ClearMeasured();
-            long now = Clock.Mono.Ticks / TimeSpan.TicksPerMillisecond, at = System.Threading.Interlocked.Read(ref freedAt); if (at != 0 && now - at < 60000) return;   /* review: Environment.TickCount went negative after 25 days up - trims stopped */
-            if (System.Threading.Interlocked.CompareExchange(ref freeing, 1, 0) != 0) return;
+            long now = Clock.Mono.Ticks / TimeSpan.TicksPerMillisecond, at = System.Threading.Interlocked.Read(ref freedAt); if (at != 0 && now - at < 60000) return false;   /* review: Environment.TickCount went negative after 25 days up - trims stopped */
+            if (System.Threading.Interlocked.CompareExchange(ref freeing, 1, 0) != 0) return false;
             // hang hunt 13 Dec: with a window on screen only a plain collection - compacting the large-object heap pauses every thread
             // (the window too), and emptying the working set made the next paint page it all back in (the 6-8 s "window froze
             // while drawing" lines in the log came with these clean-ups); the deep clean waits until only the corner shows
@@ -1031,9 +1031,11 @@ namespace AdeeboMeter
                     if (deep) System.Runtime.GCSettings.LargeObjectHeapCompactionMode = System.Runtime.GCLargeObjectHeapCompactionMode.CompactOnce;
                     GC.Collect(); if (deep) { GC.WaitForPendingFinalizers(); GC.Collect(); try { Native.TrimHeaps(); } catch (EntryPointNotFoundException) { } }
                     if (deep) try { Native.SetProcessWorkingSetSize(Native.GetCurrentProcess(), (IntPtr)(-1), (IntPtr)(-1)); } catch { }
+                    if (deep) Program.Log("memory after a clean-up: " + LeakWatch.Parts());
                 }
                 finally { System.Threading.Interlocked.Exchange(ref freedAt, Clock.Mono.Ticks / TimeSpan.TicksPerMillisecond); System.Threading.Interlocked.Exchange(ref freeing, 0); }
             });
+            return true;
         }
         // the phone's hidden window goes after 3 quiet minutes (28 Nov, Adeeb: lighter) - it was kept for the whole session,
         // hours for a remembered phone; the next request builds it again
@@ -1116,7 +1118,7 @@ namespace AdeeboMeter
             if (remoteRunner == null || System.Threading.Volatile.Read(ref runnerBusy) > 0 || (DateTime.UtcNow - runnerAt).TotalMinutes < 3) return;
             if (!remoteRunner.IsDisposed) remoteRunner.Dispose();
             remoteRunner = null; Program.Log("phone: hidden window released after 3 quiet minutes");
-            try { marshal.BeginInvoke((Action)FreeMemory); } catch (InvalidOperationException) { }
+            try { marshal.BeginInvoke((Action)delegate { FreeMemory(); }); } catch (InvalidOperationException) { }
         }
         // the 99 MB budget (perf hunt M4, 29 Nov): with only the corner showing nothing big should be held, so a corner over it gets
         // the trim a closed view gets, looked at every 5 minutes - quietly, never a message. The open view is left alone (a capture,
@@ -1130,7 +1132,7 @@ namespace AdeeboMeter
             PcEvents.Tick();   /* restarts, shutdowns, updates, drives filling up - into the 7-day history */
             LeakWatch.Tick();   /* once an hour: handles, GDI, USER, threads and memory to the log, and whether they keep climbing */
             // 26 Dec: what a background run used goes back when it ends, with only the corner showing - not at the budget's edge
-            if (SoftRun.Ended && !SoftRun.Running && !(full != null && !full.IsDisposed && full.Visible)) { SoftRun.Ended = false; FreeMemory(); }
+            if (SoftRun.Ended && !SoftRun.Running && !(full != null && !full.IsDisposed && full.Visible && full.WindowState != FormWindowState.Minimized) && FreeMemory()) SoftRun.Ended = false;
             if ((DateTime.UtcNow - memAt).TotalMinutes < 5) return; memAt = DateTime.UtcNow;
             History.TidyDataSoon();   /* review: old lab drawings and reports are tidied every 6 h even with History off */
             // 22 Dec (Adeeb: "protected from overtime garbage"): all of this was skipped while the window was open, so one left open for
@@ -1139,7 +1141,7 @@ namespace AdeeboMeter
             bool open = full != null && !full.IsDisposed && full.Visible && full.WindowState != FormWindowState.Minimized; double idle = DriveCheck.IdleSeconds();
             if (dayTrimAt == DateTime.MinValue) dayTrimAt = Clock.Mono; if (DailyTrim((Clock.Mono - dayTrimAt).TotalHours, open, idle)) { dayTrimAt = Clock.Mono; FreeMemory(); return; }
             if (open && idle < 60) return;
-            long mb = Native.PrivateBytes() >> 20; if (mb < TrimFrom(open)) { memTrimMb = 0; memTrims = 0; return; }
+            long mb = Native.PrivateBytes() >> 20; if (mb < TrimFrom(open)) { if (mb < TrimFrom(open) - 6) { memTrimMb = 0; memTrims = 0; } return; }   /* one reading just under the line does not start the waits over */
             // review (perf): a trim that freed nothing waits 30 minutes. review r2: still over after trims - each wait doubles (5, 10, 20... up
             // to 4 h): every trim is a blocking full GC, and the working set it empties comes back from the disk
             if (memTrimMb > 0 && mb >= memTrimMb && (DateTime.UtcNow - memTrimAt).TotalMinutes < 30) return;

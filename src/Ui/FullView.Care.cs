@@ -153,8 +153,8 @@ namespace AdeeboMeter
                                 finally { Cost.Stop("care." + tool.Id, ct); lock (careStuck) careStuck.Remove(tool.Id); }
                                 /* 19 Dec (H5-23): left behind but it answered after all - that real answer is the one kept, not "Couldn't check" */
                                 if (run.Stop && box[0] != null) try { BeginInvoke((Action)delegate { RememberTool(tool, new[] { "", "", "", "" }, (List<string[]>)box[0]); }); } catch (InvalidOperationException) { }
-                            }) { IsBackground = true, Name = "pc care " + t.Id, Priority = ThreadPriority.BelowNormal };
-                            lock (careStuck) careStuck.Add(t.Id); th.Start();
+                            }) { IsBackground = true, Name = "pc care " + t.Id };
+                            lock (careStuck) careStuck.Add(t.Id); th.StartLow();
                             /* once one tool hung (WMI stuck), the others get 30 s each - ten WMI tools used to wait 90 s in turn, 15 minutes */
                             int waitS = careHung ? 30 : 90;
                             if (!th.Join(TimeSpan.FromSeconds(waitS))) { run.Stop = true; careHung = true; keep = false; Program.Log("pc care " + t.Id + ": no answer in " + waitS + " s"); rows = new List<string[]> { new[] { "3", "Couldn't check", "didn't answer in " + waitS + " s", "", "u" } }; }

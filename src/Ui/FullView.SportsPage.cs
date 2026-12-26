@@ -25,7 +25,7 @@ namespace AdeeboMeter
             spLive = RectangleF.Empty; Paper.Ground(g, new RectangleF(0, 0, sportsCanvas.ClientSize.Width, sportsCanvas.ClientSize.Height));
             g.TranslateTransform(sportsCanvas.AutoScrollPosition.X, sportsCanvas.AutoScrollPosition.Y);
             Begin(sportsCanvas); Paper.Fonts();
-            float x = 22 * S, y = 18 * S, w = sportsCanvas.ClientSize.Width - 44 * S; bool check = tab == "strcheck";
+            float x = 24 * S, y = 18 * S, w = sportsCanvas.ClientSize.Width - 48 * S; bool check = tab == "strcheck";
             if (check)
             {
                 y = SpStream(g, x, y, w); y = PaintReady(g, sportsCanvas, "sports", x, y, w);   /* 2 Dec: will the match play smoothly? from the last speed test */

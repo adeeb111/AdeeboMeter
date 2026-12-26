@@ -433,7 +433,7 @@ namespace AdeeboMeter
         public static int MaxPerSecond { get { return MaxServers + 2; } }   /* every playing server each second, plus room for the background ones */
         public static int MaxServers { get { return Cfg.GameBgServers >= 5 ? 16 : 8; } }   /* set by the Gamer preset (5 regions watched) - tweaking another row keeps it   // the Gamer preset watches twice as many */
 
-        public void Start(Monitor m) { if (th != null || Policy.NoGamer) return; mon = m; stop = false; wake.Reset(); th = new Thread(Loop) { IsBackground = true, Name = "GamePing", Priority = ThreadPriority.BelowNormal }; th.Start(); }
+        public void Start(Monitor m) { if (th != null || Policy.NoGamer) return; mon = m; stop = false; wake.Reset(); th = new Thread(Loop) { IsBackground = true, Name = "GamePing" }; th.StartLow(); }
         public void Stop() { stop = true; wake.Set(); var t = th; th = null; if (t != null) t.Join(3000); }
         public GameStat Stat(string game, GameServer s)
         {

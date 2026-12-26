@@ -18,7 +18,7 @@ namespace AdeeboMeter
         Panel BuildGuidePage()
         {
             guidePage = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Page, Visible = false };
-            var bar = new FlowLayoutPanel { Dock = DockStyle.Top, Height = Sc(64), BackColor = Theme.Page, Padding = new Padding(Sc(14), Sc(14), 0, 0), WrapContents = false };
+            var bar = new FlowLayoutPanel { Dock = DockStyle.Top, Height = Sc(64), BackColor = Theme.Page, Padding = new Padding(Sc(21), Sc(14), 0, 0), WrapContents = false };
             guideBox = new RoundBox(Sc(320), Draw.fInput, L.T("Which site won't open?"));
             guideBox.Box.KeyDown += delegate(object s, KeyEventArgs e) { if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; StartGuide("site", false); } };
             bar.Controls.Add(guideBox); var gChk = new PillButton(L.T("Check"), PillButton.K.Primary); gChk.Click += delegate { StartGuide("site", false); }; bar.Controls.Add(gChk);
@@ -193,7 +193,7 @@ namespace AdeeboMeter
         void PaintGuide(Graphics g)
         {
             g.TranslateTransform(guideCanvas.AutoScrollPosition.X, guideCanvas.AutoScrollPosition.Y);
-            float x = 14 * S, y = 8 * S, w = guideCanvas.ClientSize.Width - 28 * S;
+            float x = 24 * S, y = 8 * S, w = guideCanvas.ClientSize.Width - 48 * S;
             Begin(guideCanvas);
             if (ckShow) { PaintCheckupView(g, x, y, w); return; }   /* 1.1.8: a checkup's verdict (FullView.Checkups.cs) */
             var r = guideRun;

@@ -51,7 +51,7 @@ namespace AdeeboMeter
         {
             g.TranslateTransform(travelCanvas.AutoScrollPosition.X, travelCanvas.AutoScrollPosition.Y);
             Begin(travelCanvas);
-            float x = 20 * S, y = 6 * S, w = travelCanvas.ClientSize.Width - 40 * S;
+            float x = 24 * S, y = 6 * S, w = travelCanvas.ClientSize.Width - 48 * S;
             y = PaintStory(g, x, y, w);
             if (storyTarget != "") y = PaintJourney(g, x, y, w);
             var need = new Size(0, (int)(y + 30 * S)); SetNeed(travelCanvas, need);

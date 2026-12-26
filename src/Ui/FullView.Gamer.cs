@@ -66,7 +66,7 @@ namespace AdeeboMeter
         {
             g.TranslateTransform(gamerCanvas.AutoScrollPosition.X, gamerCanvas.AutoScrollPosition.Y);
             Begin(gamerCanvas);
-            float x = 18 * S, y = 16 * S, w = gamerCanvas.ClientSize.Width - 36 * S;
+            float x = 24 * S, y = 16 * S, w = gamerCanvas.ClientSize.Width - 48 * S;
             y = Kit.Header(g, x, y, w, NavIcon("gamer"), "Gamer Zone", "Your games, their servers, and your ping", "home");   /* design 3 */
             y = PaintGamerHud(g, x, y, w);
             y = PaintReady(g, gamerCanvas, "gamer", x, y, w);

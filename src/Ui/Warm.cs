@@ -59,8 +59,8 @@ namespace AdeeboMeter
             {
                 try { int bad; var sw = System.Diagnostics.Stopwatch.StartNew(); int n = Compile(out bad); Program.Log("window code made ready: " + n + " pieces in " + sw.ElapsedMilliseconds + " ms"); }
                 catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("window code: " + e.Message); }
-            }) { IsBackground = true, Priority = ThreadPriority.BelowNormal, Name = "warm" };
-            t.Start();
+            }) { IsBackground = true, Name = "warm" };
+            t.StartLow();
         }
         internal static int Compile(out int missing)
         {

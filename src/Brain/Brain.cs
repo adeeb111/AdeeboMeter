@@ -109,8 +109,8 @@ namespace AdeeboMeter
                         bgGo.WaitOne(); var job = bgJob; bgJob = null; string jn = bgName; var cm = Cost.Start();
                         try { if (job != null) job(); } catch (Exception e) { Program.Log("pc job: " + e.Message); } finally { Cost.Stop(jn, cm); System.Threading.Interlocked.Exchange(ref pcBusy, 0); }   /* 19 Dec (H5-19): counted even when it threw */
                     }
-                }) { IsBackground = true, Priority = System.Threading.ThreadPriority.Lowest, Name = "pc jobs" };
-                bgThread.Start();
+                }) { IsBackground = true, Name = "pc jobs" };
+                bgThread.StartLow(System.Threading.ThreadPriority.Lowest);
             }
             bgGo.Set();
         }

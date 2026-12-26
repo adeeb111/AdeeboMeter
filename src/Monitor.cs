@@ -137,8 +137,8 @@ namespace AdeeboMeter
             availHandler = delegate(object o, NetworkAvailabilityEventArgs e) { Events.Add(e.IsAvailable ? 0 : 2, "net", e.IsAvailable ? "Network is back" : Voice.P("Every network connection just dropped.", "All network connections dropped.")); netChanged = true; wake.Set(); };   /* 19 Dec (T5-11): a soft change - the same network coming back keeps its rings, so a flapping link reaches the outage log; another network is still started afresh (StillSameNet) */
             try { NetworkChange.NetworkAddressChanged += addrHandler; NetworkChange.NetworkAvailabilityChanged += availHandler; } catch { }
             RefreshInterfaces();
-            var s = new Thread(SamplerLoop); s.IsBackground = true; s.Name = "sampler"; s.Priority = ThreadPriority.BelowNormal; samplerT = s; s.Start();
-            var p = new Thread(ProbeLoop); p.IsBackground = true; p.Name = "probe"; p.Priority = ThreadPriority.BelowNormal; probeT = p; p.Start();
+            var s = new Thread(SamplerLoop); s.IsBackground = true; s.Name = "sampler"; samplerT = s; s.StartLow();
+            var p = new Thread(ProbeLoop); p.IsBackground = true; p.Name = "probe"; probeT = p; p.StartLow();
         }
         public void Stop()
         {

@@ -154,7 +154,7 @@ namespace AdeeboMeter
         void PaintReplay(Graphics g)
         {
             g.TranslateTransform(replayCanvas.AutoScrollPosition.X, replayCanvas.AutoScrollPosition.Y);
-            float x = 14 * S, y = 12 * S, w = replayCanvas.ClientSize.Width - 28 * S;
+            float x = 24 * S, y = 12 * S, w = replayCanvas.ClientSize.Width - 48 * S;
             Begin(replayCanvas);
             using (var ink = new SolidBrush(Theme.Ink)) using (var muted = new SolidBrush(Theme.Muted)) using (var sub = new SolidBrush(Theme.Sub)) using (var line = new Pen(Theme.Line2))
             {

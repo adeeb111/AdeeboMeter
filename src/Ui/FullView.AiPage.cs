@@ -41,7 +41,7 @@ namespace AdeeboMeter
         void PaintAi(Graphics g)
         {
             g.TranslateTransform(aiCanvas.AutoScrollPosition.X, aiCanvas.AutoScrollPosition.Y);
-            float x = 22 * S, y = 16 * S, w = aiCanvas.ClientSize.Width - 44 * S; Begin(aiCanvas);
+            float x = 24 * S, y = 16 * S, w = aiCanvas.ClientSize.Width - 48 * S; Begin(aiCanvas);
             var nw = Agents.Current;
             if (!SideLook) {   /* 25 Dec: the name is in the top line */
             var tile = new RectangleF(x, y, 34 * S, 34 * S); Theme.Fill(g, tile, 9 * S, AiSoft); Ico(g, "ai", new RectangleF(tile.X + 7 * S, tile.Y + 7 * S, 20 * S, 20 * S), AiText);

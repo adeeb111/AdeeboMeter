@@ -477,7 +477,7 @@ namespace AdeeboMeter
         void PaintMine(Graphics g)
         {
             g.TranslateTransform(mineCanvas.AutoScrollPosition.X, mineCanvas.AutoScrollPosition.Y); Begin(mineCanvas);
-            var t = MyTab(curMine); float x = 22 * S, y = 18 * S, w = mineCanvas.ClientSize.Width - 44 * S;
+            var t = MyTab(curMine); float x = 24 * S, y = 18 * S, w = mineCanvas.ClientSize.Width - 48 * S;
             if (t == null) { y = Kit.Header(g, x, y, w, "star", "Your tab", "Pin tools here from any tool page or search result.", "mine"); return; }
             y = Kit.Header(g, x, y, w, "star", t.Name, L.T("Your own tab - one click to what you use most."), "mine");
             if (t.Items.Count == 0)

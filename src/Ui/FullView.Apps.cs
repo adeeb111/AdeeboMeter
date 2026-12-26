@@ -227,7 +227,7 @@ namespace AdeeboMeter
         // the running programs: Windows' one list; its slower way where there is none; null when neither answers
         static List<ProcSnap.P> AppsProcs()
         {
-            var l = ProcSnap.Recent(2); if (l != null) return l;
+            var l = ProcSnap.Take(); if (l != null) return l;   /* never a shared, older list: the processor share is worked out from the time between two looks */
             Process[] ps; try { ps = Process.GetProcesses(); } catch (Exception e) { if (e is OutOfMemoryException) throw; return null; }
             l = new List<ProcSnap.P>();
             foreach (var p in ps)

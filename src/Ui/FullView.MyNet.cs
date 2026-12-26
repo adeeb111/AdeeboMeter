@@ -82,7 +82,7 @@ namespace AdeeboMeter
         void PaintMyNet(Graphics g)
         {
             var sp = mynetCanvas.AutoScrollPosition; g.TranslateTransform(sp.X, sp.Y); Begin(mynetCanvas);
-            float x = 18 * S, y = 16 * S, w = mynetCanvas.ClientSize.Width - 36 * S;
+            float x = 24 * S, y = 16 * S, w = mynetCanvas.ClientSize.Width - 48 * S;
             var v = MyNet.Current; var ranks = AppRanks(v);
             y = Kit.Header(g, x, y, w, "world", "Internet traffic", MyNetStatus(v), "dest");
 
