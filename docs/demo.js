@@ -89,10 +89,10 @@
   /* what the problem tiles run: icon, colour, the tool whose example answers it, or a page */
   function problems() {
     return [
-      ["world", C.red, T("I have no internet"), T("nothing opens - works even when you can't google it"), "@break"], ["bolt", C.amber, T("My internet is slow"), T("pages take ages"), "feltslow"], ["story", C.red, T("Internet stops and starts"), T("works, then doesn't, then works"), "timeline"],
-      ["play", C.amber, T("Videos keep buffering"), T("YouTube, Netflix stop and spin"), "@stream"], ["wifi", C.red, T("Can't find my Wi-Fi"), T("the network isn't in the list"), "join"], ["server", C.pink, T("Only one website is broken"), T("everything else works"), "http"],
-      ["phone", C.violet, T("Calls are choppy"), T("Teams, Zoom, WhatsApp cut out"), "teams"], ["game", C.violet, T("My game lags"), T("ping spikes, rubber-banding"), "lag"], ["pc", C.teal, T("My PC feels slow"), T("everything takes a long time"), "pcwhy"],
-      ["disk", C.teal, T("Running out of space"), pageName("storage"), "@storage"], ["fan", C.green, T("Fan is loud or it's hot"), pageName("hw"), "cpuheld"], ["time", C.blue, T("It was fine yesterday"), pageName("changes"), "changed"]
+      ["world", C.red, T("No internet"), T("Nothing opens"), "@break"], ["bolt", C.amber, T("Internet is slow"), T("Pages take ages"), "feltslow"], ["story", C.red, T("Stops and starts"), T("Works, then doesn't"), "timeline"],
+      ["play", C.amber, T("Videos buffer"), T("They stop and spin"), "@stream"], ["wifi", C.red, T("Can't find my Wi-Fi"), T("Not in the list"), "join"], ["server", C.pink, T("One website is broken"), T("Everything else works"), "http"],
+      ["phone", C.violet, T("Calls are choppy"), T("Teams, Zoom, WhatsApp"), "teams"], ["game", C.violet, T("My game lags"), T("Ping jumps"), "lag"], ["pc", C.teal, T("My PC is slow"), T("Everything takes long"), "pcwhy"],
+      ["disk", C.teal, T("Out of space"), pageName("storage"), "@storage"], ["fan", C.green, T("Loud or hot"), pageName("hw"), "cpuheld"], ["time", C.blue, T("Fine yesterday"), pageName("changes"), "changed"]
     ];
   }
 

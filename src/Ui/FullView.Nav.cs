@@ -194,11 +194,12 @@ namespace AdeeboMeter
             var d = new Dictionary<string, string>(StringComparer.Ordinal); var seen = new HashSet<int>(); int last = 0;
             foreach (var id in bar)
             {
-                if (id == "toolbox" && last == 0) continue;   /* right after Home, where Adeeb put it (22 Nov): no caption of its own */
+                if (id == "toolbox" && (last == 0 || !bar.Contains("shell") && !bar.Contains("lab"))) continue;   /* the short bar: one tool row needs no caption */   /* right after Home, where Adeeb put it (22 Nov): no caption of its own */
                 int gi = Array.FindIndex(NavGroups, q => Array.IndexOf(q, id, 1) > 0); if (gi < 0) gi = 3;   /* your own tabs */
                 if (gi == last) continue; if (!seen.Add(gi) || gi == 0) return new Dictionary<string, string>(StringComparer.Ordinal);
                 last = gi; d[id] = NavGroups[gi][0];
             }
+            if (!bar.Contains("shell") && !bar.Contains("lab")) foreach (var id in d.Keys.ToList()) if (d[id] != "Good for") d.Remove(id);   /* the short bar (2.0): eight rows need no captions - only the extras say what they are for */
             return d;
         }
         // the PC's and the internet's level, as the Classic layout's status strip shows them
@@ -207,6 +208,11 @@ namespace AdeeboMeter
             int pc = snap.Path.Length > 0 ? snap.Path[0] : 3, care = CareLvCached(), net = 0;
             for (int i = 1; i < 5 && i < snap.Path.Length; i++) if (snap.Path[i] == 1 || snap.Path[i] == 2) net = Math.Max(net, snap.Path[i]);
             return new[] { pc == 1 || pc == 2 ? pc : care == 1 || care == 2 ? 1 : 0, net };
+        }
+        // the small arrow of something that opens in place: down = closed, up = open
+        static void Chevron(Graphics g, PointF c, bool up, Color col)
+        {
+            float a = 4.5f * S, k = up ? -1 : 1; using (var p = new Pen(col, 1.8f * S) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round }) g.DrawLines(p, new[] { new PointF(c.X - a, c.Y - a / 2 * k), new PointF(c.X, c.Y + a / 2 * k), new PointF(c.X + a, c.Y - a / 2 * k) });
         }
         void PaintSideNav(Graphics g, Rectangle r)
         {
@@ -222,11 +228,16 @@ namespace AdeeboMeter
             var bar = NavBar().ToList(); var more = NavMore().ToList();
             // 22 Nov (Adeeb: "make it tighter when all is enabled"): tighter rows to start with, and they shrink until everything fits
             // (40/34 px down to 30/28); only past that does the rest go behind "More..."
-            float bigH, smallH; int fitBar, fitMore; float hAll = r.Height / S - NavBrand + (more.Count == 0 ? 24 : 0);
+            float bigH, smallH; int fitBar, fitMore; 
+            // 25 Dec (2.0): what isn't on the bar sits under one "More" row that opens and closes in place. Too little height for that
+            // row: it all goes to the "More..." menu, as before
+            bool fold = more.Count > 0, open = fold && (Cfg.NavOpen == 1 || Cfg.NavOpen == 0 && !Cfg.Simple); int rowsN = bar.Count + (fold ? 1 : 0), subN = open ? more.Count : 0;
+            float hAll = r.Height / S - NavBrand + (subN == 0 ? 24 : 0);
             // 25 Dec: the sections under short captions (Mine, Tools, Follow) - only in the order they come in, and only when the rows
             // don't have to shrink below 30 px or fold for them
-            var caps = NavCaps(bar); int capN = caps.Count; NavFit(bar.Count, more.Count, hAll - capN * 23, out bigH, out smallH, out fitBar, out fitMore);
-            if (capN > 0 && (fitBar < bar.Count || fitMore < more.Count)) { caps.Clear(); NavFit(bar.Count, more.Count, hAll, out bigH, out smallH, out fitBar, out fitMore); }
+            var caps = NavCaps(bar); int capN = caps.Count; NavFit(rowsN, subN, hAll - capN * 23, out bigH, out smallH, out fitBar, out fitMore);
+            if (capN > 0 && (fitBar < rowsN || fitMore < subN)) { caps.Clear(); NavFit(rowsN, subN, hAll, out bigH, out smallH, out fitBar, out fitMore); }
+            if (fitBar < rowsN) { fold = open = false; fitMore = 0; fitBar = Math.Min(fitBar, bar.Count); }
             bigH = Math.Min(bigH, 34); smallH = Math.Min(smallH, 32); int[] lvs = NavLevels(); navHidden = bar.Skip(fitBar).ToList();
             Action<string, bool> row = (id, small) =>
             {
@@ -235,13 +246,13 @@ namespace AdeeboMeter
                     if (cap == "") y += 9 * S;
                     else { y += 5 * S; string ct = L.T(cap); float cw = g.MeasureString(ct, Draw.fTiny).Width; using (var cb = new SolidBrush(Kit.Mix(sub, bg, 0.42f))) g.DrawString(ct, Draw.fTiny, cb, L.IsRtl ? x + w - 12 * S - cw : x + 12 * S, y); y += 18 * S; }
                 }
-                float h = (small ? smallH : bigH) * S; var rr = new RectangleF(x, y, w, h); bool sel = cur == id;
+                float h = (small ? smallH : bigH) * S, ind = small ? 14 * S : 0; var rr = new RectangleF(x, y, w, h); bool sel = cur == id;
                 if (sel) { if (hc) Theme.Stroke(g, rr, 9 * S, SystemColors.Highlight, 2 * S); else Theme.Fill(g, rr, 9 * S, Theme.Blue); }   /* the current page: a solid logo-blue row (review 24 Nov: the faint wash was 1.3:1) */
                 bool rtl = L.IsRtl; var nf = Draw.fBtn;   /* design 4: in Arabic the icon sits on the right and the name reads toward it */
-                Kit.Icon(g, NavIcon(id), new RectangleF(rtl ? x + w - 32 * S : x + 14 * S, y + (h - 18 * S) / 2, 18 * S, 18 * S), sel ? (hc ? SystemColors.Highlight : Theme.OnBlue) : sub);
+                Kit.Icon(g, NavIcon(id), new RectangleF(rtl ? x + w - 32 * S - ind : x + 14 * S + ind, y + (h - 18 * S) / 2, 18 * S, 18 * S), sel ? (hc ? SystemColors.Highlight : Theme.OnBlue) : sub);
                 using (var b = new SolidBrush(sel ? (hc ? ink : Theme.OnBlue) : sub))
                 using (var tf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap | (rtl ? StringFormatFlags.DirectionRightToLeft : 0), Trimming = StringTrimming.EllipsisCharacter })
-                    g.DrawString(L.T(NavName(id)), nf, b, new RectangleF(rtl ? x + 8 * S : x + 42 * S, y + (h - nf.GetHeight(g)) / 2, w - 50 * S, nf.GetHeight(g) + 2), tf);
+                    g.DrawString(L.T(NavName(id)), nf, b, new RectangleF(rtl ? x + 8 * S : x + 42 * S + ind, y + (h - nf.GetHeight(g)) / 2, w - 50 * S - ind, nf.GetHeight(g) + 2), tf);
                 // a dot where something is worth a look: My Internet and My PC (the status strip's chips, on the row they belong to)
                 int nlv = id == "check" ? lvs[1] : id == "pc" ? lvs[0] : 0; string nsay = L.T(NavName(id));
                 if (nlv == 1 || nlv == 2) { float ds = 8 * S; var dr = new RectangleF(rtl ? x + 12 * S : x + w - 20 * S, y + (h - ds) / 2, ds, ds); using (var db = new SolidBrush(Theme.C(nlv == 2 ? "#FF7A6B" : "#FCD34D"))) g.FillEllipse(db, dr); nsay += "  ·  " + L.T(nlv == 2 ? "problem" : "worth a look"); }
@@ -249,10 +260,19 @@ namespace AdeeboMeter
                 y += h + 1 * S;
             };
             foreach (var id in bar.Take(fitBar)) row(id, false);
+            if (fold)
+            {
+                bool inside = !open && more.Contains(cur), mr = L.IsRtl; var rr = new RectangleF(x, y, w, bigH * S); string mt = L.T("More"); Color mc = inside ? (hc ? ink : Theme.OnBlue) : sub;
+                if (inside) { if (hc) Theme.Stroke(g, rr, 9 * S, SystemColors.Highlight, 2 * S); else Theme.Fill(g, rr, 9 * S, Theme.Blue); }   /* closed with the page in it: the row says where you are */
+                Kit.Icon(g, "more", new RectangleF(mr ? x + w - 32 * S : x + 14 * S, y + (rr.Height - 18 * S) / 2, 18 * S, 18 * S), mc);
+                using (var b = new SolidBrush(mc)) using (var tf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap | (mr ? StringFormatFlags.DirectionRightToLeft : 0), Trimming = StringTrimming.EllipsisCharacter }) g.DrawString(mt, Draw.fBtn, b, new RectangleF(mr ? x + 30 * S : x + 42 * S, y + (rr.Height - Draw.fBtn.GetHeight(g)) / 2, w - 72 * S, Draw.fBtn.GetHeight(g) + 2), tf);
+                Chevron(g, new PointF(mr ? x + 18 * S : x + w - 18 * S, y + rr.Height / 2), open, mc);
+                bool was = open; ActNamed(sideNav, rr, delegate { Cfg.NavOpen = was ? 2 : 1; Cfg.Save(); sideNav.Invalidate(); }, mt); y += rr.Height + 1 * S;
+            }
             y += 6 * S;
             if (fitBar < bar.Count) using (var b = new SolidBrush(Kit.Mix(sub, bg, 0.3f))) { string mo = L.T("More"); float mw = g.MeasureString(mo, Draw.fTiny).Width; g.DrawString(mo, Draw.fTiny, b, L.IsRtl ? x + w - 14 * S - mw : x + 14 * S, y); } y += (fitBar < bar.Count ? 18 : 0) * S;   /* 25 Dec: a caption over what is simply the rest said nothing */
             foreach (var id in more.Take(fitMore)) row(id, true);
-            if (fitMore < more.Count || fitBar < bar.Count)
+            if (!fold && more.Count > 0 || open && fitMore < more.Count || fitBar < bar.Count)
             {
                 var rr = new RectangleF(x, y, w, 36 * S); bool mrtl = L.IsRtl; Kit.Icon(g, "more", new RectangleF(mrtl ? x + w - 32 * S : x + 14 * S, y + 9 * S, 18 * S, 18 * S), sub);   /* 22 Dec (Arabic): mirrored like the rows above it - "(1" and ")" stood apart */
                 using (var b = new SolidBrush(sub)) using (var tf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap | (mrtl ? StringFormatFlags.DirectionRightToLeft : 0), Trimming = StringTrimming.EllipsisCharacter }) g.DrawString(L.T("More...") + "  (" + (more.Count - fitMore + bar.Count - fitBar).ToString(CultureInfo.CurrentCulture) + ")", Draw.fBody, b, new RectangleF(mrtl ? x + 8 * S : x + 42 * S, y + (36 * S - Draw.fBody.GetHeight(g)) / 2, w - 50 * S, Draw.fBody.GetHeight(g) + 2), tf);

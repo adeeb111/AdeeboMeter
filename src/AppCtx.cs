@@ -365,10 +365,13 @@ namespace AdeeboMeter
             Cfg.NavApps = true;
             if (!first && !Cfg.NavLast) { Cfg.Nav = Cfg.NavOrder(Cfg.Nav); Views.MigrateNav(Cfg.NavOrder); }   /* 25 Dec: the app's own sections first, once */
             Cfg.NavLast = true;
+            if (first) { var ev = Views.Default("everyday"); Cfg.Nav = ev.Nav; Cfg.HiddenSecs = ev.Hidden; }   /* 25 Dec: the short side bar from the first look, before the question is answered */
+            else if (!Cfg.NavSimple) Views.MigrateShort();
+            Cfg.NavSimple = true;
             if (!Cfg.AiView) Views.MigrateAi(); Cfg.AiView = true;   /* a first start too: AI & Agents shows in its own view and in Everything */
             // review 1.1.6 P1 #1: a file that says setupdone=0 is a fresh install whose questions are still open - not an upgrade
             bool pendingSetup = !first && !Cfg.SetupDone && !settingsHeld;   /* 19 Dec PC review: held = set up already, as far as we know */
-            if (Cfg.WelcomeStep < 0) Cfg.WelcomeStep = first || pendingSetup ? 0 : 4;   /* 28 Nov: the welcome cards are for new installs only */
+            if (Cfg.WelcomeStep < 0) Cfg.WelcomeStep = 4;   /* 25 Dec: one question, then Home - the four cards live in Learn; Settings shows them on Home if wanted */
             // review 1.1.6 D1 #9 (and Adeeb: "it should open on that language"): a first start speaks the Windows display language
             // when AdeeboMeter has it; the language button at the top switches back in one click
             if (first) { string ui = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName; if (L.Languages.Any(z => z[0] == ui)) Cfg.Lang = ui; }

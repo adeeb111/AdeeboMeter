@@ -41,7 +41,6 @@ Check a destination	Comprobar un destino
 Check for updates  >	Buscar actualizaciones  >
 Checks you start	Comprobaciones que inicias
 Companion	Compañero
-My PC feels slow	Mi PC va lento
 Connections	Conexiones
 Corner widget size	Tamaño del widget
 Dark	Dark
@@ -55,7 +54,6 @@ Everyday	Uso diario
 Export settings...	Exportar ajustes...
 Export...	Exportar...
 FINDING	HALLAZGO
-Fan is loud or it's hot	El ventilador hace ruido o se calienta
 Finish walk test	Terminar recorrido
 Follow	Seguir
 Follow Windows	Según Windows
@@ -67,23 +65,19 @@ Gamer Zone	Zona de juegos
 General	General
 Got it	Entendido
 HOW LONG EACH STEP TAKES	CUÁNTO TARDA CADA PASO
-HOW WOULD YOU LIKE ADEEBOMETER?	¿CÓMO QUIERES USAR ADEEBOMETER?
 History	Historial
 History & data	Historial y datos
 Hover wait on the folded chip	Espera al pasar el cursor sobre el widget plegado
 How long a row's Sniff button captures before opening Wireshark.	Cuánto tiempo captura el botón Sniff de una fila antes de abrir Wireshark.
 How strongly the corner widget shows when you're not hovering it.	Qué tan visible es el widget de la esquina cuando no tienes el puntero encima.
 How visible	Visibilidad
-I have no internet	No tengo internet
 I'm running out of storage	Me queda poco espacio
 Import settings...	Importar ajustes...
 Import...	Importar...
 Inside Windows	Dentro de Windows
 Internet and DNS check	Prueba de Internet y DNS
-Internet stops and starts	Internet va y viene
 Investigate	Investigar
 Investigate a problem	Investigar un problema
-It was fine yesterday	Ayer funcionaba bien
 Keep game history for	Guardar historial de juego por
 Keep history for	Guardar historial por
 Lag graph for streaming	Gráfico de retrasos del streaming
@@ -113,7 +107,6 @@ Not sure what's wrong	No sé qué falla
 Off	Desactivado
 On	Sí
 Online lookups on	Consultas en línea activadas
-Only one website is broken	Solo falla un sitio web
 Open ›	Abrir ›
 Overview	Resumen
 PROTOCOL HIERARCHY (BY PACKETS)	JERARQUÍA DE PROTOCOLOS (POR PAQUETES)
@@ -167,7 +160,6 @@ TODAY	Hoy
 TOP BY CPU	MAYOR USO DE CPU
 TOP BY MEMORY	MAYOR USO DE MEMORIA
 Teams call detection	Detección de llamadas de Teams
-Teams, Zoom, WhatsApp cut out	Teams, Zoom o WhatsApp se cortan
 Test these now	Probar ahora
 Test under load...	Probar con carga...
 The default - every check close. Router every 2 s, internet every 15 s: notices trouble within seconds.	La opción predeterminada: comprobaciones frecuentes. Router cada 2 s, internet cada 15 s. Detecta problemas en segundos.
@@ -192,24 +184,15 @@ Widget	Widget
 Widget style	Estilo del widget
 Windows	Windows
 Windows counters · no admin	Contadores de Windows · sin permisos de administrador
-You can switch any time in Settings › General.	Puedes cambiarlo cuando quieras en Ajustes › General.
-YouTube, Netflix stop and spin	YouTube o Netflix se quedan cargando
 Your PC	Tu PC
 Your Wi-Fi	Tu Wi-Fi
 everything else works	lo demás funciona
-everything takes a long time	todo tarda mucho
 measure	medir
-nothing opens - works even when you can't google it	no se abre nada; funciona incluso si no puedes buscar en Google
 opens the website in your browser - AdeeboMeter itself never checks	abre el sitio en tu navegador; AdeeboMeter no busca actualizaciones por su cuenta
-something is working hard	algo está usando muchos recursos
 the network isn't in the list	la red no aparece en la lista
 tshark is the heaviest thing AdeeboMeter can run, so it always stops by itself.	tshark es lo que más recursos puede usar en AdeeboMeter, por eso siempre se detiene solo.
-what changed since then?	¿qué cambió desde entonces?
-works, then doesn't, then works	funciona, deja de funcionar y vuelve
 Test my speed	Medir mi velocidad
 Stop	Detener
-The everyday pages: Home, My Internet, My PC, the Toolbox and Learn.	Las páginas de cada día: Inicio, Mi Internet, Mi PC, Herramientas y Aprender.
-Every page: also History, My Apps, My Security and AI & Agents.	Todas las páginas: también Historial, Mis apps, Mi seguridad e IA y agentes.
 Network	Red
 Devices	Dispositivos
 Traffic Lab	Laboratorio de tráfico
@@ -1164,7 +1147,6 @@ What should it remember?	¿Qué debe recordar?
 What may it ask the internet?	¿Qué puede consultar en internet?
 For engineers: capture limits	Para ingenieros: límites de captura
 Skip	Omitir
-All of this can be changed any time in Settings.	Puedes cambiar todo esto en Ajustes cuando quieras.
 Plain - no jokes	Directo, sin bromas
 checks a minute	comprobaciones por minuto
 Neon	Neon
@@ -1519,7 +1501,6 @@ Narrowest pipe:	Cuello de botella:
 Neighbour Advertisement: me	Anuncio de vecino: yo
 Neighbour Solicitation: who has fe80::1?	Solicitud de vecino: ¿quién tiene fe80::1?
 New code	Nuevo código
-New look: sections down the left, search on top, a live meter. Prefer the Classic tabs?	Nuevo diseño: secciones a la izquierda, búsqueda arriba y medidor en vivo. ¿Prefieres las pestañas clásicas?
 New record: 	Nuevo récord: 
 New:	Nuevo:
 Next	Siguiente
@@ -1593,7 +1574,6 @@ Pay yourself first: move the 20% on payday.	Ahórralo primero: aparta el 20% al 
 Penny - the lightest touch	Penny: la opción más ligera
 Phones take files up to 100 MB from here.	Los teléfonos reciben archivos de hasta 100 MB desde aquí.
 Pick a day	Elige un día
-Pick all that fit. You'll only see the pages you need - the rest stay one switch away in Settings.	Elige todas las opciones que correspondan. Solo verás las páginas que necesitas. Las demás se activan con un interruptor en Ajustes.
 Picture (PNG)	Imagen (PNG)
 Picture copied - paste it into a chat, a mail or a document	Imagen copiada: pégala en un chat, correo o documento
 Plain words: no jokes, just what's happening.	Lenguaje directo: sin bromas, solo lo que ocurre.
@@ -1679,7 +1659,6 @@ Starting the speed test...	Iniciando prueba de velocidad...
 Still recording the conversation above. You picked	Sigo grabando la comunicación de arriba. Elegiste
 Stop watching	Dejar de supervisar
 Stopped.	Detenido.
-Suits you	A tu medida
 Switching to 	Cambiando a 
 TAKES	TARDA
 TALKS LIKE - HOVER TO HEAR ONE	ASÍ HABLA: PON EL PUNTERO PARA VER UNA FRASE
@@ -1803,7 +1782,6 @@ What $100 buys, year by year, at 3% inflation (today to 10 years)	Qué compran $
 What AdeeboMeter recorded	Lo que registró AdeeboMeter
 What are you watching? (only for your own records)	¿Qué estás viendo? (solo para tu registro)
 What changed on my server?	¿Qué cambió en mi servidor?
-What do you use your internet for?	¿Para qué usas internet?
 What's locked with the public half only the private half opens.	Lo cifrado con la parte pública solo se abre con la privada.
 What's on my clipboard	Qué hay en mi portapapeles
 Why is this PC struggling? (step by step)	¿Por qué le cuesta tanto a este PC? (paso a paso)
@@ -4285,7 +4263,6 @@ Unpin	Desfijar
 Unsteady	Inestable
 Update:	Actualización:
 Verdict	Veredicto
-WHAT'S GOING ON?  ·  TAP WHAT YOU SEE	¿QUÉ PASA?  ·  TOCA LO QUE VES
 Watch out	Cuidado
 Weather is off: your IT team turned online lookups off.	El clima está apagado: tu equipo de TI desactivó las consultas en línea.
 Week	Semana
@@ -4514,9 +4491,6 @@ Add my own server...	Añadir mi propio servidor...
 closest speed server	servidor de velocidad más cercano
 I can't name it	No sé decir qué es
 pages take ages	las páginas tardan muchísimo
-ping spikes, rubber-banding	picos de ping, saltos hacia atrás
-Running out of space	Me quedo sin espacio
-the drive is full or Windows warns about it	el disco está lleno o Windows te avisa
 the VPN may be the slow part	la VPN puede ser la parte lenta
 how much of the delay is the VPN tunnel, and whether everything goes through it	cuánto del retraso es el túnel VPN, y si todo pasa por él
 it works at home but not on VPN or at work	funciona en casa pero no con VPN o en el trabajo
@@ -4845,7 +4819,6 @@ Hide while it stays like this	Ocultar mientras siga así
 Never show	No mostrar nunca
 Only once a phone is remembered: a waiting room at AdeeboMeter's relay so the phone can find this PC (sealed - the relay can't read it), and once an hour one request to the relay for the time, so both sides pick the same room.	Solo cuando hay un teléfono recordado: una sala de espera en el relé de AdeeboMeter para que el teléfono encuentre este PC (sellada: el relé no puede leerla), y una vez por hora una petición de la hora al relé, para que ambos lados elijan la misma sala.
 See what's running	Ver qué se está ejecutando
-Step {0} of 4	Paso {0} de 4
 The network is fine.	La red está bien.
 a waiting room for your phone, and a clock check once an hour	una sala de espera para tu teléfono y una comprobación de la hora cada hora
 disk	disco
@@ -5734,9 +5707,6 @@ You have {0}. Check now opens the website, which compares it with the newest - A
 Check my PC	Revisar mi PC
 Speed, disk, battery, stability - one report	Velocidad, disco, batería, estabilidad: un solo informe
 Check my connection	Revisar mi conexión
-Wi-Fi, router, provider, names - where it breaks	Wi-Fi, router, proveedor, nombres: dónde falla
-Check a website	Revisar un sitio web
-One site or app, end to end	Un sitio o app, de punta a punta
 Measurements you can send to your provider	Mediciones que puedes enviar a tu proveedor
 Check my PC - one report, everything that matters	Revisar mi PC: un solo informe con todo lo importante
 Hi - my internet loses packets at {0} this week.	Hola: mi internet pierde paquetes a las {0} esta semana.
@@ -6678,14 +6648,7 @@ PAST YOUR ROUTER	MÁS ALLÁ DE TU ROUTER
 Your home network	Tu red doméstica
 The far end	El otro extremo
 Work calls	Llamadas de trabajo
-Teams, Zoom, Meet - notices a call and watches closer	Teams, Zoom, Meet: detecta una llamada y vigila más de cerca
-Your game servers' ping and whose lag it is	El ping de tus servidores de juego y de quién es el lag
-Netflix, YouTube, IPTV - why it buffered	Netflix, YouTube, IPTV: por qué se quedó cargando
-Currencies, commodities, world markets, your broker line	Divisas, materias primas, mercados mundiales, la línea con tu bróker
 Troubleshooting	Resolver problemas
-Every tool: ping, trace, DNS, Wi-Fi, certificates	Todas las herramientas: ping, trace, DNS, Wi-Fi, certificados
-Just checking	Solo comprobar
-Is it me or the network? - the light version	¿Soy yo o la red? La versión ligera
 Just the speeds, like DU Meter	Solo las velocidades, como DU Meter
 Speeds plus OK / Busy / Problem	Velocidades más OK / Ocupado / Problema
 The verdict, dots, CPU and speed	El veredicto, los puntos, la CPU y la velocidad
@@ -9497,3 +9460,28 @@ Which rooms have bad Wi-Fi, and why.	Qué habitaciones tienen mal Wi-Fi, y por q
 Which rooms have bad Wi-Fi, and why - carry the laptop from room to room	Qué habitaciones tienen mal Wi-Fi, y por qué - lleva el portátil de una a otra
 Find a calculator	Buscar una calculadora
 Find a report	Buscar un informe
+What do you use this PC for?	¿Para qué usas este PC?
+Pick all that fit. You can change it any time in Settings.	Elige todo lo que encaje. Puedes cambiarlo cuando quieras en Ajustes.
+Something feels wrong?	¿Algo va mal?
+What do you see?	¿Qué ves?
+More details	Más detalles
+Fewer details	Menos detalles
+Nothing opens	No se abre nada
+Internet is slow	Internet va lento
+Pages take ages	Las páginas tardan mucho
+Stops and starts	Va y viene
+Works, then doesn't	Funciona y luego no
+Videos buffer	Los vídeos se cargan
+They stop and spin	Se paran y dan vueltas
+Not in the list	No está en la lista
+One website is broken	Falla un solo sitio
+Everything else works	Lo demás funciona
+Teams, Zoom, WhatsApp	Teams, Zoom, WhatsApp
+Ping jumps	El ping da saltos
+Everything takes long	Todo tarda mucho
+Out of space	Sin espacio
+The drive is full	El disco está lleno
+Loud or hot	Ruidoso o caliente
+Something works hard	Algo trabaja mucho
+Fine yesterday	Ayer iba bien
+What changed?	¿Qué cambió?

@@ -1410,10 +1410,10 @@ namespace AdeeboMeter
             using (var bmp = new Bitmap(900, 700)) using (var g = Graphics.FromImage(bmp))
             {
                 Prep(g); homeDisk = "Z: 93% full"; homeDiskAt = DateTime.UtcNow;
-                try { for (int i = 0; i < 20; i++) { Begin(overviewCanvas); PaintHomeDisk(g, 0, 20, 800); PaintQuickChecks(g, 0, 80, 800); } }
+                try { for (int i = 0; i < 20; i++) { Begin(overviewCanvas); PaintHomeDisk(g, 0, 20, 800); PaintHomeAsk(g, 0, 80, 800); PaintMoreToggle(g, 0, 160, 800); } }
                 finally { homeDisk = diskWas; }
                 if (overviewCanvas.Acc.Count(a => a.Item1 == "Z: 93% full") != 1) bad.Add("the drive line is named " + overviewCanvas.Acc.Count(a => a.Item1 == "Z: 93% full") + " times");
-                foreach (var q in Quick) if (overviewCanvas.Acc.Count(a => a.Item1 == L.T(q[2])) != 1) bad.Add(q[2] + ": not named once");
+                foreach (var q in new[] { homeWrong ? "What do you see?" : "Something feels wrong?", "Full checkup", Cfg.HomeMore ? "Fewer details" : "More details" }) if (overviewCanvas.Acc.Count(a => a.Item1 == L.T(q)) != 1) bad.Add(q + ": not named once");
                 PaintDeeper(g); PaintDeeper(g);
                 if (deeperCanvas.Acc.Count != Deeper.Length || Deeper.Any(d => deeperCanvas.Acc.Count(a => a.Item1 == L.T(d[1])) != 1)) bad.Add("Look deeper: " + deeperCanvas.Acc.Count + " named tiles of " + Deeper.Length);
             }

@@ -15,9 +15,9 @@ namespace AdeeboMeter
         // type: its methods (".ctor" = every constructor); a name that's gone is skipped, the self-test counts them
         internal const string List =
             "FullView: .cctor Tools2 .ctor PaintOutlookBody PaintOverview1 PaintSideNav CalcSpecs OnTimer2 PaintSpeedCard SelectTool EnsureToolbox2 PaintOvNow " +
-            "PaintSetup ShowTab2 PaintWeek PaintOlLive PaintGateway MoneySpecs PaintWatch PaintSetupUses PaintWelcome FlowEnsure FieldUi AssistFor FlowParseBlocks " +
+            "PaintSetup ShowTab2 PaintWeek PaintOlLive PaintGateway MoneySpecs PaintWatch PaintWelcome FlowEnsure FieldUi AssistFor FlowParseBlocks " +
             "DrawGauge PaintReadings PaintFrontDoor MkWeekFacts PaintFinding PlaceTop0 FlowScript PaintFooter FillSpec DrawSymptom BuildInsidePage OverviewTick " +
-            "GpuSigs ShowTab0 BuildLearnPage PaintQuickChecks PageBadge PaintFontChoice PaintHomeDisk PaintVerdictActs WPic CasualTick LogoNeedle ListUi " +
+            "GpuSigs ShowTab0 BuildLearnPage PaintHomeAsk PageBadge PaintFontChoice PaintHomeDisk PaintVerdictActs WPic CasualTick LogoNeedle ListUi " +
             "BuildCalcForm OutlookTick BuildPinBar UpdateBadges|" +
             "Kit: Icon Header|" +
             "Draw: Buddy Card Title TileCard SpeedCard GamerCard FieldTile MetricCard Hat SpeedChip Loc MarketTile Chip PathStrip TileChipNow Init EngineerCard " +

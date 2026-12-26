@@ -41,7 +41,6 @@ Check a destination	افحص وجهة اتصال
 Check for updates  >	تحقق من التحديثات >
 Checks you start	فحوصات تشغّلها بنفسك
 Companion	المساعد
-My PC feels slow	جهازي يبدو بطيئًا
 Connections	الاتصالات
 Corner widget size	حجم ويدجت الزاوية
 Dark	Dark
@@ -55,7 +54,6 @@ Everyday	الاستخدام اليومي
 Export settings...	تصدير الإعدادات...
 Export...	تصدير...
 FINDING	النتيجة
-Fan is loud or it's hot	المروحة صاخبة أو الجهاز ساخن
 Finish walk test	إنهاء اختبار المشي
 Follow	متابعة
 Follow Windows	حسب إعدادات Windows
@@ -67,23 +65,19 @@ Gamer Zone	منطقة الألعاب
 General	عام
 Got it	فهمت
 HOW LONG EACH STEP TAKES	كم تستغرق كل خطوة
-HOW WOULD YOU LIKE ADEEBOMETER?	كيف تريد أن يكون AdeeboMeter؟
 History	السجل
 History & data	السجل والبيانات
 Hover wait on the folded chip	مهلة التحويم فوق الشريط المطوي
 How long a row's Sniff button captures before opening Wireshark.	كم من الوقت يلتقط زر «التقاط» في الصف قبل فتح Wireshark.
 How strongly the corner widget shows when you're not hovering it.	مدى وضوح ويدجت الزاوية عندما لا تكون الفأرة فوقه.
 How visible	الوضوح
-I have no internet	ليس لدي إنترنت
 I'm running out of storage	مساحة التخزين لدي على وشك النفاد
 Import settings...	استيراد الإعدادات...
 Import...	استيراد...
 Inside Windows	داخل Windows
 Internet and DNS check	فحص الإنترنت وDNS
-Internet stops and starts	الإنترنت يعمل ثم ينقطع
 Investigate	تحقيق
 Investigate a problem	تحقيق في مشكلة
-It was fine yesterday	كان كل شيء جيدًا بالأمس
 Keep game history for	مدة حفظ سجل الألعاب
 Keep history for	مدة حفظ السجل
 Lag graph for streaming	رسم بياني للتأخير أثناء البث المباشر
@@ -113,7 +107,6 @@ Not sure what's wrong	لست متأكدًا من المشكلة
 Off	معطّل
 On	مفعّل
 Online lookups on	البحث عبر الإنترنت مفعّل
-Only one website is broken	موقع واحد فقط لا يعمل
 Open ›	فتح ›
 Overview	نظرة عامة
 PROTOCOL HIERARCHY (BY PACKETS)	تسلسل البروتوكولات (حسب عدد الحزم)
@@ -167,7 +160,6 @@ TODAY	اليوم
 TOP BY CPU	الأكثر استهلاكًا للمعالج
 TOP BY MEMORY	الأكثر استخدامًا للذاكرة
 Teams call detection	اكتشاف مكالمات Teams
-Teams, Zoom, WhatsApp cut out	انقطاع Teams وZoom وWhatsApp
 Test these now	اختبر هذه الآن
 Test under load...	اختبار تحت الحمل...
 The default - every check close. Router every 2 s, internet every 15 s: notices trouble within seconds.	الإعداد الافتراضي — فحوصات متقاربة. يُفحص الراوتر كل 2 s والإنترنت كل 15 s، لرصد المشكلات خلال ثوانٍ.
@@ -192,24 +184,15 @@ Widget	الويدجت
 Widget style	نمط الويدجت
 Windows	Windows
 Windows counters · no admin	عدّادات Windows · دون صلاحيات المسؤول
-You can switch any time in Settings › General.	يمكنك التبديل في أي وقت من الإعدادات › عام.
-YouTube, Netflix stop and spin	YouTube وNetflix يتوقفان للتحميل
 Your PC	جهازك
 Your Wi-Fi	شبكة Wi-Fi لديك
 everything else works	كل شيء آخر يعمل
-everything takes a long time	كل شيء يستغرق وقتا طويلا
 measure	قِس
-nothing opens - works even when you can't google it	لا شيء يُفتح - يعمل حتى عندما لا يمكنك البحث في Google
 opens the website in your browser - AdeeboMeter itself never checks	يفتح الموقع في متصفحك - AdeeboMeter نفسه لا يتحقق أبدا
-something is working hard	شيء ما يُجهد الجهاز
 the network isn't in the list	الشبكة ليست في القائمة
 tshark is the heaviest thing AdeeboMeter can run, so it always stops by itself.	tshark أثقل ما يمكن أن يشغّله AdeeboMeter، لذلك يتوقف دائمًا من تلقاء نفسه.
-what changed since then?	ما الذي تغير منذ ذلك الحين؟
-works, then doesn't, then works	يعمل، ثم لا، ثم يعمل
 Test my speed	اختبر سرعتي
 Stop	إيقاف
-The everyday pages: Home, My Internet, My PC, the Toolbox and Learn.	صفحات كل يوم: الرئيسية والإنترنت الخاص بي وجهازي وصندوق الأدوات وتعلّم.
-Every page: also History, My Apps, My Security and AI & Agents.	كل الصفحات: أيضًا السجل وتطبيقاتي وأمني والذكاء والوكلاء.
 Network	الشبكة
 Devices	الأجهزة
 Traffic Lab	مختبر حركة المرور
@@ -1164,7 +1147,6 @@ What should it remember?	ماذا يتذكّر؟
 What may it ask the internet?	ما الذي يُسمح له أن يسأل الإنترنت عنه؟
 For engineers: capture limits	للمهندسين: حدود الالتقاط
 Skip	تخطَّ
-All of this can be changed any time in Settings.	كل هذا يمكن تغييره في أي وقت في الإعدادات.
 Plain - no jokes	مباشر - دون مزاح
 checks a minute	فحوصات في الدقيقة
 Neon	Neon
@@ -1519,7 +1501,6 @@ Narrowest pipe:	أضيق جزء في الخط:
 Neighbour Advertisement: me	Neighbour Advertisement: أنا
 Neighbour Solicitation: who has fe80::1?	Neighbour Solicitation: من لديه fe80::1؟
 New code	رمز جديد
-New look: sections down the left, search on top, a live meter. Prefer the Classic tabs?	مظهر جديد: الأقسام على اليمين، والبحث في الأعلى، وعدّاد مباشر. هل تفضّل علامات التبويب التقليدية؟
 New record: 	رقم قياسي جديد: 
 New:	جديد:
 Next	التالي
@@ -1593,7 +1574,6 @@ Pay yourself first: move the 20% on payday.	ادفع لنفسك أولًا: ان
 Penny - the lightest touch	Penny - أخف مراقبة
 Phones take files up to 100 MB from here.	تستقبل الهواتف ملفات حتى 100 MB من هنا.
 Pick a day	اختر يومًا
-Pick all that fit. You'll only see the pages you need - the rest stay one switch away in Settings.	اختر كل ما ينطبق. سترى الصفحات التي تحتاجها فقط - والبقية على بُعد مفتاح واحد في الإعدادات.
 Picture (PNG)	صورة (PNG)
 Picture copied - paste it into a chat, a mail or a document	تم نسخ الصورة - الصقها في محادثة أو بريد أو مستند
 Plain words: no jokes, just what's happening.	كلمات بسيطة: دون مزاح، فقط ما يحدث.
@@ -1679,7 +1659,6 @@ Starting the speed test...	جارٍ بدء اختبار السرعة...
 Still recording the conversation above. You picked	ما زال تسجيل المحادثة أعلاه جاريًا. اخترت
 Stop watching	إيقاف المراقبة
 Stopped.	تم الإيقاف.
-Suits you	يناسبك
 Switching to 	جارٍ الانتقال إلى 
 TAKES	الوقت المطلوب
 TALKS LIKE - HOVER TO HEAR ONE	يتحدث مثل - مرّر الفأرة لسماع أحدها
@@ -1803,7 +1782,6 @@ What $100 buys, year by year, at 3% inflation (today to 10 years)	ما تشتر�
 What AdeeboMeter recorded	ما سجله AdeeboMeter
 What are you watching? (only for your own records)	ما الذي تشاهده؟ (فقط لسجلاتك الخاصة)
 What changed on my server?	ما الذي تغير على خادمي؟
-What do you use your internet for?	فيمَ تستخدم الإنترنت؟
 What's locked with the public half only the private half opens.	ما يُقفل بالنصف العام لا يفتحه إلا النصف الخاص.
 What's on my clipboard	ماذا في الحافظة لدي
 Why is this PC struggling? (step by step)	لماذا يعاني هذا الحاسوب؟ (خطوة بخطوة)
@@ -4285,7 +4263,6 @@ Unpin	إلغاء التثبيت
 Unsteady	غير مستقر
 Update:	تحديث:
 Verdict	الحكم
-WHAT'S GOING ON?  ·  TAP WHAT YOU SEE	ماذا يحدث؟  ·  اضغط على ما تراه
 Watch out	انتبه
 Weather is off: your IT team turned online lookups off.	الطقس متوقف: فريق تقنية المعلومات أوقف البحث عبر الإنترنت.
 Week	الأسبوع
@@ -4514,9 +4491,6 @@ Add my own server...	أضف خادمي الخاص...
 closest speed server	أقرب خادم سرعة
 I can't name it	لا أستطيع تسميته
 pages take ages	الصفحات تستغرق وقتًا طويلًا
-ping spikes, rubber-banding	قفزات في زمن الاستجابة وارتداد في الحركة
-Running out of space	المساحة توشك على النفاد
-the drive is full or Windows warns about it	القرص ممتلئ أو يحذّرك Windows
 the VPN may be the slow part	قد تكون VPN هي الجزء البطيء
 how much of the delay is the VPN tunnel, and whether everything goes through it	كم من التأخير سببه نفق VPN، وهل يمر كل شيء عبره
 it works at home but not on VPN or at work	يعمل في المنزل لكن ليس عبر VPN أو في العمل
@@ -4845,7 +4819,6 @@ Hide while it stays like this	إخفاء ما دام الوضع هكذا
 Never show	عدم الإظهار أبدًا
 Only once a phone is remembered: a waiting room at AdeeboMeter's relay so the phone can find this PC (sealed - the relay can't read it), and once an hour one request to the relay for the time, so both sides pick the same room.	فقط بعد تذكّر هاتف: غرفة انتظار على مُرحِّل AdeeboMeter ليجد الهاتف هذا الحاسوب (مختومة - لا يستطيع المُرحِّل قراءتها)، ومرة كل ساعة طلب واحد للوقت من المُرحِّل، ليختار الطرفان الغرفة نفسها.
 See what's running	عرض ما يعمل الآن
-Step {0} of 4	الخطوة {0} من 4
 The network is fine.	الشبكة بخير.
 a waiting room for your phone, and a clock check once an hour	غرفة انتظار لهاتفك، وفحص للوقت مرة كل ساعة
 disk	القرص
@@ -5734,9 +5707,6 @@ You have {0}. Check now opens the website, which compares it with the newest - A
 Check my PC	افحص حاسوبي
 Speed, disk, battery, stability - one report	السرعة والقرص والبطارية والاستقرار - تقرير واحد
 Check my connection	افحص اتصالي
-Wi-Fi, router, provider, names - where it breaks	Wi-Fi والراوتر والمزوّد والأسماء - أين ينقطع
-Check a website	افحص موقعًا
-One site or app, end to end	موقع أو تطبيق واحد، من طرف إلى طرف
 Measurements you can send to your provider	قياسات يمكنك إرسالها إلى مزوّد الإنترنت
 Check my PC - one report, everything that matters	افحص حاسوبي - تقرير واحد بكل ما يهم
 Hi - my internet loses packets at {0} this week.	مرحبًا - يفقد الإنترنت لديّ حزمًا في {0} هذا الأسبوع.
@@ -6678,14 +6648,7 @@ PAST YOUR ROUTER	بعد الموجّه
 Your home network	شبكتك المنزلية
 The far end	الطرف الآخر
 Work calls	مكالمات العمل
-Teams, Zoom, Meet - notices a call and watches closer	Teams وZoom وMeet - يلاحظ المكالمة ويراقب عن قرب
-Your game servers' ping and whose lag it is	بينغ خوادم ألعابك ومن المسؤول عن التأخير
-Netflix, YouTube, IPTV - why it buffered	Netflix وYouTube وIPTV - لماذا توقف للتحميل
-Currencies, commodities, world markets, your broker line	العملات والسلع والأسواق العالمية واتصالك بالوسيط
 Troubleshooting	استكشاف الأعطال
-Every tool: ping, trace, DNS, Wi-Fi, certificates	كل الأدوات: ping وtrace وDNS وWi-Fi والشهادات
-Just checking	مجرد اطمئنان
-Is it me or the network? - the light version	هل المشكلة عندي أم في الشبكة؟ - النسخة الخفيفة
 Just the speeds, like DU Meter	السرعات فقط، مثل DU Meter
 Speeds plus OK / Busy / Problem	السرعات مع سليم / مشغول / مشكلة
 The verdict, dots, CPU and speed	الحكم والنقاط والمعالج والسرعة
@@ -9497,3 +9460,28 @@ Which rooms have bad Wi-Fi, and why.	أي الغرف فيها واي فاي ضع
 Which rooms have bad Wi-Fi, and why - carry the laptop from room to room	أي الغرف سيئة الواي فاي ولماذا - احمل الحاسوب من غرفة إلى أخرى
 Find a calculator	ابحث عن حاسبة
 Find a report	ابحث عن تقرير
+What do you use this PC for?	فيمَ تستخدم هذا الجهاز؟
+Pick all that fit. You can change it any time in Settings.	اختر كل ما يناسبك. يمكنك تغييره في أي وقت من الإعدادات.
+Something feels wrong?	هل هناك مشكلة؟
+What do you see?	ماذا ترى؟
+More details	تفاصيل أكثر
+Fewer details	تفاصيل أقل
+Nothing opens	لا شيء يُفتح
+Internet is slow	الإنترنت بطيء
+Pages take ages	الصفحات تستغرق وقتًا طويلًا
+Stops and starts	يعمل ثم ينقطع
+Works, then doesn't	يعمل ثم يتوقف
+Videos buffer	الفيديو يتوقف للتحميل
+They stop and spin	يتوقف وتدور الدائرة
+Not in the list	ليست في القائمة
+One website is broken	موقع واحد لا يعمل
+Everything else works	كل شيء آخر يعمل
+Teams, Zoom, WhatsApp	Teams، Zoom، WhatsApp
+Ping jumps	زمن الاستجابة يقفز
+Everything takes long	كل شيء يستغرق وقتًا
+Out of space	نفدت المساحة
+The drive is full	القرص ممتلئ
+Loud or hot	صاخب أو ساخن
+Something works hard	شيء ما يُجهد الجهاز
+Fine yesterday	كان جيدًا بالأمس
+What changed?	ما الذي تغيّر؟

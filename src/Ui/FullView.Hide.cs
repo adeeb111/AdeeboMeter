@@ -111,14 +111,14 @@ namespace AdeeboMeter
                 if (pc) items.Add(Tuple.Create(L.T("See what's running"), 1));
                 if (snap.Flow != "" || pc) items.Add(Tuple.Create(L.T("Investigate"), 2));
             }
-            if (k == null) { items.Clear(); items.Add(Tuple.Create(L.T("Full checkup"), 4)); }   /* 25 Dec: nothing wrong - the tile offers the look at everything */
+            if (k == null) return 0;   /* 25 Dec (2.0): nothing wrong - Full checkup has its own button right under the plate */
             float x = right, h = 34 * Draw.S, total = 0;
             for (int i = items.Count - 1; i >= 0; i--)
             {
                 var it = items[i]; float tw = g.MeasureString(it.Item1, Draw.fBtn).Width + 26 * Draw.S; x -= tw; total += tw + (i > 0 ? 8 * Draw.S : 0);
                 if (!measure)
                 {
-                    var r = new RectangleF(x, y, tw, h); bool prim = it.Item2 == 2 || it.Item2 == 4;
+                    var r = new RectangleF(x, y, tw, h); bool prim = it.Item2 == 2;
                     Theme.Fill(g, r, h / 2, prim ? OvInk : Kit.Mix(OvPlate, OvInk, 0.18f)); if (Theme.HighContrast) Theme.Stroke(g, r, h / 2, Theme.Line, 1);   /* on the blue plate: white for the main one */
                     using (var b = new SolidBrush(prim ? OvPlate : OvInk)) g.DrawString(it.Item1, Draw.fBtn, b, r.X + 13 * Draw.S, r.Y + (h - Draw.fBtn.GetHeight(g)) / 2);
                     int kind = it.Item2; var rr = r;
@@ -126,7 +126,7 @@ namespace AdeeboMeter
                     {
                         if (kind == 0) ShowHideMenu(overviewCanvas, new Point((int)rr.X, (int)(rr.Bottom + 4 * Draw.S) + overviewCanvas.AutoScrollPosition.Y));
                         else if (kind == 1) { tab = "procs"; ShowTab(); }
-                        else if (kind == 3) UnhideProblem(); else if (kind == 4) StartCheckup();
+                        else if (kind == 3) UnhideProblem();
                         else { string fl = snap.Flow; tab = "guide"; ShowTab(); if (fl != "") StartGuide(fl, false); }
                     }, it.Item1.Replace("  ▾", ""));
                 }
