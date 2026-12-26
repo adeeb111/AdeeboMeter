@@ -982,8 +982,8 @@ without: Tell IT, or check for a second router on your network.
 friendly: The day at a glance
 cat: term
 close: -1
-tag: A whole day on one line.
-what: The verdict as a coloured band, your router's delay (blue) and Wi-Fi signal (green), and dots for warnings.
+tag: One day, hour by hour.
+what: The blue line is your router's usual delay, the pale blue behind it the highest delays. Green is the Wi-Fi signal. Each block below is 20 minutes: green fine, amber a warning, red a problem, grey not measured.
 how: From the optional 7-day history - one sample every 10 s.
 why: Lets you answer 'what was wrong at 2:15 yesterday?'
 without: Red stretches line up with the events listed below.

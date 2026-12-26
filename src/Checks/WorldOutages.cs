@@ -136,11 +136,11 @@ namespace AdeeboMeter
         static string asnKey = "", asnVal = "", ccVal = ""; static DateTime asnAt = DateTime.MinValue;
         // review 2 Dec: pages ask while painting - they get what's known (worked out on a worker); a background caller waits
         public static string MyAsn(Monitor m) { Saved(m, NotUi()); lock (k) return asnVal; }
-        // your country: where My internet placed your address (not through a VPN or a satellite), else the Windows region
-        // (a region is only the format setting - en-US formats in Canada would match US outages)
-        public static string MyCountry(Monitor m) { Saved(m, NotUi()); string c; lock (k) c = ccVal; return c != "" ? c : MyCountry(); }
-        // only where My internet placed your address - never the Windows region: this one can lead a verdict (Decide)
-        public static string MyCountrySaved(Monitor m) { Saved(m, NotUi()); lock (k) return ccVal; }
+        // your country (Here.cs): the clock and Windows' country setting lead; where My internet found your address listed only helps
+        // when it agrees with them (26 Dec: a shared address moved someone in Bangladesh to Canada, the UK and Australia)
+        public static string MyCountry(Monitor m) { Saved(m, NotUi()); string c; lock (k) c = ccVal; return Here.Country(c); }
+        // only when My internet has placed your address: this one can lead a verdict (Decide)
+        public static string MyCountrySaved(Monitor m) { Saved(m, NotUi()); string c; lock (k) c = ccVal; return c != "" ? Here.Country(c) : ""; }
         static bool NotUi() { return !System.Windows.Forms.Application.MessageLoop; }   /* only the window's thread runs a message loop (--report's main thread waits too) */
         static int working; public static int Seen;   /* goes up when the provider or country is known: the Outages page redraws */
         static void Saved(Monitor m, bool wait)
@@ -166,7 +166,7 @@ namespace AdeeboMeter
             lock (k) { asnKey = net; asnVal = v; ccVal = cc; asnAt = DateTime.UtcNow; } System.Threading.Interlocked.Increment(ref Seen);
         }
         internal static string HomeCc(string label, string cc) { return label.StartsWith("You", StringComparison.Ordinal) && cc != null && cc.Length == 2 ? cc.ToUpperInvariant() : ""; }
-        public static string MyCountry() { try { return new RegionInfo(CultureInfo.CurrentCulture.Name).TwoLetterISORegionName; } catch (ArgumentException) { try { return RegionInfo.CurrentRegion.TwoLetterISORegionName; } catch (ArgumentException) { return ""; } } }
+        public static string MyCountry() { return Here.Country(""); }
 
         // ================================================================== Compare my connections (from History)
         public sealed class Conn { public string Key = "", Label = "", Link = ""; public int Minutes, Fine, Dropouts, LossN; public double DelayMs = double.NaN, Loss = double.NaN, TopMbps = double.NaN; public List<double> D = new List<double>(); }

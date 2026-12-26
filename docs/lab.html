@@ -537,7 +537,7 @@ const AMWorld = (function () {
     if (sample) note("A sample (documentation networks). Open My internet from AdeeboMeter's Network Lab to draw yours.", X.home, fy + 17, VW - 24, k.sub);
     if (data.cached) note("Drawn " + (data.at || "") + " for this network and kept a week - Redraw it from AdeeboMeter's Network Lab page.", X.home, fy + 17, VW - 24, k.sub);
   }
-  function tipOf(q, p){ if (q.me) return (data.me.label || "You") + (data.me.city ? "\n" + data.me.city : "") + "\nPlaced from where your public address is registered - a guess, not your street.";
+  function tipOf(q, p){ if (q.me) return (data.me.label || "You") + (data.me.city ? "\n" + data.me.city : "") + (data.listed ? "\nYour internet address is listed in " + ((byCc(data.listed) || {}).name || data.listed) + ", so only your country is shown." : data.me.city ? "\nFrom where your internet address is listed - a guess, not your street." : "\nFrom this PC's clock and country setting.");
     const all = [q.h].concat(q.more || []), h = all[all.length - 1], ms = num(h.ms) ? Math.round(h.ms) + " ms" : "no answer";
     const conf = {city: "place from the router's name", ix: "place from the exchange's city", est: "place estimated", country: "only the country is known"}[h.conf] || "";
     return ["Hop " + all.map(x => x.n).join(", ") + (h.city ? " · " + h.city : h.cc ? " · " + h.cc : ""), hideIps ? "" : (h.ip + (h.host ? "  " + h.host : "")), h.as ? "AS" + h.asn + " " + h.as + (h.ix ? " · at " + h.ix : "") : "",

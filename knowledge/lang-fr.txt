@@ -203,7 +203,6 @@ HOP   ROUTER                                     BIGGEST PACKET THAT GETS THERE 
 Needs a newer Wireshark (3.0 or later).	Il faut un Wireshark plus récent (3.0 ou plus).
 Sends only public IP addresses to RIPEstat and PeeringDB, then switches itself off. The timer is in Settings › Privacy & online lookups.	Envoie uniquement des adresses IP publiques à RIPEstat et PeeringDB, puis se désactive. La minuterie est dans Paramètres › Confidentialité et recherches en ligne.
 THAT MINUTE  ·  COMPARED WITH THE DAY'S MIDDLE VALUE	CETTE MINUTE  ·  COMPARÉE À LA VALEUR MÉDIANE DU JOUR
-THE DAY AT A GLANCE  ·  BAND = VERDICT, BLUE = ROUTER DELAY (MS), GREEN = WI-FI SIGNAL (%)	LA JOURNÉE EN UN COUP D'ŒIL  ·  BANDE = VERDICT, BLEU = DÉLAI DU ROUTEUR (MS), VERT = SIGNAL WI-FI (%)
 TOP CONVERSATIONS · NAMED FROM TLS SERVER NAME / DNS IN THE TRAFFIC	PRINCIPALES CONVERSATIONS · NOMMÉES SELON LE NOM DE SERVEUR TLS / DNS DU TRAFIC
 Type a destination and press Run: AdeeboMeter traces the path, then you measure hop by hop.	Tapez une destination et appuyez sur Lancer : AdeeboMeter trace le chemin, puis vous mesurez saut par saut.
 WI-FI HEALTH  ·  FROM WHAT WINDOWS NEVER HIDES (WORKS WITH LOCATION OFF)	SANTÉ DU WI-FI  ·  À PARTIR DE CE QUE WINDOWS NE CACHE JAMAIS (MARCHE SANS LA LOCALISATION)
@@ -8047,6 +8046,8 @@ Pause 1 hour	Pause 1 heure
 Pause until tomorrow	Pause jusqu'à demain
 Internet delay	Délai Internet
 Router delay	Délai du routeur
+usually {0} ms, highest {1} ms	d'habitude {0} ms, au plus haut {1} ms
+Wi-Fi signal	Signal Wi-Fi
 Lost packets	Paquets perdus
 "New since" starts once Watch my security has looked once.	« Nouveau depuis » commence après le premier passage de Surveiller ma sécurité.
 "{0}" isn't in the installed apps list.	« {0} » n'est pas dans la liste des applis installées.

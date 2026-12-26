@@ -282,7 +282,10 @@ namespace AdeeboMeter
             string satName; string orbit = SatOrbit(myNet.Asn, out satName);
             // a VPN (L6): your public address is then the VPN's exit, not your home
             var vpn = VpnAware.Detect(); bool vpnOn = vpn.AdapterUp || vpn.Zero;
-            parts.Add("\"me\":" + PlaceJson(me, vpnOn ? "VPN exit" : orbit != "" ? satName + " ground station" : "You (where your address is registered)"));
+            // 26 Dec: "You" stays in your own country (Here.cs); an address listed in another one is named, not drawn as you
+            string listed = "";
+            if (!vpnOn && orbit == "") { var at0 = me; me = Here.Home(at0, Here.Country(at0.Cc)); if (at0.Cc != "" && !at0.Cc.Equals(me.Cc, StringComparison.OrdinalIgnoreCase)) listed = at0.Cc.ToUpperInvariant(); }
+            parts.Add("\"me\":" + PlaceJson(me, vpnOn ? "VPN exit" : orbit != "" ? satName + " ground station" : "You")); parts.Add("\"listed\":" + Str(listed));
             parts.Add("\"isp\":" + Obj("asn", Str(myNet.Asn), "name", Str(myNet.Name), "prefix", Str(myNet.Prefix), "ip", Str(myIp)));
             // the traces
             var paths = new List<string>(); double firstPublic = double.NaN, endBest = double.NaN; List<H> first = null; var endMs = new List<double>(); var netsOf = new List<List<string>>();

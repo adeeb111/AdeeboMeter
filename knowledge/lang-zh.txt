@@ -202,7 +202,6 @@ HOP   ROUTER                                     BIGGEST PACKET THAT GETS THERE 
 Needs a newer Wireshark (3.0 or later).	需要较新版本的 Wireshark（3.0 或更高版本）。
 Sends only public IP addresses to RIPEstat and PeeringDB, then switches itself off. The timer is in Settings › Privacy & online lookups.	只向 RIPEstat 和 PeeringDB 发送公网 IP 地址，然后自动关闭。定时器在“设置 › 隐私与在线查询”。
 THAT MINUTE  ·  COMPARED WITH THE DAY'S MIDDLE VALUE	这一分钟 · 与当天中位数比较
-THE DAY AT A GLANCE  ·  BAND = VERDICT, BLUE = ROUTER DELAY (MS), GREEN = WI-FI SIGNAL (%)	当天概览 · 色带 = 结论，蓝色 = 路由器延迟（MS），绿色 = WI-FI 信号（%）
 TOP CONVERSATIONS · NAMED FROM TLS SERVER NAME / DNS IN THE TRAFFIC	主要通信 · 根据流量中的 TLS 服务器名称 / DNS 识别
 Type a destination and press Run: AdeeboMeter traces the path, then you measure hop by hop.	输入目标并点击运行：AdeeboMeter 先追踪路径，再逐跳测量。
 WI-FI HEALTH  ·  FROM WHAT WINDOWS NEVER HIDES (WORKS WITH LOCATION OFF)	WI-FI 状态 · 来自 WINDOWS 始终可读取的信息（关闭定位也可用）
@@ -8027,6 +8026,8 @@ Pause 1 hour	暂停 1 小时
 Pause until tomorrow	暂停到明天
 Internet delay	互联网延迟
 Router delay	路由器延迟
+usually {0} ms, highest {1} ms	通常 {0} ms，最高 {1} ms
+Wi-Fi signal	Wi-Fi 信号
 Lost packets	丢包
 "New since" starts once Watch my security has looked once.	“新增于”会在监视我的安全看过一次之后开始。
 "{0}" isn't in the installed apps list.	“{0}”不在已安装应用列表中。

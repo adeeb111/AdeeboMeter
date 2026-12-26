@@ -43,6 +43,24 @@ namespace AdeeboMeter
                 /* 26 Dec: a list in another order, or a date a day later, was logged as a change - and as a problem */
                 if (!Daily.SameThings("5 · Copilot; Edge; VeraXfer", "5 · Edge; VeraXfer; Copilot") || !Daily.SameThings("plugged in · arrived yesterday 9:53 AM", "plugged in · arrived Dec 24; 2026 9:53 AM") || Daily.SameThings("2 · Copilot; Edge", "2 · Copilot; Git")) bad.Add("the same things in another order");
                 if (Daily.Named("Disk C:") != "Disk C: " || Daily.Named("Firewall") != "Firewall: ") bad.Add("a drive's name with two colons");
+                /* 26 Dec: "You" on the maps bounced between countries in Bangladesh - the clock and Windows' country lead, for every country */
+                foreach (var z in new[] { "Bangladesh Standard Time|BD", "Eastern Standard Time|CA", "Tokyo Standard Time|JP", "GMT Standard Time|IE", "W. Europe Standard Time|DE", "E. South America Standard Time|BR", "AUS Eastern Standard Time|AU", "India Standard Time|IN" })
+                {
+                    var q = z.Split('|'); TimeZoneInfo tz; try { tz = TimeZoneInfo.FindSystemTimeZoneById(q[0]); } catch (TimeZoneNotFoundException) { continue; }
+                    foreach (var listed in new[] { "", "ZA", "KZ", q[1], "junk" }) if (Here.Pick("", q[1], listed, tz) != q[1]) bad.Add("the address moved " + q[1] + " to " + Here.Pick("", q[1], listed, tz));
+                }
+                try
+                {
+                    var bd = TimeZoneInfo.FindSystemTimeZoneById("Bangladesh Standard Time"); var eu = TimeZoneInfo.FindSystemTimeZoneById("W. Europe Standard Time");
+                    foreach (var other in new[] { "CA", "GB", "AU", "US" }) if (Here.Pick("", other, other, bd) != "BD") bad.Add("Bangladesh's clock read as " + other);   /* Windows' country never set, and a borrowed address */
+                    if (Here.Pick("", "US", "CA", eu) != "" || Here.Pick("", "US", "IT", eu) != "IT" || Here.Pick("FR", "DE", "", eu) != "FR") bad.Add("a clock many countries share");
+                    if (Here.Pick("", "", "BR", TimeZoneInfo.Utc) != "BR" || Here.OfPlace("23.8;90.4;Dhaka, Bangladesh") != "BD" || Here.OfPlace("1;2;Home") != "") bad.Add("the country without a zone, or from the weather place");
+                    var there = Here.Home(new Online.Place { City = "London", Cc = "GB", Lat = 51.5, Lon = 0 }, "BD"); if (there.Cc != "BD" || there.City != "" || !double.IsNaN(there.Lat)) bad.Add("an address listed abroad was drawn as you");
+                }
+                catch (TimeZoneNotFoundException) { }
+                /* the day chart: one wild minute doesn't flatten it, a short problem still shows, no history is empty */
+                var dayRows = Enumerable.Range(0, 60).Select(i => new double[] { i * 60, i == 5 ? 2 : i >= 20 && i < 25 ? 2 : 0, 0, 0, 0, i == 7 ? 900 : 4 }).ToList(); var bl = DayChart.Blocks(dayRows);
+                if (bl[0] != 1 || bl[1] != 2 || bl[2] != 0 || bl[3] != -1) bad.Add("day chart blocks " + string.Join(",", bl.Take(4))); var st5 = DayChart.Steps(dayRows, 5, 600); if (st5.Count != 6 || st5[0].Mid != 4 || st5[0].Max != 900 || DayChart.Top(new List<DayChart.Pt>()) != 10) bad.Add("day chart steps");
                 // a damaged saved list reads as no list, never a crash
                 foreach (var junk in new[] { "{\"vulnerabilities\":[{\"cveID\":\"x\",\"dateAdded\":\"2026-01-01\"", new string('[', 5000), "{\"vulnerabilities\":{}}", "\uFEFF" })
                     if (PcSecure.Parse(junk).Count > 1) bad.Add("junk list parsed");

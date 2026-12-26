@@ -550,53 +550,13 @@ namespace AdeeboMeter
             }
             return y + 44 * S;
         }
-        // One day at a glance: the verdict as a coloured band, router latency and Wi-Fi signal as lines, events as ticks.
+        // One day at a glance (DayChart.cs): the router's delay, the Wi-Fi signal and the day's state.
         static float PaintDayChart(Graphics g, History.Day d, float x, float y, float w, bool onCard = false)
         {
-            float h = 150 * S; var card = new RectangleF(x, y, w, h + 46 * S);
+            var card = new RectangleF(x, y, w, DayChart.High * S);
             if (d == null || d.M == null || Kit.BadRect(card) || w < 80 * S) return y + (Kit.BadRect(card) ? 0 : card.Height + 14 * S);   /* 2 Dec: no history or no room - nothing to draw, and never a NaN shape */
             if (!onCard) Kit.Box(g, card);
-            using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(Kit.Sent("THE DAY AT A GLANCE  ·  BAND = VERDICT, BLUE = ROUTER DELAY (MS), GREEN = WI-FI SIGNAL (%)"), Draw.fTiny, mb, x + 14 * S, y + 12 * S);
-            float px = x + 40 * S, pw = w - 60 * S, top = y + 34 * S, bandY = top + h - 18 * S, ph = h - 30 * S;
-            Func<double, float> X = sec => px + (float)(sec / 86400.0) * pw;
-            using (var axis = new Pen(Theme.Line)) using (var mb = new SolidBrush(Theme.Muted))
-                for (int hr = 0; hr <= 24; hr += 3) { float xx = X(hr * 3600); g.DrawLine(axis, xx, top, xx, bandY); g.DrawString(hr.ToString("00", CultureInfo.InvariantCulture), Draw.fSmall, mb, xx - 7 * S, bandY + 10 * S); }
-            double gmax = Math.Max(20, d.M.Where(m => m.Length > 5 && !double.IsNaN(m[5]) && !double.IsInfinity(m[5])).Select(m => m[5]).DefaultIfEmpty(20).Max());
-            // the verdict band: one rectangle per run of minutes with the same level (not one per minute)
-            var lvBrush = new[] { new SolidBrush(Theme.Lv(0)), new SolidBrush(Theme.Lv(1)), new SolidBrush(Theme.Lv(2)), new SolidBrush(Theme.Lv(3)) };
-            try
-            {
-                int runLv = -1; double runFrom = 0, runTo = 0;
-                Action flush = delegate { if (runLv >= 0 && !double.IsNaN(runFrom) && !double.IsNaN(runTo) && !double.IsInfinity(runFrom) && !double.IsInfinity(runTo)) g.FillRectangle(lvBrush[runLv], X(runFrom), bandY, Math.Max(1.5f, X(runTo) - X(runFrom) + pw / 1440f), 8 * S); };
-                foreach (var m in d.M)
-                {
-                    if (m.Length < 2 || double.IsNaN(m[0]) || double.IsInfinity(m[0])) continue;
-                    int l = double.IsNaN(m[1]) ? 0 : Math.Max(0, Math.Min(3, (int)m[1]));
-                    if (l == runLv && m[0] - runTo < 120) { runTo = m[0]; continue; }
-                    flush(); runLv = l; runFrom = runTo = m[0];
-                }
-                flush();
-            }
-            finally { foreach (var b in lvBrush) b.Dispose(); }
-            Action<int, double, Color> lineOf = delegate(int col, double max, Color c)
-            {
-                using (var pen = new Pen(c, 1.5f * S))
-                {
-                    // one polyline per unbroken stretch (not one DrawLine per minute)
-                    var run = new List<PointF>(); double prevT = -1;
-                    Action draw = delegate { if (run.Count > 1) g.DrawLines(pen, run.ToArray()); run.Clear(); };
-                    foreach (var m in d.M)
-                    {
-                        if (m.Length <= col || double.IsNaN(m[col]) || double.IsInfinity(m[col]) || m[col] < 0 || double.IsNaN(m[0]) || double.IsInfinity(m[0])) { draw(); continue; }
-                        if (run.Count > 0 && m[0] - prevT >= 120) draw();
-                        run.Add(new PointF(X(m[0]), top + ph - (float)(Math.Min(m[col], max) / max) * ph)); prevT = m[0];
-                    }
-                    draw();
-                }
-            };
-            lineOf(7, 100, Theme.Green); lineOf(5, gmax, Theme.Blue);
-            using (var mb = new SolidBrush(Theme.Muted)) g.DrawString(gmax.ToString("0", CultureInfo.CurrentCulture) + " ms", Draw.fSmall, mb, x + 6 * S, top - 2 * S);
-            foreach (var e in d.E.Where(e => e.Lv >= 1)) Draw.LvDot(g, e.Lv, X(e.T.TimeOfDay.TotalSeconds) - 3 * S, top - 4 * S, 6 * S, 6 * S);
+            DayChart.Paint(g, d, x, y, w, S);
             return y + card.Height + 14 * S;
         }
 

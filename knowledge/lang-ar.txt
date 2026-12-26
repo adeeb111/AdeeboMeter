@@ -203,7 +203,6 @@ HOP   ROUTER                                     BIGGEST PACKET THAT GETS THERE 
 Needs a newer Wireshark (3.0 or later).	يحتاج إلى Wireshark أحدث (3.0 أو لاحقاً).
 Sends only public IP addresses to RIPEstat and PeeringDB, then switches itself off. The timer is in Settings › Privacy & online lookups.	يرسل عناوين IP العامة فقط إلى RIPEstat وPeeringDB ثم يتوقف تلقائيًا. المؤقت في الإعدادات › الخصوصية والاستعلامات عبر الإنترنت.
 THAT MINUTE  ·  COMPARED WITH THE DAY'S MIDDLE VALUE	تلك الدقيقة  ·  مقارنةً بالقيمة الوسطى لليوم
-THE DAY AT A GLANCE  ·  BAND = VERDICT, BLUE = ROUTER DELAY (MS), GREEN = WI-FI SIGNAL (%)	اليوم بنظرة واحدة  ·  الشريط = الحكم، الأزرق = تأخير الراوتر (MS)، الأخضر = إشارة WI-FI (%)
 TOP CONVERSATIONS · NAMED FROM TLS SERVER NAME / DNS IN THE TRAFFIC	أكثر المحادثات نشاطًا · الأسماء من اسم خادم TLS / DNS في حركة البيانات
 Type a destination and press Run: AdeeboMeter traces the path, then you measure hop by hop.	اكتب وجهة واضغط «تشغيل»: يتتبّع AdeeboMeter المسار، ثم تقيس قفزةً بعد قفزة.
 WI-FI HEALTH  ·  FROM WHAT WINDOWS NEVER HIDES (WORKS WITH LOCATION OFF)	صحة WI-FI  ·  مما لا يخفيه Windows أبدًا (يعمل والموقع الجغرافي متوقف)
@@ -8035,6 +8034,8 @@ Pause 1 hour	إيقاف 1 ساعة
 Pause until tomorrow	إيقاف حتى الغد
 Internet delay	تأخير الإنترنت
 Router delay	تأخير الراوتر
+usually {0} ms, highest {1} ms	عادةً {0} ms، والأعلى {1} ms
+Wi-Fi signal	إشارة Wi-Fi
 Lost packets	حزم مفقودة
 "New since" starts once Watch my security has looked once.	يبدأ «جديد منذ» بعد أول فحص من مراقبة أمني.
 "{0}" isn't in the installed apps list.	«{0}» غير موجود في قائمة التطبيقات المثبتة.

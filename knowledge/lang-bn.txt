@@ -203,7 +203,6 @@ HOP   ROUTER                                     BIGGEST PACKET THAT GETS THERE 
 Needs a newer Wireshark (3.0 or later).	নতুন Wireshark দরকার (3.0 বা পরের সংস্করণ)।
 Sends only public IP addresses to RIPEstat and PeeringDB, then switches itself off. The timer is in Settings › Privacy & online lookups.	শুধু পাবলিক IP ঠিকানা RIPEstat ও PeeringDB-তে পাঠায়, তারপর নিজেই বন্ধ হয়। টাইমার আছে সেটিংস › প্রাইভেসি ও অনলাইন অনুসন্ধানে।
 THAT MINUTE  ·  COMPARED WITH THE DAY'S MIDDLE VALUE	সেই মিনিট · দিনের মধ্যম মানের সঙ্গে তুলনা
-THE DAY AT A GLANCE  ·  BAND = VERDICT, BLUE = ROUTER DELAY (MS), GREEN = WI-FI SIGNAL (%)	এক নজরে দিনটি · রঙের ফিতা = ফলাফল, নীল = রাউটারের দেরি (MS), সবুজ = WI-FI সিগন্যাল (%)
 TOP CONVERSATIONS · NAMED FROM TLS SERVER NAME / DNS IN THE TRAFFIC	বেশি ডেটার সংযোগ · ট্রাফিকের TLS সার্ভার নাম / DNS থেকে নাম নেওয়া
 Type a destination and press Run: AdeeboMeter traces the path, then you measure hop by hop.	গন্তব্য লিখে চালু করুন: AdeeboMeter পথ বের করবে, তারপর আপনি প্রতিটি হপ মাপতে পারবেন।
 WI-FI HEALTH  ·  FROM WHAT WINDOWS NEVER HIDES (WORKS WITH LOCATION OFF)	WI-FI-এর অবস্থা · Windows যে তথ্য সবসময় দেয় (লোকেশন বন্ধ থাকলেও চলে)
@@ -8035,6 +8034,8 @@ Pause 1 hour	1 ঘণ্টা থামান
 Pause until tomorrow	কাল পর্যন্ত থামান
 Internet delay	ইন্টারনেটের দেরি
 Router delay	রাউটারের দেরি
+usually {0} ms, highest {1} ms	সাধারণত {0} ms, সর্বোচ্চ {1} ms
+Wi-Fi signal	Wi-Fi সিগন্যাল
 Lost packets	হারানো প্যাকেট
 "New since" starts once Watch my security has looked once.	"নতুন" দেখানো শুরু হবে আমার নিরাপত্তায় নজর একবার দেখার পরে।
 "{0}" isn't in the installed apps list.	"{0}" ইনস্টল করা অ্যাপের তালিকায় নেই।

@@ -226,7 +226,7 @@ namespace AdeeboMeter
 
                 // 24 Nov (the approved mockup): the day in one card - the chart, the slider, the steps and the minute's time
                 float cardY = y, ox = x, ow = w; x += 16 * S; w -= 32 * S; y += 12 * S;
-                float chartCardH = 12 * S + 196 * S + 4 * S + 32 * S + 30 * S + 14 * S;
+                float chartCardH = 12 * S + 196 * S + 14 * S + 30 * S + 14 * S;
                 Kit.Box(g, new RectangleF(ox, cardY, ow, chartCardH), 14 * S);
                 float chh = 196 * S; string key = replayDay.Value.ToString("yyyyMMdd", CultureInfo.InvariantCulture) + "|" + (int)w + "|" + Theme.Dark + "|" + data.M.Count;
                 if (replayBmp == null || replayKey != key)
@@ -236,18 +236,13 @@ namespace AdeeboMeter
                     using (var bg = Graphics.FromImage(replayBmp)) { Prep(bg); bg.Clear(Theme.Card); PaintDayChart(bg, data, 0, 0, w, true); }   /* 26 Dec: already on a card - a second one left grey corners */
                 }
                 g.DrawImageUnscaled(replayBmp, (int)x, (int)y);
-                float px = x + 40 * S, pw = w - 60 * S, top = y + 34 * S, bandY = top + 150 * S - 18 * S;
-                float cxr = px + (float)(sec / 86400.0) * pw;
-                using (var cur = new Pen(Theme.Ink, 2 * S)) g.DrawLine(cur, cxr, top - 6 * S, cxr, bandY + 10 * S);
-                y += chh + 4 * S;
-                // the slider
-                replayTrack = new RectangleF(px, y + 8 * S, pw, 6 * S);
-                Theme.Fill(g, replayTrack, 3 * S, Theme.Track);
-                Theme.Fill(g, new RectangleF(px, y + 8 * S, cxr - px, 6 * S), 3 * S, Theme.Blue);
-                using (var kb = new SolidBrush(Theme.Card)) using (var kp = new Pen(Theme.Blue, 2.5f * S)) { g.FillEllipse(kb, cxr - 9 * S, y + 2 * S, 18 * S, 18 * S); g.DrawEllipse(kp, cxr - 9 * S, y + 2 * S, 18 * S, 18 * S); }
-                knobAt = new PointF(cxr, y + 11 * S);   /* review L-9: a new device or a Wi-Fi hop bursts from the minute on the slider */
-                Hint(replayCanvas, new RectangleF(px, y - 4 * S, Math.Max(60 * S, cxr - px - 14 * S), 30 * S), "replay.SLIDER");   /* review L-12: its ? sits left of the knob, never on it */
-                y += 32 * S;
+                var plot = DayChart.Plot(x, y, w, S); replayTrack = DayChart.Bar(x, y, w, S);   /* 26 Dec: the day's bar is the slider - one line to read and to drag, not two */
+                float cxr = replayTrack.X + (float)(sec / 86400.0) * replayTrack.Width, knobY = replayTrack.Y + replayTrack.Height / 2;
+                using (var cur = new Pen(Theme.Ink, 1.5f * S)) g.DrawLine(cur, cxr, plot.Y, cxr, knobY);
+                using (var kb = new SolidBrush(Theme.Card)) using (var kp = new Pen(Theme.Blue, 2.5f * S)) { g.FillEllipse(kb, cxr - 9 * S, knobY - 9 * S, 18 * S, 18 * S); g.DrawEllipse(kp, cxr - 9 * S, knobY - 9 * S, 18 * S, 18 * S); }
+                knobAt = new PointF(cxr, knobY);   /* review L-9: a new device or a Wi-Fi hop bursts from the minute on the slider */
+                Hint(replayCanvas, new RectangleF(ox, y, ow - 6 * S, 40 * S), "replay.SLIDER");
+                y += chh + 14 * S;
                 // step buttons, and the minute shown at the right
                 cx = x;
                 // review ML-4 / L-10: translated step labels, and short ones when the full row would run into the time
