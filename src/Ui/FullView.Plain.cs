@@ -328,13 +328,16 @@ namespace AdeeboMeter
         // the checkup's own counts; what it found is "to fix" (SecCounts), so the sentence, the rows and the Checkup page agree
         SecVisualData SecNums(out int fix)
         {
-            var d = secVis; if (d != null && d.Waiting) d = null; int look; fix = 0; if (d == null) return null;
+            var d = secVis; int look; fix = 0; if (d == null || d.Locks.All(v => v == 3)) return null;
             if (!SecCounts(out fix, out look)) fix = d.Locks.Count(v => v == 2) + d.Fix.Count(t => t.Item1 == "" && t.Item2[0] == "2"); fix = Math.Max(fix, d.Fix.Count); return d;   /* 26 Dec: "4 things to fix" stood over a list of 10 */
         }
         SayRow HeadSec()
         {
             int fix; var d = SecNums(out fix); if (d == null) return new SayRow { Head = L.T("Your PC hasn't had a security checkup yet."), Btn = L.T("Run the checkup"), Go = delegate { GoTab("security"); SecRun(null); } };
             string first = d.Fix.Count > 0 ? L.T(d.Fix[0].Item2[1]) : "";
+            /* "Nothing to fix" with a tick only when all of it was looked at: every check of this PC, its Windows fixes and its apps */
+            int have; lock (secRes) have = Security.All.Count(c => SecPcOnly(c) && secRes.ContainsKey(c.Id));
+            if (fix == 0 && (d.Waiting || have < Security.All.Count(SecPcOnly))) return new SayRow { Head = L.T("Nothing to fix in the checks that ran."), Btn = L.T("Open the checkup"), Go = delegate { GoTab("security"); } };
             return new SayRow { Lv = d.Fix.Count > 0 && d.Fix[0].Item2[0] == "2" ? 2 : fix > 0 ? 1 : 0, Head = fix > 0 ? Count1(fix, "One thing to fix on this PC.", "{0} things to fix on this PC.") : L.T("Nothing to fix."), Line = first != "" ? L.F("Start with: {0}", first) : "", Btn = L.T("Open the checkup"), Go = delegate { GoTab("security"); } };
         }
         SayCard SenseCard(string sense, string icon, string name)

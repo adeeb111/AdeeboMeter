@@ -61,12 +61,17 @@ namespace AdeeboMeter
             if (secBusy) return; if (!ToolMemory.Ready) { ToolMemory.Warm(); return; }
             SecFromKept(); int have; lock (secRes) have = Security.All.Count(c => SecPcOnly(c) && secRes.ContainsKey(c.Id));
             if (have == 0) { SecRun(null, true); return; }
+            SecPicRead();
+        }
+        // 26 Dec: Home and the Summary ask for it too - they said "no checkup yet" until the Checkup page had been open
+        void SecPicRead()
+        {
             if (secVisBusy || secVis == null || !secVis.Waiting || PageKeep.Testing) return;
             secVisBusy = true;   /* no picture was ever kept: read once, off the window's thread, the locks showing meanwhile */
             Task.Factory.StartNew(() =>
             {
                 try { var d = SecVisual(SecRowsOf); SecPicKeep(d); secVis = d; } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("security picture: " + e.Message); }
-                secVisBusy = false; try { BeginInvoke((Action)delegate { if (IsDisposed) return; if (tab == "security") secCanvas.Invalidate(); }); } catch (InvalidOperationException) { }
+                secVisBusy = false; try { BeginInvoke((Action)delegate { if (IsDisposed) return; if (tab == "security") secCanvas.Invalidate(); else if (tab == "secview") secviewCanvas.Invalidate(); }); } catch (InvalidOperationException) { }
             }, TaskCreationOptions.LongRunning);
         }
         // when the oldest of this PC's shown answers was found

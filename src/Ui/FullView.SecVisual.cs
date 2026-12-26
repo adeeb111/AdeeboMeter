@@ -149,9 +149,9 @@ namespace AdeeboMeter
                 string nn = fine + "/" + d.Locks.Length; var ns = g.MeasureString(nn, Draw.fCardNum); g.DrawString(nn, Draw.fCardNum, ink, cx - ns.Width / 2, cy - 8 * S);
                 string lf = L.T("locks fine"); var ls = g.MeasureString(lf, Draw.fSmall); g.DrawString(lf, Draw.fSmall, muted, cx - ls.Width / 2, cy - 8 * S + ns.Height - 4 * S);
                 { int cf, cl; if (SecCounts(out cf, out cl)) { bad = cf; look = cl; } }   /* the headline's counts, not the findings inside them */
-                if (bad + look == 0 && secToFix > 0) bad = secToFix;   /* never "Nothing to fix" under a headline that says there is */
+                bool more = secToFix > bad; if (more) bad = secToFix;   /* the headline's number: "4 of 34 checks to fix" stood under "10 things to fix" */
                 string tally = bad + look == 0 ? L.T("Nothing to fix") : string.Join(" · ", new[] { bad > 0 ? string.Format(L.T("{0} to fix"), bad) : "", look > 0 ? string.Format(L.T("{0} worth a look"), look) : "" }.Where(z => z != ""));
-                int of; lock (secRes) of = secRes.Count; if (bad > 0 && look == 0 && of >= bad && of > d.Locks.Length) tally = SecTally(bad, of);   /* 22 Dec: "12/12" over "4 to fix" read as a contradiction - the ring is Windows' locks, this line is every check */
+                int of; lock (secRes) of = secRes.Count; if (!more && bad > 0 && look == 0 && of >= bad && of > d.Locks.Length) tally = SecTally(bad, of);   /* 22 Dec: "12/12" over "4 to fix" read as a contradiction - the ring is Windows' locks, this line is every check */
                 using (var tb = new SolidBrush(bad > 0 ? Theme.LvText(2) : look > 0 ? Theme.LvText(1) : Theme.LvText(0))) using (var ctr = new StringFormat { Alignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisWord, FormatFlags = StringFormatFlags.LineLimit | (L.RunsRtl(tally) ? StringFormatFlags.DirectionRightToLeft : 0) })
                     g.DrawString(tally, Draw.fBodyB, tb, new RectangleF(b1.X + 8 * S, cy + rr + 12 * S, b1.Width - 16 * S, Math.Max(22 * S, Math.Min(44 * S, b1.Bottom - 4 * S - (cy + rr + 12 * S)))), ctr);
 
