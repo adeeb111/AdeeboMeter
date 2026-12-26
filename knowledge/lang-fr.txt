@@ -187,7 +187,7 @@ Your PC	Votre PC
 Your Wi-Fi	Votre Wi-Fi
 everything else works	tout le reste fonctionne
 measure	mesurer
-opens the website in your browser - AdeeboMeter itself never checks	ouvre le site dans votre navigateur - AdeeboMeter ne vérifie jamais lui-même
+opens the website in your browser	ouvre le site dans votre navigateur
 the network isn't in the list	le réseau n'est pas dans la liste
 tshark is the heaviest thing AdeeboMeter can run, so it always stops by itself.	tshark est ce qu'AdeeboMeter peut lancer de plus lourd, alors il s'arrête toujours tout seul.
 Test my speed	Tester ma vitesse
@@ -7911,7 +7911,7 @@ On: My Security › World gets where web attacks are aimed and come from only wh
 Only when you press Refresh on My Security › World: adeebometer-live.orkoadeeb.workers.dev (Cloudflare Radar's public attack figures). Nothing about your PC is sent.	Seulement quand vous appuyez sur Actualiser dans Ma sécurité › Monde : adeebometer-live.orkoadeeb.workers.dev (chiffres publics d'attaques de Cloudflare Radar). Rien sur votre PC n'est envoyé.
 Open the checkup	Ouvrir le bilan
 Outlined: your country	Contour : votre pays
-Press Refresh for a snapshot.	Appuyez sur Actualiser pour un instantané.
+Press Check again for a snapshot.	Appuyez sur Vérifier à nouveau pour un instantané.
 Privacy	Vie privée
 Run the checkup	Lancer le bilan
 Share of attacks aimed here	Part des attaques visant ce pays
@@ -9580,3 +9580,7 @@ Quiet daily check	Vérification discrète du jour
 Once a day, to have My Internet ready: one name lookup (www.microsoft.com) and timed connections (no data) to 1.1.1.1, 8.8.8.8, 9.9.9.9 and up to three servers your own programs are using. The rest of it reads this PC.	Une fois par jour, pour que Mon Internet soit prêt : une recherche de nom (www.microsoft.com) et des connexions chronométrées (sans données) vers 1.1.1.1, 8.8.8.8, 9.9.9.9 et trois serveurs au plus que vos programmes utilisent déjà. Le reste ne lit que ce PC.
 {0} of {1} install days could be compared: none changed your connection. The rest have too little History around them	{0} jours d'installation sur {1} ont pu être comparés : aucun n'a changé votre connexion. Les autres ont trop peu d'historique autour
 Windows is slow to answer right now. Check again in a minute.	Windows met du temps à répondre. Vérifiez à nouveau dans une minute.
+Nothing to report yet.	Rien à signaler pour l'instant.
+Watching {0}.	Surveillance {0}.
+Windows didn't open that setting.	Windows n'a pas ouvert ce paramètre.
+That folder is gone. Check again to update the list.	Ce dossier n'existe plus. Vérifiez à nouveau pour mettre la liste à jour.

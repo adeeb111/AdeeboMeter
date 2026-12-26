@@ -187,7 +187,7 @@ Your PC	আপনার পিসি
 Your Wi-Fi	আপনার Wi-Fi
 everything else works	বাকি সব ঠিকমতো চলছে
 measure	মাপুন
-opens the website in your browser - AdeeboMeter itself never checks	ব্রাউজারে ওয়েবসাইট খোলে—AdeeboMeter নিজে পরীক্ষা করে না
+opens the website in your browser	ব্রাউজারে ওয়েবসাইট খোলে
 the network isn't in the list	নেটওয়ার্কটি তালিকায় নেই
 tshark is the heaviest thing AdeeboMeter can run, so it always stops by itself.	tshark হলো AdeeboMeter-এর সবচেয়ে বেশি রিসোর্স ব্যবহার করা টুল, তাই এটি নিজে থেকেই থেমে যায়।
 Test my speed	আমার গতি পরীক্ষা করুন
@@ -7899,7 +7899,7 @@ On: My Security › World gets where web attacks are aimed and come from only wh
 Only when you press Refresh on My Security › World: adeebometer-live.orkoadeeb.workers.dev (Cloudflare Radar's public attack figures). Nothing about your PC is sent.	শুধু আমার নিরাপত্তা › বিশ্ব-তে রিফ্রেশ চাপলে: adeebometer-live.orkoadeeb.workers.dev (Cloudflare Radar-এর প্রকাশ্য আক্রমণের সংখ্যা)। আপনার পিসির কিছুই পাঠানো হয় না।
 Open the checkup	চেকআপ খুলুন
 Outlined: your country	রেখা দেওয়া: আপনার দেশ
-Press Refresh for a snapshot.	স্ন্যাপশটের জন্য রিফ্রেশ চাপুন।
+Press Check again for a snapshot.	একটি স্ন্যাপশটের জন্য আবার পরীক্ষা করুন চাপুন।
 Privacy	গোপনীয়তা
 Run the checkup	চেকআপ চালান
 Share of attacks aimed here	এখানে লক্ষ্য করা আক্রমণের ভাগ
@@ -9569,3 +9569,7 @@ Quiet daily check	দিনের নীরব যাচাই
 Once a day, to have My Internet ready: one name lookup (www.microsoft.com) and timed connections (no data) to 1.1.1.1, 8.8.8.8, 9.9.9.9 and up to three servers your own programs are using. The rest of it reads this PC.	দিনে একবার, যাতে ইন্টারনেট পেজ তৈরি থাকে: একটি নাম খোঁজা (www.microsoft.com) এবং 1.1.1.1, 8.8.8.8, 9.9.9.9 আর আপনার প্রোগ্রামগুলো এখন ব্যবহার করছে এমন সর্বোচ্চ তিনটি সার্ভারে সময় মাপা সংযোগ (কোনো ডেটা নয়)। বাকিটা শুধু এই PC পড়ে।
 {0} of {1} install days could be compared: none changed your connection. The rest have too little History around them	{1}টি ইনস্টলের দিনের মধ্যে {0}টি তুলনা করা গেছে: কোনোটিই আপনার সংযোগ বদলায়নি। বাকিগুলোর আশেপাশে ইতিহাস খুব কম
 Windows is slow to answer right now. Check again in a minute.	Windows এখন ধীরে উত্তর দিচ্ছে। এক মিনিট পরে আবার দেখুন।
+Nothing to report yet.	এখনও জানানোর মতো কিছু নেই।
+Watching {0}.	নজর রাখছে {0}।
+Windows didn't open that setting.	Windows ওই সেটিংটি খোলেনি।
+That folder is gone. Check again to update the list.	ওই ফোল্ডারটি আর নেই। তালিকা হালনাগাদ করতে আবার পরীক্ষা করুন।

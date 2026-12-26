@@ -768,7 +768,7 @@ namespace AdeeboMeter
                     var same = s.Aps.Where(a => !string.Equals(a.Bssid, bssid, StringComparison.OrdinalIgnoreCase) && a.Band == band && Overlaps(a.Channel, a.Width, ch, myW, band)).ToList();
                     var mine = s.Aps.FirstOrDefault(a => string.Equals(a.Bssid, bssid, StringComparison.OrdinalIgnoreCase));
                     int strong = same.Count(a => a.Signal >= 50);
-                    s.Radio.Add(new[] { "Sharing your channel", same.Count == 0 ? "nobody - clean air" : same.Count + " other access point" + (same.Count > 1 ? "s" : "") + (strong > 0 ? " (" + strong + " strong)" : ""), strong >= 3 ? "2" : same.Count >= 3 ? "1" : "0" });
+                    s.Radio.Add(new[] { "Sharing your channel", !s.Aps.Any(a => !string.Equals(a.Bssid, bssid, StringComparison.OrdinalIgnoreCase)) ? "only your own network was seen in this scan" : same.Count == 0 ? "nobody - clean air" : same.Count + " other access point" + (same.Count > 1 ? "s" : "") + (strong > 0 ? " (" + strong + " strong)" : ""), strong >= 3 ? "2" : same.Count >= 3 ? "1" : "0" });
                     if (mine != null && mine.Util >= 0) s.Radio.Add(new[] { "Air time used", mine.Util + "% of the channel" + (mine.Stations >= 0 ? " · " + mine.Stations + (mine.Stations == 1 ? " device on this AP" : " devices on this AP") : ""), mine.Util >= 70 ? "2" : mine.Util >= 45 ? "1" : "0" });
                     if (strong >= 3) { lv = Math.Max(lv, 1); notes.Add(Voice.P("Your channel is a crowded room: " + same.Count + " neighbours share it. Everyone takes turns, so everyone is slower.", same.Count + " access points share your channel.")); }
                     if (me != null)
@@ -885,7 +885,7 @@ namespace AdeeboMeter
                 else if (jitSure && jit > 20) { lv = Math.Max(lv, 1); notes.Add("Jitter to the router is high (" + jit.ToString("0", CultureInfo.CurrentCulture) + " ms) - calls will feel choppy."); }
                 if (!jitSure || !lossSure) statsUnread = true;   /* not "great shape" from a handful of pings either */
             }
-            else { s.Quality.Add(Row("Router answers in", "router ping is off (Settings)")); statsUnread = true; }
+            else { s.Quality.Add(Row("Router answers in", Cfg.GwSec == 0 ? "router ping is off (Settings)" : "not measured yet")); statsUnread = true; }
 
             if (noGw) { lv = 2; notes.Insert(0, Voice.P("You're connected to the network, but it gave this PC no router, so nothing beyond it can be reached. Reconnect; some networks are local only.", "Connected, but no router found.")); }
             s.Level = lv;

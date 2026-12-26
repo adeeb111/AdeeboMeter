@@ -232,7 +232,7 @@ namespace AdeeboMeter
             // which channel is least crowded, and networks that share a name but not their security
             var tips = new List<string[]>();
             var lc = WlanApi.LeastCrowded(ls.Aps, band, ls.MyChannel, ls.MyBssid);
-            if (lc != null)
+            if (lc != null && ls.Aps.Any(a => !string.Equals(a.Bssid, ls.MyBssid, StringComparison.OrdinalIgnoreCase)))   /* only your own network in the scan says nothing about the channels */
             {
                 if (lc[0] == ls.MyChannel) tips.Add(new[] { "Least crowded", "You're already on the quietest channel there is (" + ls.MyChannel + ") - changing won't help.", "0" });
                 else if (lc[2] - lc[1] < 15) tips.Add(new[] { "Least crowded", "Channel " + lc[0] + " is a little quieter (crowding " + lc[1] + " vs " + lc[2] + " on yours) - too small a gap to be worth changing.", "0" });   /* T93-5: never "the quietest" when another one is */

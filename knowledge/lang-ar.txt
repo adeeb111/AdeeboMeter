@@ -187,7 +187,7 @@ Your PC	جهازك
 Your Wi-Fi	شبكة Wi-Fi لديك
 everything else works	كل شيء آخر يعمل
 measure	قِس
-opens the website in your browser - AdeeboMeter itself never checks	يفتح الموقع في متصفحك - AdeeboMeter نفسه لا يتحقق أبدا
+opens the website in your browser	يفتح الموقع في متصفحك
 the network isn't in the list	الشبكة ليست في القائمة
 tshark is the heaviest thing AdeeboMeter can run, so it always stops by itself.	tshark أثقل ما يمكن أن يشغّله AdeeboMeter، لذلك يتوقف دائمًا من تلقاء نفسه.
 Test my speed	اختبر سرعتي
@@ -7899,7 +7899,7 @@ On: My Security › World gets where web attacks are aimed and come from only wh
 Only when you press Refresh on My Security › World: adeebometer-live.orkoadeeb.workers.dev (Cloudflare Radar's public attack figures). Nothing about your PC is sent.	فقط عند الضغط على تحديث في أمني › العالم: adeebometer-live.orkoadeeb.workers.dev (أرقام هجمات Cloudflare Radar العامة). لا يُرسل شيء عن جهازك.
 Open the checkup	افتح الفحص
 Outlined: your country	المحدَّد: بلدك
-Press Refresh for a snapshot.	اضغط تحديث للحصول على لقطة.
+Press Check again for a snapshot.	اضغط «افحص مجددًا» للحصول على لقطة.
 Privacy	الخصوصية
 Run the checkup	شغّل الفحص
 Share of attacks aimed here	حصة الهجمات الموجّهة إلى هنا
@@ -9569,3 +9569,7 @@ Quiet daily check	الفحص اليومي الهادئ
 Once a day, to have My Internet ready: one name lookup (www.microsoft.com) and timed connections (no data) to 1.1.1.1, 8.8.8.8, 9.9.9.9 and up to three servers your own programs are using. The rest of it reads this PC.	مرة في اليوم، ليكون قسم الإنترنت جاهزًا: بحث واحد عن اسم (www.microsoft.com) واتصالات مؤقتة (بلا بيانات) إلى 1.1.1.1 و8.8.8.8 و9.9.9.9 وثلاثة خوادم على الأكثر تستخدمها برامجك الآن. أما الباقي فيقرأ هذا الكمبيوتر فقط.
 {0} of {1} install days could be compared: none changed your connection. The rest have too little History around them	أمكنت مقارنة {0} من أصل {1} من أيام التثبيت: لم يغيّر أي منها اتصالك. أما الباقي فالسجل حوله قليل جدًا
 Windows is slow to answer right now. Check again in a minute.	Windows بطيء في الرد الآن. تحقق مجددًا بعد دقيقة.
+Nothing to report yet.	لا شيء للإبلاغ عنه بعد.
+Watching {0}.	المراقبة {0}.
+Windows didn't open that setting.	لم يفتح Windows هذا الإعداد.
+That folder is gone. Check again to update the list.	لم يعد هذا المجلد موجودًا. افحص مجددًا لتحديث القائمة.

@@ -186,7 +186,7 @@ Your PC	你的电脑
 Your Wi-Fi	你的 Wi-Fi
 everything else works	其他功能都正常
 measure	测量
-opens the website in your browser - AdeeboMeter itself never checks	在浏览器中打开网站；AdeeboMeter 本身不会检查更新
+opens the website in your browser	在浏览器中打开网站
 the network isn't in the list	列表里没有这个网络
 tshark is the heaviest thing AdeeboMeter can run, so it always stops by itself.	tshark 是 AdeeboMeter 中最耗资源的功能，因此总会自动停止。
 Test my speed	测试我的网速
@@ -7891,7 +7891,7 @@ On: My Security › World gets where web attacks are aimed and come from only wh
 Only when you press Refresh on My Security › World: adeebometer-live.orkoadeeb.workers.dev (Cloudflare Radar's public attack figures). Nothing about your PC is sent.	只在你在我的安全 › 世界中按刷新时:adeebometer-live.orkoadeeb.workers.dev(Cloudflare Radar 的公开攻击数据)。不会发送你电脑的任何信息。
 Open the checkup	打开检查
 Outlined: your country	描边的是:你的国家
-Press Refresh for a snapshot.	按刷新获取快照。
+Press Check again for a snapshot.	按“重新检查”获取快照。
 Privacy	隐私
 Run the checkup	运行检查
 Share of attacks aimed here	瞄准这里的攻击占比
@@ -9560,3 +9560,7 @@ Quiet daily check	每日安静检查
 Once a day, to have My Internet ready: one name lookup (www.microsoft.com) and timed connections (no data) to 1.1.1.1, 8.8.8.8, 9.9.9.9 and up to three servers your own programs are using. The rest of it reads this PC.	每天一次，让“我的网络”提前准备好：一次域名查询（www.microsoft.com），以及到 1.1.1.1、8.8.8.8、9.9.9.9 和你的程序正在使用的最多三台服务器的计时连接（不传数据）。其余部分只读取这台电脑。
 {0} of {1} install days could be compared: none changed your connection. The rest have too little History around them	{1} 个安装日中有 {0} 个可以比较：都没有影响你的连接。其余的前后历史记录太少
 Windows is slow to answer right now. Check again in a minute.	Windows 现在响应较慢。一分钟后再检查。
+Nothing to report yet.	目前没有可报告的内容。
+Watching {0}.	{0}开始监测。
+Windows didn't open that setting.	Windows 没有打开该设置。
+That folder is gone. Check again to update the list.	该文件夹已不存在。重新检查以更新列表。

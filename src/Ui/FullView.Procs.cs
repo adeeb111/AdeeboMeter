@@ -191,7 +191,7 @@ namespace AdeeboMeter
                 // 26 Dec (Adeeb: "looks cluttered"): one line, and what the dots mean
                 using (var ink = new SolidBrush(Theme.Ink)) using (var sub = new SolidBrush(Theme.Sub))
                 {
-                    string head = L.T("What's running on this PC"), line = L.F("{0} processes from {1} programs. Click one to see what it does.", total, procs.Count);
+                    string head = L.T("What's running on this PC"), line = total == 0 ? L.T("Reading...") : L.F("{0} processes from {1} programs. Click one to see what it does.", total, procs.Count);
                     float hh = Draw.Measure(head, Draw.fTitle, (int)w).Height, lh = Draw.Measure(line, Draw.fBody, (int)w).Height; g.DrawString(head, Draw.fTitle, ink, new RectangleF(x, y, w, hh + 4)); y += hh + 4 * S; g.DrawString(line, Draw.fBody, sub, new RectangleF(x, y, w, lh + 4)); y += lh + 18 * S;
                     foreach (var d in new[] { Tuple.Create(Theme.Green, "Safe to close"), Tuple.Create(Theme.Amber, "Best left running"), Tuple.Create(Theme.Red, "Don't close it"), Tuple.Create(Theme.C("#8250DF"), "Managed by your IT team"), Tuple.Create(Theme.Grey, "Not in the guide") })
                     { Theme.Fill(g, new RectangleF(x + 2 * S, y + 5 * S, 10 * S, 10 * S), 5 * S, d.Item1); g.DrawString(L.T(d.Item2), Draw.fBody, sub, x + 22 * S, y); y += 28 * S; }

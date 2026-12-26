@@ -109,18 +109,28 @@ namespace AdeeboMeter
         // 21 Dec PC test: the headline said "3 things to fix", the ring "2 to fix · 11 worth a look" and My Security's Overview
         // "Nothing to look at", all at once - each counted something else. These are the headline's own count, one per check
         // that found something (a problem or worth a look - the headline calls both "to fix"); look stays 0
+        // 26 Dec: the one list of what to fix, the red ones first - the checkup's rows, then missing Windows fixes and apps with attacked flaws.
+        // Home, the Summary, What changed and the Checkup count this list and show it in this order ("10 to fix" stood over 14 rows)
+        internal List<Tuple<string, string[]>> SecFixes()
+        {
+            Dictionary<string, List<string[]>> res; lock (secRes) res = new Dictionary<string, List<string[]>>(secRes); var vis = secVis; var fix = new List<Tuple<string, string[]>>();
+            if (res.Count == 0) return vis == null ? fix : vis.Fix.ToList();
+            foreach (var c in Security.All) { List<string[]> rr; if (!res.TryGetValue(c.Id, out rr)) continue; rr = Security.Judge(c.Id, rr, Cfg.SecStrict); foreach (var o in rr.Where(o => o[0] == "2").Concat(rr.Where(o => o[0] == "1"))) fix.Add(Tuple.Create(c.Id, o)); }
+            if (vis != null) { bool upd = fix.Any(t => t.Item1 == "updates"); foreach (var t in vis.Fix.Where(t => t.Item1 == "" && (t.Item2 != vis.Patch || !upd))) fix.Add(Tuple.Create("", t.Item2)); }   /* the updates check may have said it already */
+            return fix.OrderByDescending(t => t.Item2[0] == "2" ? 2 : 1).ToList();
+        }
         internal bool SecCounts(out int fix, out int look)
         {
             fix = 0; look = 0; Dictionary<string, List<string[]>> res; lock (secRes) res = new Dictionary<string, List<string[]>>(secRes);
             if (res.Count == 0) return false;
-            foreach (var kv in res) { int l = SecLevel(Security.Judge(kv.Key, kv.Value, Cfg.SecStrict)); if (l == 2 || l == 1) fix++; }
-            return true;
+            fix = SecFixes().Count; return true;
         }
         static int SecLevel(List<string[]> r) { var l = r.Select(x => int.Parse(x[0], CultureInfo.InvariantCulture)).ToList(); return l.Contains(2) ? 2 : l.Contains(1) ? 1 : l.Contains(0) ? 0 : 3; }
         static readonly HashSet<string> SecTools = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "UserAccountControlSettings.exe", "SystemPropertiesRemote.exe", "optionalfeatures.exe", "ncpa.cpl", "certmgr.msc", "certlm.msc", "taskschd.msc", "netplwiz.exe", "taskmgr.exe" };
         // 26 Dec: an old Wireshark said "Open the router"
         internal static string SecFixWords(string fx) { return fx.IndexOf("wireshark.org", StringComparison.Ordinal) > 0 || fx.IndexOf("npcap.com", StringComparison.Ordinal) > 0 ? "Get the new version" : fx.StartsWith("url:", StringComparison.Ordinal) ? "Open the router" : "Open setting"; }
-        static void SecFix(string f)
+        string secMsg = "";
+        static bool SecFix(string f)
         {
             try
             {
@@ -131,7 +141,8 @@ namespace AdeeboMeter
                 { string p = PcHealth.PlacePath(f.Substring(7)); if (p != null && p.Length > 3) p = p.TrimEnd(System.IO.Path.DirectorySeparatorChar);   /* a quoted path must not end in a backslash */ if (p != null) using (System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe"), "\"" + p + "\"") { UseShellExecute = false })) { } }
                 else if (SecTools.Contains(f)) { using (System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(System.IO.Path.Combine(Environment.SystemDirectory, f)) { UseShellExecute = true })) { } }
             }
-            catch (Exception e) { if (!(e is System.ComponentModel.Win32Exception || e is InvalidOperationException || e is System.IO.FileNotFoundException)) throw; Program.Log("security fix " + f + ": " + e.Message); }
+            catch (Exception e) { if (!(e is System.ComponentModel.Win32Exception || e is InvalidOperationException || e is System.IO.FileNotFoundException)) throw; Program.Log("security fix " + f + ": " + e.Message); return false; }
+            return true;
         }
         void PaintSecurity(Graphics g)
         {
@@ -146,7 +157,7 @@ namespace AdeeboMeter
                 foreach (var id in res.Keys.ToList()) res[id] = Security.Judge(id, res[id], Cfg.SecStrict);   /* the kept answers stay as found */
                 if (res.Count > 0) y = PaintSecLevel(g, x, y, w, muted);
                 int[] n = new int[4]; foreach (var r in res.Values) n[SecLevel(r)]++;
-                int toFix = n[1] + n[2]; if (secVis != null && !secVis.Waiting && !secBusy) toFix = Math.Max(toFix, secVis.Fix.Count); secToFix = toFix;
+                var fix = SecFixes(); int toFix = fix.Count;
                 {
                     /* 19 Dec (T60-1): a stopped or single-check run is never headlined as the whole checkup */
                     /* 1.1.9: this PC's checks are the page's own answer; the network's and the sites' join when Check again runs them.
@@ -154,7 +165,7 @@ namespace AdeeboMeter
                     int pcAll = Security.All.Count(SecPcOnly), pcHave = Security.All.Count(c => SecPcOnly(c) && res.ContainsKey(c.Id)); bool partial = !secBusy && pcHave < pcAll;
                     DateTime oldest = SecOldest(); bool old = !secBusy && oldest > DateTime.MinValue && Clock.Age(oldest).TotalDays > 2; string ago = oldest > DateTime.MinValue ? Checkups.Ago(oldest) : "";
                     string head = secBusy ? L.T("Checking") + ": " + secNow + "..." : res.Count == 0 ? L.T("Security checkup") : toFix == 0 && old ? string.Format(L.T("Last checked {0}. Check again to be sure."), ago) : toFix == 0 ? L.T(partial ? "Nothing to fix in the checks that ran." : "Nothing to fix on this PC.") : string.Format(L.T(toFix == 1 ? "{0} thing to fix on this PC." : "{0} things to fix on this PC."), toFix);
-                    string sub = secBusy ? Math.Min(secOf, secDone + 1) + " " + L.T("of") + " " + secOf : res.Count == 0 ? Security.All.Count + " " + L.T("checks of this PC, your network and your sites.") : partial ? string.Format(L.T("{0} of {1} checks of this PC ran - press Check again for all of them."), pcHave, pcAll) : res.Count + " " + L.T("checks") + " · " + string.Format(L.T("checked {0}"), ago);
+                    string sub = secMsg != "" ? secMsg : secBusy ? Math.Min(secOf, secDone + 1) + " " + L.T("of") + " " + secOf : res.Count == 0 ? Security.All.Count + " " + L.T("checks of this PC, your network and your sites.") : partial ? string.Format(L.T("{0} of {1} checks of this PC ran - press Check again for all of them."), pcHave, pcAll) : res.Count + " " + L.T("checks") + " · " + string.Format(L.T("checked {0}"), ago);
                     float numW = res.Count > 0 ? 340 * S : 0, tw = w - 40 * S - numW;
                     float hh = Draw.Measure(head, Draw.fBig, (int)tw).Height, sh = Draw.Measure(sub, Draw.fSmall, (int)tw).Height;
                     var card = new RectangleF(x, y, w, Math.Max(76 * S, 18 * S + hh + 4 * S + sh + 18 * S)); Kit.Box(g, card, 14 * S);
@@ -185,11 +196,6 @@ namespace AdeeboMeter
                 if (vis != null) using (var subB = new SolidBrush(Theme.Sub)) y = PaintSecVisual(g, x, y, w, vis, ink, subB, muted);
                 // the things to fix first: every risky or worth-a-look row, with the button that opens its Windows setting
                 { string wc = L.T("What changed, and what ran while you were away") + " ›"; var ws = g.MeasureString(wc, Draw.fBody); MsLink(g, secCanvas, wc, x, y, delegate { GoTab("secview"); }); y += ws.Height + 14 * S; }
-                var fix = new List<Tuple<string, string[]>>();
-                foreach (var c in Security.All) { List<string[]> rr; if (!res.TryGetValue(c.Id, out rr)) continue; foreach (var o in rr.Where(o => o[0] == "2").Concat(rr.Where(o => o[0] == "1"))) fix.Add(Tuple.Create(c.Id, o)); }
-                // ...then the picture's own: missing Windows fixes (unless the updates check already said so) and apps with attacked flaws
-                if (vis != null) { bool upd = fix.Any(t => t.Item1 == "updates"); foreach (var t in vis.Fix.Where(t => t.Item1 == "" && (t.Item2 != vis.Patch || !upd))) fix.Add(Tuple.Create("", t.Item2)); }
-                fix = fix.OrderByDescending(t => t.Item2[0] == "2" ? 2 : 1).ToList();   /* the red ones first */
                 if (fix.Count > 0)
                 {
                     float rowH = 62 * S; var fc = new RectangleF(x, y, w, fix.Count * rowH); Kit.Box(g, fc, 14 * S); float ry = y;
@@ -205,7 +211,7 @@ namespace AdeeboMeter
                                 var br = new RectangleF(x + w - 16 * S - bs.Width - 28 * S, ry + (rowH - 36 * S) / 2, bs.Width + 28 * S, 36 * S); bw = br.Width + 16 * S;
                                 Theme.Fill(g, br, 10 * S, Theme.Card); Theme.Stroke(g, br, 10 * S, Theme.Line, 1);
                                 using (var bb = new SolidBrush(Theme.BlueText)) g.DrawString(bt, Draw.fBtn, bb, br.X + 14 * S, br.Y + (36 * S - bs.Height) / 2);
-                                string f2 = fx; ActNamed(secCanvas, br, delegate { SecFix(f2); }, bt + ": " + L.T(o[1]));
+                                string f2 = fx; ActNamed(secCanvas, br, delegate { secMsg = SecFix(f2) ? "" : L.T("Windows didn't open that setting."); secCanvas.Invalidate(); }, bt + ": " + L.T(o[1]));
                             }
                             Draw.LvDot(g, lv, x + 18 * S, ry + 16 * S, 8 * S, 8 * S);
                             using (var nf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter })

@@ -83,8 +83,8 @@ namespace AdeeboMeter
         }
         void StartGuide(string id, bool test)
         {
+            if (guideBusy) { guideNote = L.T("A check is already running - its report opens here when it's done."); guideCanvas.Invalidate(); return; }
             guideNote = "";
-            if (guideBusy) return;
             if (!test && ckBusy) { guideNote = L.T("A check is already running - its report opens here when it's done."); guideCanvas.Invalidate(); return; }   /* review r3: never two runs sending traffic at once */
             if (!test) { ckShow = false; ckVerdict = null; }   /* review r3: a new run shows its own result, never an older checkup's */
             var r = new GuideRun { Input = guideBox.Box.Text };
@@ -208,7 +208,7 @@ namespace AdeeboMeter
                 else
                 {
                     var bk = Kit.Back(g, "All problems", x, y, "home", false);
-                    Act(guideCanvas, bk, delegate { if (!guideBusy) { guideRun = null; guideCase = null; guideCanvas.Invalidate(); } });
+                    Act(guideCanvas, bk, delegate { if (guideBusy) guideNote = L.T("A check is already running - its report opens here when it's done."); else { guideRun = null; guideCase = null; } guideCanvas.Invalidate(); });
                     y += bk.Height + 14 * S;
                     if ((guideBusy || reportBusy) && guideNote != "") { using (var gb = new SolidBrush(Theme.LvText(1))) g.DrawString(guideNote, Draw.fBodyB, gb, x, y); y += 30 * S; }   /* L-327: the "already running" note shows here too */
                     if (CaseShowing) y = PaintCaseHead(g, x, y, w);   /* a case: what, when, from where, how sure, the minutes around it (FullView.Case.cs) */

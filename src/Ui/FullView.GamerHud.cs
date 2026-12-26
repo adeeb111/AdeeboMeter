@@ -49,7 +49,7 @@ namespace AdeeboMeter
             Kit.Box(g, r, 14 * S);
             double ping = s.Ping;
             bool none = M.NetPing.Values(6).Length == 0;   /* review 1.1.6 U1 #2: nothing measured yet (or the internet check is off) is grey, never "no connection" */
-            int plv = none ? 3 : double.IsNaN(ping) ? 2 : ping < 40 ? 0 : ping < 80 ? 1 : 2;
+            int plv = none ? 3 : double.IsNaN(ping) ? 2 : GameLv(ping, double.NaN, 0);   /* the same limits as the Summary */
             string kind; int sig; lock (M.L) { kind = M.AdapterKind; sig = M.WifiSignal; }
             string bg = HudBackground(); bool busy = LineBusy(s), win = WinUpdating(bg); if (!busy && !win) bg = "";   /* 26 Dec: "wait" stood beside the Summary's "ready" because a sync program was open, doing nothing */
             // the verdict

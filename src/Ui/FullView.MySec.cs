@@ -443,7 +443,7 @@ namespace AdeeboMeter
                     var im = g.InterpolationMode; var pm = g.PixelOffsetMode; g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.NearestNeighbor; g.PixelOffsetMode = System.Drawing.Drawing2D.PixelOffsetMode.Half;
                     Img(g, thrBmp, new Rectangle((int)mapR.X, (int)mapR.Y, bw, bh)); g.InterpolationMode = im; g.PixelOffsetMode = pm;
                 }
-                if (!have) Txt(g, snap == null ? L.T("Press Refresh for a snapshot.") : L.T("No figures in this snapshot."), Draw.fSmall, muted, mapR.X, mapR.Bottom - 18 * S);
+                if (!have) Txt(g, snap == null ? (WorldThreats.Allowed ? L.T("Press Check again for a snapshot.") : "") : L.T("No figures in this snapshot."), Draw.fSmall, muted, mapR.X, mapR.Bottom - 18 * S);
                 float ky = mapR.Bottom + 12 * S, kx = mc.X + 16 * S;
                 Txt(g, L.T("Less"), Draw.fSmall, muted, kx, ky); kx += g.MeasureString(L.T("Less"), Draw.fSmall).Width + 4 * S;
                 foreach (var c in new[] { Theme.Track }.Concat(WorldShades.Select(Theme.C))) { Theme.Fill(g, new RectangleF(kx, ky + 4 * S, 22 * S, 9 * S), 2 * S, c); kx += 26 * S; }

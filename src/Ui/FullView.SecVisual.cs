@@ -30,7 +30,6 @@ namespace AdeeboMeter
             public int Risky;   /* the risky ones at the Home level - what other pages go by */
             public DateTime At; public bool Waiting;   /* Windows fixes and apps not read in yet */
         }
-        int secToFix;   /* what the headline counts */
         static volatile SecVisualData secVis;
         internal static SecVisualData SecVisualNow { get { var v = secVis; return v == null || v.Waiting || Clock.Age(v.At).TotalDays > 7 ? null : v; } }   /* the last security checkup's picture, for the decisions (Decide.cs) */
 
@@ -149,7 +148,7 @@ namespace AdeeboMeter
                 string nn = fine + "/" + d.Locks.Length; var ns = g.MeasureString(nn, Draw.fCardNum); g.DrawString(nn, Draw.fCardNum, ink, cx - ns.Width / 2, cy - 8 * S);
                 string lf = L.T("locks fine"); var ls = g.MeasureString(lf, Draw.fSmall); g.DrawString(lf, Draw.fSmall, muted, cx - ls.Width / 2, cy - 8 * S + ns.Height - 4 * S);
                 { int cf, cl; if (SecCounts(out cf, out cl)) { bad = cf; look = cl; } }   /* the headline's counts, not the findings inside them */
-                bool more = secToFix > bad; if (more) bad = secToFix;   /* the headline's number: "4 of 34 checks to fix" stood under "10 things to fix" */
+                bool more = SecFixes().GroupBy(t => t.Item1).Any(z => z.Key == "" || z.Count() > 1);   /* more findings than checks: "14 of 34 checks" would be untrue */
                 string tally = bad + look == 0 ? L.T("Nothing to fix") : string.Join(" · ", new[] { bad > 0 ? string.Format(L.T("{0} to fix"), bad) : "", look > 0 ? string.Format(L.T("{0} worth a look"), look) : "" }.Where(z => z != ""));
                 int of; lock (secRes) of = secRes.Count; if (!more && bad > 0 && look == 0 && of >= bad && of > d.Locks.Length) tally = SecTally(bad, of);   /* 22 Dec: "12/12" over "4 to fix" read as a contradiction - the ring is Windows' locks, this line is every check */
                 using (var tb = new SolidBrush(bad > 0 ? Theme.LvText(2) : look > 0 ? Theme.LvText(1) : Theme.LvText(0))) using (var ctr = new StringFormat { Alignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisWord, FormatFlags = StringFormatFlags.LineLimit | (L.RunsRtl(tally) ? StringFormatFlags.DirectionRightToLeft : 0) })

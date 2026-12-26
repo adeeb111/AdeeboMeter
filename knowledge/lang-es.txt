@@ -187,7 +187,7 @@ Your PC	Tu PC
 Your Wi-Fi	Tu Wi-Fi
 everything else works	lo demás funciona
 measure	medir
-opens the website in your browser - AdeeboMeter itself never checks	abre el sitio en tu navegador; AdeeboMeter no busca actualizaciones por su cuenta
+opens the website in your browser	abre el sitio en tu navegador
 the network isn't in the list	la red no aparece en la lista
 tshark is the heaviest thing AdeeboMeter can run, so it always stops by itself.	tshark es lo que más recursos puede usar en AdeeboMeter, por eso siempre se detiene solo.
 Test my speed	Medir mi velocidad
@@ -7899,7 +7899,7 @@ On: My Security › World gets where web attacks are aimed and come from only wh
 Only when you press Refresh on My Security › World: adeebometer-live.orkoadeeb.workers.dev (Cloudflare Radar's public attack figures). Nothing about your PC is sent.	Solo al pulsar Actualizar en Mi seguridad › Mundo: adeebometer-live.orkoadeeb.workers.dev (cifras públicas de ataques de Cloudflare Radar). No se envía nada de tu PC.
 Open the checkup	Abrir la revisión
 Outlined: your country	Contorno: tu país
-Press Refresh for a snapshot.	Pulsa Actualizar para una instantánea.
+Press Check again for a snapshot.	Pulsa Comprobar de nuevo para obtener una instantánea.
 Privacy	Privacidad
 Run the checkup	Hacer la revisión
 Share of attacks aimed here	Parte de los ataques dirigidos aquí
@@ -9569,3 +9569,7 @@ Quiet daily check	Comprobación diaria discreta
 Once a day, to have My Internet ready: one name lookup (www.microsoft.com) and timed connections (no data) to 1.1.1.1, 8.8.8.8, 9.9.9.9 and up to three servers your own programs are using. The rest of it reads this PC.	Una vez al día, para tener listo Mi Internet: una consulta de nombre (www.microsoft.com) y conexiones cronometradas (sin datos) a 1.1.1.1, 8.8.8.8, 9.9.9.9 y como máximo tres servidores que ya usan tus programas. El resto solo lee este PC.
 {0} of {1} install days could be compared: none changed your connection. The rest have too little History around them	{0} de {1} días de instalación se pudieron comparar: ninguno cambió tu conexión. Los demás tienen muy poco historial alrededor
 Windows is slow to answer right now. Check again in a minute.	Windows tarda en responder ahora. Vuelve a comprobar en un minuto.
+Nothing to report yet.	Nada que informar todavía.
+Watching {0}.	Vigilando {0}.
+Windows didn't open that setting.	Windows no abrió ese ajuste.
+That folder is gone. Check again to update the list.	Esa carpeta ya no existe. Vuelve a comprobar para actualizar la lista.

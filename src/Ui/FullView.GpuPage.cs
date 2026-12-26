@@ -408,8 +408,8 @@ namespace AdeeboMeter
             using (var nowrap = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
             {
                 // ---- the one line
-                var h = HwLive.Holding(hs, f, l, gs); int hl; string head = HwLive.Headline(h, out hl);
-                string why = h.Count > 0 ? string.Join(" · ", h.Where(z => z.Where != "errors").Select(z => z.Text)) + (h.Any(z => z.Where == "errors") ? (h.All(z => z.Where == "errors") ? "" : "  ·  ") + L.T("Past errors") + ": " + string.Join(" · ", h.Where(z => z.Where == "errors").Select(z => z.Text)) : "") : f != null && f.Whea == 0 && f.BlueScreens == 0 ? L.T("No heat slowdown, no hardware errors in 30 days.") : L.T("No heat slowdown right now.");
+                var h = HwLive.Holding(hs, f, l, gs); int hl; HwLive.Headline(h, out hl); bool first = f == null && l == null; if (first) hl = 3;   /* 26 Dec: green and "no heat slowdown" before anything was read */
+                string why = first ? "" : h.Count > 0 ? string.Join(" · ", h.Where(z => z.Where != "errors").Select(z => z.Text)) + (h.Any(z => z.Where == "errors") ? (h.All(z => z.Where == "errors") ? "" : "  ·  ") + L.T("Past errors") + ": " + string.Join(" · ", h.Where(z => z.Where == "errors").Select(z => z.Text)) : "") : f != null && f.Whea == 0 && f.BlueScreens == 0 ? L.T("No heat slowdown, no hardware errors in 30 days.") : L.T("No heat slowdown right now.");
                 float whyH = Math.Min(36 * S, Draw.Measure(why, Draw.fSmall, (int)(w - 260 * S)).Height + 2);
                 var sc = new RectangleF(x, y, w, 60 * S + whyH); Kit.Box(g, sc, 14 * S);
                 var tile = new RectangleF(sc.X + 16 * S, sc.Y + 16 * S, 44 * S, 44 * S); Theme.Fill(g, tile, 12 * S, Theme.LvSoft(hl)); Glyphs.Draw(g, h.Count == 0 ? "thermo" : "chip", new RectangleF(tile.X + 11 * S, tile.Y + 11 * S, 22 * S, 22 * S), Theme.LvText(hl));

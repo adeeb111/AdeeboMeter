@@ -637,8 +637,9 @@ namespace AdeeboMeter
             var r = new RectangleF(x, y, w, 470 * S); Paper.Desk(g, r);
             var pick = MkButton(g, mkFx + " · " + L.T(MarketData.FxName(mkFx)) + "  ▾", x + 16 * S, y + 14 * S, false);
             Act(tradeCanvas, pick, delegate { PickFrom(pick, MarketData.MyFx(), c => mkFx = c); });
-            MkText(g, HomeWords, Paper.Body, Paper.Ink, pick.Right + 10 * S, y + 22 * S);
-            MkRange(g, x + w - 16 * S, y + 16 * S, new[] { new[] { "1m", "1 month" }, new[] { "3m", "3 months" }, new[] { "1y", "1 year" }, new[] { "5y", "5 years" }, new[] { "all", "Since 2017" } }, mkRange, id => mkRange = id);
+            var spans = new[] { new[] { "1m", "1 month" }, new[] { "3m", "3 months" }, new[] { "1y", "1 year" }, new[] { "5y", "5 years" }, new[] { "all", "Since 2017" } };
+            if (pick.Right + 20 * S + g.MeasureString(HomeWords, Paper.Body).Width < x + w - 16 * S - spans.Sum(o => g.MeasureString(L.T(o[1]), Draw.fSmall).Width + 28 * S)) MkText(g, HomeWords, Paper.Body, Paper.Ink, pick.Right + 10 * S, y + 22 * S);   /* a small window has no room for it beside the buttons */
+            MkRange(g, x + w - 16 * S, y + 16 * S, spans, mkRange, id => mkRange = id);
             double last = s == null ? double.NaN : s.Last; double day = FxDay(mkFx);
             MkText(g, F4(last), Paper.Num, Paper.Head, x + 16 * S, y + 60 * S);
             Paper.Change(g, day, Paper.BodyB, x + 16 * S + g.MeasureString(F4(last), Paper.Num).Width + 90 * S, y + 72 * S, "0.00");

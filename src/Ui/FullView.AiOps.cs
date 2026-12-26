@@ -90,7 +90,7 @@ namespace AdeeboMeter
             AiLabel(g, "search", L.T("Worth a look"), ix, iy); iy += 28 * S;
             using (var ink = new SolidBrush(Theme.Ink)) using (var muted = new SolidBrush(Theme.Muted)) using (var ln = new Pen(Theme.Line2)) using (var nowrap = new StringFormat(StringFormatFlags.NoWrap) { Trimming = StringTrimming.EllipsisCharacter })
             {
-                if (l.Count == 0) Txt(g, nw.List.Count == 0 ? L.T("No agent running now.") : L.T("Nothing stands out."), Draw.fBody, muted, ix, iy);
+                if (l.Count == 0) Txt(g, Cfg.AgentWatch && AgentWork.ReadAt == DateTime.MinValue ? L.T("Reading...") : nw.List.Count == 0 ? L.T("No agent running now.") : L.T("Nothing stands out."), Draw.fBody, muted, ix, iy);
                 foreach (var f in l)
                 {
                     g.DrawLine(ln, ix, iy, ix + iw, iy); string who = f.Instance != "" ? f.Instance : f.Agent, title = L.T(f.Title) + (who == "" ? "" : " · " + who), key = f.Key;

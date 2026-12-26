@@ -184,12 +184,13 @@ namespace AdeeboMeter
             catch (Exception e) { if (e is DllNotFoundException || e is EntryPointNotFoundException || e is MarshalDirectiveException) return -1; throw; }
         }
         // a folder (or a file, selected in its folder) in Explorer - only a real, rooted path, never anything with a quote in it
-        static void StorageOpen(string path, bool select)
+        void StorageGone() { storageNote = L.T("That folder is gone. Check again to update the list."); storageCanvas.Invalidate(); }
+        void StorageOpen(string path, bool select)
         {
             try
             {
                 if (string.IsNullOrEmpty(path) || path.IndexOf('"') >= 0 || !System.IO.Path.IsPathRooted(path)) return;
-                if (select ? !System.IO.File.Exists(path) : !System.IO.Directory.Exists(path)) { if (!select) return; path = System.IO.Path.GetDirectoryName(path); select = false; if (path == null || !System.IO.Directory.Exists(path)) return; }
+                if (select ? !System.IO.File.Exists(path) : !System.IO.Directory.Exists(path)) { if (!select) { StorageGone(); return; } path = System.IO.Path.GetDirectoryName(path); select = false; if (path == null || !System.IO.Directory.Exists(path)) { StorageGone(); return; } }
                 string p = path.Length > 3 ? path.TrimEnd('\\') : path;
                 using (System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe"), (select ? "/select,\"" : "\"") + p + "\"") { UseShellExecute = false })) { }
             }
