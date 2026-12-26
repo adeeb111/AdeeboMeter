@@ -672,7 +672,7 @@ namespace AdeeboMeter
             Paper.DeskTitle(g, x + 16 * S, y + 12 * S, "All Your Currencies", null);
             var ab = MkButton(g, "+ " + L.T("Add currency"), x + w - 16 * S - g.MeasureString("+ " + L.T("Add currency"), Draw.fBtn).Width - 28 * S, y + 12 * S, true);
             Act(tradeCanvas, ab, delegate { var c = PickCurrency(L.T("Add a currency"), list); if (c != null && MarketData.AddFx(c)) { if (MyMarket.Canada && MarketData.FxOnline) Trading.FetchFx(null); MarketData.FetchFx(c, null); tradeCanvas.Invalidate(); } });   /* 19 Dec PC review: Day's numbers off - added, nothing fetched (FetchFx only loads what's kept) */
-            float ty = y + 58 * S, c1 = x + w * 0.5f, c2 = x + w * 0.64f, c3 = x + w * 0.79f, c4 = x + w - 16 * S;
+            float ty = y + 58 * S, c1 = x + w * 0.47f, c2 = x + w * 0.61f, c3 = x + w * 0.76f, c4 = x + w - 56 * S;
             using (var hb = new SolidBrush(Paper.Soft)) g.FillRectangle(hb, x + 8 * S, ty, w - 16 * S, 26 * S);
             MkText(g, L.T("Currency"), Draw.fSmall, Paper.Ink, x + 16 * S, ty + 5 * S); MkTextR(g, MyMarket.Canada ? L.T("In CAD") : InHome, Draw.fSmall, Paper.Ink, c1, ty + 5 * S); MkTextR(g, L.T("Week"), Draw.fSmall, Paper.Ink, c2, ty + 5 * S); MkTextR(g, L.T("Month"), Draw.fSmall, Paper.Ink, c3, ty + 5 * S); MkTextR(g, L.T("Year"), Draw.fSmall, Paper.Ink, c4, ty + 5 * S);
             ty += 30 * S;
@@ -682,6 +682,11 @@ namespace AdeeboMeter
                 MkText(g, c + "  " + L.T(MarketData.FxName(c)), Paper.BodyB, Paper.Head, x + 16 * S, ty + 7 * S); MkTextR(g, F4(FxNow(c)), Paper.Body, Paper.Ink, c1, ty + 7 * S);
                 Paper.Change(g, FxOver(c, 7), Paper.Small, c2, ty + 9 * S, "0.00"); Paper.Change(g, FxOver(c, 30), Paper.Small, c3, ty + 9 * S, "0.00"); Paper.Change(g, FxOver(c, 365), Paper.Small, c4, ty + 9 * S, "0.0");
                 string cc = c; Act(tradeCanvas, rr, delegate { mkFx = cc; tradeCanvas.AutoScrollPosition = Point.Empty; tradeCanvas.Invalidate(); });
+                if (list.Count > 1)   /* off your list - the last one stays */
+                {
+                    var xr = new RectangleF(x + w - 44 * S, ty + 4 * S, 26 * S, 26 * S); Theme.Fill(g, xr, 8 * S, Theme.Soft); using (var p = new Pen(Theme.Muted, 1.6f * S)) { float mx = xr.X + 13 * S, my = xr.Y + 13 * S, d = 4 * S; g.DrawLine(p, mx - d, my - d, mx + d, my + d); g.DrawLine(p, mx + d, my - d, mx - d, my + d); }
+                    ActNamed(tradeCanvas, xr, delegate { if (MarketData.RemoveFx(cc) && mkFx == cc) mkFx = MarketData.MyFx().First(); tradeCanvas.Invalidate(); }, L.T("Remove") + " " + c);
+                }
                 ty += 34 * S;
             }
             MkText(g, MyMarket.Canada ? L.T("A change is how much that currency's price in Canadian dollars moved. Click a row to chart it.") : string.Format(CultureInfo.CurrentCulture, L.T("A change is how much that currency's price in {0} moved. Click a row to chart it."), L.T(MyMarket.HomeName)), Paper.Small, Paper.Muted, x + 16 * S, ty + 4 * S);

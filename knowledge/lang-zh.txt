@@ -1136,7 +1136,6 @@ Credits	鸣谢
 Try it	试试
 Full checkup	全面检查
 Run full checkup	运行全面检查
-Include a speed test (up to 1 GB)	包含测速（最多 1 GB）
 This PC, its disks and apps, your Wi-Fi, router, internet and names - one report, biggest problem first.	电脑、磁盘、应用、Wi-Fi、路由器、互联网和域名解析：汇总成一份报告，先看最严重的问题。
 See it  ›	查看  ›
 Speed only	仅速度
@@ -4135,7 +4134,6 @@ Follow a team...	关注球队……
 Football · football-data.org	足球 · football-data.org
 From ESPN's free scoreboards, updated once a day.	来自 ESPN 免费比分板，每天更新一次。
 From the Bank of Canada: official, free, no account. Fetched while this page is open or the widget shows a currency, at most once after each day's update. Off until you turn it on.	来自加拿大银行，官方、免费、无需账号。页面打开或小组件显示货币时获取，每日更新后最多一次。默认关闭，需你开启。
-From your Financial Modeling Prep key · delayed while markets are open	来自你的 Financial Modeling Prep 密钥，开市期间为延迟数据
 GO TO	前往
 Good	良好
 Got as far as:	已到达：
@@ -4265,7 +4263,6 @@ Test your stream link (recommended).	测试你的播放链接（推荐）。
 Tested	已测试
 Testing...	正在测试……
 That doesn't look like a key: letters and digits only.	不像有效密钥，只能包含字母和数字。
-That spot was removed - nothing to rename.	该地点已移除，没有可重命名的项目。
 The Week in Numbers	本周数据
 The forecast is on its way...	正在获取预报……
 The groups arrive from the Bank of Canada in a moment.	即将从加拿大银行获取分组。
@@ -4305,7 +4302,6 @@ Yearly growth (%)	年增长率（%）
 Years	年数
 Yesterday	昨天
 You got	你获得了
-Your Financial Modeling Prep key (free at financialmodelingprep.com) - kept encrypted on this PC	你的 Financial Modeling Prep 密钥（可在 financialmodelingprep.com 免费获取），加密保存在本机
 Your PC is busy: close heavy apps.	电脑繁忙，请关闭高占用应用。
 Your PC is ready for streaming.	电脑已具备播放条件。
 Your network	你的网络
@@ -4374,7 +4370,6 @@ loonie weaker	加元走弱
 mail to it would travel unencrypted	发给它的邮件会以未加密方式传输
 mail would travel unencrypted	邮件会以未加密方式传输
 more hops	更多跳
-more in What changed	更多请看“发生了什么变化”
 more now	当前增加
 most helpful first · each from something measured	最有帮助的优先，每项都依据实测
 needs	需要
@@ -4554,8 +4549,6 @@ not yet	尚未
 Your traffic	你的流量
 On Wi-Fi	使用 Wi-Fi
 Finding the closest...	正在查找最近的服务器……
-Nothing. Boring is good.	什么都没发生，平静就是好事。
-Nothing in the last 2 hours.	最近 2 小时没有事件。
 Used today on this network: 	今天在此网络已用： 
 See this moment in History	在历史记录中查看此刻
 Name, route, door, lock and answer for any site.	检查任意网站的域名、路由、端口、加密和应答。
@@ -4564,7 +4557,6 @@ History is off - turn it on to replay.	历史已关闭，开启后才能回放�
  ending within 30 days	 项将在 30 天内到期
 When your sites' certificates end.	你的网站证书何时到期。
 None ending within 30 days.	没有将在 30 天内到期的项目。
-This PC's locks, your network and sites.	本机、网络和网站的安全信息。
 Your traffic layer by layer, real packets.	逐层查看流量与真实数据包。
 Protocols, Windows inside, every term.	协议、Windows 内部和全部术语。
 Draw a network, break one thing. 	画出网络，模拟一处故障。 
@@ -4769,21 +4761,15 @@ Off until you turn it on. Then, while this page is open: hockey scores from the 
 ping your pinned addresses in the background	在后台 ping 固定地址
 check these games' servers in the background: 	在后台检查这些游戏服务器： 
 replace your pinned addresses with: 	将固定地址替换为： 
-A lab drawing someone sent you (.json)	别人发来的实验网络图（.json）
 Network Lab drawings	网络实验室 网络图
 An empty page - pick devices and click to place them	空白页面，选择设备后点击放置
 Couldn't read that file:	无法读取文件：
-Draw your network, see the path a packet takes, then break one thing and watch where it fails. A drawing opens in its own window; everything stays on this PC.	画出网络，查看数据包路径，再模拟一处故障，观察在哪一步失败。网络图在独立窗口中打开，所有内容留在本机。
-EXAMPLES - A TYPICAL HOME, READY TO BREAK	示例：可模拟故障的典型家庭网络
 New diagram	新建网络图
-None yet - every drawing you change in the lab is kept here (on this PC).	尚无记录，你在实验室修改的每张图都会保存在这里，仅本机保存。
 Open a file...	打开文件……
 Open a lab drawing	打开实验网络图
-Pick a fault - DNS, MTU, loss, a wrong gateway - and watch where the packet dies	选择 DNS、MTU、丢包或错误网关等故障，观察数据包在哪一步停止
 Run a trace or MTR first	请先运行路由追踪或 MTR
 That file is over 2 MB - too big for a lab drawing.	文件超过 2 MB，无法作为实验网络图。
 That file isn't a lab drawing.	这不是实验网络图文件。
-The lab window needs Microsoft Edge (it's in Windows). One lab window at a time: opening another closes the last, and keeps what you drew.	实验窗口需要 Windows 自带的 Microsoft Edge。每次只能开一个，打开另一个会关闭前一个，并保留已画内容。
 YOUR DIAGRAMS	你的网络图
 YOUR NETWORK, AS ADEEBOMETER SEES IT	ADEEBOMETER 看到的你的网络
 ask them	询问它们
@@ -4979,7 +4965,6 @@ Open as script	作为脚本打开
 Open in Network Lab	在 网络实验室 中打开
 Monitor, diagnose, automate, visualize, learn.	监测、诊断、自动化、可视化、学习。
 Finish	完成
-Windows took the keyboard (Win, Alt+Tab or a notification) - click here to carry on.	Windows 接管了键盘，可能按了 Win、Alt+Tab 或出现通知，请点击这里继续。
 Arabic text reads right to left.	阿拉伯语从右向左阅读。
 Added as "My match" and watched from now on.	已添加为“我的对局”，从现在起开始监测。
 An app	一个应用
@@ -5077,7 +5062,6 @@ Call looks smooth. Go impress them.	通话很流畅，去大展身手吧。
 No trouble seen on your side of this call.	这次通话在你这边没有发现问题。
 Busy, but holding. Maybe don't open another big app just yet.	忙，但撑得住。先别再开大型应用。
 This PC is busy but keeping up. Wait before you open another big app.	这台电脑很忙，但还跟得上。先别再打开大型应用。
-Network's a bit sleepy; your PC is fine.	网络有点犯困，电脑正常。
 The network is a little slow or losing replies. Your PC looks fine.	网络有点慢或有回应丢失。你的电脑看起来正常。
 The network is a little slow or losing replies.	网络有点慢或有回应丢失。
 All quiet. Nothing to fix - go get coffee.	一切平静，无需修复，去喝杯咖啡吧。
@@ -5160,12 +5144,8 @@ Reading the router names along the way...	正在读取沿途路由器名称…�
 Naming the hops...	正在识别跳点……
 TCP connects, then TLS just... stops. Something in the middle is holding the handshake - a proxy, a firewall, or an MTU problem.	TCP 连上后，TLS 却卡住了。中间可能有代理、防火墙或 MTU 问题阻碍握手。
 TLS handshake stalls after TCP connects (proxy, firewall or MTU).	TCP 连接后 TLS 握手停滞，可能与代理、防火墙或 MTU 有关。
-Gets to the door but the bouncer won't let you in: Windows doesn't trust the certificate (often an inspection proxy).	到了门口却不让进，Windows 不信任证书，常见原因是检查流量的代理。
-TLS works but the certificate is not trusted by Windows (often an inspection proxy).	TLS 可用，但 Windows 不信任证书，常见于 HTTPS 检查代理。
 TCP is fine, but the server won't do TLS 1.2 or newer - it's stuck in the past (TLS 1.0 / 1.1). That's on the server.	TCP 正常，但服务器不支持 TLS 1.2 或更新版本，仍停留在 TLS 1.0 / 1.1，问题在服务器。
 TLS handshake failed: the server likely supports only TLS 1.0/1.1.	TLS 握手失败，服务器可能仅支持 TLS 1.0/1.1。
-TCP is fine, TLS fails. The two sides can't agree on how to talk securely.	TCP 正常，但 TLS 失败，双方无法协商安全通信方式。
-TLS handshake failed.	TLS 握手失败。
 Asking Windows about your connection...	正在向 Windows 查询连接信息……
 Reading...	正在读取……
 Not a single drop. Rock solid.	一次都没断，稳得很。
@@ -5309,7 +5289,6 @@ Turned off by your IT team	由你的 IT 团队禁用
 Two servers have the same name - give each one its own.	两台服务器重名，请分别命名。
 Watched devices	监测的设备
 While the Sports page is open (about every 5 min), or a stream plays while a team you follow is live: the day's fixtures and scores from api-web.nhle.com (NHL), site.api.espn.com (football) and feeds.bbci.co.uk (headlines), plus api.football-data.org and api.cricapi.com when you added your own key.	体育页面打开时约每 5 min，或关注球队正在比赛且你在播放时：向 api-web.nhle.com 获取 NHL 比分、site.api.espn.com 获取足球、feeds.bbci.co.uk 获取新闻。提供自己的密钥后，还使用 api.football-data.org 和 api.cricapi.com。
-With your own key, while Markets is open: index and futures quotes from financialmodelingprep.com, as often as you set (1-60 min).	使用你自己的密钥，在市场页面打开时，按设定间隔 1-60 min 从 financialmodelingprep.com 获取指数和期货行情。
 Write a PNG for OBS (overlay.png)	生成供 OBS 使用的 PNG（overlay.png）
 ask msftconnecttest.com when a check fails (sign-in page check)	检查失败时查询 msftconnecttest.com，识别网络登录页面
 delay	延迟
@@ -5329,8 +5308,6 @@ exact	精确
 Not measured yet.	尚未测量。
 up to 1 GB to the speed server you picked	向所选测速服务器传输最多 1 GB
 Same network twice	同一网络出现两次
-The internet past your router and VPN is slow or losing replies. Your PC and {0} don't look like the cause.	路由器和 VPN 之外的网络很慢或有回应丢失。你的电脑和{0}看起来不是原因。
-The internet past your router is slow or losing replies. Your PC and {0} don't look like the cause.	路由器之外的网络很慢或有回应丢失。你的电脑和{0}看起来不是原因。
 start game monitoring on its own when a game opens	游戏启动时自动开始监测
 Only inside a check you start (What's wrong? and the full checkup): one tiny request to the same test page Windows uses, to catch hotel and airport sign-in pages.	仅在你发起的“哪里不对劲？”或全面检查中，向 Windows 同款测试页面发一个轻量请求，识别酒店或机场登录页面。
 Only inside a check you start (What's wrong? and the full checkup): one request to the same test page Windows itself uses (msftconnecttest.com).	仅在你发起的“哪里不对劲？”或全面检查中，向 Windows 同款测试页面 msftconnecttest.com 请求一次。
@@ -5339,7 +5316,6 @@ and {0} more - Open a file... in the lab lists them all	另有 {0} 项，在实�
 Move widget	移动小组件
 Reset widget position	重置小组件位置
 Move the widget	移动小组件
-Drag to move · click opens AdeeboMeter	拖动可移动，点击打开 AdeeboMeter
 Widget position	小组件位置
 Fade fully when the mouse comes near	鼠标靠近时完全淡出
 Bottom right	右下角
@@ -5347,15 +5323,9 @@ Bottom left	左下角
 Top right	右上角
 Top left	左上角
 Reset	重置
-Bottom right, the default. To move it, rest the mouse on it for a moment or hold Ctrl over it, then drag. A click opens AdeeboMeter.	默认在右下角。鼠标停留片刻，或按住 Ctrl 指向它，再拖动即可移动。点击打开 AdeeboMeter。
-Moved by you. Pick a corner, or Reset to put it back in the bottom-right corner of the main screen.	位置由你调整。可选角落，或点击重置放回主屏幕右下角。
-On: the widget disappears as the mouse comes near, so it never covers what you point at. To move it, hold Ctrl over its spot, or use the tray: Corner widget > Move widget.	开启：鼠标靠近时小组件消失，避免挡住所指内容。移动时按住 Ctrl 指向原位置，或使用托盘菜单“角落小组件 > 移动小组件”。
 Off: it brightens when you point at it.	关闭：指向时变亮。
-Drag to move · click opens AdeeboMeter · fades again when you leave	拖动可移动，点击打开 AdeeboMeter，移开后重新淡出
-Keep resting to move it, or hold Ctrl	继续停留即可移动，或按住 Ctrl
 Move hints on the widget	小组件移动提示
 On: a blue line on the card says how to move it while you rest on it or it's unlocked.	开启：鼠标停留或小组件解锁时，卡片显示蓝色移动提示。
-Off: no hint line. Moving still works the same way.	关闭：不显示提示，移动方式不变。
  Any symbol your key covers (AAPL, SHOP.TO, ^GSPC), or FX:USD for a currency - up to four.	 密钥支持的任意代码，如 AAPL、SHOP.TO、^GSPC，货币用 FX:USD，最多四项。
  calls today.	 次今日请求。
  of 90 (the free key allows 100).	 ，上限 90（免费密钥允许 100）。
@@ -5383,7 +5353,6 @@ Match recap	对局回顾
 My team	我的球队
 My teams	我的球队
 My widget	我的小组件
-Needs your Financial Modeling Prep key (Settings › Markets)	需要你的 Financial Modeling Prep 密钥（设置 › 市场）
 Network fine	网络正常
 No forecast yet	尚无预报
 No games today	今天没有比赛
@@ -5402,7 +5371,6 @@ On: an hour before rain, snow or a storm (by the forecast), the widget shows the
 On: when you point at the widget after a while, a blue line says what changed - a goal, a price move, the rain moving, a network event.	开启：隔一段时间再指向小组件，会用蓝色文字说明变化，例如进球、价格变动、降雨时间调整或网络事件。
 Packet loss	丢包
 Pick one in Settings › Widget	在设置 › 小组件中选择
-Prices with your Financial Modeling Prep key, at its pace (Settings › Markets), in market hours only - 	使用你的 Financial Modeling Prep 密钥，按其频率获取行情（设置 › 市场），仅在交易时段运行： 
 Right now	当前
 Settings › Widget › Markets on the widget	设置 › 小组件 › 小组件市场行情
 Show on widget	显示在小组件
@@ -5424,7 +5392,6 @@ Where the widget sits while a game you added is open - away from your minimap, s
 While a game you added is open, the widget becomes the gamer card whatever style it's on, stays over the game in borderless full screen, and shows a one-minute match recap when the game closes.	已添加游戏打开时，无论原样式如何，小组件都会切为玩家卡片，在无边框全屏游戏上方显示，并在游戏关闭后展示一分钟对局回顾。
 While a game you follow is live (and only then). Hockey needs no key. Football and cricket use your own keys: every 2 minutes or every minute needs a paid plan. Cricket calls today: 	仅在你关注的比赛进行时查询。冰球无需密钥，足球和板球使用你自己的密钥。每 2 分钟或每分钟更新需要付费套餐。今日板球请求： 
 While a team you follow plays, the widget shows the score; 5 minutes after the final it goes back to yours. Not on battery.	关注球队比赛时，小组件显示比分，终场 5 分钟后恢复你的样式。使用电池时不切换。
-Without a Financial Modeling Prep key only currencies show (Bank of Canada, once a day).	没有 Financial Modeling Prep 密钥时，仅显示每日一次的加拿大银行汇率。
 Worst	最差
 Your teams: live scores and what's next.	你的球队：实时比分和后续赛程。
 as of	截至
@@ -5462,14 +5429,12 @@ Day plan: evening (17-23)	时段计划：晚间（17-23）
 Day plan: night (23-7)	时段计划：夜间（23-7）
 Since you looked	自上次查看以来
 Back to yours in a minute	一分钟后恢复你的样式
-Bottom right, the default. To move it, rest the mouse still on it for a moment or hold Ctrl over it, then drag. A click opens AdeeboMeter.	默认在右下角。鼠标静止停留片刻，或按住 Ctrl 指向它，再拖动移动。点击打开 AdeeboMeter。
 Day plan	时段计划
 Held - tray › Stop holding lets it go	已保持，托盘 › 停止保持可恢复
 Moved by you. Picking the corner it's in keeps the distance; another corner puts it right in that corner. Reset puts it back in the bottom-right corner of the main screen.	位置由你调整。选择当前角落会保留边距，选择其他角落会贴到对应角落。重置会放回主屏幕右下角。
 No readings picked	未选择读数
 Off: no move hints. Moving still works the same way; Since you looked has its own switch.	关闭：没有移动提示，移动方式不变。“自上次查看以来”有独立开关。
 On another screen - see Widget on screen.	在其他屏幕上，见“小组件所在屏幕”。
-On: the widget disappears as the mouse comes near, so it never covers what you point at - except when a window covers its corner, where resting on it still opens it. To move it, hold Ctrl over its spot, or use the tray: Corner widget > Move widget.	开启：鼠标靠近时小组件消失，避免遮挡；但有窗口盖住角落时，停留仍会展开。移动时按住 Ctrl 指向原位置，或使用托盘菜单“角落小组件 > 移动小组件”。
 Online lookups are off on this PC (your IT team's policy)	此电脑已禁用在线查询，由你的 IT 团队策略管理
 Phone linked	手机已配对
 Pick up to six in Settings › Widget	在设置 › 小组件中最多选择六项
@@ -5511,7 +5476,6 @@ forecast from	预报来自
 tray › Stop holding lets it go	托盘 › 停止保持可恢复
 New year, same old internet hiccups.	新年到了，网络还是偶尔打嗝。
 Bottom right, the default. To move it, rest the mouse still on it for a moment, then drag - or tray › Corner widget › Move widget. A click opens AdeeboMeter.	默认在右下角。鼠标静止停留片刻后拖动，或使用“托盘 › 角落小组件 › 移动小组件”。点击打开 AdeeboMeter。
-Keep resting to move it	继续停留即可移动
 On: the widget disappears as the mouse comes near, so it never covers what you point at - except when a window covers its corner, where resting on it still opens it. To move it, use the tray: Corner widget > Move widget.	开启：鼠标靠近时小组件消失，避免遮挡；但有窗口盖住角落时，停留仍会展开。移动请使用“托盘 › 角落小组件 > 移动小组件”。
 Hover wait	悬停等待
 How long to rest the mouse on the widget before it brightens or opens - a mouse just passing over leaves it alone.	鼠标在小组件上停留多久才变亮或展开，路过不会触发。
@@ -5626,18 +5590,9 @@ History is off, so there's nothing to compare changes with. Turn it on in Settin
 No change lines up with a worse network - nothing to suspect.	没有任何更改与网络变差同时发生 - 没有可疑项。
 Things went wrong, but no change came just before it - this looks like the line or the provider, not this PC.	出了问题，但之前没有任何变化——更像是线路或运营商的问题，而不是这台电脑。
 # 28 Nov 2026: Flow
-(pick this block and add steps - they go inside)	（选中此块再添加步骤——会放在里面）
-Add a tool	添加工具
 Add:	添加：
-Click a block to pick it, double-click or Enter to change it. Ctrl+Up/Down moves it, Delete removes it. A new block goes after the picked one - or inside it, for Repeat, For each and If.	点击一个块即可选中，双击或按 Enter 修改。Ctrl+上/下移动，Delete 删除。新块会放在选中块之后——如果选中的是“重复”“逐个”“如果”，就放在里面。
-Empty - add a block from the row above, or Open a ready-made check.	空的——从上面一行添加块，或打开一个现成的检查。
-Flow - build with blocks	流程——用积木搭建
 New	新建
-Open...	打开...
-Run ▶	运行 ▶
 Terminal	终端
-The same flow as a Terminal script - edit either side	同一流程的 终端 脚本——两边都可以编辑
-if it didn't work:	如果没成功：
 works?	成功？
 {0} seconds	{0} 秒
 {0} times	{0} 次
@@ -5764,7 +5719,6 @@ One slow moment isn't a broken line. Problems that come back - every evening, sa
 red dot - the provider's side	红点——在运营商那一侧
 what do I do?	我该怎么办？
 the next step	下一步
-build the proof	整理证据
 Report	报告
 the path, the hours, the message	路径、时段、消息
 Open What's wrong? and pick the problem you have.	打开“出什么问题了？”，选你遇到的问题。
@@ -5789,7 +5743,6 @@ It watches your connection every second and tells you what's wrong and what to d
 A faded card in the corner: is everything OK, plus CPU, memory, disk and network. Clicks pass through it. When a window covers it, it folds into a small chip; rest the mouse on it to open.	角落里一张半透明的卡片：显示一切是否正常，以及 CPU、内存、磁盘和网络。点击会直接穿过它。被窗口挡住时会收成一个小标签；把鼠标停在上面即可打开。
 The five dots follow your traffic: your PC, Wi-Fi or cable, your provider (or VPN), DNS and the internet. The first dot that isn't green is where the trouble starts.	五个圆点沿着你的流量走：你的电脑、Wi-Fi 或网线、你的运营商（或 VPN）、DNS 和互联网。第一个不是绿色的圆点，就是问题开始的地方。
 Checks the things that quietly cause trouble: restarts, updates, disk space, adapter errors, crowded Wi-Fi, proxy, VPN, DNS, memory and power.	检查那些悄悄制造麻烦的地方：重启、更新、磁盘空间、网卡错误、拥挤的 Wi-Fi、代理、VPN、DNS、内存和电源。
-Every drop, roam, DNS change and VPN flap in the last two hours, with the time.	过去两小时内的每一次断线、漫游、DNS 变化和 VPN 波动，都附有时间。
 Your connection one layer at a time: the route, your router's address, MTU, the handshake step by step, and with Wireshark the real packets.	逐层查看你的连接：路由、路由器地址、MTU、逐步的握手过程，装了 Wireshark 还能看到真实的数据包。
 Which program started which, what each svchost runs, what a program is doing now, and what starts with Windows.	哪个程序启动了哪个、每个 svchost 在运行什么、某个程序现在在做什么，以及哪些程序随 Windows 启动。
 Press Ctrl+K anywhere to jump to a page, a program, a term or a protocol.	在任意位置按 Ctrl+K，可跳转到页面、程序、术语或协议。
@@ -5844,7 +5797,6 @@ Now: forecast unknown.	现在：暂无预报。
 Turn on Weather in Settings to see the weather for your place.	在设置中开启天气，查看当地天气。
 (none in this run)	（本次运行未发现）
 PC Care	电脑养护
-Is this PC OK, and what can you do about it? The checks run when you open this page - nothing runs in the background.	这台电脑状况如何，你能做些什么？打开此页面时才会检查——后台不运行任何东西。
 Checking this PC... {0} of {1}	正在检查这台电脑... 第 {0}/{1} 项
 Not checked yet	尚未检查
 Everything looks fine	一切正常
@@ -5855,7 +5807,6 @@ checked	检查于
 Check again	重新检查
 Waiting...	等待中...
 Nothing to do	无需处理
-(+{0} more)	（另有 {0} 项）
 Quick tidy	快速整理
 Drivers and devices	驱动和设备
 Quick fixes	快速修复
@@ -5867,7 +5818,6 @@ Nothing older than a week - nothing to clean.	没有超过一周的文件——�
 Clean up	清理
 Open the folder	打开文件夹
 Delete {0} files ({1}) from your temp folder that haven't been touched for a week?	删除临时文件夹中一周未动的 {0} 个文件（{1}）？
-Files in use are left alone. Apps make these again if they need them.	正在使用的文件不会动。应用需要时会重新生成。
 Freed {0} · {1} files deleted	已释放 {0} · 删除了 {1} 个文件
 {0} in use were left	{0} 个正在使用的文件未删除
 Flush the DNS cache	清除 DNS 缓存
@@ -5925,7 +5875,6 @@ Closes {0}	{0} 收盘
 Couldn't look through the changes this time.	这次没能查看这些变更。
 Couldn't read the Windows event log, so updates, drivers, crashes and new hardware may be missing here.	无法读取 Windows 事件日志，因此这里可能缺少更新、驱动程序、崩溃和新硬件的记录。
 {0} couldn't be checked	{0} 项无法检查
-Delete at least {0} files ({1}) from your temp folder that haven't been touched for a week?	删除临时文件夹中至少 {0} 个（{1}）一周未动过的文件吗？
 Files in use or marked read-only are left alone. Apps make these again if they need them.	正在使用或设为只读的文件不会动。应用需要时会重新创建它们。
 At least {0} files · {1} untouched for a week in your temp folder - the count stopped early.	临时文件夹中至少 {0} 个文件 · {1} 一周未动过——计数提前停止了。
 {0} read-only were left	保留了 {0} 个只读文件
@@ -6114,7 +6063,6 @@ Try: {0}.	试试：{0}。
 Trying IPv6...	正在尝试 IPv6……
 Trying {0} bytes...	正在尝试 {0} 字节……
 Trying {0} from this PC...	正在从这台电脑尝试 {0}……
-Type the new name for {0}, then Save.	输入 {0} 的新名称，然后点击保存。
 Typical ping to the internet and outages per day from History, three days before each install against three days after. The install day itself is left out.	根据历史记录统计的互联网典型 ping 和每日断线次数，对比每次安装前三天与安装后三天。安装当天不计入。
 Upload load + ping...	上传负载 + ping……
 Upload test to {0}...	正在测试到 {0} 的上传……
@@ -6445,7 +6393,6 @@ thunderstorm with hail	雷暴伴有冰雹
 Needs 2 days of history	需要 2 天的历史记录
 Memory full - Windows is using the disk	内存已满 - Windows 正在使用磁盘
 redraw	重新绘制
-Full security checkup	完整安全检查
 locks fine	项防护正常
 Nothing to fix	无需修复
 {0} to fix	{0} 项需修复
@@ -6465,7 +6412,6 @@ Old file sharing	旧版文件共享
 Old TLS	旧版 TLS
 Guest account	来宾账户
 PowerShell 2	PowerShell 2
-Finds known risks - no check can prove a PC is safe. Nothing is changed: each button opens the Windows page.	找出已知风险 - 任何检查都无法证明电脑是安全的。不会更改任何内容：每个按钮都会打开 Windows 页面。
 Explore a network (AS)	探索一个网络 (AS)
 Looking up the network...	正在查找网络...
 Network (AS13335), address or website	网络 (AS13335)、地址或网站
@@ -6522,7 +6468,6 @@ no internet, now	没有网络，现在
 nothing reported	没有报告
 reported publicly	公开报告
 reported since {0}	自 {0} 起有报告
-since {0} · {1} min	自 {0} 起 · {1} 分钟
 their status pages, now	它们的状态页，现在
 this PC's own checks	这台电脑自己的检查
 your provider was on the list	你的运营商在列表上
@@ -6601,14 +6546,12 @@ Why won't it print?	为什么打印不了？
 It broke after an update	更新后出了问题
 updates, drivers, services, crashes, blue screens	更新、驱动、服务、崩溃、蓝屏
 Before a call or meeting	通话或会议之前
-upload, delay under load, this PC, background	上传、负载下的延迟、这台电脑、后台
 Services	服务
 Blue screens	蓝屏
 Under load	负载下
 All fine	一切正常
 Fine so far	目前正常
 Look	需留意
-More checks for this page	本页的更多检查
 Mostly fine	基本正常
 Needs attention	需要注意
 Run the check before you start - it takes a few seconds.	开始前先运行检查——只需几秒钟。
@@ -6979,28 +6922,21 @@ Files in this folder	此文件夹中的文件
 Grey: can't see ({0}) - Windows' own space, file-system overhead and folders this account can't read	灰色：看不到（{0}）- Windows 自身占用的空间、文件系统开销和此帐户无法读取的文件夹
 Install	安装
 Install folder	安装文件夹
-Install is counted exactly. Cache and data are the app's folders in AppData, matched by name - about, or "can't see" when none match.	安装大小是精确统计的。缓存和数据是该应用在 AppData 中的文件夹，按名称匹配 - 为估计值，没有匹配时显示“看不到”。
 Kinds of file	文件类型
 Looking at your storage	正在查看你的存储
 None over 100 MB - nothing forgotten here.	没有超过 100 MB 的 - 这里没有被遗忘的文件。
-Not scanned yet	尚未扫描
 Nothing leaves this PC.	任何内容都不会离开这台电脑。
 Oldest first, by when they were last changed. Look before you delete - some are worth keeping.	按最后修改时间，最旧的在前。删除前先看看 - 有些值得保留。
 Open folder	打开文件夹
 PC Care clears the ones older than a week, after asking	电脑保养会在询问后清除超过一周的文件
-Press Scan to see what fills this drive.	按“扫描”查看这个磁盘被什么占满。
 Reading the list of installed apps...	正在读取已安装应用列表...
 Recycle Bin	回收站
 Scan	扫描
-Scanned {0} · {1} files in {2}	{0} 已扫描 · {2} 内 {1} 个文件
-Scanning... {0} files · {1} counted	正在扫描... {0} 个文件 · 已统计 {1}
 Show all {0}	显示全部 {0} 个
 Show fewer	收起
 Sizes are what the files hold. Links and junctions aren't followed.	大小是文件本身所占的内容。链接和联接点不会跟随。
-Stopped - nothing was kept. Scan again when you like.	已停止 - 没有保留任何结果。随时可以再次扫描。
 Temp files	临时文件
 The first look can take 20 minutes or more on a full drive. You can use the rest of the app meanwhile.	磁盘较满时，首次检查可能需要 20 分钟或更久。期间可以使用应用的其他部分。
-The scan stopped - try again	扫描已停止 - 请重试
 Uninstall in Windows	在 Windows 中卸载
 Where space can come back	哪里可以腾出空间
 Windows clean-up	Windows 清理
@@ -7009,14 +6945,11 @@ about {0}	约 {0}
 can't see	看不到
 changed {0} ago	{0}前修改
 deleted files still taking space	已删除但仍占空间的文件
-installers and files you've already used	安装程序和你已用过的文件
 nothing to show here	这里没有可显示的内容
-stopped at its 10-minute limit, so some folders are missing	在 10 分钟上限处停止，因此缺少部分文件夹
 uninstalling frees their install, cache and data	卸载可释放其安装、缓存和数据
 update leftovers, thumbnails, old Windows files - Windows' own Storage settings	更新残留、缩略图、旧 Windows 文件 - Windows 自带的存储设置
 {0} counted	已统计 {0}
 {0} free	可用 {0}
-{0} in OneDrive is online only and takes no space here.	OneDrive 中有 {0} 仅在线保存，不占用这里的空间。
 {0} months	{0} 个月
 {0} s	{0} 秒
 {0} smaller folders	{0} 个较小的文件夹
@@ -7067,9 +7000,7 @@ Install sizes are Windows' own estimates until My storage scans this drive.	在�
 Logs	日志
 My apps	我的应用
 No app matches that.	没有匹配的应用。
-Scan again in My storage	在“我的存储”中重新扫描
 Scan in My storage	在“我的存储”中扫描
-Sizes from My storage's scan of {0}, {1}.	大小来自“我的存储”对 {0} 的扫描，{1}。
 Sort by	排序方式
 no crashes in 30 days	30 天内没有崩溃
 running	运行中
@@ -7558,7 +7489,6 @@ yes: up to 8 GB / 25 s, finds a cheap SSD's cache drop	yes：最多 8 GB / 25 �
 A, AAAA, MX, TXT	A, AAAA, MX, TXT
 GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS	GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS
 text with \r\n, or hex:0a0b0c	带 \r\n 的文本，或 hex:0a0b0c
-Answers are in English for now	目前回答为英文
 Company proxy	公司代理
 No proxy is set on this PC.	此电脑未设置代理。
 READY, WITH CARE - 	可以开始，但需注意 - 
@@ -7748,7 +7678,6 @@ No route - Windows has nowhere to send it.	没有路由 - Windows 无处发送�
 Same name, another file	同名，不同文件
 Programs with one name but different files - check the one that isn't where you expect.	同名但文件不同的程序 - 检查不在预期位置的那个。
 Nothing to fix in the checks that ran.	已运行的检查中没有要修复的项。
-{0} of {1} checks ran - press Run security checkup for all of them.	已运行 {0}/{1} 项检查 - 按“运行安全检查”以运行全部。
 Stopped early - nothing wrong in the steps that ran. Run it again for a full answer.	提前停止 - 已运行的步骤没有问题。再运行一次以获得完整答案。
 Stopped early - some steps didn't run.	提前停止 - 有些步骤没有运行。
 Couldn't look inside Windows - trying again in a moment.	无法查看 Windows 内部 - 稍后重试。
@@ -7793,7 +7722,6 @@ Nothing - the Gamer Zone is hidden, so its background checks are stopped.	无 - 
 Windows didn't let Explorer be restarted from here - sign out and back in to refresh the taskbar.	Windows 不允许从这里重启资源管理器 - 请注销后重新登录以刷新任务栏。
 Off - your IT team switched online lookups off.	已关闭 - 你的 IT 团队关闭了在线查询。
 measured	测量于
-some rooms on another network	部分房间在另一个网络上
 The file got shorter while it was being sent - stopped. Send it again once it's finished changing.	文件在发送时变短了 - 已停止。等它不再变化后再发送一次。
 Put this game back to the servers it came with? Your changes to it are removed.	把这个游戏恢复为自带的服务器吗？你对它的修改会被移除。
 Toronto closes	多伦多收盘
@@ -7974,7 +7902,6 @@ Look at Ollama	查看 Ollama
 1 month	1 个月
 AI & Agents	AI 与智能体
 AI	AI
-Agents: ask readiness before a big job.	智能体：大任务前先问 readiness。
 Found on this PC	本机上找到
 Not measured	未测量
 every {0} min	每 {0} 分钟
@@ -7982,19 +7909,12 @@ every {0} s	每 {0} 秒
 ON for 	已开启，还剩 
 Tune it	调整它
 Free for heavy work	可以运行重任务
-GPU memory free	可用显存
 In a call	通话中
 Loaded models	已加载的模型
 Look at Ollama is off.	“查看 Ollama”已关闭。
-No AI app ran today.	今天没有运行 AI 应用。
-No model loaded.	没有加载模型。
 Not busy	空闲
-Not known on this PC	本机无法得知
 The PC is busy	电脑正忙
 You're busy - keep agents light	你正忙 - 让智能体轻量运行
-{0} of {1} used	已用 {0} / {1}
-{0} ran during your call at {1}: {2} lag spikes	{0} 在你 {1} 的通话期间运行：{2} 次延迟尖峰
-{0} ran during your game at {1}: {2} lag spikes	{0} 在你 {1} 的游戏期间运行：{2} 次延迟尖峰
 AI agents	AI 智能体
 AI on your disk	磁盘上的 AI
 AI service	AI 服务
@@ -8006,7 +7926,6 @@ Disk writes	磁盘写入
 Each agent this week	本周各智能体
 GPU memory	显存
 GPU memory almost full	显存快满了
-Hours today	今日时长
 Look at Ollama is off	“查看 Ollama”已关闭
 Measured once a day with the daily checks.	每天随日常检查测量一次。
 My plans	我的套餐
@@ -8018,18 +7937,15 @@ On the CPU	在 CPU 上
 One more agent or worker	再加一个智能体或工作进程
 Plans	套餐
 Power price	电价
-Power today	今日用电
 Ready for	可以运行
 Same file twice	同一文件两份
 Speed tests	速度测试
 Stop counting tokens	停止统计 token
 Test speed	测试速度
 Tokens	Token
-Tokens today	今日 token
 What happened	发生了什么
 What one kWh costs you, as on your power bill (for example 0.13). Power is estimated from how busy each agent keeps the processor and the graphics card - real watts only where NVIDIA reports them.	电费账单上一度电（kWh）的价格（例如 0.13）。用电量按每个智能体让处理器和显卡忙碌的程度估算 - 只有 NVIDIA 报告时才是真实瓦数。
 Who's using this PC	谁在使用这台电脑
-Your AI plans and what each costs a month, separated by commas - for example: Claude Max 200, ChatGPT Plus 20. Leave empty to remove them.	你的 AI 套餐及每个的月费，用逗号分隔 - 例如：Claude Max 200, ChatGPT Plus 20。留空即可移除。
 agent hours	智能体小时
 agents	智能体
 crashes	崩溃
@@ -8218,7 +8134,6 @@ used {0}× · {1} min	使用 {0} 次 · {1} 分钟
 version	版本
 yes	是
 {0} new in 30 days	30 天内新增 {0} 个
-{0} places	{0} 个地方
 {0} start with Windows	{0} 个随 Windows 启动
 {0} · {1} with lag spikes	{0} · {1} 次有延迟尖峰
 My Apps	我的应用
@@ -8252,7 +8167,6 @@ An app starts	某个应用启动时
 Anything found	有发现的
 As a Terminal line	作为终端行
 Ask: {0}	询问：{0}
-At most once in 10 minutes.	每 10 分钟最多一次。
 Decide	判断
 Delete…	删除…
 Drag a step to move it. Ctrl+Z undoes, Ctrl+D duplicates, Delete removes.	拖动步骤即可移动。Ctrl+Z 撤销，Ctrl+D 复制，Delete 删除。
@@ -8492,7 +8406,6 @@ BIOS	BIOS
 Bar = how busy · time = response · wear and temperature need admin	条 = 繁忙程度 · 时间 = 响应 · 磨损和温度需要管理员权限
 Board & power	主板与电源
 Borrowed memory	借用的内存
-Busiest in 30 days	30 天内最忙
 Busy now	当前繁忙
 If the card were free: {0} · 4-bit · 8K context	如果显卡空闲：{0} · 4 位 · 8K 上下文
 Committed	已提交
@@ -9210,8 +9123,6 @@ Not measured yet	尚未测量
 Nothing serious today. One thing is worth a look.	今天没有严重问题，有一项值得看看。
 Nothing serious today. {0} things are worth a look.	今天没有严重问题，有 {0} 项值得看看。
 Nothing to fix.	没有要修复的。
-Nothing to fix. One thing is worth a look.	没有要修复的，有一项值得看看。
-Nothing to fix. {0} things are worth a look.	没有要修复的，有 {0} 项值得看看。
 One at a time.	一次一部。
 One problem today.	今天有一个问题。
 One thing on your PC needs fixing.	你的电脑有一处需要修复。
@@ -9346,7 +9257,6 @@ Can this PC run more?	这台电脑还能再跑吗？
 Closes at {0}, your time.	{0} 收盘（你的时间）。
 Do you remember?	还记得吗？
 Does a download make you lag?	下载时会卡吗？
-Down {0} since the day before	比前一天跌 {0}
 Each agent's hours and events.	每个代理的时长和事件。
 Everything in one list	全部列在一起
 Fast shooters may feel a little slow.	快节奏射击游戏可能稍慢。
@@ -9357,7 +9267,6 @@ Held by agents.	被代理占用。
 How it works	它的原理
 How long a move takes to arrive.	一个操作要多久才到。
 How savings grow, rates and prices.	存款增长、利率和物价。
-How their prices moved.	它们的价格走势。
 If it goes wrong	出问题时
 In a picture	看图
 It dipped once so far.	到现在掉了 1 次。
@@ -9369,7 +9278,6 @@ Jumps feel like lag.	波动感觉就像卡顿。
 Lag spikes	卡顿尖峰
 Live now	正在直播
 Looking for AI agents...	正在查找 AI 代理...
-Markets around the world	世界各地市场
 Money	理财
 News	新闻
 Next: {0}	下一课：{0}
@@ -9389,16 +9297,13 @@ One dip	掉 1 次
 One game	1 个
 One lesson	1 课
 One stream	1 次播放
-One team	1 支球队
 One today	今天 1 次
 Opens {0}, your time.	{0} 开盘（你的时间）。
 Or learn by playing	或者边玩边学
 Paste a link to test it.	粘贴链接即可测试。
-Pick one to watch its delay.	选一个来看延迟。
 Pick your teams.	选择你的球队。
 Picture	画质
 Play something and it is noticed by itself.	播放内容后会自动发现。
-Rates, history and a converter.	汇率、历史和换算。
 Ready to play.	可以开玩了。
 Scores	比分
 Scores are off on this PC.	这台电脑上比分已关闭。
@@ -9412,23 +9317,19 @@ Test a stream link	测试播放链接
 Test your stream link before it starts.	开始前先测试播放链接。
 Tests your line while it is busy.	在线路繁忙时测试。
 The best your internet can carry.	你的网络能带的最高画质。
-The same as the day before	与前一天相同
 The scores couldn't be reached.	无法获取比分。
 Their next game shows up here.	它们的下一场比赛会显示在这里。
 Turn it on and it notices what plays, and who caused each dip.	开启后会发现在播什么，以及每次掉线是谁造成的。
 Turn it on to see which are running and what they use.	开启后可看到哪些在运行、用了多少。
 Turn on prices	开启价格
 Turn them on to see your teams here. Fetched only while Sports is open.	开启后可在这里看你的球队。仅在打开体育页时获取。
-Up {0} since the day before	比前一天涨 {0}
 Usual cause	常见原因
-Watched while you play.	游戏时会监测。
 Watching AI agents is off.	AI 代理监测已关闭。
 Watching your streams is off.	播放监测已关闭。
 What agents use of it.	代理占用的部分。
 What do you want to know?	你想知道什么？
 What they cost	它们的花费
 What they did today	它们今天做了什么
-Which are open now, in your time.	哪些正在开市（你的时间）。
 Which models fit, and how fast.	哪些模型能跑，速度如何。
 Which quality will play, and how to make it better.	能播什么画质，以及如何改善。
 Who caused most dips.	大多数掉线的原因。
@@ -9451,7 +9352,6 @@ Your teams	你的球队
 Your teams don't play today.	你的球队今天没有比赛。
 {0} AI agents are running.	{0} 个 AI 代理在运行。
 {0} agents	{0} 个代理
-{0} companies	{0} 家公司
 {0} games	{0} 个
 {0} has a small delay.	{0} 有一点延迟。
 {0} is closed.	{0} 已休市。
@@ -9464,7 +9364,6 @@ Your teams don't play today.	你的球队今天没有比赛。
 {0} just dipped.	{0} 刚刚掉了一下。
 {0} lessons	{0} 课
 {0} read	已读 {0}
-{0} teams	{0} 支球队
 {0} today	今天 {0} 次
 Is your stream ready?	准备好播放了吗？
 Pick a goal. New to networking? Start here. Want to play? Games and Labs. Search above shows everything at once.	先选目标。网络新手？从这里开始。想动手玩？试试游戏和实验。上方搜索可一次查找全部内容。

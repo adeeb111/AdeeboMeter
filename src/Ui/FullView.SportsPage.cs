@@ -105,16 +105,8 @@ namespace AdeeboMeter
             int h = 0; foreach (char c in name ?? "") h = h * 31 + c; return pal[Math.Abs(h) % pal.Length];
         }
         static string Code(string name) { var n = new string((name ?? "").Where(char.IsLetter).ToArray()).ToUpperInvariant(); return n.Length <= 3 ? n : n.Substring(0, 3); }
-        void SpBadge(Graphics g, float cx, float y, string name, string side)
-        {
-            var r = new RectangleF(cx - 34 * S, y, 68 * S, 68 * S); using (var b = new SolidBrush(TeamColor(name))) g.FillEllipse(b, r);
-            using (var p = new Pen(Color.FromArgb(242, 201, 76), 2 * S)) g.DrawEllipse(p, r.X + 6 * S, r.Y + 6 * S, r.Width - 12 * S, r.Height - 12 * S);
-            string c = Code(name); var cs = g.MeasureString(c, Paper.BodyB); using (var wb = new SolidBrush(Color.White)) g.DrawString(c, Paper.BodyB, wb, cx - cs.Width / 2, y + 34 * S - cs.Height / 2);
-            var ns = g.MeasureString(name, Paper.Head3); using (var hb = new SolidBrush(Paper.Head)) g.DrawString(name, Paper.Head3, hb, cx - ns.Width / 2, y + 74 * S);
-        }
 
         // ---------- Overview: the matchday briefing, your setup for it, the stream, your line at kick-off, before kick-off
-        static string SpUntil(DateTime t) { var s = t - DateTime.Now; if (s.TotalMinutes < 1) return L.T("now"); return (s.Days > 0 ? s.Days + " " + L.T("d") + " " : "") + (s.Hours > 0 ? s.Hours + " " + L.T("h") + " " : "") + s.Minutes + " " + L.T("min"); }
         // 24 Nov (Adeeb): this one game on the corner widget - it switches when the game starts and comes back 5 minutes after the end
         void PinPill(Graphics g, Sports.Game m, float right, float y)
         {

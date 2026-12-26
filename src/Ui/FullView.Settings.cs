@@ -530,7 +530,6 @@ namespace AdeeboMeter
         long histBytes; int histDayCount; DateTime histStatAt = DateTime.MinValue;
         void HistStat() { if ((DateTime.UtcNow - histStatAt).TotalSeconds < 10) return; histStatAt = DateTime.UtcNow; histBytes = History.Bytes(); histDayCount = History.Days().Count; }
         long HistBytesCached() { HistStat(); return histBytes; }
-        int HistDaysCached() { HistStat(); return histDayCount; }
         static int JobsFor(string preset) { return Cfg.JobsForPreset(preset); }
         void Custom() { Cfg.Preset = "custom"; Cfg.Save(); M.Nudge(); }
         static float SetHead(Graphics g, string t, float x, float y, float w)

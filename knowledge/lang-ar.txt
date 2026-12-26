@@ -1137,7 +1137,6 @@ Credits	الشكر والتقدير
 Try it	جرّبه
 Full checkup	فحص كامل
 Run full checkup	تشغيل الفحص الكامل
-Include a speed test (up to 1 GB)	إضافة اختبار السرعة (حتى 1 GB)
 This PC, its disks and apps, your Wi-Fi, router, internet and names - one report, biggest problem first.	هذا الحاسوب وأقراصه وتطبيقاته، وWi-Fi والراوتر والإنترنت والأسماء - تقرير واحد، والمشكلة الأكبر أولًا.
 See it  ›	عرض  ›
 Speed only	السرعة فقط
@@ -4137,7 +4136,6 @@ Follow a team...	تابع فريقًا...
 Football · football-data.org	كرة القدم · football-data.org
 From ESPN's free scoreboards, updated once a day.	من لوحات نتائج ESPN المجانية، تُحدَّث مرة يوميًا.
 From the Bank of Canada: official, free, no account. Fetched while this page is open or the widget shows a currency, at most once after each day's update. Off until you turn it on.	من بنك كندا: رسمي، مجاني، بلا حساب. يُجلب أثناء فتح هذه الصفحة أو عندما تعرض الأداة عملة، مرة واحدة على الأكثر بعد كل تحديث يومي. متوقف حتى تشغّله.
-From your Financial Modeling Prep key · delayed while markets are open	من مفتاح Financial Modeling Prep الخاص بك · متأخر أثناء فتح الأسواق
 GO TO	انتقل إلى
 Good	جيد
 Got as far as:	وصل حتى:
@@ -4267,7 +4265,6 @@ Test your stream link (recommended).	اختبر رابط بثك (موصى به).
 Tested	مُختبَر
 Testing...	نختبر...
 That doesn't look like a key: letters and digits only.	لا يبدو هذا مفتاحًا: حروف وأرقام فقط.
-That spot was removed - nothing to rename.	أُزيل ذلك المكان — لا شيء لإعادة تسميته.
 The Week in Numbers	الأسبوع بالأرقام
 The forecast is on its way...	التوقعات في الطريق...
 The groups arrive from the Bank of Canada in a moment.	تصل المجموعات من بنك كندا بعد لحظة.
@@ -4307,7 +4304,6 @@ Yearly growth (%)	النمو السنوي (%)
 Years	السنوات
 Yesterday	أمس
 You got	حصلت على
-Your Financial Modeling Prep key (free at financialmodelingprep.com) - kept encrypted on this PC	مفتاح Financial Modeling Prep الخاص بك (مجاني في financialmodelingprep.com) — محفوظ مشفّرًا على هذا الحاسوب
 Your PC is busy: close heavy apps.	حاسوبك مشغول: أغلق التطبيقات الثقيلة.
 Your PC is ready for streaming.	حاسوبك جاهز للبث.
 Your network	شبكتك
@@ -4376,7 +4372,6 @@ loonie weaker	الدولار الكندي أضعف
 mail to it would travel unencrypted	البريد إليه سينتقل دون تشفير
 mail would travel unencrypted	البريد سينتقل دون تشفير
 more hops	قفزات إضافية
-more in What changed	المزيد في «ما الذي تغيّر»
 more now	أكثر الآن
 most helpful first · each from something measured	الأكثر فائدة أولًا · كلٌّ من شيء مُقاس
 needs	يحتاج
@@ -4556,8 +4551,6 @@ not yet	ليس بعد
 Your traffic	حركة بياناتك
 On Wi-Fi	على Wi-Fi
 Finding the closest...	نبحث عن الأقرب...
-Nothing. Boring is good.	لا شيء. الملل أمر جيد.
-Nothing in the last 2 hours.	لا شيء في آخر ساعتين.
 Used today on this network: 	المستخدم اليوم على هذه الشبكة: 
 See this moment in History	شاهد هذه اللحظة في السجل
 Name, route, door, lock and answer for any site.	الاسم والمسار والباب والقفل والإجابة لأي موقع.
@@ -4566,7 +4559,6 @@ History is off - turn it on to replay.	السجل متوقف — شغّله لت
  ending within 30 days	 تنتهي خلال 30 يومًا
 When your sites' certificates end.	متى تنتهي شهادات مواقعك.
 None ending within 30 days.	لا شيء ينتهي خلال 30 يومًا.
-This PC's locks, your network and sites.	أقفال هذا الحاسوب، وشبكتك، ومواقعك.
 Your traffic layer by layer, real packets.	حركة بياناتك طبقة بطبقة، حزم حقيقية.
 Protocols, Windows inside, every term.	البروتوكولات، وWindows من الداخل، وكل مصطلح.
 Draw a network, break one thing. 	ارسم شبكة، اكسر شيئًا واحدًا. 
@@ -4775,21 +4767,15 @@ ping your pinned addresses in the background	إرسال ping إلى عناوين
 check these games' servers in the background: 	فحص خوادم هذه الألعاب في الخلفية: 
 replace your pinned addresses with: 	استبدال عناوينك المثبّتة بـ: 
 
-A lab drawing someone sent you (.json)	رسم مختبر أرسله لك أحدهم (.json)
 Network Lab drawings	رسوم مختبر الشبكة
 An empty page - pick devices and click to place them	صفحة فارغة - اختر الأجهزة وانقر لوضعها
 Couldn't read that file:	تعذّرت قراءة هذا الملف:
-Draw your network, see the path a packet takes, then break one thing and watch where it fails. A drawing opens in its own window; everything stays on this PC.	ارسم شبكتك، وشاهد المسار الذي تسلكه الحزمة، ثم اكسر شيئًا واحدًا وشاهد أين يفشل. يُفتح الرسم في نافذته الخاصة؛ ويبقى كل شيء على هذا الجهاز.
-EXAMPLES - A TYPICAL HOME, READY TO BREAK	أمثلة - منزل نموذجي، جاهز للكسر
 New diagram	رسم جديد
-None yet - every drawing you change in the lab is kept here (on this PC).	لا شيء بعد - كل رسم تغيّره في المختبر يُحفظ هنا (على هذا الجهاز).
 Open a file...	فتح ملف...
 Open a lab drawing	فتح رسم مختبر
-Pick a fault - DNS, MTU, loss, a wrong gateway - and watch where the packet dies	اختر عطلًا - DNS أو MTU أو فقدان أو بوابة خاطئة - وشاهد أين تموت الحزمة
 Run a trace or MTR first	شغّل trace أو MTR أولًا
 That file is over 2 MB - too big for a lab drawing.	هذا الملف أكبر من 2 ميغابايت - كبير جدًا لرسم مختبر.
 That file isn't a lab drawing.	هذا الملف ليس رسم مختبر.
-The lab window needs Microsoft Edge (it's in Windows). One lab window at a time: opening another closes the last, and keeps what you drew.	تحتاج نافذة المختبر إلى Microsoft Edge (موجود في Windows). نافذة مختبر واحدة في كل مرة: فتح أخرى يغلق السابقة ويحتفظ بما رسمته.
 YOUR DIAGRAMS	رسومك
 YOUR NETWORK, AS ADEEBOMETER SEES IT	شبكتك كما يراها AdeeboMeter
 ask them	اسألها
@@ -4989,7 +4975,6 @@ Open as script	افتح كسكربت
 Open in Network Lab	افتح في مختبر الشبكة
 Monitor, diagnose, automate, visualize, learn.	راقب، شخّص، أتمت، اعرض، تعلّم.
 Finish	إنهاء
-Windows took the keyboard (Win, Alt+Tab or a notification) - click here to carry on.	أخذ Windows لوحة المفاتيح (Win أو Alt+Tab أو إشعار) - انقر هنا للمتابعة.
 Arabic text reads right to left.	النص العربي يُقرأ من اليمين إلى اليسار.
 Added as "My match" and watched from now on.	أُضيفت باسم «مباراتي» وستُراقَب من الآن.
 An app	تطبيق
@@ -5087,7 +5072,6 @@ Call looks smooth. Go impress them.	المكالمة سلسة. اذهب وأبه
 No trouble seen on your side of this call.	لا توجد مشكلة ظاهرة من جهتك في هذه المكالمة.
 Busy, but holding. Maybe don't open another big app just yet.	مشغول لكنه صامد. ربما لا تفتح تطبيقًا كبيرًا آخر الآن.
 This PC is busy but keeping up. Wait before you open another big app.	هذا الجهاز مشغول لكنه يعمل. انتظر قبل فتح تطبيق كبير آخر.
-Network's a bit sleepy; your PC is fine.	الشبكة ناعسة قليلًا؛ حاسوبك بخير.
 The network is a little slow or losing replies. Your PC looks fine.	الشبكة بطيئة قليلًا أو تفقد بعض الردود. يبدو جهازك سليمًا.
 The network is a little slow or losing replies.	الشبكة بطيئة قليلًا أو تفقد بعض الردود.
 All quiet. Nothing to fix - go get coffee.	كل شيء هادئ. لا شيء لإصلاحه - اذهب لتناول القهوة.
@@ -5170,12 +5154,8 @@ Reading the router names along the way...	جارٍ قراءة أسماء الم�
 Naming the hops...	جارٍ تسمية القفزات...
 TCP connects, then TLS just... stops. Something in the middle is holding the handshake - a proxy, a firewall, or an MTU problem.	يتصل TCP، ثم TLS... يتوقف. شيء في المنتصف يحتجز المصافحة - وكيل أو جدار حماية أو مشكلة MTU.
 TLS handshake stalls after TCP connects (proxy, firewall or MTU).	تتعثر مصافحة TLS بعد اتصال TCP (وكيل أو جدار حماية أو MTU).
-Gets to the door but the bouncer won't let you in: Windows doesn't trust the certificate (often an inspection proxy).	يصل إلى الباب لكن الحارس لا يسمح بالدخول: Windows لا يثق بالشهادة (غالبًا وكيل فحص).
-TLS works but the certificate is not trusted by Windows (often an inspection proxy).	TLS يعمل لكن Windows لا يثق بالشهادة (غالبًا وكيل فحص).
 TCP is fine, but the server won't do TLS 1.2 or newer - it's stuck in the past (TLS 1.0 / 1.1). That's on the server.	TCP بخير، لكن الخادم يرفض TLS 1.2 أو أحدث - إنه عالق في الماضي (TLS 1.0 / 1.1). المشكلة لدى الخادم.
 TLS handshake failed: the server likely supports only TLS 1.0/1.1.	فشلت مصافحة TLS: الخادم يدعم على الأرجح TLS 1.0/1.1 فقط.
-TCP is fine, TLS fails. The two sides can't agree on how to talk securely.	TCP بخير، وTLS يفشل. الطرفان لا يتفقان على طريقة للتحدث بأمان.
-TLS handshake failed.	فشلت مصافحة TLS.
 Asking Windows about your connection...	جارٍ سؤال Windows عن اتصالك...
 Reading...	جارٍ قراءة البيانات...
 Not a single drop. Rock solid.	ولا انقطاع واحد. ثابت كالصخر.
@@ -5319,7 +5299,6 @@ Turned off by your IT team	أوقفه فريق تقنية المعلومات
 Two servers have the same name - give each one its own.	خادمان بالاسم نفسه - أعطِ كلًّا منهما اسمه الخاص.
 Watched devices	الأجهزة المراقَبة
 While the Sports page is open (about every 5 min), or a stream plays while a team you follow is live: the day's fixtures and scores from api-web.nhle.com (NHL), site.api.espn.com (football) and feeds.bbci.co.uk (headlines), plus api.football-data.org and api.cricapi.com when you added your own key.	ما دامت صفحة الرياضة مفتوحة (نحو كل 5 دقائق)، أو يعمل بثّ بينما فريق تتابعه يلعب مباشرة: مباريات اليوم ونتائجها من api-web.nhle.com ‏(NHL) وsite.api.espn.com ‏(كرة القدم) وfeeds.bbci.co.uk ‏(العناوين)، إضافةً إلى api.football-data.org وapi.cricapi.com إن أضفت مفتاحك الخاص.
-With your own key, while Markets is open: index and futures quotes from financialmodelingprep.com, as often as you set (1-60 min).	بمفتاحك الخاص، ما دامت صفحة الأسواق مفتوحة: أسعار المؤشرات والعقود الآجلة من financialmodelingprep.com، بالوتيرة التي تحددها (1-60 دقيقة).
 Write a PNG for OBS (overlay.png)	كتابة ملف PNG لـ OBS ‏(overlay.png)
 ask msftconnecttest.com when a check fails (sign-in page check)	سؤال msftconnecttest.com عند فشل فحص (كشف صفحة تسجيل الدخول)
 delay	التأخير
@@ -5339,8 +5318,6 @@ exact	دقيق
 Not measured yet.	لم يُقَس بعد.
 up to 1 GB to the speed server you picked	حتى 1 GB إلى خادم السرعة الذي اخترته
 Same network twice	الشبكة نفسها مرتين
-The internet past your router and VPN is slow or losing replies. Your PC and {0} don't look like the cause.	الإنترنت بعد الراوتر وشبكة VPN بطيء أو يفقد بعض الردود. لا يبدو أن جهازك أو {0} هو السبب.
-The internet past your router is slow or losing replies. Your PC and {0} don't look like the cause.	الإنترنت بعد الراوتر بطيء أو يفقد بعض الردود. لا يبدو أن جهازك أو {0} هو السبب.
 start game monitoring on its own when a game opens	بدء مراقبة اللعبة تلقائيًا عند فتحها
 Only inside a check you start (What's wrong? and the full checkup): one tiny request to the same test page Windows uses, to catch hotel and airport sign-in pages.	فقط ضمن فحص تبدؤه أنت (ما المشكلة؟ والفحص الكامل): طلب صغير إلى صفحة الاختبار نفسها التي يستخدمها Windows، لاكتشاف صفحات تسجيل الدخول في الفنادق والمطارات.
 Only inside a check you start (What's wrong? and the full checkup): one request to the same test page Windows itself uses (msftconnecttest.com).	فقط ضمن فحص تبدؤه أنت (ما المشكلة؟ والفحص الكامل): طلب واحد إلى صفحة الاختبار نفسها التي يستخدمها Windows ‏(msftconnecttest.com).
@@ -5349,7 +5326,6 @@ and {0} more - Open a file... in the lab lists them all	و{0} أخرى - فتح 
 Move widget	نقل الأداة
 Reset widget position	إعادة موضع الأداة
 Move the widget	نقل الأداة
-Drag to move · click opens AdeeboMeter	اسحب للنقل · النقر يفتح AdeeboMeter
 Widget position	موضع الأداة
 Fade fully when the mouse comes near	الاختفاء التام عند اقتراب الفأرة
 Bottom right	أسفل اليمين
@@ -5357,15 +5333,9 @@ Bottom left	أسفل اليسار
 Top right	أعلى اليمين
 Top left	أعلى اليسار
 Reset	إعادة الضبط
-Bottom right, the default. To move it, rest the mouse on it for a moment or hold Ctrl over it, then drag. A click opens AdeeboMeter.	أسفل اليمين، وهو الافتراضي. لنقلها، أبقِ الفأرة فوقها لحظة أو اضغط Ctrl مع وضع الفأرة فوقها، ثم اسحبها. النقر يفتح AdeeboMeter.
-Moved by you. Pick a corner, or Reset to put it back in the bottom-right corner of the main screen.	نقلتَها بنفسك. اختر زاوية، أو إعادة الضبط لإرجاعها إلى الزاوية السفلية اليمنى من الشاشة الرئيسية.
-On: the widget disappears as the mouse comes near, so it never covers what you point at. To move it, hold Ctrl over its spot, or use the tray: Corner widget > Move widget.	مفعّل: تختفي الأداة عند اقتراب الفأرة، فلا تغطي أبدًا ما تشير إليه. لنقلها، اضغط Ctrl مع وضع الفأرة فوق مكانها، أو استخدم أيقونة منطقة الإشعارات: أداة الزاوية > نقل الأداة.
 Off: it brightens when you point at it.	معطّل: تزداد وضوحًا عندما تشير إليها.
-Drag to move · click opens AdeeboMeter · fades again when you leave	اسحب للنقل · النقر يفتح AdeeboMeter · تختفي مجددًا عندما تبتعد
-Keep resting to move it, or hold Ctrl	أبقِ الفأرة لنقلها، أو اضغط Ctrl
 Move hints on the widget	تلميحات النقل على الأداة
 On: a blue line on the card says how to move it while you rest on it or it's unlocked.	مفعّل: سطر أزرق على البطاقة يشرح كيفية نقلها حين تُبقي الفأرة فوقها أو تكون غير مقفلة.
-Off: no hint line. Moving still works the same way.	معطّل: لا سطر تلميح. النقل يعمل بالطريقة نفسها.
  Any symbol your key covers (AAPL, SHOP.TO, ^GSPC), or FX:USD for a currency - up to four.	 أي رمز يغطيه مفتاحك (AAPL، SHOP.TO، ^GSPC)، أو FX:USD لعملة - أربعة كحد أقصى.
  calls today.	 طلبات اليوم.
  of 90 (the free key allows 100).	 من 90 (المفتاح المجاني يسمح بـ 100).
@@ -5393,7 +5363,6 @@ Match recap	ملخص المباراة
 My team	فريقي
 My teams	فرقي
 My widget	أداتي
-Needs your Financial Modeling Prep key (Settings › Markets)	تحتاج إلى مفتاح Financial Modeling Prep الخاص بك (الإعدادات › الأسواق)
 Network fine	الشبكة بخير
 No forecast yet	لا توقعات بعد
 No games today	لا مباريات اليوم
@@ -5412,7 +5381,6 @@ On: an hour before rain, snow or a storm (by the forecast), the widget shows the
 On: when you point at the widget after a while, a blue line says what changed - a goal, a price move, the rain moving, a network event.	مفعّل: عندما تشير إلى الأداة بعد مدة، يقول سطر أزرق ما الذي تغيّر - هدف، تحرك سعر، تأخر المطر، حدث في الشبكة.
 Packet loss	فقدان الحزم
 Pick one in Settings › Widget	اختر واحدًا في الإعدادات › الأداة
-Prices with your Financial Modeling Prep key, at its pace (Settings › Markets), in market hours only - 	أسعار بمفتاح Financial Modeling Prep الخاص بك، بوتيرته (الإعدادات › الأسواق)، في ساعات السوق فقط - 
 Right now	الآن
 Settings › Widget › Markets on the widget	الإعدادات › الأداة › الأسواق على الأداة
 Show on widget	اعرض على الأداة
@@ -5434,7 +5402,6 @@ Where the widget sits while a game you added is open - away from your minimap, s
 While a game you added is open, the widget becomes the gamer card whatever style it's on, stays over the game in borderless full screen, and shows a one-minute match recap when the game closes.	أثناء فتح لعبة أضفتها، تصبح الأداة بطاقة الألعاب أيًا كان نمطها، وتبقى فوق اللعبة في ملء الشاشة بلا حواف، وتعرض ملخص مباراة لدقيقة عند إغلاق اللعبة.
 While a game you follow is live (and only then). Hockey needs no key. Football and cricket use your own keys: every 2 minutes or every minute needs a paid plan. Cricket calls today: 	أثناء بث مباشر لمباراة تتابعها (وفقط عندها). الهوكي لا يحتاج إلى مفتاح. كرة القدم والكريكيت تستخدمان مفاتيحك: كل دقيقتين أو كل دقيقة يحتاج إلى خطة مدفوعة. طلبات الكريكيت اليوم: 
 While a team you follow plays, the widget shows the score; 5 minutes after the final it goes back to yours. Not on battery.	أثناء لعب فريق تتابعه، تعرض الأداة النتيجة؛ وبعد 5 دقائق من النهاية تعود إلى أداتك. ليس أثناء العمل على البطارية.
-Without a Financial Modeling Prep key only currencies show (Bank of Canada, once a day).	بدون مفتاح Financial Modeling Prep تظهر العملات فقط (بنك كندا، مرة في اليوم).
 Worst	الأسوأ
 Your teams: live scores and what's next.	فرقك: نتائج مباشرة وما بعدها.
 as of	حتى
@@ -5472,14 +5439,12 @@ Day plan: evening (17-23)	خطة اليوم: المساء (17-23)
 Day plan: night (23-7)	خطة اليوم: الليل (23-7)
 Since you looked	منذ آخر نظرة
 Back to yours in a minute	العودة إلى أداتك خلال دقيقة
-Bottom right, the default. To move it, rest the mouse still on it for a moment or hold Ctrl over it, then drag. A click opens AdeeboMeter.	أسفل اليمين، وهو الافتراضي. لنقلها، أبقِ الفأرة ثابتة فوقها لحظة أو اضغط Ctrl مع وضع الفأرة فوقها، ثم اسحبها. النقر يفتح AdeeboMeter.
 Day plan	خطة اليوم
 Held - tray › Stop holding lets it go	مثبّتة - منطقة الإشعارات › إيقاف التثبيت يحررها
 Moved by you. Picking the corner it's in keeps the distance; another corner puts it right in that corner. Reset puts it back in the bottom-right corner of the main screen.	نقلتَها بنفسك. اختيار الزاوية التي هي فيها يحافظ على المسافة؛ وزاوية أخرى تضعها في تلك الزاوية تمامًا. إعادة الضبط تعيدها إلى أسفل يمين الشاشة الرئيسية.
 No readings picked	لم تُختر قراءات
 Off: no move hints. Moving still works the same way; Since you looked has its own switch.	معطّل: لا تلميحات للنقل. النقل يعمل بالطريقة نفسها؛ ولـ«منذ آخر نظرة» مفتاحه الخاص.
 On another screen - see Widget on screen.	على شاشة أخرى - انظر الأداة على الشاشة.
-On: the widget disappears as the mouse comes near, so it never covers what you point at - except when a window covers its corner, where resting on it still opens it. To move it, hold Ctrl over its spot, or use the tray: Corner widget > Move widget.	مفعّل: تختفي الأداة عند اقتراب الفأرة، فلا تغطي أبدًا ما تشير إليه - إلا عندما تغطي نافذة زاويتها، حيث يفتحها البقاء فوقها. لنقلها، اضغط Ctrl مع وضع الفأرة فوق مكانها، أو استخدم أيقونة منطقة الإشعارات: أداة الزاوية > نقل الأداة.
 Online lookups are off on this PC (your IT team's policy)	عمليات البحث عبر الإنترنت معطّلة على هذا الحاسوب (سياسة فريق تقنية المعلومات)
 Phone linked	الهاتف مرتبط
 Pick up to six in Settings › Widget	اختر حتى ست في الإعدادات › الأداة
@@ -5521,7 +5486,6 @@ forecast from	توقعات من
 tray › Stop holding lets it go	منطقة الإشعارات › إيقاف التثبيت يحررها
 New year, same old internet hiccups.	عام جديد، نفس عثرات الإنترنت القديمة.
 Bottom right, the default. To move it, rest the mouse still on it for a moment, then drag - or tray › Corner widget › Move widget. A click opens AdeeboMeter.	أسفل اليمين، الافتراضي. لنقلها، أبقِ الفأرة ثابتة عليها لحظة ثم اسحب - أو منطقة الإشعارات › أداة الزاوية › نقل الأداة. النقر يفتح AdeeboMeter.
-Keep resting to move it	ابقَ ثابتًا لنقلها
 On: the widget disappears as the mouse comes near, so it never covers what you point at - except when a window covers its corner, where resting on it still opens it. To move it, use the tray: Corner widget > Move widget.	مفعّل: تختفي الأداة عند اقتراب الفأرة، فلا تغطي ما تشير إليه أبدًا - إلا عندما تغطي نافذة زاويتها، حيث يفتحها البقاء عليها. لنقلها، استخدم منطقة الإشعارات: أداة الزاوية > نقل الأداة.
 Hover wait	مهلة التحويم
 How long to rest the mouse on the widget before it brightens or opens - a mouse just passing over leaves it alone.	المدة التي تُبقي فيها الفأرة على الأداة قبل أن تضيء أو تنفتح - مرور الفأرة فقط لا يغيّر شيئًا.
@@ -5633,18 +5597,9 @@ History is off, so there's nothing to compare changes with. Turn it on in Settin
 No change lines up with a worse network - nothing to suspect.	لا يتزامن أي تغيير مع تراجع الشبكة - لا شيء مشتبه به.
 Things went wrong, but no change came just before it - this looks like the line or the provider, not this PC.	ساء الوضع، لكن لم يسبقه تغيير مباشرة - يبدو أنها الخط أو المزوّد، لا هذا الجهاز.
 # 28 Nov 2026: Flow
-(pick this block and add steps - they go inside)	(اختر هذه الكتلة وأضف خطوات - ستدخل داخلها)
-Add a tool	أضف أداة
 Add:	أضف:
-Click a block to pick it, double-click or Enter to change it. Ctrl+Up/Down moves it, Delete removes it. A new block goes after the picked one - or inside it, for Repeat, For each and If.	انقر كتلة لتختارها، وانقر مرتين أو Enter لتغييرها. Ctrl+أعلى/أسفل ينقلها، وDelete يحذفها. الكتلة الجديدة تأتي بعد المختارة - أو داخلها في كرّر ولكل وإذا.
-Empty - add a block from the row above, or Open a ready-made check.	فارغ - أضف كتلة من الصف أعلاه، أو افتح فحصًا جاهزًا.
-Flow - build with blocks	المسار - ابنِ بالكتل
 New	جديد
-Open...	فتح...
-Run ▶	تشغيل ▶
 Terminal	الطرفية
-The same flow as a Terminal script - edit either side	المسار نفسه كسكربت الطرفية - عدّل أي جانب
-if it didn't work:	إذا لم ينجح:
 works?	ينجح؟
 {0} seconds	{0} ثوانٍ
 {0} times	{0} مرات
@@ -5771,7 +5726,6 @@ One slow moment isn't a broken line. Problems that come back - every evening, sa
 red dot - the provider's side	نقطة حمراء - من جهة المزوّد
 what do I do?	ماذا أفعل؟
 the next step	الخطوة التالية
-build the proof	جمع الدليل
 Report	التقرير
 the path, the hours, the message	المسار والساعات والرسالة
 Open What's wrong? and pick the problem you have.	افتح «ما الخطأ؟» واختر مشكلتك.
@@ -5796,7 +5750,6 @@ It watches your connection every second and tells you what's wrong and what to d
 A faded card in the corner: is everything OK, plus CPU, memory, disk and network. Clicks pass through it. When a window covers it, it folds into a small chip; rest the mouse on it to open.	بطاقة باهتة في الزاوية: هل كل شيء على ما يرام، مع المعالج والذاكرة والقرص والشبكة. النقرات تمر عبرها. إذا غطتها نافذة تنطوي إلى شارة صغيرة؛ ضع الفأرة عليها لفتحها.
 The five dots follow your traffic: your PC, Wi-Fi or cable, your provider (or VPN), DNS and the internet. The first dot that isn't green is where the trouble starts.	تتبع النقاط الخمس حركة بياناتك: حاسوبك، والواي فاي أو الكابل، ومزوّدك (أو VPN)، وDNS، والإنترنت. أول نقطة ليست خضراء هي حيث تبدأ المشكلة.
 Checks the things that quietly cause trouble: restarts, updates, disk space, adapter errors, crowded Wi-Fi, proxy, VPN, DNS, memory and power.	يفحص ما يسبب المشاكل بصمت: إعادة التشغيل، والتحديثات، ومساحة القرص، وأخطاء المحوّل، وازدحام الواي فاي، والوكيل، وVPN، وDNS، والذاكرة، والطاقة.
-Every drop, roam, DNS change and VPN flap in the last two hours, with the time.	كل انقطاع وتنقّل وتغيير في DNS وتقلّب في VPN خلال آخر ساعتين، مع الوقت.
 Your connection one layer at a time: the route, your router's address, MTU, the handshake step by step, and with Wireshark the real packets.	اتصالك طبقة بعد طبقة: المسار، وعنوان الراوتر، وMTU، والمصافحة خطوة بخطوة، ومع Wireshark الحزم الحقيقية.
 Which program started which, what each svchost runs, what a program is doing now, and what starts with Windows.	أي برنامج شغّل أيّها، وما يشغّله كل svchost، وما يفعله برنامج الآن، وما يبدأ مع Windows.
 Press Ctrl+K anywhere to jump to a page, a program, a term or a protocol.	اضغط Ctrl+K في أي مكان للانتقال إلى صفحة أو برنامج أو مصطلح أو بروتوكول.
@@ -5851,7 +5804,6 @@ Now: forecast unknown.	الآن: التوقعات غير معروفة.
 Turn on Weather in Settings to see the weather for your place.	شغّل الطقس في الإعدادات لترى طقس منطقتك.
 (none in this run)	(لا شيء في هذا التشغيل)
 PC Care	العناية بالكمبيوتر
-Is this PC OK, and what can you do about it? The checks run when you open this page - nothing runs in the background.	هل هذا الكمبيوتر بخير، وماذا يمكنك أن تفعل؟ تعمل الفحوصات عند فتح هذه الصفحة - لا شيء يعمل في الخلفية.
 Checking this PC... {0} of {1}	جارٍ فحص هذا الكمبيوتر... {0} من {1}
 Not checked yet	لم يُفحص بعد
 Everything looks fine	كل شيء يبدو جيدًا
@@ -5862,7 +5814,6 @@ checked	فُحص
 Check again	افحص مجددًا
 Waiting...	بالانتظار...
 Nothing to do	لا شيء لفعله
-(+{0} more)	(+{0} أخرى)
 Quick tidy	ترتيب سريع
 Drivers and devices	التعريفات والأجهزة
 Quick fixes	إصلاحات سريعة
@@ -5874,7 +5825,6 @@ Nothing older than a week - nothing to clean.	لا شيء أقدم من أسبو
 Clean up	نظّف
 Open the folder	افتح المجلد
 Delete {0} files ({1}) from your temp folder that haven't been touched for a week?	هل تحذف {0} ملفات ({1}) من مجلدك المؤقت لم تُمسّ منذ أسبوع؟
-Files in use are left alone. Apps make these again if they need them.	الملفات قيد الاستخدام تُترك كما هي. تعيد التطبيقات إنشاءها إن احتاجتها.
 Freed {0} · {1} files deleted	تحرّر {0} · حُذف {1} ملفات
 {0} in use were left	تُرك {0} قيد الاستخدام
 Flush the DNS cache	امسح ذاكرة DNS المؤقتة
@@ -5932,7 +5882,6 @@ Closes {0}	يُغلق {0}
 Couldn't look through the changes this time.	تعذّر استعراض التغييرات هذه المرة.
 Couldn't read the Windows event log, so updates, drivers, crashes and new hardware may be missing here.	تعذّرت قراءة سجل أحداث Windows، لذا قد تنقص هنا التحديثات وبرامج التشغيل والأعطال والأجهزة الجديدة.
 {0} couldn't be checked	تعذّر فحص {0}
-Delete at least {0} files ({1}) from your temp folder that haven't been touched for a week?	هل تحذف {0} ملفات على الأقل ({1}) من مجلدك المؤقت لم تُمسّ منذ أسبوع؟
 Files in use or marked read-only are left alone. Apps make these again if they need them.	الملفات قيد الاستخدام أو المعلَّمة للقراءة فقط تُترك كما هي. تعيد التطبيقات إنشاءها إن احتاجتها.
 At least {0} files · {1} untouched for a week in your temp folder - the count stopped early.	{0} ملفات على الأقل · {1} لم تُمسّ منذ أسبوع في مجلدك المؤقت - توقّف العدّ قبل أن ينتهي.
 {0} read-only were left	تُرك {0} للقراءة فقط
@@ -6122,7 +6071,6 @@ Try: {0}.	جرّب: {0}.
 Trying IPv6...	جارٍ تجربة IPv6...
 Trying {0} bytes...	جارٍ تجربة {0} بايت...
 Trying {0} from this PC...	جارٍ تجربة {0} من هذا الكمبيوتر...
-Type the new name for {0}, then Save.	اكتب الاسم الجديد لـ {0}، ثم اضغط حفظ.
 Typical ping to the internet and outages per day from History, three days before each install against three days after. The install day itself is left out.	متوسط زمن الاستجابة إلى الإنترنت وعدد الانقطاعات يوميًا من السجل، ثلاثة أيام قبل كل تثبيت مقابل ثلاثة أيام بعده. يُستبعد يوم التثبيت نفسه.
 Upload load + ping...	زمن الاستجابة أثناء الرفع...
 Upload test to {0}...	اختبار الرفع إلى {0}...
@@ -6453,7 +6401,6 @@ thunderstorm with hail	عاصفة رعدية مع برد
 Needs 2 days of history	يحتاج إلى يومين من السجل
 Memory full - Windows is using the disk	الذاكرة ممتلئة - يستخدم Windows القرص
 redraw	إعادة الرسم
-Full security checkup	فحص الأمان الكامل
 locks fine	أقفال سليمة
 Nothing to fix	لا شيء لإصلاحه
 {0} to fix	{0} للإصلاح
@@ -6473,7 +6420,6 @@ Old file sharing	مشاركة الملفات القديمة
 Old TLS	TLS القديم
 Guest account	حساب الضيف
 PowerShell 2	PowerShell 2
-Finds known risks - no check can prove a PC is safe. Nothing is changed: each button opens the Windows page.	يجد المخاطر المعروفة - لا يمكن لأي فحص أن يثبت أن الحاسوب آمن. لا يتغير شيء: كل زر يفتح صفحة Windows.
 Explore a network (AS)	استكشاف شبكة (AS)
 Looking up the network...	جارٍ البحث عن الشبكة...
 Network (AS13335), address or website	شبكة (AS13335) أو عنوان أو موقع
@@ -6530,7 +6476,6 @@ no internet, now	لا إنترنت، الآن
 nothing reported	لم يُبلَّغ عن شيء
 reported publicly	مُبلَّغ عنه علنًا
 reported since {0}	مُبلَّغ عنه منذ {0}
-since {0} · {1} min	منذ {0} · {1} دقيقة
 their status pages, now	صفحات حالتها، الآن
 this PC's own checks	فحوص هذا الحاسوب
 your provider was on the list	كان مزوّدك في القائمة
@@ -6609,14 +6554,12 @@ Why won't it print?	لماذا لا تطبع؟
 It broke after an update	تعطّل بعد تحديث
 updates, drivers, services, crashes, blue screens	التحديثات، التعريفات، الخدمات، الأعطال، الشاشات الزرقاء
 Before a call or meeting	قبل مكالمة أو اجتماع
-upload, delay under load, this PC, background	الرفع، التأخير تحت الحمل، هذا الحاسوب، الخلفية
 Services	الخدمات
 Blue screens	الشاشات الزرقاء
 Under load	تحت الحمل
 All fine	كل شيء بخير
 Fine so far	بخير حتى الآن
 Look	للمراجعة
-More checks for this page	فحوصات أخرى لهذه الصفحة
 Mostly fine	بخير في الغالب
 Needs attention	يحتاج إلى انتباه
 Run the check before you start - it takes a few seconds.	شغّل الفحص قبل أن تبدأ - يستغرق بضع ثوانٍ.
@@ -6987,28 +6930,21 @@ Files in this folder	الملفات في هذا المجلد
 Grey: can't see ({0}) - Windows' own space, file-system overhead and folders this account can't read	الرمادي: لا يمكن رؤيته ({0}) - مساحة Windows نفسه وحجز نظام الملفات ومجلدات لا يستطيع هذا الحساب قراءتها
 Install	التثبيت
 Install folder	مجلد التثبيت
-Install is counted exactly. Cache and data are the app's folders in AppData, matched by name - about, or "can't see" when none match.	يُحسب التثبيت بدقة. ذاكرة التخزين المؤقت والبيانات هي مجلدات التطبيق في AppData، تُطابق بالاسم - تقريبية، أو «لا يمكن رؤيته» إن لم يطابق شيء.
 Kinds of file	أنواع الملفات
 Looking at your storage	نفحص مساحة التخزين لديك
 None over 100 MB - nothing forgotten here.	لا يوجد ما يزيد عن 100 ميغابايت - لا شيء منسي هنا.
-Not scanned yet	لم يُفحص بعد
 Nothing leaves this PC.	لا شيء يغادر هذا الحاسوب.
 Oldest first, by when they were last changed. Look before you delete - some are worth keeping.	الأقدم أولاً، حسب آخر تعديل. انظر قبل أن تحذف - بعضها يستحق الاحتفاظ به.
 Open folder	فتح المجلد
 PC Care clears the ones older than a week, after asking	العناية بالحاسوب تمسح ما مضى عليه أكثر من أسبوع، بعد أن تسأل
-Press Scan to see what fills this drive.	اضغط فحص لترى ما يملأ هذا القرص.
 Reading the list of installed apps...	نقرأ قائمة التطبيقات المثبتة...
 Recycle Bin	سلة المحذوفات
 Scan	فحص
-Scanned {0} · {1} files in {2}	فُحص {0} · {1} ملف في {2}
-Scanning... {0} files · {1} counted	جارٍ الفحص... {0} ملف · {1} محسوب
 Show all {0}	عرض الكل ({0})
 Show fewer	عرض أقل
 Sizes are what the files hold. Links and junctions aren't followed.	الأحجام هي ما تحتويه الملفات. لا يتم تتبع الروابط ونقاط الوصل.
-Stopped - nothing was kept. Scan again when you like.	توقف - لم يُحفظ شيء. افحص مجددًا متى شئت.
 Temp files	الملفات المؤقتة
 The first look can take 20 minutes or more on a full drive. You can use the rest of the app meanwhile.	قد يستغرق الفحص الأول 20 دقيقة أو أكثر على قرص ممتلئ. يمكنك استخدام بقية التطبيق في هذه الأثناء.
-The scan stopped - try again	توقف الفحص - حاول مجددًا
 Uninstall in Windows	إلغاء التثبيت في Windows
 Where space can come back	أين يمكن استعادة المساحة
 Windows clean-up	تنظيف Windows
@@ -7017,14 +6953,11 @@ about {0}	حوالي {0}
 can't see	لا يمكن رؤيته
 changed {0} ago	عُدّل منذ {0}
 deleted files still taking space	ملفات محذوفة لا تزال تشغل مساحة
-installers and files you've already used	مثبّتات وملفات استخدمتها من قبل
 nothing to show here	لا شيء لعرضه هنا
-stopped at its 10-minute limit, so some folders are missing	توقف عند حده البالغ 10 دقائق، لذا تنقص بعض المجلدات
 uninstalling frees their install, cache and data	إلغاء تثبيتها يحرر تثبيتها وذاكرتها المؤقتة وبياناتها
 update leftovers, thumbnails, old Windows files - Windows' own Storage settings	بقايا التحديثات والصور المصغرة وملفات Windows القديمة - إعدادات التخزين في Windows
 {0} counted	{0} محسوب
 {0} free	{0} متاح
-{0} in OneDrive is online only and takes no space here.	{0} في OneDrive متاح عبر الإنترنت فقط ولا يشغل مساحة هنا.
 {0} months	{0} أشهر
 {0} s	{0} ث
 {0} smaller folders	{0} مجلدات أصغر
@@ -7075,9 +7008,7 @@ Install sizes are Windows' own estimates until My storage scans this drive.	أح
 Logs	السجلات
 My apps	تطبيقاتي
 No app matches that.	لا يطابق ذلك أي تطبيق.
-Scan again in My storage	افحص مجددًا في مساحة التخزين
 Scan in My storage	افحص في مساحة التخزين
-Sizes from My storage's scan of {0}, {1}.	الأحجام من فحص مساحة التخزين لـ {0}، {1}.
 Sort by	رتّب حسب
 no crashes in 30 days	لا تعطل في 30 يومًا
 running	قيد التشغيل
@@ -7566,7 +7497,6 @@ yes: up to 8 GB / 25 s, finds a cheap SSD's cache drop	yes: حتى 8 GB / 25 ث�
 A, AAAA, MX, TXT	A, AAAA, MX, TXT
 GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS	GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS
 text with \r\n, or hex:0a0b0c	نص مع \r\n، أو hex:0a0b0c
-Answers are in English for now	الإجابات بالإنجليزية حاليًا
 Company proxy	وكيل الشركة
 No proxy is set on this PC.	لا يوجد وكيل مضبوط على هذا الحاسوب.
 READY, WITH CARE - 	جاهز، بحذر - 
@@ -7756,7 +7686,6 @@ No route - Windows has nowhere to send it.	لا مسار - لا يجد Windows �
 Same name, another file	الاسم نفسه، ملف آخر
 Programs with one name but different files - check the one that isn't where you expect.	برامج بالاسم نفسه لكن بملفات مختلفة - افحص الذي ليس في المكان المتوقع.
 Nothing to fix in the checks that ran.	لا شيء لإصلاحه في الفحوص التي جرت.
-{0} of {1} checks ran - press Run security checkup for all of them.	جرى {0} من {1} فحصًا - اضغط إجراء فحص أمني لتشغيلها كلها.
 Stopped early - nothing wrong in the steps that ran. Run it again for a full answer.	توقف مبكرًا - لا خلل في الخطوات التي جرت. شغّله مجددًا لإجابة كاملة.
 Stopped early - some steps didn't run.	توقف مبكرًا - بعض الخطوات لم تجرِ.
 Couldn't look inside Windows - trying again in a moment.	تعذّر النظر داخل ويندوز - محاولة أخرى بعد قليل.
@@ -7801,7 +7730,6 @@ Nothing - the Gamer Zone is hidden, so its background checks are stopped.	لا �
 Windows didn't let Explorer be restarted from here - sign out and back in to refresh the taskbar.	لم يسمح Windows بإعادة تشغيل المستكشف من هنا - سجّل الخروج ثم الدخول لتحديث شريط المهام.
 Off - your IT team switched online lookups off.	متوقف - أوقف فريق تقنية المعلومات عمليات البحث عبر الإنترنت.
 measured	قيس
-some rooms on another network	بعض الغرف على شبكة أخرى
 The file got shorter while it was being sent - stopped. Send it again once it's finished changing.	صار الملف أقصر أثناء إرساله - توقف. أرسله مجددًا عندما ينتهي من التغيّر.
 Put this game back to the servers it came with? Your changes to it are removed.	إعادة هذه اللعبة إلى خوادمها الأصلية؟ ستُحذف تغييراتك عليها.
 Toronto closes	تُغلق بورصة تورونتو
@@ -7982,7 +7910,6 @@ Look at Ollama	متابعة Ollama
 1 month	1 شهر
 AI & Agents	الذكاء والوكلاء
 AI	الذكاء الاصطناعي
-Agents: ask readiness before a big job.	الوكلاء: اسألوا readiness قبل أي مهمة كبيرة.
 Found on this PC	موجود على هذا الحاسوب
 Not measured	غير مقياس
 every {0} min	كل {0} دقيقة
@@ -7990,19 +7917,12 @@ every {0} s	كل {0} ثانية
 ON for 	مفعّل لمدة 
 Tune it	ضبطه
 Free for heavy work	متاح لعمل ثقيل
-GPU memory free	ذاكرة بطاقة الرسوميات المتاحة
 In a call	في مكالمة
 Loaded models	النماذج المحمّلة
 Look at Ollama is off.	متابعة Ollama متوقفة.
-No AI app ran today.	لم يعمل أي تطبيق ذكاء اصطناعي اليوم.
-No model loaded.	لا يوجد نموذج محمّل.
 Not busy	غير مشغول
-Not known on this PC	غير معروف على هذا الحاسوب
 The PC is busy	الحاسوب مشغول
 You're busy - keep agents light	أنت مشغول - اجعل عمل الوكلاء خفيفًا
-{0} of {1} used	{0} من {1} مستخدمة
-{0} ran during your call at {1}: {2} lag spikes	عمل {0} أثناء مكالمتك عند {1}: {2} قفزات تأخير
-{0} ran during your game at {1}: {2} lag spikes	عمل {0} أثناء لعبتك عند {1}: {2} قفزات تأخير
 AI agents	وكلاء الذكاء الاصطناعي
 AI on your disk	الذكاء الاصطناعي على قرصك
 AI service	خدمة الذكاء الاصطناعي
@@ -8014,7 +7934,6 @@ Disk writes	الكتابة على القرص
 Each agent this week	كل وكيل هذا الأسبوع
 GPU memory	ذاكرة بطاقة الرسوميات
 GPU memory almost full	ذاكرة بطاقة الرسوميات شبه ممتلئة
-Hours today	ساعات اليوم
 Look at Ollama is off	متابعة Ollama متوقفة
 Measured once a day with the daily checks.	يُقاس مرة يوميًا مع الفحوص اليومية.
 My plans	اشتراكاتي
@@ -8026,18 +7945,15 @@ On the CPU	على المعالج
 One more agent or worker	وكيل أو عامل إضافي
 Plans	الاشتراكات
 Power price	سعر الكهرباء
-Power today	الكهرباء اليوم
 Ready for	جاهز لـ
 Same file twice	الملف نفسه مرتين
 Speed tests	اختبارات السرعة
 Stop counting tokens	إيقاف عدّ الرموز
 Test speed	اختبار السرعة
 Tokens	الرموز
-Tokens today	الرموز اليوم
 What happened	ما الذي حدث
 What one kWh costs you, as on your power bill (for example 0.13). Power is estimated from how busy each agent keeps the processor and the graphics card - real watts only where NVIDIA reports them.	كم تكلفك كيلوواط ساعة واحدة كما في فاتورتك (مثلًا 0.13). تُقدَّر الكهرباء من مدى انشغال المعالج وبطاقة الرسوميات بكل وكيل - والواط الحقيقي فقط حيث تُبلغ عنه NVIDIA.
 Who's using this PC	من يستخدم هذا الحاسوب
-Your AI plans and what each costs a month, separated by commas - for example: Claude Max 200, ChatGPT Plus 20. Leave empty to remove them.	اشتراكاتك في الذكاء الاصطناعي وتكلفة كل منها شهريًا، مفصولة بفواصل - مثلًا: Claude Max 200, ChatGPT Plus 20. اتركه فارغًا لإزالتها.
 agent hours	ساعات وكلاء
 agents	الوكلاء
 crashes	أعطال
@@ -8226,7 +8142,6 @@ used {0}× · {1} min	استُخدم {0}× · {1} د
 version	الإصدار
 yes	نعم
 {0} new in 30 days	{0} جديدة خلال 30 يومًا
-{0} places	{0} وجهات
 {0} start with Windows	{0} تبدأ مع Windows
 {0} · {1} with lag spikes	{0} · {1} مع قفزات تأخير
 My Apps	تطبيقاتي
@@ -8260,7 +8175,6 @@ An app starts	يبدأ تطبيق
 Anything found	وُجد شيء
 As a Terminal line	كسطر طرفية
 Ask: {0}	اسأل: {0}
-At most once in 10 minutes.	مرة واحدة على الأكثر كل 10 دقائق.
 Decide	قرار
 Delete…	حذف…
 Drag a step to move it. Ctrl+Z undoes, Ctrl+D duplicates, Delete removes.	اسحب خطوة لنقلها. Ctrl+Z تراجع، Ctrl+D تكرار، Delete حذف.
@@ -8500,7 +8414,6 @@ BIOS	BIOS
 Bar = how busy · time = response · wear and temperature need admin	الشريط = الانشغال · الزمن = الاستجابة · التآكل والحرارة يحتاجان صلاحيات المسؤول
 Board & power	اللوحة والطاقة
 Borrowed memory	ذاكرة مستعارة
-Busiest in 30 days	الأكثر انشغالًا خلال 30 يومًا
 Busy now	مشغول الآن
 If the card were free: {0} · 4-bit · 8K context	لو كانت البطاقة فارغة: {0} · 4 بت · سياق 8K
 Committed	المُلتزَم بها
@@ -9219,8 +9132,6 @@ Not measured yet	لم يُقَس بعد
 Nothing serious today. One thing is worth a look.	لا شيء خطير اليوم. أمر واحد يستحق نظرة.
 Nothing serious today. {0} things are worth a look.	لا شيء خطير اليوم. {0} أمور تستحق نظرة.
 Nothing to fix.	لا شيء لإصلاحه.
-Nothing to fix. One thing is worth a look.	لا شيء لإصلاحه. أمر واحد يستحق نظرة.
-Nothing to fix. {0} things are worth a look.	لا شيء لإصلاحه. {0} أمور تستحق نظرة.
 One at a time.	واحد في كل مرة.
 One problem today.	مشكلة واحدة اليوم.
 One thing on your PC needs fixing.	أمر واحد في جهازك يحتاج إلى إصلاح.
@@ -9355,7 +9266,6 @@ Can this PC run more?	هل يتحمل هذا الحاسوب المزيد؟
 Closes at {0}, your time.	تغلق في {0} بتوقيتك.
 Do you remember?	هل تتذكر؟
 Does a download make you lag?	هل يسبب التنزيل بطئًا في اللعب؟
-Down {0} since the day before	انخفض {0} عن اليوم السابق
 Each agent's hours and events.	ساعات كل وكيل وأحداثه.
 Everything in one list	كل شيء في قائمة واحدة
 Fast shooters may feel a little slow.	قد تبدو ألعاب التصويب السريعة بطيئة قليلاً.
@@ -9366,7 +9276,6 @@ Held by agents.	تستخدمها الوكلاء.
 How it works	كيف يعمل
 How long a move takes to arrive.	الوقت الذي تستغرقه الحركة لتصل.
 How savings grow, rates and prices.	كيف تنمو المدخرات والفوائد والأسعار.
-How their prices moved.	كيف تحركت أسعارها.
 If it goes wrong	إذا حدث خطأ
 In a picture	في صورة
 It dipped once so far.	تراجع مرة واحدة حتى الآن.
@@ -9378,7 +9287,6 @@ Jumps feel like lag.	التقلب يبدو كتأخير.
 Lag spikes	قفزات التأخير
 Live now	مباشر الآن
 Looking for AI agents...	البحث عن وكلاء الذكاء الاصطناعي...
-Markets around the world	الأسواق حول العالم
 Money	المال
 News	أخبار
 Next: {0}	التالي: {0}
@@ -9398,16 +9306,13 @@ One dip	تراجع واحد
 One game	لعبة واحدة
 One lesson	درس واحد
 One stream	بث واحد
-One team	فريق واحد
 One today	واحدة اليوم
 Opens {0}, your time.	تفتح {0} بتوقيتك.
 Or learn by playing	أو تعلّم باللعب
 Paste a link to test it.	الصق رابطًا لاختباره.
-Pick one to watch its delay.	اختر واحدة لمتابعة تأخيرها.
 Pick your teams.	اختر فرقك.
 Picture	الصورة
 Play something and it is noticed by itself.	شغّل شيئًا وسيُلاحظ تلقائيًا.
-Rates, history and a converter.	الأسعار والسجل ومحوّل.
 Ready to play.	جاهز للعب.
 Scores	النتائج
 Scores are off on this PC.	النتائج متوقفة على هذا الحاسوب.
@@ -9421,23 +9326,19 @@ Test a stream link	اختبر رابط بث
 Test your stream link before it starts.	اختبر رابط البث قبل البداية.
 Tests your line while it is busy.	يختبر خطك وهو مشغول.
 The best your internet can carry.	أفضل ما يتحمله الإنترنت لديك.
-The same as the day before	مثل اليوم السابق
 The scores couldn't be reached.	تعذر الوصول إلى النتائج.
 Their next game shows up here.	مباراتهم القادمة تظهر هنا.
 Turn it on and it notices what plays, and who caused each dip.	شغّلها لتلاحظ ما يُعرض ومن سبّب كل تراجع.
 Turn it on to see which are running and what they use.	شغّلها لترى أيها يعمل وما يستهلكه.
 Turn on prices	تشغيل الأسعار
 Turn them on to see your teams here. Fetched only while Sports is open.	شغّلها لترى فرقك هنا. تُجلب فقط أثناء فتح الرياضة.
-Up {0} since the day before	ارتفع {0} عن اليوم السابق
 Usual cause	السبب المعتاد
-Watched while you play.	تُتابَع أثناء لعبك.
 Watching AI agents is off.	متابعة وكلاء الذكاء الاصطناعي متوقفة.
 Watching your streams is off.	متابعة البث متوقفة.
 What agents use of it.	ما تستخدمه الوكلاء منه.
 What do you want to know?	ماذا تريد أن تعرف؟
 What they cost	كم تكلف
 What they did today	ما فعلته اليوم
-Which are open now, in your time.	أيها مفتوح الآن بتوقيتك.
 Which models fit, and how fast.	أي النماذج تناسبه وبأي سرعة.
 Which quality will play, and how to make it better.	أي جودة ستعمل وكيف تحسّنها.
 Who caused most dips.	من سبّب معظم التراجعات.
@@ -9460,7 +9361,6 @@ Your teams	فرقك
 Your teams don't play today.	فرقك لا تلعب اليوم.
 {0} AI agents are running.	{0} وكلاء ذكاء اصطناعي يعملون.
 {0} agents	{0} وكلاء
-{0} companies	{0} شركات
 {0} games	{0} ألعاب
 {0} has a small delay.	{0} لديها تأخير بسيط.
 {0} is closed.	{0} مغلقة.
@@ -9473,7 +9373,6 @@ Your teams don't play today.	فرقك لا تلعب اليوم.
 {0} just dipped.	{0} تراجع للتو.
 {0} lessons	{0} دروس
 {0} read	قُرئ {0}
-{0} teams	{0} فرق
 {0} today	{0} اليوم
 Is your stream ready?	هل بثك جاهز؟
 Pick a goal. New to networking? Start here. Want to play? Games and Labs. Search above shows everything at once.	اختر هدفًا. جديد على الشبكات؟ ابدأ هنا. تريد اللعب؟ الألعاب والمختبرات. البحث في الأعلى يعرض كل شيء دفعة واحدة.

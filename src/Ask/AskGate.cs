@@ -432,7 +432,6 @@ namespace AdeeboMeter
             "have has had get got make makes keep keeps keeps show tell give open run check find turn use uses using used something someone everything seems whether kindly there here up down off out if than then yesterday today").Split(' '), StringComparer.Ordinal);
         // a question about another time than now: the live numbers don't answer it
         internal static bool NotNow(string q) { var now = DateTime.Now; var w = WhenIn(Tidy(q), now); return Past(w, now) || w.Ahead; }
-        internal static bool OneApp(string q, Monitor M) { return Named(Tidy(q), M) != ""; }
         // another language: another script, or its small words outnumber the English ones. A word this file doesn't know says nothing
         internal static bool Foreign(string q)
         {

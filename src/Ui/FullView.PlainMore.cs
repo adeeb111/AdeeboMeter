@@ -143,12 +143,6 @@ namespace AdeeboMeter
             var done = games.Where(z => z.State == "done" && Sports.Mine(z)).OrderByDescending(z => z.StartUtc).FirstOrDefault(); if (done != null) return new SayRow { Lv = 0, Head = SpSay(done), Line = SpWhen(done), Btn = L.T("See the scores"), Go = scores };
             return new SayRow { Head = L.T(SpNotYet() ? "Looking for today's games..." : "Your teams don't play today."), Line = string.Join(", ", teams.Take(4)), Btn = L.T("See the scores"), Go = scores };
         }
-        List<SayCard> CardsSports()
-        {
-            List<Sports.Game> g; lock (Sports.k) g = Sports.Games.ToList(); int live = g.Count(z => z.State == "live"), soon = g.Count(z => z.State == "soon"), mine = Sports.Teams().Count; bool off = !Cfg.Sports || Policy.NoOnline; Action go = delegate { GoTab("sports"); }; string o = L.T("Off");
-            return new List<SayCard> { Card("pulse", "Live now", off ? o : live == 0 ? L.T("None") : Count1(live, "One game", "{0} games"), "", "", off || live == 0 ? 3 : 0, go), Card("clock", "Coming up", off ? o : soon == 0 ? L.T("None today") : Count1(soon, "One game", "{0} games"), "", "", off || soon == 0 ? 3 : 0, go),
-                Card("star", "Your teams", mine == 0 ? L.T("None picked") : Count1(mine, "One team", "{0} teams"), string.Join(", ", Sports.Teams().Take(3)), "", mine == 0 ? 3 : 0, go), FilmCard() };
-        }
         List<SayRow> RowsSports()
         {
             var rows = new List<SayRow>(); List<Sports.Game> g; List<Sports.Story> st; lock (Sports.k) { g = Sports.Games.ToList(); st = Sports.Stories.ToList(); }
@@ -212,7 +206,6 @@ namespace AdeeboMeter
             string head = st == "open" ? L.F("{0} is open.", name) : st == "lunch" ? L.F("{0} is on its lunch break.", name) : st == "closed" ? L.F("{0} is closed.", name) : L.T("Your markets."), line = ns == null ? "" : st == "open" ? L.F("Closes at {0}, your time.", MsWhen(ns.Item2)) : L.F("Opens {0}, your time.", ns.Item1.ToString(Draw.Loc("ddd HH:mm"), CultureInfo.CurrentCulture));
             bool off = !Cfg.TradeFx && !Policy.NoOnline; return new SayRow { Lv = st == "open" ? 0 : 3, Head = head, Line = line, Btn = off ? L.T("Turn on prices") : L.T("See the prices"), Go = off ? (Action)delegate { Cfg.TradeFx = true; Cfg.Save(); MarketsFetch(""); sumCanvas.Invalidate(); } : delegate { GoTab("trade"); } };
         }
-        static string PctWord(double p) { return double.IsNaN(p) ? "" : p > 0.005 ? L.F("Up {0} since the day before", Math.Abs(p).ToString("0.00", CultureInfo.CurrentCulture) + "%") : p < -0.005 ? L.F("Down {0} since the day before", Math.Abs(p).ToString("0.00", CultureInfo.CurrentCulture) + "%") : L.T("The same as the day before"); }
         List<SayCard> CardsTrade() { return BothCards(CardsTradeNet(), "trade"); }
         List<SayCard> CardsTradeNet()
         {

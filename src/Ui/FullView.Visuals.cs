@@ -184,12 +184,6 @@ namespace AdeeboMeter
         }
         string[] VRow(string name) { return VisRows().FirstOrDefault(o => o[1].StartsWith(name, StringComparison.OrdinalIgnoreCase)); }
         string VisText() { return string.Join("  ", VisRows().Select(o => o[1] + " " + o[2]).ToArray()); }
-        // -1 nothing yet, 0 fine, 1 note, 2 problem
-        int VisLevel()
-        {
-            var rs = VisRows(); if (rs.Count == 0) return -1;
-            if (rs.Any(o => o[0] == "2")) return 2; if (rs.Any(o => o[0] == "1")) return 1; return 0;   /* 19 Dec (T9-4): the worst row sets the picture - a warning beside a fine row is a warning */
-        }
         static double VNum(string text, string pattern)
         {
             /* review 1.1.6 U4 #1: the rows are written with the Windows format, so "99,8%" has a decimal comma - let the

@@ -436,7 +436,6 @@ namespace AdeeboMeter
         internal static void NowForTest(Now n) { now = n ?? new Now(); System.Threading.Interlocked.Increment(ref Ver); }
         internal static void ResetForTest() { lock (k) { open.Clear(); said.Clear(); crashes.Clear(); usual.Clear(); last.Clear(); cmdOf.Clear(); pathOf.Clear(); } TestSaid.Clear(); TestLines.Clear(); Probes = 0; }
         internal static void TrackForTest(A a, Grp g, DateTime t) { Track(Defs.First(d => d.Name == g.Agent), a, g, t); }
-        internal static void CloseForTest(DateTime t, List<A> still) { Close(new Now { List = still ?? new List<A>() }, t); }
         internal static void CrashForTest(string agent, DateTime t) { Crash(agent, t); }
         internal static int OpenCount { get { lock (k) return open.Count; } }
     }

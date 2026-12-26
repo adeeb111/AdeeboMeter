@@ -35,10 +35,5 @@ namespace AdeeboMeter
             catch (Exception e) { if (e is OutOfMemoryException) throw; r.Read = false; }
             return r;
         }
-        public static byte[] Blob(bool perMachine)
-        {
-            try { using (var c = (perMachine ? Registry.LocalMachine : Registry.CurrentUser).OpenSubKey(Path + @"\Connections")) return c == null ? null : c.GetValue("DefaultConnectionSettings") as byte[]; }
-            catch (Exception e) { if (e is OutOfMemoryException) throw; return null; }
-        }
     }
 }

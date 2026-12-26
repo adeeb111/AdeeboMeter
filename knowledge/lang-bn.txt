@@ -1137,7 +1137,6 @@ Credits	কৃতজ্ঞতা
 Try it	চেষ্টা করুন
 Full checkup	পুরো পরীক্ষা
 Run full checkup	পুরো পরীক্ষা চালান
-Include a speed test (up to 1 GB)	গতি পরীক্ষাও করুন (1 GB পর্যন্ত)
 This PC, its disks and apps, your Wi-Fi, router, internet and names - one report, biggest problem first.	এই পিসি, ডিস্ক ও অ্যাপ, আপনার Wi-Fi, রাউটার, ইন্টারনেট ও DNS—এক রিপোর্টে, বড় সমস্যা আগে।
 See it  ›	দেখুন  ›
 Speed only	শুধু গতি
@@ -4137,7 +4136,6 @@ Follow a team...	একটি দল অনুসরণ করুন...
 Football · football-data.org	ফুটবল · football-data.org
 From ESPN's free scoreboards, updated once a day.	ESPN-এর ফ্রি স্কোরবোর্ড থেকে, দিনে একবার হালনাগাদ।
 From the Bank of Canada: official, free, no account. Fetched while this page is open or the widget shows a currency, at most once after each day's update. Off until you turn it on.	ব্যাংক অব কানাডা থেকে: সরকারি, ফ্রি, অ্যাকাউন্ট লাগে না। এই পেজ খোলা থাকলে বা উইজেটে মুদ্রা দেখালে আনা হয়, প্রতিদিনের হালনাগাদের পর বড়জোর একবার। আপনি চালু না করা পর্যন্ত বন্ধ।
-From your Financial Modeling Prep key · delayed while markets are open	আপনার Financial Modeling Prep কী থেকে · বাজার খোলা থাকলে দেরিতে
 GO TO	যান
 Good	ভালো
 Got as far as:	যতদূর পৌঁছেছে:
@@ -4267,7 +4265,6 @@ Test your stream link (recommended).	আপনার স্ট্রিমের
 Tested	পরীক্ষিত
 Testing...	পরীক্ষা চলছে...
 That doesn't look like a key: letters and digits only.	এটা কী বলে মনে হচ্ছে না: শুধু অক্ষর আর অঙ্ক।
-That spot was removed - nothing to rename.	সেই জায়গাটি মুছে ফেলা হয়েছে—নাম বদলানোর কিছু নেই।
 The Week in Numbers	সপ্তাহটি সংখ্যায়
 The forecast is on its way...	পূর্বাভাস আসছে...
 The groups arrive from the Bank of Canada in a moment.	গ্রুপগুলো এক মুহূর্তে ব্যাংক অব কানাডা থেকে আসছে।
@@ -4307,7 +4304,6 @@ Yearly growth (%)	বার্ষিক বৃদ্ধি (%)
 Years	বছর
 Yesterday	গতকাল
 You got	আপনি পেয়েছেন
-Your Financial Modeling Prep key (free at financialmodelingprep.com) - kept encrypted on this PC	আপনার Financial Modeling Prep কী (financialmodelingprep.com-এ ফ্রি)—এই পিসিতে এনক্রিপ্ট করে রাখা হয়
 Your PC is busy: close heavy apps.	আপনার পিসি ব্যস্ত: ভারী অ্যাপগুলো বন্ধ করুন।
 Your PC is ready for streaming.	আপনার পিসি স্ট্রিমিংয়ের জন্য তৈরি।
 Your network	আপনার নেটওয়ার্ক
@@ -4376,7 +4372,6 @@ loonie weaker	লুনি দুর্বল
 mail to it would travel unencrypted	এতে পাঠানো মেইল এনক্রিপশন ছাড়া যাবে
 mail would travel unencrypted	মেইল এনক্রিপশন ছাড়া যাবে
 more hops	আরও হপ
-more in What changed	আরও আছে «কী বদলেছে»-তে
 more now	এখন বেশি
 most helpful first · each from something measured	সবচেয়ে কাজের আগে · প্রতিটি মাপা কিছু থেকে
 needs	লাগবে
@@ -4556,8 +4551,6 @@ not yet	এখনো না
 Your traffic	আপনার ট্রাফিক
 On Wi-Fi	Wi-Fi-তে
 Finding the closest...	সবচেয়ে কাছেরটি খুঁজছি...
-Nothing. Boring is good.	কিছুই না। একঘেয়েমিই ভালো।
-Nothing in the last 2 hours.	গত 2 ঘণ্টায় কিছু নেই।
 Used today on this network: 	আজ এই নেটওয়ার্কে ব্যবহার: 
 See this moment in History	এই মুহূর্তটি ইতিহাসে দেখুন
 Name, route, door, lock and answer for any site.	যেকোনো সাইটের নাম, পথ, দরজা, তালা আর উত্তর।
@@ -4566,7 +4559,6 @@ History is off - turn it on to replay.	ইতিহাস বন্ধ—আব�
  ending within 30 days	 টির মেয়াদ 30 দিনের মধ্যে শেষ
 When your sites' certificates end.	আপনার সাইটগুলোর সার্টিফিকেট কবে শেষ হয়।
 None ending within 30 days.	30 দিনের মধ্যে কোনোটির মেয়াদ শেষ হচ্ছে না।
-This PC's locks, your network and sites.	এই পিসির তালা, আপনার নেটওয়ার্ক আর সাইট।
 Your traffic layer by layer, real packets.	আপনার ট্রাফিক স্তর ধরে ধরে, আসল প্যাকেট।
 Protocols, Windows inside, every term.	প্রোটোকল, Windows-এর ভেতর, প্রতিটি শব্দ।
 Draw a network, break one thing. 	নেটওয়ার্ক আঁকুন, একটি সংযোগে সমস্যা তৈরি করে দেখুন। 
@@ -4775,21 +4767,15 @@ ping your pinned addresses in the background	পিন করা ঠিকান
 check these games' servers in the background: 	ব্যাকগ্রাউন্ডে এই গেমগুলোর সার্ভার পরীক্ষা করা: 
 replace your pinned addresses with: 	আপনার পিন করা ঠিকানাগুলোর বদলে: 
 
-A lab drawing someone sent you (.json)	কেউ আপনাকে পাঠানো একটি ল্যাব ড্রয়িং (.json)
 Network Lab drawings	নেটওয়ার্ক ল্যাব ড্রয়িং
 An empty page - pick devices and click to place them	একটি খালি পাতা - ডিভাইস বেছে নিন এবং ক্লিক করে বসান
 Couldn't read that file:	ফাইলটি পড়া গেল না:
-Draw your network, see the path a packet takes, then break one thing and watch where it fails. A drawing opens in its own window; everything stays on this PC.	আপনার নেটওয়ার্ক আঁকুন, একটি প্যাকেট কোন পথে যায় দেখুন, তারপর একটি জিনিস ভেঙে দেখুন কোথায় আটকে যায়। ড্রয়িং নিজের জানালায় খোলে; সবকিছু এই পিসিতেই থাকে।
-EXAMPLES - A TYPICAL HOME, READY TO BREAK	উদাহরণ - একটি সাধারণ বাসা, ভাঙার জন্য তৈরি
 New diagram	নতুন ডায়াগ্রাম
-None yet - every drawing you change in the lab is kept here (on this PC).	এখনো কিছু নেই - ল্যাবে যে ড্রয়িং বদলাবেন তা এখানে থাকবে (এই পিসিতে)।
 Open a file...	একটি ফাইল খুলুন...
 Open a lab drawing	একটি ল্যাব ড্রয়িং খুলুন
-Pick a fault - DNS, MTU, loss, a wrong gateway - and watch where the packet dies	একটি সমস্যা বেছে নিন - DNS, MTU, লস, ভুল গেটওয়ে - আর দেখুন প্যাকেট কোথায় থেমে যায়
 Run a trace or MTR first	আগে একটি trace বা MTR চালান
 That file is over 2 MB - too big for a lab drawing.	ফাইলটি ২ MB-এর বেশি - ল্যাব ড্রয়িংয়ের জন্য খুব বড়।
 That file isn't a lab drawing.	এটি কোনো ল্যাব ড্রয়িং নয়।
-The lab window needs Microsoft Edge (it's in Windows). One lab window at a time: opening another closes the last, and keeps what you drew.	ল্যাব জানালার জন্য Microsoft Edge লাগে (এটি Windows-এ আছে)। এক সময়ে একটি ল্যাব জানালা: আরেকটি খুললে আগেরটি বন্ধ হয়, আর আপনার আঁকা থেকে যায়।
 YOUR DIAGRAMS	আপনার ডায়াগ্রাম
 YOUR NETWORK, AS ADEEBOMETER SEES IT	AdeeboMeter যেভাবে আপনার নেটওয়ার্ক দেখে
 ask them	তাদের জিজ্ঞেস করুন
@@ -4989,7 +4975,6 @@ Open as script	স্ক্রিপ্ট হিসেবে খুলুন
 Open in Network Lab	নেটওয়ার্ক ল্যাব-এ খুলুন
 Monitor, diagnose, automate, visualize, learn.	নজর রাখুন, নির্ণয় করুন, স্বয়ংক্রিয় করুন, দেখুন, শিখুন।
 Finish	শেষ করুন
-Windows took the keyboard (Win, Alt+Tab or a notification) - click here to carry on.	Windows কিবোর্ড নিয়ে নিয়েছে (Win, Alt+Tab বা কোনো নোটিফিকেশন) - চালিয়ে যেতে এখানে ক্লিক করুন।
 Arabic text reads right to left.	আরবি লেখা ডান থেকে বামে পড়া হয়।
 Added as "My match" and watched from now on.	"আমার ম্যাচ" হিসেবে যোগ হয়েছে, এখন থেকে নজরে থাকবে।
 An app	একটি অ্যাপ
@@ -5087,7 +5072,6 @@ Call looks smooth. Go impress them.	কল মসৃণ চলছে। যা�
 No trouble seen on your side of this call.	এই কলে আপনার দিকে কোনো সমস্যা দেখা যায়নি।
 Busy, but holding. Maybe don't open another big app just yet.	ব্যস্ত, তবে সামলে নিচ্ছে। এখনই আরেকটা বড় অ্যাপ না খোলাই ভালো।
 This PC is busy but keeping up. Wait before you open another big app.	এই পিসি ব্যস্ত, তবে সামলে নিচ্ছে। আরেকটি বড় অ্যাপ খোলার আগে একটু অপেক্ষা করুন।
-Network's a bit sleepy; your PC is fine.	নেটওয়ার্ক একটু ঘুমঘুম; আপনার পিসি ঠিক আছে।
 The network is a little slow or losing replies. Your PC looks fine.	নেটওয়ার্ক একটু ধীর, বা কিছু উত্তর হারাচ্ছে। আপনার পিসি ঠিক আছে মনে হচ্ছে।
 The network is a little slow or losing replies.	নেটওয়ার্ক একটু ধীর, বা কিছু উত্তর হারাচ্ছে।
 All quiet. Nothing to fix - go get coffee.	সব শান্ত। ঠিক করার কিছু নেই - এক কাপ কফি খেয়ে আসুন।
@@ -5170,12 +5154,8 @@ Reading the router names along the way...	পথের রাউটারগু�
 Naming the hops...	হপগুলোর নাম দেওয়া হচ্ছে...
 TCP connects, then TLS just... stops. Something in the middle is holding the handshake - a proxy, a firewall, or an MTU problem.	TCP সংযোগ হয়, তারপর TLS... থেমে যায়। মাঝখানে কিছু হ্যান্ডশেক আটকে রাখছে - প্রক্সি, ফায়ারওয়াল, বা MTU সমস্যা।
 TLS handshake stalls after TCP connects (proxy, firewall or MTU).	TCP সংযোগের পর TLS হ্যান্ডশেক আটকে যায় (প্রক্সি, ফায়ারওয়াল বা MTU)।
-Gets to the door but the bouncer won't let you in: Windows doesn't trust the certificate (often an inspection proxy).	দরজা পর্যন্ত পৌঁছায়, কিন্তু দারোয়ান ঢুকতে দেয় না: Windows সার্টিফিকেট বিশ্বাস করে না (প্রায়ই পরীক্ষণ প্রক্সি)।
-TLS works but the certificate is not trusted by Windows (often an inspection proxy).	TLS কাজ করে, কিন্তু Windows সার্টিফিকেট বিশ্বাস করে না (প্রায়ই পরীক্ষণ প্রক্সি)।
 TCP is fine, but the server won't do TLS 1.2 or newer - it's stuck in the past (TLS 1.0 / 1.1). That's on the server.	TCP ঠিক আছে, কিন্তু সার্ভার TLS 1.2 বা নতুনটা নেয় না - অতীতে আটকে আছে (TLS 1.0 / 1.1)। সমস্যা সার্ভারের দিকে।
 TLS handshake failed: the server likely supports only TLS 1.0/1.1.	TLS হ্যান্ডশেক ব্যর্থ: সার্ভার সম্ভবত শুধু TLS 1.0/1.1 সমর্থন করে।
-TCP is fine, TLS fails. The two sides can't agree on how to talk securely.	TCP ঠিক আছে, TLS ব্যর্থ। দুই পক্ষ নিরাপদে কথা বলার উপায়ে একমত হতে পারছে না।
-TLS handshake failed.	TLS হ্যান্ডশেক ব্যর্থ।
 Asking Windows about your connection...	Windows-কে আপনার সংযোগের খবর জিজ্ঞেস করা হচ্ছে...
 Reading...	পড়া হচ্ছে...
 Not a single drop. Rock solid.	একবারও বিচ্ছিন্ন হয়নি। পাথরের মতো মজবুত।
@@ -5319,7 +5299,6 @@ Turned off by your IT team	আপনার আইটি টিম বন্ধ �
 Two servers have the same name - give each one its own.	দুটি সার্ভারের একই নাম - প্রতিটিকে আলাদা নাম দিন।
 Watched devices	নজরে রাখা ডিভাইস
 While the Sports page is open (about every 5 min), or a stream plays while a team you follow is live: the day's fixtures and scores from api-web.nhle.com (NHL), site.api.espn.com (football) and feeds.bbci.co.uk (headlines), plus api.football-data.org and api.cricapi.com when you added your own key.	স্পোর্টস পেজ খোলা থাকা অবস্থায় (প্রায় প্রতি 5 মিনিটে), বা আপনার অনুসরণ করা দল লাইভ থাকার সময় স্ট্রিম চললে: api-web.nhle.com (NHL), site.api.espn.com (ফুটবল) ও feeds.bbci.co.uk (শিরোনাম) থেকে দিনের খেলা ও স্কোর, আর নিজের কী যোগ করলে api.football-data.org ও api.cricapi.com।
-With your own key, while Markets is open: index and futures quotes from financialmodelingprep.com, as often as you set (1-60 min).	নিজের কী দিয়ে, মার্কেটস খোলা থাকা অবস্থায়: financialmodelingprep.com থেকে সূচক ও ফিউচার্সের দর, আপনার ঠিক করা ব্যবধানে (1-60 মিনিট)।
 Write a PNG for OBS (overlay.png)	OBS-এর জন্য একটি PNG লিখুন (overlay.png)
 ask msftconnecttest.com when a check fails (sign-in page check)	কোনো পরীক্ষা ব্যর্থ হলে msftconnecttest.com-কে জিজ্ঞেস করা (সাইন-ইন পেজ পরীক্ষা)
 delay	বিলম্ব
@@ -5339,8 +5318,6 @@ exact	নির্ভুল
 Not measured yet.	এখনো মাপা হয়নি।
 up to 1 GB to the speed server you picked	আপনার বেছে নেওয়া স্পিড সার্ভারে সর্বোচ্চ 1 GB
 Same network twice	একই নেটওয়ার্ক দুবার
-The internet past your router and VPN is slow or losing replies. Your PC and {0} don't look like the cause.	রাউটার ও VPN-এর পরে ইন্টারনেট ধীর, বা কিছু উত্তর হারিয়ে যাচ্ছে। আপনার পিসি বা {0} কারণ বলে মনে হচ্ছে না।
-The internet past your router is slow or losing replies. Your PC and {0} don't look like the cause.	রাউটারের পরে ইন্টারনেট ধীর, বা কিছু উত্তর হারিয়ে যাচ্ছে। আপনার পিসি বা {0} কারণ বলে মনে হচ্ছে না।
 start game monitoring on its own when a game opens	কোনো গেম খুললে নিজে থেকেই গেম নজরদারি শুরু করা
 Only inside a check you start (What's wrong? and the full checkup): one tiny request to the same test page Windows uses, to catch hotel and airport sign-in pages.	শুধু আপনার শুরু করা যাচাইয়ের ভেতরে (কী সমস্যা? ও পূর্ণ পরীক্ষা): হোটেল ও বিমানবন্দরের সাইন-ইন পেজ ধরতে Windows যে পরীক্ষার পেজ ব্যবহার করে সেখানে একটি ছোট অনুরোধ।
 Only inside a check you start (What's wrong? and the full checkup): one request to the same test page Windows itself uses (msftconnecttest.com).	শুধু আপনার শুরু করা যাচাইয়ের ভেতরে (কী সমস্যা? ও পূর্ণ পরীক্ষা): Windows নিজে যে পরীক্ষার পেজ ব্যবহার করে সেখানে একটি অনুরোধ (msftconnecttest.com)।
@@ -5349,7 +5326,6 @@ and {0} more - Open a file... in the lab lists them all	আরও {0}টি - �
 Move widget	উইজেট সরান
 Reset widget position	উইজেটের জায়গা আগের মতো করুন
 Move the widget	উইজেট সরান
-Drag to move · click opens AdeeboMeter	সরাতে টেনে আনুন · ক্লিক করলে AdeeboMeter খোলে
 Widget position	উইজেটের জায়গা
 Fade fully when the mouse comes near	মাউস কাছে এলে পুরো মিলিয়ে যাবে
 Bottom right	নিচে ডানে
@@ -5357,15 +5333,9 @@ Bottom left	নিচে বাঁয়ে
 Top right	উপরে ডানে
 Top left	উপরে বাঁয়ে
 Reset	আগের মতো করুন
-Bottom right, the default. To move it, rest the mouse on it for a moment or hold Ctrl over it, then drag. A click opens AdeeboMeter.	নিচে ডানে, এটাই ডিফল্ট। সরাতে মাউস কিছুক্ষণ এর ওপর রাখুন বা ওপরে রেখে Ctrl চেপে ধরুন, তারপর টেনে আনুন। ক্লিক করলে AdeeboMeter খোলে।
-Moved by you. Pick a corner, or Reset to put it back in the bottom-right corner of the main screen.	আপনি সরিয়েছেন। একটা কোণ বেছে নিন, বা আগের মতো করুন বেছে মূল স্ক্রিনের নিচে ডান কোণে ফিরিয়ে দিন।
-On: the widget disappears as the mouse comes near, so it never covers what you point at. To move it, hold Ctrl over its spot, or use the tray: Corner widget > Move widget.	চালু: মাউস কাছে এলে উইজেট মিলিয়ে যায়, তাই আপনি যেখানে পয়েন্ট করছেন তা কখনো ঢাকে না। সরাতে এর জায়গার ওপর মাউস রেখে Ctrl চেপে ধরুন, বা ট্রে থেকে: কোণের উইজেট > উইজেট সরান।
 Off: it brightens when you point at it.	বন্ধ: পয়েন্ট করলে উজ্জ্বল হয়।
-Drag to move · click opens AdeeboMeter · fades again when you leave	সরাতে টেনে আনুন · ক্লিক করলে AdeeboMeter খোলে · সরে গেলে আবার মিলিয়ে যায়
-Keep resting to move it, or hold Ctrl	সরাতে আরেকটু ধরে রাখুন, বা Ctrl চেপে ধরুন
 Move hints on the widget	উইজেটে সরানোর টিপস
 On: a blue line on the card says how to move it while you rest on it or it's unlocked.	চালু: আপনি ওপরে মাউস রাখলে বা আনলক থাকলে কার্ডে একটা নীল লাইন বলে কীভাবে সরাবেন।
-Off: no hint line. Moving still works the same way.	বন্ধ: কোনো টিপস লাইন নেই। সরানো আগের মতোই কাজ করে।
  Any symbol your key covers (AAPL, SHOP.TO, ^GSPC), or FX:USD for a currency - up to four.	 আপনার কি যেসব সিম্বল কভার করে (AAPL, SHOP.TO, ^GSPC), বা মুদ্রার জন্য FX:USD - সর্বোচ্চ চারটি।
  calls today.	 কল আজ।
  of 90 (the free key allows 100).	 / 90 (ফ্রি কি 100টি দেয়)।
@@ -5393,7 +5363,6 @@ Match recap	ম্যাচের সারাংশ
 My team	আমার দল
 My teams	আমার দলগুলো
 My widget	আমার উইজেট
-Needs your Financial Modeling Prep key (Settings › Markets)	আপনার Financial Modeling Prep কি লাগবে (সেটিংস › মার্কেট)
 Network fine	নেটওয়ার্ক ঠিক আছে
 No forecast yet	এখনো পূর্বাভাস নেই
 No games today	আজ কোনো ম্যাচ নেই
@@ -5412,7 +5381,6 @@ On: an hour before rain, snow or a storm (by the forecast), the widget shows the
 On: when you point at the widget after a while, a blue line says what changed - a goal, a price move, the rain moving, a network event.	চালু: কিছুক্ষণ পর উইজেটে পয়েন্ট করলে একটা নীল লাইন বলে কী বদলেছে - একটা গোল, দামের ওঠানামা, বৃষ্টির সময় সরে যাওয়া, নেটওয়ার্কের কোনো ঘটনা।
 Packet loss	প্যাকেট লস
 Pick one in Settings › Widget	সেটিংস › উইজেট থেকে একটা বেছে নিন
-Prices with your Financial Modeling Prep key, at its pace (Settings › Markets), in market hours only - 	আপনার Financial Modeling Prep কি দিয়ে দাম, তার গতিতে (সেটিংস › মার্কেট), শুধু বাজার খোলা থাকলে - 
 Right now	এই মুহূর্তে
 Settings › Widget › Markets on the widget	সেটিংস › উইজেট › উইজেটে মার্কেট
 Show on widget	উইজেটে দেখান
@@ -5434,7 +5402,6 @@ Where the widget sits while a game you added is open - away from your minimap, s
 While a game you added is open, the widget becomes the gamer card whatever style it's on, stays over the game in borderless full screen, and shows a one-minute match recap when the game closes.	আপনার যোগ করা গেম খোলা থাকলে উইজেট যেকোনো স্টাইলেই গেমার কার্ড হয়ে যায়, বর্ডারলেস ফুল স্ক্রিনে গেমের ওপর থাকে, আর গেম বন্ধ হলে এক মিনিটের ম্যাচ সারাংশ দেখায়।
 While a game you follow is live (and only then). Hockey needs no key. Football and cricket use your own keys: every 2 minutes or every minute needs a paid plan. Cricket calls today: 	আপনার অনুসরণ করা খেলা লাইভ থাকলে (শুধু তখনই)। হকির কি লাগে না। ফুটবল আর ক্রিকেট আপনার নিজের কি ব্যবহার করে: প্রতি 2 মিনিট বা প্রতি মিনিটের জন্য পেইড প্ল্যান লাগে। আজ ক্রিকেট কল: 
 While a team you follow plays, the widget shows the score; 5 minutes after the final it goes back to yours. Not on battery.	আপনার দল খেললে উইজেট স্কোর দেখায়; শেষ হওয়ার 5 মিনিট পর আপনারটায় ফেরে। ব্যাটারিতে নয়।
-Without a Financial Modeling Prep key only currencies show (Bank of Canada, once a day).	Financial Modeling Prep কি ছাড়া শুধু মুদ্রা দেখায় (ব্যাংক অব কানাডা, দিনে একবার)।
 Worst	সবচেয়ে খারাপ
 Your teams: live scores and what's next.	আপনার দল: লাইভ স্কোর আর পরের খেলা।
 as of	সময়
@@ -5472,14 +5439,12 @@ Day plan: evening (17-23)	দিনের পরিকল্পনা: সন্
 Day plan: night (23-7)	দিনের পরিকল্পনা: রাত (23-7)
 Since you looked	শেষবার দেখার পর
 Back to yours in a minute	এক মিনিটে আপনারটায় ফিরবে
-Bottom right, the default. To move it, rest the mouse still on it for a moment or hold Ctrl over it, then drag. A click opens AdeeboMeter.	নিচে ডানে, এটাই ডিফল্ট। সরাতে মাউস কিছুক্ষণ এর ওপর স্থির রাখুন বা ওপরে রেখে Ctrl চেপে ধরুন, তারপর টেনে আনুন। ক্লিক করলে AdeeboMeter খোলে।
 Day plan	দিনের পরিকল্পনা
 Held - tray › Stop holding lets it go	ধরে রাখা - ট্রে › ধরে রাখা বন্ধ দিলে ছেড়ে দেয়
 Moved by you. Picking the corner it's in keeps the distance; another corner puts it right in that corner. Reset puts it back in the bottom-right corner of the main screen.	আপনি সরিয়েছেন। যে কোণে আছে সেটা বাছলে দূরত্ব থাকে; অন্য কোণ বাছলে ঠিক সেই কোণে বসে। আগের মতো করুন বাছলে মূল স্ক্রিনের নিচে ডানে ফেরে।
 No readings picked	কোনো রিডিং বাছা হয়নি
 Off: no move hints. Moving still works the same way; Since you looked has its own switch.	বন্ধ: সরানোর টিপস নেই। সরানো আগের মতোই কাজ করে; শেষবার দেখার পর-এর নিজস্ব সুইচ আছে।
 On another screen - see Widget on screen.	অন্য স্ক্রিনে - স্ক্রিনে উইজেট দেখুন।
-On: the widget disappears as the mouse comes near, so it never covers what you point at - except when a window covers its corner, where resting on it still opens it. To move it, hold Ctrl over its spot, or use the tray: Corner widget > Move widget.	চালু: মাউস কাছে এলে উইজেট মিলিয়ে যায়, তাই আপনি যেখানে পয়েন্ট করছেন তা কখনো ঢাকে না - তবে কোনো উইন্ডো এর কোণ ঢাকলে, ওপরে মাউস রাখলে এটা খোলে। সরাতে এর জায়গার ওপর মাউস রেখে Ctrl চেপে ধরুন, বা ট্রে থেকে: কোণের উইজেট > উইজেট সরান।
 Online lookups are off on this PC (your IT team's policy)	এই পিসিতে অনলাইন খোঁজ বন্ধ (আপনার আইটি টিমের নীতি)
 Phone linked	ফোন যুক্ত
 Pick up to six in Settings › Widget	সেটিংস › উইজেট থেকে সর্বোচ্চ ছয়টি বাছুন
@@ -5521,7 +5486,6 @@ forecast from	পূর্বাভাস
 tray › Stop holding lets it go	ট্রে › ধরে রাখা বন্ধ দিলে ছেড়ে দেয়
 New year, same old internet hiccups.	নতুন বছর, ইন্টারনেটের সেই পুরোনো হেঁচকি।
 Bottom right, the default. To move it, rest the mouse still on it for a moment, then drag - or tray › Corner widget › Move widget. A click opens AdeeboMeter.	নিচে ডানে, ডিফল্ট। সরাতে, মাউস কিছুক্ষণ এর ওপর স্থির রাখুন, তারপর টানুন - অথবা ট্রে › কোণের উইজেট › উইজেট সরান। ক্লিক করলে AdeeboMeter খোলে।
-Keep resting to move it	সরাতে স্থির থাকুন
 On: the widget disappears as the mouse comes near, so it never covers what you point at - except when a window covers its corner, where resting on it still opens it. To move it, use the tray: Corner widget > Move widget.	চালু: মাউস কাছে এলে উইজেট মিলিয়ে যায়, তাই আপনি যেখানে দেখাচ্ছেন তা কখনো ঢাকে না - তবে কোনো উইন্ডো এর কোণ ঢাকলে, এর ওপর স্থির থাকলে এখনও খোলে। সরাতে ট্রে ব্যবহার করুন: কোণের উইজেট > উইজেট সরান।
 Hover wait	হোভারের অপেক্ষা
 How long to rest the mouse on the widget before it brightens or opens - a mouse just passing over leaves it alone.	উইজেট উজ্জ্বল হওয়া বা খোলার আগে মাউস কতক্ষণ এর ওপর রাখতে হবে - শুধু মাউস পার হয়ে গেলে কিছু হয় না।
@@ -5633,18 +5597,9 @@ History is off, so there's nothing to compare changes with. Turn it on in Settin
 No change lines up with a worse network - nothing to suspect.	কোনো পরিবর্তন খারাপ নেটওয়ার্কের সাথে মেলে না - সন্দেহ করার কিছু নেই।
 Things went wrong, but no change came just before it - this looks like the line or the provider, not this PC.	সমস্যা হয়েছে, কিন্তু ঠিক আগে কিছু বদলায়নি - এটি লাইন বা প্রোভাইডারের মনে হচ্ছে, এই পিসির নয়।
 # 28 Nov 2026: Flow
-(pick this block and add steps - they go inside)	(এই ব্লকটি বেছে ধাপ যোগ করুন - সেগুলো ভেতরে যাবে)
-Add a tool	একটি টুল যোগ করুন
 Add:	যোগ করুন:
-Click a block to pick it, double-click or Enter to change it. Ctrl+Up/Down moves it, Delete removes it. A new block goes after the picked one - or inside it, for Repeat, For each and If.	বেছে নিতে একটি ব্লকে ক্লিক করুন, বদলাতে ডাবল-ক্লিক বা Enter। Ctrl+উপর/নিচ সরায়, Delete মুছে ফেলে। নতুন ব্লক বেছে নেওয়াটির পরে যায় - অথবা পুনরাবৃত্তি, প্রতিটির জন্য আর যদি-তে ভেতরে।
-Empty - add a block from the row above, or Open a ready-made check.	খালি - ওপরের সারি থেকে একটি ব্লক যোগ করুন, অথবা একটি তৈরি চেক খুলুন।
-Flow - build with blocks	ফ্লো - ব্লক দিয়ে বানান
 New	নতুন
-Open...	খুলুন...
-Run ▶	চালান ▶
 Terminal	টার্মিনাল
-The same flow as a Terminal script - edit either side	একই ফ্লো টার্মিনাল স্ক্রিপ্ট হিসেবে - যেকোনো দিক বদলান
-if it didn't work:	কাজ না করলে:
 works?	কাজ করে?
 {0} seconds	{0} সেকেন্ড
 {0} times	{0} বার
@@ -5771,7 +5726,6 @@ One slow moment isn't a broken line. Problems that come back - every evening, sa
 red dot - the provider's side	লাল ডট - প্রোভাইডারের দিকে
 what do I do?	আমি কী করব?
 the next step	পরের ধাপ
-build the proof	প্রমাণ তৈরি করুন
 Report	রিপোর্ট
 the path, the hours, the message	পথ, সময়, বার্তা
 Open What's wrong? and pick the problem you have.	What's wrong? খুলে আপনার সমস্যাটি বেছে নিন।
@@ -5796,7 +5750,6 @@ It watches your connection every second and tells you what's wrong and what to d
 A faded card in the corner: is everything OK, plus CPU, memory, disk and network. Clicks pass through it. When a window covers it, it folds into a small chip; rest the mouse on it to open.	কোণে একটি হালকা কার্ড: সব ঠিক আছে কি না, সাথে CPU, মেমরি, ডিস্ক ও নেটওয়ার্ক। ক্লিক এর ভেতর দিয়ে চলে যায়। কোনো উইন্ডো ঢাকলে এটি ছোট চিপে ভাঁজ হয়; খুলতে মাউস এর ওপর রাখুন।
 The five dots follow your traffic: your PC, Wi-Fi or cable, your provider (or VPN), DNS and the internet. The first dot that isn't green is where the trouble starts.	পাঁচটি বিন্দু আপনার ট্রাফিক অনুসরণ করে: আপনার পিসি, Wi-Fi বা কেবল, আপনার প্রোভাইডার (বা VPN), DNS এবং ইন্টারনেট। প্রথম যে বিন্দুটি সবুজ নয়, সমস্যা সেখান থেকেই শুরু।
 Checks the things that quietly cause trouble: restarts, updates, disk space, adapter errors, crowded Wi-Fi, proxy, VPN, DNS, memory and power.	যেগুলো চুপচাপ সমস্যা করে সেগুলো পরীক্ষা করে: রিস্টার্ট, আপডেট, ডিস্কের জায়গা, অ্যাডাপ্টারের ত্রুটি, ভিড় Wi-Fi, প্রক্সি, VPN, DNS, মেমরি ও পাওয়ার।
-Every drop, roam, DNS change and VPN flap in the last two hours, with the time.	গত দুই ঘণ্টার প্রতিটি সংযোগ বিচ্ছিন্নতা, রোম, DNS পরিবর্তন ও VPN ওঠানামা, সময়সহ।
 Your connection one layer at a time: the route, your router's address, MTU, the handshake step by step, and with Wireshark the real packets.	আপনার সংযোগ এক স্তর করে: রুট, রাউটারের ঠিকানা, MTU, হ্যান্ডশেক ধাপে ধাপে, আর Wireshark থাকলে আসল প্যাকেট।
 Which program started which, what each svchost runs, what a program is doing now, and what starts with Windows.	কোন প্রোগ্রাম কোনটি চালু করেছে, প্রতিটি svchost কী চালায়, একটি প্রোগ্রাম এখন কী করছে, আর কী Windows-এর সাথে চালু হয়।
 Press Ctrl+K anywhere to jump to a page, a program, a term or a protocol.	যেকোনো জায়গায় Ctrl+K চাপুন—কোনো পেজ, প্রোগ্রাম, শব্দ বা প্রোটোকলে চলে যেতে।
@@ -5851,7 +5804,6 @@ Now: forecast unknown.	এখন: পূর্বাভাস জানা ন�
 Turn on Weather in Settings to see the weather for your place.	আপনার এলাকার আবহাওয়া দেখতে সেটিংসে আবহাওয়া চালু করুন।
 (none in this run)	(এবার চালিয়ে কিছু পাওয়া যায়নি)
 PC Care	পিসি কেয়ার
-Is this PC OK, and what can you do about it? The checks run when you open this page - nothing runs in the background.	এই পিসি কি ঠিক আছে, আর আপনি কী করতে পারেন? এই পেজ খুললে তবেই পরীক্ষা চলে - পেছনে কিছুই চলে না।
 Checking this PC... {0} of {1}	পিসি পরীক্ষা হচ্ছে... {1}টির মধ্যে {0}
 Not checked yet	এখনো পরীক্ষা হয়নি
 Everything looks fine	সব ঠিক আছে বলে মনে হচ্ছে
@@ -5862,7 +5814,6 @@ checked	পরীক্ষা হয়েছে
 Check again	আবার পরীক্ষা করুন
 Waiting...	অপেক্ষা করছে...
 Nothing to do	কিছু করার নেই
-(+{0} more)	(+আরও {0}টি)
 Quick tidy	দ্রুত গোছানো
 Drivers and devices	ড্রাইভার ও ডিভাইস
 Quick fixes	দ্রুত সমাধান
@@ -5874,7 +5825,6 @@ Nothing older than a week - nothing to clean.	এক সপ্তাহের �
 Clean up	পরিষ্কার করুন
 Open the folder	ফোল্ডার খুলুন
 Delete {0} files ({1}) from your temp folder that haven't been touched for a week?	আপনার টেম্প ফোল্ডার থেকে এক সপ্তাহ ধরে অব্যবহৃত {0}টি ফাইল ({1}) মুছবেন?
-Files in use are left alone. Apps make these again if they need them.	চালু থাকা ফাইলে হাত দেওয়া হয় না। দরকার হলে অ্যাপগুলো এগুলো আবার বানায়।
 Freed {0} · {1} files deleted	{0} খালি হলো · {1}টি ফাইল মোছা হলো
 {0} in use were left	চালু থাকা {0}টি রাখা হলো
 Flush the DNS cache	DNS ক্যাশ খালি করুন
@@ -5932,7 +5882,6 @@ Closes {0}	{0}-এ বন্ধ হয়
 Couldn't look through the changes this time.	এবার পরিবর্তনগুলো দেখা গেল না।
 Couldn't read the Windows event log, so updates, drivers, crashes and new hardware may be missing here.	Windows-এর ইভেন্ট লগ পড়া গেল না, তাই এখানে আপডেট, ড্রাইভার, ক্র্যাশ আর নতুন হার্ডওয়্যার বাদ পড়তে পারে।
 {0} couldn't be checked	{0}টি পরীক্ষা করা যায়নি
-Delete at least {0} files ({1}) from your temp folder that haven't been touched for a week?	আপনার টেম্প ফোল্ডার থেকে অন্তত {0}টি ফাইল ({1}) মুছবেন, যেগুলো এক সপ্তাহ ধরে কেউ ছোঁয়নি?
 Files in use or marked read-only are left alone. Apps make these again if they need them.	ব্যবহারে থাকা বা শুধু-পড়ার ফাইলগুলো যেমন আছে থাকে। দরকার হলে অ্যাপগুলো এগুলো আবার তৈরি করে।
 At least {0} files · {1} untouched for a week in your temp folder - the count stopped early.	আপনার টেম্প ফোল্ডারে অন্তত {0}টি ফাইল · {1} এক সপ্তাহ ধরে ছোঁয়া হয়নি - গোনা আগেই থেমে গেছে।
 {0} read-only were left	শুধু-পড়ার {0}টি রেখে দেওয়া হলো
@@ -6122,7 +6071,6 @@ Try: {0}.	চেষ্টা করুন: {0}।
 Trying IPv6...	IPv6 চেষ্টা করা হচ্ছে...
 Trying {0} bytes...	{0} বাইট চেষ্টা করা হচ্ছে...
 Trying {0} from this PC...	এই পিসি থেকে {0} চেষ্টা করা হচ্ছে...
-Type the new name for {0}, then Save.	{0}-এর নতুন নাম লিখে সংরক্ষণ করুন চাপুন।
 Typical ping to the internet and outages per day from History, three days before each install against three days after. The install day itself is left out.	ইতিহাস থেকে ইন্টারনেটে সাধারণ পিং ও দিনে কতবার বিভ্রাট—প্রতিটি ইনস্টলের আগের তিন দিন বনাম পরের তিন দিন। ইনস্টলের দিনটি বাদ রাখা হয়েছে।
 Upload load + ping...	আপলোডের চাপ + পিং...
 Upload test to {0}...	{0}-এ আপলোড পরীক্ষা...
@@ -6453,7 +6401,6 @@ thunderstorm with hail	শিলাবৃষ্টিসহ বজ্রঝড�
 Needs 2 days of history	২ দিনের ইতিহাস দরকার
 Memory full - Windows is using the disk	মেমরি পূর্ণ - Windows ডিস্ক ব্যবহার করছে
 redraw	আবার আঁকুন
-Full security checkup	পূর্ণ নিরাপত্তা পরীক্ষা
 locks fine	লক ঠিক আছে
 Nothing to fix	ঠিক করার কিছু নেই
 {0} to fix	{0}টি ঠিক করতে হবে
@@ -6473,7 +6420,6 @@ Old file sharing	পুরোনো ফাইল শেয়ারিং
 Old TLS	পুরোনো TLS
 Guest account	অতিথি অ্যাকাউন্ট
 PowerShell 2	PowerShell 2
-Finds known risks - no check can prove a PC is safe. Nothing is changed: each button opens the Windows page.	জানা ঝুঁকি খুঁজে পায় - কোনো পরীক্ষাই প্রমাণ করতে পারে না যে পিসি নিরাপদ। কিছুই বদলানো হয় না: প্রতিটি বোতাম Windows-এর পাতা খোলে।
 Explore a network (AS)	একটি নেটওয়ার্ক দেখুন (AS)
 Looking up the network...	নেটওয়ার্ক খোঁজা হচ্ছে...
 Network (AS13335), address or website	নেটওয়ার্ক (AS13335), ঠিকানা বা ওয়েবসাইট
@@ -6530,7 +6476,6 @@ no internet, now	ইন্টারনেট নেই, এখন
 nothing reported	কিছু জানানো হয়নি
 reported publicly	প্রকাশ্যে জানানো
 reported since {0}	{0} থেকে জানানো
-since {0} · {1} min	{0} থেকে · {1} মিনিট
 their status pages, now	তাদের স্ট্যাটাস পেজ, এখন
 this PC's own checks	এই পিসির নিজের যাচাই
 your provider was on the list	আপনার প্রোভাইডার তালিকায় ছিল
@@ -6609,14 +6554,12 @@ Why won't it print?	প্রিন্ট হচ্ছে না কেন?
 It broke after an update	আপডেটের পরে সমস্যা শুরু
 updates, drivers, services, crashes, blue screens	আপডেট, ড্রাইভার, সার্ভিস, ক্র্যাশ, ব্লু স্ক্রিন
 Before a call or meeting	কল বা মিটিংয়ের আগে
-upload, delay under load, this PC, background	আপলোড, লোডে দেরি, এই পিসি, ব্যাকগ্রাউন্ড
 Services	সার্ভিস
 Blue screens	ব্লু স্ক্রিন
 Under load	লোডে
 All fine	সব ঠিক আছে
 Fine so far	এখন পর্যন্ত ঠিক
 Look	দেখুন
-More checks for this page	এই পাতার আরও চেক
 Mostly fine	মোটামুটি ঠিক
 Needs attention	মনোযোগ দরকার
 Run the check before you start - it takes a few seconds.	শুরু করার আগে চেকটি চালান - কয়েক সেকেন্ড লাগে।
@@ -6987,28 +6930,21 @@ Files in this folder	এই ফোল্ডারের ফাইল
 Grey: can't see ({0}) - Windows' own space, file-system overhead and folders this account can't read	ধূসর: দেখা যাচ্ছে না ({0}) - Windows-এর নিজের জায়গা, ফাইল সিস্টেমের নিজের অংশ আর যে ফোল্ডার এই অ্যাকাউন্ট পড়তে পারে না
 Install	ইনস্টল
 Install folder	ইনস্টল ফোল্ডার
-Install is counted exactly. Cache and data are the app's folders in AppData, matched by name - about, or "can't see" when none match.	ইনস্টল ঠিক ঠিক গোনা হয়। ক্যাশ আর ডেটা হলো AppData-তে অ্যাপের ফোল্ডার, নাম মিলিয়ে খোঁজা - আনুমানিক, বা কিছু না মিললে «দেখা যাচ্ছে না»।
 Kinds of file	ফাইলের ধরন
 Looking at your storage	আপনার স্টোরেজ দেখা হচ্ছে
 None over 100 MB - nothing forgotten here.	100 MB-এর বেশি কিছু নেই - এখানে কিছু ভুলে থাকা নেই।
-Not scanned yet	এখনও স্ক্যান হয়নি
 Nothing leaves this PC.	এই পিসি থেকে কিছুই বাইরে যায় না।
 Oldest first, by when they were last changed. Look before you delete - some are worth keeping.	সবচেয়ে পুরোনোটি আগে, শেষ কবে বদলেছে সেই অনুযায়ী। মোছার আগে দেখে নিন - কিছু রেখে দেওয়ার মতো।
 Open folder	ফোল্ডার খুলুন
 PC Care clears the ones older than a week, after asking	পিসি কেয়ার এক সপ্তাহের বেশি পুরোনোগুলো মোছে, জিজ্ঞেস করার পরে
-Press Scan to see what fills this drive.	এই ড্রাইভ কী দিয়ে ভরা দেখতে স্ক্যান চাপুন।
 Reading the list of installed apps...	ইনস্টল করা অ্যাপের তালিকা পড়া হচ্ছে...
 Recycle Bin	রিসাইকেল বিন
 Scan	স্ক্যান
-Scanned {0} · {1} files in {2}	স্ক্যান হয়েছে {0} · {2}-এ {1}টি ফাইল
-Scanning... {0} files · {1} counted	স্ক্যান হচ্ছে... {0}টি ফাইল · {1} গোনা হয়েছে
 Show all {0}	সব {0}টি দেখান
 Show fewer	কম দেখান
 Sizes are what the files hold. Links and junctions aren't followed.	আকার মানে ফাইলগুলোতে যা আছে। লিংক ও জাংশন অনুসরণ করা হয় না।
-Stopped - nothing was kept. Scan again when you like.	থেমেছে - কিছুই রাখা হয়নি। যখন খুশি আবার স্ক্যান করুন।
 Temp files	টেম্প ফাইল
 The first look can take 20 minutes or more on a full drive. You can use the rest of the app meanwhile.	ভরা ড্রাইভে প্রথমবার দেখতে 20 মিনিট বা তার বেশি লাগতে পারে। এর মধ্যে অ্যাপের বাকি অংশ ব্যবহার করতে পারেন।
-The scan stopped - try again	স্ক্যান থেমে গেছে - আবার চেষ্টা করুন
 Uninstall in Windows	Windows-এ আনইনস্টল
 Where space can come back	কোথা থেকে জায়গা ফেরত আসতে পারে
 Windows clean-up	Windows পরিষ্কার
@@ -7017,14 +6953,11 @@ about {0}	প্রায় {0}
 can't see	দেখা যাচ্ছে না
 changed {0} ago	{0} আগে বদলেছে
 deleted files still taking space	মুছে ফেলা ফাইল যা এখনও জায়গা নিচ্ছে
-installers and files you've already used	ইনস্টলার আর যেসব ফাইল আপনি আগেই ব্যবহার করেছেন
 nothing to show here	এখানে দেখানোর কিছু নেই
-stopped at its 10-minute limit, so some folders are missing	10 মিনিটের সীমায় থেমেছে, তাই কিছু ফোল্ডার নেই
 uninstalling frees their install, cache and data	আনইনস্টল করলে তাদের ইনস্টল, ক্যাশ আর ডেটার জায়গা খালি হয়
 update leftovers, thumbnails, old Windows files - Windows' own Storage settings	আপডেটের বাকি অংশ, থাম্বনেইল, পুরোনো Windows ফাইল - Windows-এর নিজের স্টোরেজ সেটিংস
 {0} counted	{0} গোনা হয়েছে
 {0} free	{0} খালি
-{0} in OneDrive is online only and takes no space here.	OneDrive-এ {0} শুধু অনলাইনে আছে, এখানে জায়গা নেয় না।
 {0} months	{0} মাস
 {0} s	{0} সে
 {0} smaller folders	{0}টি ছোট ফোল্ডার
@@ -7075,9 +7008,7 @@ Install sizes are Windows' own estimates until My storage scans this drive.	আ�
 Logs	লগ
 My apps	আমার অ্যাপ
 No app matches that.	কোনো অ্যাপ মেলেনি।
-Scan again in My storage	আমার স্টোরেজে আবার স্ক্যান করুন
 Scan in My storage	আমার স্টোরেজে স্ক্যান করুন
-Sizes from My storage's scan of {0}, {1}.	আমার স্টোরেজের {0} স্ক্যান থেকে মাপ, {1}।
 Sort by	সাজান
 no crashes in 30 days	30 দিনে কোনো ক্র্যাশ নেই
 running	চলছে
@@ -7566,7 +7497,6 @@ yes: up to 8 GB / 25 s, finds a cheap SSD's cache drop	yes: 8 GB / 25 সেক�
 A, AAAA, MX, TXT	A, AAAA, MX, TXT
 GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS	GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS
 text with \r\n, or hex:0a0b0c	\r\n সহ লেখা, বা hex:0a0b0c
-Answers are in English for now	উত্তরগুলো আপাতত ইংরেজিতে
 Company proxy	কোম্পানির প্রক্সি
 No proxy is set on this PC.	এই পিসিতে কোনো প্রক্সি সেট করা নেই।
 READY, WITH CARE - 	প্রস্তুত, সাবধানে - 
@@ -7756,7 +7686,6 @@ No route - Windows has nowhere to send it.	কোনো রুট নেই - Wi
 Same name, another file	একই নাম, অন্য ফাইল
 Programs with one name but different files - check the one that isn't where you expect.	একই নামের কিন্তু ভিন্ন ফাইলের প্রোগ্রাম - যেটি প্রত্যাশিত জায়গায় নেই সেটি পরীক্ষা করুন।
 Nothing to fix in the checks that ran.	যে পরীক্ষাগুলো চলেছে তাতে ঠিক করার কিছু নেই।
-{0} of {1} checks ran - press Run security checkup for all of them.	{1}টির মধ্যে {0}টি পরীক্ষা চলেছে - সবগুলোর জন্য নিরাপত্তা পরীক্ষা করুন চাপুন।
 Stopped early - nothing wrong in the steps that ran. Run it again for a full answer.	আগেই থামানো হয়েছে - যে ধাপগুলো চলেছে তাতে কোনো সমস্যা নেই। পূর্ণ উত্তরের জন্য আবার চালান।
 Stopped early - some steps didn't run.	আগেই থামানো হয়েছে - কিছু ধাপ চলেনি।
 Couldn't look inside Windows - trying again in a moment.	Windows-এর ভেতরে দেখা যায়নি - একটু পরে আবার চেষ্টা হবে।
@@ -7801,7 +7730,6 @@ Nothing - the Gamer Zone is hidden, so its background checks are stopped.	কি
 Windows didn't let Explorer be restarted from here - sign out and back in to refresh the taskbar.	Windows এখান থেকে এক্সপ্লোরার আবার চালু করতে দেয়নি - টাস্কবার নতুন করতে সাইন আউট করে আবার সাইন ইন করুন।
 Off - your IT team switched online lookups off.	বন্ধ - আপনার আইটি দল অনলাইন খোঁজ বন্ধ করেছে।
 measured	মাপা হয়েছে
-some rooms on another network	কিছু ঘর অন্য নেটওয়ার্কে
 The file got shorter while it was being sent - stopped. Send it again once it's finished changing.	পাঠানোর সময় ফাইলটি ছোট হয়ে গেছে - থামানো হলো। বদলানো শেষ হলে আবার পাঠান।
 Put this game back to the servers it came with? Your changes to it are removed.	এই গেমটিকে এর আসল সার্ভারে ফিরিয়ে নেবেন? এতে আপনার করা পরিবর্তন মুছে যাবে।
 Toronto closes	টরন্টো বন্ধ হয়
@@ -7982,7 +7910,6 @@ Look at Ollama	Ollama দেখুন
 1 month	1 মাস
 AI & Agents	AI ও এজেন্ট
 AI	AI
-Agents: ask readiness before a big job.	এজেন্ট: বড় কাজের আগে readiness জিজ্ঞেস করুন।
 Found on this PC	এই পিসিতে পাওয়া গেছে
 Not measured	মাপা হয়নি
 every {0} min	প্রতি {0} মিনিটে
@@ -7990,19 +7917,12 @@ every {0} s	প্রতি {0} সেকেন্ডে
 ON for 	চালু আছে আর 
 Tune it	নিজের মতো সাজান
 Free for heavy work	ভারী কাজের জন্য খালি
-GPU memory free	খালি GPU মেমরি
 In a call	কলে আছেন
 Loaded models	লোড করা মডেল
 Look at Ollama is off.	Ollama দেখা বন্ধ আছে।
-No AI app ran today.	আজ কোনো AI অ্যাপ চলেনি।
-No model loaded.	কোনো মডেল লোড নেই।
 Not busy	ব্যস্ত নন
-Not known on this PC	এই পিসিতে জানা যায় না
 The PC is busy	পিসি ব্যস্ত
 You're busy - keep agents light	আপনি ব্যস্ত - এজেন্টের কাজ হালকা রাখুন
-{0} of {1} used	{1}-এর মধ্যে {0} ব্যবহৃত
-{0} ran during your call at {1}: {2} lag spikes	{1}-এর কলের সময় {0} চলছিল: {2}টি ল্যাগ স্পাইক
-{0} ran during your game at {1}: {2} lag spikes	{1}-এর গেমের সময় {0} চলছিল: {2}টি ল্যাগ স্পাইক
 AI agents	AI এজেন্ট
 AI on your disk	আপনার ডিস্কে AI
 AI service	AI সার্ভিস
@@ -8014,7 +7934,6 @@ Disk writes	ডিস্কে লেখা
 Each agent this week	এই সপ্তাহে প্রতিটি এজেন্ট
 GPU memory	GPU মেমরি
 GPU memory almost full	GPU মেমরি প্রায় পূর্ণ
-Hours today	আজকের ঘণ্টা
 Look at Ollama is off	Ollama দেখা বন্ধ
 Measured once a day with the daily checks.	প্রতিদিনের পরীক্ষার সাথে দিনে একবার মাপা হয়।
 My plans	আমার প্ল্যান
@@ -8026,18 +7945,15 @@ On the CPU	CPU-তে
 One more agent or worker	আরও একটি এজেন্ট বা ওয়ার্কার
 Plans	প্ল্যান
 Power price	বিদ্যুতের দাম
-Power today	আজকের বিদ্যুৎ
 Ready for	প্রস্তুত
 Same file twice	একই ফাইল দুবার
 Speed tests	গতি পরীক্ষা
 Stop counting tokens	টোকেন গোনা বন্ধ করুন
 Test speed	গতি পরীক্ষা
 Tokens	টোকেন
-Tokens today	আজকের টোকেন
 What happened	কী ঘটেছে
 What one kWh costs you, as on your power bill (for example 0.13). Power is estimated from how busy each agent keeps the processor and the graphics card - real watts only where NVIDIA reports them.	আপনার বিদ্যুৎ বিলে এক kWh-এর দাম (যেমন 0.13)। প্রতিটি এজেন্ট প্রসেসর ও গ্রাফিক্স কার্ড কতটা ব্যস্ত রাখে তা থেকে বিদ্যুৎ অনুমান করা হয় - আসল ওয়াট শুধু যেখানে NVIDIA জানায়।
 Who's using this PC	এই পিসি কে ব্যবহার করছে
-Your AI plans and what each costs a month, separated by commas - for example: Claude Max 200, ChatGPT Plus 20. Leave empty to remove them.	আপনার AI প্ল্যান ও প্রতিটির মাসিক খরচ, কমা দিয়ে আলাদা করে - যেমন: Claude Max 200, ChatGPT Plus 20। সরাতে খালি রাখুন।
 agent hours	এজেন্ট ঘণ্টা
 agents	এজেন্ট
 crashes	ক্র্যাশ
@@ -8226,7 +8142,6 @@ used {0}× · {1} min	{0}× ব্যবহার · {1} মিনিট
 version	সংস্করণ
 yes	হ্যাঁ
 {0} new in 30 days	30 দিনে {0}টি নতুন
-{0} places	{0}টি জায়গা
 {0} start with Windows	{0}টি Windows-এর সাথে চালু হয়
 {0} · {1} with lag spikes	{0} · {1}টিতে ল্যাগ স্পাইক
 My Apps	আমার অ্যাপ
@@ -8260,7 +8175,6 @@ An app starts	একটি অ্যাপ চালু হয়
 Anything found	কিছু পাওয়া গেছে
 As a Terminal line	টার্মিনাল লাইন হিসেবে
 Ask: {0}	জিজ্ঞাসা: {0}
-At most once in 10 minutes.	১০ মিনিটে বড়জোর একবার।
 Decide	সিদ্ধান্ত
 Delete…	মুছুন…
 Drag a step to move it. Ctrl+Z undoes, Ctrl+D duplicates, Delete removes.	ধাপ সরাতে টেনে আনুন। Ctrl+Z পূর্বাবস্থা, Ctrl+D প্রতিলিপি, Delete সরায়।
@@ -8500,7 +8414,6 @@ BIOS	BIOS
 Bar = how busy · time = response · wear and temperature need admin	বার = কতটা ব্যস্ত · সময় = সাড়া · ক্ষয় ও তাপমাত্রার জন্য অ্যাডমিন লাগে
 Board & power	বোর্ড ও পাওয়ার
 Borrowed memory	ধার করা মেমরি
-Busiest in 30 days	30 দিনে সবচেয়ে ব্যস্ত
 Busy now	এখন ব্যস্ত
 If the card were free: {0} · 4-bit · 8K context	কার্ড খালি থাকলে: {0} · 4-বিট · 8K কনটেক্সট
 Committed	কমিটেড
@@ -9219,8 +9132,6 @@ Not measured yet	এখনও মাপা হয়নি
 Nothing serious today. One thing is worth a look.	আজ গুরুতর কিছু নেই। একটি বিষয় দেখা দরকার।
 Nothing serious today. {0} things are worth a look.	আজ গুরুতর কিছু নেই। {0}টি বিষয় দেখা দরকার।
 Nothing to fix.	ঠিক করার কিছু নেই।
-Nothing to fix. One thing is worth a look.	ঠিক করার কিছু নেই। একটি বিষয় দেখা দরকার।
-Nothing to fix. {0} things are worth a look.	ঠিক করার কিছু নেই। {0}টি বিষয় দেখা দরকার।
 One at a time.	একবারে একটি।
 One problem today.	আজ একটি সমস্যা।
 One thing on your PC needs fixing.	আপনার পিসিতে একটি জিনিস ঠিক করতে হবে।
@@ -9355,7 +9266,6 @@ Can this PC run more?	এই পিসি কি আরও চালাতে �
 Closes at {0}, your time.	বন্ধ হয় {0}, আপনার সময়ে।
 Do you remember?	মনে আছে?
 Does a download make you lag?	ডাউনলোড চললে কি ল্যাগ হয়?
-Down {0} since the day before	আগের দিনের চেয়ে {0} কম
 Each agent's hours and events.	প্রতিটি এজেন্টের সময় ও ঘটনা।
 Everything in one list	সব এক তালিকায়
 Fast shooters may feel a little slow.	দ্রুত শুটার গেম একটু ধীর লাগতে পারে।
@@ -9366,7 +9276,6 @@ Held by agents.	এজেন্টরা ধরে রেখেছে।
 How it works	এটা যেভাবে কাজ করে
 How long a move takes to arrive.	একটি চাল পৌঁছাতে কত সময় লাগে।
 How savings grow, rates and prices.	সঞ্চয় কীভাবে বাড়ে, সুদের হার ও দাম।
-How their prices moved.	তাদের দাম কীভাবে বদলেছে।
 If it goes wrong	সমস্যা হলে
 In a picture	একটি ছবিতে
 It dipped once so far.	এ পর্যন্ত একবার খারাপ হয়েছে।
@@ -9378,7 +9287,6 @@ Jumps feel like lag.	ওঠানামা ল্যাগের মতো ল�
 Lag spikes	ল্যাগ স্পাইক
 Live now	এখন লাইভ
 Looking for AI agents...	এআই এজেন্ট খোঁজা হচ্ছে...
-Markets around the world	বিশ্বের বাজার
 Money	টাকা
 News	খবর
 Next: {0}	পরেরটি: {0}
@@ -9398,16 +9306,13 @@ One dip	একটি বিঘ্ন
 One game	একটি গেম
 One lesson	একটি পাঠ
 One stream	একটি স্ট্রিম
-One team	একটি দল
 One today	আজ একটি
 Opens {0}, your time.	খোলে {0}, আপনার সময়ে।
 Or learn by playing	অথবা খেলে শিখুন
 Paste a link to test it.	পরীক্ষা করতে লিংক দিন।
-Pick one to watch its delay.	দেরি দেখতে একটি বাছুন।
 Pick your teams.	আপনার দল বাছুন।
 Picture	ছবি
 Play something and it is noticed by itself.	কিছু চালান, নিজে থেকেই ধরা পড়বে।
-Rates, history and a converter.	হার, ইতিহাস আর কনভার্টার।
 Ready to play.	খেলার জন্য প্রস্তুত।
 Scores	স্কোর
 Scores are off on this PC.	এই পিসিতে স্কোর বন্ধ।
@@ -9421,23 +9326,19 @@ Test a stream link	স্ট্রিম লিংক পরীক্ষা ক�
 Test your stream link before it starts.	শুরুর আগে স্ট্রিম লিংক পরীক্ষা করুন।
 Tests your line while it is busy.	লাইন ব্যস্ত থাকা অবস্থায় পরীক্ষা করে।
 The best your internet can carry.	আপনার ইন্টারনেট সর্বোচ্চ যা পারে।
-The same as the day before	আগের দিনের মতোই
 The scores couldn't be reached.	স্কোর আনা যায়নি।
 Their next game shows up here.	তাদের পরের খেলা এখানে দেখাবে।
 Turn it on and it notices what plays, and who caused each dip.	চালু করলে কী চলছে আর প্রতিটি বিঘ্নের কারণ ধরা পড়ে।
 Turn it on to see which are running and what they use.	কোনগুলো চলছে আর কী ব্যবহার করছে দেখতে চালু করুন।
 Turn on prices	দাম চালু করুন
 Turn them on to see your teams here. Fetched only while Sports is open.	আপনার দল দেখতে চালু করুন। শুধু স্পোর্টস খোলা থাকলে আনা হয়।
-Up {0} since the day before	আগের দিনের চেয়ে {0} বেশি
 Usual cause	সাধারণ কারণ
-Watched while you play.	খেলার সময় নজর রাখা হয়।
 Watching AI agents is off.	এআই এজেন্ট দেখা বন্ধ আছে।
 Watching your streams is off.	স্ট্রিম দেখা বন্ধ আছে।
 What agents use of it.	এজেন্টরা যতটা ব্যবহার করছে।
 What do you want to know?	আপনি কী জানতে চান?
 What they cost	তাদের খরচ
 What they did today	আজ তারা কী করেছে
-Which are open now, in your time.	এখন কোনগুলো খোলা, আপনার সময়ে।
 Which models fit, and how fast.	কোন মডেল চলবে, আর কত দ্রুত।
 Which quality will play, and how to make it better.	কোন মান চলবে, আর কীভাবে ভালো করবেন।
 Who caused most dips.	বেশিরভাগ বিঘ্নের কারণ।
@@ -9460,7 +9361,6 @@ Your teams	আপনার দল
 Your teams don't play today.	আজ আপনার দলের খেলা নেই।
 {0} AI agents are running.	{0}টি এআই এজেন্ট চলছে।
 {0} agents	{0}টি এজেন্ট
-{0} companies	{0}টি কোম্পানি
 {0} games	{0}টি গেম
 {0} has a small delay.	{0}-এ সামান্য দেরি হচ্ছে।
 {0} is closed.	{0} বন্ধ।
@@ -9473,7 +9373,6 @@ Your teams don't play today.	আজ আপনার দলের খেলা �
 {0} just dipped.	{0}-এ এইমাত্র বিঘ্ন হয়েছে।
 {0} lessons	{0}টি পাঠ
 {0} read	{0}টি পড়া
-{0} teams	{0}টি দল
 {0} today	আজ {0}টি
 Is your stream ready?	আপনার স্ট্রিম কি তৈরি?
 Pick a goal. New to networking? Start here. Want to play? Games and Labs. Search above shows everything at once.	একটি লক্ষ্য বাছুন। নেটওয়ার্কিংয়ে নতুন? এখান থেকে শুরু করুন। খেলতে চান? গেমস ও ল্যাব। ওপরের অনুসন্ধানে সব একসঙ্গে পাবেন।
