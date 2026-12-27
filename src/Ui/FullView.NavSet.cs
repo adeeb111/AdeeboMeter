@@ -10,7 +10,8 @@ namespace AdeeboMeter
 {
     partial class FullView
     {
-        const string NavDefault = "home,check,pc,toolbox,gamer,time,learn";
+        // 26 Dec: the bar the view in use comes with (an old fixed list left out My Apps and My Security); your own views get Everyday's
+        internal static string NavReset(string view) { return (Views.Default(view) ?? Views.Default("everyday")).Nav; }
 
         float PaintNavSettings(Graphics g, float x, float y, float w)
         {
@@ -100,7 +101,7 @@ namespace AdeeboMeter
                 Draw.Str(g, L.T("Pin tools, pages, sites and settings to a tab from a tool page (Pin) or a search result (Ctrl+P)."), Draw.fSmall, muted, new RectangleF(x, y, rw, 40 * S)); y += 34 * S;
                 var rr = new RectangleF(x, y, 170 * S, 30 * S);
                 using (var b = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) Draw.Str(g, L.T("Reset to default"), Draw.fBodyB, b, rr.X, rr.Y + 4 * S);
-                ActNamed(settingsCanvas, rr, delegate { if (AskCard.Show(this, L.T("Put the bar back to the default tabs? Your own order and added tabs go."), "AdeeboMeter", MessageBoxButtons.OKCancel, MessageBoxIcon.Question) != DialogResult.OK) return; Cfg.Nav = NavDefault; Cfg.Save(); ApplyLayout(); settingsCanvas.Invalidate(); }, L.T("Reset to default"));   /* 19 Dec (T77-3): asked first, like deleting a tab */
+                ActNamed(settingsCanvas, rr, delegate { if (AskCard.Show(this, L.T("Put the bar back to the default tabs? Your own order and added tabs go."), "AdeeboMeter", MessageBoxButtons.OKCancel, MessageBoxIcon.Question) != DialogResult.OK) return; Cfg.Nav = NavReset(Cfg.View); Cfg.Save(); ApplyLayout(); settingsCanvas.Invalidate(); }, L.T("Reset to default"));   /* 19 Dec (T77-3): asked first, like deleting a tab */
                 y += 44 * S;
             }
             return y;

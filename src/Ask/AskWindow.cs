@@ -112,20 +112,21 @@ namespace AdeeboMeter
         {
             if (IsDisposed) return;
             if (folder == null || !File.Exists(Path.Combine(folder, "index.html"))) { fail = L.T("Ask isn't in this copy. Extract the whole zip from adeebometer.com, open AdeeboMeter.exe there and choose Reinstall."); Invalidate(); return; }
-            kept = folder; resting = false; fail = null;
+            kept = folder; resting = false; fail = null; wait = Opening;
             view = new WebView2Host(Handle, folder, waking ? "index.html#wake" : "index.html"); waking = false;   /* #wake: the page keeps the chat it had */
             view.Message = OnMessage;
-            view.Failed = why => { fail = why; Invalidate(); };
+            view.Failed = why => { fail = why; Invalidate(); }; view.Retrying = () => { wait = "Still opening Ask. The last one is closing first."; Invalidate(); };
             string data = Path.Combine(Program.DataDir, "ask-webview");
             try { Directory.CreateDirectory(data); } catch (Exception x) { if (!(x is IOException || x is UnauthorizedAccessException)) throw; }
             var sw = Stopwatch.StartNew(); view.Start(data); Program.Log("ask open: Start " + sw.ElapsedMilliseconds + " ms, window shown " + Since.ElapsedMilliseconds + " ms after it was made");
         }
         protected override void OnResize(EventArgs e) { base.OnResize(e); if (view != null) view.Resize(); }
+        const string Opening = "Opening Ask..."; string wait = Opening;
         protected override void OnPaint(PaintEventArgs e)
         {
             base.OnPaint(e);
-            string say = fail ?? (resting ? RestText : null);
-            if (say == null) return;   /* the view covers the window; this only shows when it couldn't start, or rests */
+            string say = fail ?? (resting ? RestText : ReadyMs < 0 ? wait : null);
+            if (say == null) return;   /* the view covers the window; this only shows while it opens, when it couldn't start, or rests */
             TextRenderer.DrawText(e.Graphics, say, Draw.fBody, Rectangle.Inflate(ClientRectangle, -20, -20), Theme.Ink, TextFormatFlags.WordBreak | TextFormatFlags.VerticalCenter | TextFormatFlags.HorizontalCenter);
         }
         public int Blocked { get { return view == null ? 0 : view.Blocked; } }

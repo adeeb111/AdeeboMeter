@@ -4476,6 +4476,9 @@ something changed	কিছু বদলেছে
 what changed on this PC and network since then	তারপর থেকে এই পিসি ও নেটওয়ার্কে কী বদলেছে
 Wi-Fi works but nothing loads	Wi-Fi চলে কিন্তু কিছুই লোড হয় না
 it's the link to your router	সমস্যা রাউটারের সঙ্গে সংযোগে
+an app or game won't open	কোনো অ্যাপ বা গেম খুলছে না
+which apps crashed or froze in the last 7 days	গত ৭ দিনে কোন অ্যাপগুলো ক্র্যাশ করেছে বা আটকে গেছে
+your VPN keeps disconnecting	আপনার VPN বারবার বিচ্ছিন্ন হচ্ছে
 your Wi-Fi or cable: signal, speed, channel and the neighbours	আপনার Wi-Fi বা কেবল: সিগন্যাল, গতি, চ্যানেল আর প্রতিবেশীরা
 Prefer the Classic tabs?	ক্লাসিক ট্যাব পছন্দ?
 Name lookups	নাম খোঁজা

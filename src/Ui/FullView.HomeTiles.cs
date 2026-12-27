@@ -81,13 +81,15 @@ namespace AdeeboMeter
         }
 
         // ---------- the three tiles
-        string htNet = "", htPc = "", htSec = "";
+        string htNet = "", htPc = "", htSec = ""; bool htDay;
         void HomeTilesTick()
         {
             var s = snap; string kn = Rate(s.Down) + "|" + Rate(s.Up) + "|" + (s.DownHist.Length > 0 ? s.DownHist.Sum().ToString("0.0", CultureInfo.InvariantCulture) : ""), kp = Draw.Fmt(s.Cpu, "0", "|") + Draw.Fmt(s.Mem, "0", "|") + Draw.Fmt(s.Disk, "0", "|") + (s.Path.Length > 0 ? s.Path[0] : 3);
             if (kn != htNet) { htNet = kn; RedrawSpots(overviewCanvas, "ov.tnet"); }
             if (kp != htPc) { htPc = kp; RedrawSpots(overviewCanvas, "ov.tpc"); }
-            string ks = ToolMemory.Version.ToString(CultureInfo.InvariantCulture) + "|" + secVisAt.Ticks; if (ks != htSec) { htSec = ks; if (SecVisualNow == null) MsLocks();   /* the checkup's kept answers, read once per new answer - never a check */ RedrawSpots(overviewCanvas, "ov.tsec"); }
+            /* the changes My Security counts: the kept day once, read again when something new changed (5 minutes apart at most) */
+            if (!htDay) { if (ToolMemory.Ready) { htDay = true; KeptShow("secview"); } } else if (SecWatch.Ver != msVer && Clock.Since(msRead).TotalSeconds >= 300) MsReadSoon(false);
+            string ks = string.Join("|", ToolMemory.Version, secVisAt.Ticks, msAt.Ticks, SecWatch.Ver, Cfg.SecStrict); if (ks != htSec) { htSec = ks; if (SecVisualNow == null) MsLocks();   /* the checkup's kept answers, read once per new answer - never a check */ RedrawSpots(overviewCanvas, "ov.tsec"); }
             HomeSumsTick(); OvDotTick();
         }
         static string Rate(double v) { return double.IsNaN(v) ? "-" : v.ToString(v < 10 ? "0.0" : "0", CultureInfo.CurrentCulture); }
@@ -151,10 +153,10 @@ namespace AdeeboMeter
         }
         void TileSec(Graphics g, RectangleF r)
         {
-            float y = TileHead(g, r, "shield", "My Security"); var d = SecVisualNow; int n = d == null ? 0 : d.Locks.Length, ok = d == null ? 0 : d.Locks.Count(z => z == 0); bool rtl = L.IsRtl;
+            float y = TileHead(g, r, "shield", "My Security"); var d = secVis; int n = d == null || d.Locks.All(z => z == 3) ? 0 : d.Locks.Length, ok = d == null ? 0 : d.Locks.Count(z => z == 0); bool rtl = L.IsRtl;
             float dm = Math.Min(104 * S, r.Bottom - y - 16 * S); if (r.Width < 230 * S) dm = Math.Min(dm, 84 * S);
             var rr = new RectangleF(rtl ? r.Right - 20 * S - dm : r.X + 20 * S, y + (r.Bottom - 12 * S - y - dm) / 2, dm, dm); float pw = 9.5f * S; var arc = RectangleF.Inflate(rr, -pw / 2, -pw / 2);
-            int fix, look; bool known = n > 0, counted = SecCounts(out fix, out look); if (!known || !counted) fix = d == null ? 0 : d.Locks.Count(z => z == 1 || z == 2);
+            string say; bool known = n > 0; int lv = SecSay(out say);
             using (var p = new Pen(Theme.Track, pw)) g.DrawEllipse(p, arc);
             if (known && ok > 0) using (var p = new Pen(Theme.Green, pw) { StartCap = LineCap.Round, EndCap = LineCap.Round }) { float sw = 360f * ok / n; if (ok == n) g.DrawEllipse(p, arc); else g.DrawArc(p, arc, -90, sw); }
             using (var ink = new SolidBrush(Theme.Ink)) using (var mut = new SolidBrush(Theme.Muted)) using (var mid = new StringFormat { Alignment = StringAlignment.Center, FormatFlags = StringFormatFlags.NoWrap })
@@ -165,8 +167,8 @@ namespace AdeeboMeter
                     Draw.Str(g, L.T("locks fine"), Draw.fTiny, mut, new RectangleF(rr.X, rr.Y + dm / 2 + Draw.fBig.GetHeight(g) * 0.24f, dm, Draw.fTiny.GetHeight(g) + 2), mid);
                 }
                 else Glyphs.Draw(g, "shield", new RectangleF(rr.X + dm / 2 - 15 * S, rr.Y + dm / 2 - 15 * S, 30 * S, 30 * S), Theme.Muted);
-                float tx = rtl ? r.X + 14 * S : rr.Right + 14 * S, tw = Math.Max(10, (rtl ? rr.X : r.Right) - 14 * S - tx); string say = !known ? L.T("Not checked yet") : fix > 0 ? string.Format(L.T("{0} to fix"), fix) : L.T("Nothing to look at");
-                float th = Draw.Measure(say, Draw.fHead, (int)tw).Height; using (var sf = Reads(say)) using (var b = new SolidBrush(!known ? Theme.Muted : fix > 0 ? Theme.LvText(1) : Theme.Ink)) Draw.Str(g, say, Draw.fHead, b, new RectangleF(tx, rr.Y + (dm - th) / 2, tw, th + 2), sf);
+                float tx = rtl ? r.X + 14 * S : rr.Right + 14 * S, tw = Math.Max(10, (rtl ? rr.X : r.Right) - 14 * S - tx); 
+                float th = Draw.Measure(say, Draw.fHead, (int)tw).Height; using (var sf = Reads(say)) using (var b = new SolidBrush(lv == 3 ? Theme.Muted : lv > 0 ? Theme.LvText(1) : Theme.Ink)) Draw.Str(g, say, Draw.fHead, b, new RectangleF(tx, rr.Y + (dm - th) / 2, tw, th + 2), sf);
             }
         }
     }

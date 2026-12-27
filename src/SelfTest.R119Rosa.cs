@@ -69,6 +69,20 @@ namespace AdeeboMeter
                 foreach (var q in new[] { "is it me or the phone company", "is it the box in the hallway", "should i call the phone company" }) { var g = Ask.Understand(q); if (g.Sure && g.Intent != "full") bad.Add("Ask: \"" + q + "\" -> " + g.Intent); }
                 end(bad);
             });
+            T("r200: one security verdict, the view's own bar on Reset, Ask waits only for what passes", () =>
+            {
+                var bad = new List<string>(); var fv = new FullView(null, M);
+                try
+                {
+                    string got = fv.TestSecSay(), want = "3" + L.T("Not checked yet") + "|1" + string.Format(L.T("{0} worth a look"), 1) + "|3" + L.T("Fine so far") + "|1" + string.Format(L.T("{0} worth a look"), 3) + "|2" + string.Format(L.T("{0} to fix"), 1);
+                    if (got != want) bad.Add("security: " + got);
+                }
+                finally { fv.Dispose(); }
+                foreach (var v in Views.BuiltIn) if (FullView.NavReset(v[0]) != Views.Default(v[0]).Nav) bad.Add("reset: " + v[0]);
+                if (FullView.NavReset("my-1") != Views.Default("everyday").Nav || !FullView.NavReset("everyday").Contains("myapps")) bad.Add("reset: an own view");
+                if (!WebView2Host.Passing(unchecked((int)0x800700AA)) || WebView2Host.Passing(unchecked((int)0x80070005))) bad.Add("ask: which errors pass");
+                end(bad);
+            });
             T("r200: offline, the four network Summaries say so and call nothing fine", () =>
             {
                 var bad = new List<string>(); var fv = new FullView(null, M);

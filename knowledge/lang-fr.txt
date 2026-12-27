@@ -3193,6 +3193,9 @@ something changed	quelque chose a changé
 what changed on this PC and network since then	ce qui a changé sur ce PC et le réseau depuis
 Wi-Fi works but nothing loads	Le Wi-Fi marche mais rien ne charge
 it's the link to your router	c'est le lien avec votre routeur
+an app or game won't open	une application ou un jeu ne s'ouvre pas
+which apps crashed or froze in the last 7 days	quelles applications ont planté ou se sont figées ces 7 derniers jours
+your VPN keeps disconnecting	votre VPN se déconnecte sans cesse
 your Wi-Fi or cable: signal, speed, channel and the neighbours	votre Wi-Fi ou câble : signal, vitesse, canal et voisins
 Prefer the Classic tabs?	Vous préférez les onglets classiques?
 Name lookups	Résolution de noms

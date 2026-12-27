@@ -103,17 +103,10 @@ namespace AdeeboMeter
             navStrip.Items.Clear();
             foreach (var id in NavBar()) navStrip.Add(id, NavName(id), NavAccent(id));
             moreItem = navStrip.Add("more", L.T("More") + "  ▾", null);
-            NavShown(); tabs.ResumeLayout(true); SyncNav();
+            NavRoom(); navStrip.Relayout(); tabs.ResumeLayout(true); SyncNav();
         }
         // 22 Dec (1.1.9): the row folds into More where it was cut off (History, Learn and More itself were gone at 1600 px)
         void NavRoom() { if (navStrip != null && tabs.ClientSize.Width > tabs.Padding.Left * 4) navStrip.Room = tabs.ClientSize.Width - tabs.Padding.Left * 2; }
-        // Simple mode shows only its sections on the bar (More stays)
-        void NavShown()
-        {
-            if (navStrip == null) return;
-            foreach (var it in navStrip.Items) it.Shown = !Cfg.Simple || SimpleSecs.Contains(it.Id) || it.Id == "more";
-            NavRoom(); navStrip.Relayout();
-        }
         void SyncNav()
         {
             string cur = NavOf(tab); bool onBar = false;

@@ -94,6 +94,11 @@ they say i keep cutting out on calls
 == buffer
 youtube keeps buffering
 netflix is buffering
+youtube is lagging
+youtube lags
+netflix is lagging
+videos are laggy
+twitch stream is lagging
 videos keep buffering
 streams keep loading
 twitch keeps spinning

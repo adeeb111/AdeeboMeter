@@ -4476,6 +4476,9 @@ something changed	تغيّر شيء ما
 what changed on this PC and network since then	ما الذي تغيّر على هذا الحاسوب والشبكة منذ ذلك الحين
 Wi-Fi works but nothing loads	شبكة Wi-Fi تعمل لكن لا شيء يُحمَّل
 it's the link to your router	المشكلة في الوصلة مع الراوتر
+an app or game won't open	تطبيق أو لعبة لا تفتح
+which apps crashed or froze in the last 7 days	التطبيقات التي تعطلت أو تجمدت في آخر 7 أيام
+your VPN keeps disconnecting	شبكة VPN لديك تنقطع باستمرار
 your Wi-Fi or cable: signal, speed, channel and the neighbours	شبكة Wi-Fi أو الكابل: الإشارة، والسرعة، والقناة، والجيران
 Prefer the Classic tabs?	هل تفضّل التبويبات الكلاسيكية؟
 Name lookups	البحث عن الأسماء

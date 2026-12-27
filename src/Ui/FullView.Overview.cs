@@ -110,15 +110,18 @@ namespace AdeeboMeter
             new[] { "who do i call|who should i call|who to call|who do i phone|who do i ring|should i call|call someone|call somebody|do i need a technician|phone company|cable company|telephone company|my provider|the provider|my isp|is it me |is it us |my fault |whose fault|who is to blame|who's to blame|did i break|my box |the box |little box |blinking|red light|lights on|internet is broken|internet broken|internet is gone|no signal at all", "guide:whats", "you want to know if it's this PC, the router or your provider", "every layer, from this PC to the internet" },
             new[] { "spying|spies on me|spied|spy on me|spyware|stalkerware|keylogger|watching me|watch me|tracking me|being tracked|being watched|hacked|hacker|read my messages|reading my messages", "secview", "someone may be watching this PC", "the camera, the microphone, remote access and what changed on this PC - on this PC only, and it can't prove that nobody is" },
             new[] { "vpn slow|slow vpn|vpn is slow|vpn lag|vpn lags|tunnel", "tool:vpn", "the VPN may be the slow part", "how much of the delay is the VPN tunnel, and whether everything goes through it" },
+            new[] { "vpn disconnect|vpn drops|vpn dropping|vpn keeps d|vpn keeps cutting|vpn cuts|vpn goes off", "guide:vpn", "your VPN keeps disconnecting", "overlapping networks, proxy, the VPN and the port" },
             new[] { "vpn|globalprotect|anyconnect|zscaler|netskope|forticlient", "guide:vpn", "it works at home but not on VPN or at work", "overlapping networks, proxy, the VPN and the port" },
-            new[] { "lag|lagging|laggy|game|games|gaming|fortnite|valorant|steam|xbox|playstation", "gamer", "your game is lagging", "the game's servers, your Wi-Fi and your provider - in Gaming" },
+            new[] { "game|games|gaming|fortnite|valorant|steam|xbox|playstation", "gamer", "your game is lagging", "the game's servers, your Wi-Fi and your provider - in Gaming" },
+            /* 26 Dec: a call is a call before it is a video or a lag ("my video call freezes", "my Teams call is lagging") */
+            new[] { "call|calls|zoom|teams|meet|meeting|meetings|whatsapp|skype", "guide:calls", "calls are choppy", "jitter, loss, your upload and the VPN" },
             new[] { "buffer|buffering|youtube|netflix|stream|streaming|video|twitch|disney|prime", "guide:slow", "videos keep buffering", "your speed, your Wi-Fi and whether something else is using the internet" },
-            new[] { "call|calls|zoom|teams|meet|whatsapp|skype|robot|robotic|choppy|voice|echo", "guide:calls", "calls are choppy", "jitter, loss, your upload and the VPN" },
+            new[] { "robot|robotic|choppy|voice|echo", "guide:calls", "calls are choppy", "jitter, loss, your upload and the VPN" },
             new[] { "disconnect|drop|drops|dropping|doing it again|comes and goes|goes out|going out|went out again|keeps going|cuts out|on and off|stops and starts|unstable", "guide:drops", "the connection keeps dropping", "today's drops, roams and what the signal was doing" },
-            new[] { "slow pc|computer slow|laptop slow|pc is slow|computer is slow|laptop is slow|freeze|freezes|frozen|hang|hangs|hot|fan|noisy|crash|crashes|not responding|nothing happens", "guide:pc", "the PC itself is slow", "processor, memory, disk, heat and frozen apps" },
+            new[] { "pc lag|pc is lag|computer lag|computer is lag|laptop lag|laptop is lag|slow pc|computer slow|laptop slow|pc is slow|computer is slow|laptop is slow|freeze|freezes|frozen|hang|hangs|hot|fan|noisy|crash|crashes|not responding|nothing happens", "guide:pc", "the PC itself is slow", "processor, memory, disk, heat and frozen apps" },
             new[] { "storage|disk full|space|full|gigabytes", "tool:tidy", "you're running out of storage", "temp files, the Recycle Bin and what takes the space" },
             new[] { "website|websites|site|sites|page|pages|link|url|won't open|wont open|can't open|cant open|can't get to|cant get to|email|outlook|mail|error", "guide:site", "a website or app won't open", "each step on the way to the site" },
-            new[] { "slow|slowly|loading|takes ages|speed|high ping|ping is high|latency", "guide:slow", "the internet is slow", "where the delay starts: your PC, Wi-Fi, router, provider or DNS" },
+            new[] { "lag|lags|lagging|laggy|slow|slowly|loading|takes ages|speed|high ping|ping is high|latency", "guide:slow", "the internet is slow", "where the delay starts: your PC, Wi-Fi, router, provider or DNS" },
             // bug-hunt ML-85: the words people type about the link itself
             new[] { "dns|nameserver|name server|resolve|resolving", "guide:site", "website addresses can't be found (DNS)", "the DNS servers, how fast they answer and whether a site's name resolves" },
             new[] { "work laptop|office network|company network|at work|at the office", "guide:vpn", "it works at home but not on VPN or at work", "overlapping networks, proxy, the VPN and the port" },
@@ -126,9 +129,18 @@ namespace AdeeboMeter
             new[] { "yesterday|suddenly|since|changed|update", "changes", "something changed", "what changed on this PC and network since then" },
             // last: only when nothing more specific was said ("Wi-Fi works but nothing loads" is a no-internet problem, not the link)
             new[] { "wifi|wi fi|wireless|signal|router|modem|ethernet|cable|lan|network card|adapter", "link", "it's the link to your router", "your Wi-Fi or cable: signal, speed, channel and the neighbours" } };
+        // 26 Dec: "my game won't open" went to the game servers' delay. An app or a game that won't start: what crashed on this PC
+        static readonly string[] AppRule = { "", "tool:crash", L.N("an app or game won't open"), L.N("which apps crashed or froze in the last 7 days") };
+        internal static bool AppWont(string q)
+        {
+            string t = " " + (q ?? "").ToLowerInvariant().Replace("\u2019", "'") + " "; const System.Text.RegularExpressions.RegexOptions o = System.Text.RegularExpressions.RegexOptions.CultureInvariant;
+            return System.Text.RegularExpressions.Regex.IsMatch(t, @"\b(won't|wont|doesn't|doesnt|does not|can't|cant|cannot|will not|not) (even )?(open|opening|start|starting|launch|launching)\b", o)
+                && System.Text.RegularExpressions.Regex.IsMatch(t, @"\b(game|games|steam|fortnite|valorant|minecraft|roblox|xbox|launcher|app|apps|program|programs|software)\b", o);
+        }
         // the first rule whose word appears wins (most specific rules first); nothing found -> suggest checking everything
         internal static string[] FixMatch(string text)
         {
+            if (AppWont(text)) return AppRule;
             // words separated by single spaces, punctuation gone (the apostrophe stays: "won't")
             var sb = new System.Text.StringBuilder(" ");
             foreach (char c in (text ?? "").ToLowerInvariant().Replace("\u2019", "'")) sb.Append(char.IsLetterOrDigit(c) || c == '\'' ? c : ' ');

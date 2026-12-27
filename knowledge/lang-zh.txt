@@ -4474,6 +4474,9 @@ something changed	有内容发生了变化
 what changed on this PC and network since then	此后电脑和网络发生的变化
 Wi-Fi works but nothing loads	Wi-Fi 已连接，但什么都加载不了
 it's the link to your router	问题在到路由器的连接
+an app or game won't open	应用或游戏打不开
+which apps crashed or froze in the last 7 days	过去 7 天内哪些应用崩溃或卡死
+your VPN keeps disconnecting	你的 VPN 总是断开
 your Wi-Fi or cable: signal, speed, channel and the neighbours	Wi-Fi 或网线：信号、速率、信道和邻居网络
 Prefer the Classic tabs?	更喜欢经典标签页吗？
 Name lookups	域名查询

@@ -953,6 +953,10 @@ namespace AdeeboMeter
                 if (go("wifi keeps disconnecting") != "guide:drops") bad.Add("disconnect");
                 if (go("valorant lag") != "gamer") bad.Add("valorant");
                 if (go("disk is full") != "tool:tidy") bad.Add("disk full");
+                /* 26 Dec: two kinds of words in one line */
+                foreach (var w in new[] { "My Teams call is lagging|guide:calls", "My video call freezes|guide:calls", "My game won't open|tool:crash", "steam won't start|tool:crash", "My VPN disconnects|guide:vpn", "My laptop is slow after an update|guide:pc", "my laptop is lagging|guide:pc", "youtube is lagging|guide:slow", "should i call someone|guide:whats" }) { var p = w.Split('|'); if (go(p[0]) != p[1]) bad.Add(p[0] + " -> " + go(p[0])); }
+                foreach (var w in new[] { "my video call freezes|calls", "my vpn disconnects|vpn", "wifi keeps dropping|drops", "netflix keeps buffering|buffer" }) { var p = w.Split('|'); var c = FullView.CaseOf(p[0]); if (c == null || c[0] != p[1]) bad.Add("case " + p[0]); }
+                if (FullView.CaseOf("my game won't open") != null) bad.Add("a game that won't open is not a website");
                 if (go("purple elephants") != null) bad.Add("nonsense matched");
                 // round-2: what's wrong beats where ("at work"); games beat streaming; mail is a site that won't open
                 if (go("my work laptop is slow") != "guide:pc") bad.Add("work laptop slow -> " + go("my work laptop is slow"));

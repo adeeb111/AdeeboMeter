@@ -237,7 +237,7 @@ namespace AdeeboMeter
         // ---------- one browser view in one window
         IEnv env; IViewCtl ctl; IView wv; readonly Sink sink; readonly List<Action> unhook = new List<Action>();
         readonly IntPtr hwnd; readonly string folder; readonly string startPage;
-        public Action<string> Message; public Action<string> Failed;
+        public Action<string> Message; public Action<string> Failed; public Action Retrying;
         public int Blocked; public readonly List<string> BlockedHosts = new List<string>();
         public uint BrowserPid;
         public bool Closed { get; private set; }
@@ -314,12 +314,15 @@ namespace AdeeboMeter
             if (r < 0) NoView(r);
         }
         int tries; string userData;
+        internal static bool Passing(int hr) { switch ((uint)hr) { case 0x800700AA: case 0x80070578: case 0x8007139F: case 0x80004004: return true; default: return false; } }
         void NoView(int hr)
         {
             if (Closed) return;
-            if (++tries > 12) { Fail("WebView2 couldn't make its view (0x" + hr.ToString("X8") + ")."); return; }
+            /* 26 Dec: worth waiting for only while an earlier browser closes (busy, its window going, its state, given up); anything else gets one more go */
+            if (++tries > (Passing(hr) ? 12 : 1)) { Fail("WebView2 couldn't make its view (0x" + hr.ToString("X8") + ")."); return; }
             Program.Log("ask open: no view (0x" + hr.ToString("X8") + ") - trying again (" + tries + ")");
             if (env != null) { Marshal.ReleaseComObject(env); env = null; }
+            var again = Retrying; if (again != null) again();
             var t = new System.Windows.Forms.Timer { Interval = 1000 }; t.Tick += delegate { t.Stop(); t.Dispose(); if (!Closed) Start(userData); }; t.Start();
         }
         void Made(IViewCtl c)

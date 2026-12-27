@@ -103,7 +103,7 @@ namespace AdeeboMeter
             // the front door: a problem in your own words opens a case ("teams keeps freezing" -> Calls freeze), above the tools
             Func<string, List<PalItem>> hits = q =>
             {
-                var l = toolHits(q); var ask = AskRows(q);
+                var l = toolHits(q); var ask = AppWont(q) ? null : AskRows(q);
                 if (ask != null) { l.InsertRange(0, ask); if (ask[0].Answer != null || ask[0].Sure) return l; }   /* a sure answer replaces the case guess below: its first step is that case */
                 var sym = CaseOf(q);
                 if (sym != null) { string sid = sym[0]; l.Insert(0, new PalItem { Group = "Investigate", Title = L.T("Investigate") + ": " + L.T(sym[1]), Sub = L.T("Runs the checks that fit, then a report you can keep"), Icon = "question", Acc = "home", Pin = "", Words = sym[3], Go = delegate { OpenCase(sid, "search", "", null, null); } }); }
@@ -124,7 +124,11 @@ namespace AdeeboMeter
         // Rosa 4: "the internet is broken", "no internet" went to "The internet is slow" on the word internet alone
         internal static string[] CaseOf(string q)
         {
-            var s = Cases.Match(q); if (s == null || s[0] != "slow") return s;
+            if (AppWont(q)) return null;   /* FixMatch knows it */
+            var s = Cases.Match(q); if (s == null) return s; string f0;
+            /* 26 Dec: a video call is a call, a VPN that drops is the VPN - each has two kinds of words */
+            if ((s[0] == "buffer" || s[0] == "drops") && (f0 = (FixMatch(q) ?? new[] { "", "" })[1]) != "") return f0 == "guide:calls" && s[0] == "buffer" ? Cases.Of("calls") : f0 == "guide:vpn" ? Cases.Of("vpn") : s;
+            if (s[0] != "slow") return s;
             var f = FixMatch(q); return f != null && f[1] == "guide:whats" ? null : s;
         }
 

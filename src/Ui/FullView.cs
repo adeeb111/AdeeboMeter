@@ -663,13 +663,10 @@ namespace AdeeboMeter
             new[] { "ai", "AI & Agents", "sumai", "ai" },   /* 22 Dec (Adeeb): in its own view and in Everything, agents or not */
             new[] { "time", "History", "sumtime", "changes", "replay", "doctor" },   /* 13 Dec (Adeeb): What's happened first - everything of the last 7 days */
             new[] { "learn", "Learn", "learn", "windows" } };
-        // Simple mode shows only these sections; pages of the others still open when something links to them (a Fix a problem
-        // answer that needs a Toolbox tool, say) - only their tab is hidden
-        static readonly HashSet<string> SimpleSecs = new HashSet<string> { "home", "check", "pc", "toolbox", "shell", "lab", "gamer", "stream", "trade", "sports", "ai", "learn", "myapps", "sec", "time" };   /* 28 Nov: the groups, the Toolbox and the view pages */
         void ApplyMode()
         {
             if (tabs == null || navStrip == null) return;
-            BuildNavBar();   /* the row's words again (a language switch comes through here) and Simple's filter (NavShown) */
+            BuildNavBar();   /* the row's words again (a language switch comes through here) */
         }
         void SetModeTo(string m)
         {

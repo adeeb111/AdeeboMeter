@@ -139,18 +139,47 @@ namespace AdeeboMeter
             }
         }
 
+        // 26 Dec: the one verdict, for this page's head and Home's tile (the tile said "Nothing to look at" over things worth a look).
+        // Returns the level: 0 nothing · 1 worth a look · 2 to fix · 3 not checked, or not all of it yet
+        int SecSay(out string say)
+        {
+            var d = secVis; bool none = d == null || d.Locks.All(v => v == 3); int fix, look;
+            if (!SecCounts(out fix, out look) && d != null)   /* 21 Dec PC test: the Checkup's own counts first */
+            {
+                fix = d.Locks.Count(v => v == 2) + d.Fix.Count(t => t.Item1 == "" && t.Item2[0] == "2");
+                look = d.Locks.Count(v => v == 1) + d.Fix.Count(t => t.Item1 == "" && t.Item2[0] == "1");
+            }
+            look += msChanges.Count(e => (e.Lv == 1 || e.Lv == 2) && !SecWatch.Acked(e));
+            if (fix > 0) { say = string.Format(L.T("{0} to fix"), fix); return 2; }
+            if (look > 0) { say = string.Format(L.T("{0} worth a look"), look); return 1; }
+            if (none) { say = L.T("Not checked yet"); return 3; }
+            if (SecPart(d)) { say = L.T("Fine so far"); return 3; }
+            say = L.T("Nothing to look at"); return 0;
+        }
+        // some of this PC's checks haven't run, or its Windows fixes and apps aren't read in
+        bool SecPart(SecVisualData d) { int have; lock (secRes) have = Security.All.Count(c => SecPcOnly(c) && secRes.ContainsKey(c.Id)); return d.Waiting || have < Security.All.Count(SecPcOnly); }
+        // self-test: the verdict for nothing checked, a change worth a look, a lock worth a look, and a checkup that isn't whole
+        internal string TestSecSay()
+        {
+            var was = secVis; var ch = msChanges; Dictionary<string, List<string[]>> res; lock (secRes) { res = new Dictionary<string, List<string[]>>(secRes); secRes.Clear(); } string s; var o = new List<string>();
+            try
+            {
+                secVis = null; msChanges = new List<Ledger.E>(); o.Add(SecSay(out s) + s);
+                msChanges = new List<Ledger.E> { new Ledger.E { Lv = 1, T = DateTime.Now, Text = "self-test" } }; o.Add(SecSay(out s) + s);
+                msChanges = new List<Ledger.E>(); var d = new SecVisualData { At = DateTime.Now }; for (int i = 0; i < d.Locks.Length; i++) d.Locks[i] = 0; secVis = d; o.Add(SecSay(out s) + s);
+                d.Locks[0] = d.Locks[1] = d.Locks[2] = 1; o.Add(SecSay(out s) + s); d.Locks[0] = 2; o.Add(SecSay(out s) + s);
+            }
+            finally { secVis = was; msChanges = ch; lock (secRes) foreach (var z in res) secRes[z.Key] = z.Value; }
+            return string.Join("|", o);
+        }
+
         // ================================================================== Overview
         void PaintSecView(Graphics g)
         {
             g.TranslateTransform(secviewCanvas.AutoScrollPosition.X, secviewCanvas.AutoScrollPosition.Y);
             float x = 24 * S, y = 16 * S, w = secviewCanvas.ClientSize.Width - 48 * S; Begin(secviewCanvas);
             var d = secVis; var acked = msChanges.Where(SecWatch.Acked).ToList(); var ch = msChanges.Where(e => !acked.Contains(e)).ToList();
-            int fix = d == null ? 0 : d.Locks.Count(v => v == 2) + d.Fix.Count(t => t.Item1 == "" && t.Item2[0] == "2");
-            int look = (d == null ? 0 : d.Locks.Count(v => v == 1) + d.Fix.Count(t => t.Item1 == "" && t.Item2[0] == "1"));
-            { int cf, cl; if (SecCounts(out cf, out cl)) { fix = cf; look = cl; } }   /* 21 Dec PC test: the Checkup's own counts - "Nothing to look at" stood over a Checkup with 3 things to fix */
-            look += ch.Count(e => e.Lv == 1 || e.Lv == 2);
-            string pill = d == null && ch.Count == 0 ? L.T("Not checked yet") : fix > 0 ? string.Format(L.T("{0} to fix"), fix) : look > 0 ? string.Format(L.T("{0} worth a look"), look) : L.T("Nothing to look at");
-            y = MsHead(g, secviewCanvas, x, y, w, L.T("My Security"), pill, d == null && ch.Count == 0 ? 3 : fix > 0 ? 2 : look > 0 ? 1 : 0);
+            string pill; int plv = SecSay(out pill); y = MsHead(g, secviewCanvas, x, y, w, L.T("My Security"), pill, plv);
             // the state chips under the title: recording paused (a click resumes), a remote session
             {
                 float cx0 = x + 46 * S, cy0 = y - 14 * S; bool any = false;
