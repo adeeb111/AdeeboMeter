@@ -17,6 +17,9 @@ $parts = @($m.Groups[1].Value.Split('.')); while ($parts.Count -lt 3) { $parts +
 # bug-hunt L-227: the Store wants four numbers and the last one 0 - a real 4th number would be lost, so it stops
 if ($parts.Count -ge 4 -and $parts[3] -ne "0") { throw "Version $($m.Groups[1].Value) has a 4th number - the Store's last number must be 0; use x.y.z" }
 $ver = ($parts[0..2] -join ".") + ".0"
+# the Store takes only a higher number than its last package; 2.0.0 reached it as 2.0.2.0 (2.0.1.0 was a test build that went live).
+# So the first release after 2.0.0 must be 2.0.3 or higher - after it, this floor does nothing
+if ([version]$ver -lt [version]"2.0.2.0") { $ver = "2.0.2.0"; Write-Host "numbered $ver for the Store: a lower number is refused" }
 # bug-hunt L-247: the exe must be the one built from this source (its product version says which)
 $exeVer = (Get-Item $Exe).VersionInfo.ProductVersion
 if ($exeVer -and $exeVer -ne $m.Groups[1].Value) { throw "$Exe says version $exeVer, but src\Program.cs says $($m.Groups[1].Value) - build it again (release.ps1) first" }

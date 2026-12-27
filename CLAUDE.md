@@ -2,7 +2,8 @@
 
 A Windows network and PC monitor (C# WinForms, .NET Framework 4.8, custom GDI+ painting) plus its website (`docs/`,
 GitHub Pages) and phone page. Owner: Adeeb Khan. Work on branch **dev-2.0** (started 25 Dec 2026 from dev-1.1.9; its work list: `PLAN-1.1.9.md`); `main` is the live website and release
-source (2.0.0 is released, 26 Dec 2026). Old plans are in git: `git show v1.1.8:PLAN-1.1.8.md`.
+source (2.0.0 is released, 26 Dec 2026). The Store package is x64 only and numbered 2.0.2.0, so the next release
+must be 2.0.3 or higher (`store/pack.ps1`). Old plans are in git: `git show v1.1.8:PLAN-1.1.8.md`.
 
 ## Build and test
 **On Windows (Adeeb's PC - the real thing):**
