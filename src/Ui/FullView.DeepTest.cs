@@ -185,12 +185,18 @@ namespace AdeeboMeter
                 if (IperfOpts(new[] { "s", "sideways", "10", "" }) != null) throw new InvalidOperationException("an unknown iperf direction is guessed instead of refused");
                 MoveTool(1); MoveTool(-1);
             }, Tools2().Count * 120);
-            ui("open every tool again - GDI / USER objects must not grow", () =>
+            ui("open every tool again - GDI / USER objects must not keep growing", () =>
             {
                 int g1 = Native.GetGuiResources(Native.GetCurrentProcess(), 0), u1 = Native.GetGuiResources(Native.GetCurrentProcess(), 1);
-                foreach (var t in Tools2()) { SelectTool(t.Id); tbCanvas.Refresh(); Application.DoEvents(); }
+                Action pass = () => { foreach (var t in Tools2()) { SelectTool(t.Id); tbCanvas.Refresh(); Application.DoEvents(); } }; pass();
                 int g2 = Native.GetGuiResources(Native.GetCurrentProcess(), 0) - g1, u2 = Native.GetGuiResources(Native.GetCurrentProcess(), 1) - u1;
                 sb.AppendLine("      first pass built GDI " + (g1 - gdiBefore) + " / USER " + (u1 - userBefore) + " (input boxes, made once) · second pass GDI " + g2.ToString("+0;-0", CultureInfo.InvariantCulture) + " / USER " + u2.ToString("+0;-0", CultureInfo.InvariantCulture));
+                if (g2 > 5 || u2 > 5)   /* 26 Dec: a brush or font kept from a second look isn't a leak (measured +21, +2, 0, -2 over four passes): only growth again is */
+                {
+                    int g3 = Native.GetGuiResources(Native.GetCurrentProcess(), 0), u3 = Native.GetGuiResources(Native.GetCurrentProcess(), 1); pass();
+                    g2 = Native.GetGuiResources(Native.GetCurrentProcess(), 0) - g3; u2 = Native.GetGuiResources(Native.GetCurrentProcess(), 1) - u3;
+                    sb.AppendLine("      third pass GDI " + g2.ToString("+0;-0", CultureInfo.InvariantCulture) + " / USER " + u2.ToString("+0;-0", CultureInfo.InvariantCulture));
+                }
                 if (g2 > 5 || u2 > 5) throw new InvalidOperationException("switching tools keeps creating window objects");
             }, Tools2().Count * 120);
             ui("search: type 12 words letter by letter", () => { foreach (var w in new[] { "mtu", "dns", "radius", "slow", "vpn", "teams", "disk", "zzzz", "route", "time", "😀", "a b c" }) { foreach (var c in w) { tbSearch.Box.Text += c; tbList.Refresh(); } tbSearch.Box.Text = ""; } }, 4000);

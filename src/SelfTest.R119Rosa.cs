@@ -78,6 +78,7 @@ namespace AdeeboMeter
                     if (got != want) bad.Add("security: " + got);
                 }
                 finally { fv.Dispose(); }
+                try { var sw = System.Diagnostics.Stopwatch.StartNew(); using (var s = new System.Net.Sockets.Socket(System.Net.Sockets.AddressFamily.InterNetwork, System.Net.Sockets.SocketType.Stream, System.Net.Sockets.ProtocolType.Tcp)) if (Toolkit.ConnectWithin(s, System.Net.IPAddress.Parse("192.0.2.1"), 443, 8000, () => sw.ElapsedMilliseconds > 300) || sw.ElapsedMilliseconds > 4000) bad.Add("Stop waited for a connect: " + sw.ElapsedMilliseconds + " ms"); } catch (System.Net.Sockets.SocketException) { }   /* 192.0.2.1: a documentation address, nothing answers; offline it is refused at once */
                 foreach (var v in Views.BuiltIn) if (FullView.NavReset(v[0]) != Views.Default(v[0]).Nav) bad.Add("reset: " + v[0]);
                 if (FullView.NavReset("my-1") != Views.Default("everyday").Nav || !FullView.NavReset("everyday").Contains("myapps")) bad.Add("reset: an own view");
                 if (!WebView2Host.Passing(unchecked((int)0x800700AA)) || WebView2Host.Passing(unchecked((int)0x80070005))) bad.Add("ask: which errors pass");

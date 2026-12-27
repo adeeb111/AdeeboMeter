@@ -51,7 +51,7 @@ namespace AdeeboMeter
                 T("discover", "PATH", "Announcements (mDNS, SSDP, LLMNR, NetBIOS)", "Seconds (10-120)", (a, r) => RoutingTools.Listen(M, a[0], r, true)),
                 T("ping6", "PATH", "IPv6 ping and trace", "Destination - e.g. www.google.com", (a, r) => SysTools.Ping6(a[0], r)),
                 T("overlap", "PATH", "Overlapping networks (home vs VPN)", null, (a, r) => PathTools.Overlap()),
-                T("ip46", "PATH", "IPv6 vs IPv4", "Site - e.g. www.google.com", (a, r) => PathTools.Ip46(Host(a[0]))),
+                T("ip46", "PATH", "IPv6 vs IPv4", "Site - e.g. www.google.com", (a, r) => PathTools.Ip46(Host(a[0]), () => r.Stop)),
                 T("vpn", "WHY DOES IT FAIL?", "VPN and company proxy - is it the slow part?", null, (a, r) => VpnAware.Run(M, r)),
                 T("proxy", "WHY DOES IT FAIL?", "Which proxy does this URL use?", "URL - e.g. https://outlook.office.com", (a, r) => WhyFails.Proxy(a[0])),
                 T("hosts", "WHY DOES IT FAIL?", "Hosts file", "Name to look for (optional)", (a, r) => WhyFails.Hosts(Host(a[0]))),

@@ -264,7 +264,8 @@ namespace AdeeboMeter
 
         // ---------- IPv6 vs IPv4 to the same site
         static double Middle(List<double> l) { return l.Count == 0 ? double.NaN : l.OrderBy(z => z).ElementAt(l.Count / 2); }
-        public static List<string[]> Ip46(string host)
+        public static List<string[]> Ip46(string host) { return Ip46(host, null); }
+        public static List<string[]> Ip46(string host, Func<bool> stop)   /* 26 Dec (release check): Stop waited for connects that never answer, 5 s more */
         {
             var rows = new List<string[]>(); IPAddress[] all;
             try { all = Resolve.Strict(host); } catch (Exception e) { rows.Add(new[] { "2", "Name", host + ": " + e.Message, "", "m" }); return rows; }
@@ -273,10 +274,12 @@ namespace AdeeboMeter
             var g4 = new List<double>(); var g6 = new List<double>(); int no4 = 0, no6 = 0;
             for (int i = 0; i < 5; i++)
             {
-                if (v4 != null && (g4.Count > 0 || no4 < 2)) { double t = Connect(v4, 443, 3000); if (double.IsNaN(t)) no4++; else g4.Add(t); }
-                if (v6 != null && (g6.Count > 0 || no6 < 2)) { double t = Connect(v6, 443, 3000); if (double.IsNaN(t)) no6++; else g6.Add(t); }
+                if (stop != null && stop()) break;
+                if (v4 != null && (g4.Count > 0 || no4 < 2)) { double t = Connect(v4, 443, 3000, stop); if (double.IsNaN(t)) no4++; else g4.Add(t); }
+                if (v6 != null && (g6.Count > 0 || no6 < 2)) { double t = Connect(v6, 443, 3000, stop); if (double.IsNaN(t)) no6++; else g6.Add(t); }
                 if (no4 + no6 > 4) break;
             }
+            if (stop != null && stop()) { rows.Add(new[] { "3", "Stopped", "before both were compared - no result", "", "m" }); return rows; }
             double t4 = Middle(g4), t6 = Middle(g6);
             rows.Add(new[] { v4 == null ? "3" : double.IsNaN(t4) ? "2" : "0", "IPv4", v4 == null ? "the site has no IPv4 address" : double.IsNaN(t4) ? "couldn't connect to " + v4 : F(t4) + " ms to " + v4, "", "m" });
             rows.Add(new[] { v6 == null ? "3" : double.IsNaN(t6) ? "2" : "0", "IPv6", v6 == null ? "the site has no IPv6 address (or your PC has no IPv6 DNS answer)" : double.IsNaN(t6) ? "couldn't connect to " + v6 : F(t6) + " ms to " + v6, "", "m" });
@@ -292,10 +295,11 @@ namespace AdeeboMeter
             rows.Add(new[] { vl.ToString(CultureInfo.InvariantCulture), "Verdict", verdict, "", "i" });
             return rows;
         }
-        public static double Connect(IPAddress a, int port, int timeout)
+        public static double Connect(IPAddress a, int port, int timeout) { return Connect(a, port, timeout, null); }
+        static double Connect(IPAddress a, int port, int timeout, Func<bool> stop)
         {
             var sw = Stopwatch.StartNew();
-            try { using (var s = new Socket(a.AddressFamily, SocketType.Stream, ProtocolType.Tcp)) return Toolkit.ConnectWithin(s, a, port, timeout) ? sw.Elapsed.TotalMilliseconds : double.NaN; }
+            try { using (var s = new Socket(a.AddressFamily, SocketType.Stream, ProtocolType.Tcp)) return Toolkit.ConnectWithin(s, a, port, timeout, stop) ? sw.Elapsed.TotalMilliseconds : double.NaN; }
             catch (SocketException) { return double.NaN; }
         }
     }

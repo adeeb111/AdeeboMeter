@@ -83,12 +83,14 @@ namespace AdeeboMeter
         // "https:/example.com" (one slash, a common slip) is the URL that was meant - never the host "https"
         // a TCP connect with a deadline: true when connected. On timeout the socket is closed and the attempt ended
         // (EndConnect, wait handle released) - nothing left running. A refusal still throws SocketException.
-        internal static bool ConnectWithin(Socket s, IPAddress a, int port, int ms)
+        internal static bool ConnectWithin(Socket s, IPAddress a, int port, int ms) { return ConnectWithin(s, a, port, ms, null); }
+        internal static bool ConnectWithin(Socket s, IPAddress a, int port, int ms, Func<bool> stop)   /* stop: given up within a tenth of a second */
         {
             var ar = s.BeginConnect(a, port, null, null); var wh = ar.AsyncWaitHandle; bool done = false;
             try
             {
-                if (wh.WaitOne(ms)) { done = true; s.EndConnect(ar); return true; }
+                bool there; if (stop == null) there = wh.WaitOne(ms); else { var sw = Stopwatch.StartNew(); while (!(there = wh.WaitOne(100)) && sw.ElapsedMilliseconds < ms && !stop()) { } }
+                if (there) { done = true; s.EndConnect(ar); return true; }
                 try { s.Close(); } catch (SocketException) { }
                 try { s.EndConnect(ar); } catch (SocketException) { } catch (ObjectDisposedException) { }
                 return false;
