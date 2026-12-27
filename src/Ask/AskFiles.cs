@@ -6,6 +6,7 @@ using System.Linq;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
+using System.Threading.Tasks;
 using Microsoft.Win32.SafeHandles;
 
 namespace AdeeboMeter
@@ -32,19 +33,33 @@ namespace AdeeboMeter
             if (!File.Exists(file)) return false;
             using (var h = SHA256.Create()) using (var f = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.Read)) return string.Equals(BitConverter.ToString(h.ComputeHash(f)).Replace("-", ""), sum, StringComparison.OrdinalIgnoreCase);
         }
+        // 26 Dec: about 1,570 small files, and Windows' virus scanner looks at each as it is opened - one after another an install sat on
+        // "Copying Ask..." for a minute and a half. Four at once. False as soon as one says so; a file's error is thrown as it was
+        static bool Each(List<KeyValuePair<string, string>> l, Func<KeyValuePair<string, string>, bool> one)
+        {
+            Exception bad = null;
+            var r = Parallel.ForEach(l, new ParallelOptions { MaxDegreeOfParallelism = 4 }, (z, st) => { try { if (!one(z)) st.Stop(); } catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; bad = e; st.Stop(); } });
+            if (bad != null) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(bad).Throw(); return r.IsCompleted;
+        }
         // every file of this version's page is in the folder, unchanged
         internal static bool Whole(string dir)
         {
-            try { var l = Listed(); return l.Count > 0 && l.All(z => Same(At(dir, z.Key), z.Value)); }
+            try { var l = Listed(); return l.Count > 0 && File.Exists(At(dir, l[0].Key)) && Each(l, z => Same(At(dir, z.Key), z.Value)); }
             catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; Program.Log("ask files: " + e.Message); return false; }
         }
         // an install: the page goes with the program. Written under another name first, so a cut-off copy is never opened
-        internal static bool Copy(string from, string to)
+        internal static bool Copy(string from, string to) { return Copy(from, to, null); }
+        internal static bool Copy(string from, string to, Action<float> step)
         {
             if (string.Equals(Path.GetFullPath(from), Path.GetFullPath(to), StringComparison.OrdinalIgnoreCase) || Whole(to)) return true;
             if (!Whole(from)) return false;
             string part = to + ".part"; if (Directory.Exists(part)) Directory.Delete(part, true);
-            foreach (var z in Listed()) { string t = At(part, z.Key); Directory.CreateDirectory(Path.GetDirectoryName(t)); File.Copy(At(from, z.Key), t, true); File.SetAttributes(t, FileAttributes.Normal); Setup.Unmark(t); }   /* read-only files couldn't be removed later */
+            var l = Listed(); int n = 0; foreach (string d in l.Select(z => Path.GetDirectoryName(At(part, z.Key))).Distinct()) Directory.CreateDirectory(d);
+            Each(l, z =>
+            {
+                string t = At(part, z.Key); File.Copy(At(from, z.Key), t, true); File.SetAttributes(t, FileAttributes.Normal); Setup.Unmark(t);   /* read-only files couldn't be removed later */
+                int c = System.Threading.Interlocked.Increment(ref n); if (step != null && c % 100 == 0) step((float)c / l.Count); return true;
+            });
             string old = to + ".old"; if (Directory.Exists(old)) Directory.Delete(old, true);
             if (Directory.Exists(to)) Directory.Move(to, old);   /* a file in use stops it here, with the folder still whole */
             Directory.Move(part, to);

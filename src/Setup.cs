@@ -232,7 +232,7 @@ namespace AdeeboMeter
             try
             {
                 string ask = Path.Combine(Path.GetDirectoryName(exe), AskFiles.Dir);
-                if (!AskFiles.Copy(AskFiles.Beside(self), ask) && (wasExe == null || !AskFiles.Copy(Path.Combine(Path.GetDirectoryName(wasExe), AskFiles.Dir), ask))) Program.Log("installed without Ask: its folder isn't beside this copy");
+                if (!AskFiles.Copy(AskFiles.Beside(self), ask, f => step("Copying Ask...", 0.8f + 0.18f * f)) && (wasExe == null || !AskFiles.Copy(Path.Combine(Path.GetDirectoryName(wasExe), AskFiles.Dir), ask))) Program.Log("installed without Ask: its folder isn't beside this copy");
                 else
                 {
                     WithoutAsk = false; long all = new FileInfo(exe).Length + new DirectoryInfo(ask).GetFiles("*", SearchOption.AllDirectories).Sum(f => f.Length);
