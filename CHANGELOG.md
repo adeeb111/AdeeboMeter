@@ -2,7 +2,7 @@
 
 Facts only: what each version reads, shows and checks. Created by Adeeb Khan.
 
-## 2.0.0 (not released yet)
+## 2.0.0 (2026-12-26)
 
 A simpler app: every section opens with a plain answer, and the details are one click away.
 
@@ -16,11 +16,17 @@ A simpler app: every section opens with a plain answer, and the details are one 
 - One look on every page: cards without outlines, one blue, grouped side bar.
 - The Toolbox opens on questions. Calculators have a page of their own. Lab and Terminal have the same look as the rest.
 - Learn is short lessons, one idea a step.
+- Network story is part of Check a destination.
 - Sports is part of Streaming. Sports and Trading have fewer pages.
 - A major alarm waits in History's line on Home.
 
 ### Fixed
 - The app could close by itself when a menu was open while its window went away.
+- Ask opens again when it is closed and reopened quickly, and says when it is still waiting for the last one to close.
+- Home and My Security give the same verdict and the same count.
+- Resetting the side bar brings back the tabs of the view you are in, and every tab you pin shows.
+- Installing copies Ask's files four at a time, and the progress bar moves while it does.
+- IPv6 vs IPv4 stops when you press Stop.
 
 ## 1.1.9 (2026-12-22)
 

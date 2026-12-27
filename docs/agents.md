@@ -18,7 +18,7 @@ To stop, set AI assistants back to Off. That also stops the checks an assistant 
 
 The rest of this page is for the assistant, and for setting it up. It is in English.
 
-This page describes AdeeboMeter **1.1.9**. Version 1.1.8 has the MCP connection with fewer questions, and no `--tool`, `capabilities`, `what_happened` or `trust`.
+This page describes AdeeboMeter **2.0.0**. Version 1.1.8 has the MCP connection with fewer questions, and no `--tool`, `capabilities`, `what_happened` or `trust`.
 
 In short: [connect](https://adeebometer.com/agents.html#connect), [or use the command line](https://adeebometer.com/agents.html#command-line), [see what you may ask](https://adeebometer.com/agents.html#capabilities), [ask](https://adeebometer.com/agents.html#example), [check the answer](https://adeebometer.com/agents.html#trust). The same page as [Markdown](https://adeebometer.com/agents.md); every question with its inputs as [JSON](https://adeebometer.com/agent-tools.json).
 
@@ -227,7 +227,7 @@ The person says: "The internet is slow." The agent asks `diagnose` with `family=
     {"what": "Wi-Fi link rate", "value": "39 Mbps", "level": 1, "kept_answer": false, "at": "2026-12-21 15:04"}],
   "less_likely": ["Names: measured fine", "This PC: measured fine"],
   "trust": {
-    "source": "AdeeboMeter", "version": "1.1.9", "schema_version": "1.0",
+    "source": "AdeeboMeter", "version": "2.0.0", "schema_version": "1.0",
     "answered_at": "2026-12-21T15:04:05-05:00", "measured_at": "2026-12-21T15:04:01-05:00", "age_seconds": 4,
     "sample_count": 25, "counted": "25 internet checks behind 2 findings",
     "confidence": "medium",

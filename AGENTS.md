@@ -4,7 +4,7 @@ Ready for humans and agents.
 
 AdeeboMeter measures a Windows PC and its network and keeps the history on that PC. If it is installed, you can ask it. If one plain number is all you need, Windows' own tools answer as well.
 
-This describes 1.1.9. 1.1.8 has the MCP connection with fewer tools, and no `--tool`.
+This describes 2.0.0. 1.1.8 has the MCP connection with fewer tools, and no `--tool`.
 
 ## Connect
 

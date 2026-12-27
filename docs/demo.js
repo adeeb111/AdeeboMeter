@@ -430,7 +430,7 @@
   /* ---- Terminal: a few commands, and every tool by its name */
   P.shell = function () { return ""; };
   function terminal(host) {
-    host.innerHTML = '<div class="term" id="tm"><div class="logo">AdeeboMeter</div><span class="d1">Terminal · 1.1.9 · every tool is a command, every page is a folder</span>\n\n<span class="b1">Ready-made scripts</span>\n  <span class="g1">./network-check.sh</span>   your connection, step by step\n  <span class="g1">./system-check.sh</span>    what is slowing this PC down\n\n<span class="d1">Try: help · status · ls pages · mtr example.com · df -h · top</span>\n<div id="to"></div><form id="tc"><span class="g1">you@demo-pc:/$</span><input id="ti" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="' + esc(T("Terminal")) + '"></form></div>';
+    host.innerHTML = '<div class="term" id="tm"><div class="logo">AdeeboMeter</div><span class="d1">Terminal · 2.0.0 · every tool is a command, every page is a folder</span>\n\n<span class="b1">Ready-made scripts</span>\n  <span class="g1">./network-check.sh</span>   your connection, step by step\n  <span class="g1">./system-check.sh</span>    what is slowing this PC down\n\n<span class="d1">Try: help · status · ls pages · mtr example.com · df -h · top</span>\n<div id="to"></div><form id="tc"><span class="g1">you@demo-pc:/$</span><input id="ti" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="' + esc(T("Terminal")) + '"></form></div>';
     if (matchMedia("(min-width:861px)").matches) $("#ti").focus({ preventScroll: true });
   }
   var hist = [], hi = 0;
