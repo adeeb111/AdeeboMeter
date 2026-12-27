@@ -32,7 +32,7 @@ $tagged = git rev-parse -q --verify "refs/tags/v$ver^{commit}" 2>$null
 $reused = $tagged -and ($tagged -ne (git rev-parse HEAD))
 if ($TestOnly) { Write-Host "building for the self-test only, nothing is packaged" }
 elseif ($StoreOnly -and $reused) {
-    git diff --quiet "v$ver" HEAD -- src knowledge assets docs/lab.html ask
+    git diff --quiet "v$ver" HEAD -- src knowledge assets docs/lab.html ask ":(exclude)src/SelfTest*.cs"   # the self-test may differ: it does nothing in the app
     if ($LASTEXITCODE -ne 0) { throw "the program changed since v$ver - the Store must get the released code: build it from the tag, or as a new version" }
     Write-Host "the Store's x64 exe, from the same source as v$ver" }
 elseif ($reused) { throw "v$ver is already released (tag at $($tagged.Substring(0, 8))) - change Program.Version in src\Program.cs and add a '## <new version>' section to CHANGELOG.md first" }

@@ -371,7 +371,9 @@ namespace AdeeboMeter
                 if (MarketData.Venue("2222.SR") != "Riyadh" || MarketData.Venue("PKO.WA") != "Warsaw") throw new InvalidOperationException("venue suffixes");
                 // PC insides (D6): the PE reader finds this exe's own imports; an EDID decodes; the battery history parses; PCIe maths; secrets stay hidden
                 var pe0 = PcInside.ReadPe(System.Reflection.Assembly.GetExecutingAssembly().Location);
-                if (pe0.Error != "" || !pe0.Imports.Any(x => x.Equals("mscoree.dll", StringComparison.OrdinalIgnoreCase))) throw new InvalidOperationException("PE imports: " + pe0.Error + " " + string.Join(",", pe0.Imports));
+                bool peX64 = System.Reflection.Assembly.GetExecutingAssembly().GetName().ProcessorArchitecture == System.Reflection.ProcessorArchitecture.Amd64;   /* the Store build: an x64 .NET exe has no import table, so there a Windows file shows the reader works */
+                if (peX64 && !PcInside.ReadPe(System.IO.Path.Combine(Environment.SystemDirectory, "kernel32.dll")).Imports.Any(x => x.Equals("ntdll.dll", StringComparison.OrdinalIgnoreCase))) throw new InvalidOperationException("PE imports of kernel32.dll");
+                if (pe0.Error != "" || (peX64 ? pe0.Imports.Any() : !pe0.Imports.Any(x => x.Equals("mscoree.dll", StringComparison.OrdinalIgnoreCase)))) throw new InvalidOperationException("PE imports: " + pe0.Error + " " + string.Join(",", pe0.Imports));
                 var ed = new byte[256]; for (int i = 1; i < 7; i++) ed[i] = 0xFF; ed[8] = 0x10; ed[9] = 0xAC; ed[10] = 0xA5; ed[11] = 0x0A; ed[17] = 33; ed[18] = 1; ed[19] = 4; ed[20] = 0xB5; ed[21] = 60; ed[22] = 34;
                 int[] dtd = { 0x02, 0x3A, 0x80, 0x18, 0x71, 0x38, 0x2D, 0x40 }; for (int i = 0; i < dtd.Length; i++) ed[54 + i] = (byte)dtd[i];   /* 1920 x 1080 at 60 Hz (148.5 MHz) */
                 ed[75] = 0xFC; var nmB = Encoding.ASCII.GetBytes("DELL U2723Q\n "); Array.Copy(nmB, 0, ed, 77, nmB.Length); ed[93] = 0xFD; ed[95] = 48; ed[96] = 144;
