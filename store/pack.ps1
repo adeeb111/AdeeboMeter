@@ -20,7 +20,8 @@ $ver = ($parts[0..2] -join ".") + ".0"
 # bug-hunt L-247: the exe must be the one built from this source (its product version says which)
 $exeVer = (Get-Item $Exe).VersionInfo.ProductVersion
 if ($exeVer -and $exeVer -ne $m.Groups[1].Value) { throw "$Exe says version $exeVer, but src\Program.cs says $($m.Groups[1].Value) - build it again (release.ps1) first" }
-if ([Reflection.AssemblyName]::GetAssemblyName((Resolve-Path $Exe).Path).ProcessorArchitecture -ne "Amd64") { throw "$Exe isn't the x64 build - release.ps1 makes it in obj\store" }
+$pe = [IO.File]::ReadAllBytes((Resolve-Path $Exe).Path)   # the machine type from the file itself: PowerShell 7 gives no ProcessorArchitecture
+if ([BitConverter]::ToUInt16($pe, [BitConverter]::ToInt32($pe, 0x3C) + 4) -ne 0x8664) { throw "$Exe isn't the x64 build - release.ps1 makes it in obj\store" }
 Write-Host "Store package $ver"
 
 $kits = "${env:ProgramFiles(x86)}\Windows Kits\10\bin"
