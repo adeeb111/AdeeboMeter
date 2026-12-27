@@ -10,7 +10,9 @@
 # The GitHub release is tagged v<version> (v1.0, v1.1 ...).
 # -TestOnly (GitHub, pushes to dev-*): the exe is built for the self-test, but nothing is packaged - dist\ stays empty, so the
 # workflow has nothing to upload (the repository is public: anyone signed in could download it).
-param([switch]$NoBuild, [switch]$TestOnly)
+# -StoreOnly: only the Store's x64 exe (obj\store\AdeeboMeter.exe, for store\pack.ps1), also for a version that's already released -
+# as long as the program's source is still exactly what the tag holds.
+param([switch]$NoBuild, [switch]$TestOnly, [switch]$StoreOnly)
 $ErrorActionPreference = "Stop"
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
 Set-Location $here
@@ -29,6 +31,10 @@ if ($i -lt 0) { throw "CHANGELOG.md has no section '## $ver (date)' - add it fir
 $tagged = git rev-parse -q --verify "refs/tags/v$ver^{commit}" 2>$null
 $reused = $tagged -and ($tagged -ne (git rev-parse HEAD))
 if ($TestOnly) { Write-Host "building for the self-test only, nothing is packaged" }
+elseif ($StoreOnly -and $reused) {
+    git diff --quiet "v$ver" HEAD -- src knowledge assets docs/lab.html ask
+    if ($LASTEXITCODE -ne 0) { throw "the program changed since v$ver - the Store must get the released code: build it from the tag, or as a new version" }
+    Write-Host "the Store's x64 exe, from the same source as v$ver" }
 elseif ($reused) { throw "v$ver is already released (tag at $($tagged.Substring(0, 8))) - change Program.Version in src\Program.cs and add a '## <new version>' section to CHANGELOG.md first" }
 $j = $log.IndexOf("`n## ", $i + 3)
 $section = if ($j -gt 0) { $log.Substring($i, $j - $i) } else { $log.Substring($i) }
@@ -75,10 +81,19 @@ if (-not $NoBuild) {
     # the same switches as build_exe.cmd, in a response file too: ~200 resources on one command line get close to Windows' limit
     $opts = "/nologo", "/target:winexe", "/platform:anycpu", "/optimize+", "/win32icon:assets\AdeeboMeter.ico", "/out:AdeeboMeter.exe", "/r:System.Windows.Forms.dll", "/r:System.Drawing.dll", "/r:System.Core.dll", "/r:System.Management.dll", "/r:System.Security.dll", "/r:System.Numerics.dll", "/r:System.IO.Compression.dll", "/recurse:src\*.cs"
     [IO.File]::WriteAllLines((Join-Path $here "obj\release.rsp"), [string[]]($opts + $extra + $res))
-    & $csc "@obj\release.rsp"
-    $rc = $LASTEXITCODE; if (Test-Path obj\HofKey.cs) { Remove-Item obj\HofKey.cs }
+    $rc = 0
+    if (-not $StoreOnly) { & $csc "@obj\release.rsp"; $rc = $LASTEXITCODE }
+    # the Store's own exe, x64 instead of AnyCPU: the Store refused the AnyCPU package from 1.1.9 on (error 5001) and took an x64 one
+    if ($rc -eq 0 -and -not $TestOnly) {
+        New-Item -ItemType Directory -Force obj\store | Out-Null
+        $sopts = $opts | ForEach-Object { if ($_ -eq "/platform:anycpu") { "/platform:x64" } elseif ($_ -eq "/out:AdeeboMeter.exe") { "/out:obj\store\AdeeboMeter.exe" } else { $_ } }
+        [IO.File]::WriteAllLines((Join-Path $here "obj\store.rsp"), [string[]]($sopts + $extra + $res))
+        & $csc "@obj\store.rsp"; $rc = $LASTEXITCODE
+    }
+    if (Test-Path obj\HofKey.cs) { Remove-Item obj\HofKey.cs }
     if ($rc -ne 0) { throw "build failed" }
 }
+if ($StoreOnly) { Get-Item obj\store\AdeeboMeter.exe | Format-Table Name, Length -AutoSize; exit 0 }
 if ($TestOnly) { if (Test-Path dist) { Remove-Item -Recurse -Force dist }; exit 0 }   # a released number with other code never gets this far without it
 function Sha([string]$p) { (Get-FileHash $p -Algorithm SHA256).Hash.ToLowerInvariant() }
 

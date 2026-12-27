@@ -6,6 +6,7 @@
 #   push to dev-*       -> built and self-tested only, nothing to download (run it by hand on the branch, no tag, for a test copy)
 #   publish a release   -> the same files attached to that release (tag it v<version>, e.g. v1.0)
 #   run it by hand with "check" -> everything a release does before it is published, and nothing kept (gh workflow run build.yml --ref <branch> -f check=true)
+#   run it by hand with "store"  -> only the Store's x64 package, from a source that must equal the released tag's (release.ps1 -StoreOnly)
 #   run it by hand on main with a tag -> rebuilds that release's files from main and refreshes its notes
 name: build
 on:
@@ -20,6 +21,10 @@ on:
         required: false
       check:
         description: "Release check: package it, run the 45-minute deep test and build the Store package - nothing is uploaded or published"
+        type: boolean
+        default: false
+      store:
+        description: "Only the Microsoft Store package of the released version (tag left empty): x64 exe, self-tested, kept as an artifact"
         type: boolean
         default: false
 # Every action is pinned to an exact commit (a tag can be moved; a commit can't). Update them on purpose, never automatically.
@@ -53,12 +58,14 @@ jobs:
         shell: pwsh
         # the one secret the build sees: the Hall of Fame key, so official award cards carry a claim code (see src/HallOfFame.cs).
         # It goes into one generated file (obj/HofKey.cs) that release.ps1 deletes after compiling; every other byte is this source.
-        # Only a release (or a by-hand rebuild of a tagged release) gets it: a push build is an "unofficial build" whose cards carry no code.
+        # Only a release (or a by-hand rebuild of a tagged release, or its Store package) gets it: a push build is an "unofficial build" whose cards carry no code.
         env:
-          HOF_KEY: ${{ (github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && github.event.inputs.tag != '')) && secrets.HOF_KEY || '' }}
+          STORE_ONLY: ${{ inputs.store }}
+          HOF_KEY: ${{ (github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && (github.event.inputs.tag != '' || inputs.store))) && secrets.HOF_KEY || '' }}
         # a push to dev-*: the exe is built and tested but nothing is packaged or uploaded
-        run: ./release.ps1 -TestOnly:($env:GITHUB_EVENT_NAME -eq 'push' -and $env:GITHUB_REF -like 'refs/heads/dev-*')
+        run: ./release.ps1 -StoreOnly:($env:STORE_ONLY -eq 'true') -TestOnly:($env:GITHUB_EVENT_NAME -eq 'push' -and $env:GITHUB_REF -like 'refs/heads/dev-*')
       - name: Self-test - nothing is uploaded or released if it fails
+        if: ${{ !inputs.store }}   # a Store-only run tests its own exe in the Store step
         shell: pwsh
         timeout-minutes: 60   # a check that hangs ends the build here, not at GitHub's 6 hours
         run: |
@@ -119,10 +126,16 @@ jobs:
       # download it from the run's Artifacts and upload it in Partner Center. A packaging problem doesn't hold up the release.
       - name: Store package (store/pack.ps1)
         id: store
-        if: hashFiles('dist/AdeeboMeter.exe') != ''
-        continue-on-error: ${{ !inputs.check }}   # a release check does fail on it
+        timeout-minutes: 40
+        if: hashFiles('dist/AdeeboMeter.exe') != '' || inputs.store
+        continue-on-error: ${{ !inputs.check && !inputs.store }}   # a release check does fail on it
         shell: pwsh
-        run: ./store/pack.ps1 -Exe ./AdeeboMeter.exe
+        run: |
+          # the Store's exe is its own x64 build, so it gets its own self-test, with the Ask page beside it as in the package
+          ./tools/ask/pack.ps1 -Stage obj/store/ask
+          $p = Start-Process -FilePath ./obj/store/AdeeboMeter.exe -ArgumentList '--selftest' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { Get-Content obj/store/AdeeboMeter-selftest.txt -ErrorAction SilentlyContinue; throw "self-test of the Store's x64 exe failed (exit $($p.ExitCode))" }
+          ./store/pack.ps1 -Exe ./obj/store/AdeeboMeter.exe
       - if: steps.store.outcome == 'failure'   # hunters17: a Store package that failed is said, not silent
         shell: pwsh
         run: Write-Output "::warning::The Microsoft Store package failed to build - see the 'Store package' step. The release itself is fine."
@@ -133,7 +146,7 @@ jobs:
           path: store/out/*.msixbundle
   release:
     needs: build
-    if: github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && github.event.inputs.tag != '' && !inputs.check)
+    if: github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && github.event.inputs.tag != '' && !inputs.check && !inputs.store)
     runs-on: windows-latest
     permissions:
       contents: write

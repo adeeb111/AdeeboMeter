@@ -1,8 +1,9 @@
-# Builds the Microsoft Store packages from an AdeeboMeter.exe that release.ps1 already built and the self-test passed:
+# Builds the Microsoft Store package from the x64 AdeeboMeter.exe that release.ps1 already built (obj\store) and the self-test passed:
 #   store\out\AdeeboMeter-<version>.msixbundle   upload this in Partner Center (Microsoft signs it after review)
-# One AnyCPU exe, packaged twice - x64 and arm64 - and bundled, so Windows on ARM PCs get a native (not emulated) install.
+# x64 only: the Store refused the AnyCPU x64 + arm64 bundle from 1.1.9 on (error 5001). Windows 11 on ARM runs the x64 one emulated;
+# the download from the website is still AnyCPU, native on ARM. Uploads stay a .msixbundle: the app was published as one.
 # Needs the Windows SDK's makeappx / makepri (GitHub's windows-latest machines have them). Usage: store\pack.ps1 [path\to\AdeeboMeter.exe]
-param([string]$Exe = "AdeeboMeter.exe")
+param([string]$Exe = "obj\store\AdeeboMeter.exe")
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
 Set-Location $root
@@ -19,6 +20,7 @@ $ver = ($parts[0..2] -join ".") + ".0"
 # bug-hunt L-247: the exe must be the one built from this source (its product version says which)
 $exeVer = (Get-Item $Exe).VersionInfo.ProductVersion
 if ($exeVer -and $exeVer -ne $m.Groups[1].Value) { throw "$Exe says version $exeVer, but src\Program.cs says $($m.Groups[1].Value) - build it again (release.ps1) first" }
+if ([Reflection.AssemblyName]::GetAssemblyName((Resolve-Path $Exe).Path).ProcessorArchitecture -ne "Amd64") { throw "$Exe isn't the x64 build - release.ps1 makes it in obj\store" }
 Write-Host "Store package $ver"
 
 $kits = "${env:ProgramFiles(x86)}\Windows Kits\10\bin"
@@ -29,7 +31,7 @@ $bin = Split-Path $tool.FullName
 
 $out = Join-Path $root "store\out"; $parts = Join-Path $root "store\obj\parts"
 foreach ($d in $out, $parts) { if (Test-Path $d) { Remove-Item -Recurse -Force $d }; New-Item -ItemType Directory -Force $d | Out-Null }
-foreach ($arch in "x64", "arm64") {
+foreach ($arch in @("x64")) {
   $stage = Join-Path $root "store\obj\pkg-$arch"
   if (Test-Path $stage) { Remove-Item -Recurse -Force $stage }; New-Item -ItemType Directory -Force $stage | Out-Null
   Copy-Item $Exe (Join-Path $stage "AdeeboMeter.exe")
