@@ -150,6 +150,7 @@
  "What it can't see": "Lo que no puede ver",
  "A browser can't read signal bars. A slow internet plan can hide a weak room, and metal, mirrors and neighbours' Wi-Fi aren't counted.": "Un navegador no puede leer las barras de señal. Un plan lento puede ocultar una habitación débil, y no se cuentan metal, espejos ni el Wi-Fi de los vecinos.",
  "Wi-Fi scanner": "Escáner Wi-Fi",
+ "Check my connection": "Revisar mi conexión",
  "Wi-Fi scanner: find the best spot for your router": "Escáner Wi-Fi: el mejor lugar para tu router",
  "Draw your home, test each room with your phone and see where the router should go. Free, in the browser, no account.": "Dibuja tu casa, prueba cada habitación con el móvil y mira dónde poner el router. Gratis, en el navegador, sin cuenta.",
  "See your home as a map": "Ver tu casa en un mapa",

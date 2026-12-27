@@ -150,6 +150,7 @@
  "What it can't see": "যা এটি দেখতে পায় না",
  "A browser can't read signal bars. A slow internet plan can hide a weak room, and metal, mirrors and neighbours' Wi-Fi aren't counted.": "ব্রাউজার সিগন্যালের দাগ পড়তে পারে না। ধীর প্যাকেজ দুর্বল ঘর আড়াল করতে পারে; ধাতু, আয়না ও প্রতিবেশীর Wi-Fi হিসাবে ধরা হয় না।",
  "Wi-Fi scanner": "Wi-Fi স্ক্যানার",
+ "Check my connection": "আমার কানেকশন দেখুন",
  "Wi-Fi scanner: find the best spot for your router": "Wi-Fi স্ক্যানার: রাউটারের সেরা জায়গা খুঁজুন",
  "Draw your home, test each room with your phone and see where the router should go. Free, in the browser, no account.": "বাড়ির নকশা আঁকুন, ফোনে প্রতিটি ঘর পরীক্ষা করুন, আর দেখুন রাউটার কোথায় রাখবেন। বিনামূল্যে, ব্রাউজারেই, অ্যাকাউন্ট ছাড়া।",
  "See your home as a map": "আপনার বাড়ি মানচিত্রে দেখুন",

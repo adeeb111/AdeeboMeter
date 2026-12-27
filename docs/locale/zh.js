@@ -149,6 +149,7 @@
  "What it can't see": "它看不到的",
  "A browser can't read signal bars. A slow internet plan can hide a weak room, and metal, mirrors and neighbours' Wi-Fi aren't counted.": "浏览器无法读取信号格数。较慢的宽带套餐可能掩盖信号弱的房间，金属、镜子和邻居的 Wi-Fi 也未计入。",
  "Wi-Fi scanner": "Wi-Fi 扫描",
+ "Check my connection": "检查我的网络",
  "Wi-Fi scanner: find the best spot for your router": "Wi-Fi 扫描：为路由器找到最佳位置",
  "Draw your home, test each room with your phone and see where the router should go. Free, in the browser, no account.": "画出您的家，用手机测试每个房间，看看路由器该放在哪里。免费，在浏览器中使用，无需账号。",
  "See your home as a map": "把您的家看成地图",

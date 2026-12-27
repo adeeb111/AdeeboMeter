@@ -150,6 +150,7 @@
  "What it can't see": "ما لا يراه",
  "A browser can't read signal bars. A slow internet plan can hide a weak room, and metal, mirrors and neighbours' Wi-Fi aren't counted.": "لا يستطيع المتصفح قراءة أشرطة الإشارة. قد تخفي باقة بطيئة غرفة ضعيفة، ولا يُحسب المعدن والمرايا وشبكات Wi-Fi المجاورة.",
  "Wi-Fi scanner": "ماسح Wi-Fi",
+ "Check my connection": "افحص اتصالي",
  "Wi-Fi scanner: find the best spot for your router": "ماسح Wi-Fi: أفضل موضع لجهاز التوجيه",
  "Draw your home, test each room with your phone and see where the router should go. Free, in the browser, no account.": "ارسم منزلك واختبر كل غرفة بهاتفك واعرف أين تضع جهاز التوجيه. مجاني، في المتصفح، بلا حساب.",
  "See your home as a map": "شاهد منزلك كخريطة",
