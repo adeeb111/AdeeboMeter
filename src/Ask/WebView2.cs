@@ -251,7 +251,7 @@ namespace AdeeboMeter
         readonly System.Diagnostics.Stopwatch since = System.Diagnostics.Stopwatch.StartNew();
         void Took(string what, System.Diagnostics.Stopwatch sw) { Program.Log("ask open: " + what + " " + sw.ElapsedMilliseconds + " ms (at " + since.ElapsedMilliseconds + " ms)"); }   /* where the window thread spends its time while opening */
         // 26 Dec: a new view beside the last one's browser, still closing, got "busy" and no view about one time in ten. So it waits
-        // until that browser is gone (10 s at most), and tries once more if there is still no view
+        // until that browser is gone (10 s at most). A browser left by an earlier run of the app can't be named here: then it tries again each second, 12 times
         static uint last;
         static bool Leaving()
         {
@@ -313,12 +313,12 @@ namespace AdeeboMeter
             int r = env.CreateCoreWebView2Controller(hwnd, sink);
             if (r < 0) NoView(r);
         }
-        bool twice; string userData;
+        int tries; string userData;
         void NoView(int hr)
         {
             if (Closed) return;
-            if (twice) { Fail("WebView2 couldn't make its view (0x" + hr.ToString("X8") + ")."); return; }
-            twice = true; Program.Log("ask open: no view (0x" + hr.ToString("X8") + ") - trying once more");
+            if (++tries > 12) { Fail("WebView2 couldn't make its view (0x" + hr.ToString("X8") + ")."); return; }
+            Program.Log("ask open: no view (0x" + hr.ToString("X8") + ") - trying again (" + tries + ")");
             if (env != null) { Marshal.ReleaseComObject(env); env = null; }
             var t = new System.Windows.Forms.Timer { Interval = 1000 }; t.Tick += delegate { t.Stop(); t.Dispose(); if (!Closed) Start(userData); }; t.Start();
         }
