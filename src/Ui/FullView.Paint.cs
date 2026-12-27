@@ -77,8 +77,10 @@ namespace AdeeboMeter
                 Draw.Str(g, t, Draw.fHero, b, new RectangleF(Sc(18), (r.Height - th) / 2, HeadEnd() - Sc(26), th + 2), nf);
             float x = viewBtn.Right + 14 * S, right = headSearch.Visible ? headSearch.Left - Sc(14) : askBtn != null && askBtn.Visible ? askBtn.Left - Sc(14) : dotsBtn.Left - Sc(14);
             if (Online.On || right - x < 40 * S || tab == "overview" || tab == "toolbox" || snap.Shown != 1 && snap.Shown != 2)   /* 25 Dec: only a problem is said here, and not where the page itself says it */ { verdictRect = RectangleF.Empty; return; }   /* the strip under it says it then */
-            // 26 Dec: a dot that opens Home, where the problem is said in full - the sentence here was always cut short and followed every page
-            var dr = verdictRect = new RectangleF(x, r.Height / 2f - 18 * S, 36 * S, 36 * S); Theme.Fill(g, dr, 18 * S, Theme.LvSoft(snap.Shown)); Draw.LvDot(g, snap.Shown, dr.X + 13 * S, dr.Y + 13 * S, 10 * S, 10 * S);
+            // 26 Dec: opens Home, where the problem is said in full. The mark alone didn't say what it was (Adeeb): the word is beside it when it fits
+            string word = L.T(snap.Shown == 2 ? "Problem" : "Look"); float ww = g.MeasureString(word, Draw.fBodyB).Width; bool fits = right - x >= 40 * S + ww;
+            var dr = verdictRect = new RectangleF(x, r.Height / 2f - 18 * S, 36 * S + (fits ? ww + 2 * S : 0), 36 * S); Theme.Fill(g, dr, 18 * S, Theme.LvSoft(snap.Shown)); Draw.LvDot(g, snap.Shown, dr.X + 13 * S, dr.Y + 13 * S, 10 * S, 10 * S);
+            if (fits) using (var wb = new SolidBrush(Theme.LvText(snap.Shown))) Draw.Str(g, word, Draw.fBodyB, wb, dr.X + 27 * S, dr.Y + (dr.Height - Draw.fBodyB.GetHeight(g)) / 2);
             ActNamed(header, dr, delegate { GoTab("overview"); }, (snap.Headline ?? "") == "" ? L.T("Home") : snap.Headline);
         }
         // the logo and the name: the side bar's top, or the top line in the Classic layout
