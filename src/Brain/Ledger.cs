@@ -17,7 +17,7 @@ namespace AdeeboMeter
     // Nothing here pops anything up. A major (or an app reaching the internet for the first time) only sets Pending: a mark on
     // the tray icon and one line on Home, until History is opened. With Notifications off, not even that.
     // Kept one year, a file a month in the data folder's "ledger" folder; never sent anywhere. Clear in History empties it.
-    static class Ledger
+    static partial class Ledger
     {
         public sealed class E { public long Id; public DateTime T; public int Lv; public string Kind = "", Text = "", Sev = "", Why = ""; public long Inc; }   /* Sev: "M" major, "n" shown (first time online), "" minor */
         public sealed class Inc

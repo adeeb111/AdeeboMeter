@@ -1,0 +1,126 @@
+// AdeeboMeter for Linux - the self-test (adeebometer selftest): the readings against made-up /proc and /sys files, the kept history
+// against a power cut and a clock that jumps. Nothing is sent, and nothing outside a folder of its own is touched.
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Net;
+using System.Text;
+
+namespace AdeeboMeter
+{
+    static partial class SelfTest
+    {
+        static string root; static int bad, good;
+        static void Put(string path, string text) { string f = root + path; Directory.CreateDirectory(Path.GetDirectoryName(f)); File.WriteAllText(f, text); }
+        static void Fresh() { root = Path.Combine(top, "root" + Guid.NewGuid().ToString("N").Substring(0, 6)); Directory.CreateDirectory(root); Cfg.Root = root; addr.Clear(); }
+        static readonly Dictionary<string, List<IPAddress>> addr = new Dictionary<string, List<IPAddress>>(); static string top;
+        static void Addr(string iface, params string[] ips) { addr[iface] = ips.Select(IPAddress.Parse).ToList(); }
+        static void Nic(string n, bool link, params string[] more) { Put("/sys/class/net/" + n + "/carrier", link ? "1\n" : "0\n"); Put("/sys/class/net/" + n + "/operstate", link ? "up\n" : "down\n"); Put("/sys/class/net/" + n + "/ifindex", (10 + n.Length + n[0]).ToString(CultureInfo.InvariantCulture)); foreach (var m in more) Put("/sys/class/net/" + n + "/" + m, ""); }
+        const string RouteHead = "Iface\tDestination\tGateway \tFlags\tRefCnt\tUse\tMetric\tMask\t\tMTU\tWindow\tIRTT\n";
+        static string R(string i, string gw, int metric, string dest = "00000000", string mask = "00000000", string flags = "0003") { var b = IPAddress.Parse(gw).GetAddressBytes(); return i + "\t" + dest + "\t" + BitConverter.ToUInt32(b, 0).ToString("X8", CultureInfo.InvariantCulture) + "\t" + flags + "\t0\t0\t" + metric + "\t" + mask + "\t0\t0\t0\n"; }
+        static void Is(object got, object want, string what) { string g = Convert.ToString(got, CultureInfo.InvariantCulture), w = Convert.ToString(want, CultureInfo.InvariantCulture); if (g != w) throw new InvalidOperationException(what + ": " + g + ", should be " + w); }
+        static void T(string name, Action a) { try { a(); good++; Console.WriteLine("ok    " + name); } catch (Exception e) { bad++; Console.WriteLine("FAIL  " + name + " - " + (e is InvalidOperationException ? e.Message : e.ToString())); } }
+
+        static partial void All(ref int failed, ref bool ran)
+        {
+            ran = true; string dir0 = Cfg.DataDir, root0 = Cfg.Root; top = Path.Combine(Path.GetTempPath(), "adeebometer-selftest-" + Guid.NewGuid().ToString("N").Substring(0, 8)); Directory.CreateDirectory(top); Links.AddressesOf = n => addr.ContainsKey(n) ? addr[n] : new List<IPAddress>();
+            try { LinkTests(); BodyTests(); WireTests(); KeepTests(); } finally { Cfg.DataDir = dir0; Cfg.Root = root0; try { Directory.Delete(top, true); } catch (IOException) { } }
+            Console.WriteLine(good + " passed, " + bad + " failed"); failed = bad;
+        }
+
+        static void LinkTests()
+        {
+            T("the router: the lowest metric, never Docker, a bridge of containers or a VPN", () =>
+            {
+                Fresh(); Nic("eth0", true, "device"); Nic("wlan0", true, "device", "wireless/x"); Nic("docker0", true, "bridge/x"); Nic("veth12", true); Nic("wg0", true); Put("/sys/class/net/wg0/uevent", "DEVTYPE=wireguard\n"); Addr("eth0", "192.168.1.20"); Addr("wlan0", "192.168.1.21"); Addr("docker0", "172.17.0.1");
+                Put("/proc/net/route", RouteHead + R("docker0", "172.17.0.9", 0) + R("wg0", "0.0.0.0", 0) + R("wlan0", "192.168.1.1", 600) + R("eth0", "192.168.1.254", 100) + R("eth0", "0.0.0.0", 100, "0001A8C0", "00FFFFFF", "0001"));
+                Put("/proc/net/arp", "IP address HW type Flags HW address Mask Device\n192.168.1.254 0x1 0x2 AA:BB:cc:00:11:22 * eth0\n192.168.1.1 0x1 0x0 00:00:00:00:00:00 * wlan0\n"); var l = Links.Look();
+                Is(l.Iface + " " + l.Gw + " " + l.Wifi + " " + l.Vpn + " " + l.Ip + " " + l.Mac, "eth0 192.168.1.254 False True 192.168.1.20 aa:bb:cc:00:11:22", "the way out");
+                Put("/sys/class/net/eth0/carrier", "0"); Put("/proc/net/route", RouteHead + R("wlan0", "192.168.1.1", 600)); l = Links.Look(); Is(l.Iface + " " + l.Gw + " " + l.Wifi, "wlan0 192.168.1.1 True", "the cable out: over to Wi-Fi");
+            });
+            T("a bridge with a real adapter in it is a way out", () => { Fresh(); Nic("eth0", true, "device", "master/x"); Nic("br0", true, "bridge/x", "brif/eth0/x"); Addr("br0", "10.0.0.5"); Put("/proc/net/route", RouteHead + R("br0", "10.0.0.1", 0)); var l = Links.Look(); Is(l.Iface + l.Gw, "br010.0.0.1", "br0"); });
+            T("no way out: no link, no address, a made-up address", () =>
+            {
+                Fresh(); Nic("eth0", false, "device"); Put("/proc/net/route", RouteHead); var l = Links.Look(); Is(l.Gw + l.Carrier + l.HasIp, "FalseFalse", "cable out"); Put("/sys/class/net/eth0/carrier", "1"); l = Links.Look(); Is(l.Carrier + " " + l.HasIp + " " + l.Up, "True False eth0", "a link, no address"); Addr("eth0", "169.254.3.4", "fe80::1"); l = Links.Look(); Is(l.MadeUp + " " + l.HasIp, "True False", "169.254");
+                Fresh(); var e = Links.Look(); Is(e.Carrier + e.Gw + e.Iface, "False", "nothing to read at all");
+            });
+            T("IPv6 only: its router with the adapter's name; a rejected route isn't one", () =>
+            {
+                Fresh(); Nic("eth0", true, "device"); Addr("eth0", "2001:db8::5", "fe80::5"); string z = new string('0', 32);
+                Put("/proc/net/ipv6_route", z + " 00 " + z + " 00 " + z + " ffffffff 00000001 00000000 00200200 lo\n" + z + " 00 " + z + " 00 fe800000000000000000000000000001 00000400 00000001 00000000 00000003 eth0\n"); var l = Links.Look(); Is(l.Gw + "|" + l.Gw6 + "|" + l.Ip, "|fe80::1%eth0|2001:db8::5", "way out");
+            });
+            T("name servers: systemd's helper is passed over, comments and junk aren't servers", () => { Fresh(); Put("/etc/resolv.conf", "# nameserver 9.9.9.9\nnameserver 127.0.0.53\noptions edns0\n"); Put("/run/systemd/resolve/resolv.conf", "nameserver 192.168.1.1\nnameserver 192.168.1.1\nnameserver nonsense\nnameserver fe80::1%eth0\n"); Is(string.Join(",", Links.Resolvers()), "192.168.1.1,fe80::1%eth0", "servers"); Put("/etc/resolv.conf", ""); File.Delete(root + "/run/systemd/resolve/resolv.conf"); Is(Links.Resolvers().Count, 0, "none"); });
+            T("a mobile modem without a router's address is a way out that's never pinged", () => { Fresh(); Nic("wwan0", true, "device"); Addr("wwan0", "10.64.3.2"); Put("/proc/net/route", RouteHead + R("wwan0", "0.0.0.0", 700, flags: "0001")); var l = Links.Look(); Is(l.Gw, "wwan0", "router"); Is(Ping.Ms(l.Gw), -1, "ping"); });
+        }
+
+        static void BodyTests()
+        {
+            string data = Path.Combine(top, "bodydata"); Directory.CreateDirectory(data); Cfg.DataDir = data;
+            T("a Pi: heat, memory, power now and since the start", () =>
+            {
+                Fresh(); Put("/sys/class/thermal/thermal_zone0/type", "cpu-thermal\n"); Put("/sys/class/thermal/thermal_zone0/temp", "48312\n"); Put("/proc/meminfo", "MemTotal: 4000000 kB\nMemFree: 1 kB\nMemAvailable: 3000000 kB\n"); Put("/proc/device-tree/model", "Raspberry Pi 5 Model B Rev 1.0\0"); Put("/sys/devices/platform/soc/soc:firmware/get_throttled", "50005\n");
+                var b = Body.Look(); Is(b.Heat, 48.312, "heat"); Is(b.MemPct, 25, "memory"); Is(b.Model, "Raspberry Pi 5 Model B Rev 1.0", "model"); Is(b.LowVoltage + " " + b.Slowed + " " + b.LowVoltageSince + " " + b.SlowedSince, "True True True True", "50005"); Is(b.Wrong()[0].Item1 + b.Wrong()[0].Item2, "2power", "worst first");
+                Put("/sys/devices/platform/soc/soc:firmware/get_throttled", "0\n"); b = Body.Look(); Is(b.LowVoltage + " " + b.LowVoltageSince, "False False", "0"); Is(b.Wrong().Count, 0, "nothing wrong"); Put("/sys/class/thermal/thermal_zone0/temp", "86000"); Is(Body.Look().Wrong()[0].Item2, "heat", "86 degrees");
+            });
+            T("the voltage alarm alone says nothing about the past; nothing readable is unknown, not 0", () =>
+            {
+                Fresh(); Put("/sys/class/hwmon/hwmon1/name", "rpi_volt\n"); Put("/sys/class/hwmon/hwmon1/in0_lcrit_alarm", "1\n"); var b = Body.Look(); Is(b.LowVoltage + "|" + b.LowVoltageSince + "|" + b.Slowed, "True||", "alarm");
+                Fresh(); b = Body.Look(); Is(double.IsNaN(b.Heat) + " " + double.IsNaN(b.MemPct) + " " + double.IsNaN(b.Cpu) + " " + (b.LowVoltage == null) + " " + b.Wrong().Count, "True True True True 0", "empty"); Put("/sys/class/thermal/thermal_zone0/temp", "-274000"); Is(double.IsNaN(Body.Look().Heat), true, "a broken sensor");
+            });
+            T("processor time from two looks", () => { long i, a; Is(Body.Times("cpu  10 0 10 70 10 0 0 0 0 0\ncpu0 1", out i, out a) + " " + i + " " + a, "True 80 100", "stat"); Is(Body.Times("intr 5", out i, out a), false, "junk"); });
+        }
+
+        static void WireTests()
+        {
+            T("DNS: no such name is a good answer; refused, someone else's answer and half an answer aren't", () =>
+            {
+                var q = Names.Question("a1b2.microsoft.com", 0x1234); Func<int, byte[]> ans = c => { var r = (byte[])q.Clone(); r[2] = 0x81; r[3] = (byte)(0x80 | c); return r; }; Is(Names.Code(q, ans(0), q.Length), 0, "found"); Is(Names.Code(q, ans(3), q.Length), 3, "no such name"); Is(Names.Code(q, ans(2), q.Length), 2, "server failed"); Is(Names.Code(q, ans(5), q.Length), 5, "refused");
+                var o = ans(0); o[0] ^= 1; Is(Names.Code(q, o, q.Length), -1, "another number"); Is(Names.Code(q, q, q.Length), -1, "a question"); Is(Names.Code(q, ans(0), 8), -1, "cut off"); o = ans(0); o[14] ^= 1; Is(Names.Code(q, o, o.Length), -1, "another name"); Is(Names.Ms(new List<string>(), "x.com"), -1, "no server");
+            });
+            T("the sign-in page", () => { Is(SignIn.Kind("HTTP/1.1 200 OK\r\n\r\nMicrosoft Connect Test"), 0, "the real page"); Is(SignIn.Kind("HTTP/1.1 302 Found\r\nLocation: http://portal/\r\n\r\n"), 2, "sent elsewhere"); Is(SignIn.Kind("HTTP/1.0 200 OK\r\n\r\n<html><form>"), 2, "a form"); Is(SignIn.Kind("HTTP/1.0 200 OK\r\n\r\n<html>hi"), 1, "a page"); Is(SignIn.Kind("HTTP/1.1 503 x\r\n\r\n<html>"), 0, "an error"); Is(SignIn.Kind("SSH-2.0"), 0, "not a web server"); Is(SignIn.Kind(""), 0, "nothing"); });
+            T("Wi-Fi: dBm to percent, the old file, the kernel's message", () =>
+            {
+                Is(Wifi.Pct(-50) + " " + Wifi.Pct(-70) + " " + Wifi.Pct(-110) + " " + Wifi.Pct(-20), "100 60 0 100", "percent"); int d; string f = "Inter-| sta-|   Quality        |\n face | tus | link level noise |\n wlan0: 0000   54.  -56.  -256        0      0\n"; Is(Wifi.Old(f, "wlan0", out d) + " " + d, "True -56", "file"); Is(Wifi.Old(f, "wlan1", out d), false, "another adapter");
+                Func<int, byte[], byte[]> at = (t, v) => { var r = new byte[(4 + v.Length + 3) & ~3]; BitConverter.GetBytes((ushort)(4 + v.Length)).CopyTo(r, 0); BitConverter.GetBytes((ushort)t).CopyTo(r, 2); v.CopyTo(r, 4); return r; };
+                var body = at(6, new byte[] { 1, 2, 3, 4, 5, 6 }).Concat(at(0x8000 | 21, at(13, new byte[] { 195 }).Concat(at(0x8000 | 14, at(5, BitConverter.GetBytes(4333u)))).ToArray())).ToArray(); var m = new byte[20 + body.Length]; BitConverter.GetBytes(m.Length).CopyTo(m, 0); BitConverter.GetBytes((ushort)30).CopyTo(m, 4); BitConverter.GetBytes(7).CopyTo(m, 8); body.CopyTo(m, 20);
+                var l = new List<Dictionary<int, byte[]>>(); Is(Wifi.Parse(m, m.Length, 7, l), true, "more to come"); var n = new Wifi.Now(); Wifi.Station(l[0], n); Is(n.Dbm + " " + n.Pct + " " + n.Mbps.ToString(CultureInfo.InvariantCulture) + " " + n.Bssid, "-61 78 433.3 01:02:03:04:05:06", "station"); for (int cut = 0; cut < m.Length; cut++) { l.Clear(); Wifi.Parse(m, cut, 7, l); foreach (var x in l) Wifi.Station(x, new Wifi.Now()); }
+            });
+        }
+
+        static void Data(string name) { Cfg.DataDir = Path.Combine(top, name); Directory.CreateDirectory(Cfg.DataDir); Ledger.ReopenForTest(); Clocks.ResetForTest(); Alive.ResetForTest(); Cfg.History = true; }
+        static void KeepTests()
+        {
+            Cfg.Root = ""; string f = Path.Combine(top, "m.csv"); Func<byte[], string> mend = b => { File.WriteAllBytes(f, b); History.Mend(f); return Encoding.UTF8.GetString(File.ReadAllBytes(f)).Replace("\n", "/"); }; Func<string, byte[]> u = Encoding.UTF8.GetBytes;
+            T("a power cut's half line and zeros go, whole lines stay", () =>
+            {
+                Is(mend(u("a\nb\n")), "a/b/", "whole"); Is(mend(u("a\nb\nhal")), "a/b/", "half a line"); Is(mend(u("a\nb\n").Concat(new byte[9000]).ToArray()), "a/b/", "zeros"); Is(mend(new byte[5000]), "", "only zeros"); Is(mend(new byte[0]), "", "empty"); Is(mend(u("half")), "", "one half line"); Is(mend(u("a\n" + new string('x', 5000))), "a/", "a long half line"); Is(mend(u("a\nb").Concat(new byte[10]).Concat(u("\n")).ToArray()), "a/", "a line that ends in zeros");
+            });
+            T("lines written, read back after a start, numbers go on", () =>
+            {
+                Data("keep"); var e = Ledger.Record(DateTime.Now, "inet", 2, "quiet", "", true); Ledger.Record(DateTime.Now, "inet", 0, "back", "", true); Is(e.Id, 1, "first number"); Ledger.ReopenForTest(); Is(Ledger.NextId, 3, "next number"); long newest; Is(Ledger.Since(1, "all", 10, out newest).Count + " " + newest, "1 2", "since 1"); Is(Ledger.Unended() == null, true, "no outage open"); Ledger.Record(DateTime.Now, "inet", 2, "quiet", "", true); Ledger.ReopenForTest(); Is(Ledger.Unended() != null, true, "one open");
+            });
+            T("the clock jumps: this run's lines move with it, older ones and later jumps don't", () =>
+            {
+                Data("clock"); var old = DateTime.Now.AddMinutes(-90); old = old.AddTicks(-(old.Ticks % TimeSpan.TicksPerSecond)); Ledger.Record(old, "inet", 2, "old", "", true); Ledger.ReopenForTest(); bool synced = false; var jump = TimeSpan.Zero; Clocks.Synced = () => synced; Clocks.Utc = () => DateTime.UtcNow + jump;
+                try
+                {
+                    Clocks.Look(); Is(Clocks.Known, false, "not known yet"); var t = DateTime.Now; t = t.AddTicks(-(t.Ticks % TimeSpan.TicksPerSecond)); Ledger.Record(t, "inet", 2, "new", "", true); jump = TimeSpan.FromDays(-40); synced = true; Is(Math.Round(Clocks.Look().TotalDays), -40, "the jump"); Is(Clocks.Known, true, "known now");
+                    foreach (var again in new[] { false, true }) { if (again) Ledger.ReopenForTest(); long nw; var l = Ledger.Since(0, "all", 10, out nw); Is(l.Count, 2, "lines"); Is(l[0].T == old, true, "the old line stays"); Is(Math.Round((l[1].T - t).TotalDays), -40, "the new one moved"); } jump = TimeSpan.FromDays(-41); Clocks.Look(); long n2; Is(Math.Round((Ledger.Since(1, "all", 10, out n2)[0].T - t).TotalDays), -40, "a later change moves nothing");
+                }
+                finally { Clocks.Synced = Sys.ClockSynced; Clocks.Utc = () => DateTime.UtcNow; }
+            });
+            T("when it ran: a gap is a gap", () =>
+            {
+                Data("alive"); Alive.Boot = "A"; Is(Alive.Begin() == null, true, "the first run"); Alive.Tick(DateTime.MinValue, true); Alive.ResetForTest(); Alive.Boot = "B"; var r = Alive.Begin(); Is(r.Clean + " " + r.SameBoot, "False False", "power gone"); Alive.Tick(DateTime.MinValue, true, true); Alive.ResetForTest(); r = Alive.Begin(); Is(r.Clean + " " + r.SameBoot, "True True", "stopped and started"); Alive.Boot = null;
+                File.WriteAllText(Path.Combine(Cfg.DataDir, "alive.txt"), "\0\0\0"); Alive.ResetForTest(); Is(Alive.Begin() == null, true, "a damaged file"); File.WriteAllText(Path.Combine(Cfg.DataDir, "runs.txt"), "2026-12-01T10:00:00\t2026-12-01T12:00:00\n2026-12-01T11:00:00\t2026-12-01T13:00:00\njunk\n2026-12-01T15:00:00\t2026-12-01T16:00:00\n"); var w = Alive.Watched(new DateTime(2026, 12, 1, 9, 0, 0), new DateTime(2026, 12, 1, 15, 30, 0)); Is(w.Count + " " + w.Sum(x => (x.Value - x.Key).TotalHours), "2 3.5", "watched");
+            });
+            T("a folder that can't be written: lines wait, and are written later", () =>
+            {
+                Data("wait"); File.WriteAllText(Path.Combine(Cfg.DataDir, "ledger"), "in the way"); Ledger.Record(DateTime.Now, "inet", 2, "one", "", true); Ledger.Record(DateTime.Now, "inet", 0, "two", "", true); Is(History.Waiting, 2, "waiting"); File.Delete(Path.Combine(Cfg.DataDir, "ledger")); Ledger.Record(DateTime.Now, "inet", 2, "three", "", true); Is(History.Waiting, 0, "written"); Ledger.ReopenForTest(); long n; Is(string.Join(",", Ledger.Since(0, "all", 9, out n).Select(e => e.Text)), "one,two,three", "all of them");
+            });
+        }
+    }
+    static partial class Ledger { internal static void ReopenForTest() { lock (k) { week = null; nextId = -1; open = null; closedRecent.Clear(); inetDownAt = DateTime.MinValue; Pending = ""; startKey = ""; } } }
+}

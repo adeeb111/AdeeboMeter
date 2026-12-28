@@ -1,0 +1,129 @@
+# AdeeboMeter for Linux, on real machines, for every push to the branch linux: Windows still builds and passes its self-test, and the
+# Linux engine is built and tested on x64 and on real ARM64 (the Raspberry Pi's kind of chip). Only tests: no secrets, nothing released.
+# Every action is pinned to an exact commit, the same ones as in build.yml.
+name: linux
+on:
+  push:
+    branches: [linux]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: linux-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  windows:
+    name: Windows still builds and passes
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0       # release.ps1 looks at the version's tag
+          fetch-tags: true
+      - name: Source checks (swallowed code, site scripts parse, phone and PC agree)
+        shell: pwsh
+        run: |
+          npm install --no-save --no-audit --no-fund --ignore-scripts acorn@8.19.2
+          if ($LASTEXITCODE -ne 0) { Write-Output "::warning::acorn couldn't be installed (npm registry?) - the website JavaScript comment check was skipped this run"; $global:LASTEXITCODE = 0 }
+          python tools/ci_checks.py
+      - name: Build for the self-test (release.ps1 -TestOnly)
+        shell: pwsh
+        run: ./release.ps1 -TestOnly
+      - name: Self-test
+        shell: pwsh
+        timeout-minutes: 60
+        run: |
+          $p = Start-Process -FilePath ./AdeeboMeter.exe -ArgumentList '--selftest' -Wait -PassThru
+          if (Test-Path AdeeboMeter-selftest.txt) { Get-Content AdeeboMeter-selftest.txt }
+          else {   # the app died: the test that was running, .NET's own stack, the log's end
+            Get-ChildItem -Recurse -Filter AdeeboMeter-selftest-now.txt -ErrorAction SilentlyContinue | ForEach-Object { "was running: " + (Get-Content $_ -Raw) }
+            Get-WinEvent -FilterHashtable @{ LogName = 'Application'; ProviderName = '.NET Runtime', 'Application Error' } -MaxEvents 3 -ErrorAction SilentlyContinue | ForEach-Object { $_.Message }
+            Get-ChildItem -Recurse -Include AdeeboMeter.log, AdeeboMeter-crash.txt -ErrorAction SilentlyContinue | ForEach-Object { "--- " + $_.Name; Get-Content $_ -Tail 40 }
+          }
+          if ($p.ExitCode -ne 0) { throw "self-test failed (exit $($p.ExitCode))" }
+
+  linux:
+    name: Linux ${{ matrix.rid }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-24.04, rid: linux-x64 }
+          - { os: ubuntu-24.04-arm, rid: linux-arm64 }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 75
+    defaults:
+      run:
+        shell: bash
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: 1
+      DOTNET_NOLOGO: 1
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Tools (network, disk, .NET 10)
+        timeout-minutes: 15
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends iproute2 nftables dnsmasq-base e2fsprogs python3 util-linux iputils-ping
+          # the SDK that is there already, else Ubuntu's own package
+          root() { for r in /usr/lib/dotnet /usr/share/dotnet; do [ -x "$r/dotnet" ] && ls -d "$r"/sdk/10.* >/dev/null 2>&1 && { echo "$r"; return; }; done; return 1; }
+          root || sudo apt-get install -y -q dotnet-sdk-10.0
+          R=$(root); echo "DOTNET_ROOT=$R" >> "$GITHUB_ENV"; echo "$R" >> "$GITHUB_PATH"; "$R/dotnet" --list-sdks
+          # tools/replay/run.sh looks for the compiler in /usr/lib/dotnet/sdk
+          if [ "$R" != /usr/lib/dotnet ]; then sudo mkdir -p /usr/lib/dotnet/sdk; for d in "$R"/sdk/10.*; do sudo ln -sfn "$d" "/usr/lib/dotnet/sdk/$(basename "$d")"; done; fi
+      - name: Build the one file
+        timeout-minutes: 10
+        run: |
+          dotnet publish linux/adeebometer.csproj -c Release -r ${{ matrix.rid }} -o out/${{ matrix.rid }}
+          ls -l out/${{ matrix.rid }}; file out/${{ matrix.rid }}/adeebometer; mkdir -p logs
+      - name: Self-test
+        timeout-minutes: 10
+        run: out/${{ matrix.rid }}/adeebometer selftest
+      - name: Unplugging (router, line, and what looks like it)
+        if: ${{ !cancelled() }}
+        timeout-minutes: 14
+        run: sudo AB_WORK="$PWD/logs/unplug" linux/test/unplug.sh out/${{ matrix.rid }}/adeebometer
+      - name: The pulled plug (power cuts, crashes, damaged and full disks)
+        if: ${{ !cancelled() }}
+        timeout-minutes: 16
+        run: sudo AB_WORK="$PWD/logs/powercut" linux/test/powercut.sh out/${{ matrix.rid }}/adeebometer
+      - name: The service (install, crash, hang, upgrade, uninstall)
+        if: ${{ !cancelled() }}
+        timeout-minutes: 14
+        run: sudo AB_WORK="$PWD/logs/service" linux/test/service.sh out/${{ matrix.rid }}/adeebometer
+      - name: The same verdicts as Windows
+        if: ${{ !cancelled() && matrix.rid == 'linux-x64' }}
+        timeout-minutes: 25
+        run: |
+          sudo apt-get install -y -q --no-install-recommends mono-complete
+          mkdir -p logs/replay; W=$PWD/logs/replay
+          cp -r . "$RUNNER_TEMP/tree"   # its own copy: the replay is another program from the same project
+          dotnet build "$RUNNER_TEMP/tree/linux/adeebometer.csproj" -c Release -p:Replay=true -o "$RUNNER_TEMP/replay"
+          # two halves side by side (one alone comes close to run.sh's own time limit), the same halves on both sides
+          bash tools/replay/run.sh . "$W/win-a.txt" 1 30 & A=$!; bash tools/replay/run.sh . "$W/win-b.txt" 31 60 & B=$!
+          rc=0; wait $A || rc=1; wait $B || rc=1; [ $rc = 0 ] || { echo "the Windows side of the replay failed"; exit 1; }
+          for h in "a 1 30" "b 31 60"; do set -- $h
+            "$RUNNER_TEMP/replay/replay" "$W/linux-$1.txt" "$2" "$3" "$RUNNER_TEMP/replay-data-$1"
+            # the N lines are the network's; one text differs by design
+            grep '^N ' "$W/win-$1.txt" | sed 's/No network on this PC (Wi-Fi off, cable out or airplane mode)/No network on this device (no link to a router)/' > "$W/win-$1.net"
+            grep '^N ' "$W/linux-$1.txt" > "$W/linux-$1.net"
+            [ "$(wc -l < "$W/win-$1.net")" -gt 10000 ] || { echo "the replay is too short to prove anything"; exit 1; }
+            diff "$W/win-$1.net" "$W/linux-$1.net" > "$W/diff-$1.txt" || { echo "the verdicts differ:"; head -c 4000 "$W/diff-$1.txt"; exit 1; }
+            echo "seeds $2-$3: $(wc -l < "$W/linux-$1.net") lines, the same on both"
+          done
+      - name: Make the logs readable
+        if: failure()
+        run: |
+          sudo chown -R "$USER" logs; find logs \( -name '*.img' -o -name '*.sock' -o -type p \) -delete
+          sudo dmesg | tail -100 > logs/dmesg.txt || true
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9   # v7.0.2
+        if: failure()
+        with:
+          name: logs-${{ matrix.rid }}
+          path: logs
+          retention-days: 7
+          if-no-files-found: ignore

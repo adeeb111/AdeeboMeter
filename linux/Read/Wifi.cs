@@ -1,0 +1,68 @@
+// AdeeboMeter for Linux - the Wi-Fi name and signal, asked from the kernel (nl80211), else /proc/net/wireless. Nothing is scanned.
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Runtime.InteropServices;
+using System.Text;
+
+namespace AdeeboMeter
+{
+    static class Wifi
+    {
+        public sealed class Now { public string Ssid = "", Bssid = ""; public int Pct = -1, Dbm, Mhz; public double Mbps = double.NaN; }
+        [DllImport("libc", SetLastError = true)] static extern int socket(int f, int t, int p);
+        [DllImport("libc", SetLastError = true)] static extern int bind(int fd, byte[] a, int n);
+        [DllImport("libc", SetLastError = true)] static extern nint send(int fd, byte[] b, nint n, int flags);
+        [DllImport("libc", SetLastError = true)] static extern nint recv(int fd, byte[] b, nint n, int flags);
+        [DllImport("libc", SetLastError = true)] static extern int setsockopt(int fd, int l, int o, long[] v, int n);
+        [DllImport("libc")] static extern int close(int fd);
+        const int Genl = 16, CtrlId = 0x10, GetFamily = 3, GetInterface = 5, GetStation = 17, AIfindex = 3, AMac = 6, AStaInfo = 21, AFreq = 38, ASsid = 52, SSignal = 7, SAvg = 13, SRx = 14, RBit = 1, RBit32 = 5;
+        static int family;
+
+        // Windows' own scale, so a percent means the same on both: -100 dBm is 0, -50 is 100
+        internal static int Pct(int dbm) { return Math.Max(0, Math.Min(100, 2 * (dbm + 100))); }
+        // null = not on Wi-Fi, or nobody says
+        public static Now Look(string iface)
+        {
+            var r = Kernel(iface); if (r != null && r.Pct >= 0) return r; int dbm;
+            if (Old(Sys.Read("/proc/net/wireless"), iface, out dbm)) { if (r == null) r = new Now(); r.Dbm = dbm; r.Pct = Pct(dbm); } return r;
+        }
+        internal static bool Old(string text, string iface, out int dbm)
+        {
+            dbm = 0; foreach (var l in text.Split('\n')) { int i = l.IndexOf(':'); if (i < 0 || l.Substring(0, i).Trim() != iface) continue; var c = l.Substring(i + 1).Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries); double v; if (c.Length < 3 || !double.TryParse(c[2].TrimEnd('.'), NumberStyles.Float, CultureInfo.InvariantCulture, out v) || v >= 0 || v < -120) return false; dbm = (int)v; return true; } return false;
+        }
+        static Now Kernel(string iface)
+        {
+            long ix = Sys.Num("/sys/class/net/" + iface + "/ifindex"); if (ix <= 0) return null; int fd = socket(16, 3 | 0x80000, Genl); if (fd < 0) return null;
+            try
+            {
+                setsockopt(fd, 1, 20, new long[] { 2, 0 }, 16); var me = new byte[12]; me[0] = 16; if (bind(fd, me, 12) != 0) return null;
+                if (family == 0) { foreach (var m in Talk(fd, Message(CtrlId, 1, GetFamily, 1, Attr(2, Encoding.ASCII.GetBytes("nl80211\0"))))) { byte[] v; if (m.TryGetValue(1, out v) && v.Length >= 2) family = BitConverter.ToUInt16(v, 0); } if (family == 0) return null; }
+                var r = new Now(); var id = Attr(AIfindex, BitConverter.GetBytes((int)ix)); foreach (var m in Talk(fd, Message(family, 1, GetInterface, 2, id))) About(m, r); foreach (var m in Talk(fd, Message(family, 0x301, GetStation, 3, id))) Station(m, r); return r;
+            }
+            finally { close(fd); }
+        }
+        internal static void About(Dictionary<int, byte[]> m, Now r) { byte[] v; if (m.TryGetValue(ASsid, out v)) r.Ssid = Clean(v); if (m.TryGetValue(AFreq, out v) && v.Length >= 4) r.Mhz = BitConverter.ToInt32(v, 0); }
+        internal static void Station(Dictionary<int, byte[]> m, Now r)
+        {
+            byte[] v; if (!m.TryGetValue(AStaInfo, out v)) return; var s = Attrs(v, 0, v.Length); byte[] g; if ((s.TryGetValue(SAvg, out g) || s.TryGetValue(SSignal, out g)) && g.Length >= 1) { int d = (sbyte)g[0]; if (d < 0) { r.Dbm = d; r.Pct = Pct(d); } }
+            if (s.TryGetValue(SRx, out g)) { var q = Attrs(g, 0, g.Length); byte[] b; if (q.TryGetValue(RBit32, out b) && b.Length >= 4) r.Mbps = BitConverter.ToUInt32(b, 0) / 10.0; else if (q.TryGetValue(RBit, out b) && b.Length >= 2) r.Mbps = BitConverter.ToUInt16(b, 0) / 10.0; }
+            if (m.TryGetValue(AMac, out v) && v.Length == 6) r.Bssid = string.Join(":", v.Select(x => x.ToString("x2", CultureInfo.InvariantCulture)));
+        }
+        static string Clean(byte[] b) { return new string(Encoding.UTF8.GetString(b).Select(c => char.IsControl(c) || char.GetUnicodeCategory(c) == UnicodeCategory.Format ? ' ' : c).ToArray()).Trim(); }
+        static byte[] Attr(int type, byte[] v) { var r = new byte[(4 + v.Length + 3) & ~3]; BitConverter.GetBytes((ushort)(4 + v.Length)).CopyTo(r, 0); BitConverter.GetBytes((ushort)type).CopyTo(r, 2); v.CopyTo(r, 4); return r; }
+        static byte[] Message(int type, int flags, int cmd, int seq, byte[] attr) { var r = new byte[20 + attr.Length]; BitConverter.GetBytes(r.Length).CopyTo(r, 0); BitConverter.GetBytes((ushort)type).CopyTo(r, 4); BitConverter.GetBytes((ushort)flags).CopyTo(r, 6); BitConverter.GetBytes(seq).CopyTo(r, 8); r[16] = (byte)cmd; r[17] = type == CtrlId ? (byte)1 : (byte)0; attr.CopyTo(r, 20); return r; }
+        internal static Dictionary<int, byte[]> Attrs(byte[] b, int at, int end) { var d = new Dictionary<int, byte[]>(); while (at + 4 <= end) { int n = BitConverter.ToUInt16(b, at), t = BitConverter.ToUInt16(b, at + 2) & 0x3FFF; if (n < 4 || at + n > end) break; d[t] = b.AsSpan(at + 4, n - 4).ToArray(); at += (n + 3) & ~3; } return d; }
+        static List<Dictionary<int, byte[]>> Talk(int fd, byte[] ask)
+        {
+            var r = new List<Dictionary<int, byte[]>>(); if (send(fd, ask, ask.Length, 0) < 0) return r; bool dump = (ask[7] & 3) == 3; int seq = BitConverter.ToInt32(ask, 8); var b = new byte[32768];
+            for (int go = 0; go < 64; go++) { int n = (int)recv(fd, b, b.Length, 0); if (n <= 0) return r; bool more = Parse(b, n, seq, r); if (!more || !dump) return r; } return r;
+        }
+        // false: that was the last of it
+        internal static bool Parse(byte[] b, int n, int seq, List<Dictionary<int, byte[]>> into)
+        {
+            int at = 0; while (at + 16 <= n) { int len = BitConverter.ToInt32(b, at), type = BitConverter.ToUInt16(b, at + 4); if (len < 16 || at + len > n) return false; if (BitConverter.ToInt32(b, at + 8) == seq) { if (type == 2 || type == 3) return false; if (len >= 20) into.Add(Attrs(b, at + 20, at + len)); } at += (len + 3) & ~3; } return true;
+        }
+    }
+}

@@ -1,0 +1,123 @@
+// AdeeboMeter for Linux - the program itself: "run" is the engine (the service starts it), everything else asks the running engine.
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Runtime.InteropServices;
+using System.Threading;
+
+namespace AdeeboMeter
+{
+    static partial class SelfTest
+    {
+        static partial void All(ref int failed, ref bool ran);
+        internal static int Run() { int failed = 0; bool ran = false; All(ref failed, ref ran); if (!ran) { Console.Error.WriteLine("This build has no self-test in it."); return 1; } return failed == 0 ? 0 : 1; }
+    }
+
+    static class App
+    {
+        const string Help =
+@"AdeeboMeter for Linux - watches this device and its network, and answers when asked.
+
+  adeebometer status              how the network is now
+  adeebometer outages [when]      when the internet was out: last_night, today, yesterday, week, yyyy-mm-dd
+  adeebometer events [after]      what happened after that number
+  adeebometer health              how this device feels: heat, power, memory, disk
+      --json                      the same, as the raw answer
+  adeebometer ask <tool> [json]   one question the way an assistant asks it
+  adeebometer mcp                 for an assistant (MindBot): questions on stdin, answers on stdout
+  adeebometer run                 the engine itself (the service does this)
+      --data DIR --run DIR --conf FILE
+  adeebometer selftest | version | help
+
+To let another user ask: sudo usermod -aG adeebometer <user>";
+
+        static int Main(string[] argv)
+        {
+            string conf = "/etc/adeebometer.conf"; bool json = false; var a = new List<string>();
+            for (int i = 0; i < argv.Length; i++)
+            {
+                string x = argv[i]; if (x == "--json") json = true; else if (x == "--help" || x == "-h") a.Insert(0, "help"); else if (x == "--version") a.Insert(0, "version");
+                else if (x == "--data" || x == "--run" || x == "--conf") { if (++i >= argv.Length || argv[i] == "") return Wrong(x + " needs a " + (x == "--conf" ? "file" : "folder") + "."); string v; try { v = Path.GetFullPath(argv[i]); } catch (ArgumentException) { return Wrong(x + ": that is no path."); } if (x == "--data") Cfg.DataDir = v; else if (x == "--run") Cfg.RunDir = v; else conf = v; }
+                else if (x.StartsWith("--", StringComparison.Ordinal)) return Wrong("There is no option " + x + "."); else a.Add(x);
+            }
+            string cmd = a.Count > 0 ? a[0] : "help"; int max = cmd == "ask" ? 3 : cmd == "outages" || cmd == "events" ? 2 : 1; if (a.Count > max && cmd != "help" && cmd != "version") return Wrong("Too much after \"" + cmd + "\": " + a[max]); string arg = a.Count > 1 ? a[1] : "";
+            switch (cmd)
+            {
+                case "run": return Engine(conf);
+                case "status": return Show(cmd, null, json, Status);
+                case "health": return Show(cmd, null, json, Health);
+                case "outages": { DateTime f, t; string w, bad = Mcp.Window(arg.ToLowerInvariant(), 0, DateTime.Now, out f, out t, out w); return bad != "" ? Wrong(bad) : Show(cmd, arg == "" ? null : new Dictionary<string, object> { { "when", arg } }, json, Outages); }
+                case "events": { long n = 0; if (arg != "" && (!long.TryParse(arg, NumberStyles.None, CultureInfo.InvariantCulture, out n))) return Wrong("events takes an event number, 0 or more."); return Show("events_since", new Dictionary<string, object> { { "after", (double)n } }, json, Events); }
+                case "ask":
+                    {
+                        if (!Mcp.Tools.Any(t => t[0] == arg)) return Wrong((arg == "" ? "ask needs a tool" : "There is no tool \"" + arg + "\"") + ": " + string.Join(", ", Mcp.Tools.Select(t => t[0])) + "."); Dictionary<string, object> args = null;
+                        if (a.Count > 2) { args = Json.Closed(a[2]) ? Json.ParseWhole(a[2]) as Dictionary<string, object> : null; if (args == null) return Wrong("The inputs have to be a JSON object, like {\"when\":\"today\"}."); } return Show(arg, args, true, null);
+                    }
+                case "mcp": return Door.Bridge();
+                case "selftest": return SelfTest.Run();
+                case "version": Console.WriteLine("AdeeboMeter " + Program.Version); return 0;
+                case "help": Console.WriteLine(Help); return 0;
+                default: return Wrong("There is no command \"" + cmd + "\".");
+            }
+        }
+        static int Wrong(string s) { Console.Error.WriteLine(Plain(s)); Console.Error.WriteLine("adeebometer help shows what there is."); return 2; }
+
+        // ---------- the engine
+        static int Engine(string conf)
+        {
+            var stop = new ManualResetEvent(false); Action<PosixSignalContext> on = c => { c.Cancel = true; stop.Set(); };
+            using (PosixSignalRegistration.Create(PosixSignal.SIGTERM, on)) using (PosixSignalRegistration.Create(PosixSignal.SIGINT, on)) using (PosixSignalRegistration.Create(PosixSignal.SIGHUP, on))
+            {
+                Cfg.Load(conf); try { Directory.CreateDirectory(Cfg.DataDir); } catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { Program.Log("the history folder can't be made: " + e.Message); return 1; }
+                bool taken; using (var mine = Lock(out taken))
+                {
+                    if (taken) { Program.Log("AdeeboMeter is already running with this history (" + Cfg.DataDir + ") - one engine is enough"); return 3; }
+                    History.MendAll(); var m = new AdeeboMeter.Engine(); m.Start(); Door.Open(m); Service.Ready(); Program.Log("AdeeboMeter " + Program.Version + " is watching. History: " + Cfg.DataDir);
+                    stop.WaitOne(); Service.Stopping(); new Thread(() => { Thread.Sleep(4500); Program.Log("stopping took too long - ended"); Environment.Exit(0); }) { IsBackground = true }.Start();   /* what happened is on the disk already, line by line */
+                    Door.Close(); m.Stop(); Program.Log("stopped"); return 0;
+                }
+            }
+        }
+        // held as long as this engine lives; the system lets it go by itself, also after a kill
+        static FileStream Lock(out bool taken)
+        {
+            taken = false; string f = Path.Combine(Cfg.DataDir, "lock");
+            try { return new FileStream(f, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None); }
+            catch (IOException e) { if ((e.HResult & 0xffff) == 11 || e.HResult == 11) { taken = true; return null; } Program.Log("lock: " + e.Message + " - going on without it"); return null; }   /* a worn card that can only be read: watching goes on */
+            catch (UnauthorizedAccessException e) { Program.Log("lock: " + e.Message + " - going on without it"); return null; }
+        }
+
+        // ---------- asking, and saying it in short
+        static int Show(string tool, Dictionary<string, object> args, bool json, Action<Dictionary<string, object>> say)
+        {
+            var r = Door.Ask(tool, args); if (!r.Item1) { Console.Error.WriteLine(Plain(r.Item2)); return 1; } if (json || say == null) { Console.WriteLine(r.Item2); return 0; }
+            var d = Json.Parse(r.Item2) as Dictionary<string, object>; if (d == null) { Console.Error.WriteLine("AdeeboMeter's answer couldn't be read."); return 1; } say(d); return 0;
+        }
+        static string Plain(string s) { return new string((s ?? "").Where(c => !char.IsControl(c)).ToArray()); }   /* a Wi-Fi name can hold anything, also what moves a terminal's cursor */
+        static object O(Dictionary<string, object> d, string k) { object v; return d != null && d.TryGetValue(k, out v) ? v : null; }
+        static string S(Dictionary<string, object> d, string k, string none = "") { var v = O(d, k); return v is string ? Plain((string)v) : v is double ? ((double)v).ToString("0.#", CultureInfo.InvariantCulture) : v is bool ? (bool)v ? "yes" : "no" : none; }
+        static Dictionary<string, object> D(object v) { return v as Dictionary<string, object> ?? new Dictionary<string, object>(); }
+        static List<object> Ls(Dictionary<string, object> d, string k) { return O(d, k) as List<object> ?? new List<object>(); }
+        static void Status(Dictionary<string, object> d)
+        {
+            Console.WriteLine(S(d, "state").Replace('_', ' ') + " (" + S(d, "how_sure") + ") since " + S(d, "since", "-")); Console.WriteLine(S(d, "verdict")); var p = D(O(d, "path"));
+            foreach (var h in new[] { "home_network", "provider", "names", "internet" }) { var x = D(O(p, h)); var l = O(x, "level"); Console.WriteLine("  " + (l is double && (double)l < 3 ? new[] { "ok  ", "look", "BAD " }[(int)(double)l] : "?   ") + "  " + h.Replace('_', ' ').PadRight(13) + S(x, "says")); }
+        }
+        static void Outages(Dictionary<string, object> d)
+        {
+            Console.WriteLine(S(d, "summary")); foreach (var x in Ls(d, "outages").Select(D)) Console.WriteLine("  " + S(x, "start") + " - " + (S(x, "ongoing") == "yes" ? "now" : S(x, "end", "end not seen (still down at " + S(x, "still_down_at") + ")")) + (S(x, "minutes") != "" ? "  " + S(x, "minutes") + " min" : "") + "  " + S(x, "cause").Replace('_', ' '));
+            foreach (var x in Ls(d, "also").Select(D)) Console.WriteLine("  " + S(x, "time") + "  " + S(x, "what"));
+        }
+        static void Events(Dictionary<string, object> d)
+        {
+            var l = Ls(d, "events").Select(D).ToList(); if (l.Count == 0) Console.WriteLine("Nothing new."); foreach (var x in l) Console.WriteLine(S(x, "id").PadLeft(6) + "  " + S(x, "time") + "  " + S(x, "kind").PadRight(9) + (S(x, "major") == "yes" ? "! " : "  ") + S(x, "what")); if (S(d, "more_waiting") == "yes") Console.WriteLine("There is more: adeebometer events " + S(d, "ask_next_with_after")); if (l.Count == 0 && S(d, "note").StartsWith("Numbers", StringComparison.Ordinal)) Console.WriteLine(S(d, "note"));
+        }
+        static void Health(Dictionary<string, object> d)
+        {
+            Console.WriteLine(S(d, "feels")); Action<string, string, string> row = (n, k, u) => { if (O(d, k) != null) Console.WriteLine("  " + n.PadRight(11) + S(d, k) + u); };
+            row("heat", "heat_c", " °C"); row("processor", "cpu_pct", "%"); row("memory", "memory_pct", "% used"); row("disk", "disk_free_gb", " GB free"); row("up", "up_hours", " h"); row("model", "model", "");
+        }
+    }
+}

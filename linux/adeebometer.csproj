@@ -1,0 +1,42 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- AdeeboMeter for Linux: the small engine Buddy asks. No windows, no NuGet packages. dotnet publish -c Release -r linux-arm64 -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>adeebometer</AssemblyName>
+    <RootNamespace>AdeeboMeter</RootNamespace>
+    <LangVersion>12</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <DefineConstants>$(DefineConstants);LINUX</DefineConstants>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+    <TieredPGO>false</TieredPGO>
+    <EventSourceSupport>false</EventSourceSupport>
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <PublishTrimmed>true</PublishTrimmed>
+    <InvariantTimezone>false</InvariantTimezone>
+    <DebugType>none</DebugType>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <NoWarn>$(NoWarn);CS0169;CS0414;CS0649;SYSLIB0014</NoWarn>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Replay)' == 'true'">
+    <!-- the verdict replay (tools/replay) with this engine: dotnet build -p:Replay=true -->
+    <StartupObject>AdeeboMeter.VerdictReplay</StartupObject>
+    <AssemblyName>replay</AssemblyName>
+    <PublishTrimmed>false</PublishTrimmed>
+  </PropertyGroup>
+  <ItemGroup>
+    <RuntimeHostConfigurationOption Include="System.GC.ConserveMemory" Value="7" />
+    <RuntimeHostConfigurationOption Include="System.GC.HeapHardLimit" Value="100663296" />
+    <Compile Include="*.cs;Read/*.cs" />
+    <!-- shared with the Windows app, never changed here -->
+    <Compile Include="../src/Core/*.cs" LinkBase="Shared" />
+    <Compile Include="../src/Brain/Situation.cs;../src/Brain/Ledger.cs;../src/ClockGuard.cs" LinkBase="Shared" />
+    <Compile Include="../tools/replay/Replay.cs" Condition="'$(Replay)' == 'true'" />
+  </ItemGroup>
+</Project>

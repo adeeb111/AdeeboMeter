@@ -1,0 +1,55 @@
+// AdeeboMeter for Linux - the few calls .NET has no name for. 64-bit only (x64 and ARM64: the same layouts).
+using System;
+using System.IO;
+using System.Runtime.InteropServices;
+using System.Text;
+
+namespace AdeeboMeter
+{
+    static class Sys
+    {
+        [DllImport("libc", SetLastError = true)] static extern int open(byte[] path, int flags);
+        [DllImport("libc", SetLastError = true)] static extern int fsync(int fd);
+        [DllImport("libc", SetLastError = true)] static extern int close(int fd);
+        [DllImport("libc", SetLastError = true)] static extern int ioctl(int fd, nuint req, uint[] arg);
+        [DllImport("libc", SetLastError = true)] static extern int adjtimex(byte[] t);
+        [DllImport("libc", SetLastError = true)] static extern int statvfs(byte[] path, byte[] buf);
+        [DllImport("libc")] static extern uint geteuid();
+        [DllImport("libc", SetLastError = true)] internal static extern int chmod(byte[] path, uint mode);
+        [DllImport("libc", SetLastError = true)] internal static extern int chown(byte[] path, uint uid, uint gid);
+        [DllImport("libc", SetLastError = true)] static extern int getsockopt(int fd, int level, int name, byte[] val, ref int len);
+        internal static byte[] Z(string s) { return Encoding.UTF8.GetBytes(s + "\0"); }
+        public static uint Uid { get { return geteuid(); } }
+        // a file's name is only safe once its folder is written too
+        public static void SyncDir(string dir) { int fd = open(Z(dir), 0x80000); if (fd < 0) return; fsync(fd); close(fd); }
+        // the kernel's own answer: has a time server set this clock? (STA_UNSYNC). A Pi has no clock battery
+        public static bool ClockSynced() { var b = new byte[256]; int r = adjtimex(b); if (r < 0) return false; int status = BitConverter.ToInt32(b, 40); return (status & 0x40) == 0; }
+        // the drive that holds a folder is read-only now (a worn SD card is turned read-only by Linux itself)
+        public static bool ReadOnly(string dir) { var b = new byte[256]; if (statvfs(Z(dir), b) != 0) return false; return (BitConverter.ToUInt64(b, 72) & 1) != 0; }
+        // the firmware's power word through its mailbox: -1 = no answer
+        public static long Mailbox()
+        {
+            int fd = open(Z("/dev/vcio"), 0x80000); if (fd < 0) return -1;
+            try { var m = new uint[] { 32, 0, 0x00030046, 4, 0, 0, 0, 0 }; if (ioctl(fd, 0xC0086400u, m) < 0 || m[1] != 0x80000000) return -1; return m[5]; }
+            finally { close(fd); }
+        }
+        // who is on the other end of a local socket: user, group and every other group
+        public static bool Peer(int fd, out int pid, out uint uid, out uint gid, out uint[] groups)
+        {
+            pid = 0; uid = gid = uint.MaxValue; groups = new uint[0]; var b = new byte[12]; int n = 12; if (getsockopt(fd, 1, 17, b, ref n) != 0 || n < 12) return false;
+            pid = BitConverter.ToInt32(b, 0); uid = BitConverter.ToUInt32(b, 4); gid = BitConverter.ToUInt32(b, 8);
+            var g = new byte[4096]; n = g.Length; if (getsockopt(fd, 1, 59, g, ref n) == 0) { groups = new uint[n / 4]; for (int i = 0; i < groups.Length; i++) groups[i] = BitConverter.ToUInt32(g, i * 4); }
+            return true;
+        }
+        // a group's number by its name; -1 = there is none
+        public static long GroupId(string name)
+        {
+            try { foreach (var l in File.ReadLines("/etc/group")) { var f = l.Split(':'); uint id; if (f.Length >= 3 && f[0] == name && uint.TryParse(f[2], out id)) return id; } } catch (IOException) { } catch (UnauthorizedAccessException) { }
+            return -1;
+        }
+        // a small file from /proc or /sys; "" when it isn't there or can't be read
+        public static string Read(string path) { try { return File.ReadAllText(Cfg.Root + path); } catch (IOException) { return ""; } catch (UnauthorizedAccessException) { return ""; } }
+        public static long Num(string path) { long v; return long.TryParse(Read(path).Trim(), out v) ? v : long.MinValue; }
+        public static string[] Dirs(string path) { try { return Directory.Exists(Cfg.Root + path) ? Directory.GetFileSystemEntries(Cfg.Root + path) : new string[0]; } catch (IOException) { return new string[0]; } catch (UnauthorizedAccessException) { return new string[0]; } }
+    }
+}
