@@ -66,12 +66,22 @@ namespace AdeeboMeter
             }
             int miss, need = RouterNeeds(out miss); if (miss >= Situation.DeadAfter && miss < need) { x.GwMiss = Situation.DeadAfter - 1; x.SameSpan = true; x.GwDropNow = true; }   /* neither dead nor there: it can't be told */
         }
-        // a router that was off and is back: that outage is over and written down, so its silence is no "replies go missing" now
+        // a router that was off and is back: that outage is over and written down with its cause. Its silence, and the internet's behind it, is
+        // no "replies go missing" and no "the internet comes and goes" now - counted on one side only, the other would get the blame
         void Over(Situation.In x)
         {
-            double[] v; lock (L) v = GwLong.Values(1000); int from = Math.Max(0, v.Length - x.GwSpan), run = 0; if (x.GwSpan < 1) return; var rest = new List<double>(); var part = new List<double>();
-            for (int i = 0; i < v.Length; i++) { if (double.IsNaN(v[i])) { run++; if (i >= from) part.Add(v[i]); continue; } if (run < 10) rest.AddRange(part); part.Clear(); run = 0; if (i >= from) rest.Add(v[i]); } rest.AddRange(part);
-            if (rest.Count == v.Length - from) return; Situation.Spells(rest.ToArray(), double.IsNaN, out x.GwBad, out x.GwSpells, out x.GwCalm); if (x.GwBad == 0) x.GwTogether = 0;
+            double[] g, n, at; double seq; lock (L) { g = GwLong.Values(1000); n = NetLong.Values(1000); at = NetMark.Values(1000); seq = GwSeq; } var off = new List<double[]>(); var rest = Without(g, x.GwSpan, (a, b) => { if (b - a < 10) return false; double first = seq - g.Length + 1; off.Add(new[] { first + a - 5, first + b + 5 }); return true; }); if (off.Count == 0) return;
+            Situation.Spells(rest, double.IsNaN, out x.GwBad, out x.GwSpells, out x.GwCalm); if (x.GwBad == 0) x.GwTogether = 0; if (n.Length != at.Length || x.NetSpan < 1) return;
+            var net = Without(n, x.NetSpan, (a, b) => b - a >= 3 && off.Any(o => at[a] <= o[1] && at[Math.Min(b, at.Length - 1)] >= o[0])); Situation.Spells(net, v => double.IsNaN(v) || Situation.NetSlow(x, v) == 2, out x.NetBad, out x.NetSpells, out x.NetCalm); x.GwTogether = Math.Min(x.GwTogether, x.NetBad);
+        }
+        // the last values without the silences that are over and that "drop" (from, to) picks
+        internal static double[] Without(double[] v, int span, Func<int, int, bool> drop)
+        {
+            int from = Math.Max(0, v.Length - span), start = -1; var r = new List<double>(); for (int i = 0; i <= v.Length; i++)
+            {
+                if (i < v.Length && double.IsNaN(v[i])) { if (start < 0) start = i; continue; } if (start >= 0) { if (i == v.Length || !drop(start, i)) for (int k = Math.Max(start, from); k < i; k++) r.Add(v[k]); start = -1; } if (i < v.Length && i >= from) r.Add(v[i]);
+            }
+            return r.ToArray();
         }
         string Head(Situation.Finding f, Situation.Result sit, string apipaNow, string linkName)
         {

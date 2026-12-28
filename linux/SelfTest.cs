@@ -26,7 +26,7 @@ namespace AdeeboMeter
         static partial void All(ref int failed, ref bool ran)
         {
             ran = true; string dir0 = Cfg.DataDir, root0 = Cfg.Root; top = Path.Combine(Path.GetTempPath(), "adeebometer-selftest-" + Guid.NewGuid().ToString("N").Substring(0, 8)); Directory.CreateDirectory(top); Links.AddressesOf = n => addr.ContainsKey(n) ? addr[n] : new List<IPAddress>();
-            try { LinkTests(); BodyTests(); HostTests(); WireTests(); KeepTests(); } finally { Cfg.DataDir = dir0; Cfg.Root = root0; try { Directory.Delete(top, true); } catch (IOException) { } }
+            try { LinkTests(); T("a silence that is over is left out, one that goes on stays", () => { double x = double.NaN; Func<double[], int, int, string> w = (v, span, min) => string.Join(" ", Engine.Without(v, span, (f, t) => t - f >= min).Select(d => double.IsNaN(d) ? "x" : d.ToString(CultureInfo.InvariantCulture))); Is(w(new[] { 1, x, x, x, 2, x, 3 }, 7, 3), "1 2 x 3", "over"); Is(w(new[] { 1, x, 2, x, x, x }, 6, 3), "1 x 2 x x x", "goes on"); Is(w(new[] { x, x, x, 1, 2 }, 3, 3), "1 2", "began before the span"); Is(w(new double[0], 5, 3), "", "none"); }); BodyTests(); HostTests(); WireTests(); KeepTests(); } finally { Cfg.DataDir = dir0; Cfg.Root = root0; try { Directory.Delete(top, true); } catch (IOException) { } }
             Console.WriteLine(good + " passed, " + bad + " failed"); failed = bad;
         }
 

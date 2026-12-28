@@ -13,7 +13,8 @@ Restart=always
 RestartSec=2
 WatchdogSec=90
 TimeoutStartSec=60
-TimeoutStopSec=15
+# it takes a second; this is for a small device that is very busy when it is shut down
+TimeoutStopSec=45
 User=adeebometer
 Group=adeebometer
 StateDirectory=adeebometer
