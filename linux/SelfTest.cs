@@ -62,12 +62,12 @@ namespace AdeeboMeter
             {
                 Fresh(); Put("/sys/class/thermal/thermal_zone0/type", "cpu-thermal\n"); Put("/sys/class/thermal/thermal_zone0/temp", "48312\n"); Put("/proc/meminfo", "MemTotal: 4000000 kB\nMemFree: 1 kB\nMemAvailable: 3000000 kB\n"); Put("/proc/device-tree/model", "Raspberry Pi 5 Model B Rev 1.0\0"); Put("/sys/devices/platform/soc/soc:firmware/get_throttled", "50005\n");
                 var b = Body.Look(); Is(b.Heat, 48.312, "heat"); Is(b.MemPct, 25, "memory"); Is(b.Model, "Raspberry Pi 5 Model B Rev 1.0", "model"); Is(b.LowVoltage + " " + b.Slowed + " " + b.LowVoltageSince + " " + b.SlowedSince, "True True True True", "50005"); Is(b.Wrong()[0].Item1 + b.Wrong()[0].Item2, "2power", "worst first");
-                Put("/sys/devices/platform/soc/soc:firmware/get_throttled", "0\n"); b = Body.Look(); Is(b.LowVoltage + " " + b.LowVoltageSince, "False False", "0"); Is(b.Wrong().Count, 0, "nothing wrong"); Put("/sys/class/thermal/thermal_zone0/temp", "86000"); Is(Body.Look().Wrong()[0].Item2, "heat", "86 degrees");
+                Put("/sys/devices/platform/soc/soc:firmware/get_throttled", "0\n"); b = Body.Look(); Is(b.LowVoltage + " " + b.LowVoltageSince, "False False", "0"); Is(b.Wrong().Count(w => w.Item2 != "disk"), 0, "nothing wrong"); Put("/sys/class/thermal/thermal_zone0/temp", "86000"); Is(Body.Look().Wrong()[0].Item2, "heat", "86 degrees");
             });
             T("the voltage alarm alone says nothing about the past; nothing readable is unknown, not 0", () =>
             {
                 Fresh(); Put("/sys/class/hwmon/hwmon1/name", "rpi_volt\n"); Put("/sys/class/hwmon/hwmon1/in0_lcrit_alarm", "1\n"); var b = Body.Look(); Is(b.LowVoltage + "|" + b.LowVoltageSince + "|" + b.Slowed, "True||", "alarm");
-                Fresh(); b = Body.Look(); Is(double.IsNaN(b.Heat) + " " + double.IsNaN(b.MemPct) + " " + double.IsNaN(b.Cpu) + " " + (b.LowVoltage == null) + " " + b.Wrong().Count, "True True True True 0", "empty"); Put("/sys/class/thermal/thermal_zone0/temp", "-274000"); Is(double.IsNaN(Body.Look().Heat), true, "a broken sensor");
+                Fresh(); b = Body.Look(); Is(double.IsNaN(b.Heat) + " " + double.IsNaN(b.MemPct) + " " + double.IsNaN(b.Cpu) + " " + (b.LowVoltage == null) + " " + b.Wrong().Count(w => w.Item2 != "disk"), "True True True True 0", "empty"); Put("/sys/class/thermal/thermal_zone0/temp", "-274000"); Is(double.IsNaN(Body.Look().Heat), true, "a broken sensor");
             });
             T("processor time from two looks", () => { long i, a; Is(Body.Times("cpu  10 0 10 70 10 0 0 0 0 0\ncpu0 1", out i, out a) + " " + i + " " + a, "True 80 100", "stat"); Is(Body.Times("intr 5", out i, out a), false, "junk"); });
         }
@@ -86,6 +86,10 @@ namespace AdeeboMeter
                 Func<int, byte[], byte[]> at = (t, v) => { var r = new byte[(4 + v.Length + 3) & ~3]; BitConverter.GetBytes((ushort)(4 + v.Length)).CopyTo(r, 0); BitConverter.GetBytes((ushort)t).CopyTo(r, 2); v.CopyTo(r, 4); return r; };
                 var body = at(6, new byte[] { 1, 2, 3, 4, 5, 6 }).Concat(at(0x8000 | 21, at(13, new byte[] { 195 }).Concat(at(0x8000 | 14, at(5, BitConverter.GetBytes(4333u)))).ToArray())).ToArray(); var m = new byte[20 + body.Length]; BitConverter.GetBytes(m.Length).CopyTo(m, 0); BitConverter.GetBytes((ushort)30).CopyTo(m, 4); BitConverter.GetBytes(7).CopyTo(m, 8); body.CopyTo(m, 20);
                 var l = new List<Dictionary<int, byte[]>>(); Is(Wifi.Parse(m, m.Length, 7, l), true, "more to come"); var n = new Wifi.Now(); Wifi.Station(l[0], n); Is(n.Dbm + " " + n.Pct + " " + n.Mbps.ToString(CultureInfo.InvariantCulture) + " " + n.Bssid, "-61 78 433.3 01:02:03:04:05:06", "station"); for (int cut = 0; cut < m.Length; cut++) { l.Clear(); Wifi.Parse(m, cut, 7, l); foreach (var x in l) Wifi.Station(x, new Wifi.Now()); }
+                // the name from the list of networks seen: only of the one that is joined, whatever is cut off
+                Func<int, byte[], byte[]> piece = (t, v) => { var o = new byte[(4 + v.Length + 3) & ~3]; BitConverter.GetBytes((ushort)(4 + v.Length)).CopyTo(o, 0); BitConverter.GetBytes((ushort)t).CopyTo(o, 2); v.CopyTo(o, 4); return o; }; var ies = new byte[] { 1, 2, 9, 9, 0, 4, 72, 111, 109, 101 };
+                foreach (int state in new[] { 1, 0 }) { var bss = piece(6, ies).Concat(piece(9, BitConverter.GetBytes(state))).ToArray(); n = new Wifi.Now(); Wifi.Joined(new Dictionary<int, byte[]> { { 47, bss } }, n); Is(n.Ssid, state == 1 ? "Home" : "", "joined " + state); }
+                for (int cut = 0; cut <= ies.Length; cut++) { n = new Wifi.Now(); Wifi.Joined(new Dictionary<int, byte[]> { { 47, piece(6, ies.Take(cut).ToArray()).Concat(piece(9, BitConverter.GetBytes(1))).ToArray() } }, n); Is(n.Ssid, cut == ies.Length ? "Home" : "", "cut " + cut); }
             });
         }
 

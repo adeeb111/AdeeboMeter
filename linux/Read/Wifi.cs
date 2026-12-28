@@ -17,7 +17,7 @@ namespace AdeeboMeter
         [DllImport("libc", SetLastError = true)] static extern nint recv(int fd, byte[] b, nint n, int flags);
         [DllImport("libc", SetLastError = true)] static extern int setsockopt(int fd, int l, int o, long[] v, int n);
         [DllImport("libc")] static extern int close(int fd);
-        const int Genl = 16, CtrlId = 0x10, GetFamily = 3, GetInterface = 5, GetStation = 17, AIfindex = 3, AMac = 6, AStaInfo = 21, AFreq = 38, ASsid = 52, SSignal = 7, SAvg = 13, SRx = 14, RBit = 1, RBit32 = 5;
+        const int Genl = 16, CtrlId = 0x10, GetFamily = 3, GetInterface = 5, GetStation = 17, GetScan = 32, ABss = 47, BInfo = 6, BStatus = 9, BBeacon = 11, AIfindex = 3, AMac = 6, AStaInfo = 21, AFreq = 38, ASsid = 52, SSignal = 7, SAvg = 13, SRx = 14, RBit = 1, RBit32 = 5;
         static int family;
 
         // Windows' own scale, so a percent means the same on both: -100 dBm is 0, -50 is 100
@@ -39,11 +39,18 @@ namespace AdeeboMeter
             {
                 setsockopt(fd, 1, 20, new long[] { 2, 0 }, 16); var me = new byte[12]; me[0] = 16; if (bind(fd, me, 12) != 0) return null;
                 if (family == 0) { foreach (var m in Talk(fd, Message(CtrlId, 1, GetFamily, 1, Attr(2, Encoding.ASCII.GetBytes("nl80211\0"))))) { byte[] v; if (m.TryGetValue(1, out v) && v.Length >= 2) family = BitConverter.ToUInt16(v, 0); } if (family == 0) return null; }
-                var r = new Now(); var id = Attr(AIfindex, BitConverter.GetBytes((int)ix)); foreach (var m in Talk(fd, Message(family, 1, GetInterface, 2, id))) About(m, r); foreach (var m in Talk(fd, Message(family, 0x301, GetStation, 3, id))) Station(m, r); return r;
+                var r = new Now(); var id = Attr(AIfindex, BitConverter.GetBytes((int)ix)); foreach (var m in Talk(fd, Message(family, 1, GetInterface, 2, id))) About(m, r); foreach (var m in Talk(fd, Message(family, 0x301, GetStation, 3, id))) Station(m, r);
+                if (r.Ssid == "") foreach (var m in Talk(fd, Message(family, 0x301, GetScan, 4, id))) Joined(m, r);   /* newer kernels leave the name out above: it stands in their list of networks seen, beside the one that's joined. No scan is started */
+                return r;
             }
             finally { close(fd); }
         }
         internal static void About(Dictionary<int, byte[]> m, Now r) { byte[] v; if (m.TryGetValue(ASsid, out v)) r.Ssid = Clean(v); if (m.TryGetValue(AFreq, out v) && v.Length >= 4) r.Mhz = BitConverter.ToInt32(v, 0); }
+        internal static void Joined(Dictionary<int, byte[]> m, Now r)
+        {
+            byte[] v, st, ie; if (!m.TryGetValue(ABss, out v)) return; var b = Attrs(v, 0, v.Length); if (!b.TryGetValue(BStatus, out st) || st.Length < 4 || BitConverter.ToInt32(st, 0) != 1 || !b.TryGetValue(BInfo, out ie) && !b.TryGetValue(BBeacon, out ie)) return;
+            for (int at = 0; at + 2 <= ie.Length && at + 2 + ie[at + 1] <= ie.Length; at += 2 + ie[at + 1]) if (ie[at] == 0) { r.Ssid = Clean(ie.AsSpan(at + 2, ie[at + 1]).ToArray()); return; }
+        }
         internal static void Station(Dictionary<int, byte[]> m, Now r)
         {
             byte[] v; if (!m.TryGetValue(AStaInfo, out v)) return; var s = Attrs(v, 0, v.Length); byte[] g; if ((s.TryGetValue(SAvg, out g) || s.TryGetValue(SSignal, out g)) && g.Length >= 1) { int d = (sbyte)g[0]; if (d < 0) { r.Dbm = d; r.Pct = Pct(d); } }
