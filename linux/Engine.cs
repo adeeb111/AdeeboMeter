@@ -37,19 +37,28 @@ namespace AdeeboMeter
             else if (netEver && x.NetSent >= 5 && x.NetLost >= 2 && x.NetLostLately >= 2) { Set(0, SituationNow.Thin(new Situation.Finding { Lost = Math.Min(10, x.NetLostLately), Sent = Math.Min(10, x.NetSent) })); waiting = true; }
             else Set(0, "All quiet.");
             After(f, gw);
-            var was = Latest; var n = new Now { State = StateOf(f, sit, joining), Head = headline, Lv = level, Path = path, Why = f == null ? Situation.Kind.None : f.K, Waiting = waiting, Sure = f == null ? Situation.Sure.Confirmed : f.S }; n.Since = n.State == was.State ? was.Since : Clock.Mono; Latest = n; SayCause(f, sit);
+            var was = Latest; string st = StateOf(f, sit, joining); if ((st == "no_internet" || st == "no_router") && netEver && Cfg.NetSec > 0 && !NetQuiet) st = "unsure";   /* seconds early: it's said when the outage is written, so the two answers never disagree */
+            var n = new Now { State = st, Head = headline, Lv = level, Path = path, Why = f == null ? Situation.Kind.None : f.K, Waiting = waiting, Sure = f == null ? Situation.Sure.Confirmed : f.S }; n.Since = n.State == was.State ? was.Since : Clock.Mono; Latest = n; SayCause(f, sit);
         }
         // a router that ignores many of its pings anyway: how many in a row prove that it's gone (a chance of one in a thousand)
         int RouterNeeds(out int miss)
         {
             double[] v; lock (L) v = GwLong.Values(120); miss = 0; int n = v.Length; while (n > 0 && double.IsNaN(v[n - 1])) { n--; miss++; } if (n < 10) return 3; double p = (double)v.Take(n).Count(double.IsNaN) / n; return p <= 0.1 ? 3 : (int)Math.Ceiling(Math.Log(0.001) / Math.Log(Math.Min(p, 0.95)));
         }
-        protected override bool RouterSure() { if (!surer) return true; int miss; return miss_(out miss); } bool miss_(out int miss) { int need = RouterNeeds(out miss); return miss >= need; }
+        volatile int lazy = -1;
+        protected override bool RouterSure() { if (!surer) return true; int miss; return RouterNeeds(out miss) <= miss; }
         void RouterDoubt(Situation.In x)
         {
             // names: one failed lookup, or one from before the internet was asked, isn't a dead name server yet - the next one comes in seconds
-            if (x.NamesFailed && x.NetMiss == 0 && (x.NamesFailRun < 2 || x.NetSent < 3)) { x.NamesFailed = false; x.NamesMs = double.NaN; x.NamesFails = 0; x.NamesBad = 0; }
+            if (x.NamesFailed && (x.NetMiss == 0 && (x.NamesFailRun < 2 || x.NetSent < 3) || x.NetMiss > 0 && x.Few)) { x.NamesFailed = false; x.NamesMs = double.NaN; x.NamesFails = 0; x.NamesBad = 0; }
             if (Gone != "") { x.HomeRouter = true; return; }   /* its own link is gone: that's this end, whatever the router's address looks like */
+            // what this router doesn't answer itself, the internet through it does: it only ignores pings. Shown once beyond luck, it's this router's habit
+            double p = x.GwSent >= 8 ? (double)x.GwLost / x.GwSent : 0, q = x.GwLongSent >= 20 ? (double)x.GwLongLost / x.GwLongSent : 0; p = Math.Max(p, q); if (p >= 0.1 && x.GwMiss < Situation.DeadAfter + 7)
+            {
+                double[] v; lock (L) v = NetPing.Values(30); int c = 0; for (int i = v.Length - 1; i >= 0 && !double.IsNaN(v[i]); i--) c++; double luck = Math.Pow(1 - p, c); if (luck < 0.01) lazy = Epoch;
+                if (luck < 0.05 || lazy == Epoch && c >= 2) { x.GwLost = x.GwLongLost = x.GwBad = x.GwSpells = x.GwTogether = 0; if (x.GwMiss > 0) x.GwMiss = Math.Min(x.GwMiss, 2); }
+                else if (lazy == Epoch) { x.GwLost = x.GwLongLost = x.GwBad = x.GwSpells = 0; }   /* the internet is what's missing now: that is said, not the router's habit */
+            }
             int miss, need = RouterNeeds(out miss); if (miss >= Situation.DeadAfter && miss < need) { x.GwMiss = Situation.DeadAfter - 1; x.SameSpan = true; x.GwDropNow = true; }   /* neither dead nor there: it can't be told */
         }
         string Head(Situation.Finding f, Situation.Result sit, string apipaNow, string linkName)
