@@ -49,11 +49,11 @@ mv -f "$bin.new" "$bin"
 mv -f "$unit.new" "$unit"
 [ -e "$conf" ] || install -m 0644 "$here/adeebometer.conf" "$conf"
 
-# up to 20 seconds for the door to answer
+# up to 90 seconds for the door to answer, each try up to 25: on a slow or busy Pi the program alone needs seconds to start
 answers() {
-    n=0
-    while [ $n -lt 20 ]; do
-        if [ -S "$sock" ] && systemctl is-active --quiet adeebometer && timeout 5 "$bin" health >/dev/null 2>&1; then return 0; fi
+    end=$(($(date +%s) + 90)); n=0
+    while [ $n -lt 90 ] && [ "$(date +%s)" -lt $end ]; do   # n: the clock may be set back meanwhile
+        if [ -S "$sock" ] && systemctl is-active --quiet adeebometer && timeout 25 "$bin" health >/dev/null 2>&1; then return 0; fi
         n=$((n + 1)); sleep 1
     done
     return 1
