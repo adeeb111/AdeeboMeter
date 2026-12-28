@@ -17,7 +17,7 @@ namespace AdeeboMeter
         public static volatile bool History = true, Portal = true, Device = true;
         public static void Load(string file)
         {
-            string[] lines; try { if (!File.Exists(file)) return; lines = File.ReadAllLines(file); } catch (IOException e) { Program.Log("settings: " + e.Message); return; } catch (UnauthorizedAccessException e) { Program.Log("settings: " + e.Message); return; }
+            string[] lines; try { if (!File.Exists(file)) { Program.Log("settings: there is no " + file + " - the usual ones are used"); return; } lines = File.ReadAllLines(file); } catch (IOException e) { Program.Log("settings: " + e.Message); return; } catch (UnauthorizedAccessException e) { Program.Log("settings: " + e.Message); return; }
             foreach (var raw in lines)
             {
                 string l = raw.Trim(); if (l == "" || l[0] == '#') continue; int i = l.IndexOf('='); if (i < 0) { Program.Log("settings: not name=value: " + l); continue; }
@@ -74,7 +74,8 @@ namespace AdeeboMeter
         internal static void WriteFlushed(string path, IEnumerable<string> lines, Encoding enc)
         {
             Directory.CreateDirectory(Path.GetDirectoryName(path));
-            using (var f = new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.None)) using (var w = new StreamWriter(f, enc ?? new UTF8Encoding(false))) { foreach (var l in lines) w.WriteLine(l); w.Flush(); f.Flush(true); }
+            try { using (var f = new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.None)) using (var w = new StreamWriter(f, enc ?? new UTF8Encoding(false))) { foreach (var l in lines) w.WriteLine(l); w.Flush(); f.Flush(true); } }
+            catch (IOException) { if (path.EndsWith(".tmp", StringComparison.Ordinal)) try { File.Delete(path); } catch (IOException) { } catch (UnauthorizedAccessException) { } throw; }   /* a full disk: no half copies that fill it further */
         }
         // one step for a reader, and for a power cut: the new file is on the disk, then its name is, then the folder
         public static void ReplaceFile(string tmp, string dst) { File.Move(tmp, dst, true); Sys.SyncDir(Path.GetDirectoryName(dst)); }

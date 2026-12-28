@@ -40,10 +40,11 @@ namespace AdeeboMeter
         {
             kept = null; var r = new Link(); var names = Names().ToList();
             foreach (var v in names.Where(IsVpn).Where(UpNow).OrderBy(x => x, StringComparer.Ordinal)) { r.Vpn = true; r.VpnNames += (r.VpnNames == "" ? "" : ",") + v; long ix = Sys.Num("/sys/class/net/" + v + "/ifindex"); if (ix > 0) r.VpnIdx.Add((int)ix); }
-            var best = V4().Where(x => !IsVpn(x.Iface) && !IsVirtual(x.Iface)).OrderBy(x => x.Metric).FirstOrDefault();
+            string by = NameOf(Out(IPAddress.Parse("1.1.1.1")));   /* the way Linux itself takes, whatever table or rule says so: with two ways out only that one's router matters. Over a VPN or nowhere: the lowest metric */
+            var best = V4().Where(x => !IsVpn(x.Iface) && !IsVirtual(x.Iface)).OrderBy(x => x.Iface == by ? 0 : 1).ThenBy(x => x.Metric).FirstOrDefault();
             if (best != null) { r.Iface = best.Iface; r.Gw = best.Gw; }
             else { var b6 = V6().Where(x => !IsVpn(x.Iface) && !IsVirtual(x.Iface) && AddressesOf(x.Iface).Any(Global6)).OrderBy(x => x.Metric).FirstOrDefault(); if (b6 != null) { r.Iface = b6.Iface; r.Gw6 = b6.Gw; } }
-            if (r.Iface == "" && Cfg.Root == "") { string by = NameOf(OutOf(IPAddress.Parse("1.1.1.1"))); if (by != "" && Real(by)) r.Iface = r.Gw = by; }   /* a way out in another routing table: there, its router not known */
+            if (r.Iface == "" && by != "" && Real(by)) r.Iface = r.Gw = by;   /* a way out in another routing table: there, its router not known */
             foreach (var n in names.Where(Real)) if (Has(n)) { r.Carrier = true; if (r.Up == "" || !IsWifi(n) && IsWifi(r.Up)) r.Up = n; }
             string of = r.Iface != "" ? r.Iface : r.Up; r.Wifi = of != "" && IsWifi(of);
             var ips = of == "" ? new List<IPAddress>() : AddressesOf(of); var ip4 = ips.Where(a => a.AddressFamily == AddressFamily.InterNetwork && !IPAddress.IsLoopback(a)).ToList(); bool made = ip4.Count > 0 && ip4.All(a => a.GetAddressBytes()[0] == 169 && a.GetAddressBytes()[1] == 254);
@@ -109,6 +110,7 @@ namespace AdeeboMeter
             }
             catch (SocketException) { } return -1;
         }
+        internal static Func<IPAddress, int> Out = to => Cfg.Root == "" ? OutOf(to) : -1;
         static string NameOf(int ix) { if (ix > 0) foreach (var n in Names()) if (Sys.Num("/sys/class/net/" + n + "/ifindex") == ix) return n; return ""; }
         // bytes in and out since the adapter came up; false = not known
         public static bool Bytes(string iface, out long rx, out long tx) { rx = Sys.Num("/sys/class/net/" + iface + "/statistics/rx_bytes"); tx = Sys.Num("/sys/class/net/" + iface + "/statistics/tx_bytes"); return rx >= 0 && tx >= 0; }

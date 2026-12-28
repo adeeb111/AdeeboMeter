@@ -115,7 +115,7 @@ def s11b(r): r.engine(); r.healthy(); r.net.no_ping(r.net.r); r.net.no_ping(r.ne
 def s12(r): r.net.no_ping(r.net.r); r.engine(); r.until("ok", 75); r.hold(10, "ok"); r.outage(lambda: r.net.line(0, "silent"), lambda: r.net.line(1, "silent"), "no_internet", "cant_tell", never=("no_router",))
 
 @scenario("13", "never an address from the router: no_router", noaddr=True)
-def s13(r): r.engine(); r.until("no_router", 120, never=("ok", "no_internet")); r.hold(20, "no_router"); r.net.address(); r.until("ok", 100)
+def s13(r): r.engine(); t0 = time.time(); r.until("no_router", 120, never=("ok", "no_internet")); r.hold(20, "no_router"); r.net.address(); t1 = time.time(); r.until("ok", 100); r.one(t0, t1, "router")
 
 @scenario("13b", "the address is gone, the link stays: no_router")
 def s13b(r): r.engine(); r.healthy(); r.outage(lambda: (r.net.no_address(), time.time())[1], lambda: (r.net.address(), time.time())[1], "no_router", "router", never=("no_internet",))

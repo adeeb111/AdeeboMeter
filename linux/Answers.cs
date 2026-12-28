@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Threading;
 
 namespace AdeeboMeter
 {
@@ -21,8 +22,8 @@ namespace AdeeboMeter
             new[] { "status", "How the network is right now: state (ok, slow, no_internet, no_router, no_names, sign_in, unsure, checking), since when, how sure, the verdict in words, the path router > provider > names > internet with a level each (0 fine, 1 worth a look, 2 problem, 3 not measured), router and internet delay, loss and traffic. Instant, measures nothing new.", "", "1" },
             new[] { "outages", "When the internet was out: each outage's start, end and cause (router, line, vpn, blocked, sign_in or cant_tell), one plain sentence, and which parts of that time weren't watched. For 'what happened last night'. Input: when = last_night (default, 21:00 to 08:00), today, yesterday, week or yyyy-mm-dd; or hours = the last so many hours.", "when", "1" },
             new[] { "events_since", "Everything AdeeboMeter recorded after an event id, oldest first: id, time (time_known false = the clock wasn't set then), level (0 fine, 1 worth a look, 2 problem, 3 information), major or minor, kind, incident id, what. Ask with ask_next_with_after next time - nothing is missed or repeated. Kept a year. Input: after (0 = from the start), severity (all, major, minor), limit (1-100, default 100).", "since", "1" },
-            new[] { "health", "How this device itself feels: heat, processor, memory, disk and (on a Raspberry Pi) its power supply, with one plain sentence and what is wrong. null = can't be read here.", "", "1" },
-            new[] { "device", "What this machine needs from someone: services that failed or keep starting again, every drive with its room and in how many days it is full, updates that wait (security ones apart) and whether a restart is needed, when it last started and why. Read once a minute from what the system already knows; nothing is fetched or changed. known false or null = can't be read here, never \"none\".", "", "1" },
+            new[] { "health", "How this device itself feels: heat, processor, memory, disk and (on a Raspberry Pi) its power supply, with one plain sentence and what is wrong. measured_seconds_ago: how old that is. null = can't be read here.", "", "1" },
+            new[] { "device", "What this machine needs from someone: system services that failed or keep starting again (a user's own services aren't seen), every drive with its room and in how many days it is full, updates that wait (security ones apart) and whether a restart is needed, when it last started and why. Read once a minute from what the system already knows (updates: twice a day, or when something was installed); nothing is fetched or changed. known false or null = can't be read here, never \"none\".", "", "1" },
         };
         internal static Dictionary<string, object> Schema(string[] t)
         {
@@ -31,6 +32,7 @@ namespace AdeeboMeter
             if (t[2] == "since") { P("after", "number", "Event id to read after (0 = from the start)"); P("severity", "string", "all, major or minor"); P("limit", "number", "1-100, default 100"); }
             return new Dictionary<string, object> { { "type", "object" }, { "properties", props } };
         }
+        static readonly object reading = new object();
         static bool Writes(string tool) { return false; }
 
         internal static Tuple<bool, string> Answer(Engine m, string tool, Dictionary<string, object> args)
@@ -45,8 +47,9 @@ namespace AdeeboMeter
                 switch (tool)
                 {
                     case "status": r = Status(m); bad = ""; break;
-                    case "outages": r = Out(m, args, out bad); break;
-                    case "events_since": r = EventsSince(args, out bad); break;
+                    case "outages": case "events_since":   /* one at a time: a long history is a lot of reading for a Pi, and eight callers at once would pin it */
+                        if (!Monitor.TryEnter(reading, 10000)) return No("Someone else is reading the history right now. Try again in a moment.");
+                        try { r = tool == "outages" ? Out(m, args, out bad) : EventsSince(args, out bad); } finally { Monitor.Exit(reading); } break;
                     case "device": r = Needs(Host.Now); bad = ""; break;
                     default: r = Feels(m.Body ?? new Body()); bad = ""; break;
                 }
@@ -86,7 +89,7 @@ namespace AdeeboMeter
                 verdict = none ? "Nothing has been measured yet, so how the network is isn't known." : "The last readings are " + Long(a) + " old, so how the network is now isn't known. Last known: " + verdict;
                 state = "unsure"; sure = "can't tell"; lv = 3; since = a; path = new[] { 3, 3, 3, 3, 3 };
             }
-            else if (state == "ok" && !(netAgo <= Math.Max(Old, 2.0 * Cfg.NetSec + 30))) { state = "unsure"; sure = "can't tell"; lv = 3; path[2] = path[4] = 3; verdict = Cfg.NetSec == 0 ? "Your router answers. The internet check is off in the settings, so the internet isn't judged." : "Your router answers, but the internet hasn't been checked lately."; since = double.IsNaN(netAgo) ? since : netAgo; }   /* never ok from the router alone */
+            else if (state == "ok" && !(netAgo <= Math.Max(Old, 2.0 * Cfg.NetSec + 30))) { state = "unsure"; sure = "can't tell"; lv = 3; path[2] = path[4] = 3; string rt = m.GwEverReplied && NetWatch.GwAnswering ? "Your router answers" : "Your router isn't answering"; verdict = Cfg.NetSec == 0 ? rt + ". The internet check is off in the settings, so the internet isn't judged." : rt + ", but the internet hasn't been checked lately."; since = double.IsNaN(netAgo) ? since : netAgo; }   /* never ok from the router alone */
             double router = old || links && state == "no_router" ? double.NaN : m.GwPing.Avg(5), net = old ? double.NaN : m.NetPing.Avg(5), names = old ? double.NaN : NetWatch.DnsMedian(m.Dns.Values(3));
             Func<double, string> ms = v => double.IsNaN(v) ? "" : " (" + v.ToString(v < 10 ? "0.#" : "0", C) + " ms)"; Func<int, string, string, string, string> says = (l, fine, look, bad) => l == 0 ? fine : l == 1 ? look : l == 2 ? bad : "Not measured.";
             var way = new Dictionary<string, object>(); Action<string, int, string> hop = (k, l, w) => way[k] = new Dictionary<string, object> { { "level", (double)l }, { "says", w } };
@@ -96,7 +99,7 @@ namespace AdeeboMeter
             hop("internet", path[4], says(path[4], "The internet answers" + ms(net) + ".", "The internet is slow or loses replies" + ms(net) + ".", "The internet can't be reached."));
             return new Dictionary<string, object> {
                 { "state", state }, { "since", double.IsNaN(since) ? null : At(DateTime.Now.AddSeconds(-since)) }, { "how_sure", sure },
-                { "measured_seconds_ago", N(ago) }, { "readings_stale", old }, { "app", "AdeeboMeter " + Program.Version }, { "time", DateTime.Now.ToString("yyyy-MM-ddTHH:mm:sszzz", C) }, { "clock_known", Clocks.Known },
+                { "measured_seconds_ago", N(ago) }, { "internet_measured_seconds_ago", N(netAgo) }, { "readings_stale", old }, { "app", "AdeeboMeter " + Program.Version }, { "time", DateTime.Now.ToString("yyyy-MM-ddTHH:mm:sszzz", C) }, { "clock_known", Clocks.Known },
                 { "verdict", verdict }, { "level", (double)lv }, { "level_means", lv >= 0 && lv < 4 ? Means[lv] : "" }, { "still_warming_up", s.Waiting }, { "offline", s.Why == Situation.Kind.Offline },
                 { "path", way },
                 { "network", new Dictionary<string, object> { { "kind", kind }, { "adapter", adapter }, { "wifi_name", ssid }, { "wifi_signal_pct", sig >= 0 ? (object)(double)sig : null }, { "gateway", gw }, { "dns_server", dns }, { "vpn", vpn } } },
@@ -112,8 +115,8 @@ namespace AdeeboMeter
         // ---------- what the machine needs from someone
         internal static Dictionary<string, object> Needs(HostNow h)
         {
-            var wrong = h.Wrong; int lv = wrong.Count > 0 ? wrong[0].Item1 : h.All ? 0 : 3; bool sv = h.Failed != null, up = h.Waiting >= 0; var unknown = new List<string>(); if (!sv) unknown.Add("its services"); if (h.Rooms.Count == 0) unknown.Add("its drives"); if (!up) unknown.Add("its updates");
-            string s = !Cfg.Device ? "Looking after the device is off in the settings (device_checks)." : !h.Looked ? "It hasn't been looked at yet: that takes a minute after the start." : wrong.Count == 0 ? h.All ? "Nothing here needs you." : "Still looking: that takes a few minutes after the start." : wrong.Count == 1 ? wrong[0].Item2 : wrong[0].Item2 + " And " + (wrong.Count - 1).ToString(C) + " more."; if (h.All && unknown.Count > 0) s += " Not known here: " + string.Join(", ", unknown) + ".";
+            var wrong = h.Wrong; int lv = wrong.Count > 0 ? wrong[0].Item1 : h.All && h.Failed != null && h.Rooms.Count > 0 ? 0 : 3; bool sv = h.Failed != null, up = h.Waiting >= 0; var unknown = new List<string>(); if (!sv) unknown.Add("its services"); if (h.Rooms.Count == 0) unknown.Add("its drives"); if (!up) unknown.Add("its updates");
+            string s = !Cfg.Device ? "Looking after the device is off in the settings (device_checks)." : !h.Looked ? "It hasn't been looked at yet: that takes a minute after the start." : wrong.Count == 0 ? h.All ? lv == 0 ? "Nothing here needs you." : "Nothing that needs you was seen." : "Still looking: that takes a few minutes after the start." : wrong.Count == 1 ? wrong[0].Item2 : wrong[0].Item2 + " And " + (wrong.Count - 1).ToString(C) + " more."; if (h.All && unknown.Count > 0) s += " Not known here: " + string.Join(", ", unknown) + ".";
             Func<List<Unit>, object> units = l => (l ?? new List<Unit>()).Take(50).Select(u => (object)new Dictionary<string, object> { { "service", u.Id }, { "name", u.Name }, { "result", u.Result } }).ToList();
             return new Dictionary<string, object> {
                 { "summary", s }, { "looked_seconds_ago", h.At == DateTime.MinValue ? null : N(Ago(h.At), 0) }, { "level", (double)lv }, { "level_means", Means[lv] }, { "wrong", wrong.Take(50).Select(w => (object)new Dictionary<string, object> { { "level", (double)w.Item1 }, { "what", w.Item2 } }).ToList() },
@@ -151,7 +154,7 @@ namespace AdeeboMeter
             // the judgement of that moment. The first one that's sure stays; "blocked" gives way to a surer one
             internal void Judge(Ledger.E e)
             {
-                if (e.Kind == "gw") { if (e.Lv == 2 && Runs.SameBoot(e.Run, run) && e.Up - up <= 60) router = true; return; } int i = e.Text.IndexOf(':'); string w = i < 0 ? "" : e.Text.Substring(0, i); if (Said != "" && !blocked) { if (w == "line" && (Cause == "router" || Cause == "vpn") && Then == "") { Then = w; ThenAt = e.Utc; } return; }
+                if (e.Kind == "gw") { if (e.Lv == 2 && Runs.SameBoot(e.Run, run) && e.Up - up <= 60) router = true; return; } int i = e.Text.IndexOf(':'); string w = i < 0 ? "" : e.Text.Substring(0, i); if (Said != "" && !blocked) { if ((w == "line" || w == "router" || w == "sign_in") && w != Cause && Then == "") { Then = w; ThenAt = e.Utc; } return; }
                 if (w != "router" && w != "line" && w != "vpn" && w != "sign_in" && (w != "blocked" || blocked)) return; blocked = w == "blocked"; Cause = w; Said = e.Text.Substring(i + 1).Trim();
             }
             internal Gone Done() { if (Said == "" && router) Cause = "router"; return this; }
@@ -188,7 +191,7 @@ namespace AdeeboMeter
             DateTime ua = hours > 0 ? Clocks.Utc().AddHours(-hours) : Utc(a), ub = Utc(b); if (ub > Clocks.Utc()) ub = Clocks.Utc(); const int Most = 50; List<Gone> list; List<Ledger.E> also; int count, lost, skipped; double sum; bool least; Dictionary<string, int> by; Gone first; bool quiet = m.DownSince != DateTime.MinValue;
             {
                 list = new List<Gone>(); also = new List<Ledger.E>(); by = new Dictionary<string, int>(); count = lost = skipped = 0; sum = 0; least = false; first = null; long from = Ledger.Before(ua);
-                Find(Ledger.After(from).Select(e => { if ((e.Lv == 1 || e.Lv == 2) && e.Sure && (e.Kind == "hardware" || e.Kind == "power" || e.Kind == "verdict" || e.Kind == "service" || e.Kind == "storage") && e.Utc >= ua && e.Utc <= ub) { also.Add(e); if (also.Count > 20) { also.RemoveAt(0); skipped++; } } return e; }), quiet, g =>
+                Find(Ledger.After(from).Select(e => { if ((e.Lv == 1 || e.Lv == 2) && e.Sure && (e.Kind == "hardware" || e.Kind == "power" || e.Kind == "verdict" || e.Kind == "service" || e.Kind == "storage" || e.Kind == "sign_in") && e.Utc >= ua && e.Utc <= ub) { also.Add(e); if (also.Count > 20) { also.RemoveAt(0); skipped++; } } return e; }), quiet, g =>
                 {
                     if (!g.Sure) { if (g.Lo < ub && g.Hi > ua) { lost++; list.Add(g); if (list.Count > Most) list.RemoveAt(0); } return; }
                     if (!(g.From < ub && (g.To > ua || g.From >= ua))) return; count++; first = first ?? g; int n; by.TryGetValue(g.Cause, out n); by[g.Cause] = n + 1; if (!g.Known && !g.Ongoing) least = true; sum += Mins(g.From < ua ? ua : g.From, g.To > ub ? ub : g.To); list.Add(g); if (list.Count > Most) list.RemoveAt(0);
@@ -197,7 +200,7 @@ namespace AdeeboMeter
             var rows = new List<object>(); foreach (var g in list)
             {
                 bool end = g.Known || g.Ongoing; var o = new Dictionary<string, object> { { "start", g.Sure ? At(g.From) : null }, { "end", g.Known && g.Sure ? At(g.To) : null }, { "end_known", g.Known }, { "ongoing", g.Ongoing }, { "minutes", end ? N(Mins(g.From, g.To)) : null }, { "cause", g.Cause }, { "cause_text", CauseWords(g.Cause) } };
-                if (g.Said != "") o["said_then"] = g.Said; if (g.Then != "") { o["then_cause"] = g.Then; o["then_from"] = g.Sure ? At(g.ThenAt) : null; o["cause_text"] = CauseWords(g.Cause) + " Later the router answered again and the line was still dead: from then on it was the line."; } if (!end) { o["still_down_at"] = g.Sure ? At(g.To) : null; o["at_least_minutes"] = N(Mins(g.From, g.To)); }
+                if (g.Said != "") o["said_then"] = g.Said; if (g.Then != "") { o["then_cause"] = g.Then; o["then_from"] = g.Sure ? At(g.ThenAt) : null; o["cause_text"] = CauseWords(g.Cause) + (g.Then == "router" ? " Later the router (or the way to it) went too: from then on it was at home." : g.Then == "sign_in" ? " Later the network wanted someone to sign in on its page." : g.Cause == "router" ? " Later the router answered again and the line was still dead: from then on it was the line." : " Later it was the line."); } if (!end) { o["still_down_at"] = g.Sure ? At(g.To) : null; o["at_least_minutes"] = N(Mins(g.From, g.To)); }
                 if (!g.Sure) { o["time_known"] = false; o["some_time_between"] = new Dictionary<string, object> { { "from", g.Lo == DateTime.MinValue ? null : At(g.Lo) }, { "to", At(g.Hi) } }; } rows.Add(o);
             }
             double watched = 0; var gaps = new List<object>(); var at = ua; int more = 0; Action<DateTime, DateTime> gap = (x, y) => { if (Mins(x, y) < 1) return; if (gaps.Count >= 100) { more++; return; } gaps.Add(new Dictionary<string, object> { { "from", At(x) }, { "to", At(y) }, { "minutes", N(Mins(x, y), 0) } }); };
@@ -207,6 +210,7 @@ namespace AdeeboMeter
                 { "watched_minutes", N(watched, 0) }, { "not_watched", gaps }, { "clock_known", Clocks.Known }, { "times_are", "local time, UTC" + DateTime.Now.ToString("zzz", C) + " now" },
                 { "also", also.Select(e => (object)new Dictionary<string, object> { { "time", At(e.Utc) }, { "level", (double)e.Lv }, { "kind", e.Kind }, { "what", e.Text } }).ToList() } };
             if (count == 0 && lost == 0 && (Clocks.Utc() - ub).TotalMinutes < 1 && (m.Latest.State == "no_internet" || m.Latest.State == "no_router")) r["summary"] = "There is no internet right now, but no moment when it stopped was seen.";
+            else if (count == 0 && also.Any(e => e.Kind == "sign_in")) r["summary"] = (string)r["summary"] + " But a sign-in page was in the way, so the web didn't work then.";
             if (count + lost > list.Count) r["outages_earlier_left_out"] = (double)(count + lost - list.Count); if (lost > 0) r["count_time_unknown"] = (double)lost; if (more > 0) r["not_watched_more"] = (double)more; if (skipped > 0) r["also_earlier_left_out"] = (double)skipped; return r;
         }
         internal static string Say(int count, Gone first, bool on, Dictionary<string, int> by, int lost, string words, double sum, bool least, double watched, double missing)
@@ -216,7 +220,7 @@ namespace AdeeboMeter
             else
             {
                 string times = count == 1 ? "once" : count == 2 ? "twice" : count.ToString(C) + " times", len = least && sum < 1 ? "how long isn't known" : (least ? "at least " : "") + Len(sum) + (count > 1 ? " in all" : "") + (on ? (count > 1 ? ", and it still is" : " so far") : ""); var since = first.From.ToLocalTime();
-                s = (count == 1 && on ? "The internet is out now, since " + since.ToString(since.Date == DateTime.Today ? "HH:mm" : "yyyy-MM-dd HH:mm", C) : "The internet was out " + times + " " + words) + ", " + len + "; " + (by.Count == 1 ? count == 1 && first.Then != "" ? (first.Cause == "vpn" ? "maybe the VPN" : "your router") + " first, then the line" : Blame(first.Cause) : string.Join(", ", by.Select(g => g.Value.ToString(C) + " x " + Brief(g.Key)))) + ".";
+                s = (count == 1 && on ? "The internet is out now, since " + since.ToString(since.Date == DateTime.Today ? "HH:mm" : "yyyy-MM-dd HH:mm", C) : "The internet was out " + times + " " + words) + ", " + len + "; " + (by.Count == 1 ? count == 1 && first.Then != "" ? Brief(first.Cause) + " first, then " + Brief(first.Then) : Blame(first.Cause) : string.Join(", ", by.Select(g => g.Value.ToString(C) + " x " + Brief(g.Key)))) + ".";
                 if (least) s += count == 1 ? " When it ended wasn't seen." : " Not every end was seen."; if (gap) s += " " + Len(missing) + " of that time wasn't watched" + off + ".";
             }
             if (lost > 0) s += " " + (lost == 1 ? "One more outage was" : lost.ToString(C) + " more outages were") + " at a time this device doesn't know: its clock wasn't set then.";
@@ -229,26 +233,27 @@ namespace AdeeboMeter
             double after, limit; string sev; bad = "";
             if (!Num(args, "after", 0, out after) || after < 0 || after > 9e15) { bad = "\"after\" has to be an event number, 0 or more."; return null; } if (!Num(args, "limit", 100, out limit)) { bad = "\"limit\" has to be a number from 1 to 100."; return null; }
             if (!Word(args, "severity", out sev) || sev != "" && sev != "all" && sev != "major" && sev != "minor") { bad = "\"severity\" can be all, major or minor."; return null; }
-            int max = (int)Math.Max(1, Math.Min(100, limit)); long from = (long)after, newest; var l = Ledger.Since(from, sev == "major" || sev == "minor" ? sev : "all", max + 1, out newest); bool more = l.Count > max; if (more) l.RemoveRange(max, l.Count - max);
+            long oldest = Ledger.Oldest; int max = (int)Math.Max(1, Math.Min(100, limit)); long from = (long)after, newest; var l = Ledger.Since(from, sev == "major" || sev == "minor" ? sev : "all", max + 1, out newest); bool more = l.Count > max; if (more) l.RemoveRange(max, l.Count - max);
             // nothing new: the same number again. A number that was never given: the history began again
             bool again = l.Count == 0 && from > newest; double next = l.Count > 0 ? l[l.Count - 1].Id : again ? 0 : Math.Max(from, newest);   /* all up to newest were looked at */
             var r = new Dictionary<string, object> { { "after", (double)from }, { "events", l.Select(e => (object)new Dictionary<string, object> { { "id", (double)e.Id }, { "time", At(e.Utc) }, { "time_known", e.Sure && e.Told }, { "level", (double)e.Lv }, { "major", e.Sev == "M" }, { "why_major", e.Sev != "M" ? "" : e.Kind == "major" ? "inet" : "repeat" }, { "kind", e.Kind }, { "incident", (double)e.Inc }, { "what", e.Text } }).ToList() }, { "ask_next_with_after", next }, { "more_waiting", more },
-                { "note", again ? "Numbers here only go up to " + newest.ToString(C) + ": this device's history began again (cleared, or a new SD card). Ask from 0." : "level: 0 fine, 1 worth a look, 2 problem, 3 information. major: internet down over 2 minutes, or the same problem 3 times in 7 days." } };
+                { "note", again ? "Numbers here only go up to " + newest.ToString(C) + ": this device's history began again (cleared, or a new SD card). Ask from 0." : (oldest > from + 1 ? "What came before number " + oldest.ToString(C) + " is no longer kept, so something may be missing here. " : "") + "level: 0 fine, 1 worth a look, 2 problem, 3 information. major: internet down over 2 minutes, or the same problem 3 times in 7 days." } };
             return r;
         }
 
         // ---------- how the device itself feels
         internal static Dictionary<string, object> Feels(Body b)
         {
-            var wrong = b.Wrong(); bool slowed = b.Slowed == true && wrong.All(w => w.Item2 != "power" && w.Item2 != "heat"); int lv = wrong.Count > 0 ? wrong.Max(w => w.Item1) : slowed ? 1 : 0; var fine = new List<string>(); var not = new List<string>(); string says;
+            var wrong = b.Wrong(); bool slowed = b.Slowed == true && wrong.All(w => w.Item2 != "power" && w.Item2 != "heat"); double age = Ago(b.At); int lv = wrong.Count > 0 ? wrong.Max(w => w.Item1) : slowed ? 1 : double.IsNaN(b.MemPct) && double.IsNaN(b.DiskFreeGb) ? 3 : 0; var fine = new List<string>(); var not = new List<string>(); string says;
             if (double.IsNaN(b.Heat)) not.Add("its heat"); else fine.Add(b.Heat.ToString("0", C) + " °C");
             bool mem = !double.IsNaN(b.MemPct), disk = !double.IsNaN(b.DiskFreeGb); if (mem && disk) fine.Add("memory and disk are fine"); else if (mem) fine.Add("memory is fine"); else if (disk) fine.Add("the disk is fine"); if (!mem) not.Add("memory"); if (!disk) not.Add("the disk");
             if (b.LowVoltage == false) fine.Add("the power supply is steady" + (b.LowVoltageSince == null ? " now" : "")); else if (b.LowVoltage == null) not.Add("the power supply");
             string unknown = not.Count == 0 ? "" : " Not known here: " + string.Join(", ", not) + ".";
-            if (wrong.Count > 0) says = string.Join(" ", wrong.Select(w => w.Item3)) + unknown; else if (slowed) says = "This device is slowing itself down right now to protect itself." + unknown; else if (!mem && !disk && double.IsNaN(b.Heat)) { says = "How this device feels isn't known yet."; lv = 3; } else says = "Fine: " + string.Join(", ", fine) + "." + unknown;
+            if (wrong.Count > 0) says = string.Join(" ", wrong.Select(w => w.Item3)) + unknown; else if (slowed) says = "This device is slowing itself down right now to protect itself." + unknown; else if (!mem && !disk && double.IsNaN(b.Heat)) { says = "How this device feels isn't known yet."; lv = 3; } else says = (lv == 3 ? "All that can be read here: " : "Fine: ") + string.Join(", ", fine) + "." + unknown;
+            if (age > 120) { lv = 3; says = "The last readings are " + Long(age) + " old, so how it is now isn't known. Last known: " + says; }
             return new Dictionary<string, object> {
                 { "feels", says }, { "level", (double)lv }, { "level_means", Means[lv] }, { "wrong", wrong.Select(w => (object)new Dictionary<string, object> { { "level", (double)w.Item1 }, { "kind", w.Item2 }, { "what", w.Item3 } }).ToList() },
-                { "heat_c", N(b.Heat) }, { "cpu_pct", N(b.Cpu) }, { "memory_pct", N(b.MemPct) }, { "memory_free_mb", N(b.MemFreeMb, 0) }, { "disk_free_gb", N(b.DiskFreeGb) }, { "disk_read_only", disk ? (object)b.DiskReadOnly : null },
+                { "measured_seconds_ago", N(age, 0) }, { "heat_c", N(b.Heat) }, { "cpu_pct", N(b.Cpu) }, { "memory_pct", N(b.MemPct) }, { "memory_free_mb", N(b.MemFreeMb, 0) }, { "disk_free_gb", N(b.DiskFreeGb) }, { "disk_read_only", disk ? (object)b.DiskReadOnly : null },
                 { "power", new Dictionary<string, object> { { "low_voltage_now", B(b.LowVoltage) }, { "slowed_now", B(b.Slowed) }, { "low_voltage_since_start", B(b.LowVoltageSince) }, { "slowed_since_start", B(b.SlowedSince) }, { "read_from", b.PowerFrom == "" ? null : b.PowerFrom } } },
                 { "up_hours", N(b.UpHours) }, { "model", b.Model == "" ? null : b.Model } };
         }

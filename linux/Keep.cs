@@ -28,8 +28,12 @@ namespace AdeeboMeter
         // atLeast: the highest number known from elsewhere, so a damaged last file never gives one out again
         public void Start(long atLeast)
         {
-            lock (k) { held.Clear(); inLast = 0; last = null; long top = atLeast; var f = Files(); if (f.Count > 0) { last = f[f.Count - 1]; Mend(last); foreach (var l in Lines(last)) { inLast++; if (l.Key > top) top = l.Key; } top = Math.Max(top, FirstOf(last) - 1); } next = top + 1; }
+            lock (k) { held.Clear(); inLast = 0; last = null; long top = atLeast; var f = Files(); if (f.Count > 0) { last = f[f.Count - 1]; Mended = Mend(last); long cut = Mended; int bad = 0; foreach (var l in Lines(last, () => bad++)) { inLast++; bad = 0; if (l.Key > top) top = l.Key; } top = Math.Max(top, FirstOf(last) - 1) + bad + (cut > 0 ? cut / 20 + 1 : 0); } next = top + 1; }   /* what can't be read at the end had numbers too, and someone may have seen them: they are passed over */
         }
+        internal void Forget() { lock (k) { held.Clear(); next = -1; } }
+        long Mended;
+        static bool Whole(string file) { try { using (var f = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite)) { if (f.Length == 0) return true; f.Seek(-1, SeekOrigin.End); return f.ReadByte() == '\n'; } } catch (FileNotFoundException) { return true; } }
+        public long Oldest { get { var f = Files(); return f.Count == 0 ? 0 : FirstOf(f[0]); } }
         public long Next { get { lock (k) { if (next < 0) Start(0); return next; } } }
         public long Written { get { lock (k) return (next < 0 ? 1 : held.Count > 0 ? held[0].Key : next) - 1; } }   /* the last number that's on the disk */
         public int Waiting { get { lock (k) return held.Count; } }
@@ -46,7 +50,7 @@ namespace AdeeboMeter
         {
             while (held.Count > 0)
             {
-                bool isNew = last == null || inLast >= each || !File.Exists(last); if (isNew) { string d = dir(); if (!Directory.Exists(d)) { Directory.CreateDirectory(d); Sys.SyncDir(Path.GetDirectoryName(d)); } last = Path.Combine(d, name + "-" + held[0].Key.ToString("000000000000", C) + ".csv"); inLast = 0; }
+                bool isNew = last == null || inLast >= each || !File.Exists(last); if (isNew) { string d = dir(); if (!Directory.Exists(d)) { Directory.CreateDirectory(d); Sys.SyncDir(Path.GetDirectoryName(d)); } last = Path.Combine(d, name + "-" + held[0].Key.ToString("000000000000", C) + ".csv"); inLast = 0; } else if (!Whole(last)) Mend(last);   /* a card that couldn't be written at the start: its half line goes now, or the next one would hang on it */
                 int n = Math.Min(held.Count, Math.Max(1, each - inLast)); var b = Encoding.UTF8.GetBytes(string.Concat(held.Take(n).Select(h => h.Value + "\n")));
                 using (var f = new FileStream(last, FileMode.OpenOrCreate, FileAccess.Write, FileShare.ReadWrite, 0)) { long was = f.Seek(0, SeekOrigin.End); try { f.Write(b, 0, b.Length); f.Flush(flush); } catch (IOException) { try { f.SetLength(was); } catch (IOException) { } throw; } }   /* a full disk: no half line stays, and the whole line waits */
                 if (isNew && flush) Sys.SyncDir(Path.GetDirectoryName(last)); inLast += n; held.RemoveRange(0, n);
@@ -70,7 +74,7 @@ namespace AdeeboMeter
             }
             catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { Program.Log("history: " + Path.GetFileName(file) + ": " + e.Message); return 0; }
         }
-        static IEnumerable<KeyValuePair<long, string>> Lines(string f)
+        static IEnumerable<KeyValuePair<long, string>> Lines(string f, Action bad = null)
         {
             FileStream s; try { s = new FileStream(f, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete); } catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { if (!(e is FileNotFoundException)) ReadErrors++; Program.Log("history read: " + e.Message); yield break; }
             using (s) using (var r = new StreamReader(s, Encoding.UTF8))
@@ -78,7 +82,7 @@ namespace AdeeboMeter
                 var sb = new StringBuilder(); var b = new char[8192]; while (true)
                 {
                     int n; try { n = r.Read(b, 0, b.Length); } catch (IOException e) { ReadErrors++; Program.Log("history read: " + e.Message); yield break; } if (n <= 0) yield break;
-                    for (int i = 0; i < n; i++) { if (b[i] != '\n') { if (sb.Length < 2000) sb.Append(b[i]); continue; } string t = Open(sb.ToString()); sb.Clear(); int c = t == null ? -1 : t.IndexOf(','); long id; if (c > 0 && long.TryParse(t.Substring(0, c), NumberStyles.None, C, out id)) yield return new KeyValuePair<long, string>(id, t.Substring(c + 1)); }
+                    for (int i = 0; i < n; i++) { if (b[i] != '\n') { if (sb.Length < 2000) sb.Append(b[i]); continue; } string t = Open(sb.ToString()); sb.Clear(); int c = t == null ? -1 : t.IndexOf(','); long id; if (c > 0 && long.TryParse(t.Substring(0, c), NumberStyles.None, C, out id)) yield return new KeyValuePair<long, string>(id, t.Substring(c + 1)); else if (bad != null) bad(); }
                 }
             }
         }
@@ -114,6 +118,7 @@ namespace AdeeboMeter
         {
             double now = Offset; if (first) { first = false; offset = now; Set = Runs.TrustThisBoot == 2 || Synced(); Known = Set || Runs.TrustThisBoot == 1 || Battery(); if (!Known) Program.Log("clock: no time server has set it yet - what is written now gets its right time when one does"); return TimeSpan.Zero; }
             double by = now - offset; offset = now; bool jumped = Math.Abs(by) >= 2; if (jumped) Program.Log("clock: it moved by " + Math.Round(by).ToString(CultureInfo.InvariantCulture) + " s");
+            if (jumped && Set && !Synced()) { Set = Known = false; Program.Log("clock: it was changed by something else than a time server - it isn't trusted until one sets it"); }   /* lines written now get their time from what the time server said before */
             if (!Set && Synced()) { Set = Known = true; Runs.Save(true); Program.Log("clock: set by a time server"); } return jumped ? TimeSpan.FromSeconds(by) : TimeSpan.Zero;
         }
         internal static void ResetForTest() { first = true; Known = Set = false; }
@@ -224,6 +229,7 @@ namespace AdeeboMeter
         static bool Problem(E e) { return (e.Lv == 1 || e.Lv == 2) && e.Kind != "major" && e.Kind != "verdict" && e.Kind != "cause"; }
         static int Count(string kind, double at) { List<double> l; if (!problems.TryGetValue(kind, out l)) problems[kind] = l = new List<double>(); l.RemoveAll(x => at - x > 7 * 86400); l.Add(at); if (l.Count > 3) l.RemoveAt(0); return l.Count; }
         public static long LastId { get { return book.Next - 1; } }
+        public static long Oldest { get { return book.Oldest; } }
         public static int Waiting { get { return book.Waiting; } }
         public static E Record(string kind, int lv, string text) { return Record(kind, lv, text, Clocks.Up(), null); }
         // up: when it happened, in seconds since the device started (now, or a little earlier); of: a run before this one, whose line it is
@@ -259,9 +265,9 @@ namespace AdeeboMeter
             while (at > 0) { var t = TailOf(f[at - 1]).Last; var e = t.Value == null ? null : Of(t.Key, t.Value); if (e != null && e.Sure && e.Utc < utc) break; at--; }
             for (int i = at - 1; i >= 0 && i >= at - 20; i--) { int lv = TailOf(f[i]).Inet; if (lv < 0) continue; if (lv == 2) at = i; break; } return f.Count == 0 || at == 0 ? 0 : Book.Number(f[at]) - 1;
         }
-        // 13 months, and never more than 300 files of 5,000 lines. By age only while the date is known
-        public static void Tidy() { var cut = Clocks.Utc().AddMonths(-13); book.Tidy(300, next => { if (!Clocks.Known) return false; var l = book.First(next); var e = l == null ? null : Of(l.Value.Key, l.Value.Value); return e != null && e.Sure && e.Utc < cut; }); }
-        internal static void ResetForTest() { lock (k) { ready = false; book.Start(0); full.Clear(); } }
+        // 13 months, and never more than 300 files of 5,000 lines. By age only while a time server's word is there: a clock battery can be years off
+        public static void Tidy() { var cut = Clocks.Utc().AddMonths(-13); book.Tidy(300, next => { if (!Clocks.Set) return false; var l = book.First(next); var e = l == null ? null : Of(l.Value.Key, l.Value.Value); return e != null && e.Sure && e.Utc < cut; }); }
+        internal static void ResetForTest() { lock (k) { ready = false; book.Forget(); full.Clear(); } }
     }
 
     // one line a minute: worst level, processor, memory, traffic, router and internet times, loss, network, why. For looking back at a slow evening

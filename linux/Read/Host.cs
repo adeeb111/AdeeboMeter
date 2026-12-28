@@ -164,9 +164,9 @@ namespace AdeeboMeter
             var r = new List<Mount>(); foreach (var g in all.GroupBy(m => m.Type == "zfs" ? m.Dev.Split('/')[0] : m.Dev)) { var m = g.Where(x => at[x.At] == x && !Under(x.At, at)).OrderBy(x => x.At.Length).FirstOrDefault(); if (m != null) r.Add(m); else hidden.Add(g.OrderBy(x => x.At.Length).First().At); } return r.OrderBy(m => m.At, StringComparer.Ordinal).ToList();
         }
         // the number of the drive that holds a folder, whatever is mounted there (a service's own folder is mounted once more; memory is no drive)
-        internal static string Holder(string text, string dir)
+        internal static string Holder(string text, string dir, out string kind)
         {
-            string at = "", num = ""; foreach (var x in text.Split('\n')) { int i = x.IndexOf(" - ", StringComparison.Ordinal); if (i < 0) continue; var a = x.Substring(0, i).Split(' '); if (a.Length < 6) continue; string p = Plain(a[4]); if ((p == "/" || dir == p || dir.StartsWith(p + "/", StringComparison.Ordinal)) && p.Length >= at.Length) { at = p; num = a[2]; } } return num;
+            string at = "", num = ""; kind = ""; foreach (var x in text.Split('\n')) { int i = x.IndexOf(" - ", StringComparison.Ordinal); if (i < 0) continue; var a = x.Substring(0, i).Split(' '); if (a.Length < 6) continue; string p = Plain(a[4]); if ((p == "/" || dir == p || dir.StartsWith(p + "/", StringComparison.Ordinal)) && p.Length >= at.Length) { at = p; num = a[2]; string t = x.Substring(i + 3); kind = t.StartsWith("tmpfs ", StringComparison.Ordinal) || t.StartsWith("ramfs ", StringComparison.Ordinal) || t.StartsWith("overlay ", StringComparison.Ordinal) && (t.Contains("upperdir=/media/root-rw") || t.Contains("upperdir=/overlay/")) ? "memory" : ""; } } return num;   /* overlay: the way Raspberry Pi OS keeps its card read only (raspi-config) */
         }
         static bool Under(string p, Dictionary<string, Mount> at) { for (int i = p.LastIndexOf('/'); i > 0; i = p.LastIndexOf('/', i - 1)) { Mount m; if (at.TryGetValue(p.Substring(0, i), out m) && m.Dev == "tmpfs" && (p.StartsWith("/home/", StringComparison.Ordinal) || p.StartsWith("/root/", StringComparison.Ordinal))) return true; } return false; }
         // a small partition (the one it starts from) is judged by its share, a normal one the way the app judges drives
@@ -184,7 +184,7 @@ namespace AdeeboMeter
         const string RoomFile = "room.txt"; static readonly HashSet<string> wrote = new HashSet<string>(StringComparer.Ordinal);
         static void Drives(HostNow h)
         {
-            string text = Sys.Read("/proc/self/mountinfo"); if (text == "") return; var mounts = Mounts(text, h.Hidden); double day = Math.Floor(Clocks.Seconds(Clocks.Utc()) / 86400); bool clock = Clocks.Set, more = false; var old = Store.Read(RoomFile).Where(r => r.Length == 4).ToList(); string mine = Holder(text, Cfg.DataDir);
+            string text = Sys.Read("/proc/self/mountinfo"); if (text == "") return; var mounts = Mounts(text, h.Hidden); double day = Math.Floor(Clocks.Seconds(Clocks.Utc()) / 86400); bool clock = Clocks.Set, more = false; var old = Store.Read(RoomFile).Where(r => r.Length == 4).ToList(); string kind, mine = Holder(text, Cfg.DataDir, out kind); if (kind == "memory") h.Wrong.Add(Tuple.Create(1, "Its history isn't kept: this system writes changes to memory only, so a restart or a power cut clears it."));
             var seen = new HashSet<string>(StringComparer.Ordinal); foreach (var m in mounts)
             {
                 asking = Clean(m.At, 120); var s = Space(m.At); asking = ""; if (s == null || !(s[1] > 0)) continue; var r = new Room { At = Clean(m.At, 120), Type = m.Type, Dev = Clean(m.Dev, 80), FreeGb = Math.Max(0, s[0]), Gb = s[1], ReadOnly = m.ReadOnly, Lv = m.ReadOnly ? 0 : Level(s[0], s[1]) }; h.Rooms.Add(r); seen.Add(r.At);
@@ -213,7 +213,7 @@ namespace AdeeboMeter
             var names = new List<string>(); all = held = 0; bool back = false; foreach (var l in text.Split('\n'))
             {
                 if (l.StartsWith("The following packages have been kept back", StringComparison.Ordinal)) { back = true; continue; } if (back && l.StartsWith("  ", StringComparison.Ordinal)) { held += l.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries).Length; continue; } back = false;
-                if (!l.StartsWith("Inst ", StringComparison.Ordinal)) continue; all++; int i = l.IndexOf('('); if (i >= 0 && l.IndexOf("security", i, StringComparison.OrdinalIgnoreCase) >= 0) names.Add(l.Substring(5).Split(' ')[0]);
+                if (!l.StartsWith("Inst ", StringComparison.Ordinal)) continue; all++; int i = l.IndexOf('('); if (i >= 0) i = l.IndexOf(' ', i);   /* past the version: "2.0-security-fix" is none */ if (i >= 0 && l.IndexOf("security", i, StringComparison.OrdinalIgnoreCase) >= 0) names.Add(l.Substring(5).Split(' ')[0]);
             }
             return names;
         }
@@ -243,7 +243,7 @@ namespace AdeeboMeter
         {
             Restart(h); h.ListDays = ListAge(); if (double.IsNaN(h.ListDays)) { aptAll = aptHeld = -1; aptSec = null; return; } if (h.ListDays > 14) h.Wrong.Add(Tuple.Create(1, "The list of updates is " + Days(h.ListDays) + " old, so there may be more."));
             string mark = string.Join("|", new[] { "/var/lib/apt/lists", "/var/lib/dpkg/status" }.Select(p => { try { return File.GetLastWriteTimeUtc(Cfg.Root + p).Ticks.ToString(C); } catch (IOException) { return ""; } catch (UnauthorizedAccessException) { return ""; } }));
-            if (aptAt == DateTime.MinValue || (Clock.Mono - aptAt).TotalHours >= 12 || mark != aptFor && (Clock.Mono - aptAt).TotalMinutes >= 10) { aptFor = mark; string t = Apt(); aptAt = Clock.Mono; aptBroken = t == Broken; aptAll = aptHeld = -1; aptSec = null; if (t != null && !aptBroken) aptSec = Count(t, out aptAll, out aptHeld); }
+            if (aptAt == DateTime.MinValue || (Clock.Mono - aptAt).TotalMinutes >= (aptSec == null ? 30 : 720) || mark != aptFor && (Clock.Mono - aptAt).TotalMinutes >= 10) { aptFor = mark; string t = Apt(); aptAt = Clock.Mono; aptBroken = t == Broken; aptAll = aptHeld = -1; aptSec = null; if (t != null && !aptBroken) aptSec = Count(t, out aptAll, out aptHeld); }
             if (aptBroken) h.Wrong.Add(Tuple.Create(1, "Its updates can't be worked out: apt reports an error. \"sudo apt-get check\" says which.")); if (aptSec == null) return; h.Waiting = aptAll; h.Held = aptHeld; h.Security = aptSec.Count;
             if (h.Security > 0) h.Wrong.Add(Tuple.Create(1, h.Security == 1 ? "1 security update is waiting." : h.Security.ToString(C) + " security updates are waiting.")); if (!Clocks.Set) return;   /* without the right time nothing is late, and nothing is over */
             double now = Clocks.Seconds(Clocks.Utc()), at; var since = new Dictionary<string, double>(StringComparer.Ordinal); foreach (var r in Store.Read(SecFile)) if (r.Length == 2 && double.TryParse(r[1], NumberStyles.Float, C, out at) && at > 820540800 && at <= now) since[r[0]] = at;   /* seconds since 2000: nothing from before 2026 is real */
@@ -258,10 +258,10 @@ namespace AdeeboMeter
         static void Put(string k, string v) { lock (kept) { if (v == "") kept.Remove(k); else kept[k] = v; Store.Write(KeptFile, kept.Select(x => new[] { x.Key, x.Value }).ToList()); } }
         internal static Func<string> Jobs = () => Tool.Ask("systemctl", 5000, "list-jobs", "--no-legend", "--no-pager", "--plain");
         internal static string Leaving(string jobs) { return jobs == null ? "" : Regex.IsMatch(jobs, @"\b(reboot|kexec|soft-reboot)\.target\s+start") ? "restart" : Regex.IsMatch(jobs, @"\b(poweroff|halt)\.target\s+start") ? "off" : ""; }
-        public static void Ending() { if (!Cfg.Device) return; string how = Leaving(Jobs()); if (how != "") Put("leaving", how); }
+        public static void Ending() { if (!Cfg.Device) return; string how = Leaving(Jobs()); if (how != Get("leaving")) Put("leaving", how); }   /* never the word of a restart that was called off */
         public static void Begin(Run last, bool sameBoot)
         {
-            lock (kept) { kept.Clear(); foreach (var r in Store.Read(KeptFile)) if (r.Length == 2) kept[r[0]] = r[1]; } troubles.Load(); begun = Clock.Mono; if (sameBoot) return; troubles.Forget(k => k.StartsWith("d:ro:", StringComparison.Ordinal));   /* read only from the start on is how someone wants it, unless Linux says it had an error */
+            lock (kept) { kept.Clear(); foreach (var r in Store.Read(KeptFile)) if (r.Length == 2) kept[r[0]] = r[1]; } troubles.Load(); begun = Clock.Mono; if (sameBoot) { if (Get("leaving") != "") Put("leaving", ""); return; } troubles.Forget(k => k.StartsWith("d:ro:", StringComparison.Ordinal));   /* read only from the start on is how someone wants it, unless Linux says it had an error */
             string how = Get("leaving"), k = Clean(Running, 80), old = Get("kernel"); bool other = old != "" && k != "" && old != k; string plus = other ? " Its kernel changed: " + old + " before, " + k + " now." : "", why = "";
             if (last == null) why = ""; else if (!last.Clean) why = "It lost its power, was reset or froze: nothing shut it down." + plus; else if (how == "restart") why = "It was restarted in order: by someone or by an update." + plus; else if (how == "off") why = "It was shut down in order and switched on again." + plus; else why = "Why it started again isn't known." + plus;
             if (k != "") Put("kernel", k); Put("leaving", ""); Put("why", why); if (last != null && last.Clean && why != "") Notes.Log("restart", 3, "This device started again. " + why, "", "");   /* one without a shutdown is written by the engine already */

@@ -10,7 +10,7 @@ namespace AdeeboMeter
 {
     sealed class Body
     {
-        public double Heat = double.NaN, Cpu = double.NaN, MemPct = double.NaN, MemFreeMb = double.NaN, MemMb = double.NaN, DiskFreeGb = double.NaN, DiskGb = double.NaN, UpHours = double.NaN; public bool DiskReadOnly; public long Power = -1; public string Model = "", PowerFrom = "";
+        public double Heat = double.NaN, Cpu = double.NaN, MemPct = double.NaN, MemFreeMb = double.NaN, MemMb = double.NaN, DiskFreeGb = double.NaN, DiskGb = double.NaN, UpHours = double.NaN; public bool DiskReadOnly; public DateTime At = Clock.Mono; public long Power = -1; public string Model = "", PowerFrom = "";
         // the firmware's word: bit 0 too little voltage now, 1 slowed to protect itself, 2 held back, 3 near its heat limit; 16-19 the same since it started
         bool? Bit(int b) { return Power < 0 ? (bool?)null : (Power >> b & 1) == 1; }
         public bool? LowVoltage { get { return Bit(0); } } public bool? Slowed { get { return Power < 0 || PowerFrom == "alarm" ? (bool?)null : (Power & 0xE) != 0; } } public bool? LowVoltageSince { get { return Power < 0 || PowerFrom == "alarm" ? (bool?)null : (Power >> 16 & 1) == 1; } } public bool? SlowedSince { get { return Power < 0 || PowerFrom == "alarm" ? (bool?)null : (Power >> 16 & 0xE) != 0; } }

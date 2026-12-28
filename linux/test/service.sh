@@ -11,6 +11,8 @@ MIN=${AB_MINUTES:-3}; BIN=/usr/local/bin/adeebometer; U=adeebometer; DATA=/var/l
 [ -d /run/systemd/system ] || { echo "NOT RUN: this machine isn't running systemd"; exit 3; }
 for c in python3 ss runuser useradd journalctl; do command -v $c >/dev/null || { echo "missing: $c"; exit 2; }; done
 for f in $BIN $DATA /etc/adeebometer.conf /etc/systemd/system/$U.service; do [ ! -e $f ] || { echo "$f is there already: this test installs and purges, so it only runs on a machine without AdeeboMeter"; exit 2; }; done
+for f in $DROP /run/systemd/system/abtest-*.service; do [ ! -e "$f" ] || { echo "$f is there already: not a machine for this test"; exit 2; }; done
+if getent passwd $MATE >/dev/null; then echo "there is a user $MATE already: this test would delete it"; exit 2; fi
 
 clean() {
   trap - EXIT INT TERM; journalctl -u $U --no-pager -o short-iso > "$WORK/journal.txt" 2>/dev/null; cp -r $DATA "$WORK/data" 2>/dev/null

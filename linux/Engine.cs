@@ -38,7 +38,7 @@ namespace AdeeboMeter
             else Set(0, "All quiet.");
             After(f, gw);
             var was = Latest; string st = StateOf(f, sit, joining); if ((st == "no_internet" || st == "no_router") && Cfg.NetSec > 0 && !Written && (Gateway != "" || Gateway6 != "")) st = "unsure";   /* seconds early: it's said when the outage is written, so the two answers never disagree */
-            var n = new Now { State = st, Head = headline, Lv = level, Path = path, Why = f == null ? Situation.Kind.None : f.K, Waiting = waiting, Sure = f == null ? Situation.Sure.Confirmed : f.S }; n.Since = n.State == was.State ? was.Since : Clock.Mono; Latest = n; SayCause(f, sit);
+            var n = new Now { State = st, Head = headline, Lv = level, Path = path, Why = f == null ? Situation.Kind.None : f.K, Waiting = waiting, Sure = f == null ? Situation.Sure.Confirmed : f.S }; n.Since = n.State == was.State ? was.Since : Clock.Mono; Latest = n; SayCause(f, sit); SaySignIn(st);
         }
         // a router that ignores many of its pings anyway: how many in a row prove that it's gone (a chance of one in a thousand)
         int RouterNeeds(out int miss)
@@ -107,6 +107,12 @@ namespace AdeeboMeter
             }
             if (c == said || c == "unknown" && said != "") return; said = c; Notes.Log("cause", 3, c + ": " + headline, "", "");
         }
+        // a sign-in page that lets the checks through is no outage in the history, and still nobody had the web: said when it is there and when it's gone
+        bool signSaid; void SaySignIn(string state)
+        {
+            if (state == "sign_in" && !signSaid && !NetQuiet) { signSaid = true; Notes.Log("sign_in", 1, headline, "", ""); }
+            else if (signSaid && state == "ok") { signSaid = false; Notes.Log("sign_in", 0, "No sign-in page is in the way any more.", "", ""); }
+        }
         // the one word MindBot goes by. "unsure": something is quiet, or not confirmed, and it can't be said yet what
         internal static string StateOf(Situation.Finding f, Situation.Result sit, bool joining)
         {
@@ -158,7 +164,8 @@ namespace AdeeboMeter
         // no way out since it started, on a network that is known: that is an outage from the start on, not from the moment it's sure
         bool started; void SinceStart()
         {
-            if (!started && Gone == "" && (Gateway != "" || Gateway6 != "")) started = true; if (started || InJoinGrace) return; started = true; if (Cfg.NetSec == 0) return;   /* nobody would ever see it end */   /* it had a way out: what is lost later is lost later */ if (Gone == "" || NetQuiet || !NetEverReplied && !GwEverReplied) return; double up = Runs.Me.From; joinedId = NetId();
+            if (!started && Gone == "" && (Gateway != "" || Gateway6 != "")) started = true; if (started || InJoinGrace) return; started = true; if (Cfg.NetSec == 0) return;   /* nobody would ever see it end */   /* it had a way out: what is lost later is lost later */ bool none = Gateway == "" && Gateway6 == ""; if (Gone == "" && !none || none && VpnUp || NetQuiet || !none && !NetEverReplied && !GwEverReplied) return; double up = Runs.Me.From; joinedId = NetId();
+            if (none) { Ledger.Record("inet", 2, "There was no way to the internet when this device started: it wasn't on any network.", up, null); EventHook.Open = true; StillDown(DateTime.Now.AddSeconds(up - Clocks.Up())); return; }
             Ledger.Record("gw", 2, "Your router isn't answering either.", up, null); Ledger.Record("inet", 2, "There was no way to the internet when this device started: its router wasn't there.", up, null); EventHook.Open = true; StillDown(DateTime.Now.AddSeconds(up - Clocks.Up()));
         }
 
@@ -224,8 +231,8 @@ namespace AdeeboMeter
                 var t0 = Clock.Mono; GwSecNow = Cfg.GwSec;
                 try
                 {
-                    string gw, gone; int gen = netGen; bool way; lock (L) { gw = Gateway != "" ? Gateway : Gateway6; gone = Gone; way = gw != "" && !(InJoinGrace && gone != ""); }
-                    if (Cfg.GwSec > 0 && way) { double g = gone != "" ? double.NaN : Ping.Ms(gw); string now; lock (L) now = Gateway != "" ? Gateway : Gateway6; if (gen == netGen && now == gw && !netChanged && (double.IsNaN(g) || g >= 0)) { if (!double.IsNaN(g)) { mute = -1; through = 0; } GwSample(g); if (!double.IsNaN(g)) Bloat.Sample(g, Down.Last, Up.Last, Brain.NetKey); } }   /* asked on the network before this one: says nothing about this one */
+                    string gw, gone, via; int gen = netGen; bool way; lock (L) { via = Adapter; gw = Gateway != "" ? Gateway : Gateway6; gone = Gone; way = gw != "" && !(InJoinGrace && gone != ""); }
+                    if (Cfg.GwSec > 0 && way) { double g = gone != "" ? double.NaN : Ping.Ms(gw, 1000, via); string now; lock (L) now = Gateway != "" ? Gateway : Gateway6; if (gen == netGen && now == gw && !netChanged && (double.IsNaN(g) || g >= 0)) { if (!double.IsNaN(g)) { mute = -1; through = 0; } GwSample(g); if (!double.IsNaN(g)) Bloat.Sample(g, Down.Last, Up.Last, Brain.NetKey); } }   /* asked on the network before this one: says nothing about this one */
                 }
                 catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("router: " + e); }
                 RouterAt = Clock.Mono; int wait = Math.Max(1, hurry ? 1 : Cfg.GwSec) * 1000 - (int)(Clock.Mono - t0).TotalMilliseconds; if (wait > 0) routerGo.WaitOne(wait);

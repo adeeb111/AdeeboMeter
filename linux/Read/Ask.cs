@@ -24,17 +24,18 @@ namespace AdeeboMeter
         // may this program ping at all? Asked at the start and now and then
         public static bool Test() { using (var s = Open(AddressFamily.InterNetwork)) { Allowed = s != null; return Allowed; } }
         // ms; NaN = no answer; -1 = it couldn't be asked (not allowed, or this device's own firewall stops it)
-        public static double Ms(string host, int timeout = 1000)
+        // via: the adapter it has to leave by. A router's address can exist twice, at home and at the far end of a VPN: the far one must not answer for it
+        public static double Ms(string host, int timeout = 1000, string via = "")
         {
             IPAddress to; if (string.IsNullOrEmpty(host) || !IPAddress.TryParse(host, out to)) return -1; bool six = to.AddressFamily == AddressFamily.InterNetworkV6;
             using (var s = Open(to.AddressFamily))
             {
-                if (s == null) { if (!six) Allowed = false; return -1; } Allowed = true;
+                if (s == null) { Allowed = false; return -1; } if (via != "") try { s.SetRawSocketOption(1, 25, Encoding.ASCII.GetBytes(via + "\0")); } catch (SocketException) { }   /* SO_BINDTODEVICE; not allowed: asked the way everything goes */
                 var key = RandomNumberGenerator.GetBytes(16); ushort id = (ushort)(key[0] << 8 | key[1]), sq = ++seq; var m = new byte[8 + 32]; m[0] = six ? (byte)128 : (byte)8; m[4] = (byte)(id >> 8); m[5] = (byte)id; m[6] = (byte)(sq >> 8); m[7] = (byte)sq; Buffer.BlockCopy(key, 0, m, 8, 16);
                 if (!six) { int c = Sum(m); m[2] = (byte)(c >> 8); m[3] = (byte)c; }   /* IPv6: Linux fills it in */
                 var sw = Stopwatch.StartNew();
-                try { s.SendTo(m, new IPEndPoint(to, 0)); }
-                catch (SocketException e) { return e.SocketErrorCode == SocketError.AccessDenied || e.NativeErrorCode == 1 || e.SocketErrorCode == SocketError.OperationNotSupported ? -1 : double.NaN; }
+                try { s.SendTo(m, new IPEndPoint(to, 0)); Allowed = true; }
+                catch (SocketException e) { if (e.SocketErrorCode != SocketError.AccessDenied && e.NativeErrorCode != 1 && e.SocketErrorCode != SocketError.OperationNotSupported) return double.NaN; Allowed = false; return -1; }
                 var b = new byte[2048];
                 while (true)
                 {

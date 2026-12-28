@@ -32,6 +32,9 @@ getent passwd adeebometer >/dev/null || useradd --system --gid adeebometer --hom
 # a Pi's power readings (/dev/vcio_gencmd, before June 2026 /dev/vcio) belong to the group video
 if getent group video >/dev/null; then usermod -aG video adeebometer; fi
 
+# files that root left in the history (the engine run by hand once) would stop the service from writing it
+if [ -d /var/lib/adeebometer ]; then chown -hR adeebometer:adeebometer /var/lib/adeebometer; fi
+
 # the new files beside the old ones first, then swapped in one step each
 trap 'rm -f "$bin.new" "$unit.new"' EXIT
 mkdir -p /usr/local/bin
@@ -74,6 +77,7 @@ if [ "$had" = yes ]; then
     else echo "install: the old version was put back, but it doesn't answer either: journalctl -u adeebometer" >&2; fi
 else
     systemctl disable --now adeebometer >/dev/null 2>&1 || true
-    echo "install: it was stopped. Once that is fixed, run install.sh again." >&2
+    rm -f "$bin" "$unit"; systemctl daemon-reload || true   # or the next install would take it for an old version that worked
+    echo "install: it was stopped and taken out again. Once that is fixed, run install.sh again." >&2
 fi
 exit 1
