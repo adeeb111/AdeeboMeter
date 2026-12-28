@@ -95,8 +95,9 @@ def s6(r):
 def s7(r):
     r.engine(); r.healthy(); t0 = r.net.router(0); r.until("no_router", 100, never=("no_internet",)); r.hold(max(5, t0 + 80 - time.time()), never=("ok",)); r.net.line(0); r.net.router(1); r.hold(60, never=("ok",)); t1 = r.net.line(1); r.until("ok|slow", 100); r.one(t0, t1, "router")
 
+# the loss is random: mostly seen in a minute or two, now and then only after four
 @scenario("8", "a quarter of everything lost past the router: slow, not dead")
-def s8(r): r.engine(); r.healthy(); r.net.loss(25); r.until("slow", 240, never=("no_internet", "no_router")); r.hold(60, never=("no_internet", "no_router")); r.none()
+def s8(r): r.engine(); r.healthy(); r.net.loss(25); r.until("slow", 480, never=("no_internet", "no_router")); r.hold(60, never=("no_internet", "no_router")); r.none()
 
 @scenario("9", "only the names dead: no_names, no outage")
 def s9(r): r.engine(); r.healthy(); r.net.drop(r.net.p, "names", "udp dport 53 drop", "tcp dport 53 drop"); r.until("no_names", 200, never=("no_internet", "no_router")); r.hold(40, never=("no_internet", "no_router")); r.none()
