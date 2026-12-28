@@ -49,7 +49,8 @@ namespace AdeeboMeter
     static class Brain { public static volatile string NetKey = "", NetLabel = ""; }
     static class Alerts { public static bool Raise(string key, string kind, int lv, string title, string text, string act, string more, int minutes) { return false; } }
     // every new line in the timeline goes to the ledger, the one place it's kept
-    static class EventHook { internal static void After(Timeline.Ev ev) { if (ev.Kind == "app") return; Ledger.Record(ev.Kind, ev.Lv, L.Here(ev.Text), Clocks.Up() - (ev.Kind == "inet" && ev.Lv == 2 && Silent != null ? Silent() : 0), null); }
+    static class EventHook { internal static void After(Timeline.Ev ev) { if (ev.Kind == "app") return; if (ev.Kind == "inet" && ev.Lv == 0 && !double.IsNaN(Unseen)) { Ledger.Record("inet", 1, "The internet is back. It came back while AdeeboMeter wasn't running, so when isn't known", Unseen, null); Unseen = double.NaN; return; } Ledger.Record(ev.Kind, ev.Lv, L.Here(ev.Text), Clocks.Up() - (ev.Kind == "inet" && ev.Lv == 2 && Silent != null ? Silent() : 0), null); }
+        internal static double Unseen = double.NaN;   /* started again in the middle of an outage, and nothing asked yet: until when it was seen */
         internal static Func<double> Silent;   /* seconds since the first unanswered check: an outage starts there, not when it was sure */ }
     static class Notes { public static void Log(string kind, int lv, string title, string text, string act) { Ledger.Record(kind, lv, title); } }
 

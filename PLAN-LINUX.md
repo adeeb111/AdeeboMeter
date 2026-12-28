@@ -1,7 +1,7 @@
 # AdeeboMeter for Linux (Buddy) - plan and handover
 
 Branch `linux`, cut from `dev-2.0` (2.0.0 code). Never mixed into dev-1.1.9. Status on 28 Dec 2026: the code has been read and
-the design below decided. **No code is written yet.**
+the design below decided. **Built (28 Dec 2026): `linux/` and `src/Core/`; not yet run on a real Pi.**
 
 ## What it is
 Buddy is MindBot on a Raspberry Pi (ARM64). He needs a small engine with no windows and no widget. It watches the network and

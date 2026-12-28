@@ -127,6 +127,10 @@ namespace AdeeboMeter
             {
                 Data("noclock"); synced = false; Boot("A0"); Directory.Delete(Cfg.DataDir, true); Directory.CreateDirectory(Cfg.DataDir); Boot("A"); Go(60); Out(60); Boot("A"); Go(60); Out(60); up = 5; wall = wall.AddHours(1); Boot("B"); Go(60); Out(60); var o = Outs(); Is(o.Count + " " + o.All(x => x.Sure) + " " + Z(o[2].From), "3 True " + Z(wall.AddSeconds(-60)), "outages"); Is(Runs.Watched(DateTime.MinValue, DateTime.MaxValue).Count, 2, "watched");
             });
+            T("a battery clock that's wrong: a time server's word moves all of that start", () =>
+            {
+                Data("batt"); synced = false; Clocks.Battery = () => true; up = 50; Boot("P"); wall = wall.AddHours(-5); Boot("P2"); Go(60); Out(600); Is(Ledger.After(0).Last().Sure, true, "believed for now"); Boot("P2"); Go(600); wall = wall.AddHours(5); synced = true; Go(1); double right = Clocks.Seconds(wall) - up; for (int i = 0; i < 2; i++) { Is(Ledger.After(0).All(e => Math.Abs(Clocks.Seconds(e.Utc) - e.Up - right) < 2), true, "moved"); Is(Math.Round(Runs.Watched(wall.AddMinutes(-15), wall).Sum(w => (w.Value - w.Key).TotalMinutes)), 15, "watched"); Boot("P2"); } Clocks.Battery = () => false;
+            });
             T("outages: cause, a cut in the middle, going on, started again in the middle", () =>
             {
                 Data("outs"); Go(60); Out(120, "blocked: x"); Ledger.Record("gw", 2, "router"); Ledger.Record("inet", 2, "quiet"); Go(200); Ledger.Record("inet", 0, "back"); Ledger.Record("inet", 2, "quiet"); Ledger.Record("cause", 3, "blocked: a"); Ledger.Record("cause", 3, "line: b"); Ledger.Record("cause", 3, "router: c"); Go(100); Ledger.Record("inet", 1, "moved"); Ledger.Record("inet", 2, "quiet"); Go(30); Boot("A"); Go(30); Ledger.Record("inet", 0, "back"); Ledger.Record("inet", 2, "quiet"); Go(5);

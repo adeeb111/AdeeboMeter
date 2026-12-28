@@ -31,6 +31,7 @@ namespace AdeeboMeter
             lock (k) { held.Clear(); inLast = 0; last = null; long top = atLeast; var f = Files(); if (f.Count > 0) { last = f[f.Count - 1]; Mend(last); foreach (var l in Lines(last)) { inLast++; if (l.Key > top) top = l.Key; } top = Math.Max(top, FirstOf(last) - 1); } next = top + 1; }
         }
         public long Next { get { lock (k) { if (next < 0) Start(0); return next; } } }
+        public long Written { get { lock (k) return (next < 0 ? 1 : held.Count > 0 ? held[0].Key : next) - 1; } }   /* the last number that's on the disk */
         public int Waiting { get { lock (k) return held.Count; } }
         // text: the line without its number, on one line. Written now, or kept in order until the disk can be written again
         public long Add(string text)
@@ -47,7 +48,7 @@ namespace AdeeboMeter
             {
                 bool isNew = last == null || inLast >= each || !File.Exists(last); if (isNew) { string d = dir(); if (!Directory.Exists(d)) { Directory.CreateDirectory(d); Sys.SyncDir(Path.GetDirectoryName(d)); } last = Path.Combine(d, name + "-" + held[0].Key.ToString("000000000000", C) + ".csv"); inLast = 0; }
                 int n = Math.Min(held.Count, Math.Max(1, each - inLast)); var b = Encoding.UTF8.GetBytes(string.Concat(held.Take(n).Select(h => h.Value + "\n")));
-                using (var f = new FileStream(last, FileMode.OpenOrCreate, FileAccess.Write, FileShare.ReadWrite)) { long was = f.Seek(0, SeekOrigin.End); try { f.Write(b, 0, b.Length); f.Flush(flush); } catch (IOException) { try { f.SetLength(was); } catch (IOException) { } throw; } }   /* a full disk: no half line stays, and the whole line waits */
+                using (var f = new FileStream(last, FileMode.OpenOrCreate, FileAccess.Write, FileShare.ReadWrite, 0)) { long was = f.Seek(0, SeekOrigin.End); try { f.Write(b, 0, b.Length); f.Flush(flush); } catch (IOException) { try { f.SetLength(was); } catch (IOException) { } throw; } }   /* a full disk: no half line stays, and the whole line waits */
                 if (isNew && flush) Sys.SyncDir(Path.GetDirectoryName(last)); inLast += n; held.RemoveRange(0, n);
             }
         }
@@ -82,9 +83,9 @@ namespace AdeeboMeter
             }
         }
         // everything after a number, in order, one line at a time
-        public IEnumerable<KeyValuePair<long, string>> Read(long after)
+        public IEnumerable<KeyValuePair<long, string>> Read(long after, bool waiting = true)
         {
-            List<KeyValuePair<long, string>> wait; lock (k) wait = held.ToList(); var f = Files(); int from = 0; for (int i = 0; i < f.Count; i++) if (FirstOf(f[i]) <= after + 1) from = i; long top = after;
+            List<KeyValuePair<long, string>> wait; lock (k) wait = waiting ? held.ToList() : new List<KeyValuePair<long, string>>(); var f = Files(); int from = 0; for (int i = 0; i < f.Count; i++) if (FirstOf(f[i]) <= after + 1) from = i; long top = after;
             for (int i = from; i < f.Count; i++) foreach (var l in Lines(f[i])) if (l.Key > top) { top = l.Key; yield return l; }
             foreach (var h in wait) if (h.Key > top) { string t = Open(h.Value); yield return new KeyValuePair<long, string>(h.Key, t.Substring(t.IndexOf(',') + 1)); }
         }
@@ -101,7 +102,7 @@ namespace AdeeboMeter
     static class Clocks
     {
         internal static Func<bool> Synced = Sys.ClockSynced; internal static Func<DateTime> Utc = () => DateTime.UtcNow; internal static Func<double> Up = Sys.BootSeconds; internal static Func<bool> Battery = HasBattery;
-        public static volatile bool Known; static double offset; static bool first = true; static readonly DateTime Zero = new DateTime(2000, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        public static volatile bool Known, Set; static double offset;   /* Set: by a time server. Known: that, or a clock battery's word, which a time server can still correct */ static bool first = true; static readonly DateTime Zero = new DateTime(2000, 1, 1, 0, 0, 0, DateTimeKind.Utc);
         public static DateTime At(double up, double off) { double s = up + off; return Zero.AddSeconds(s < -6e10 || s > 2e11 || double.IsNaN(s) ? 0 : s); }
         internal static double Seconds(DateTime utc) { return (utc - Zero).TotalSeconds; }
         internal static double Offset { get { return Seconds(Utc()) - Up(); } }
@@ -110,47 +111,48 @@ namespace AdeeboMeter
         // every second. Returns how far the clock jumped just now (zero: it didn't)
         public static TimeSpan Look()
         {
-            double now = Offset; if (first) { first = false; offset = now; Known = Runs.KnownThisBoot || Synced() || Battery(); if (!Known) Program.Log("clock: no time server has set it yet - what is written now gets its right time when one does"); return TimeSpan.Zero; }
+            double now = Offset; if (first) { first = false; offset = now; Set = Runs.TrustThisBoot == 2 || Synced(); Known = Set || Runs.TrustThisBoot == 1 || Battery(); if (!Known) Program.Log("clock: no time server has set it yet - what is written now gets its right time when one does"); return TimeSpan.Zero; }
             double by = now - offset; offset = now; bool jumped = Math.Abs(by) >= 2; if (jumped) Program.Log("clock: it moved by " + Math.Round(by).ToString(CultureInfo.InvariantCulture) + " s");
-            if (!Known && Synced()) { Known = true; Runs.Save(true); Program.Log("clock: set by a time server"); } return jumped ? TimeSpan.FromSeconds(by) : TimeSpan.Zero;
+            if (!Set && Synced()) { Set = Known = true; Runs.Save(true); Program.Log("clock: set by a time server"); } return jumped ? TimeSpan.FromSeconds(by) : TimeSpan.Zero;
         }
-        internal static void ResetForTest() { first = true; Known = false; }
+        internal static void ResetForTest() { first = true; Known = Set = false; }
     }
 
     // when this engine ran. One line a run in runs.txt, the running one in alive.txt every two minutes. A gap is "not watched", never
     // "nothing happened"; a run whose clock was never known is "some time between the one before and the one after"
     sealed class Run
     {
-        public int N; public string Boot = ""; public double From, To, Off; public bool Known, Clean; public long LastId;   /* From, To: seconds since the device started; Off: what makes a time of them */
+        public int N; public string Boot = ""; public double From, To, Off; public int Trust; public bool Clean; public bool Known { get { return Trust > 0; } } public long LastId;   /* Trust: 0 nobody knew the time, 1 a clock battery, 2 a time server */   /* From, To: seconds since the device started; Off: what makes a time of them */
         public DateTime Start { get { return Clocks.At(From, Off); } } public DateTime End { get { return Clocks.At(To, Off); } }
         static readonly CultureInfo C = CultureInfo.InvariantCulture;
-        public string Line() { Func<double, string> f = v => v.ToString("0.0", C); return string.Join("\t", N.ToString(C), Boot, f(From), f(To), f(Off), Known ? "1" : "0", Clean ? "stopped" : "running", LastId.ToString(C), "."); }
+        public string Line() { Func<double, string> f = v => v.ToString("0.0", C); return string.Join("\t", N.ToString(C), Boot, f(From), f(To), f(Off), Trust.ToString(C), Clean ? "stopped" : "running", LastId.ToString(C), "."); }
         public static Run Of(string s)
         {
             var c = s.TrimEnd('\r', '\n').Split('\t'); var r = new Run(); if (c.Length != 9 || c[8] != "." || !int.TryParse(c[0], NumberStyles.None, C, out r.N) || !double.TryParse(c[2], NumberStyles.Float, C, out r.From) || !double.TryParse(c[3], NumberStyles.Float, C, out r.To) || !double.TryParse(c[4], NumberStyles.Float, C, out r.Off) || !long.TryParse(c[7], NumberStyles.None, C, out r.LastId)) return null;
-            r.Boot = c[1]; r.Known = c[5] == "1"; r.Clean = c[6] == "stopped"; return r;
+            r.Boot = c[1]; r.Trust = c[5] == "2" ? 2 : c[5] == "1" ? 1 : 0; r.Clean = c[6] == "stopped"; return r;
         }
     }
     static class Runs
     {
-        static readonly object k = new object(); static readonly Dictionary<int, Run> all = new Dictionary<int, Run>(); static readonly Dictionary<string, double> known = new Dictionary<string, double>(StringComparer.Ordinal); static Run me; static DateTime saved; internal static string BootForTest;
+        static readonly object k = new object(); static readonly Dictionary<int, Run> all = new Dictionary<int, Run>(); static readonly Dictionary<string, double> known = new Dictionary<string, double>(StringComparer.Ordinal); static readonly Dictionary<string, int> trust = new Dictionary<string, int>(StringComparer.Ordinal); static Run me; static DateTime saved; internal static string BootForTest;
         static string F(string n) { return Path.Combine(Cfg.DataDir, n); }
         internal static string BootId { get { return BootForTest ?? Sys.Read("/proc/sys/kernel/random/boot_id").Trim(); } }
         public static Run Me { get { return me; } }
-        public static bool KnownThisBoot { get { lock (k) return me != null && known.ContainsKey(me.Boot); } }
+        public static int TrustThisBoot { get { lock (k) { int t; return me != null && trust.TryGetValue(me.Boot, out t) ? t : 0; } } }
+        static void Know(string boot, double off, int t) { int had; if (trust.TryGetValue(boot, out had) && had >= t) return; trust[boot] = t; known[boot] = off; }
         // the run before this one (null: the first ever); this one begins
         public static Run Begin()
         {
             lock (k)
             {
-                all.Clear(); known.Clear(); Run prev = null; int top = 0;
+                all.Clear(); known.Clear(); trust.Clear(); Run prev = null; int top = 0;
                 try { if (File.Exists(F("runs.txt"))) foreach (var l in File.ReadLines(F("runs.txt"))) { var r = Run.Of(l); if (r != null) all[r.N] = r; } if (File.Exists(F("alive.txt"))) prev = Run.Of(File.ReadLines(F("alive.txt")).FirstOrDefault() ?? ""); } catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { Program.Log("runs: " + e.Message); }
                 if (prev != null && !all.ContainsKey(prev.N))
                 {
                     all[prev.N] = prev; try { if (all.Count > 6000) { foreach (var n in all.Keys.OrderBy(n => n).Take(all.Count - 5000).ToList()) all.Remove(n); Program.WriteWhole(F("runs.txt"), string.Join("\n", all.Values.OrderBy(r => r.N).Select(r => r.Line()))); } else { bool cut = File.Exists(F("runs.txt")) && Book.Mend(F("runs.txt")) > 0; using (var f = new FileStream(F("runs.txt"), FileMode.Append, FileAccess.Write, FileShare.ReadWrite)) { var b = Encoding.UTF8.GetBytes(prev.Line() + "\n"); f.Write(b, 0, b.Length); f.Flush(true); } } }
                     catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { Program.Log("runs: " + e.Message); }
                 }
-                foreach (var r in all.Values.OrderBy(r => r.N)) { top = Math.Max(top, r.N); if (r.Known && !known.ContainsKey(r.Boot)) known[r.Boot] = r.Off; } if (prev == null && all.Count > 0) prev = all[top];
+                foreach (var r in all.Values.OrderBy(r => r.N)) { top = Math.Max(top, r.N); if (r.Known) Know(r.Boot, r.Off, r.Trust); } if (prev == null && all.Count > 0) prev = all[top];
                 me = new Run { N = top + 1, Boot = BootId, From = Clocks.Up(), To = Clocks.Up(), Off = Clocks.Offset }; saved = DateTime.MinValue; return prev;
             }
         }
@@ -160,7 +162,7 @@ namespace AdeeboMeter
         {
             lock (k)
             {
-                if (me == null || !now && !stopping && (Clock.Mono - saved).TotalSeconds < 120) return; saved = Clock.Mono; me.To = Clocks.Up(); me.LastId = Ledger.LastId; me.Clean = stopping; if (!me.Known) { me.Off = known.ContainsKey(me.Boot) ? known[me.Boot] : Clocks.Offset; me.Known = Clocks.Known; if (me.Known) known[me.Boot] = me.Off; }   /* once known it stays: later small changes are the clock being kept right */
+                if (me == null || !now && !stopping && (Clock.Mono - saved).TotalSeconds < 120) return; saved = Clock.Mono; me.To = Clocks.Up(); me.LastId = Ledger.LastId; me.Clean = stopping; int t = Clocks.Set ? 2 : Clocks.Known ? 1 : 0; if (me.Trust < 2) { if (t > me.Trust) Know(me.Boot, Clocks.Offset, t); me.Off = known.ContainsKey(me.Boot) ? known[me.Boot] : Clocks.Offset; me.Trust = Math.Max(t, me.Trust); }   /* once a time server said it, it stays: later small changes are the clock being kept right */
                 try { Program.WriteWhole(F("alive.txt"), me.Line()); Sys.Wrote(null); } catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { Sys.Wrote(e); Program.Log("alive: " + e.Message); }
             }
         }
@@ -189,7 +191,7 @@ namespace AdeeboMeter
             }
             return o;
         }
-        internal static void ResetForTest() { lock (k) { me = null; all.Clear(); known.Clear(); saved = DateTime.MinValue; } }
+        internal static void ResetForTest() { lock (k) { me = null; all.Clear(); known.Clear(); trust.Clear(); saved = DateTime.MinValue; } }
     }
 
     // everything that happened, each with a number that only goes up
@@ -225,7 +227,7 @@ namespace AdeeboMeter
         {
             if (!Cfg.History) return null; lock (k)
             {
-                if (!ready) Open(0); var r = of ?? Runs.Me ?? new Run(); double off = of != null ? of.Off : Clocks.Offset; bool sure = of != null ? of.Known : Clocks.Known; var e = new E { Run = r.N, Up = up, Utc = Clocks.At(up, off), Sure = sure || of == null, Lv = lv, Kind = kind.Replace(',', ' '), Text = Clean(text), Id = book.Next };
+                if (!ready) Open(0); var r = of ?? Runs.Me ?? new Run(); double off = of != null ? of.Off : Clocks.Offset; bool sure = of != null ? of.Trust == 2 : Clocks.Set; var e = new E { Run = r.N, Up = up, Utc = Clocks.At(up, off), Sure = sure || of == null, Lv = lv, Kind = kind.Replace(',', ' '), Text = Clean(text), Id = book.Next };
                 if (of == null && Problem(e) && Count(e.Kind, Clocks.Seconds(e.Utc)) >= 3 || kind == "major") e.Sev = "M";
                 // problems within ten minutes of each other are one incident; what ends them joins it, a line that only informs doesn't
                 if (of == null && (Problem(e) || lv == 0 || kind == "cause" || kind == "major") && kind != "power") { if (up - incAt <= 600 && inc != 0) e.Inc = inc; else if (Problem(e)) e.Inc = inc = e.Id; if (e.Inc != 0) incAt = up; }
@@ -240,8 +242,9 @@ namespace AdeeboMeter
         public static void Tick(bool down) { lock (k) if (down && lastInet != null && lastInet.Lv == 2 && !majorSaid && Clocks.Up() - downUp >= 120) Record("major", 2, "The internet has been out for over 2 minutes."); }
 
         // ---------- reading
-        public static IEnumerable<E> After(long id) { foreach (var l in book.Read(id)) { var e = Of(l.Key, l.Value); if (e != null) yield return e; } }
-        public static List<E> Since(long after, string sev, int limit, out long newest) { newest = LastId; return After(after).Where(e => sev == "major" ? e.Sev == "M" : sev != "minor" || e.Sev != "M").Take(limit).ToList(); }
+        public static IEnumerable<E> After(long id, bool waiting = true) { foreach (var l in book.Read(id, waiting)) { var e = Of(l.Key, l.Value); if (e != null) yield return e; } }
+        // only what's on the disk is handed out by number: a line that waits could be lost with the power, and its number given again
+        public static List<E> Since(long after, string sev, int limit, out long newest) { newest = book.Written; return After(after, false).Where(e => sev == "major" ? e.Sev == "M" : sev != "minor" || e.Sev != "M").Take(limit).ToList(); }
         // a number to read from so that nothing after this time is missed (back: so many files earlier still)
         public static long Before(DateTime utc, int back)
         {
@@ -257,7 +260,7 @@ namespace AdeeboMeter
     {
         static readonly CultureInfo C = CultureInfo.InvariantCulture; static readonly Book book = new Book("minutes", () => Path.Combine(Cfg.DataDir, "history"), 10080, false);
         static string N(double v) { return double.IsNaN(v) ? "" : v.ToString("0.#", C); }
-        public static void Minute(double up, double[] v, string net, string link, string why) { if (Cfg.History) book.Add((Runs.Me == null ? 0 : Runs.Me.N).ToString(C) + "," + up.ToString("0", C) + "," + Clocks.Utc().ToString("yyyy-MM-ddTHH:mm:ssZ", C) + "," + (Clocks.Known ? "1" : "0") + "," + string.Join(",", v.Select(N)) + "," + net.Replace(',', ' ') + "," + link + "," + why); }
+        public static void Minute(double up, double[] v, string net, string link, string why) { if (Cfg.History) book.Add((Runs.Me == null ? 0 : Runs.Me.N).ToString(C) + "," + up.ToString("0", C) + "," + Clocks.Utc().ToString("yyyy-MM-ddTHH:mm:ssZ", C) + "," + (Clocks.Set ? "1" : "0") + "," + string.Join(",", v.Select(N)) + "," + net.Replace(',', ' ') + "," + link + "," + why); }
         // a file is a week of minutes
         public static void Tidy()
         {

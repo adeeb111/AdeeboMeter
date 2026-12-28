@@ -149,7 +149,7 @@ namespace AdeeboMeter
                 any = true; if (o != null) each(o.Done());   /* a new one without the end of the last: its end wasn't seen */
                 o = new Gone(e, gw != null && gw.Run == e.Run && e.Up - gw.Up <= 5); gw = null;
             }
-            if (o != null) { if (quietNow) { o.Ongoing = true; o.To = Clocks.Utc() < o.From ? o.From : Clocks.Utc(); } each(o.Done()); } return whole;
+            if (o != null) { if (quietNow) { o.Ongoing = true; o.To = Clocks.Utc() < o.From ? o.From : Clocks.Utc(); } each(o.Done()); } return whole && any;
         }
         internal static string CauseWords(string c)
         {
@@ -168,7 +168,7 @@ namespace AdeeboMeter
             if (!Num(args, "hours", 0, out hours) || Has(args, "hours") && !(hours > 0 && hours <= 8784)) { bad = "\"hours\" has to be a number above 0 and at most 8784 (a year)."; return null; }
             if (when != "" && hours > 0) { bad = "Give \"when\" or \"hours\", not both."; return null; }
             bad = Window(when, hours, now, out a, out b, out words); if (bad != "") return null;
-            DateTime ua = Utc(a), ub = Utc(b); if (ub > Clocks.Utc()) ub = Clocks.Utc(); const int Most = 50; List<Gone> list; List<Ledger.E> also; int count, lost, skipped; double sum; bool least; Dictionary<string, int> by; Gone first; bool quiet = m.DownSince != DateTime.MinValue;
+            DateTime ua = hours > 0 ? Clocks.Utc().AddHours(-hours) : Utc(a), ub = Utc(b); if (ub > Clocks.Utc()) ub = Clocks.Utc(); const int Most = 50; List<Gone> list; List<Ledger.E> also; int count, lost, skipped; double sum; bool least; Dictionary<string, int> by; Gone first; bool quiet = m.DownSince != DateTime.MinValue;
             for (int back = 0; ; back += back + 1)
             {
                 list = new List<Gone>(); also = new List<Ledger.E>(); by = new Dictionary<string, int>(); count = lost = skipped = 0; sum = 0; least = false; first = null; long from = Ledger.Before(ua, back);
@@ -189,14 +189,14 @@ namespace AdeeboMeter
             foreach (var w in Runs.Watched(ua, ub)) { gap(at, w.Key); watched += Mins(w.Key, w.Value); at = w.Value; } gap(at, ub); double missing = Math.Max(0, Mins(ua, ub) - watched);
             var r = new Dictionary<string, object> {
                 { "summary", Say(count, first, quiet && count > 0 && list.Any(g => g.Ongoing), by, lost, words, sum, least, watched, missing) }, { "from", At(a) }, { "to", At(b) }, { "outages", rows }, { "count", (double)count }, { "minutes_in_all", N(sum) },
-                { "watched_minutes", N(watched, 0) }, { "not_watched", gaps }, { "clock_known", Clocks.Known },
+                { "watched_minutes", N(watched, 0) }, { "not_watched", gaps }, { "clock_known", Clocks.Known }, { "times_are", "local time, UTC" + DateTime.Now.ToString("zzz", C) + " now" },
                 { "also", also.Select(e => (object)new Dictionary<string, object> { { "time", At(e.Utc) }, { "level", (double)e.Lv }, { "kind", e.Kind }, { "what", e.Text } }).ToList() } };
             if (count + lost > list.Count) r["outages_earlier_left_out"] = (double)(count + lost - list.Count); if (lost > 0) r["count_time_unknown"] = (double)lost; if (more > 0) r["not_watched_more"] = (double)more; if (skipped > 0) r["also_earlier_left_out"] = (double)skipped; return r;
         }
         internal static string Say(int count, Gone first, bool on, Dictionary<string, int> by, int lost, string words, double sum, bool least, double watched, double missing)
         {
             string s, up = char.ToUpperInvariant(words[0]) + words.Substring(1), off = " (the device was off or AdeeboMeter wasn't running)"; bool gap = missing >= 2;
-            if (count == 0) s = watched < 1 && gap ? up + " wasn't watched" + off + ", so whether the internet was out isn't known." : Cfg.NetSec == 0 ? "The internet check is off in the settings, so outages aren't seen." : "The internet wasn't out " + words + (gap ? " while AdeeboMeter watched; " + Len(missing) + " of that time wasn't watched" + off + "." : ".");
+            if (count == 0) s = watched < 1 && gap ? (words.StartsWith("in the last", StringComparison.Ordinal) ? "That time" : up) + " wasn't watched" + off + ", so whether the internet was out isn't known." : Cfg.NetSec == 0 ? "The internet check is off in the settings, so outages aren't seen." : "The internet wasn't out " + words + (gap ? " while AdeeboMeter watched; " + Len(missing) + " of that time wasn't watched" + off + "." : ".");
             else
             {
                 string times = count == 1 ? "once" : count == 2 ? "twice" : count.ToString(C) + " times", len = least && sum < 1 ? "how long isn't known" : (least ? "at least " : "") + Len(sum) + (count > 1 ? " in all" : "") + (on ? (count > 1 ? ", and it still is" : " so far") : ""); var since = first.From.ToLocalTime();
@@ -215,7 +215,7 @@ namespace AdeeboMeter
             if (!Word(args, "severity", out sev) || sev != "" && sev != "all" && sev != "major" && sev != "minor") { bad = "\"severity\" can be all, major or minor."; return null; }
             int max = (int)Math.Max(1, Math.Min(100, limit)); long from = (long)after, newest; var l = Ledger.Since(from, sev == "major" || sev == "minor" ? sev : "all", max + 1, out newest); bool more = l.Count > max; if (more) l.RemoveRange(max, l.Count - max);
             // nothing new: the same number again. A number that was never given: the history began again
-            bool again = l.Count == 0 && from > newest; double next = l.Count > 0 ? l[l.Count - 1].Id : again ? 0 : from;
+            bool again = l.Count == 0 && from > newest; double next = l.Count > 0 ? l[l.Count - 1].Id : again ? 0 : Math.Max(from, newest);   /* all up to newest were looked at */
             var r = new Dictionary<string, object> { { "after", (double)from }, { "events", l.Select(e => (object)new Dictionary<string, object> { { "id", (double)e.Id }, { "time", At(e.Utc) }, { "time_known", e.Sure }, { "level", (double)e.Lv }, { "major", e.Sev == "M" }, { "why_major", e.Sev != "M" ? "" : e.Kind == "major" ? "inet" : "repeat" }, { "kind", e.Kind }, { "incident", (double)e.Inc }, { "what", e.Text } }).ToList() }, { "ask_next_with_after", next }, { "more_waiting", more },
                 { "note", again ? "Numbers here only go up to " + newest.ToString(C) + ": this device's history began again (cleared, or a new SD card). Ask from 0." : "level: 0 fine, 1 worth a look, 2 problem, 3 information. major: internet down over 2 minutes, or the same problem 3 times in 7 days." } };
             return r;
