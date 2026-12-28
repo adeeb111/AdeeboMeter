@@ -46,7 +46,7 @@ namespace AdeeboMeter
             double[] v; lock (L) v = GwLong.Values(120); miss = 0; int n = v.Length; while (n > 0 && double.IsNaN(v[n - 1])) { n--; miss++; } int lost = 0, sent = 0, run = 0; for (int i = 0; i <= n; i++) { if (i < n && double.IsNaN(v[i])) { run++; continue; } if (run < 10) { lost += run; sent += run; } run = 0; if (i < n) sent++; } if (sent < 10) return 3; double p = (double)lost / sent;   /* ten and more in a row was an outage of its own, no habit */ return p <= 0.1 ? 3 : (int)Math.Ceiling(Math.Log(0.001) / Math.Log(Math.Min(p, 0.95)));
         }
         volatile int lazy = -1;
-        volatile int mute = -1; int clean;   /* mute: the internet came through this router while it left its own pings unanswered, so until it answers again its silence proves nothing. clean: internet answers in a row that nothing was lost on */
+        volatile int mute = -1, tight = -1, through; int clean;   /* tight: loss was shown to be real here, so lazy is over. through: internet answers in one silence of the router. mute: the internet came through this router again and again while it left its own pings unanswered, so until it answers again its silence proves nothing. clean: internet answers in a row that nothing was lost on */
         int GwMisses { get { double[] v; lock (L) v = GwLong.Values(120); int n = 0; for (int i = v.Length - 1; i >= 0 && double.IsNaN(v[i]); i--) n++; return n; } }
         protected override bool RouterSure() { if (!surer) return true; if (mute == Epoch) return false; int miss; return RouterNeeds(out miss) <= miss; }
         void RouterDoubt(Situation.In x)
@@ -56,11 +56,11 @@ namespace AdeeboMeter
             if (Gone != "") { x.HomeRouter = true; return; }   /* its own link is gone: that's this end, whatever the router's address looks like */
             if (mute == Epoch) { x.GwEver = false; x.GwLost = x.GwSent; x.GwLongLost = x.GwBad = x.GwSpells = x.GwTogether = 0; return; }
             // what this router doesn't answer itself, the internet through it does: it only ignores pings. Shown once beyond luck, it's this router's habit
-            double p = x.GwSent >= 8 ? (double)x.GwLost / x.GwSent : 0, q = x.GwLongSent >= 20 ? (double)x.GwLongLost / x.GwLongSent : 0; p = Math.Max(p, q); bool both = x.NetLongSent >= 20 && x.NetLongLost >= 2 && (double)x.NetLongLost / x.NetLongSent >= p * 0.6; if (both && p >= 0.1) lazy = -1;   /* the internet loses a good part of it too: that's real loss, on this hop */
+            double p = x.GwSent >= 8 ? (double)x.GwLost / x.GwSent : 0, q = x.GwLongSent >= 20 ? (double)x.GwLongLost / x.GwLongSent : 0; p = Math.Max(p, q); bool both = x.NetLongSent >= 20 && x.NetLongLost >= 2 && (double)x.NetLongLost / x.NetLongSent >= p * 0.6; if (lazy == Epoch && x.NetLongSent < 100) both = false; if (both && p >= 0.1) { lazy = -1; tight = Epoch; }   /* the internet loses a good part of it too: that's real loss, on this hop. A known habit needs a long proof: a line that starts losing doesn't end it */
             if (p >= 0.1 && !both && x.GwMiss < Situation.DeadAfter + 7)
             {
-                int c = clean; double luck = c < 8 ? 1 : Math.Pow(1 - p, c); if (luck < 0.001) lazy = Epoch;
-                if (luck < 0.001 || lazy == Epoch && c >= 2) { x.SameSpan = true; x.GwCover = false;   /* excused, not cleared: "your router answers normally" isn't said of it */ x.GwLost = x.GwLongLost = x.GwBad = x.GwSpells = x.GwTogether = 0; if (x.GwMiss > 0) x.GwMiss = Math.Min(x.GwMiss, 2); }
+                int c = clean; double luck = c < 8 ? 1 : Math.Pow(1 - p, c); if (luck < 0.001) { lazy = Epoch; tight = -1; }
+                if (luck < 0.05 || lazy == Epoch && c >= 2) { x.SameSpan = true; x.GwCover = false;   /* excused, not cleared: "your router answers normally" isn't said of it */ x.GwLost = x.GwLongLost = x.GwBad = x.GwSpells = x.GwTogether = 0; if (x.GwMiss > 0) x.GwMiss = Math.Min(x.GwMiss, 2); }
                 else if (lazy == Epoch) { x.SameSpan = true; x.GwCover = false; x.GwLost = x.GwLongLost = x.GwBad = x.GwSpells = 0; }   /* the internet is what's missing now: that is said, not the router's habit */
             }
             int miss, need = RouterNeeds(out miss); if (miss >= Situation.DeadAfter && miss < need) { x.GwMiss = Situation.DeadAfter - 1; x.SameSpan = true; x.GwDropNow = true; }   /* neither dead nor there: it can't be told */
@@ -120,18 +120,18 @@ namespace AdeeboMeter
         }
         void ReadWifi() { if (Cfg.WifiSec == 0) return; string i; lock (L) { if (!HasWifi || Gone != "") return; i = Adapter; } var w = Wifi.Look(i); lock (L) { WifiSignal = w == null ? -1 : w.Pct; if (w != null && w.Ssid != "") Ssid = w.Ssid; if (w != null) WifiChannel = w.Mhz > 0 ? w.Mhz.ToString(CultureInfo.InvariantCulture) + " MHz" : ""; } }
         // the networks that answered here before (nets.txt): on one of them silence is an outage from the first minute, also right after a
-        // power cut - never "this network never answered". adapter, router, IPv6 router, Wi-Fi name, router answered, internet answered, by ping
+        // power cut - never "this network never answered". adapter, router, IPv6 router, Wi-Fi name, router answered, internet answered, by ping, the router ignores some pings, only the web works
         const string NetsFile = "nets.txt"; List<string[]> nets;
         List<string[]> Nets { get { if (nets == null) nets = Store.Read(NetsFile).Where(r => r.Length >= 7).ToList(); return nets; } }
         void Remember(Link l) { var r = Nets.LastOrDefault(); if (r == null) return; IfaceId = Adapter = r[0]; Gateway = r[1]; Gateway6 = r[2]; HasWifi = Links.IsWifi(r[0]); AdapterKind = HasWifi ? "Wi-Fi" : "LAN"; Program.Log("network: no way out - waiting for the router this device had, " + (r[1] != "" ? r[1] : r[2])); }
         void Seed()
         {
-            string[] r; lock (L) { r = Nets.LastOrDefault(z => z[0] == IfaceId && z[1] == Gateway && z[2] == Gateway6 && (z[3] == Ssid || z[3] == "" || Ssid == "")); if (r == null) return; if (r[4] == "1") GwEverReplied = true; if (r[5] == "1") NetEverReplied = true; if (r[6] == "1") NetIcmpEver = true; }
+            string[] r; lock (L) { r = Nets.LastOrDefault(z => z[0] == IfaceId && z[1] == Gateway && z[2] == Gateway6 && (z[3] == Ssid || z[3] == "" || Ssid == "")); if (r == null) return; if (r[4] == "1") GwEverReplied = true; if (r[5] == "1") NetEverReplied = true; if (r[6] == "1") NetIcmpEver = true; if (r.Length > 7 && r[7] == "1" && tight != Epoch) lazy = Epoch; if (r.Length > 8 && r[8] == "1") webOnly = Clock.Mono.AddMinutes(10); }
         }
         void SaveNet()
         {
-            string[] r; lock (L) { if (Gone != "" || Gateway == "" && Gateway6 == "" || !GwEverReplied && !NetEverReplied) return; Func<bool, string> b = v => v ? "1" : "0"; r = new[] { IfaceId, Gateway, Gateway6, Ssid, b(GwEverReplied && !(mute == Epoch && GwMisses >= 10)), b(NetEverReplied), b(NetIcmpEver) }; }
-            string now = string.Join("\t", r); if (now == saved) return; saved = now; var old = Nets.LastOrDefault(z => z[0] == r[0] && z[1] == r[1] && z[2] == r[2] && z[3] == r[3]); if (old != null) { for (int i = GwEverReplied ? 5 : 4; i < 7; i++) if (old[i] == "1") r[i] = "1"; Nets.Remove(old); }
+            string[] r; lock (L) { if (Gone != "" || Gateway == "" && Gateway6 == "" || !GwEverReplied && !NetEverReplied) return; Func<bool, string> b = v => v ? "1" : "0"; r = new[] { IfaceId, Gateway, Gateway6, Ssid, b(GwEverReplied && !(mute == Epoch && GwMisses >= 10)), b(NetEverReplied), b(NetIcmpEver), lazy == Epoch ? "1" : tight == Epoch ? "0" : "", Clock.Mono < webOnly ? "1" : NetIcmpEver ? "0" : "" }; }
+            string now = string.Join("\t", r); if (now == saved) return; saved = now; var old = Nets.LastOrDefault(z => z[0] == r[0] && z[1] == r[1] && z[2] == r[2] && z[3] == r[3]); if (old != null) { for (int i = GwEverReplied ? 5 : 4; i < 7; i++) if (old[i] == "1") r[i] = "1"; for (int i = 7; i < 9; i++) if (r[i] == "" && old.Length > i) r[i] = old[i]; Nets.Remove(old); }
             Nets.Add(r); while (Nets.Count > 20) Nets.RemoveAt(0); Store.Write(NetsFile, Nets);
         }
 
@@ -161,13 +161,13 @@ namespace AdeeboMeter
             if (!NetEverReplied || !GwEverReplied) Seed(); SinceStart();
             string gw, gone = Gone; bool vpn, way; lock (L) { gw = Gateway != "" ? Gateway : Gateway6; vpn = VpnUp; way = gw != ""; } if (!way && InJoinGrace) return;   /* just started: give the network its moment before anything counts as silence */
             if (!way && !vpn) return;
-            int netSec = Cfg.NetSec > 0 && t0 < webOnly ? Math.Max(30, Cfg.NetSec) : Cfg.NetSec > 0 && t0 < fastUntil ? Math.Min(5, Cfg.NetSec) : Cfg.NetSec; NetSecNow = netSec; if (netSec == 0 || !Due(t0, lastNet, netSec)) { if (Due(t0, lastWifi, Math.Max(5, Cfg.WifiSec))) { lastWifi = t0; ReadWifi(); } return; }
+            int netSec = Cfg.NetSec > 0 && t0 < webOnly && netDown == 0 ? Math.Max(30, Cfg.NetSec) : Cfg.NetSec > 0 && t0 < fastUntil ? Math.Min(5, Cfg.NetSec) : Cfg.NetSec; NetSecNow = netSec; if (netSec == 0 || !Due(t0, lastNet, netSec)) { if (Due(t0, lastWifi, Math.Max(5, Cfg.WifiSec))) { lastWifi = t0; ReadWifi(); } return; }
             lastNet = t0; string tgt; lock (L) tgt = Gateway == "" && Gateway6 != "" ? V6Target : NetTarget; int silent = GwMisses; double n = AskPing(tgt); bool pinged = !double.IsNaN(n); ViaTcpNow = false; IPAddress tip; IPAddress.TryParse(tgt, out tip);
             if (!double.IsNaN(n)) { icmpMiss = 0; lock (L) { NetIcmpEver = true; NetViaTcp = false; } }
             else if (gone == "" && (!NetIcmpEver || !Ping.Allowed || ++icmpMiss >= 3)) { n = AskTcp(tip); if (!double.IsNaN(n)) { ViaTcpNow = true; lock (L) NetViaTcp = true; } }
             if (double.IsNaN(n) && gone == "" && (netDown >= 2 || NetNeverN >= 2 || t0 < webOnly || t0 < farUntil)) n = LastTry(tip);
-            if (StoodStill(Clock.Mono, 0)) n = double.NaN; if (double.IsNaN(n)) RouterFirst(t0); NetSample(n, tgt, gone == "" ? Links.OutOf(tip) : -1); ViaTcpNow = false;
-            if (!double.IsNaN(n) && silent >= 3 && gone == "") mute = Epoch; clean = !double.IsNaN(n) && (pinged || n < 900 && (!NetIcmpEver || tcpRun > 10)) ? clean + 1 : 0;   /* a connection hides what it had to send twice: only a quick one, where ping is blocked anyway, shows a clean way */
+            if (StoodStill(Clock.Mono, 0)) n = double.NaN; if (double.IsNaN(n)) RouterFirst(t0); if (double.IsNaN(n) && netDown == 2 && gone == "" && !DnsFailedLast && (Clock.Mono - lastDns).TotalSeconds > 5) { lastDns = Clock.Mono; Look(); }   /* before it is an outage: do names still work now? A lookup from when the line was only half dead would say "blocked" */ NetSample(n, tgt, gone == "" ? Links.OutOf(tip) : -1); ViaTcpNow = false;
+            if (!double.IsNaN(n) && silent >= 3 && gone == "") { if (++through >= 3 && silent >= 10) mute = Epoch; }   /* once isn't enough: a router that hangs passes traffic for some seconds before it dies */ clean = !double.IsNaN(n) && (pinged || n < 900 && (!NetIcmpEver || tcpRun > 10)) ? clean + 1 : 0;   /* a connection hides what it had to send twice: only a quick one, where ping is blocked anyway, shows a clean way */
             if (pinged && SignInSeen == 1) SignAgain(); LookTwice(); bool miss = double.IsNaN(n); if (miss) EventHook.Unseen = double.NaN; if (!miss) missSince = DateTime.MinValue; else if (missSince == DateTime.MinValue) missSince = t0; if (miss || LooksWrong()) fastUntil = Clock.Mono.AddSeconds(120);
             // names: once a minute, and at once when the internet stops answering - so the name servers' answer is never older than the silence
             if (gone == "" && V4Way) WebLook(t0);
@@ -205,7 +205,7 @@ namespace AdeeboMeter
                 try
                 {
                     string gw, gone; int gen = netGen; bool way; lock (L) { gw = Gateway != "" ? Gateway : Gateway6; gone = Gone; way = gw != "" && !(InJoinGrace && gone != ""); }
-                    if (Cfg.GwSec > 0 && way) { double g = gone != "" ? double.NaN : Ping.Ms(gw); string now; lock (L) now = Gateway != "" ? Gateway : Gateway6; if (gen == netGen && now == gw && !netChanged && (double.IsNaN(g) || g >= 0)) { if (!double.IsNaN(g)) mute = -1; GwSample(g); if (!double.IsNaN(g)) Bloat.Sample(g, Down.Last, Up.Last, Brain.NetKey); } }   /* asked on the network before this one: says nothing about this one */
+                    if (Cfg.GwSec > 0 && way) { double g = gone != "" ? double.NaN : Ping.Ms(gw); string now; lock (L) now = Gateway != "" ? Gateway : Gateway6; if (gen == netGen && now == gw && !netChanged && (double.IsNaN(g) || g >= 0)) { if (!double.IsNaN(g)) { mute = -1; through = 0; } GwSample(g); if (!double.IsNaN(g)) Bloat.Sample(g, Down.Last, Up.Last, Brain.NetKey); } }   /* asked on the network before this one: says nothing about this one */
                 }
                 catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("router: " + e); }
                 RouterAt = Clock.Mono; int wait = Math.Max(1, hurry ? 1 : Cfg.GwSec) * 1000 - (int)(Clock.Mono - t0).TotalMilliseconds; if (wait > 0) routerGo.WaitOne(wait);

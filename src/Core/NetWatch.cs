@@ -106,14 +106,15 @@ namespace AdeeboMeter
                 bool rescued = ViaTcpNow && NetIcmpEver && !double.IsNaN(n); if (rescued) tcpRun++; else if (!double.IsNaN(n)) tcpRun = 0;
                 if (NetEverReplied && (!rescued || tcpRun > 10)) { KeepNet(n); Loss.Add(double.IsNaN(n) ? 1 : 0); NetLate.Add(late ? 1 : 0); NetTries++; if (double.IsNaN(n)) NetLostN++; } }
             if (!NetEverReplied && !Surer) return;
-            if (double.IsNaN(n) && netDown >= 1 && OtherAnswers()) { netDown = 0; NamesOurs(); }   /* 22 Dec: only the measuring address is quiet - another one answers, so it's no outage */
+            if (double.IsNaN(n) && netDown >= 1 && OtherAnswers()) { if (Surer) BackSaid(); netDown = 0; NamesOurs(); }   /* 22 Dec: only the measuring address is quiet - another one answers, so it's no outage */
             else if (double.IsNaN(n))
             {
                 if (netDown == 0) missAt = Clock.Mono; NamesMiss(); if (++netDown > 3 && netDown <= 12 && !gwNoted && RouterSilentNow()) { gwNoted = true; Events.Add(2, "gw", AdeeboMeter.L.T("Your router isn't answering either.")); }   /* review r3: a slower router check catches up within the next misses */
                 if (netDown == 3) { netDownMono = Surer ? missAt : Clock.Mono; netDownSince = Surer ? DateTime.Now - (Clock.Mono - missAt) : DateTime.Now; gwNoted = false; if (RouterSilentNow()) { gwNoted = true; Events.Add(2, "gw", AdeeboMeter.L.T("Your router isn't answering either.")); }   /* Outages.CauseOf: level 2 "gw" at the start = the router, not the provider */ Events.Add(2, "inet", Voice.P("The internet went quiet - no replies from " + tgt + ".", "Internet unreachable (no reply from " + tgt + ").")); }
             }
-            else { if (netDown >= 3) Events.Add(0, "inet", "Internet back after " + Timeline.Ago(Clock.Mono - netDownMono) + " (down " + (DateTime.Now - (Clock.Mono - netDownMono)).ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) + " - " + DateTime.Now.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) + ")"); NamesBack(netDown >= 3); netDown = 0; }
+            else { BackSaid(); NamesBack(netDown >= 3); netDown = 0; }
         }
+        void BackSaid() { if (netDown >= 3) Events.Add(0, "inet", "Internet back after " + Timeline.Ago(Clock.Mono - netDownMono) + " (down " + (DateTime.Now - (Clock.Mono - netDownMono)).ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) + " - " + DateTime.Now.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) + ")"); }   /* an outage that was said gets its end, whichever address answers first */
         // ---------- 22 Dec (the true cause): a second, independent address - and, on a network where nothing was confirmed yet, Windows'
         // sign-in test - asked only while the first address looks wrong. Nothing extra is sent on a healthy line.
         internal readonly Ring Other = new Ring(30); DateTime otherAt = DateTime.MinValue, signAt = DateTime.MinValue; int signBusy; internal volatile int SignInSeen;   /* 1 = a sign-in page answers instead of Windows' test page */
@@ -129,17 +130,18 @@ namespace AdeeboMeter
         internal void OtherForTest(double ms) { OtherSample(ms, ms); }
         // ping: its own answer or NaN; up: how long it took to reach it at all - by ping, or by a connection, which resends what gets lost and so says nothing about loss
         internal void OtherSample(double ping, double up) { lock (L) { Other.Add(ping); OtherUp.Add(up); otherAt = Clock.Mono; } }
-        internal void LookTwice() { bool wrong = LooksWrong(); if (wrong) SecondLook(); if (SignInSeen == 1 || UnconfirmedNow || wrong && !NetIcmpEver || Surer && (netDown >= 3 || tcpRun >= 3)) SignLook();   /* a sign-in page can come back on a network that worked */ }
-        internal bool OtherAnswers() { lock (L) return (Clock.Mono - otherAt).TotalSeconds <= 3 * Math.Max(NetSecNow, 5) + 10 && !double.IsNaN(OtherUp.Last); }
+        internal void LookTwice() { if (Surer && (netDown == 3 || tcpRun == 3)) SignAgain(); bool wrong = LooksWrong(); if (wrong) SecondLook(); if (SignInSeen == 1 || UnconfirmedNow || wrong && !NetIcmpEver || Surer && (netDown >= 3 || tcpRun >= 3)) SignLook();   /* a sign-in page can come back on a network that worked */ }
+        internal bool OtherAnswers() { lock (L) return (!Surer || otherAt > missAt) && (Clock.Mono - otherAt).TotalSeconds <= 3 * Math.Max(NetSecNow, 5) + 10 && !double.IsNaN(OtherUp.Last); }
         internal void SecondLook(bool now = false)
         {
             string tgt; bool dead; double age = (Clock.Mono - otherAt).TotalSeconds;
             lock (L) { if (age > SituationNow.OtherKeepSec) { Other.Clear(); OtherUp.Clear(); } tgt = OtherOf(Gateway == "" && Gateway6 != "" ? V6Target : NetTarget); var o = OtherUp.Values(4); dead = o.Length == 4 && o.All(double.IsNaN); }
             if (dead && age < 60 && !now) return;   /* a dead line is asked once a minute, so the router's own pings aren't held up */
             double ping = AskPing(tgt), ms = ping; if (double.IsNaN(ms)) { IPAddress ip; if (IPAddress.TryParse(tgt, out ip)) ms = AskTcp(ip); }
-            OtherSample(ping, ms);
+            OtherSample(ping, ms); bool over = false;
             // three in a row: the measuring address is the dead thing, not the line - the other one takes over, with a fresh count
-            lock (L) { var o = Other.Values(3); if (Other.Values(30).All(double.IsNaN)) o = OtherUp.Values(3);   /* it never answers ping: being reached has to do */ var v = NetPing.Values(3); if (Gateway != "" && o.Length == 3 && v.Length == 3 && v.All(double.IsNaN) && !o.Any(double.IsNaN)) { Program.Log("monitor: " + NetTarget + " went quiet while " + tgt + " answers - measuring with that one"); NetTarget = tgt; Loss.Clear(); ClearNet(); KeepNet(ms); NetPing.Add(ms); Loss.Add(0); NetEverReplied = true; Other.Clear(); OtherUp.Clear(); otherAt = DateTime.MinValue; netDown = 0; NamesOurs(); } }
+            lock (L) { var o = Other.Values(3); if (Other.Values(30).All(double.IsNaN)) o = OtherUp.Values(3);   /* it never answers ping: being reached has to do */ var v = NetPing.Values(3); if (Gateway != "" && o.Length == 3 && v.Length == 3 && v.All(double.IsNaN) && !o.Any(double.IsNaN)) { Program.Log("monitor: " + NetTarget + " went quiet while " + tgt + " answers - measuring with that one"); NetTarget = tgt; Loss.Clear(); ClearNet(); KeepNet(ms); NetPing.Add(ms); Loss.Add(0); NetEverReplied = true; Other.Clear(); OtherUp.Clear(); otherAt = DateTime.MinValue; over = Surer; if (!over) netDown = 0; NamesOurs(); } }
+            if (over) { BackSaid(); netDown = 0; }
         }
         // Windows' own sign-in test, on a network where no ping was ever answered: at most every 5 minutes, every minute while a page is up
         protected void SignAgain() { if ((Clock.Mono - signAt).TotalSeconds >= 10) signAt = DateTime.MinValue; }   /* ping answers again: the page is looked at now, not in a minute */
