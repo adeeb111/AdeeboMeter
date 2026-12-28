@@ -96,7 +96,8 @@ namespace AdeeboMeter
     }
     static class SignIn
     {
-        // the web's plain test page, the one Windows uses: anything else in its place is a sign-in page. 0 none, 1 another page, 2 sent elsewhere (or a form), 3 the real page
+        // the web's plain test page, the one Windows uses: anything else in its place is a sign-in page. 0 none, 1 another page, 2 sent elsewhere (or a form), 3 the real page,
+        // 4 another page, but from an address at home: a router's own "no internet" page looks like that too. A name that a blocker points at this device says nothing
         public static int Look()
         {
             try
@@ -104,10 +105,10 @@ namespace AdeeboMeter
                 var ips = Resolve("www.msftconnecttest.com"); if (ips == null) return 0;
                 using (var s = new Socket(ips.AddressFamily, SocketType.Stream, ProtocolType.Tcp))
                 {
-                    s.SendTimeout = 4000; s.ReceiveTimeout = 4000; var ar = s.BeginConnect(ips, 80, null, null); if (!ar.AsyncWaitHandle.WaitOne(4000)) return 0; s.EndConnect(ar);
+                    s.SendTimeout = 4000; s.ReceiveTimeout = 4000; var ar = s.BeginConnect(ips, 80, null, null); if (!ar.AsyncWaitHandle.WaitOne(4000)) return 0; s.EndConnect(ar); if (IPAddress.IsLoopback(((IPEndPoint)s.RemoteEndPoint).Address) || ((IPEndPoint)s.LocalEndPoint).Address.Equals(((IPEndPoint)s.RemoteEndPoint).Address)) return 0;
                     s.Send(Encoding.ASCII.GetBytes("GET /connecttest.txt HTTP/1.1\r\nHost: www.msftconnecttest.com\r\nUser-Agent: AdeeboMeter\r\nConnection: close\r\n\r\n"));
                     var b = new byte[8192]; int n = 0; var sw = Stopwatch.StartNew(); while (n < b.Length && sw.ElapsedMilliseconds < 5000) { int g = s.Receive(b, n, b.Length - n, SocketFlags.None); if (g <= 0) break; n += g; }
-                    return Kind(Encoding.Latin1.GetString(b, 0, n));
+                    int k = Kind(Encoding.Latin1.GetString(b, 0, n)); return k != 0 && k != 3 && NetWatch.HomeRouter(ips.ToString()) ? 4 : k;
                 }
             }
             catch (SocketException) { return 0; }

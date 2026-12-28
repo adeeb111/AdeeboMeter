@@ -105,7 +105,7 @@ namespace AdeeboMeter
                    of them in a row ping itself is blocked here, and the connections are the measurement */
                 bool rescued = ViaTcpNow && NetIcmpEver && !double.IsNaN(n); if (rescued) tcpRun++; else if (!double.IsNaN(n)) tcpRun = 0;
                 if (NetEverReplied && (!rescued || tcpRun > 10)) { KeepNet(n); Loss.Add(double.IsNaN(n) ? 1 : 0); NetLate.Add(late ? 1 : 0); NetTries++; if (double.IsNaN(n)) NetLostN++; } }
-            if (!NetEverReplied) return;
+            if (!NetEverReplied && !Surer) return;
             if (double.IsNaN(n) && netDown >= 1 && OtherAnswers()) { netDown = 0; NamesOurs(); }   /* 22 Dec: only the measuring address is quiet - another one answers, so it's no outage */
             else if (double.IsNaN(n))
             {
@@ -142,6 +142,7 @@ namespace AdeeboMeter
             lock (L) { var o = Other.Values(3); if (Other.Values(30).All(double.IsNaN)) o = OtherUp.Values(3);   /* it never answers ping: being reached has to do */ var v = NetPing.Values(3); if (Gateway != "" && o.Length == 3 && v.Length == 3 && v.All(double.IsNaN) && !o.Any(double.IsNaN)) { Program.Log("monitor: " + NetTarget + " went quiet while " + tgt + " answers - measuring with that one"); NetTarget = tgt; Loss.Clear(); ClearNet(); KeepNet(ms); NetPing.Add(ms); Loss.Add(0); NetEverReplied = true; Other.Clear(); OtherUp.Clear(); otherAt = DateTime.MinValue; netDown = 0; NamesOurs(); } }
         }
         // Windows' own sign-in test, on a network where no ping was ever answered: at most every 5 minutes, every minute while a page is up
+        protected void SignAgain() { if ((Clock.Mono - signAt).TotalSeconds >= 10) signAt = DateTime.MinValue; }   /* ping answers again: the page is looked at now, not in a minute */
         void SignLook()
         {
             if (!Cfg.Portal || Policy.NoOnline || (Clock.Mono - signAt).TotalSeconds < (SignInSeen == 1 ? 60 : 300) || System.Threading.Interlocked.CompareExchange(ref signBusy, 1, 0) != 0) return;

@@ -191,11 +191,12 @@ namespace AdeeboMeter
                 { "summary", Say(count, first, quiet && count > 0 && list.Any(g => g.Ongoing), by, lost, words, sum, least, watched, missing) }, { "from", At(a) }, { "to", At(b) }, { "outages", rows }, { "count", (double)count }, { "minutes_in_all", N(sum) },
                 { "watched_minutes", N(watched, 0) }, { "not_watched", gaps }, { "clock_known", Clocks.Known }, { "times_are", "local time, UTC" + DateTime.Now.ToString("zzz", C) + " now" },
                 { "also", also.Select(e => (object)new Dictionary<string, object> { { "time", At(e.Utc) }, { "level", (double)e.Lv }, { "kind", e.Kind }, { "what", e.Text } }).ToList() } };
+            if (count == 0 && lost == 0 && (Clocks.Utc() - ub).TotalMinutes < 1 && (m.Latest.State == "no_internet" || m.Latest.State == "no_router")) r["summary"] = "There is no internet right now, but no moment when it stopped was seen.";
             if (count + lost > list.Count) r["outages_earlier_left_out"] = (double)(count + lost - list.Count); if (lost > 0) r["count_time_unknown"] = (double)lost; if (more > 0) r["not_watched_more"] = (double)more; if (skipped > 0) r["also_earlier_left_out"] = (double)skipped; return r;
         }
         internal static string Say(int count, Gone first, bool on, Dictionary<string, int> by, int lost, string words, double sum, bool least, double watched, double missing)
         {
-            string s, up = char.ToUpperInvariant(words[0]) + words.Substring(1), off = " (the device was off or AdeeboMeter wasn't running)"; bool gap = missing >= 2;
+            if (count == 1 && on) sum = Mins(first.From, first.To);   /* "since 19:50" goes with all of it, not with the part in this window */ string s, up = char.ToUpperInvariant(words[0]) + words.Substring(1), off = " (the device was off or AdeeboMeter wasn't running)"; bool gap = missing >= 2;
             if (count == 0) s = watched < 1 && gap ? (words.StartsWith("in the last", StringComparison.Ordinal) ? "That time" : up) + " wasn't watched" + off + ", so whether the internet was out isn't known." : Cfg.NetSec == 0 ? "The internet check is off in the settings, so outages aren't seen." : "The internet wasn't out " + words + (gap ? " while AdeeboMeter watched; " + Len(missing) + " of that time wasn't watched" + off + "." : ".");
             else
             {
