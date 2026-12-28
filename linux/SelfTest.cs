@@ -26,7 +26,7 @@ namespace AdeeboMeter
         static partial void All(ref int failed, ref bool ran)
         {
             ran = true; string dir0 = Cfg.DataDir, root0 = Cfg.Root; top = Path.Combine(Path.GetTempPath(), "adeebometer-selftest-" + Guid.NewGuid().ToString("N").Substring(0, 8)); Directory.CreateDirectory(top); Links.AddressesOf = n => addr.ContainsKey(n) ? addr[n] : new List<IPAddress>();
-            try { LinkTests(); BodyTests(); WireTests(); KeepTests(); } finally { Cfg.DataDir = dir0; Cfg.Root = root0; try { Directory.Delete(top, true); } catch (IOException) { } }
+            try { LinkTests(); BodyTests(); HostTests(); WireTests(); KeepTests(); } finally { Cfg.DataDir = dir0; Cfg.Root = root0; try { Directory.Delete(top, true); } catch (IOException) { } }
             Console.WriteLine(good + " passed, " + bad + " failed"); failed = bad;
         }
 
@@ -55,6 +55,56 @@ namespace AdeeboMeter
             T("a mobile modem without a router's address is a way out that's never pinged", () => { Fresh(); Nic("wwan0", true, "device"); Addr("wwan0", "10.64.3.2"); Put("/proc/net/route", RouteHead + R("wwan0", "0.0.0.0", 700, flags: "0001")); var l = Links.Look(); Is(l.Gw, "wwan0", "router"); Is(Ping.Ms(l.Gw), -1, "ping"); });
         }
 
+        static string Show(string id, string active, string result, int starts = 0, string name = "") { return "Id=" + id + "\nDescription=" + (name == "" ? id : name) + "\nLoadState=loaded\nActiveState=" + active + "\nSubState=x\nResult=" + result + "\nNRestarts=" + starts + "\n"; }
+        static void HostTests()
+        {
+            var units0 = Host.Units; var apt0 = Host.Apt; var space0 = Host.Space; var jobs0 = Host.Jobs; double skipped = 0; Action<double> later = m => { skipped += m * 60; Clock.Test(skipped); };
+            Func<List<string>> said = () => Ledger.After(0).Where(e => e.Kind == "service" || e.Kind == "storage" || e.Kind == "updates" || e.Kind == "restart").Select(e => e.Lv + " " + e.Text).ToList();
+            try
+            {
+                Host.Apt = () => null; Host.Units = () => null; Host.Space = p => null; Host.Jobs = () => null;
+                T("services: failed, crashing over and over, well again - each said once, and a one-off job on its way isn't well yet", () =>
+                {
+                    Fresh(); Data("host1"); Host.ResetForTest(); Host.Begin(null, false); Host.Look(); Is(Host.Now.Failed == null, true, "nobody to ask is not known, not none"); Is(((string)Mcp.Needs(Host.Now)["summary"]).Contains("Not known here"), true, "said");
+                    Host.Units = () => Show("backup.service", "failed", "exit-code", 0, "Nightly backup") + "\n" + Show("ssh.service", "active", "success") + "\n" + Show("adeebometer.service", "failed", "watchdog") + "\nId=gone.service\nLoadState=not-found\nActiveState=failed\n"; Host.Look(); Host.Look();
+                    Is(string.Join("|", said()), "2 Nightly backup (backup.service) failed: it ended with an error.", "once"); Is(Host.Now.Services, 2, "counted"); Is(Mcp.Needs(Host.Now)["level"], 2, "level");
+                    Host.ResetForTest(); Host.Begin(null, true); Host.Look(); Is(said().Count, 1, "the engine started again: the same trouble, not a new one");
+                    Host.Units = () => Show("backup.service", "activating", "success", 0, "Nightly backup"); later(30); Host.Look(); Is(said().Count, 1, "on its way"); Host.Units = () => Show("backup.service", "inactive", "success", 0, "Nightly backup"); Host.Look(); Is(string.Join("|", said().Skip(1)), "0 Nightly backup (backup.service) is no longer failed.", "over");
+                    int n = 5; Host.Units = () => Show("web.service", "active", "success", n); Host.Look(); Is(Host.Now.Looping.Count, 0, "old starts aren't news"); n = 7; later(2); Host.Look(); Is(Host.Now.Looping.Count, 0, "two"); n = 9; later(2); Host.Look(); Is(Host.Now.Looping.Count, 1, "four in four minutes"); Is(said().Last(), "2 web.service keeps stopping and being started again.", "said"); later(20); Host.Look(); later(1); Host.Look(); Is(Host.Now.Looping.Count, 0, "calm");
+                });
+                T("a service that fails and recovers all day doesn't fill the history", () =>
+                {
+                    Fresh(); Data("host2"); Host.ResetForTest(); Host.Begin(null, false); for (int i = 0; i < 288; i++) { bool down = i % 2 == 0; Host.Units = () => Show("flap.service", down ? "failed" : "active", down ? "signal" : "success"); Host.Look(); later(5); } Is(said().Count < 30, true, said().Count + " lines in a day");
+                });
+                T("drives: each once, the drive's own state, what can't be seen is said, a small boot partition by its share", () =>
+                {
+                    var hid = new List<string>(); var m = Host.Mounts("1 0 179:2 / / ro,noatime - ext4 /dev/mmcblk0p2 rw\n2 1 179:1 / /boot/firmware ro - vfat /dev/mmcblk0p1 rw\n3 1 8:1 / /mnt/my\\040disk rw - ext4 /dev/sda1 ro,errors=remount-ro\n4 1 0:5 / /proc rw - proc proc rw\n5 1 7:1 / /snap/x ro - squashfs /dev/loop1 ro\n6 1 179:2 /var/x /var/lib/adeebometer rw - ext4 /dev/mmcblk0p2 rw\n7 1 8:2 / /home rw - ext4 /dev/sda2 rw\n8 7 0:9 /systemd/inaccessible/dir /home ro - tmpfs tmpfs rw\n9 1 0:44 / /mnt/nas rw - nfs4 nas:/x rw\n", hid);
+                    Is(string.Join("|", m.Select(x => x.At + (x.ReadOnly ? " ro" : ""))), "/|/boot/firmware|/mnt/my disk ro", "drives"); Is(string.Join("|", hid), "/home", "hidden"); Is(Host.Level(0.4, 0.5) + " " + Host.Level(0.02, 0.5) + " " + Host.Level(0.005, 0.5) + " " + Host.Level(0.5, 100) + " " + Host.Level(50, 100), "0 1 2 2 0", "levels");
+                });
+                T("a drive that fills up: the days until it's full, only from days that lie on a line; and errors, and one turned read-only", () =>
+                {
+                    Func<double[], double> full = v => Host.FullIn(v.Select((x, i) => new KeyValuePair<double, double>(i, x)).ToList(), v.Last()); Is(Math.Round(full(new[] { 20.0, 18, 16, 14, 12, 10 })), 5, "2 GB a day"); Is(full(new[] { 20.0, 18, 16, 14 }), double.NaN, "too few"); Is(full(new[] { 20.0, 5, 19, 6, 20, 7 }), double.NaN, "up and down"); Is(full(new[] { 10.0, 10, 10, 10, 10 }), double.NaN, "still"); Is(full(new[] { 20.0, 17, 14, 11, 8, 12, 12 }), double.NaN, "tidied up since");
+                    Fresh(); Data("host3"); Host.ResetForTest(); Host.Begin(null, false); Clocks.Look(); double free = 40; Put("/proc/self/mountinfo", "1 0 8:1 / / rw - ext4 /dev/sda1 rw\n2 1 8:17 / /mnt/data rw - ext4 /dev/sdb1 rw\n"); Put("/sys/class/block/sdb1/dev", "8:17\n"); Put("/sys/fs/ext4/sdb1/errors_count", "0\n"); Host.Space = p => p == "/" ? new[] { 60.0, 100 } : new[] { free, 100 };
+                    for (int i = 0; i < 8; i++) { Host.Look(); wall = wall.AddDays(1); up += 86400; free -= 3; } Host.Look(); Is(string.Join("|", said()), "1 The disk at /mnt/data fills up: at this pace it is full in about 9 days.", "pace"); Is(Math.Floor(Host.Now.Rooms[1].FullIn), 5, "now");
+                    Put("/sys/fs/ext4/sdb1/errors_count", "3\n"); Put("/proc/self/mountinfo", "1 0 8:1 / / rw - ext4 /dev/sda1 rw\n2 1 8:17 / /mnt/data rw - ext4 /dev/sdb1 ro\n"); Host.Look(); Is(string.Join("|", said().Skip(1)), "2 The disk at /mnt/data can only be read now. Linux does that when a drive has errors: copy what matters.|2 The disk at /mnt/data has errors in its file system (3 counted). Copy what matters, then have it checked.", "errors");
+                    int lines = said().Count; Put("/proc/self/mountinfo", "1 0 8:1 / / rw - ext4 /dev/sda1 rw\n"); later(60); Host.Look(); Is(said().Count, lines, "taken out: nothing is over");
+                });
+                T("updates: counted from the lists that are there, security apart; said only after three days; a newer kernel asks for a restart", () =>
+                {
+                    int a, s; Host.Count("Reading package lists...\nInst libssl3 [3.0.1] (3.0.2 Debian-Security:13/stable-security [arm64])\nInst vim [9.1] (9.2 Debian:13.3/stable [arm64])\nConf vim (9.2 Debian:13.3/stable [arm64])\n", out a, out s); Is(a + " " + s, "2 1", "count");
+                    Is(string.Join(" ", new[] { Host.Newer("6.18.70+rpt-rpi-v8", "6.18.65+rpt-rpi-v8"), Host.Newer("6.18.70+rpt-rpi-2712", "6.18.65+rpt-rpi-v8"), Host.Newer("6.18.60+rpt-rpi-v8", "6.18.65+rpt-rpi-v8"), Host.Newer("6.8.0-101-generic", "6.8.0-99-generic"), Host.Newer("6.8.0-101-generic", "6.8.0-101-generic") }), "True False False True False", "kernels");
+                    Fresh(); Data("host4"); Host.ResetForTest(); Host.Begin(null, false); Clocks.Look(); Host.Look(); Is(Host.Now.Waiting + " " + Mcp.Needs(Host.Now)["level"], "-1 0", "no apt here"); Put("/var/lib/apt/lists/x_InRelease", "x"); Put("/proc/sys/kernel/osrelease", "6.18.65+rpt-rpi-v8\n"); Put("/lib/modules/6.18.70+rpt-rpi-v8/modules.dep", ""); Put("/lib/modules/6.18.80+rpt-rpi-2712/modules.dep", "");
+                    Host.Apt = () => "Inst a (1 Debian-Security:13/stable-security [arm64])\n"; Host.Look(); Is(Host.Now.Security + " " + Host.Now.Restart + " " + said().Count, "1 True 0", "one, not news yet"); Is(Host.Now.RestartWhy.Contains("6.18.70+rpt-rpi-v8"), true, "why"); wall = wall.AddDays(4); up += 4 * 86400; Host.Look(); Is(string.Join("|", said()), "1 Security updates have been waiting for 4 days.", "said"); Host.Apt = () => null; later(800); Host.Look(); Is(Host.Now.Security, -1, "apt didn't answer: not known"); Is(said().Count, 1, "and not over");
+                });
+                T("why it started again: lost power, restarted in order, switched off, and the engine alone", () =>
+                {
+                    Is(Host.Leaving("12 reboot.target start waiting\n") + "|" + Host.Leaving("9 poweroff.target start waiting\n") + "|" + Host.Leaving("No jobs") + "|" + Host.Leaving(null), "restart|off||", "jobs");
+                    Fresh(); Data("host5"); Put("/proc/sys/kernel/osrelease", "6.1.1-a\n"); Host.ResetForTest(); Host.Begin(null, false); Is(said().Count, 0, "the first ever"); Host.Jobs = () => "1 reboot.target start running\n"; Host.Ending(); Put("/proc/sys/kernel/osrelease", "6.1.2-a\n"); Host.ResetForTest(); Host.Begin(new Run { Clean = true }, false); Is(said().Last(), "3 This device started again. It was restarted in order: by someone or by an update. It runs another kernel now (6.1.1-a before, 6.1.2-a now), so an update came with it.", "restart");
+                    Host.Jobs = () => ""; Host.Ending(); Host.ResetForTest(); Host.Begin(new Run { Clean = true }, true); Host.Look(); Is(Host.Now.Why.StartsWith("It was restarted in order", StringComparison.Ordinal), true, "the engine alone: the device's own reason stays"); Host.ResetForTest(); Host.Begin(new Run { Clean = false }, false); Host.Look(); Is(Host.Now.Why, "It lost its power, was reset or froze: nothing shut it down.", "power"); int n = said().Count; Host.ResetForTest(); Host.Begin(new Run { Clean = true }, false); Is(said().Count - n, 1, "stopped by hand first"); Is(said().Last().Contains("isn't known"), true, "then it isn't known");
+                });
+            }
+            finally { Host.Units = units0; Host.Apt = apt0; Host.Space = space0; Host.Jobs = jobs0; Clock.Test(0); Host.ResetForTest(); }
+        }
         static void BodyTests()
         {
             string data = Path.Combine(top, "bodydata"); Directory.CreateDirectory(data); Cfg.DataDir = data;

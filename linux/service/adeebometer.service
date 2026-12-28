@@ -29,7 +29,9 @@ CapabilityBoundingSet=CAP_NET_RAW
 NoNewPrivileges=yes
 
 # it stays light
-MemoryMax=200M
+MemoryMax=300M
+# one of its short questions (systemctl, apt-get) running out of memory never takes the engine with it
+OOMPolicy=continue
 CPUWeight=20
 IOWeight=20
 Nice=5

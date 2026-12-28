@@ -19,7 +19,27 @@ Left out: the widget, all pages, Gamer, Streaming, Markets, My Security, capture
 **Done when:** the router is unplugged, then the provider's line, and it names the right one each time; the outages are still
 there after the Pi's plug is pulled.
 
-## Steps
+## The product (decided 28 Dec 2026)
+Linux is its own product on the shared core (`src/Core`), not a smaller copy of the Windows app, with its own version and releases.
+English only. Windows stays as it is; nothing here is merged into it for a Linux release.
+
+Two packages, one engine:
+
+| Package | What's in it | For |
+|---|---|---|
+| `engine` | the service, history, all checks, the commands, the assistant door | a Pi, a server, Buddy |
+| `desktop` | installs the engine and adds the window | a Linux PC, or a Pi with a screen |
+
+- **No Pi edition.** Heat, power and SD card checks are in the engine and switch themselves on where the hardware is there.
+- The window is a program of its own that asks the engine. No window, no memory used for it; if it crashes, the watching goes on.
+- The window looks the same as the Windows app: same layout, side bar, colours, fonts and words. No mockup needed.
+- Left out on Linux: the corner widget, Gamer, Streaming, Markets, moods, the Windows checks.
+- A Linux release must never be marked "latest" on GitHub: the Windows app's update check and the website's download buttons use that.
+
+Order: (1) `device` in the engine: services, drives, updates, why it started again. (2) try it on a real Pi. (3) the window.
+Later, because they need more rights on the machine: logins, containers.
+
+## Steps (the engine, done)
 1. Split: move the judging out of `Monitor.cs` into a core both Windows and Linux use. Prove the verdicts are the same first.
 2. A .NET project for that core, ARM64 Linux.
 3. Linux readings: router, internet, DNS; Wi-Fi name and signal; Pi heat, CPU, memory, disk, undervoltage.

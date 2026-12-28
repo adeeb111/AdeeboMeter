@@ -14,7 +14,7 @@ namespace AdeeboMeter
     {
         public static string DataDir = "/var/lib/adeebometer", RunDir = "/run/adeebometer", Group = "adeebometer", Root = "";   /* Root: a folder in front of /proc and /sys, for the tests */
         public static volatile int GwSec = 2, NetSec = 15, WifiSec = 30, HistoryDays = 30;
-        public static volatile bool History = true, Portal = true;
+        public static volatile bool History = true, Portal = true, Device = true;
         public static void Load(string file)
         {
             string[] lines; try { if (!File.Exists(file)) return; lines = File.ReadAllLines(file); } catch (IOException e) { Program.Log("settings: " + e.Message); return; } catch (UnauthorizedAccessException e) { Program.Log("settings: " + e.Message); return; }
@@ -23,7 +23,7 @@ namespace AdeeboMeter
                 string l = raw.Trim(); if (l == "" || l[0] == '#') continue; int i = l.IndexOf('='); if (i < 0) { Program.Log("settings: not name=value: " + l); continue; }
                 string k = l.Substring(0, i).Trim(), v = l.Substring(i + 1).Trim(); int n; bool num = int.TryParse(v, NumberStyles.Integer, CultureInfo.InvariantCulture, out n);
                 if (k == "router_seconds" && num && (n == 0 || n >= 1 && n <= 60)) GwSec = n; else if (k == "internet_seconds" && num && (n == 0 || n >= 5 && n <= 300)) NetSec = n; else if (k == "wifi_seconds" && num && (n == 0 || n >= 5 && n <= 600)) WifiSec = n;
-                else if (k == "keep_days" && num && n >= 1 && n <= 365) HistoryDays = n; else if (k == "sign_in_check" && (v == "yes" || v == "no")) Portal = v == "yes"; else Program.Log("settings: not understood: " + l);
+                else if (k == "keep_days" && num && n >= 1 && n <= 365) HistoryDays = n; else if (k == "sign_in_check" && (v == "yes" || v == "no")) Portal = v == "yes"; else if (k == "device_checks" && (v == "yes" || v == "no")) Device = v == "yes"; else Program.Log("settings: not understood: " + l);
             }
         }
     }

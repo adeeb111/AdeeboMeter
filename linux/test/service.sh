@@ -52,6 +52,26 @@ O=$(runuser -u nobody -- $BIN ask status 2>&1); [ $? != 0 ] && [ -z "$(grep '"st
 runuser -u nobody -- ls $DATA >/dev/null 2>&1; [ $? != 0 ]; say $? "nobody can't read the history folder"
 within 90 sh -c "$BIN ask status | grep -Eq '\"state\": *\"(ok|slow)\"'"; say $? "this machine's own network: $($BIN ask status | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d["state"], "-", d["verdict"])')" "expected ok or slow"
 
+# ---------- what the machine needs: a service that fails, one that starts again and again, the drives, the updates, seen from inside the service's own walls
+printf '[Unit]\nDescription=Pretend backup\n[Service]\nType=oneshot\nExecStart=/bin/false\n' > /run/systemd/system/abtest-fails.service
+printf '[Unit]\nDescription=Pretend web\nStartLimitIntervalSec=0\n[Service]\nExecStart=/bin/sleep 4\nRestart=always\nRestartSec=6\n' > /run/systemd/system/abtest-loops.service
+systemctl daemon-reload; systemctl start abtest-fails.service 2>/dev/null; systemctl start abtest-loops.service
+needs() { $BIN ask device > "$WORK/device.json" 2>/dev/null && python3 - "$WORK/device.json" "$1" <<'P'
+import json, sys
+d = json.load(open(sys.argv[1])); s = d["services"]; ok = lambda l, n: any(u["service"] == n for u in s[l])
+sys.exit(0 if {"fails": lambda: ok("failed", "abtest-fails.service"), "loops": lambda: ok("restarting", "abtest-loops.service"), "gone": lambda: s["known"] and not ok("failed", "abtest-fails.service"),
+  "drives": lambda: any(m["mount"] == "/" and m["size_gb"] > 1 and not m["read_only"] for m in d["storage"]), "updates": lambda: d["updates"]["known"] and d["updates"]["waiting"] >= d["updates"]["security"] >= 0, "started": lambda: d["started"]["at"] and d["started"]["kernel"]}[sys.argv[2]]() else 1)
+P
+}
+within 150 needs fails; say $? "a failed service is named" "$(head -c 700 "$WORK/device.json")"
+within 240 needs loops; say $? "a service that starts again and again is named" "$(head -c 700 "$WORK/device.json")"
+needs drives; say $? "the drives, with the state of the drive itself" "$(cat "$WORK/device.json")"
+if command -v apt-get >/dev/null; then within 180 needs updates; say $? "updates: $(python3 -c 'import json,sys; u=json.load(open(sys.argv[1]))["updates"]; print(u["waiting"], "waiting,", u["security"], "for security, restart needed:", u["restart_needed"])' "$WORK/device.json")" "$(head -c 900 "$WORK/device.json")"; fi
+needs started; say $? "when it started, and its kernel" "$(cat "$WORK/device.json")"
+N=$($BIN events | grep -c "Pretend backup"); [ "$N" = 1 ]; say $? "the failure is written once" "$N times"
+systemctl stop abtest-loops.service; systemctl reset-failed abtest-fails.service; rm -f /run/systemd/system/abtest-*.service; systemctl daemon-reload; within 90 needs gone; say $? "and it is over when it is over" "$(head -c 700 "$WORK/device.json")"
+$BIN device
+
 # ---------- crash
 lines > "$WORK/before.txt"; P=$(pid); T=$(date +%s); kill -KILL "$P"; within 10 other "$P"; say $? "kill -9: back after $(($(date +%s) - T)) s" "not back within 10 s"; kept "$WORK/before.txt" "kill -9"
 grep -q "without a word" "$WORK/now.txt"; say $? "it says it was stopped and started again" "$(tail -3 "$WORK/now.txt")"

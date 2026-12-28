@@ -93,7 +93,7 @@ jobs:
         run: sudo AB_WORK="$PWD/logs/powercut" linux/test/powercut.sh out/${{ matrix.rid }}/adeebometer
       - name: The service (install, crash, hang, upgrade, uninstall)
         if: ${{ !cancelled() }}
-        timeout-minutes: 14
+        timeout-minutes: 24
         run: sudo AB_WORK="$PWD/logs/service" linux/test/service.sh out/${{ matrix.rid }}/adeebometer
       - name: The same verdicts as Windows
         if: ${{ !cancelled() && matrix.rid == 'linux-x64' }}

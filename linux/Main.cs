@@ -24,6 +24,7 @@ namespace AdeeboMeter
   adeebometer outages [when]      when the internet was out: last_night, today, yesterday, week, yyyy-mm-dd
   adeebometer events [after]      what happened after that number
   adeebometer health              how this device feels: heat, power, memory, disk
+  adeebometer device              what it needs: failed services, drives, updates, why it last started
       --json                      the same, as the raw answer
   adeebometer ask <tool> [json]   one question the way an assistant asks it
   adeebometer mcp                 for an assistant (MindBot): questions on stdin, answers on stdout
@@ -48,6 +49,7 @@ To let another user ask: sudo usermod -aG adeebometer <user>";
                 case "run": return Engine(conf);
                 case "status": return Show(cmd, null, json, Status);
                 case "health": return Show(cmd, null, json, Health);
+                case "device": return Show(cmd, null, json, Device);
                 case "outages": { DateTime f, t; string w, bad = Mcp.Window(arg.ToLowerInvariant(), 0, DateTime.Now, out f, out t, out w); return bad != "" ? Wrong(bad) : Show(cmd, arg == "" ? null : new Dictionary<string, object> { { "when", arg } }, json, Outages); }
                 case "events": { long n = 0; if (arg != "" && (!long.TryParse(arg, NumberStyles.None, CultureInfo.InvariantCulture, out n))) return Wrong("events takes an event number, 0 or more."); return Show("events_since", new Dictionary<string, object> { { "after", (double)n } }, json, Events); }
                 case "ask":
@@ -76,7 +78,7 @@ To let another user ask: sudo usermod -aG adeebometer <user>";
                     if (taken) { Program.Log("AdeeboMeter is already running with this history (" + Cfg.DataDir + ") - one engine is enough"); return 3; }
                     var m = new AdeeboMeter.Engine(); m.Start(); Door.Open(m); Service.Ready(); Program.Log("AdeeboMeter " + Program.Version + " is watching. History: " + Cfg.DataDir);
                     stop.WaitOne(); Service.Stopping(); new Thread(() => { Thread.Sleep(4500); Program.Log("stopping took too long - ended"); Environment.Exit(0); }) { IsBackground = true }.Start();   /* what happened is on the disk already, line by line */
-                    Door.Close(); m.Stop(); Program.Log("stopped"); return 0;
+                    Host.Ending(); Door.Close(); m.Stop(); Program.Log("stopped"); return 0;
                 }
             }
         }
@@ -113,6 +115,13 @@ To let another user ask: sudo usermod -aG adeebometer <user>";
         static void Events(Dictionary<string, object> d)
         {
             var l = Ls(d, "events").Select(D).ToList(); if (l.Count == 0) Console.WriteLine("Nothing new."); foreach (var x in l) Console.WriteLine(S(x, "id").PadLeft(6) + "  " + S(x, "time") + "  " + S(x, "kind").PadRight(9) + (S(x, "major") == "yes" ? "! " : "  ") + S(x, "what")); if (S(d, "more_waiting") == "yes") Console.WriteLine("There is more: adeebometer events " + S(d, "ask_next_with_after")); if (l.Count == 0 && S(d, "note").StartsWith("Numbers", StringComparison.Ordinal)) Console.WriteLine(S(d, "note"));
+        }
+        static void Device(Dictionary<string, object> d)
+        {
+            Console.WriteLine(S(d, "summary")); foreach (var x in Ls(d, "wrong").Select(D).Skip(1)) Console.WriteLine("  " + S(x, "what")); Console.WriteLine();
+            var s = D(O(d, "services")); Console.WriteLine("  services   " + (S(s, "known") == "yes" ? S(s, "watched") + " watched, " + Ls(s, "failed").Count + " failed, " + Ls(s, "restarting").Count + " starting again and again" : "not known here"));
+            foreach (var x in Ls(d, "storage").Select(D)) { double u = O(x, "used_pct") is double ? (double)O(x, "used_pct") : 0; int n = (int)Math.Round(Math.Max(0, Math.Min(100, u)) / 5); Console.WriteLine("  storage    [" + new string('#', n) + new string('.', 20 - n) + "] " + S(x, "used_pct").PadLeft(4) + "%  " + S(x, "free_gb") + " GB free  " + S(x, "mount") + (O(x, "full_in_days") != null ? "  (full in " + S(x, "full_in_days") + " days)" : "")); }
+            var u2 = D(O(d, "updates")); Console.WriteLine("  updates    " + (S(u2, "known") == "yes" ? S(u2, "waiting") + " waiting, " + S(u2, "security") + " for security" : "not known here") + (S(u2, "restart_needed") == "yes" ? ", restart needed" : "")); var b = D(O(d, "started")); Console.WriteLine("  started    " + S(b, "at", "-") + (S(b, "why") != "" ? "  " + S(b, "why") : ""));
         }
         static void Health(Dictionary<string, object> d)
         {

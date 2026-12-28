@@ -275,9 +275,9 @@ namespace AdeeboMeter
             if (e != null && sameBoot && Clocks.Up() - last.To < 300 && Cfg.NetSec > 0) { EventHook.Unseen = last.To; EventHook.Open = true; StillDown(DateTime.Now.AddSeconds(e.Up - Clocks.Up())); wasQuiet = true; Ledger.StillDown(e); }
             else if (e != null) Ledger.Record("inet", 1, "This device stopped while the internet was quiet - when it came back isn't known", last == null ? e.Up : Math.Max(last.N == e.Run ? e.Up : 0, last.To), last ?? new Run { N = e.Run, Off = Clocks.Seconds(e.Utc) - e.Up });
             if (last != null && !last.Clean) Notes.Log("power", 1, (sameBoot ? "AdeeboMeter stopped without a word and was started again" : "This device lost its power or was reset") + was, "", "");
-            Health.Remember(sameBoot); Runs.Save(true); probe = new Thread(Probe) { IsBackground = true, Name = "probe" }; second = new Thread(Second) { IsBackground = true, Name = "second" }; router = new Thread(Router) { IsBackground = true, Name = "router" }; probe.Start(); router.Start(); second.Start();
+            Health.Remember(sameBoot); if (Cfg.Device) Host.Begin(last, sameBoot); Runs.Save(true); Host.Start(); probe = new Thread(Probe) { IsBackground = true, Name = "probe" }; second = new Thread(Second) { IsBackground = true, Name = "second" }; router = new Thread(Router) { IsBackground = true, Name = "router" }; probe.Start(); router.Start(); second.Start();
         }
-        public void Stop() { stop = true; stopping.Set(); wake.Set(); routerGo.Set(); if (second != null) second.Join(3000); if (probe != null) probe.Join(1500); if (router != null) router.Join(1000); Runs.Save(true, true); }
+        public void Stop() { Host.Stop(); stop = true; stopping.Set(); wake.Set(); routerGo.Set(); if (second != null) second.Join(3000); if (probe != null) probe.Join(1500); if (router != null) router.Join(1000); Runs.Save(true, true); }
     }
 
     // the device's own troubles, written when they start and when they are over: only when the reading says so (one that's gone says nothing),
