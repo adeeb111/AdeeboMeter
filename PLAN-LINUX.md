@@ -21,7 +21,7 @@ there after the Pi's plug is pulled.
 
 ## The product (decided 28 Dec 2026)
 Linux is its own product on the shared core (`src/Core`), not a smaller copy of the Windows app, with its own version and releases.
-English only. Windows stays as it is; nothing here is merged into it for a Linux release.
+Windows stays as it is; nothing here is merged into it for a Linux release.
 
 Two packages, one engine:
 
@@ -33,6 +33,9 @@ Two packages, one engine:
 - **No Pi edition.** Heat, power and SD card checks are in the engine and switch themselves on where the hardware is there.
 - The window is a program of its own that asks the engine. No window, no memory used for it; if it crashes, the watching goes on.
 - The window looks the same as the Windows app: same layout, side bar, colours, fonts and words. No mockup needed.
+- **Languages:** the engine, and so the Pi, speaks plain English only. The window is translated like the Windows app (French,
+  Spanish, Arabic, Bengali, Chinese, from the same `knowledge/lang-*.txt`); tool output stays English there too.
+- **Branches:** the engine is on `linux`. The window is built on `dev-2.1` only.
 - Left out on Linux: the corner widget, Gamer, Streaming, Markets, moods, the Windows checks.
 - A Linux release must never be marked "latest" on GitHub: the Windows app's update check and the website's download buttons use that.
 
