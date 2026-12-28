@@ -40,7 +40,7 @@ namespace AdeeboMeter
                 setsockopt(fd, 1, 20, new long[] { 2, 0 }, 16); var me = new byte[12]; me[0] = 16; if (bind(fd, me, 12) != 0) return null;
                 if (family == 0) { foreach (var m in Talk(fd, Message(CtrlId, 1, GetFamily, 1, Attr(2, Encoding.ASCII.GetBytes("nl80211\0"))))) { byte[] v; if (m.TryGetValue(1, out v) && v.Length >= 2) family = BitConverter.ToUInt16(v, 0); } if (family == 0) return null; }
                 var r = new Now(); var id = Attr(AIfindex, BitConverter.GetBytes((int)ix)); foreach (var m in Talk(fd, Message(family, 1, GetInterface, 2, id))) About(m, r); foreach (var m in Talk(fd, Message(family, 0x301, GetStation, 3, id))) Station(m, r);
-                if (r.Ssid == "") foreach (var m in Talk(fd, Message(family, 0x301, GetScan, 4, id))) Joined(m, r);   /* newer kernels leave the name out above: it stands in their list of networks seen, beside the one that's joined. No scan is started */
+                if (r.Ssid == "") foreach (var m in Talk(fd, Message(family, 0x301, GetScan, 4, id))) Joined(m, r);   /* some kernels leave the name out above when the router tells no country: it stands in their list of networks seen, beside the one that's joined. No scan is started */
                 return r;
             }
             finally { close(fd); }

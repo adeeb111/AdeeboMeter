@@ -64,6 +64,12 @@ namespace AdeeboMeter
                 var b = Body.Look(); Is(b.Heat, 48.312, "heat"); Is(b.MemPct, 25, "memory"); Is(b.Model, "Raspberry Pi 5 Model B Rev 1.0", "model"); Is(b.LowVoltage + " " + b.Slowed + " " + b.LowVoltageSince + " " + b.SlowedSince, "True True True True", "50005"); Is(b.Wrong()[0].Item1 + b.Wrong()[0].Item2, "2power", "worst first");
                 Put("/sys/devices/platform/soc/soc:firmware/get_throttled", "0\n"); b = Body.Look(); Is(b.LowVoltage + " " + b.LowVoltageSince, "False False", "0"); Is(b.Wrong().Count(w => w.Item2 != "disk"), 0, "nothing wrong"); Put("/sys/class/thermal/thermal_zone0/temp", "86000"); Is(Body.Look().Wrong()[0].Item2, "heat", "86 degrees");
             });
+            T("the Pi's own word on its power, asked the way vcgencmd asks", () =>
+            {
+                var q = Sys.ThrottledAsk(); Is(q.Length * 4 + " " + q[0] + " " + q[1] + " " + q[2].ToString("x") + " " + q[3] + " " + q[1030], "4124 4124 0 30080 4100 0", "the question");
+                Func<string, uint, uint, long> says = (text, state, wrong) => { var m = Sys.ThrottledAsk(); m[1] = state; m[5] = wrong; Array.Clear(m, 6, 1024); var w = Encoding.ASCII.GetBytes(text); Buffer.BlockCopy(w, 0, m, 24, w.Length); return Sys.ThrottledSays(m); };
+                Is(says("throttled=0x50005", 0x80000000, 0), 0x50005L, "50005"); Is(says("throttled=0x0\n", 0x80000000, 0), 0L, "0"); Is(says("throttled=0x50005", 0, 0), -1L, "not answered"); Is(says("throttled=0x0", 0x80000000, 1), -1L, "refused"); Is(says("error=1 error_msg=\"Command not registered\"", 0x80000000, 0), -1L, "another answer"); Is(says("", 0x80000000, 0), -1L, "nothing");
+            });
             T("the voltage alarm alone says nothing about the past; nothing readable is unknown, not 0", () =>
             {
                 Fresh(); Put("/sys/class/hwmon/hwmon1/name", "rpi_volt\n"); Put("/sys/class/hwmon/hwmon1/in0_lcrit_alarm", "1\n"); var b = Body.Look(); Is(b.LowVoltage + "|" + b.LowVoltageSince + "|" + b.Slowed, "True||", "alarm");

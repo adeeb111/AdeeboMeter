@@ -31,9 +31,17 @@ namespace AdeeboMeter
         public static bool ReadOnly(string dir) { var b = new byte[256]; if (statvfs(Z(dir), b) != 0) return false; return (BitConverter.ToUInt64(b, 72) & 1) != 0; }
         // a write was refused because the disk can only be read: newer kernels turn a failing card read-only without saying so in statvfs. Until a write works again
         public static volatile bool RefusedReadOnly; public static void Wrote(Exception e) { if (e == null) RefusedReadOnly = false; else if (e is IOException && (e.HResult == 30 || (e.HResult & 0xFFFF) == 30)) RefusedReadOnly = true; }
-        // the firmware's power word through its mailbox: -1 = no answer
+        // the firmware's power word through its mailbox: -1 = no answer. Since June 2026 Raspberry Pi OS keeps /dev/vcio for root and gives
+        // the group video /dev/vcio_gencmd, which only passes commands in words on - the way "vcgencmd get_throttled" asks
+        internal static uint[] ThrottledAsk() { var m = new uint[1031]; m[0] = 4124; m[2] = 0x00030080; m[3] = 4100; var w = System.Text.Encoding.ASCII.GetBytes("get_throttled\0"); Buffer.BlockCopy(w, 0, m, 24, w.Length); return m; }
+        internal static long ThrottledSays(uint[] m)
+        {
+            if (m[1] != 0x80000000 || m[5] != 0) return -1; var b = new byte[64]; Buffer.BlockCopy(m, 24, b, 0, b.Length); string s = System.Text.Encoding.ASCII.GetString(b); int end = s.IndexOf('\0'); if (end >= 0) s = s.Substring(0, end); s = s.Trim(); uint v;
+            return s.StartsWith("throttled=0x", StringComparison.Ordinal) && uint.TryParse(s.Substring(12), System.Globalization.NumberStyles.HexNumber, System.Globalization.CultureInfo.InvariantCulture, out v) ? v : -1;
+        }
         public static long Mailbox()
         {
+            int words = open(Z("/dev/vcio_gencmd"), 0x80000); if (words >= 0) try { var q = ThrottledAsk(); if (ioctl(words, 0xC0086400u, q) >= 0) { long v = ThrottledSays(q); if (v >= 0) return v; } } finally { close(words); }
             int fd = open(Z("/dev/vcio"), 0x80000); if (fd < 0) return -1;
             try { var m = new uint[] { 32, 0, 0x00030046, 4, 0, 0, 0, 0 }; if (ioctl(fd, 0xC0086400u, m) < 0 || m[1] != 0x80000000) return -1; return m[5]; }
             finally { close(fd); }

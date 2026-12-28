@@ -35,7 +35,7 @@ IOWeight=20
 Nice=5
 TasksMax=64
 
-# what it can't touch. Not MemoryDenyWriteExecute: .NET makes its code while it runs. Not PrivateDevices: a Pi's power is read from /dev/vcio
+# what it can't touch. Not MemoryDenyWriteExecute: .NET makes its code while it runs. Not PrivateDevices: a Pi's power is read from /dev/vcio_gencmd (older systems: /dev/vcio)
 ProtectSystem=strict
 ProtectHome=yes
 PrivateTmp=yes
@@ -52,6 +52,7 @@ LockPersonality=yes
 SystemCallArchitectures=native
 DevicePolicy=closed
 DeviceAllow=/dev/vcio rw
+DeviceAllow=/dev/vcio_gencmd rw
 
 [Install]
 WantedBy=multi-user.target

@@ -29,7 +29,7 @@ esac
 
 getent group adeebometer >/dev/null || groupadd --system adeebometer
 getent passwd adeebometer >/dev/null || useradd --system --gid adeebometer --home-dir /var/lib/adeebometer --no-create-home --shell /usr/sbin/nologin adeebometer
-# a Pi's power readings (/dev/vcio) belong to the group video
+# a Pi's power readings (/dev/vcio_gencmd, before June 2026 /dev/vcio) belong to the group video
 if getent group video >/dev/null; then usermod -aG video adeebometer; fi
 
 # the new files beside the old ones first, then swapped in one step each
