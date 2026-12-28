@@ -76,10 +76,10 @@ namespace AdeeboMeter
         internal static Dictionary<string, object> Status(Engine m)
         {
             var s = m.Latest; string kind, adapter, gw, dns, ssid; bool vpn; int sig; lock (m.L) { kind = m.AdapterKind; adapter = m.Adapter; gw = m.Gateway != "" ? m.Gateway : m.Gateway6; dns = m.DnsServer; vpn = m.VpnUp; ssid = m.Ssid; sig = m.WifiSignal; }
-            var netAt = m.NetAt; var newest = netAt > m.GwAt ? netAt : m.GwAt; double ago = Ago(newest), netAgo = Ago(netAt), stuck = Math.Max(Ago(s.At), Ago(m.ProbeAt));   /* stuck: the engine's own two loops, still going round? */
+            var netAt = m.NetAt; var newest = netAt > m.GwAt ? netAt : m.GwAt; double fresh = Cfg.GwSec > 0 ? Old : Math.Max(Old, 2.0 * Cfg.NetSec + 30);   /* without the router, the internet's own pace says what is old */ double ago = Ago(newest), netAgo = Ago(netAt), stuck = Math.Max(Ago(s.At), Ago(m.ProbeAt));   /* stuck: the engine's own two loops, still going round? */
             string state = s.State, verdict = s.Head ?? "", sure = Sure(s); int lv = s.Waiting && s.Lv == 0 ? 3 : s.Lv; var path = (int[])s.Path.Clone(); double since = Ago(s.Since);
             // a device with no network has nothing to measure, and that is known from its own links - as long as the engine goes round
-            bool links = state == "no_router" || state == "checking", stale = stuck > Old || !links && !(ago <= Old), old = stale || !(ago <= Old);
+            bool links = state == "no_router" || state == "checking", stale = stuck > Old || !links && !(ago <= fresh), old = stale || !(ago <= fresh);
             if (stale)
             {
                 double a = double.IsNaN(ago) ? stuck : Math.Max(ago, stuck); bool none = double.IsNaN(ago);
@@ -186,15 +186,13 @@ namespace AdeeboMeter
             if (when != "" && hours > 0) { bad = "Give \"when\" or \"hours\", not both."; return null; }
             bad = Window(when, hours, now, out a, out b, out words); if (bad != "") return null;
             DateTime ua = hours > 0 ? Clocks.Utc().AddHours(-hours) : Utc(a), ub = Utc(b); if (ub > Clocks.Utc()) ub = Clocks.Utc(); const int Most = 50; List<Gone> list; List<Ledger.E> also; int count, lost, skipped; double sum; bool least; Dictionary<string, int> by; Gone first; bool quiet = m.DownSince != DateTime.MinValue;
-            for (int back = 0; ; back += back + 1)
             {
-                list = new List<Gone>(); also = new List<Ledger.E>(); by = new Dictionary<string, int>(); count = lost = skipped = 0; sum = 0; least = false; first = null; long from = Ledger.Before(ua, back);
-                bool whole = Find(Ledger.After(from).Select(e => { if ((e.Lv == 1 || e.Lv == 2) && e.Sure && (e.Kind == "hardware" || e.Kind == "power" || e.Kind == "verdict" || e.Kind == "service" || e.Kind == "storage") && e.Utc >= ua && e.Utc <= ub) { also.Add(e); if (also.Count > 20) { also.RemoveAt(0); skipped++; } } return e; }), quiet, g =>
+                list = new List<Gone>(); also = new List<Ledger.E>(); by = new Dictionary<string, int>(); count = lost = skipped = 0; sum = 0; least = false; first = null; long from = Ledger.Before(ua);
+                Find(Ledger.After(from).Select(e => { if ((e.Lv == 1 || e.Lv == 2) && e.Sure && (e.Kind == "hardware" || e.Kind == "power" || e.Kind == "verdict" || e.Kind == "service" || e.Kind == "storage") && e.Utc >= ua && e.Utc <= ub) { also.Add(e); if (also.Count > 20) { also.RemoveAt(0); skipped++; } } return e; }), quiet, g =>
                 {
                     if (!g.Sure) { if (g.Lo < ub && g.Hi > ua) { lost++; list.Add(g); if (list.Count > Most) list.RemoveAt(0); } return; }
                     if (!(g.From < ub && (g.To > ua || g.From >= ua))) return; count++; first = first ?? g; int n; by.TryGetValue(g.Cause, out n); by[g.Cause] = n + 1; if (!g.Known && !g.Ongoing) least = true; sum += Mins(g.From < ua ? ua : g.From, g.To > ub ? ub : g.To); list.Add(g); if (list.Count > Most) list.RemoveAt(0);
                 });
-                if (whole || from == 0 || back > 60) break;   /* one began before the first line that was read: a little further back */
             }
             var rows = new List<object>(); foreach (var g in list)
             {
@@ -234,7 +232,7 @@ namespace AdeeboMeter
             int max = (int)Math.Max(1, Math.Min(100, limit)); long from = (long)after, newest; var l = Ledger.Since(from, sev == "major" || sev == "minor" ? sev : "all", max + 1, out newest); bool more = l.Count > max; if (more) l.RemoveRange(max, l.Count - max);
             // nothing new: the same number again. A number that was never given: the history began again
             bool again = l.Count == 0 && from > newest; double next = l.Count > 0 ? l[l.Count - 1].Id : again ? 0 : Math.Max(from, newest);   /* all up to newest were looked at */
-            var r = new Dictionary<string, object> { { "after", (double)from }, { "events", l.Select(e => (object)new Dictionary<string, object> { { "id", (double)e.Id }, { "time", At(e.Utc) }, { "time_known", e.Sure }, { "level", (double)e.Lv }, { "major", e.Sev == "M" }, { "why_major", e.Sev != "M" ? "" : e.Kind == "major" ? "inet" : "repeat" }, { "kind", e.Kind }, { "incident", (double)e.Inc }, { "what", e.Text } }).ToList() }, { "ask_next_with_after", next }, { "more_waiting", more },
+            var r = new Dictionary<string, object> { { "after", (double)from }, { "events", l.Select(e => (object)new Dictionary<string, object> { { "id", (double)e.Id }, { "time", At(e.Utc) }, { "time_known", e.Sure && e.Told }, { "level", (double)e.Lv }, { "major", e.Sev == "M" }, { "why_major", e.Sev != "M" ? "" : e.Kind == "major" ? "inet" : "repeat" }, { "kind", e.Kind }, { "incident", (double)e.Inc }, { "what", e.Text } }).ToList() }, { "ask_next_with_after", next }, { "more_waiting", more },
                 { "note", again ? "Numbers here only go up to " + newest.ToString(C) + ": this device's history began again (cleared, or a new SD card). Ask from 0." : "level: 0 fine, 1 worth a look, 2 problem, 3 information. major: internet down over 2 minutes, or the same problem 3 times in 7 days." } };
             return r;
         }

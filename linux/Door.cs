@@ -17,7 +17,7 @@ namespace AdeeboMeter
 {
     static class Door
     {
-        internal const int MaxCallers = 8, MaxLine = 1 << 16, IdleSec = 60, WriteMs = 5000, AnswerMs = 15000;
+        internal const int MaxCallers = 8, PerUser = 6, Spare = 2, MaxLine = 1 << 16, IdleSec = 60, WriteMs = 5000, AnswerMs = 15000;
         internal const int Busy = -32001, NotAllowed = -32002;   /* the door's own no: said once, without a number, and the caller is let go */
         public static string Path { get { return System.IO.Path.Combine(Cfg.RunDir, "door.sock"); } }
         static readonly UTF8Encoding utf8 = new UTF8Encoding(false, true);
@@ -34,7 +34,7 @@ namespace AdeeboMeter
         }
 
         // ---------- open, and stay open
-        sealed class Caller { public Socket S; public DateTime Last = Clock.Mono; public bool Asking; public volatile bool Out; }
+        sealed class Caller { public Socket S; public uint User; public bool Own; public DateTime Last = Clock.Mono; public bool Asking; public volatile bool Out; }
         static readonly object k = new object(); static readonly List<Caller> callers = new List<Caller>(); static Socket listener; static string mine = "", minePath = ""; static volatile bool stop; static Thread keeper; static readonly ManualResetEvent stopping = new ManualResetEvent(false); static Func<string, Dictionary<string, object>, Tuple<bool, string>> ask;
         public static void Open(Engine m) { Open((t, a) => Mcp.Answer(m, t, a)); }
         internal static void Open(Func<string, Dictionary<string, object>, Tuple<bool, string>> answer) { ask = answer; stop = false; stopping.Reset(); string why = Try(); if (why != "") Program.Log(why); keeper = new Thread(() => Keep(why)) { IsBackground = true, Name = "door" }; keeper.Start(); }
@@ -88,9 +88,9 @@ namespace AdeeboMeter
         static void Drop(Caller c) { c.Out = true; try { c.S.Shutdown(SocketShutdown.Both); } catch (SocketException) { } catch (ObjectDisposedException) { } }   /* its own thread wakes and closes it */
 
         // ---------- who may come in
-        static bool May(Socket s)
+        static bool May(Socket s, out uint uid)
         {
-            int pid; uint uid, gid; uint[] groups; if (!Sys.Peer((int)s.SafeHandle.DangerousGetHandle(), out pid, out uid, out gid, out groups)) return false; if (uid == 0 || uid == Sys.Uid) return true;
+            int pid; uint gid; uint[] groups; if (!Sys.Peer((int)s.SafeHandle.DangerousGetHandle(), out pid, out uid, out gid, out groups)) return false; if (uid == 0 || uid == Sys.Uid) return true;
             long g = Sys.GroupId(Cfg.Group); return g >= 0 && (gid == g || groups.Any(x => x == g));
         }
         static void Let(Socket s)
@@ -98,14 +98,14 @@ namespace AdeeboMeter
             bool taken = false;
             try
             {
-                bool may = May(s); s.Blocking = false; if (!may) { No(s, NotAllowed, "Not allowed: only root and members of the group " + Cfg.Group + " may ask."); return; }
-                var c = new Caller { S = s }; Caller drop = null;
+                uint uid; bool may = May(s, out uid); s.Blocking = false; if (!may) { No(s, NotAllowed, "Not allowed: only root and members of the group " + Cfg.Group + " may ask."); return; }
+                bool own = uid == 0 || uid == Sys.Uid; var c = new Caller { S = s, User = uid, Own = own }; Caller drop = null;   /* no user can take every place, and root always finds one */
                 lock (k)
                 {
-                    if (callers.Count(x => !x.Out) >= MaxCallers) { drop = callers.Where(x => !x.Out && !x.Asking && (Clock.Mono - x.Last).TotalSeconds > IdleSec).OrderBy(x => x.Last).FirstOrDefault(); if (drop == null) { c = null; } else drop.Out = true; }
+                    bool much = !own && callers.Count(x => !x.Out && x.User == uid) >= PerUser; if (much || callers.Count(x => !x.Out) >= (own ? MaxCallers + Spare : MaxCallers)) { drop = callers.Where(x => !x.Out && !x.Asking && (!much || x.User == uid) && (Clock.Mono - x.Last).TotalSeconds > IdleSec).OrderBy(x => x.Last).FirstOrDefault(); if (drop == null) { c = null; } else drop.Out = true; }
                     if (c != null) callers.Add(c);
                 }
-                if (c == null) { No(s, Busy, "Busy: " + MaxCallers + " callers are connected already. Try again in a minute."); return; }
+                if (c == null) { No(s, Busy, "Busy: too many callers are connected already. Try again in a minute."); return; }
                 if (drop != null) Drop(drop); try { new Thread(() => Serve(c), 512 * 1024) { IsBackground = true, Name = "caller" }.Start(); taken = true; } finally { if (!taken) lock (k) callers.Remove(c); }
             }
             finally { if (!taken) s.Dispose(); }

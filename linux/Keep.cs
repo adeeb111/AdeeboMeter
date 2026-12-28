@@ -89,6 +89,7 @@ namespace AdeeboMeter
             for (int i = from; i < f.Count; i++) foreach (var l in Lines(f[i])) if (l.Key > top) { top = l.Key; yield return l; }
             foreach (var h in wait) if (h.Key > top) { string t = Open(h.Value); yield return new KeyValuePair<long, string>(h.Key, t.Substring(t.IndexOf(',') + 1)); }
         }
+        public IEnumerable<KeyValuePair<long, string>> Of(string file) { return Lines(file); }
         public KeyValuePair<long, string>? First(string file) { foreach (var l in Lines(file)) return l; return null; }
         public static long Number(string file) { long n; return long.TryParse(Path.GetFileNameWithoutExtension(file).Split('-').Last(), NumberStyles.None, C, out n) ? n : 0; }
         // the oldest files go: past so many, or when gone says that everything in one is old. The two newest always stay
@@ -149,7 +150,7 @@ namespace AdeeboMeter
                 try { if (File.Exists(F("runs.txt"))) foreach (var l in File.ReadLines(F("runs.txt"))) { var r = Run.Of(l); if (r != null) all[r.N] = r; } if (File.Exists(F("alive.txt"))) prev = Run.Of(File.ReadLines(F("alive.txt")).FirstOrDefault() ?? ""); } catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { Program.Log("runs: " + e.Message); }
                 if (prev != null && !all.ContainsKey(prev.N))
                 {
-                    all[prev.N] = prev; try { if (all.Count > 6000) { foreach (var n in all.Keys.OrderBy(n => n).Take(all.Count - 5000).ToList()) all.Remove(n); Program.WriteWhole(F("runs.txt"), string.Join("\n", all.Values.OrderBy(r => r.N).Select(r => r.Line()))); } else { bool cut = File.Exists(F("runs.txt")) && Book.Mend(F("runs.txt")) > 0; using (var f = new FileStream(F("runs.txt"), FileMode.Append, FileAccess.Write, FileShare.ReadWrite)) { var b = Encoding.UTF8.GetBytes(prev.Line() + "\n"); f.Write(b, 0, b.Length); f.Flush(true); } } }
+                    all[prev.N] = prev; try { if (all.Count > 6000) { foreach (var n in all.Keys.OrderBy(n => n).Take(all.Count - 5000).ToList()) all.Remove(n); Program.WriteWhole(F("runs.txt"), string.Join("\n", all.Values.OrderBy(r => r.N).Select(r => r.Line()))); } else { bool cut = File.Exists(F("runs.txt")) && Book.Mend(F("runs.txt")) > 0; using (var f = new FileStream(F("runs.txt"), FileMode.Append, FileAccess.Write, FileShare.ReadWrite)) { var b = Encoding.UTF8.GetBytes(prev.Line() + "\n"); f.Write(b, 0, b.Length); f.Flush(true); } Sys.SyncDir(Cfg.DataDir); } }
                     catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { Program.Log("runs: " + e.Message); }
                 }
                 foreach (var r in all.Values.OrderBy(r => r.N)) { top = Math.Max(top, r.N); if (r.Known) Know(r.Boot, r.Off, r.Trust); } if (prev == null && all.Count > 0) prev = all[top];
@@ -172,6 +173,8 @@ namespace AdeeboMeter
         {
             lock (k) { Run r = me != null && run == me.N ? me : all.TryGetValue(run, out r) ? r : null; if (r == null) { sure = false; return written; } double off; if (known.TryGetValue(r.Boot, out off)) { sure = true; return Clocks.At(up, off); } bool here = r == me || me != null && r.Boot == me.Boot; sure = here || Tight(r); return Clocks.At(up, here ? Clocks.Offset : r.Off); }
         }
+        // was the clock right when this was written? This start's own time counts only once somebody set it
+        public static bool Told(int run) { lock (k) { Run r = me != null && run == me.N ? me : all.TryGetValue(run, out r) ? r : null; return r != null && (known.ContainsKey(r.Boot) || known.Count > 0 && r != me && !(me != null && r.Boot == me.Boot) && Tight(r)); } }
         public static bool SameBoot(int a, int b) { if (a == b) return true; lock (k) { Func<int, string> of = n => { Run r; return me != null && n == me.N ? me.Boot : all.TryGetValue(n, out r) ? r.Boot : "?" + n; }; return of(a) == of(b); } }
         static bool Sure(Run r) { return known.ContainsKey(r.Boot); }
         static bool Tight(Run r) { if (known.Count == 0) return true;   /* no clock was ever known here: the times are what they are, and clock_known says so */ DateTime a, b; Between(r, out a, out b); if (a == DateTime.MinValue) return false; return r.Start >= a.AddMinutes(-1) && r.End <= b.AddMinutes(1) && (b - a) - (r.End - r.Start) < TimeSpan.FromMinutes(10); }   /* no room to be wrong in */
@@ -198,7 +201,7 @@ namespace AdeeboMeter
     // everything that happened, each with a number that only goes up
     static class Ledger
     {
-        public sealed class E { public long Id, Inc; public int Run, Lv; public double Up; public DateTime Utc; public bool Sure; public string Sev = "", Kind = "", Text = ""; public DateTime T { get { return Utc.ToLocalTime(); } } }   /* Sev: "M" major; Sure: its time is known */
+        public sealed class E { public long Id, Inc; public int Run, Lv; public double Up; public DateTime Utc; public bool Sure, Told; public string Sev = "", Kind = "", Text = ""; public DateTime T { get { return Utc.ToLocalTime(); } } }   /* Sev: "M" major; Sure: its time can be used; Told: and somebody had set the clock */
         static readonly CultureInfo C = CultureInfo.InvariantCulture; static readonly object k = new object(); static readonly Book book = new Book("events", () => Dir, 5000, true);
         public static string Dir { get { return Path.Combine(Cfg.DataDir, "ledger"); } }
         static bool ready; static E lastInet; static bool majorSaid; static double downUp; static readonly Dictionary<string, List<double>> problems = new Dictionary<string, List<double>>(StringComparer.Ordinal); static long inc; static double incAt = double.NegativeInfinity;
@@ -207,7 +210,7 @@ namespace AdeeboMeter
         internal static E Of(long id, string s)
         {
             var c = s.Split(new[] { ',' }, 9); var e = new E { Id = id }; DateTime w; if (c.Length < 9 || !int.TryParse(c[0], NumberStyles.None, C, out e.Run) || !double.TryParse(c[1], NumberStyles.Float, C, out e.Up) || !DateTime.TryParseExact(c[2], "yyyy-MM-ddTHH:mm:ssZ", C, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out w) || !int.TryParse(c[4], NumberStyles.Integer, C, out e.Lv) || !long.TryParse(c[7], NumberStyles.None, C, out e.Inc)) return null;
-            e.Sev = c[5]; e.Kind = c[6]; e.Text = c[8]; if (c[3] == "1") { e.Utc = w; e.Sure = true; } else e.Utc = Runs.TimeOf(e.Run, e.Up, w, out e.Sure); return e;
+            e.Sev = c[5]; e.Kind = c[6]; e.Text = c[8]; if (c[3] == "1") { e.Utc = w; e.Sure = e.Told = true; } else { e.Utc = Runs.TimeOf(e.Run, e.Up, w, out e.Sure); e.Told = Runs.Told(e.Run); } return e;
         }
         // after Runs.Begin: what the last lines say is still going on
         public static void Open(long atLeast)
@@ -246,14 +249,19 @@ namespace AdeeboMeter
         public static IEnumerable<E> After(long id, bool waiting = true) { foreach (var l in book.Read(id, waiting)) { var e = Of(l.Key, l.Value); if (e != null) yield return e; } }
         // only what's on the disk is handed out by number: a line that waits could be lost with the power, and its number given again
         public static List<E> Since(long after, string sev, int limit, out long newest) { newest = book.Written; return After(after, false).Where(e => sev == "major" ? e.Sev == "M" : sev != "minor" || e.Sev != "M").Take(limit).ToList(); }
-        // a number to read from so that nothing after this time is missed (back: so many files earlier still)
-        public static long Before(DateTime utc, int back)
+        // what a full file ends with. It never changes again, so it is read once
+        sealed class Tail { public int Inet = -1; public KeyValuePair<long, string> Last; } static readonly Dictionary<string, Tail> full = new Dictionary<string, Tail>(StringComparer.Ordinal);
+        static Tail TailOf(string file) { Tail t; lock (full) if (full.TryGetValue(file, out t)) return t; int errs = Book.ReadErrors; t = new Tail(); foreach (var l in book.Of(file)) { t.Last = l; if (l.Value.IndexOf(",inet,", StringComparison.Ordinal) < 0) continue; var e = Of(l.Key, l.Value); if (e != null && e.Kind == "inet") t.Inet = e.Lv; } if (errs == Book.ReadErrors) lock (full) { if (full.Count > 1000) full.Clear(); full[file] = t; } return t; }
+        // a number to read from so that nothing after this time is missed: also after a clock that was set back, and with the start of an outage that was going on then
+        public static long Before(DateTime utc)
         {
-            var f = book.Files(); int at = 0; for (int i = 0; i < f.Count; i++) { var l = book.First(f[i]); var e = l == null ? null : Of(l.Value.Key, l.Value.Value); if (e != null && e.Sure && e.Utc < utc) at = i; } at = Math.Max(0, at - back); return f.Count == 0 || at == 0 ? 0 : Book.Number(f[at]) - 1;
+            var f = book.Files(); int at = 0; for (int i = 0; i < f.Count; i++) { var l = book.First(f[i]); var e = l == null ? null : Of(l.Value.Key, l.Value.Value); if (e != null && e.Sure && e.Utc < utc) at = i; }
+            while (at > 0) { var t = TailOf(f[at - 1]).Last; var e = t.Value == null ? null : Of(t.Key, t.Value); if (e != null && e.Sure && e.Utc < utc) break; at--; }
+            for (int i = at - 1; i >= 0 && i >= at - 20; i--) { int lv = TailOf(f[i]).Inet; if (lv < 0) continue; if (lv == 2) at = i; break; } return f.Count == 0 || at == 0 ? 0 : Book.Number(f[at]) - 1;
         }
         // 13 months, and never more than 300 files of 5,000 lines. By age only while the date is known
         public static void Tidy() { var cut = Clocks.Utc().AddMonths(-13); book.Tidy(300, next => { if (!Clocks.Known) return false; var l = book.First(next); var e = l == null ? null : Of(l.Value.Key, l.Value.Value); return e != null && e.Sure && e.Utc < cut; }); }
-        internal static void ResetForTest() { lock (k) { ready = false; book.Start(0); } }
+        internal static void ResetForTest() { lock (k) { ready = false; book.Start(0); full.Clear(); } }
     }
 
     // one line a minute: worst level, processor, memory, traffic, router and internet times, loss, network, why. For looking back at a slow evening

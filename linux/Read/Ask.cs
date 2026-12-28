@@ -100,6 +100,7 @@ namespace AdeeboMeter
         // 4 another page, but from an address at home: a router's own "no internet" page looks like that too. A name that a blocker points at this device says nothing
         public static int Look()
         {
+            if (!Cfg.Portal) return 0;   /* sign_in_check=no: this page is never asked, for whatever reason */
             try
             {
                 var ips = Resolve("www.msftconnecttest.com"); if (ips == null) return 0;

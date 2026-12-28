@@ -70,9 +70,11 @@ namespace AdeeboMeter
         // no "replies go missing" and no "the internet comes and goes" now - counted on one side only, the other would get the blame
         void Over(Situation.In x)
         {
-            double[] g, n, at; double seq; lock (L) { g = GwLong.Values(1000); n = NetLong.Values(1000); at = NetMark.Values(1000); seq = GwSeq; } var off = new List<double[]>(); var rest = Without(g, x.GwSpan, (a, b) => { if (b - a < 10) return false; double first = seq - g.Length + 1; off.Add(new[] { first + a - 5, first + b + 5 }); return true; }); if (off.Count == 0) return;
+            double[] g, n, at; double seq; lock (L) { g = GwHist.Values(3200); n = NetLong.Values(1000); at = NetMark.Values(1000); seq = GwSeq; } var off = new List<double[]>(); var rest = Without(g, x.GwSpan, (a, b) => { if (b - a < 10) return false; double first = seq - g.Length + 1; off.Add(new[] { first + a - 5, first + b + 5 }); return true; }); if (off.Count == 0) return;
             Situation.Spells(rest, double.IsNaN, out x.GwBad, out x.GwSpells, out x.GwCalm); if (x.GwBad == 0) x.GwTogether = 0; if (n.Length != at.Length || x.NetSpan < 1) return;
-            var net = Without(n, x.NetSpan, (a, b) => b - a >= 3 && off.Any(o => at[a] <= o[1] && at[Math.Min(b, at.Length - 1)] >= o[0])); Situation.Spells(net, v => double.IsNaN(v) || Situation.NetSlow(x, v) == 2, out x.NetBad, out x.NetSpells, out x.NetCalm); x.GwTogether = Math.Min(x.GwTogether, x.NetBad);
+            Func<int, int, bool> its = (a, b) => off.Any(o => at[a] <= o[1] && at[Math.Min(b, at.Length - 1)] >= o[0]); Func<int, double[]> last = k => Without(n, k, its); if (x.NetEver) Situation.Count(last(1000), out x.NetLongLost, out x.NetLongSent);
+            var few = last(x.NetSent); int lost = few.Count(double.IsNaN); if (lost < x.NetLost) { x.NetLost = lost; x.NetSent = Math.Max(1, few.Length); } x.NetLostLately = Math.Min(x.NetLostLately, last(10).Count(double.IsNaN)); x.NetLostKeep = Math.Min(x.NetLostKeep, last(20).Count(double.IsNaN));   /* every count of what's missing leaves the same checks out */
+            var net = last(x.NetSpan); Situation.Spells(net, v => double.IsNaN(v) || Situation.NetSlow(x, v) == 2, out x.NetBad, out x.NetSpells, out x.NetCalm); x.GwTogether = Math.Min(x.GwTogether, x.NetBad);
         }
         // the last values without the silences that are over and that "drop" (from, to) picks
         internal static double[] Without(double[] v, int span, Func<int, int, bool> drop)
@@ -156,7 +158,7 @@ namespace AdeeboMeter
         // no way out since it started, on a network that is known: that is an outage from the start on, not from the moment it's sure
         bool started; void SinceStart()
         {
-            if (!started && Gone == "" && (Gateway != "" || Gateway6 != "")) started = true; if (started || InJoinGrace) return; started = true;   /* it had a way out: what is lost later is lost later */ if (Gone == "" || NetQuiet || !NetEverReplied && !GwEverReplied) return; double up = Runs.Me.From; joinedId = NetId();
+            if (!started && Gone == "" && (Gateway != "" || Gateway6 != "")) started = true; if (started || InJoinGrace) return; started = true; if (Cfg.NetSec == 0) return;   /* nobody would ever see it end */   /* it had a way out: what is lost later is lost later */ if (Gone == "" || NetQuiet || !NetEverReplied && !GwEverReplied) return; double up = Runs.Me.From; joinedId = NetId();
             Ledger.Record("gw", 2, "Your router isn't answering either.", up, null); Ledger.Record("inet", 2, "There was no way to the internet when this device started: its router wasn't there.", up, null); EventHook.Open = true; StillDown(DateTime.Now.AddSeconds(up - Clocks.Up()));
         }
 
@@ -209,7 +211,7 @@ namespace AdeeboMeter
             if (!Due(t0, webAt, webBad > 0 ? 45 : 300) || NetQuiet || LooksWrong() || !NetIcmpEver || webBusy != 0) return; webAt = t0; webBusy = 1; int ep = Epoch;
             new Thread(() =>
             {
-                try { int page = 0; bool ok = !double.IsNaN(Tcp.Ms(IPAddress.Parse("1.1.1.1"), 443, 4000)) || !double.IsNaN(Tcp.Ms(IPAddress.Parse("8.8.8.8"), 443, 4000)) || (page = SignIn.Look()) == 3; if (ep != Epoch) return; if (page == 1 || page == 2) SignInSeen = 1; if (page == 3) webFine = ep; if (ok) { if (webBad > 1) PageSaw(true, ep); webBad = 0; } else if (++webBad >= 2) PageSaw(false, ep); }
+                try { int page = 0; bool ok = !double.IsNaN(Tcp.Ms(IPAddress.Parse("1.1.1.1"), 443, 4000)) || !double.IsNaN(Tcp.Ms(IPAddress.Parse("8.8.8.8"), 443, 4000)) || (page = SignIn.Look()) == 3; if (ep != Epoch) return; if (page == 1 || page == 2) SignInSeen = 1; if (page == 3) webFine = ep; if (!ok && !Cfg.Portal) return;   /* the test page may not be asked, so two closed addresses prove nothing */ if (ok) { if (webBad > 1) PageSaw(true, ep); webBad = 0; } else if (++webBad >= 2) PageSaw(false, ep); }
                 catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("web look: " + e.Message); } finally { webBusy = 0; }
             }) { IsBackground = true, Name = "web" }.Start();
         }

@@ -135,7 +135,7 @@ namespace AdeeboMeter
         {
             Starts x; var now = Clock.Mono; if (!starts.TryGetValue(u.Id, out x)) { if (u.Starts == 0) return false; starts[u.Id] = x = new Starts(); }
             var l = x.Seen; if (l.Count > 0) { long was = l[l.Count - 1].Value; if (u.Starts < was) l.Clear(); else if (u.Starts > was) x.Last = now; } l.Add(new KeyValuePair<DateTime, long>(now, u.Starts)); l.RemoveAll(e => (now - e.Key).TotalMinutes > 125);
-            long far = u.Starts - l[0].Value, near = u.Starts - l.First(e => (now - e.Key).TotalMinutes <= 10.5).Value; if (near >= 3) return true; return far >= 4 && (now - x.Last).TotalMinutes < Math.Max(10, 3 * (now - l[0].Key).TotalMinutes / far);   /* quiet for three times its usual pause: it holds */
+            long far = u.Starts - l[0].Value, near = u.Starts - l.First(e => (now - e.Key).TotalMinutes <= 10.5).Value; if (near >= 3) return true; if (far < 4) return false; var one = l.First(e => e.Value > l[0].Value); return (now - x.Last).TotalMinutes < Math.Max(10, 3 * (x.Last - one.Key).TotalMinutes / Math.Max(1, u.Starts - one.Value));   /* quiet for three times its usual pause: it holds */
         }
         static void Services(HostNow h)
         {
@@ -223,11 +223,14 @@ namespace AdeeboMeter
             foreach (var p in new[] { "/var/lib/apt/lists", "/var/lib/apt/lists/partial", "/var/lib/apt/periodic/update-success-stamp" }) try { string f = Cfg.Root + p; if (File.Exists(f) || Directory.Exists(f)) { var x = File.GetLastWriteTimeUtc(f); if (x > t) t = x; } } catch (IOException) { } catch (UnauthorizedAccessException) { }
             return t == DateTime.MinValue ? double.NaN : Math.Max(0, (Clocks.Utc() - t).TotalDays);
         }
-        // the numbers of a kernel's name in their order, and the rest of it: the same kind of kernel with higher numbers is a newer one
-        static List<long> Numbers(string k) { return Regex.Matches(k, "[0-9]{1,15}").Cast<Match>().Select(m => long.Parse(m.Value, C)).ToList(); }
+        // a kernel's name: its version (6.8.0-51, 6.18.65), then what kind it is (-generic-64k, +rpt-rpi-v8). Only the same kind with a higher version is a newer one
+        static List<long> Version(string k, out string kind)
+        {
+            var m = Regex.Match(k, "^[0-9]+([.-][0-9]+)*(?=[^0-9a-z]|$)"); kind = Regex.Replace(k.Substring(m.Length), "\\+deb[0-9]+(u[0-9]+)?", "+deb"); var v = Regex.Matches(m.Value, "[0-9]{1,15}").Cast<Match>().Select(x => long.Parse(x.Value, C)).ToList(); var old = Regex.Match(kind, "^-rpi([0-9]{1,9})-"); if (old.Success) { v.Add(long.Parse(old.Groups[1].Value, C)); kind = "-rpi-" + kind.Substring(old.Length); } return v;
+        }
         internal static bool Newer(string a, string than)
         {
-            if (Regex.Replace(a, "[0-9]+(\\.[0-9]+)*", "#") != Regex.Replace(than, "[0-9]+(\\.[0-9]+)*", "#")) return false; var x = Numbers(a); var y = Numbers(than); for (int i = 0; i < Math.Min(x.Count, y.Count); i++) if (x[i] != y[i]) return x[i] > y[i]; return x.Count > y.Count;
+            string ka, kb; var x = Version(a, out ka); var y = Version(than, out kb); if (ka != kb || x.Count == 0) return false; for (int i = 0; i < Math.Min(x.Count, y.Count); i++) if (x[i] != y[i]) return x[i] > y[i]; return x.Count > y.Count;
         }
         internal static string Running { get { return Sys.Read("/proc/sys/kernel/osrelease").Trim(); } }
         static void Restart(HostNow h)
