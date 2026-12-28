@@ -253,7 +253,7 @@ namespace AdeeboMeter
         static readonly Dictionary<string, string> kept = new Dictionary<string, string>(StringComparer.Ordinal); const string KeptFile = "host.txt";
         static string Get(string k) { string v; lock (kept) return kept.TryGetValue(k, out v) ? v : ""; }
         static void Put(string k, string v) { lock (kept) { if (v == "") kept.Remove(k); else kept[k] = v; Store.Write(KeptFile, kept.Select(x => new[] { x.Key, x.Value }).ToList()); } }
-        internal static Func<string> Jobs = () => Tool.Ask("systemctl", 1500, "list-jobs", "--no-legend", "--no-pager", "--plain");
+        internal static Func<string> Jobs = () => Tool.Ask("systemctl", 5000, "list-jobs", "--no-legend", "--no-pager", "--plain");
         internal static string Leaving(string jobs) { return jobs == null ? "" : Regex.IsMatch(jobs, @"\b(reboot|kexec|soft-reboot)\.target\s+start") ? "restart" : Regex.IsMatch(jobs, @"\b(poweroff|halt)\.target\s+start") ? "off" : ""; }
         public static void Ending() { if (!Cfg.Device) return; string how = Leaving(Jobs()); if (how != "") Put("leaving", how); }
         public static void Begin(Run last, bool sameBoot)

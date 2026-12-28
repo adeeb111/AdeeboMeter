@@ -16,7 +16,7 @@ if [ "$purge" = yes ]; then
     rm -f /etc/adeebometer.conf
     if getent passwd adeebometer >/dev/null; then userdel adeebometer || true; fi
     if getent group adeebometer >/dev/null; then groupdel adeebometer || true; fi
-    echo "AdeeboMeter is removed, with its history, its settings and its user."
+    if getent passwd adeebometer >/dev/null; then echo "AdeeboMeter is removed, with its history and its settings. Its user (adeebometer) is still in use by something else, so it stays."; else echo "AdeeboMeter is removed, with its history, its settings and its user."; fi
 else
     echo "AdeeboMeter is removed. Its history is kept in /var/lib/adeebometer (sudo ./uninstall.sh --purge removes that too)."
 fi

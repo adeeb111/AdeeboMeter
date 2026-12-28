@@ -55,6 +55,7 @@ namespace AdeeboMeter
             if (x.NamesFailed && (x.NetMiss == 0 && (x.NamesFailRun < 2 || x.NetSent < 3) || x.NetMiss > 0 && x.Few)) { x.NamesFailed = false; x.NamesMs = double.NaN; x.NamesFails = 0; x.NamesBad = 0; }
             if (Gone != "") { x.HomeRouter = true; return; }   /* its own link is gone: that's this end, whatever the router's address looks like */
             if (mute == Epoch) { x.GwEver = false; x.GwLost = x.GwSent; x.GwLongLost = x.GwBad = x.GwSpells = x.GwTogether = 0; return; }
+            Over(x);
             // what this router doesn't answer itself, the internet through it does: it only ignores pings. Shown once beyond luck, it's this router's habit
             double p = x.GwSent >= 8 ? (double)x.GwLost / x.GwSent : 0, q = x.GwLongSent >= 20 ? (double)x.GwLongLost / x.GwLongSent : 0; p = Math.Max(p, q); bool both = x.NetLongSent >= 20 && x.NetLongLost >= 2 && (double)x.NetLongLost / x.NetLongSent >= p * 0.6; if (lazy == Epoch && x.NetLongSent < 100) both = false; if (both && p >= 0.1) { lazy = -1; tight = Epoch; }   /* the internet loses a good part of it too: that's real loss, on this hop. A known habit needs a long proof: a line that starts losing doesn't end it */
             if (p >= 0.1 && !both && x.GwMiss < Situation.DeadAfter + 7)
@@ -64,6 +65,13 @@ namespace AdeeboMeter
                 else if (lazy == Epoch) { x.SameSpan = true; x.GwCover = false; x.GwLost = x.GwLongLost = x.GwBad = x.GwSpells = 0; }   /* the internet is what's missing now: that is said, not the router's habit */
             }
             int miss, need = RouterNeeds(out miss); if (miss >= Situation.DeadAfter && miss < need) { x.GwMiss = Situation.DeadAfter - 1; x.SameSpan = true; x.GwDropNow = true; }   /* neither dead nor there: it can't be told */
+        }
+        // a router that was off and is back: that outage is over and written down, so its silence is no "replies go missing" now
+        void Over(Situation.In x)
+        {
+            double[] v; lock (L) v = GwLong.Values(1000); int from = Math.Max(0, v.Length - x.GwSpan), run = 0; if (x.GwSpan < 1) return; var rest = new List<double>(); var part = new List<double>();
+            for (int i = 0; i < v.Length; i++) { if (double.IsNaN(v[i])) { run++; if (i >= from) part.Add(v[i]); continue; } if (run < 10) rest.AddRange(part); part.Clear(); run = 0; if (i >= from) rest.Add(v[i]); } rest.AddRange(part);
+            if (rest.Count == v.Length - from) return; Situation.Spells(rest.ToArray(), double.IsNaN, out x.GwBad, out x.GwSpells, out x.GwCalm); if (x.GwBad == 0) x.GwTogether = 0;
         }
         string Head(Situation.Finding f, Situation.Result sit, string apipaNow, string linkName)
         {

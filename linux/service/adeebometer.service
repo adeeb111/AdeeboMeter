@@ -3,6 +3,8 @@
 Description=AdeeboMeter - watches this device and its network
 # it doesn't wait for the network: a network that isn't there is what it has to see
 StartLimitIntervalSec=0
+# stopped before it, so that at a shutdown it can still ask whether this is a restart or the end
+After=dbus.service
 
 [Service]
 Type=notify

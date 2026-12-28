@@ -77,7 +77,7 @@ To let another user ask: sudo usermod -aG adeebometer <user>";
                 {
                     if (taken) { Program.Log("AdeeboMeter is already running with this history (" + Cfg.DataDir + ") - one engine is enough"); return 3; }
                     var m = new AdeeboMeter.Engine(); m.Start(); Door.Open(m); Service.Ready(); Program.Log("AdeeboMeter " + Program.Version + " is watching. History: " + Cfg.DataDir);
-                    stop.WaitOne(); Service.Stopping(); new Thread(() => { Thread.Sleep(4500); Program.Log("stopping took too long - ended"); Environment.Exit(0); }) { IsBackground = true }.Start();   /* what happened is on the disk already, line by line */
+                    stop.WaitOne(); Runs.Save(true, true); Service.Stopping(); new Thread(() => { Thread.Sleep(12000); Program.Log("stopping took too long - ended"); Environment.Exit(0); }) { IsBackground = true }.Start();   /* what happened is on the disk already, line by line */
                     Host.Ending(); Door.Close(); m.Stop(); Program.Log("stopped"); return 0;
                 }
             }

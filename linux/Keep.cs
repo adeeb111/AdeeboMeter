@@ -145,7 +145,7 @@ namespace AdeeboMeter
         {
             lock (k)
             {
-                all.Clear(); known.Clear(); trust.Clear(); Run prev = null; int top = 0;
+                leaving = false; all.Clear(); known.Clear(); trust.Clear(); Run prev = null; int top = 0;
                 try { if (File.Exists(F("runs.txt"))) foreach (var l in File.ReadLines(F("runs.txt"))) { var r = Run.Of(l); if (r != null) all[r.N] = r; } if (File.Exists(F("alive.txt"))) prev = Run.Of(File.ReadLines(F("alive.txt")).FirstOrDefault() ?? ""); } catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { Program.Log("runs: " + e.Message); }
                 if (prev != null && !all.ContainsKey(prev.N))
                 {
@@ -158,11 +158,12 @@ namespace AdeeboMeter
         }
         public static void Atleast(int run) { lock (k) if (me != null && me.N <= run) me.N = run + 1; }   /* the files were damaged: never a run's number twice */
         // every two minutes, and at once when an outage starts or ends or the clock is known
+        static bool leaving;   /* told to stop: from then on this run ended in order, however the rest of the way out goes */
         public static void Save(bool now, bool stopping = false)
         {
             lock (k)
             {
-                if (me == null || !now && !stopping && (Clock.Mono - saved).TotalSeconds < 120) return; saved = Clock.Mono; me.To = Clocks.Up(); me.LastId = Ledger.LastId; me.Clean = stopping; int t = Clocks.Set ? 2 : Clocks.Known ? 1 : 0; if (me.Trust < 2) { if (t > me.Trust) Know(me.Boot, Clocks.Offset, t); me.Off = known.ContainsKey(me.Boot) ? known[me.Boot] : Clocks.Offset; me.Trust = Math.Max(t, me.Trust); }   /* once a time server said it, it stays: later small changes are the clock being kept right */
+                if (me == null || !now && !stopping && (Clock.Mono - saved).TotalSeconds < 120) return; saved = Clock.Mono; me.To = Clocks.Up(); me.LastId = Ledger.LastId; if (stopping) leaving = true; me.Clean = leaving; int t = Clocks.Set ? 2 : Clocks.Known ? 1 : 0; if (me.Trust < 2) { if (t > me.Trust) Know(me.Boot, Clocks.Offset, t); me.Off = known.ContainsKey(me.Boot) ? known[me.Boot] : Clocks.Offset; me.Trust = Math.Max(t, me.Trust); }   /* once a time server said it, it stays: later small changes are the clock being kept right */
                 try { Program.WriteWhole(F("alive.txt"), me.Line()); Sys.Wrote(null); } catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { Sys.Wrote(e); Program.Log("alive: " + e.Message); }
             }
         }
