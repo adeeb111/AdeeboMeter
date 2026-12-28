@@ -3,7 +3,7 @@
 # Compare the output of the code before a change with the code after it: cmp before.txt after.txt
 set -e
 HERE=$(cd "$(dirname "$0")" && pwd); SRC=$(cd "$1" && pwd); OUT=$(realpath -m "$2"); W=$(mktemp -d)
-D=$(ls -d /usr/lib/dotnet/sdk/*/ | sort -V | tail -1); M=/usr/lib/mono/4.8-api; cd "$SRC"
+D=$(dotnet --list-sdks | tail -1 | sed 's/^\([^ ]*\) \[\(.*\)\]$/\2\/\1/'); M=/usr/lib/mono/4.8-api; cd "$SRC"
 dotnet exec "$D/Roslyn/bincore/csc.dll" -nologo -noconfig -nostdlib -langversion:5 -nowarn:1591,0169,0414,0649 -main:AdeeboMeter.VerdictReplay -target:exe -out:"$W/replay.exe" \
   $(for r in mscorlib System System.Core System.Management System.Security System.Numerics System.IO.Compression System.Drawing System.Windows.Forms; do echo -r:$M/$r.dll; done) \
   -recurse:'src/*.cs' "$HERE/Replay.cs" | grep -E "error" && exit 1

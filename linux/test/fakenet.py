@@ -2,8 +2,8 @@
 # AdeeboMeter for Linux - the pretend internet (and a pretend router's name server) of the tests. Runs inside a network namespace.
 #   fakenet.py internet CTL ADDR...   answers ping, names (UDP 53), TCP 443 and the test page (TCP 80) on every address
 #   fakenet.py dns MODE ADDR...       a router's own name server: servfail = "can't", at once; cache = the names it remembers, silence for others
-# CTL is a small file read again whenever it changes: delay_ms=400 (ping and names answer that much later)
-import os, select, socket, struct, sys, threading, time, heapq
+# CTL is a small file read again whenever it changes: delay_ms=400 (ping and names answer that much later), loss_pct=25 (or not at all)
+import os, random, select, socket, struct, sys, threading, time, heapq
 
 KNOWN = {"www.msftconnecttest.com", "microsoft.com", "www.microsoft.com", "cloudflare.com", "www.cloudflare.com"}
 PAGE4, PAGE6 = "203.0.113.80", "2001:db8:80::80"
@@ -55,7 +55,7 @@ def web(a, port):
 
 def main():
     what, arg, addrs = sys.argv[1], sys.argv[2], sys.argv[3:]
-    socks, late, seq, delay, stamp, looked = {}, [], 0, 0.0, None, 0.0
+    socks, late, seq, delay, lost, stamp, looked = {}, [], 0, 0.0, 0.0, None, 0.0
     for a in addrs:
         socks[udp(a, 53)] = ("dns", a)
         if what != "internet": continue
@@ -70,9 +70,10 @@ def main():
             try:
                 st = os.stat(arg).st_mtime_ns
                 if st != stamp:
-                    stamp = st; delay = 0.0
+                    stamp = st; delay = lost = 0.0
                     for l in open(arg):
                         if l.startswith("delay_ms="): delay = float(l.split("=")[1]) / 1000
+                        if l.startswith("loss_pct="): lost = float(l.split("=")[1])
             except (OSError, ValueError): pass
         while late and late[0][0] <= now:
             _, _, s, b, to = heapq.heappop(late)
@@ -91,7 +92,7 @@ def main():
                 b = b[(b[0] & 15) * 4:]
                 if len(b) < 8 or b[0] != 8: continue
                 r = b"\0\0\0\0" + b[4:]; r = r[:2] + struct.pack("!H", checksum(r)) + r[4:]
-            if r is None: continue
+            if r is None or lost and random.random() * 100 < lost: continue
             if kind == "ping": to = (to[0], 0) + tuple(to[2:])
             seq += 1; heapq.heappush(late, (time.monotonic() + delay, seq, s, r, to))
 

@@ -90,7 +90,7 @@ namespace AdeeboMeter
         }
 
 #if LINUX
-        static Meter New() { return new Meter(new Engine(null)); }
+        static Meter New() { return new Meter(new Engine(true)); }
         static void Prepare(string dir) { Directory.CreateDirectory(dir); Cfg.DataDir = dir; Cfg.History = false; }
 #else
         static Meter New() { return new Meter(new Monitor()); }

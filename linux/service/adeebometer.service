@@ -15,11 +15,13 @@ TimeoutStopSec=15
 User=adeebometer
 Group=adeebometer
 StateDirectory=adeebometer
-StateDirectoryMode=0750
+# the history is this program's own: who may ask, asks through the door
+StateDirectoryMode=0700
 RuntimeDirectory=adeebometer
 RuntimeDirectoryMode=0755
 RuntimeDirectoryPreserve=no
-UMask=0027
+Environment=DOTNET_EnableDiagnostics=0
+UMask=0077
 
 # only this: asking the router and the internet with a ping
 AmbientCapabilities=CAP_NET_RAW

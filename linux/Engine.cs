@@ -12,10 +12,11 @@ namespace AdeeboMeter
 {
     sealed class Engine : NetWatch
     {
-        public Engine(object unused = null) { }
+        public Engine(bool asWindows = false) { surer = !asWindows; }   /* asWindows: the verdict replay - the shared rules exactly as the Windows app has them */
+        readonly bool surer; protected override bool Surer { get { return surer; } }
         protected override double AskPing(string host) { double v = Ping.Ms(host); return v < 0 ? double.NaN : v; }
         protected override double AskTcp(IPAddress ip) { return Tcp.Ms(ip, 443, 1500); }
-        protected override bool AskSignIn(bool ever) { int k = SignIn.Look(); return ever ? k == 2 : k != 0; }
+        protected override bool AskSignIn(bool ever) { int k = SignIn.Look(); return ever && NetIcmpEver ? k == 2 : k == 1 || k == 2; }   /* a connection alone proves nothing: a sign-in page accepts those too */
         protected override string NoNetworkText { get { return "No network on this device (no link to a router)"; } }
 
         // ---------- the verdict: the shared steps in the shared order; how the device itself is, is a question of its own (Body)
@@ -27,7 +28,7 @@ namespace AdeeboMeter
             double gw; bool hasWifi, vpn, netEver, dnsFail, noV4, physUp; string gwAddr, apipaNow;
             lock (L) { gwAddr = Gateway != "" ? Gateway : Gateway6; gw = GwPing.Avg(5); hasWifi = HasWifi; vpn = VpnUp; netEver = NetEverReplied; dnsFail = DnsFailedLast; apipaNow = Apipa; noV4 = Gateway == "" && Gateway6 != ""; physUp = PhysUp; }
             bool joining, proxied, tcpOnly, offline = Before(gwAddr, vpn, physUp, apipaNow, netEver, dnsFail, out joining, out proxied, out tcpOnly);
-            var x = SituationNow.Net(this); x.Joining = joining; x.Offline = offline; x.NoAddress = apipaNow != "" && !noV4; if (Cfg.NetSec == 0) x.NetStale = true; x.Cpu = x.Mem = x.Disk = 0;
+            var x = SituationNow.Net(this); x.Joining = joining; x.Offline = offline; x.NoAddress = apipaNow != "" && !noV4; if (Cfg.NetSec == 0) x.NetStale = true; x.Cpu = x.Mem = x.Disk = 0; if (surer) RouterDoubt(x);
             var f = Decide(x, joining, tcpOnly, proxied, netEver, hasWifi); var sit = situation; string linkName = hasWifi ? "Wi-Fi" : "local network"; waiting = false;
             if (joining) { Set(0, "Starting - waiting to join the network."); waiting = true; }
             else if (f != null) Set(f.Lv, Head(f, sit, apipaNow, linkName) + SituationNow.Also(sit.Second));
@@ -38,13 +39,26 @@ namespace AdeeboMeter
             After(f, gw);
             var was = Latest; var n = new Now { State = StateOf(f, sit, joining), Head = headline, Lv = level, Path = path, Why = f == null ? Situation.Kind.None : f.K, Waiting = waiting, Sure = f == null ? Situation.Sure.Confirmed : f.S }; n.Since = n.State == was.State ? was.Since : Clock.Mono; Latest = n; SayCause(f, sit);
         }
+        // a router that ignores many of its pings anyway: how many in a row prove that it's gone (a chance of one in a thousand)
+        int RouterNeeds(out int miss)
+        {
+            double[] v; lock (L) v = GwLong.Values(120); miss = 0; int n = v.Length; while (n > 0 && double.IsNaN(v[n - 1])) { n--; miss++; } if (n < 10) return 3; double p = (double)v.Take(n).Count(double.IsNaN) / n; return p <= 0.1 ? 3 : (int)Math.Ceiling(Math.Log(0.001) / Math.Log(Math.Min(p, 0.95)));
+        }
+        protected override bool RouterSure() { if (!surer) return true; int miss; return miss_(out miss); } bool miss_(out int miss) { int need = RouterNeeds(out miss); return miss >= need; }
+        void RouterDoubt(Situation.In x)
+        {
+            // names: one failed lookup, or one from before the internet was asked, isn't a dead name server yet - the next one comes in seconds
+            if (x.NamesFailed && x.NetMiss == 0 && (x.NamesFailRun < 2 || x.NetSent < 3)) { x.NamesFailed = false; x.NamesMs = double.NaN; x.NamesFails = 0; x.NamesBad = 0; }
+            if (Gone != "") { x.HomeRouter = true; return; }   /* its own link is gone: that's this end, whatever the router's address looks like */
+            int miss, need = RouterNeeds(out miss); if (miss >= Situation.DeadAfter && miss < need) { x.GwMiss = Situation.DeadAfter - 1; x.SameSpan = true; x.GwDropNow = true; }   /* neither dead nor there: it can't be told */
+        }
         string Head(Situation.Finding f, Situation.Result sit, string apipaNow, string linkName)
         {
             string g = Gone; bool wifi = linkName == "Wi-Fi";
             if (f.K == Situation.Kind.Near && g == "link") return "This device lost its link to your router: the router is off, or " + (wifi ? "its Wi-Fi is gone or out of reach." : "the cable between them is out.");
             if (f.K == Situation.Kind.Near && g == "address") return "Your router gives this device no address, so nothing gets through. Restart the router.";
             if (f.K == Situation.Kind.Near && g != "") return "Your router isn't there as a way out any more. Restart the router.";
-            if (f.K == Situation.Kind.Offline) return "This device isn't connected to any network: no cable and no Wi-Fi.";
+            if (f.K == Situation.Kind.Offline) return PhysUp ? "This device has a link, but there is no way out over it: no router was found." : "This device isn't connected to any network: no cable and no Wi-Fi.";
             string h = NetHead(f, sit, apipaNow, linkName, false); return h != "" ? h : "The network is a little slow or losing replies.";
         }
         // while it's out: what it was, written as soon as it's known (and again only when that changes), so the answer the next morning
@@ -54,7 +68,7 @@ namespace AdeeboMeter
             if (!NetQuiet) { said = ""; return; } if (f == null) return; string c;
             switch (f.K)
             {
-                case Situation.Kind.Near: case Situation.Kind.NoAddress: case Situation.Kind.Offline: c = "router"; break; case Situation.Kind.Down: c = "line"; break; case Situation.Kind.DownVpn: c = "vpn"; break; case Situation.Kind.Blocked: c = "blocked"; break;
+                case Situation.Kind.Near: case Situation.Kind.NoAddress: case Situation.Kind.Offline: c = "router"; break; case Situation.Kind.Down: c = "line"; break; case Situation.Kind.DownVpn: c = "vpn"; break; case Situation.Kind.Blocked: c = "blocked"; break; case Situation.Kind.SignIn: c = "sign_in"; break;
                 case Situation.Kind.Cut: c = "unknown"; break; default: return;
             }
             if (c == said || c == "unknown" && said != "") return; said = c; Notes.Log("cause", 3, c + ": " + headline, "", "");
@@ -69,7 +83,7 @@ namespace AdeeboMeter
                     case Situation.Kind.Down: case Situation.Kind.DownVpn: case Situation.Kind.Blocked: case Situation.Kind.Cut: return "no_internet";
                     case Situation.Kind.SignIn: return "sign_in"; case Situation.Kind.NamesDown: return "no_names"; case Situation.Kind.Quiet: return "unsure"; default: return "slow";
                 }
-            if (sit.Few || sit.NoNet && sit.NoRouter) return "checking"; return sit.Has(Situation.Kind.Unconfirmed) || sit.NoNet || sit.Has(Situation.Kind.Proxy) ? "unsure" : "ok";
+            if (sit.Few || sit.NoNet && sit.NoRouter) return "checking"; return sit.Has(Situation.Kind.Unconfirmed) || sit.NoNet || sit.Page < 0 || sit.Has(Situation.Kind.Proxy) ? "unsure" : "ok";
         }
 
         // ---------- the way out
@@ -110,13 +124,12 @@ namespace AdeeboMeter
         // no way out since it started, on a network that is known: that is an outage from the start on, not from the moment it's sure
         bool started; void SinceStart()
         {
-            if (started || InJoinGrace) return; started = true; if (Gone == "" || NetQuiet || !NetEverReplied && !GwEverReplied) return; var at = born; joinedId = NetId();
-            Ledger.Record(at, "gw", 2, "Your router isn't answering either.", "", true); Ledger.Record(at, "inet", 2, "There was no way to the internet when this device started: its router wasn't there.", "", true); StillDown(at);
+            if (!started && Gone == "" && (Gateway != "" || Gateway6 != "")) started = true; if (started || InJoinGrace) return; started = true;   /* it had a way out: what is lost later is lost later */ if (Gone == "" || NetQuiet || !NetEverReplied && !GwEverReplied) return; double up = Runs.Me.From; joinedId = NetId();
+            Ledger.Record("gw", 2, "Your router isn't answering either.", up, null); Ledger.Record("inet", 2, "There was no way to the internet when this device started: its router wasn't there.", up, null); StillDown(DateTime.Now.AddSeconds(up - Clocks.Up()));
         }
-        DateTime born = DateTime.Now;
 
         // ---------- asking
-        DateTime lastNet = DateTime.MinValue, lastDns = DateTime.MinValue, lastIf = DateTime.MinValue, lastWifi = DateTime.MinValue, fastUntil = DateTime.MinValue; internal DateTime ProbeAt = Clock.Mono; volatile bool stop; Thread probe, router, second;
+        DateTime missSince = DateTime.MinValue, lastNet = DateTime.MinValue, lastDns = DateTime.MinValue, lastIf = DateTime.MinValue, lastWifi = DateTime.MinValue, fastUntil = DateTime.MinValue; internal DateTime ProbeAt = Clock.Mono; volatile bool stop; Thread probe, router, second;
         static bool Due(DateTime now, DateTime last, double sec) { return last == DateTime.MinValue || (now - last).TotalSeconds >= sec - 0.2; }
         void Probe()
         {
@@ -134,13 +147,35 @@ namespace AdeeboMeter
             if (!NetEverReplied || !GwEverReplied) Seed(); SinceStart();
             string gw, gone = Gone; bool vpn, way; lock (L) { gw = Gateway != "" ? Gateway : Gateway6; vpn = VpnUp; way = gw != ""; } if (!way && InJoinGrace) return;   /* just started: give the network its moment before anything counts as silence */
             if (!way && !vpn) return;
-            int netSec = Cfg.NetSec > 0 && t0 < fastUntil ? Math.Min(5, Cfg.NetSec) : Cfg.NetSec; NetSecNow = netSec; if (netSec == 0 || !Due(t0, lastNet, netSec)) { if (Due(t0, lastWifi, Math.Max(5, Cfg.WifiSec))) { lastWifi = t0; ReadWifi(); } return; }
+            int netSec = Cfg.NetSec > 0 && t0 < webOnly ? Math.Max(30, Cfg.NetSec) : Cfg.NetSec > 0 && t0 < fastUntil ? Math.Min(5, Cfg.NetSec) : Cfg.NetSec; NetSecNow = netSec; if (netSec == 0 || !Due(t0, lastNet, netSec)) { if (Due(t0, lastWifi, Math.Max(5, Cfg.WifiSec))) { lastWifi = t0; ReadWifi(); } return; }
             lastNet = t0; string tgt; lock (L) tgt = Gateway == "" && Gateway6 != "" ? V6Target : NetTarget; double n = AskPing(tgt); ViaTcpNow = false; IPAddress tip; IPAddress.TryParse(tgt, out tip);
             if (!double.IsNaN(n)) { icmpMiss = 0; lock (L) { NetIcmpEver = true; NetViaTcp = false; } }
             else if (gone == "" && (!NetIcmpEver || !Ping.Allowed || ++icmpMiss >= 3)) { n = AskTcp(tip); if (!double.IsNaN(n)) { ViaTcpNow = true; lock (L) NetViaTcp = true; } }
-            if (StoodStill(Clock.Mono, 0)) n = double.NaN; if (double.IsNaN(n)) RouterFirst(t0); NetSample(n, tgt, gone == "" ? Links.OutOf(tip) : -1); ViaTcpNow = false; LookTwice(); bool miss = double.IsNaN(n); if (miss || LooksWrong()) fastUntil = Clock.Mono.AddSeconds(120);
+            if (double.IsNaN(n) && gone == "" && (netDown >= 1 || NetNeverN >= 2 || t0 < webOnly || t0 < farUntil)) n = LastTry(tip);
+            if (StoodStill(Clock.Mono, 0)) n = double.NaN; if (double.IsNaN(n)) RouterFirst(t0); NetSample(n, tgt, gone == "" ? Links.OutOf(tip) : -1); ViaTcpNow = false; LookTwice(); bool miss = double.IsNaN(n); if (!miss) missSince = DateTime.MinValue; else if (missSince == DateTime.MinValue) missSince = t0; if (miss || LooksWrong()) fastUntil = Clock.Mono.AddSeconds(120);
             // names: once a minute, and at once when the internet stops answering - so the name servers' answer is never older than the silence
-            if (gone == "" && (Due(t0, lastDns, 60) || miss && lastDns < NetOkAt && Due(t0, lastDns, 5))) { lastDns = Clock.Mono; Look(); }
+            if (gone == "" && V4Way) WebLook(t0);
+            if (gone == "" && (Due(t0, lastDns, 60) || !miss && DnsFailedLast && Dns.Values(2).Count(double.IsNaN) < 2 && Due(t0, lastDns, 4) || miss && lastDns < missSince)) { lastDns = Clock.Mono; Look(); }
+        }
+        // before silence is called an outage: a connection that may take 4 s (a satellite, a full line), and where names are found, the web's own
+        // test page (a network that only blocks the two addresses that are asked)
+        double LastTry(IPAddress tip)
+        {
+            double n = Tcp.Ms(tip, 443, 4000); if (n > 1000) farUntil = Clock.Mono.AddMinutes(10);   /* answers this late are how this line is just now: from here on each silence gets the longer try, so none counts as a loss */
+            if (double.IsNaN(n) && !DnsFailedLast && (Clock.Mono < webOnly || lastDns >= missSince && missSince != DateTime.MinValue)) { var t = Clock.Mono; if (SignIn.Look() == 3) { n = (Clock.Mono - t).TotalMilliseconds / 3; webOnly = Clock.Mono.AddMinutes(10); webFine = Epoch; } }   /* a lookup, a connection, an answer: three trips */
+            if (!double.IsNaN(n)) { ViaTcpNow = true; lock (L) NetViaTcp = true; } return n;
+        }
+        volatile int webFine = -1; protected override int AskInternet() { return webFine == Epoch ? 1 : -1; }   /* the real test page came through on this network: no sign-in page is in the way */
+        DateTime farUntil = DateTime.MinValue, webOnly = DateTime.MinValue, webAt = DateTime.MinValue; int webBad; volatile int webBusy;
+        // ping can work where the web doesn't: every five minutes one connection, and only when that fails the test page. Twice in a row before a word is said
+        void WebLook(DateTime t0)
+        {
+            if (!Due(t0, webAt, webBad > 0 ? 45 : 300) || NetQuiet || LooksWrong() || !NetIcmpEver || webBusy != 0) return; webAt = t0; webBusy = 1; int ep = Epoch;
+            new Thread(() =>
+            {
+                try { int page = 0; bool ok = !double.IsNaN(Tcp.Ms(IPAddress.Parse("1.1.1.1"), 443, 4000)) || !double.IsNaN(Tcp.Ms(IPAddress.Parse("8.8.8.8"), 443, 4000)) || (page = SignIn.Look()) == 3; if (ep != Epoch) return; if (page == 1 || page == 2) SignInSeen = 1; if (page == 3) webFine = ep; if (ok) { if (webBad > 1) PageSaw(true, ep); webBad = 0; } else if (++webBad >= 2) PageSaw(false, ep); }
+                catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("web look: " + e.Message); } finally { webBusy = 0; }
+            }) { IsBackground = true, Name = "web" }.Start();
         }
         // the router is asked on a thread of its own: a name lookup that waits 10 s must never hold its pings up - a router that was off
         // too was called "answering" for that long, and the provider got the blame
@@ -165,16 +200,17 @@ namespace AdeeboMeter
             if (Cfg.GwSec == 0 || !GwEverReplied || !Ping.Allowed) return; hurry = true; routerGo.Set(); var t0 = Clock.Mono;
             while (!stop && (Clock.Mono - t0).TotalSeconds < 5) { double[] v; lock (L) { if (GwAnswering && GwAt > asked) break; v = GwPing.Values(3); } if (v.Length == 3 && v.All(double.IsNaN)) break; stopping.WaitOne(100); } hurry = false;
         }
+        bool V4Way { get { lock (L) return Gateway != ""; } }
         void Look()
         {
             int r0 = resumes; var sv = Links.Resolvers(); double ms = Names.Ms(sv, "microsoft.com"); if (resumes != r0) return;
             if (double.IsNaN(ms)) { stopping.WaitOne(2000); if (stop) return; ms = Names.Ms(sv, "cloudflare.com"); }   /* one lost packet isn't a dead name server */
-            bool failed = !(ms >= 0); if (resumes == r0) NamesSample(failed, failed ? double.NaN : ms);
+            bool failed = !(ms >= 0) || Names.Liar && netDown > 0; if (resumes == r0) NamesSample(failed, failed ? double.NaN : ms);
         }
 
         // ---------- every second
         readonly ManualResetEvent stopping = new ManualResetEvent(false); long pRx = -1, pTx = -1; string pIf = ""; DateTime pAt; bool wasQuiet; public volatile Body Body = new Body();
-        int minute = -1, worst, known, gwN, netN, asked, lost, wifiN, cpuN; double gwSum, gwMax, netSum, netMax, wifiSum, downSum, upSum, cpuSum, mbDown, mbUp; int ticks; string why = "", minuteKey = "", minuteLabel = ""; bool mixed; DateTime minuteAt, gwSeen, netSeen, tidied = Clock.Mono.AddHours(-5.9);
+        long minute = -1; int worst, known, gwN, netN, asked, lost, wifiN, cpuN; double gwSum, gwMax, netSum, netMax, wifiSum, downSum, upSum, cpuSum, mbDown, mbUp; int ticks; string why = "", minuteKey = "", minuteLabel = ""; bool mixed; DateTime gwSeen, netSeen, tidied = Clock.Mono.AddHours(-5.9);
         void Second()
         {
             int judge = 3;
@@ -183,9 +219,10 @@ namespace AdeeboMeter
                 var t0 = Clock.Mono;
                 try
                 {
-                    var by = Clocks.Look(); if (by != TimeSpan.Zero) { ClockMoved(by); born += by; minute = -1; } Traffic(t0); if (--judge <= 0) { judge = 10; Judge(); Service.Beat((Clock.Mono - ProbeAt).TotalSeconds < 60 && (Clock.Mono - RouterAt).TotalSeconds < 60); }
-                    Ledger.Tick(); bool q = NetQuiet; Alive.Tick(DownSince, q != wasQuiet); wasQuiet = q; if (ticks++ % 30 == 0) Health.Tick(Body = Body.Look()); Minute();
-                    if ((t0 - tidied).TotalHours >= 6) { tidied = t0; ThreadPool.QueueUserWorkItem(delegate { TimeZoneInfo.ClearCachedData(); History.Tidy(); }); }
+                    var by = Clocks.Look(); if (by != TimeSpan.Zero) ClockMoved(by); Traffic(t0); if (NetQuiet != wasQuiet) judge = 0;   /* an outage starts or ends: its cause is written beside it, not seconds later */
+                    if (--judge <= 0) { judge = 10; Judge(); Service.Beat((Clock.Mono - ProbeAt).TotalSeconds < 60 && (Clock.Mono - RouterAt).TotalSeconds < 60); }
+                    bool q = NetQuiet; Ledger.Tick(q); Runs.Save(q != wasQuiet); wasQuiet = q; if (ticks++ % 30 == 0) Health.Tick(Body = Body.Look()); Minute();
+                    if ((t0 - tidied).TotalHours >= 6) { tidied = t0; ThreadPool.QueueUserWorkItem(delegate { History.Tidy(); }); }
                 }
                 catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("second: " + e); }
                 int wait = 1000 - (int)(Clock.Mono - t0).TotalMilliseconds; if (wait > 0) stopping.WaitOne(wait);
@@ -198,9 +235,9 @@ namespace AdeeboMeter
         }
         void Minute()
         {
-            var now = DateTime.Now; int m = now.Hour * 60 + now.Minute; if (m != minute || now.Date != minuteAt.Date)
+            long m = (long)(Clocks.Up() / 60); if (m != minute)
             {
-                if (minute >= 0 && known + gwN + netN + lost > 0) Flush(); minute = m; minuteAt = new DateTime(now.Year, now.Month, now.Day, now.Hour, now.Minute, 0); worst = known = gwN = netN = asked = lost = wifiN = cpuN = 0; gwSum = gwMax = netSum = netMax = wifiSum = downSum = upSum = cpuSum = mbDown = mbUp = 0; why = ""; minuteKey = Brain.NetKey; minuteLabel = Brain.NetLabel; mixed = false; SaveNet();
+                if (minute >= 0 && known + gwN + netN + lost > 0) Flush(); minute = m; TimeZoneInfo.ClearCachedData(); worst = known = gwN = netN = asked = lost = wifiN = cpuN = 0; gwSum = gwMax = netSum = netMax = wifiSum = downSum = upSum = cpuSum = mbDown = mbUp = 0; why = ""; minuteKey = Brain.NetKey; minuteLabel = Brain.NetLabel; mixed = false; SaveNet();
             }
             if (Brain.NetKey != minuteKey) mixed = true; var s = Latest; if (!s.Waiting) { known++; if (s.Lv > worst) { worst = s.Lv; why = s.Why.ToString(); } } double g = GwPing.Last, t = NetPing.Last; int sig; lock (L) sig = WifiSignal;
             if (GwAt != gwSeen) { gwSeen = GwAt; if (!double.IsNaN(g)) { gwSum += g; gwN++; gwMax = Math.Max(gwMax, g); } } if (NetAt != netSeen) { netSeen = NetAt; asked++; if (double.IsNaN(t)) lost++; else { netSum += t; netN++; netMax = Math.Max(netMax, t); } } if (sig >= 0) { wifiSum += sig; wifiN++; } if (!double.IsNaN(Body.Cpu)) { cpuSum += Body.Cpu; cpuN++; }
@@ -208,32 +245,37 @@ namespace AdeeboMeter
         void Flush()
         {
             double ga = gwN > 0 ? gwSum / gwN : double.NaN, na = netN > 0 ? netSum / netN : double.NaN, lo = asked > 0 ? 100.0 * lost / asked : double.NaN;
-            History.Minute(minuteAt, new[] { known > 0 ? worst : 3, cpuN > 0 ? cpuSum / cpuN : double.NaN, Body.MemPct, Down.Avg(60), ga, na, wifiN > 0 ? wifiSum / wifiN : -1, Up.Avg(60), gwN > 0 ? gwMax : double.NaN, netN > 0 ? netMax : double.NaN, lo, double.NaN, mbDown, mbUp }, minuteKey, (HasWifi ? "w" : "e") + (VpnUp ? "v" : ""), why);
+            History.Minute(minute * 60.0, new[] { known > 0 ? worst : 3, cpuN > 0 ? cpuSum / cpuN : double.NaN, Body.MemPct, Down.Avg(60), ga, na, wifiN > 0 ? wifiSum / wifiN : -1, Up.Avg(60), gwN > 0 ? gwMax : double.NaN, netN > 0 ? netMax : double.NaN, lo, mbDown, mbUp }, minuteKey, (HasWifi ? "w" : "e") + (VpnUp ? "v" : ""), why);
             if (!mixed) Baseline.Minute(this, minuteKey, minuteLabel, ga, na, lo);
         }
 
         // ---------- start and stop
         public void Start()
         {
-            var last = Alive.Begin(); var e = Ledger.Unended(); bool goesOn = e != null && last != null && last.SameBoot && (DateTime.Now - last.End).TotalMinutes < 5 && DateTime.Now >= last.End;
-            if (goesOn) { StillDown(e.T); wasQuiet = true; Ledger.StillDown(); }
-            else if (e != null) { var at = last != null && last.End > e.T ? last.End : e.T; Ledger.Record(at, "inet", 1, "This device stopped while the internet was quiet (down since " + e.T.ToString("HH:mm", CultureInfo.InvariantCulture) + ", still down at " + at.ToString("HH:mm", CultureInfo.InvariantCulture) + ") - when it came back isn't known", "", true); }
-            Clocks.Look();   /* from here on the lines are this run's, and move if the clock is put right: the one above has the last run's time, and stays */
-            if (last != null && !last.Clean) Notes.Log("power", 1, last.SameBoot ? "AdeeboMeter stopped without a word and was started again (last seen " + last.End.ToString("HH:mm", CultureInfo.InvariantCulture) + ")" : "This device lost its power or was reset (last seen " + last.End.ToString("ddd HH:mm", CultureInfo.InvariantCulture) + ")", "", "");
-            Alive.Tick(DownSince, true); probe = new Thread(Probe) { IsBackground = true, Name = "probe" }; second = new Thread(Second) { IsBackground = true, Name = "second" }; router = new Thread(Router) { IsBackground = true, Name = "router" }; probe.Start(); router.Start(); second.Start();
+            EventHook.Silent = () => missAt == DateTime.MinValue ? 0 : Math.Max(0, (Clock.Mono - missAt).TotalSeconds); var last = Runs.Begin(); Ledger.Open(last == null ? 0 : last.LastId); Clocks.Look(); var e = Ledger.Unended(); bool sameBoot = last != null && last.Boot == Runs.Me.Boot; string was = "";
+            if (last != null) { bool sure; var t = Runs.TimeOf(last.N, last.To, last.End, out sure); was = sure ? " (last seen " + t.ToLocalTime().ToString("ddd HH:mm", CultureInfo.InvariantCulture) + ")" : ""; }
+            if (e != null && sameBoot && Clocks.Up() - last.To < 300) { StillDown(DateTime.Now.AddSeconds(e.Up - Clocks.Up())); wasQuiet = true; Ledger.StillDown(e); }
+            else if (e != null) Ledger.Record("inet", 1, "This device stopped while the internet was quiet - when it came back isn't known", last == null ? e.Up : Math.Max(last.N == e.Run ? e.Up : 0, last.To), last ?? new Run { N = e.Run, Off = Clocks.Seconds(e.Utc) - e.Up });
+            if (last != null && !last.Clean) Notes.Log("power", 1, (sameBoot ? "AdeeboMeter stopped without a word and was started again" : "This device lost its power or was reset") + was, "", "");
+            Runs.Save(true); probe = new Thread(Probe) { IsBackground = true, Name = "probe" }; second = new Thread(Second) { IsBackground = true, Name = "second" }; router = new Thread(Router) { IsBackground = true, Name = "router" }; probe.Start(); router.Start(); second.Start();
         }
-        public void Stop() { stop = true; stopping.Set(); wake.Set(); routerGo.Set(); if (second != null) second.Join(3000); if (probe != null) probe.Join(1500); if (router != null) router.Join(1000); Ledger.Flush(); Alive.Tick(DownSince, true, true); }
+        public void Stop() { stop = true; stopping.Set(); wake.Set(); routerGo.Set(); if (second != null) second.Join(3000); if (probe != null) probe.Join(1500); if (router != null) router.Join(1000); Runs.Save(true, true); }
     }
 
-    // the device's own troubles, written once when they start and once when they've been over for five minutes
+    // the device's own troubles, written when they start and when they are over: only when the reading says so (one that's gone says nothing),
+    // and after a quiet time that grows with every repeat of the last day, so heat that swings around a limit doesn't fill the history
     static class Health
     {
-        static readonly Dictionary<string, int> on = new Dictionary<string, int>(); static readonly Dictionary<string, DateTime> seen = new Dictionary<string, DateTime>();
+        static readonly Dictionary<string, int> on = new Dictionary<string, int>(); static readonly Dictionary<string, DateTime> seen = new Dictionary<string, DateTime>(); static readonly Dictionary<string, List<DateTime>> times = new Dictionary<string, List<DateTime>>();
         internal static void Tick(Body b)
         {
-            var now = Clock.Mono; foreach (var w in b.Wrong()) { int had; seen[w.Item2] = now; if (on.TryGetValue(w.Item2, out had) && had >= w.Item1) continue; on[w.Item2] = w.Item1; Notes.Log("hardware", w.Item1, w.Item3, "", ""); }
-            foreach (var k in on.Keys.ToList()) if ((now - seen[k]).TotalMinutes >= 5) { on.Remove(k); if (k != "power-was") Notes.Log("hardware", 0, k == "power" ? "The power supply is steady again." : k == "heat" ? "It has cooled down." : k == "disk" ? "The disk is fine again." : "There is enough memory again.", "", ""); }
+            var now = Clock.Mono; foreach (var w in b.Wrong()) { int had; seen[w.Item2] = now; if (on.TryGetValue(w.Item2, out had) && had >= w.Item1) continue; on[w.Item2] = w.Item1; List<DateTime> l; if (!times.TryGetValue(w.Item2, out l)) times[w.Item2] = l = new List<DateTime>(); l.RemoveAll(t => (now - t).TotalHours > 24); if (had == 0) l.Add(now); Notes.Log("hardware", w.Item1, w.Item3, "", ""); }
+            foreach (var k in on.Keys.ToList())
+            {
+                if (k == "power-was" ? b.LowVoltageSince == null : k == "power" ? b.LowVoltage == null : k == "heat" ? double.IsNaN(b.Heat) : k == "disk" ? double.IsNaN(b.DiskFreeGb) : double.IsNaN(b.MemPct)) { seen[k] = now; continue; }   /* not known now: not over */
+                if ((now - seen[k]).TotalMinutes < Math.Min(360, 5 * Math.Pow(2, times[k].Count - 1))) continue; on.Remove(k); if (k != "power-was") Notes.Log("hardware", 0, k == "power" ? "The power supply is steady again." : k == "heat" ? "It has cooled down." : k == "disk" ? "The disk is fine again." : "There is enough memory again.", "", "");
+            }
         }
-        internal static void ResetForTest() { on.Clear(); seen.Clear(); }
+        internal static void ResetForTest() { on.Clear(); seen.Clear(); times.Clear(); }
     }
 }

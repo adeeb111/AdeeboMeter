@@ -620,7 +620,7 @@ namespace AdeeboMeter
                 else if (rateSeen < 2 && LinkInfo.RateKind(k) > 0) { int rk = LinkInfo.RateKind(k); rateSeen++; if (rk == 1 || (rk == 3 && rateSeen == 1)) { double r = LinkInfo.RateOf(v); if (r >= 0) rate = (int)r; } }   /* the receive rate, in any language ("144,4" too) */
             }
         }
-        public volatile bool WifiBlocked;
+        public volatile bool WifiBlocked;   /* Windows hides Wi-Fi details until Location is allowed */
         void ProbeWifi()
         {
             bool wifi; lock (L) wifi = AdapterKind == "Wi-Fi";

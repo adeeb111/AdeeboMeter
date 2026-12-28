@@ -79,7 +79,7 @@ namespace AdeeboMeter
                 var q = Names.Question("a1b2.microsoft.com", 0x1234); Func<int, byte[]> ans = c => { var r = (byte[])q.Clone(); r[2] = 0x81; r[3] = (byte)(0x80 | c); return r; }; Is(Names.Code(q, ans(0), q.Length), 0, "found"); Is(Names.Code(q, ans(3), q.Length), 3, "no such name"); Is(Names.Code(q, ans(2), q.Length), 2, "server failed"); Is(Names.Code(q, ans(5), q.Length), 5, "refused");
                 var o = ans(0); o[0] ^= 1; Is(Names.Code(q, o, q.Length), -1, "another number"); Is(Names.Code(q, q, q.Length), -1, "a question"); Is(Names.Code(q, ans(0), 8), -1, "cut off"); o = ans(0); o[14] ^= 1; Is(Names.Code(q, o, o.Length), -1, "another name"); Is(Names.Ms(new List<string>(), "x.com"), -1, "no server");
             });
-            T("the sign-in page", () => { Is(SignIn.Kind("HTTP/1.1 200 OK\r\n\r\nMicrosoft Connect Test"), 0, "the real page"); Is(SignIn.Kind("HTTP/1.1 302 Found\r\nLocation: http://portal/\r\n\r\n"), 2, "sent elsewhere"); Is(SignIn.Kind("HTTP/1.0 200 OK\r\n\r\n<html><form>"), 2, "a form"); Is(SignIn.Kind("HTTP/1.0 200 OK\r\n\r\n<html>hi"), 1, "a page"); Is(SignIn.Kind("HTTP/1.1 503 x\r\n\r\n<html>"), 0, "an error"); Is(SignIn.Kind("SSH-2.0"), 0, "not a web server"); Is(SignIn.Kind(""), 0, "nothing"); });
+            T("the sign-in page", () => { Is(SignIn.Kind("HTTP/1.1 200 OK\r\n\r\nMicrosoft Connect Test"), 3, "the real page"); Is(SignIn.Kind("HTTP/1.1 302 Found\r\nLocation: http://portal/\r\n\r\n"), 2, "sent elsewhere"); Is(SignIn.Kind("HTTP/1.0 200 OK\r\n\r\n<html><form>"), 2, "a form"); Is(SignIn.Kind("HTTP/1.0 200 OK\r\n\r\n<html>hi"), 1, "a page"); Is(SignIn.Kind("HTTP/1.1 503 x\r\n\r\n<html>"), 0, "an error"); Is(SignIn.Kind("SSH-2.0"), 0, "not a web server"); Is(SignIn.Kind(""), 0, "nothing"); });
             T("Wi-Fi: dBm to percent, the old file, the kernel's message", () =>
             {
                 Is(Wifi.Pct(-50) + " " + Wifi.Pct(-70) + " " + Wifi.Pct(-110) + " " + Wifi.Pct(-20), "100 60 0 100", "percent"); int d; string f = "Inter-| sta-|   Quality        |\n face | tus | link level noise |\n wlan0: 0000   54.  -56.  -256        0      0\n"; Is(Wifi.Old(f, "wlan0", out d) + " " + d, "True -56", "file"); Is(Wifi.Old(f, "wlan1", out d), false, "another adapter");
@@ -89,38 +89,67 @@ namespace AdeeboMeter
             });
         }
 
-        static void Data(string name) { Cfg.DataDir = Path.Combine(top, name); Directory.CreateDirectory(Cfg.DataDir); Ledger.ReopenForTest(); Clocks.ResetForTest(); Alive.ResetForTest(); Cfg.History = true; }
+        // a made-up device: its own clock, its own seconds since the start, its own starts
+        static double up; static DateTime wall; static bool synced;
+        static void Data(string name) { Cfg.DataDir = Path.Combine(top, name); Directory.CreateDirectory(Cfg.DataDir); Cfg.History = true; up = 100; wall = new DateTime(2026, 12, 28, 1, 0, 0, DateTimeKind.Utc); synced = true; Clocks.Up = () => up; Clocks.Utc = () => wall; Clocks.Synced = () => synced; Clocks.Battery = () => false; Boot("A"); }
+        static Run Boot(string id, bool stop = false) { if (stop) Runs.Save(true, true); Runs.ResetForTest(); Clocks.ResetForTest(); Ledger.ResetForTest(); Runs.BootForTest = id; var r = Runs.Begin(); Ledger.Open(r == null ? 0 : r.LastId); Clocks.Look(); Runs.Save(true); return r; }
+        static void Go(double sec) { up += sec; wall = wall.AddSeconds(sec); Clocks.Look(); Runs.Save(true); }
+        static List<Mcp.Gone> Outs(bool quiet = false) { var l = new List<Mcp.Gone>(); Mcp.Find(Ledger.After(0), quiet, l.Add); return l; }
+        static string Z(DateTime t) { return t.ToString("MM-dd HH:mm", CultureInfo.InvariantCulture); }
+        static void Out(double sec, string cause = "line: x") { Ledger.Record("inet", 2, "quiet"); Ledger.Record("cause", 3, cause); Go(sec); Ledger.Record("inet", 0, "back"); }
+
         static void KeepTests()
         {
-            Cfg.Root = ""; string f = Path.Combine(top, "m.csv"); Func<byte[], string> mend = b => { File.WriteAllBytes(f, b); History.Mend(f); return Encoding.UTF8.GetString(File.ReadAllBytes(f)).Replace("\n", "/"); }; Func<string, byte[]> u = Encoding.UTF8.GetBytes;
+            Cfg.Root = ""; string f = Path.Combine(top, "m.csv"); Func<byte[], string> mend = b => { File.WriteAllBytes(f, b); Book.Mend(f); return Encoding.UTF8.GetString(File.ReadAllBytes(f)).Replace("\n", "/"); }; Func<string, byte[]> u = Encoding.UTF8.GetBytes; Func<Func<DateTime>> now = () => Clocks.Utc; var up0 = Clocks.Up; var utc0 = Clocks.Utc; var syn0 = Clocks.Synced; var bat0 = Clocks.Battery;
             T("a power cut's half line and zeros go, whole lines stay", () =>
             {
                 Is(mend(u("a\nb\n")), "a/b/", "whole"); Is(mend(u("a\nb\nhal")), "a/b/", "half a line"); Is(mend(u("a\nb\n").Concat(new byte[9000]).ToArray()), "a/b/", "zeros"); Is(mend(new byte[5000]), "", "only zeros"); Is(mend(new byte[0]), "", "empty"); Is(mend(u("half")), "", "one half line"); Is(mend(u("a\n" + new string('x', 5000))), "a/", "a long half line"); Is(mend(u("a\nb").Concat(new byte[10]).Concat(u("\n")).ToArray()), "a/", "a line that ends in zeros");
             });
-            T("lines written, read back after a start, numbers go on", () =>
+            T("lines written, read back after a start, numbers go on; a damaged line is left out, never misread", () =>
             {
-                Data("keep"); var e = Ledger.Record(DateTime.Now, "inet", 2, "quiet", "", true); Ledger.Record(DateTime.Now, "inet", 0, "back", "", true); Is(e.Id, 1, "first number"); Ledger.ReopenForTest(); Is(Ledger.NextId, 3, "next number"); long newest; Is(Ledger.Since(1, "all", 10, out newest).Count + " " + newest, "1 2", "since 1"); Is(Ledger.Unended() == null, true, "no outage open"); Ledger.Record(DateTime.Now, "inet", 2, "quiet", "", true); Ledger.ReopenForTest(); Is(Ledger.Unended() != null, true, "one open");
+                Data("keep"); Is(Ledger.Record("inet", 2, "quiet, \u001b[2J\nstill").Id, 1, "first number"); Ledger.Record("inet", 0, "back"); Boot("A"); Is(Ledger.LastId, 2, "last number"); long n; Is(Ledger.Since(1, "all", 10, out n).Count + " " + n, "1 2", "since 1"); Is(Ledger.Since(0, "all", 10, out n)[0].Text, "quiet,  [2J still", "one clean line"); Is(Ledger.Unended() == null, true, "no outage open"); Ledger.Record("inet", 2, "quiet"); Boot("A"); Is(Ledger.Unended().Id, 3, "one open");
+                string file = Directory.GetFiles(Ledger.Dir)[0]; var t = File.ReadAllText(file).Split('\n'); t[1] = t[1].Replace("back", "bacK"); File.WriteAllText(file, string.Join("\n", t)); Is(string.Join(",", Ledger.After(0).Select(e => e.Id)), "1,3", "the changed one is gone"); File.WriteAllBytes(file, new byte[3000]); Boot("A"); Is(Ledger.Record("net", 3, "x").Id, 4, "a file of zeros: no number twice");
             });
-            T("the clock jumps: this run's lines move with it, older ones and later jumps don't", () =>
+            T("the clock is put right after hours, after days, twice: every line of that start gets its time once", () =>
             {
-                Data("clock"); var old = DateTime.Now.AddMinutes(-90); old = old.AddTicks(-(old.Ticks % TimeSpan.TicksPerSecond)); Ledger.Record(old, "inet", 2, "old", "", true); Ledger.ReopenForTest(); bool synced = false; var jump = TimeSpan.Zero; Clocks.Synced = () => synced; Clocks.Utc = () => DateTime.UtcNow + jump;
-                try
+                Data("clock"); Go(60); Out(60); Runs.Save(true); up = 20; synced = false; wall = new DateTime(2026, 12, 25, 1, 0, 0, DateTimeKind.Utc); Boot("B"); Go(100); Out(600); Go(30 * 3600); wall = wall.AddHours(1); Clocks.Look(); Ledger.Record("net", 3, "after a wrong change"); Go(100);
+                wall = wall.AddDays(4); Ledger.Record("net", 3, "between the jump and the look"); synced = true; Clocks.Look(); double right = Clocks.Seconds(wall) - up; Ledger.Record("net", 3, "after"); for (int i = 0; i < 2; i++)
                 {
-                    Clocks.Look(); Is(Clocks.Known, false, "not known yet"); var t = DateTime.Now; t = t.AddTicks(-(t.Ticks % TimeSpan.TicksPerSecond)); Ledger.Record(t, "inet", 2, "new", "", true); jump = TimeSpan.FromDays(-40); synced = true; Is(Math.Round(Clocks.Look().TotalDays), -40, "the jump"); Is(Clocks.Known, true, "known now");
-                    foreach (var again in new[] { false, true }) { if (again) Ledger.ReopenForTest(); long nw; var l = Ledger.Since(0, "all", 10, out nw); Is(l.Count, 2, "lines"); Is(l[0].T == old, true, "the old line stays"); Is(Math.Round((l[1].T - t).TotalDays), -40, "the new one moved"); } jump = TimeSpan.FromDays(-41); Clocks.Look(); long n2; Is(Math.Round((Ledger.Since(1, "all", 10, out n2)[0].T - t).TotalDays), -40, "a later change moves nothing");
+                    var l = Ledger.After(3).ToList(); Is(l.Count, 6, "lines"); Is(l.All(e => e.Sure), true, "all known"); Is(l.All(e => Math.Abs(Clocks.Seconds(e.Utc) - e.Up - right) < 2), true, "each at its right time"); Is(Z(Ledger.After(0).First().Utc), "12-28 01:01", "the line before stays"); var o = Outs(); Is(o.Count + " " + (o[1].To - o[1].From).TotalSeconds, "2 600", "the outage's length"); Boot("B");
                 }
-                finally { Clocks.Synced = Sys.ClockSynced; Clocks.Utc = () => DateTime.UtcNow; }
             });
-            T("when it ran: a gap is a gap", () =>
+            T("a clock nobody ever knew: the time is said to be unknown, between two that are known", () =>
             {
-                Data("alive"); Alive.Boot = "A"; Is(Alive.Begin() == null, true, "the first run"); Alive.Tick(DateTime.MinValue, true); Alive.ResetForTest(); Alive.Boot = "B"; var r = Alive.Begin(); Is(r.Clean + " " + r.SameBoot, "False False", "power gone"); Alive.Tick(DateTime.MinValue, true, true); Alive.ResetForTest(); r = Alive.Begin(); Is(r.Clean + " " + r.SameBoot, "True True", "stopped and started"); Alive.Boot = null;
-                File.WriteAllText(Path.Combine(Cfg.DataDir, "alive.txt"), "\0\0\0"); Alive.ResetForTest(); Is(Alive.Begin() == null, true, "a damaged file"); File.WriteAllText(Path.Combine(Cfg.DataDir, "runs.txt"), "2026-12-01T10:00:00\t2026-12-01T12:00:00\n2026-12-01T11:00:00\t2026-12-01T13:00:00\njunk\n2026-12-01T15:00:00\t2026-12-01T16:00:00\n"); var w = Alive.Watched(new DateTime(2026, 12, 1, 9, 0, 0), new DateTime(2026, 12, 1, 15, 30, 0)); Is(w.Count + " " + w.Sum(x => (x.Value - x.Key).TotalHours), "2 3.5", "watched");
+                Data("never"); Go(3600); synced = false; up = 10; wall = wall.AddHours(-10); Boot("B"); Go(60); Out(1200); Go(60); up = 10; synced = true; wall = new DateTime(2026, 12, 28, 14, 0, 0, DateTimeKind.Utc); Boot("C"); Go(60); var o = Outs().Single(); Is(o.Sure + " " + Z(o.Lo) + " " + Z(o.Hi) + " " + (o.To - o.From).TotalMinutes, "False 12-28 02:00 12-28 14:00 20", "outage");
+                var w = Runs.Watched(new DateTime(2026, 12, 27, 0, 0, 0, DateTimeKind.Utc), wall); Is(string.Join(" ", w.Select(x => Z(x.Key) + "/" + Z(x.Value))), "12-28 01:00/12-28 02:00 12-28 14:00/12-28 14:01", "watched");
             });
-            T("a folder that can't be written: lines wait, and are written later", () =>
+            T("a device without any time server: starts and power cuts without a known clock, no crash", () =>
             {
-                Data("wait"); File.WriteAllText(Path.Combine(Cfg.DataDir, "ledger"), "in the way"); Ledger.Record(DateTime.Now, "inet", 2, "one", "", true); Ledger.Record(DateTime.Now, "inet", 0, "two", "", true); Is(History.Waiting, 2, "waiting"); File.Delete(Path.Combine(Cfg.DataDir, "ledger")); Ledger.Record(DateTime.Now, "inet", 2, "three", "", true); Is(History.Waiting, 0, "written"); Ledger.ReopenForTest(); long n; Is(string.Join(",", Ledger.Since(0, "all", 9, out n).Select(e => e.Text)), "one,two,three", "all of them");
+                Data("noclock"); synced = false; Boot("A0"); Directory.Delete(Cfg.DataDir, true); Directory.CreateDirectory(Cfg.DataDir); Boot("A"); Go(60); Out(60); Boot("A"); Go(60); Out(60); up = 5; wall = wall.AddHours(1); Boot("B"); Go(60); Out(60); var o = Outs(); Is(o.Count + " " + o.All(x => x.Sure) + " " + Z(o[2].From), "3 True " + Z(wall.AddSeconds(-60)), "outages"); Is(Runs.Watched(DateTime.MinValue, DateTime.MaxValue).Count, 2, "watched");
             });
+            T("outages: cause, a cut in the middle, going on, started again in the middle", () =>
+            {
+                Data("outs"); Go(60); Out(120, "blocked: x"); Ledger.Record("gw", 2, "router"); Ledger.Record("inet", 2, "quiet"); Go(200); Ledger.Record("inet", 0, "back"); Ledger.Record("inet", 2, "quiet"); Ledger.Record("cause", 3, "blocked: a"); Ledger.Record("cause", 3, "line: b"); Ledger.Record("cause", 3, "router: c"); Go(100); Ledger.Record("inet", 1, "moved"); Ledger.Record("inet", 2, "quiet"); Go(30); Boot("A"); Go(30); Ledger.Record("inet", 0, "back"); Ledger.Record("inet", 2, "quiet"); Go(5);
+                Is(string.Join(" ", Outs(true).Select(o => o.Cause + "/" + o.Known + "/" + (o.To - o.From).TotalSeconds.ToString("0", CultureInfo.InvariantCulture))), "blocked/True/120 router/True/200 line/False/100 cant_tell/True/60 cant_tell/False/5", "outages"); Is(Mcp.Find(Ledger.After(1), false, g => { }), false, "one began before the first line read");
+            });
+            T("over two minutes: a line of its own, once, also after a start in between; the third in a week is major", () =>
+            {
+                Data("major"); Ledger.Record("inet", 2, "quiet"); Go(119); Ledger.Tick(true); Is(Ledger.LastId, 1, "not yet"); Boot("A"); Ledger.StillDown(Ledger.Unended()); Go(2); Ledger.Tick(true); Ledger.Tick(true); long n; Is(string.Join(",", Ledger.Since(1, "major", 9, out n).Select(e => e.Kind + e.Id)), "major2", "said once"); Boot("A"); Ledger.StillDown(Ledger.Unended()); Go(500); Ledger.Tick(true); Is(Ledger.LastId, 2, "not again"); Ledger.Record("inet", 0, "back"); Out(10); Out(10); Is(Ledger.Since(3, "major", 9, out n).Count(e => e.Kind == "inet"), 1, "the third"); Go(8 * 86400); Out(10); Is(Ledger.After(n).First().Sev, "", "a week later");
+            });
+            T("a long history is read as a stream; the oldest files go", () =>
+            {
+                Data("long"); Cfg.History = false; var b = new Book("events", () => Ledger.Dir, 5000, false); for (int i = 1; i <= 23000; i++) b.Add("1," + (i * 60) + ".0," + new DateTime(2026, 1, 1).AddMinutes(i).ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture) + ",1,3,,net,0,line " + i); Cfg.History = true; Boot("A"); Is(b.Files().Count + " " + Ledger.LastId, "5 23000", "files"); Is(Ledger.After(22999).Single().Text, "line 23000", "the last"); Is(Ledger.After(0).Count(), 23000, "all"); long at = Ledger.Before(new DateTime(2026, 1, 1).AddMinutes(12000), 0); Is(at, 10000, "from a time"); b.Tidy(3, x => false); Is(b.Files().Count + " " + Ledger.After(0).First().Id, "3 10001", "oldest gone"); Is(Ledger.Record("net", 3, "x").Id, 23001, "goes on");
+            });
+            T("a folder that can't be written: lines wait, are in the answers, and are written later in order", () =>
+            {
+                Data("wait"); File.WriteAllText(Path.Combine(Cfg.DataDir, "ledger"), "in the way"); Ledger.Record("inet", 2, "one"); Ledger.Record("inet", 0, "two"); Is(Ledger.Waiting + " " + Ledger.After(0).Count(), "2 2", "waiting"); File.Delete(Path.Combine(Cfg.DataDir, "ledger")); Ledger.Record("inet", 2, "three"); Is(Ledger.Waiting, 0, "written"); Boot("A"); Is(string.Join(",", Ledger.After(0).Select(e => e.Text)), "one,two,three", "all of them");
+            });
+            T("damaged run files: no crash, no run's number twice", () => { Data("runs"); Go(100); Ledger.Record("net", 3, "x"); Boot("B"); int n = Runs.Me.N; Ledger.Record("net", 3, "y"); File.WriteAllText(Path.Combine(Cfg.DataDir, "alive.txt"), "\0\0"); File.WriteAllText(Path.Combine(Cfg.DataDir, "runs.txt"), "junk\n1\t2"); Is(Boot("C") == null, true, "nothing left of it"); Is(Runs.Me.N > n, true, "a new number"); Is(Ledger.After(0).Count(), 2, "lines still read"); });
+            T("hot and cool all day: a few lines, and a sensor that's gone isn't good news", () =>
+            {
+                Data("heat"); Health.ResetForTest(); Clock.Test(0); double t = 0; var hot = new Body { Heat = 86 }; Action<Body, double> run = (b, min) => { for (int i = 0; i < min * 2; i++) { t += 30; Clock.Test(t); Health.Tick(b); } }; try { run(hot, 5); run(new Body(), 60); Is(Ledger.LastId, 1, "not known isn't over"); run(new Body { Heat = 60 }, 6); Is(Ledger.After(1).Single().Text, "It has cooled down.", "over"); for (int i = 0; i < 120; i++) { run(hot, 6); run(new Body { Heat = 60 }, 6); } Is(Ledger.LastId < 12, true, "a day of it: " + Ledger.LastId + " lines"); } finally { Clock.Test(-1); }
+            });
+            Clocks.Up = up0; Clocks.Utc = utc0; Clocks.Synced = syn0; Clocks.Battery = bat0; Runs.BootForTest = null;
         }
     }
-    static partial class Ledger { internal static void ReopenForTest() { lock (k) { week = null; nextId = -1; open = null; closedRecent.Clear(); inetDownAt = DateTime.MinValue; Pending = ""; startKey = ""; } } }
 }

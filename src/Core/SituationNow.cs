@@ -22,7 +22,7 @@ namespace AdeeboMeter
             x.GwEver |= gw.Any(v => !double.IsNaN(v)); x.HomeRouter = gwAddr == "" || NetWatch.HomeRouter(gwAddr); x.Offline = m.OfflineNow || m.SnapOffline; x.Proxied = m.NetProxied;
             try { Baseline.Usual(Brain.NetKey, out x.UsualGw, out x.UsualNet); } catch (System.IO.IOException) { }
             x.Before = m.Sit; Rings(x, gw, net, loss, gwL, netL, never, Math.Max(20, Math.Min(120, 600 / Math.Max(1, m.NetSecNow))));
-            Same(x, gwAll, gwSeq, netL, marks, whens, Math.Max(20, Math.Min(120, 600 / Math.Max(1, m.NetSecNow))), Math.Max(3, 3 * m.GwSecNow / Math.Max(1, m.NetSecNow)));
+            Same(x, gwAll, gwSeq, netL, marks, whens, Math.Max(20, Math.Min(120, 600 / Math.Max(1, m.NetSecNow))), Math.Max(3, 3 * m.GwSecNow / Math.Max(1, m.NetSecNow)), m.SurerNow ? 6 : int.MaxValue);
             x.NetLate = late.Count(v => v > 0); x.NetLateLately = late.Skip(Math.Max(0, late.Length - 10)).Count(v => v > 0);
             x.NetStale = Cfg.NetSec == 0 && net.Length == 0 || netAt != default(DateTime) && (Clock.Mono - netAt).TotalSeconds > 3 * Math.Max(Cfg.NetSec, 15) + 10;
             if ((Clock.Mono - otherAt).TotalSeconds < OtherKeepSec) { x.OtherOld = otherAt < okAt; x.OtherGone = otherUp.Length > 0 && double.IsNaN(otherUp[otherUp.Length - 1]);   /* 22 Dec (outside test): answers from before an outage vouched for the line for 3 minutes, and DNS got the blame */ x.OtherSent = other.Length; x.OtherLost = other.Count(double.IsNaN); x.OtherUp = otherUp.Length == other.Length ? otherUp.Count(v => !double.IsNaN(v)) : -1; x.OtherNoPing = x.OtherLost == x.OtherSent && x.OtherUp > 0; x.OtherMs = Middle(x.OtherNoPing ? otherUp : other, 5); }
@@ -52,7 +52,7 @@ namespace AdeeboMeter
         }
         // the router beside the internet, over the same stretch. mark: how many router answers there were when each internet check came in, so the two
         // line up by order, not by guess; a check with none beside it is a gap (up to 'gap' of them are the router's slower pace)
-        internal static void Same(Situation.In x, double[] gw, double gwSeq, double[] net, double[] mark, double[] when, int span, int gap)
+        internal static void Same(Situation.In x, double[] gw, double gwSeq, double[] net, double[] mark, double[] when, int span, int gap, int late = int.MaxValue)
         {
             int n = net.Length; if (n == 0 || mark.Length != n || !x.GwEver || !x.NetEver) return; x.SameSpan = true;
             bool flat = when.Length == n && when[n - 1] - when[0] < 5 && mark[0] == mark[n - 1];   /* all handed over at once: no order to line up by */
@@ -76,7 +76,7 @@ namespace AdeeboMeter
                 bool no = double.IsNaN(net[i]); if (!no) lastOk = i; row = no ? row + 1 : 0; if (row == 3) x.NetDrops++; if (!no && Situation.NetSlow(x, net[i]) < 2) continue;
                 double lo = from(i) - first - 2, hi = (flat ? gwSeq : mark[i]) - first + 2; if (runs.Any(r => r[1] > lo && r[0] < hi)) x.GwTogether++;
             }
-            if (lastOk < n - 1) { int s = Math.Max(mid, lastOk); double lo = (flat || lastOk < 0 ? from(s) : mark[lastOk]) - first; x.GwDropNow = !covered(s) || runs.Any(r => r[1] - r[0] >= 3 && r[1] > lo); }
+            if (lastOk < n - 1) { int s = Math.Max(mid, lastOk); if (n - late > s) { s = n - late; lastOk = s; }   /* only the last checks: a router that came back minutes ago is back */ double lo = (flat || lastOk < 0 ? from(s) : mark[lastOk]) - first; x.GwDropNow = !covered(s) || runs.Any(r => r[1] - r[0] >= 3 && r[1] > lo); }
         }
         internal const int OtherKeepSec = 180, LatelySec = 300;
         static int Miss(double[] v) { int n = 0; for (int i = v.Length - 1; i >= 0 && double.IsNaN(v[i]); i--) n++; return n; }

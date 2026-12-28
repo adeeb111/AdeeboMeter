@@ -74,7 +74,7 @@ To let another user ask: sudo usermod -aG adeebometer <user>";
                 bool taken; using (var mine = Lock(out taken))
                 {
                     if (taken) { Program.Log("AdeeboMeter is already running with this history (" + Cfg.DataDir + ") - one engine is enough"); return 3; }
-                    History.MendAll(); var m = new AdeeboMeter.Engine(); m.Start(); Door.Open(m); Service.Ready(); Program.Log("AdeeboMeter " + Program.Version + " is watching. History: " + Cfg.DataDir);
+                    var m = new AdeeboMeter.Engine(); m.Start(); Door.Open(m); Service.Ready(); Program.Log("AdeeboMeter " + Program.Version + " is watching. History: " + Cfg.DataDir);
                     stop.WaitOne(); Service.Stopping(); new Thread(() => { Thread.Sleep(4500); Program.Log("stopping took too long - ended"); Environment.Exit(0); }) { IsBackground = true }.Start();   /* what happened is on the disk already, line by line */
                     Door.Close(); m.Stop(); Program.Log("stopped"); return 0;
                 }
@@ -95,7 +95,7 @@ To let another user ask: sudo usermod -aG adeebometer <user>";
             var r = Door.Ask(tool, args); if (!r.Item1) { Console.Error.WriteLine(Plain(r.Item2)); return 1; } if (json || say == null) { Console.WriteLine(r.Item2); return 0; }
             var d = Json.Parse(r.Item2) as Dictionary<string, object>; if (d == null) { Console.Error.WriteLine("AdeeboMeter's answer couldn't be read."); return 1; } say(d); return 0;
         }
-        static string Plain(string s) { return new string((s ?? "").Where(c => !char.IsControl(c)).ToArray()); }   /* a Wi-Fi name can hold anything, also what moves a terminal's cursor */
+        static string Plain(string s) { return new string((s ?? "").Where(c => !char.IsControl(c) && char.GetUnicodeCategory(c) != UnicodeCategory.Format).ToArray()); }   /* a Wi-Fi name can hold anything, also what moves a terminal's cursor */
         static object O(Dictionary<string, object> d, string k) { object v; return d != null && d.TryGetValue(k, out v) ? v : null; }
         static string S(Dictionary<string, object> d, string k, string none = "") { var v = O(d, k); return v is string ? Plain((string)v) : v is double ? ((double)v).ToString("0.#", CultureInfo.InvariantCulture) : v is bool ? (bool)v ? "yes" : "no" : none; }
         static Dictionary<string, object> D(object v) { return v as Dictionary<string, object> ?? new Dictionary<string, object>(); }

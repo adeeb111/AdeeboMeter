@@ -21,6 +21,12 @@ namespace AdeeboMeter
         protected abstract bool AskSignIn(bool everAnswered);    /* does a sign-in page answer instead of the test page? */
         protected virtual int AskInternet() { return -1; }       /* the system's own "internet?" answer: 1 yes, 0 only the local network, -1 not known */
         protected virtual void ForgetNet() { }                   /* a new network: that answer was about the last one */
+        // 28 Dec, the Linux engine's independent testers: rules that were wrong in real networks. On for Linux; off here, so the Windows app says
+        // exactly what 2.0.0 says until Adeeb wants them there too. Off or on, tools/replay shows what changes
+        protected virtual bool Surer { get { return false; } }
+        internal bool SurerNow { get { return Surer; } }
+        protected virtual bool RouterSure() { return true; }     /* are three misses enough for this router? (one that ignores half its pings is not dead) */
+        protected DateTime missAt = DateTime.MinValue;           /* the first miss of the present silence */
         protected virtual void RouterCame() { }                  /* the router just answered (called under L) */
         protected virtual void Woken() { }
         protected virtual void RedOver(TimeSpan red) { }
@@ -103,8 +109,8 @@ namespace AdeeboMeter
             if (double.IsNaN(n) && netDown >= 1 && OtherAnswers()) { netDown = 0; NamesOurs(); }   /* 22 Dec: only the measuring address is quiet - another one answers, so it's no outage */
             else if (double.IsNaN(n))
             {
-                NamesMiss(); if (++netDown > 3 && netDown <= 12 && !gwNoted && RouterSilentNow()) { gwNoted = true; Events.Add(2, "gw", AdeeboMeter.L.T("Your router isn't answering either.")); }   /* review r3: a slower router check catches up within the next misses */
-                if (netDown == 3) { netDownSince = DateTime.Now; netDownMono = Clock.Mono; gwNoted = false; if (RouterSilentNow()) { gwNoted = true; Events.Add(2, "gw", AdeeboMeter.L.T("Your router isn't answering either.")); }   /* Outages.CauseOf: level 2 "gw" at the start = the router, not the provider */ Events.Add(2, "inet", Voice.P("The internet went quiet - no replies from " + tgt + ".", "Internet unreachable (no reply from " + tgt + ").")); }
+                if (netDown == 0) missAt = Clock.Mono; NamesMiss(); if (++netDown > 3 && netDown <= 12 && !gwNoted && RouterSilentNow()) { gwNoted = true; Events.Add(2, "gw", AdeeboMeter.L.T("Your router isn't answering either.")); }   /* review r3: a slower router check catches up within the next misses */
+                if (netDown == 3) { netDownMono = Surer ? missAt : Clock.Mono; netDownSince = Surer ? DateTime.Now - (Clock.Mono - missAt) : DateTime.Now; gwNoted = false; if (RouterSilentNow()) { gwNoted = true; Events.Add(2, "gw", AdeeboMeter.L.T("Your router isn't answering either.")); }   /* Outages.CauseOf: level 2 "gw" at the start = the router, not the provider */ Events.Add(2, "inet", Voice.P("The internet went quiet - no replies from " + tgt + ".", "Internet unreachable (no reply from " + tgt + ").")); }
             }
             else { if (netDown >= 3) Events.Add(0, "inet", "Internet back after " + Timeline.Ago(Clock.Mono - netDownMono) + " (down " + (DateTime.Now - (Clock.Mono - netDownMono)).ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) + " - " + DateTime.Now.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) + ")"); NamesBack(netDown >= 3); netDown = 0; }
         }
@@ -123,7 +129,7 @@ namespace AdeeboMeter
         internal void OtherForTest(double ms) { OtherSample(ms, ms); }
         // ping: its own answer or NaN; up: how long it took to reach it at all - by ping, or by a connection, which resends what gets lost and so says nothing about loss
         internal void OtherSample(double ping, double up) { lock (L) { Other.Add(ping); OtherUp.Add(up); otherAt = Clock.Mono; } }
-        internal void LookTwice() { bool wrong = LooksWrong(); if (wrong) SecondLook(); if (SignInSeen == 1 || UnconfirmedNow || wrong && !NetIcmpEver) SignLook(); }
+        internal void LookTwice() { bool wrong = LooksWrong(); if (wrong) SecondLook(); if (SignInSeen == 1 || UnconfirmedNow || wrong && !NetIcmpEver || Surer && netDown >= 3) SignLook();   /* a sign-in page can come back on a network that worked */ }
         internal bool OtherAnswers() { lock (L) return (Clock.Mono - otherAt).TotalSeconds <= 3 * Math.Max(NetSecNow, 5) + 10 && !double.IsNaN(OtherUp.Last); }
         internal void SecondLook(bool now = false)
         {
@@ -153,10 +159,10 @@ namespace AdeeboMeter
         internal void NewNetwork()
         {
             /* 21 Dec (Tomas 11): after a sleep it isn't known that anything changed - the outage before the lid closed is a real one */
-            bool slept = woke; woke = false;
-            if (netDown >= 3) Events.Add(1, "inet", (slept ? "PC slept" : "Network changed") + " while the internet was quiet (down since " + netDownSince.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) + ") - checking afresh");
+            bool slept = woke; woke = false; bool goesOn = Surer && !slept && netDown >= 3;   /* the silence goes on over the change: one outage, over at the first answer */
+            if (netDown >= 3 && !goesOn) Events.Add(1, "inet", (slept ? "PC slept" : "Network changed") + " while the internet was quiet (down since " + netDownSince.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) + ") - checking afresh");
             netChanged = false; netHard = false; netGen++; netJoinedAt = Clock.Mono; gwNoted = false; icmpMiss = 0; okRoute = 0; VpnWay = -1;
-            lock (L) { NetPing.Clear(); ClearNet(); Loss.Clear(); NetLate.Clear(); NetTries = 0; NetLostN = 0; NetEverReplied = false; NetNeverN = 0; NetIcmpEver = false; NetViaTcp = false; netDown = 0; GwPing.Clear(); GwLong.Clear(); GwHist.Clear(); GwSeq = 0; GwEverReplied = false; Dns.Clear(); DnsFailedLast = false; NamesFailAt = DateTime.MinValue; NamesBadAt = DateTime.MinValue; namesOut = 0; namesOpen = false; namesPrev = DateTime.MinValue; OutEnd = DateTime.MinValue; PageAt = DateTime.MinValue; PageState = 0; Other.Clear(); OtherUp.Clear(); otherAt = DateTime.MinValue; }
+            lock (L) { NetPing.Clear(); ClearNet(); Loss.Clear(); NetLate.Clear(); NetTries = 0; NetLostN = 0; NetEverReplied = false; NetNeverN = 0; NetIcmpEver = false; NetViaTcp = false; if (!goesOn) netDown = 0; GwPing.Clear(); GwLong.Clear(); GwHist.Clear(); GwSeq = 0; GwEverReplied = false; Dns.Clear(); DnsFailedLast = false; NamesFailAt = DateTime.MinValue; NamesBadAt = DateTime.MinValue; namesOut = 0; namesOpen = false; namesPrev = DateTime.MinValue; OutEnd = DateTime.MinValue; PageAt = DateTime.MinValue; PageState = 0; Other.Clear(); OtherUp.Clear(); otherAt = DateTime.MinValue; }
             SignInSeen = 0; signAt = DateTime.MinValue; NetProxied = false; gwMacKey = ""; gwMac = "";   /* a new network: its router is judged on its own, never on the last network's */
             ForgetNet();   /* Windows' "internet?" answer about the last network isn't this one's (a sign-in page must not look confirmed) */
         }
@@ -191,7 +197,7 @@ namespace AdeeboMeter
             {
                 if (!(GwEverReplied && !GwAnswering && GwAt != DateTime.MinValue && (Clock.Mono - GwAt).TotalSeconds <= Math.Max(30, 3 * GwSecNow) && GwSecNow > 0)) return false;
                 var v = GwPing.Values(3); if (v.Length < 3 || !v.All(double.IsNaN)) return false;
-                return HomeRouter(Gateway != "" ? Gateway : Gateway6);
+                return HomeRouter(Gateway != "" ? Gateway : Gateway6) && RouterSure();
             }
         }
         // a router at home: 10/8, 172.16/12, 192.168/16, fc00::/7 or fe80::/10 - not the 100.64/10 shared range a provider hands out
@@ -256,8 +262,8 @@ namespace AdeeboMeter
         {
             lock (L)
             {
-                namesOpen = false; if (!wasOut) return;
-                if (namesOut > 0 || NamesBadAt != DateTime.MinValue && NamesBadAt >= netDownMono.AddSeconds(-60)) { OutStart = netDownMono; OutEnd = Clock.Mono; OutTo = DateTime.Now; OutFrom = OutTo - (Clock.Mono - netDownMono); }
+                namesOpen = false; if (!wasOut && !(Surer && namesOut > 0)) return;   /* a short silence took a lookup down too: that was the line, never the name server */
+                if (wasOut) if (namesOut > 0 || NamesBadAt != DateTime.MinValue && NamesBadAt >= netDownMono.AddSeconds(-60)) { OutStart = netDownMono; OutEnd = Clock.Mono; OutTo = DateTime.Now; OutFrom = OutTo - (Clock.Mono - netDownMono); }
                 if (namesOut > 0) { NamesStrip(); if (!double.IsNaN(Dns.Last) || Dns.Values(1).Length == 0) { DnsFailedLast = false; NamesFailAt = DateTime.MinValue; } }   /* nothing is known about names until the next lookup, at most a minute away */
             }
         }

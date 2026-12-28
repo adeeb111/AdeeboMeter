@@ -15,6 +15,9 @@ namespace AdeeboMeter
         [DllImport("libc", SetLastError = true)] static extern int adjtimex(byte[] t);
         [DllImport("libc", SetLastError = true)] static extern int statvfs(byte[] path, byte[] buf);
         [DllImport("libc")] static extern uint geteuid();
+        [DllImport("libc")] static extern int clock_gettime(int id, long[] t);
+        // seconds since the device started, asleep or not: it never jumps, whatever the date does
+        public static double BootSeconds() { var t = new long[2]; return clock_gettime(7, t) == 0 ? t[0] + t[1] / 1e9 : 0; }
         [DllImport("libc", SetLastError = true)] internal static extern int chmod(byte[] path, uint mode);
         [DllImport("libc", SetLastError = true)] internal static extern int chown(byte[] path, uint uid, uint gid);
         [DllImport("libc", SetLastError = true)] static extern int getsockopt(int fd, int level, int name, byte[] val, ref int len);
@@ -26,6 +29,8 @@ namespace AdeeboMeter
         public static bool ClockSynced() { var b = new byte[256]; int r = adjtimex(b); if (r < 0) return false; int status = BitConverter.ToInt32(b, 40); return (status & 0x40) == 0; }
         // the drive that holds a folder is read-only now (a worn SD card is turned read-only by Linux itself)
         public static bool ReadOnly(string dir) { var b = new byte[256]; if (statvfs(Z(dir), b) != 0) return false; return (BitConverter.ToUInt64(b, 72) & 1) != 0; }
+        // a write was refused because the disk can only be read: newer kernels turn a failing card read-only without saying so in statvfs. Until a write works again
+        public static volatile bool RefusedReadOnly; public static void Wrote(Exception e) { if (e == null) RefusedReadOnly = false; else if (e is IOException && (e.HResult == 30 || (e.HResult & 0xFFFF) == 30)) RefusedReadOnly = true; }
         // the firmware's power word through its mailbox: -1 = no answer
         public static long Mailbox()
         {

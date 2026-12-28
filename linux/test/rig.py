@@ -96,7 +96,12 @@ class Net:
                 if SIX: sh("ip", "-n", self.p, "-6", "addr", "replace", "2001:db8:2::1/64", "dev", "cust", "nodad")
                 self.customer()
         return time.time()
-    def loss(self, pct): self.drop(self.p, "loss", *(['iifname "cust" numgen random mod 100 < %d drop' % pct] if pct else [])); return time.time()
+    def loss(self, pct):
+        """on the way past the router; a kernel without nft's dice: the internet itself forgets to answer as often"""
+        try: self.drop(self.p, "loss", *(['iifname "cust" numgen random mod 100 < %d drop' % pct] if pct else []))
+        except RuntimeError:
+            with open(self.ctl, "w") as f: f.write("loss_pct=%d\n" % pct)
+        return time.time()
     def delay(self, ms):
         with open(self.ctl, "w") as f: f.write("delay_ms=%d\n" % ms)
         return time.time()

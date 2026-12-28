@@ -25,7 +25,7 @@ namespace AdeeboMeter
                 long idle, all; if (Times(Sys.Read("/proc/stat"), out idle, out all)) { if (wasIdle >= 0 && all > wasAll && idle >= wasIdle) r.Cpu = Math.Max(0, Math.Min(100, 100.0 * (1 - (double)(idle - wasIdle) / (all - wasAll)))); wasIdle = idle; wasAll = all; }
                 double tot = Mem("MemTotal"), av = Mem("MemAvailable"); if (tot > 0 && !double.IsNaN(av)) { r.MemMb = tot / 1024; r.MemFreeMb = av / 1024; r.MemPct = 100 * (1 - av / tot); }
                 double up; if (double.TryParse(Sys.Read("/proc/uptime").Split(' ')[0], NumberStyles.Float, CultureInfo.InvariantCulture, out up)) r.UpHours = up / 3600; r.Model = Sys.Read("/proc/device-tree/model").Trim('\0', '\n', ' ');
-                try { var d = new DriveInfo(Cfg.DataDir); r.DiskFreeGb = d.AvailableFreeSpace / 1073741824.0; r.DiskGb = d.TotalSize / 1073741824.0; r.DiskReadOnly = Sys.ReadOnly(Cfg.DataDir); } catch (IOException) { } catch (UnauthorizedAccessException) { } catch (ArgumentException) { }
+                try { var d = new DriveInfo(Cfg.DataDir); r.DiskFreeGb = d.AvailableFreeSpace / 1073741824.0; r.DiskGb = d.TotalSize / 1073741824.0; r.DiskReadOnly = Sys.ReadOnly(Cfg.DataDir) || Sys.RefusedReadOnly; } catch (IOException) { } catch (UnauthorizedAccessException) { } catch (ArgumentException) { }
                 Supply(r); return r;
             }
         }

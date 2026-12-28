@@ -7,7 +7,7 @@ export AB_PREFIX="ab$$" PYTHONDONTWRITEBYTECODE=1
 WORK=${AB_WORK:-$(mktemp -d /tmp/adeebometer-test.XXXXXX)}; mkdir -p "$WORK"; WORK=$(realpath "$WORK"); PY=""
 clean() {
   local ns p m l; trap - EXIT INT TERM
-  [ -n "$PY" ] && kill -KILL "$PY" 2>/dev/null
+  [ -n "$PY" ] && { kill -KILL -- "-$PY" || kill -KILL "$PY"; } 2>/dev/null   # "timeout" and its python are one group
   # only the namespaces of this run, and only what runs inside them
   for ns in $(ip netns list 2>/dev/null | awk '{print $1}' | grep "^$AB_PREFIX-"); do
     for p in $(ip netns pids "$ns" 2>/dev/null); do kill -KILL "$p" 2>/dev/null; done

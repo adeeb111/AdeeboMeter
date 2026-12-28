@@ -71,7 +71,7 @@ get core files; `Timeline` gets a hook for alerts, calls and notes.
   firmware's `get_throttled`, then the `rpi_volt` hwmon, then `/dev/vcio`. Bits 0-3 now, 16-19 since boot. Not a Pi: not known.
 
 **Door** (`linux/Door.cs`). A Unix socket, never TCP. Callers checked with SO_PEERCRED: root, the engine's own user, the group
-`adeebometer`. Same MCP protocol as `Mcp.Handle`. At most 8 callers, 1 MB a line; a stuck caller never blocks the others. A stale
+`adeebometer`. Same MCP protocol as `Mcp.Handle`. At most 8 callers, 64 KB a line; a stuck caller never blocks the others. A stale
 socket is replaced, a live one is never stolen, a file that isn't a socket is never deleted. `adeebometer mcp` bridges stdin and
 stdout to it, for MindBot.
 

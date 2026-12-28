@@ -17,7 +17,7 @@ namespace AdeeboMeter
 {
     static class Door
     {
-        internal const int MaxCallers = 8, MaxLine = 1 << 20, IdleSec = 60, WriteMs = 5000, AnswerMs = 15000;
+        internal const int MaxCallers = 8, MaxLine = 1 << 16, IdleSec = 60, WriteMs = 5000, AnswerMs = 15000;
         internal const int Busy = -32001, NotAllowed = -32002;   /* the door's own no: said once, without a number, and the caller is let go */
         public static string Path { get { return System.IO.Path.Combine(Cfg.RunDir, "door.sock"); } }
         static readonly UTF8Encoding utf8 = new UTF8Encoding(false, true);
@@ -122,7 +122,7 @@ namespace AdeeboMeter
                 while (!c.Out && !stop)
                 {
                     byte[] b; int got = lines.Next(30000, out b); if (got == 0) continue;   /* nothing yet: it may be silent as long as nobody waits for its place */
-                    if (got == -2) { Send(c.S, Error(-32600, "Invalid request: a message can be 1 MB at most"), WriteMs); return; }
+                    if (got == -2) { Send(c.S, Error(-32600, "Invalid request: a message can be 64 KB at most"), WriteMs); return; }
                     if (got < 0) return; if (Blank(b)) continue; lock (k) c.Asking = true; string answer;
                     try { answer = Mcp.Handle(Text(b), ask); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("door: " + e); answer = Error(-32603, "AdeeboMeter couldn't answer that"); }
                     bool ok = answer == null || Send(c.S, answer, WriteMs); lock (k) { c.Asking = false; c.Last = Clock.Mono; } if (!ok) return;
@@ -230,9 +230,9 @@ namespace AdeeboMeter
                     {
                         for (int j = 0; j < n; j++)
                         {
-                            if (buf[j] != '\n') continue; if (!skip) line.Write(buf, from, j - from); from = j + 1; if (skip || line.Length > MaxLine) Tell(o, Error(-32600, "Invalid request: a message can be 1 MB at most")); else One(line.ToArray(), l, o); line = new MemoryStream(); skip = false;
+                            if (buf[j] != '\n') continue; if (!skip) line.Write(buf, from, j - from); from = j + 1; if (skip || line.Length > MaxLine) Tell(o, Error(-32600, "Invalid request: a message can be 64 KB at most")); else One(line.ToArray(), l, o); line = new MemoryStream(); skip = false;
                         }
-                        if (n == 0) { if (skip) Tell(o, Error(-32600, "Invalid request: a message can be 1 MB at most")); else One(line.ToArray(), l, o); return 0; }
+                        if (n == 0) { if (skip) Tell(o, Error(-32600, "Invalid request: a message can be 64 KB at most")); else One(line.ToArray(), l, o); return 0; }
                         if (!skip) { line.Write(buf, from, n - from); if (line.Length > MaxLine) { skip = true; line = new MemoryStream(); } }
                     }
                     catch (IOException) { return 0; }   /* the assistant is gone */

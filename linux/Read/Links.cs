@@ -43,6 +43,7 @@ namespace AdeeboMeter
             var best = V4().Where(x => !IsVpn(x.Iface) && !IsVirtual(x.Iface)).OrderBy(x => x.Metric).FirstOrDefault();
             if (best != null) { r.Iface = best.Iface; r.Gw = best.Gw; }
             else { var b6 = V6().Where(x => !IsVpn(x.Iface) && !IsVirtual(x.Iface) && AddressesOf(x.Iface).Any(Global6)).OrderBy(x => x.Metric).FirstOrDefault(); if (b6 != null) { r.Iface = b6.Iface; r.Gw6 = b6.Gw; } }
+            if (r.Iface == "" && Cfg.Root == "") { string by = NameOf(OutOf(IPAddress.Parse("1.1.1.1"))); if (by != "" && Real(by)) r.Iface = r.Gw = by; }   /* a way out in another routing table: there, its router not known */
             foreach (var n in names.Where(Real)) if (Has(n)) { r.Carrier = true; if (r.Up == "" || !IsWifi(n) && IsWifi(r.Up)) r.Up = n; }
             string of = r.Iface != "" ? r.Iface : r.Up; r.Wifi = of != "" && IsWifi(of);
             var ips = of == "" ? new List<IPAddress>() : AddressesOf(of); var ip4 = ips.Where(a => a.AddressFamily == AddressFamily.InterNetwork && !IPAddress.IsLoopback(a)).ToList(); bool made = ip4.Count > 0 && ip4.All(a => a.GetAddressBytes()[0] == 169 && a.GetAddressBytes()[1] == 254);
@@ -108,6 +109,7 @@ namespace AdeeboMeter
             }
             catch (SocketException) { } return -1;
         }
+        static string NameOf(int ix) { if (ix > 0) foreach (var n in Names()) if (Sys.Num("/sys/class/net/" + n + "/ifindex") == ix) return n; return ""; }
         // bytes in and out since the adapter came up; false = not known
         public static bool Bytes(string iface, out long rx, out long tx) { rx = Sys.Num("/sys/class/net/" + iface + "/statistics/rx_bytes"); tx = Sys.Num("/sys/class/net/" + iface + "/statistics/tx_bytes"); return rx >= 0 && tx >= 0; }
 
@@ -118,7 +120,7 @@ namespace AdeeboMeter
         }
         static List<string> Servers(string file)
         {
-            var r = new List<string>(); foreach (var raw in Sys.Read(file).Split('\n')) { var c = raw.Trim().Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries); IPAddress a; if (c.Length >= 2 && c[0] == "nameserver" && IPAddress.TryParse(c[1], out a) && !r.Contains(c[1])) r.Add(c[1]); } return r;
+            var r = new List<string>(); foreach (var raw in Sys.Read(file).Split('\n')) { var c = raw.Trim().Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries); IPAddress a; if (c.Length >= 2 && c[0] == "nameserver" && IPAddress.TryParse(c[1], out a) && c[1].All(x => x > 32 && x < 127) && !r.Contains(c[1])) r.Add(c[1]); } return r;
         }
     }
 }

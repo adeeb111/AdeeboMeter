@@ -1,11 +1,11 @@
 # AdeeboMeter for Linux - pulls the plugs in a pretend home and checks what the engine says about it. Run by unplug.sh.
 # Every scenario has its own namespaces, engine and data folder. What was really done, and when, is compared with what it wrote.
-import os, re, sys, time, traceback
+import os, random, re, sys, time, traceback
 from concurrent.futures import ThreadPoolExecutor
 import rig
 from rig import Bad, Engine, Net, clock
 
-EXE, WORK = sys.argv[1], sys.argv[2]; PICK = sys.argv[3:]; NEAR = 40
+EXE, WORK = sys.argv[1], sys.argv[2]; PICK = sys.argv[3:]; NEAR = 20
 if any(not p.isdigit() for p in PICK): sys.exit("scenario numbers only: " + " ".join(PICK))
 LIST = []
 def scenario(name, why, **net):
@@ -54,6 +54,7 @@ class Run:
         self.note("outage %s start %+d s, end %+d s" % (o["cause"], a - down, b - up))
     def outage(self, cut, back, state, cause, within=100, down=100, never=()):
         """healthy, cut, the right word in time, still that word, back, ok again, one outage written"""
+        self.hold(random.uniform(0, 15), "ok")   # another moment between two questions each time: that is where a wrong word hides
         t0 = cut(); self.until(state, within, never=never); self.hold(max(5, t0 + down - time.time()), never=("ok",) + tuple(never)); t1 = back(); self.until("ok|slow", 100); self.one(t0, t1, cause)
 
 def brief(o): return "; ".join("%s-%s %s known=%s ongoing=%s" % (clock(rig.when(x.get("start"))), clock(rig.when(x.get("end"))), x.get("cause"), x.get("end_known"), x.get("ongoing")) for x in o) or "none"
@@ -182,13 +183,13 @@ def go(s):
 def main():
     todo = [s for s in LIST if not PICK or re.match(r"\d+", s[0]).group() in PICK]
     if not todo: sys.exit("no such scenario: " + " ".join(PICK))
-    at_once = int(os.environ.get("AB_JOBS") or max(4, 7 * (os.cpu_count() or 1))); t = time.time(); bad = 0
+    at_once = int(os.environ.get("AB_JOBS") or max(4, 7 * (os.cpu_count() or 1))); t = time.time(); bad = skipped = 0
     print("%d scenarios, %d at a time" % (len(todo), at_once), flush=True)
     todo.sort(key=lambda s: s[0] not in ("6", "7", "8", "16", "16b", "18"))   # the long ones first
     with ThreadPoolExecutor(at_once) as pool:
         for res, name, why, say, took in pool.map(go, todo) if len(todo) == 1 else done(pool, todo):
-            bad += res == "FAIL"; print("%-7s %-3s %s\n         %s (%d s)" % (res, name, why, say, took), flush=True)
-    print("%s: %d of %d failed, %d s" % ("FAIL" if bad else "PASS", bad, len(todo), time.time() - t)); sys.exit(1 if bad else 0)
+            bad += res == "FAIL"; skipped += res == "NOT RUN"; print("%-7s %-3s %s\n         %s (%d s)" % (res, name, why, say, took), flush=True)
+    print("%s: %d of %d failed, %d not run, %d s" % ("FAIL" if bad else "PASS", bad, len(todo), skipped, time.time() - t)); sys.exit(1 if bad else 0)
 
 def done(pool, todo):
     from concurrent.futures import as_completed

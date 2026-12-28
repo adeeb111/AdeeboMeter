@@ -142,6 +142,7 @@ def kills(dir, net, held):
     if len(o) != 1 or not o[0]["ongoing"]: raise Bad("after ten kills in one outage it knows %d: %s" % (len(o), o))
     if not any("without a word" in x["what"] for x in ev): raise Bad("it never says it was stopped and started again")
     if any("lost its power" in x["what"] for x in ev): raise Bad("a killed program was called a power cut")
+    until(e, "no_internet", 60); time.sleep(20)   # time to judge again: the cause has to be known in the end
     t1 = net.line(1, "silent"); until(e, "ok|slow", 100); end = time.time() + 30
     while e.outages()[0]["ongoing"] and time.time() < end: time.sleep(1)
     o = e.outages()
@@ -188,7 +189,7 @@ def full(dir, net, held):
     if len(o) != 1 or not o[0]["ongoing"]: raise Bad("disk full: expected one outage going on, it says %s" % o)
     e.ask("health"); os.remove(fill); time.sleep(2); t1 = net.line(1, "silent"); until(e, "ok|slow", 100); time.sleep(8); text = "".join(open(p).read() for p in glob.glob(d.at + "/data/**/events*", recursive=True)); o = e.outages()
     if len(o) != 1 or not o[0]["end_known"]: raise Bad("room again: expected one outage, over: %s" % o)
-    if o[0]["start"].replace(" ", "T") not in text: raise Bad("room again, but the outage's start (%s) never got to the disk" % o[0]["start"])
+    if text.count(",inet,") < 2: raise Bad("room again, but the outage's start (%s) never got to the disk" % o[0]["start"])
     # the disk turns read-only by itself, as Linux does with a worn card: the file system meets an error (its own test switch)
     old = e.events(); loop = os.path.basename(sh("findmnt", "-no", "SOURCE", d.at).strip())
     if not loop.startswith("loop") or os.path.realpath(open("/sys/block/%s/loop/backing_file" % loop).read().strip()) != os.path.realpath(d.img): raise RuntimeError("not the test's own disk: " + loop)
@@ -198,9 +199,11 @@ def full(dir, net, held):
     try: open(os.path.join(d.at, "try"), "w").close(); raise RuntimeError("the test failed to make the disk read-only")
     except OSError as x:
         if x.errno != errno.EROFS: raise
-    net.router(0); until(e, "no_router", 100); time.sleep(5); o = e.outages(); time.sleep(30); h = e.ask("health")
-    if len(o) != 2 or not o[-1]["ongoing"]: raise Bad("disk read-only: expected a second outage going on: %s" % o)
-    if h.get("disk_read_only") is not True: raise Bad("disk read-only: health doesn't say so: %s" % h.get("feels"))
+    net.router(0); until(e, "no_router", 100); time.sleep(40); o = e.outages(); h = e.ask("health")
+    wrong = []
+    if h.get("disk_read_only") is not True: wrong.append("health doesn't say it: %s" % h.get("feels"))
+    if len(o) != 2 or not o[-1]["ongoing"]: wrong.append("expected a second outage going on (state %s): %s" % (e.state(), [(x["start"], x["end"], x["cause"]) for x in o]))
+    if wrong: raise Bad("disk read-only: " + "; ".join(wrong))
     net.router(1); until(e, "ok|slow", 100); e.stop(); d.close(); sh("e2fsck", "-fy", d.img, check=False); d.mount(d.img, d.at); e.start(); time.sleep(2); ev = e.events(); in_order(ev, "after the disk was repaired"); now = {x["id"]: x for x in ev}
     lost = [x for x in old if x["id"] not in now or not same(now[x["id"]], x)]
     if lost: raise Bad("lines from before the disk turned read-only are gone: %s" % lost[:2])

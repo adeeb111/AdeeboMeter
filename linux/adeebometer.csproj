@@ -36,7 +36,7 @@
     <Compile Include="*.cs;Read/*.cs" />
     <!-- shared with the Windows app, never changed here -->
     <Compile Include="../src/Core/*.cs" LinkBase="Shared" />
-    <Compile Include="../src/Brain/Situation.cs;../src/Brain/Ledger.cs;../src/ClockGuard.cs" LinkBase="Shared" />
+    <Compile Include="../src/Brain/Situation.cs" LinkBase="Shared" />
     <Compile Include="../tools/replay/Replay.cs" Condition="'$(Replay)' == 'true'" />
   </ItemGroup>
 </Project>
