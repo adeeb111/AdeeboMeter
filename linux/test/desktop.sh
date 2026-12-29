@@ -1,0 +1,27 @@
+#!/bin/bash
+# The desktop package on a throwaway machine with systemd: install, a real window for an ordinary user, a second start, uninstall.
+# sudo linux/test/desktop.sh <engine> <window>
+set -u
+ENG=$(realpath "$1"); WIN=$(realpath "$2"); HERE=$(cd "$(dirname "$0")/../.." && pwd); WORK=${AB_WORK:-/tmp/ab-desktop}; mkdir -p "$WORK"; WORK=$(realpath "$WORK")
+[ "$(id -u)" = 0 ] || { echo "run it as root"; exit 2; }
+U=abdesk; P=$(mktemp -d); chmod 755 "$P"; ok=0; bad=0; XV=
+say() { if [ "$1" = 0 ]; then ok=$((ok + 1)); echo "ok    $2"; else bad=$((bad + 1)); echo "FAIL  $2 - ${3:-}"; fi; }
+clean() { pkill -u $U 2>/dev/null; [ -z "$XV" ] || kill "$XV" 2>/dev/null; "$P/uninstall-desktop.sh" --purge >/dev/null 2>&1; userdel -r $U >/dev/null 2>&1; rm -rf "$P"; }
+trap clean EXIT
+cp "$ENG" "$P/adeebometer"; cp "$WIN" "$P/adeebometer-window"; cp "$HERE"/linux/service/* "$HERE"/desktop/package/* "$P/"; useradd -m $U
+desktop-file-validate "$P/adeebometer.desktop" > "$WORK/entry.txt" 2>&1; say $? "the menu entry is valid" "$(cat "$WORK/entry.txt")"
+SUDO_USER=$U "$P/install-desktop.sh" > "$WORK/install.txt" 2>&1; say $? "install-desktop.sh" "$(tail -5 "$WORK/install.txt")"
+[ -x /usr/local/bin/adeebometer-window ] && [ -s /usr/local/share/applications/adeebometer.desktop ] && [ -s /usr/local/share/icons/hicolor/256x256/apps/adeebometer.png ]; say $? "program, menu entry and icon are in"
+id -nG $U | grep -qw adeebometer; say $? "who installed it may ask the engine"
+Xvfb :78 -screen 0 1200x860x24 >/dev/null 2>&1 & XV=$!; sleep 2
+as() { runuser -u $U -- env HOME=/home/$U DISPLAY=:78 "$@"; }
+as adeebometer-window --verbose > "$WORK/window.txt" 2>&1 & sleep 12
+W=$(pgrep -u $U -x adeebometer-win | head -1); [ -n "$W" ]; say $? "the window is open" "$(tail -5 "$WORK/window.txt")"
+as timeout 20 adeebometer status > "$WORK/status.txt" 2>&1; say $? "an ordinary user gets an answer" "$(cat "$WORK/status.txt")"
+as timeout 60 adeebometer-window services; say $? "a second start hands over to the first"; [ "$(pgrep -u $U -xc adeebometer-win)" = 1 ]; say $? "still one window"
+M=$(awk '/VmRSS/{print int($2/1024)}' "/proc/$W/status" 2>/dev/null || echo 999); a=$(awk '{print $14+$15}' "/proc/$W/stat"); sleep 20; b=$(awk '{print $14+$15}' "/proc/$W/stat"); echo "      memory $M MB, processor $(((b - a) * 5)) hundredths of a percent"
+[ "${M:-999}" -le 99 ]; say $? "under 99 MB" "$M MB"; [ $((b - a)) -le 60 ]; say $? "under 3% of one core while it shows the live page" "$((b - a)) ticks in 20 s"
+systemctl stop adeebometer; sleep 5; kill -0 "$W" 2>/dev/null; say $? "the engine stops: the window stays"; systemctl start adeebometer
+"$P/uninstall-desktop.sh" > "$WORK/un.txt" 2>&1 && [ ! -e /usr/local/bin/adeebometer-window ] && [ ! -e /usr/local/share/applications/adeebometer.desktop ] && systemctl is-active --quiet adeebometer; say $? "without the window the engine keeps watching" "$(cat "$WORK/un.txt")"
+"$P/uninstall-desktop.sh" --purge > "$WORK/purge.txt" 2>&1 && [ ! -e /usr/local/bin/adeebometer ] && [ ! -e /var/lib/adeebometer ]; say $? "--purge leaves nothing" "$(cat "$WORK/purge.txt")"
+echo "$ok passed, $bad failed"; [ $bad = 0 ]

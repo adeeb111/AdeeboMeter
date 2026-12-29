@@ -1,0 +1,146 @@
+# The window's own words and what the engine says on Linux, beside the app's tables (knowledge/lang-*.txt): English, fr, es, ar, bn, zh - a tab between
+A restart is needed.	Un redémarrage est nécessaire.	Hace falta reiniciar.	يلزم إعادة التشغيل.	একবার রিস্টার্ট দরকার।	需要重新启动。
+Add yourself to its group once, then sign out and in again.	Ajoutez-vous une fois à son groupe, puis fermez la session et rouvrez-la.	Añádase una vez a su grupo y vuelva a iniciar sesión.	أضف نفسك إلى مجموعته مرة واحدة، ثم سجّل الخروج والدخول من جديد.	একবার নিজেকে এর গ্রুপে যোগ করুন, তারপর সাইন আউট করে আবার ঢুকুন।	先把自己加入它的用户组，然后注销并重新登录。
+Address / mask	Adresse / masque	Dirección / máscara	العنوان / القناع	ঠিকানা / মাস্ক	地址 / 掩码
+AdeeboMeter's engine is older than this window.	Le moteur d'AdeeboMeter est plus ancien que cette fenêtre.	El motor de AdeeboMeter es más antiguo que esta ventana.	محرك AdeeboMeter أقدم من هذه النافذة.	AdeeboMeter-এর ইঞ্জিন এই জানালার চেয়ে পুরোনো।	AdeeboMeter 的引擎比这个窗口旧。
+AdeeboMeter's engine isn't running.	Le moteur d'AdeeboMeter ne tourne pas.	El motor de AdeeboMeter no está en marcha.	محرك AdeeboMeter لا يعمل.	AdeeboMeter-এর ইঞ্জিন চলছে না।	AdeeboMeter 的引擎没有运行。
+As the system	Comme le système	Como el sistema	مثل النظام	সিস্টেমের মতো	跟随系统
+Asked just now	Demandé à l'instant	Preguntado ahora mismo	سُئل الآن	এইমাত্র জিজ্ঞেস করা	刚刚询问
+Asking AdeeboMeter's engine.	On interroge le moteur d'AdeeboMeter.	Preguntando al motor de AdeeboMeter.	جارٍ سؤال محرك AdeeboMeter.	AdeeboMeter-এর ইঞ্জিনকে জিজ্ঞেস করা হচ্ছে।	正在询问 AdeeboMeter 的引擎。
+Does it answer, and how fast?	Est-ce que ça répond, et à quelle vitesse ?	¿Responde, y con qué rapidez?	هل يجيب، وبأي سرعة؟	সাড়া দেয় কি, আর কত তাড়াতাড়ি?	它有没有回应，有多快？
+Engine	Moteur	Motor	المحرك	ইঞ্জিন	引擎
+Every adapter of this PC with its addresses.	Chaque carte réseau de ce PC avec ses adresses.	Cada adaptador de este PC con sus direcciones.	كل محوّل في هذا الحاسوب مع عناوينه.	এই পিসির প্রতিটি অ্যাডাপ্টার আর তার ঠিকানা।	这台电脑的每个网卡及其地址。
+Every router on the way, and where it gets slow.	Chaque routeur sur le chemin, et où ça ralentit.	Cada router del camino, y dónde se vuelve lento.	كل موجّه على الطريق، وأين يبطؤ.	পথের প্রতিটি রাউটার, আর কোথায় ধীর হয়।	途中的每个路由器，以及哪里变慢。
+Every service works.	Tous les services fonctionnent.	Todos los servicios funcionan.	كل الخدمات تعمل.	সব সার্ভিস চলছে।	所有服务都正常。
+Everything is up to date.	Tout est à jour.	Todo está al día.	كل شيء محدّث.	সবকিছু আপ টু ডেট।	一切都是最新的。
+Install both again from the same package.	Réinstallez les deux depuis le même paquet.	Instale los dos de nuevo desde el mismo paquete.	ثبّت الاثنين من جديد من الحزمة نفسها.	একই প্যাকেজ থেকে দুটোই আবার ইনস্টল করুন।	请从同一个安装包重新安装两者。
+Is a port open?	Un port est-il ouvert ?	¿Está abierto un puerto?	هل المنفذ مفتوح؟	পোর্ট কি খোলা?	端口开着吗？
+Is a website up?	Un site répond-il ?	¿Funciona una web?	هل الموقع يعمل؟	ওয়েবসাইট কি চালু?	网站能打开吗？
+It is the part that watches your network. Start it with this line in a terminal.	C'est la partie qui surveille votre réseau. Lancez-la avec cette ligne dans un terminal.	Es la parte que vigila su red. Iníciela con esta línea en una terminal.	إنه الجزء الذي يراقب شبكتك. شغّله بهذا السطر في الطرفية.	এই অংশটাই আপনার নেটওয়ার্ক দেখে। টার্মিনালে এই লাইনটি দিয়ে চালু করুন।	它负责监看你的网络。请在终端中用这一行启动它。
+Last 7 days	7 derniers jours	Últimos 7 días	آخر 7 أيام	শেষ ৭ দিন	最近 7 天
+Last night	La nuit dernière	Anoche	الليلة الماضية	গত রাত	昨晚
+Last start	Dernier démarrage	Último arranque	آخر تشغيل	শেষ চালু	上次启动
+Linux kernel	Noyau Linux	Núcleo de Linux	نواة لينكس	লিনাক্স কার্নেল	Linux 内核
+Look up a name	Chercher un nom	Buscar un nombre	البحث عن اسم	নাম খুঁজুন	查询域名
+Maybe the VPN; your router was fine	Peut-être le VPN ; votre routeur allait bien	Quizá la VPN; su router estaba bien	ربما الـ VPN؛ الموجّه كان سليمًا	হয়তো VPN; আপনার রাউটার ঠিক ছিল	可能是 VPN；路由器正常
+My addresses	Mes adresses	Mis direcciones	عناويني	আমার ঠিকানা	我的地址
+Name or address	Nom ou adresse	Nombre o dirección	اسم أو عنوان	নাম বা ঠিকানা	名称或地址
+Network, range, mask and how many fit.	Réseau, plage, masque et combien y tiennent.	Red, rango, máscara y cuántos caben.	الشبكة والمدى والقناع وكم عنوانًا تتسع.	নেটওয়ার্ক, সীমা, মাস্ক আর কতগুলো আঁটে।	网络、范围、掩码和可用数量。
+No outage seen today.	Aucune panne vue aujourd'hui.	Hoy no se ha visto ningún corte.	لم يُرَ أي انقطاع اليوم.	আজ কোনো বিভ্রাট দেখা যায়নি।	今天没有看到断网。
+No outage seen.	Aucune panne vue.	No se ha visto ningún corte.	لم يُرَ أي انقطاع.	কোনো বিভ্রাট দেখা যায়নি।	没有看到断网。
+Nothing here yet	Rien ici pour l'instant	Aún no hay nada aquí	لا شيء هنا بعد	এখানে এখনো কিছু নেই	这里还没有内容
+Nothing was watched in that time.	Rien n'a été surveillé pendant ce temps.	En ese tiempo no se vigiló nada.	لم يُراقَب شيء في ذلك الوقت.	সেই সময়ে কিছুই দেখা হয়নি।	那段时间没有监看。
+One security update is waiting.	Une mise à jour de sécurité attend.	Espera una actualización de seguridad.	تحديث أمني واحد في الانتظار.	একটি নিরাপত্তা আপডেট অপেক্ষায়।	有一个安全更新在等待。
+1 security update is waiting.	1 mise à jour de sécurité attend.	1 actualización de seguridad espera.	تحديث أمني واحد في الانتظار.	১টি নিরাপত্তা আপডেট অপেক্ষায়।	有 1 个安全更新在等待。
+Opens it once: every step timed, and its certificate.	L'ouvre une fois : chaque étape chronométrée, et son certificat.	La abre una vez: cada paso medido, y su certificado.	يفتحه مرة: كل خطوة بزمنها، وشهادته.	একবার খোলে: প্রতিটি ধাপের সময়, আর তার সার্টিফিকেট।	打开一次：每一步计时，并查看证书。
+Power supply	Alimentation	Alimentación	مصدر الطاقة	পাওয়ার সাপ্লাই	电源
+Running for	En marche depuis	En marcha desde hace	يعمل منذ	চলছে	已运行
+Services and updates	Services et mises à jour	Servicios y actualizaciones	الخدمات والتحديثات	সার্ভিস ও আপডেট	服务与更新
+Services can't be read here.	Les services ne peuvent pas être lus ici.	Aquí no se pueden leer los servicios.	لا يمكن قراءة الخدمات هنا.	এখানে সার্ভিস পড়া যায় না।	这里无法读取服务。
+Something blocked it; your router was fine	Quelque chose l'a bloqué ; votre routeur allait bien	Algo lo bloqueó; su router estaba bien	شيء ما حجبه؛ الموجّه كان سليمًا	কিছু একটা আটকেছিল; আপনার রাউটার ঠিক ছিল	被什么拦住了；路由器正常
+That works where apt is used: Debian, Ubuntu, Raspberry Pi OS.	Cela marche là où apt est utilisé : Debian, Ubuntu, Raspberry Pi OS.	Funciona donde se usa apt: Debian, Ubuntu, Raspberry Pi OS.	يعمل هذا حيث يُستخدم apt: ‏Debian وUbuntu وRaspberry Pi OS.	যেখানে apt আছে সেখানে চলে: Debian, Ubuntu, Raspberry Pi OS।	适用于使用 apt 的系统：Debian、Ubuntu、Raspberry Pi OS。
+The cause isn't known	La cause n'est pas connue	No se conoce la causa	السبب غير معروف	কারণ জানা নেই	原因不明
+The clock of this PC isn't set by a time server yet, so times can be off.	L'horloge de ce PC n'est pas encore réglée par un serveur de temps : les heures peuvent être fausses.	El reloj de este PC aún no lo ha ajustado un servidor de hora: las horas pueden no ser exactas.	لم يضبط خادم الوقت ساعة هذا الحاسوب بعد، لذا قد تكون الأوقات غير دقيقة.	এই পিসির ঘড়ি এখনো টাইম সার্ভার ঠিক করেনি, তাই সময় ভুল হতে পারে।	这台电脑的时钟还没有与时间服务器同步，时间可能不准。
+The drives haven't been read yet: that takes a minute after the start.	Les disques n'ont pas encore été lus : il faut une minute après le démarrage.	Aún no se han leído los discos: tarda un minuto tras el arranque.	لم تُقرأ الأقراص بعد: يستغرق ذلك دقيقة بعد التشغيل.	ড্রাইভগুলো এখনো পড়া হয়নি: চালু হওয়ার পর এক মিনিট লাগে।	还没有读取磁盘：启动后需要一分钟。
+The engine's settings	Réglages du moteur	Ajustes del motor	إعدادات المحرك	ইঞ্জিনের সেটিংস	引擎设置
+The internet was out once today.	Internet a été coupé une fois aujourd'hui.	Hoy internet se cortó una vez.	انقطع الإنترنت مرة واحدة اليوم.	আজ একবার ইন্টারনেট ছিল না।	今天断网一次。
+The internet was out once.	Internet a été coupé une fois.	Internet se cortó una vez.	انقطع الإنترنت مرة واحدة.	একবার ইন্টারনেট ছিল না।	断网一次。
+The internet was out {0} times today.	Internet a été coupé {0} fois aujourd'hui.	Hoy internet se cortó {0} veces.	انقطع الإنترنت {0} مرات اليوم.	আজ {0} বার ইন্টারনেট ছিল না।	今天断网 {0} 次。
+The internet was out {0} times.	Internet a été coupé {0} fois.	Internet se cortó {0} veces.	انقطع الإنترنت {0} مرات.	{0} বার ইন্টারনেট ছিল না।	断网 {0} 次。
+{0} in all	{0} en tout	{0} en total	{0} إجمالًا	মোট {0}	共 {0}
+under a minute	moins d'une minute	menos de un minuto	أقل من دقيقة	এক মিনিটের কম	不到一分钟
+{0} days	{0} jours	{0} días	{0} أيام	{0} দিন	{0} 天
+{0}% lost	{0} % perdus	{0}% perdido	{0}% مفقود	{0}% হারিয়েছে	丢失 {0}%
+{0} free	{0} libres	{0} libres	{0} متاح	{0} খালি	可用 {0}
+Loss	Pertes	Pérdida	الفقد	হারানো	丢包
+Address	Adresse	Dirección	العنوان	ঠিকানা	地址
+Wi-Fi signal	Signal Wi-Fi	Señal Wi-Fi	إشارة Wi-Fi	ওয়াই-ফাই সংকেত	Wi-Fi 信号
+Network delay	Délai réseau	Retardo de la red	تأخير الشبكة	নেটওয়ার্ক বিলম্ব	网络延迟
+The line, not your router	La ligne, pas votre routeur	La línea, no su router	الخط، لا الموجّه	লাইন, আপনার রাউটার নয়	是线路，不是路由器
+The list of updates is {0} days old.	La liste des mises à jour a {0} jours.	La lista de actualizaciones tiene {0} días.	قائمة التحديثات عمرها {0} يومًا.	আপডেটের তালিকা {0} দিনের পুরোনো।	更新列表已有 {0} 天。
+The network wanted a sign-in	Le réseau voulait une connexion à sa page	La red pedía iniciar sesión	أرادت الشبكة تسجيل الدخول	নেটওয়ার্ক সাইন-ইন চেয়েছিল	网络要求登录
+The way to the internet	Le chemin vers Internet	El camino a internet	الطريق إلى الإنترنت	ইন্টারনেটের পথ	通往互联网的路
+This window	Cette fenêtre	Esta ventana	هذه النافذة	এই জানালা	此窗口
+Trace route	Tracer la route	Trazar la ruta	تتبّع المسار	পথ অনুসরণ	路由跟踪
+Tries to connect to one port, or a few.	Essaie de se connecter à un port, ou à quelques-uns.	Intenta conectarse a un puerto, o a varios.	يحاول الاتصال بمنفذ واحد أو أكثر.	একটি বা কয়েকটি পোর্টে সংযোগের চেষ্টা করে।	尝试连接一个或几个端口。
+Updates can't be read here.	Les mises à jour ne peuvent pas être lues ici.	Aquí no se pueden leer las actualizaciones.	لا يمكن قراءة التحديثات هنا.	এখানে আপডেট পড়া যায় না।	这里无法读取更新。
+What changes on your network and this PC is listed here.	Ce qui change sur votre réseau et ce PC s'affiche ici.	Aquí aparece lo que cambia en su red y en este PC.	ما يتغير في شبكتك وهذا الحاسوب يظهر هنا.	আপনার নেটওয়ার্ক ও এই পিসিতে যা বদলায় তা এখানে থাকে।	网络和这台电脑的变化会列在这里。
+What this PC has talked to nearby, without scanning.	Ce avec quoi ce PC a parlé à proximité, sans balayage.	Con qué ha hablado este PC cerca, sin escanear.	ما تحدّث معه هذا الحاسوب بالقرب، دون مسح.	এই পিসি কাছাকাছি যাদের সাথে কথা বলেছে, স্ক্যান ছাড়া।	这台电脑在附近联系过的设备，不做扫描。
+Which addresses a name has, and how long that took.	Quelles adresses a un nom, et en combien de temps.	Qué direcciones tiene un nombre, y cuánto tardó.	ما عناوين الاسم، وكم استغرق ذلك.	একটি নামের কোন ঠিকানা আছে, আর কত সময় লাগল।	一个域名有哪些地址，用了多久。
+Who is on my network?	Qui est sur mon réseau ?	¿Quién está en mi red?	من على شبكتي؟	আমার নেটওয়ার্কে কে আছে?	谁在我的网络上？
+You may not ask AdeeboMeter yet.	Vous ne pouvez pas encore interroger AdeeboMeter.	Aún no puede preguntar a AdeeboMeter.	لا يُسمح لك بسؤال AdeeboMeter بعد.	আপনি এখনো AdeeboMeter-কে জিজ্ঞেস করতে পারেন না।	你还没有权限询问 AdeeboMeter。
+Your router, not the line	Votre routeur, pas la ligne	Su router, no la línea	الموجّه، لا الخط	আপনার রাউটার, লাইন নয়	是路由器，不是线路
+full in about {0} days	plein dans environ {0} jours	lleno en unos {0} días	يمتلئ خلال نحو {0} يومًا	প্রায় {0} দিনে ভরে যাবে	约 {0} 天后满
+keeps starting again	redémarre sans cesse	se reinicia una y otra vez	يعاد تشغيلها باستمرار	বারবার চালু হচ্ছে	不断重启
+kept a year, on this PC only	gardé un an, sur ce PC seulement	se guarda un año, solo en este PC	يُحفظ سنة، على هذا الحاسوب فقط	এক বছর রাখা হয়, শুধু এই পিসিতে	保存一年，仅在这台电脑上
+failed	en échec	ha fallado	فشلت	ব্যর্থ	失败
+watched	surveillé	vigilado	مُراقَب	দেখা হয়েছে	已监看
+out	coupé	cortado	منقطع	বিচ্ছিন্ন	断网
+not watched	non surveillé	sin vigilar	غير مُراقَب	দেখা হয়নি	未监看
+read only	lecture seule	solo lectura	للقراءة فقط	শুধু পড়া যায়	只读
+then: {0}	puis : {0}	después: {0}	ثم: {0}	তারপর: {0}	然后：{0}
+too weak right now	trop faible en ce moment	demasiado débil ahora	ضعيف جدًا الآن	এখন খুব দুর্বল	目前太弱
+was too weak at times	a été trop faible par moments	a veces fue demasiado débil	كان ضعيفًا أحيانًا	মাঝে মাঝে দুর্বল ছিল	有时太弱
+{0} watched	{0} surveillés	{0} vigilados	{0} مُراقَبة	{0}টি দেখা হচ্ছে	监看 {0} 个
+{0} free of {1}	{0} libres sur {1}	{0} libres de {1}	{0} متاح من {1}	{1}-এর মধ্যে {0} খালি	可用 {0}，共 {1}
+{0} kept back	{0} retenues	{0} retenidas	{0} مؤجّلة	{0}টি আটকে রাখা	保留 {0} 个
+{0} security updates are waiting.	{0} mises à jour de sécurité attendent.	Esperan {0} actualizaciones de seguridad.	{0} تحديثات أمنية في الانتظار.	{0}টি নিরাপত্তা আপডেট অপেক্ষায়।	有 {0} 个安全更新在等待。
+{0} updates are waiting, none for security.	{0} mises à jour attendent, aucune de sécurité.	Esperan {0} actualizaciones, ninguna de seguridad.	{0} تحديثات في الانتظار، لا أمني بينها.	{0}টি আপডেট অপেক্ষায়, কোনোটি নিরাপত্তার নয়।	有 {0} 个更新在等待，没有安全更新。
+{0} updates in all	{0} mises à jour en tout	{0} actualizaciones en total	{0} تحديثات إجمالًا	মোট {0}টি আপডেট	共 {0} 个更新
+# what the engine says on Linux
+The router answers ({0} ms).	Le routeur répond ({0} ms).	El router responde ({0} ms).	الموجّه يجيب ({0} ms).	রাউটার সাড়া দেয় ({0} ms)।	路由器有回应（{0} ms）。
+The router answers.	Le routeur répond.	El router responde.	الموجّه يجيب.	রাউটার সাড়া দেয়।	路由器有回应。
+The router or the way to it is slow or loses replies ({0} ms).	Le routeur ou le chemin vers lui est lent ou perd des réponses ({0} ms).	El router o el camino hasta él va lento o pierde respuestas ({0} ms).	الموجّه أو الطريق إليه بطيء أو يفقد ردودًا ({0} ms).	রাউটার বা তার পথ ধীর বা উত্তর হারাচ্ছে ({0} ms)।	路由器或到它的路慢，或丢失回应（{0} ms）。
+The router isn't there or isn't answering.	Le routeur n'est pas là ou ne répond pas.	El router no está o no responde.	الموجّه غير موجود أو لا يجيب.	রাউটার নেই বা সাড়া দিচ্ছে না।	路由器不在或没有回应。
+The line answers ({0} ms).	La ligne répond ({0} ms).	La línea responde ({0} ms).	الخط يجيب ({0} ms).	লাইন সাড়া দেয় ({0} ms)।	线路有回应（{0} ms）。
+The line is slow or loses replies ({0} ms).	La ligne est lente ou perd des réponses ({0} ms).	La línea va lenta o pierde respuestas ({0} ms).	الخط بطيء أو يفقد ردودًا ({0} ms).	লাইন ধীর বা উত্তর হারাচ্ছে ({0} ms)।	线路慢或丢失回应（{0} ms）。
+Nothing past the router answers.	Rien ne répond au-delà du routeur.	Más allá del router no responde nada.	لا شيء يجيب بعد الموجّه.	রাউটারের পরে কিছুই সাড়া দেয় না।	路由器之外没有任何回应。
+Website addresses are found ({0} ms).	Les adresses des sites sont trouvées ({0} ms).	Se encuentran las direcciones de las webs ({0} ms).	تُعثر على عناوين المواقع ({0} ms).	ওয়েবসাইটের ঠিকানা পাওয়া যায় ({0} ms)।	能找到网站地址（{0} ms）。
+Finding website addresses is slow ({0} ms).	Trouver les adresses des sites est lent ({0} ms).	Encontrar las direcciones de las webs va lento ({0} ms).	العثور على عناوين المواقع بطيء ({0} ms).	ওয়েবসাইটের ঠিকানা পেতে দেরি হচ্ছে ({0} ms)।	查找网站地址很慢（{0} ms）。
+Website addresses aren't found.	Les adresses des sites ne sont pas trouvées.	No se encuentran las direcciones de las webs.	لا يُعثر على عناوين المواقع.	ওয়েবসাইটের ঠিকানা পাওয়া যাচ্ছে না।	找不到网站地址。
+The internet answers ({0} ms).	Internet répond ({0} ms).	Internet responde ({0} ms).	الإنترنت يجيب ({0} ms).	ইন্টারনেট সাড়া দেয় ({0} ms)।	互联网有回应（{0} ms）。
+The internet is slow or loses replies ({0} ms).	Internet est lent ou perd des réponses ({0} ms).	Internet va lento o pierde respuestas ({0} ms).	الإنترنت بطيء أو يفقد ردودًا ({0} ms).	ইন্টারনেট ধীর বা উত্তর হারাচ্ছে ({0} ms)।	互联网慢或丢失回应（{0} ms）。
+The internet can't be reached.	Internet est injoignable.	No se llega a internet.	لا يمكن الوصول إلى الإنترنت.	ইন্টারনেটে পৌঁছানো যাচ্ছে না।	无法连接互联网。
+Not measured.	Pas mesuré.	No medido.	لم يُقَس.	মাপা হয়নি।	未测量。
+This device isn't connected to any network: no cable and no Wi-Fi.	Cet appareil n'est connecté à aucun réseau : ni câble ni Wi-Fi.	Este equipo no está conectado a ninguna red: ni cable ni Wi-Fi.	هذا الجهاز غير متصل بأي شبكة: لا كابل ولا Wi-Fi.	এই ডিভাইস কোনো নেটওয়ার্কে যুক্ত নয়: তার নেই, ওয়াই-ফাইও নেই।	此设备没有连接任何网络：没有网线，也没有 Wi-Fi。
+This device lost its link to your router: the router is off, or its Wi-Fi is gone or out of reach.	Cet appareil a perdu le lien avec votre routeur : il est éteint, ou son Wi-Fi a disparu ou est hors de portée.	Este equipo perdió el enlace con su router: está apagado, o su Wi-Fi ha desaparecido o queda lejos.	فقد هذا الجهاز صلته بالموجّه: إما أنه مطفأ، أو أن شبكة Wi-Fi اختفت أو بعيدة.	এই ডিভাইস রাউটারের সংযোগ হারিয়েছে: রাউটার বন্ধ, বা তার ওয়াই-ফাই নেই বা নাগালের বাইরে।	此设备与路由器断开：路由器已关闭，或其 Wi-Fi 消失或超出范围。
+This device lost its link to your router: the router is off, or the cable between them is out.	Cet appareil a perdu le lien avec votre routeur : il est éteint, ou le câble est débranché.	Este equipo perdió el enlace con su router: está apagado, o el cable está suelto.	فقد هذا الجهاز صلته بالموجّه: إما أنه مطفأ، أو أن الكابل بينهما مفصول.	এই ডিভাইস রাউটারের সংযোগ হারিয়েছে: রাউটার বন্ধ, বা মাঝের তার খোলা।	此设备与路由器断开：路由器已关闭，或网线松脱。
+This device has a link, but there is no way out over it: no router was found.	Cet appareil a un lien, mais aucune sortie : aucun routeur trouvé.	Este equipo tiene enlace, pero sin salida: no se encontró ningún router.	لدى هذا الجهاز اتصال، لكن لا مخرج عبره: لم يُعثر على موجّه.	এই ডিভাইসের সংযোগ আছে, কিন্তু বেরোনোর পথ নেই: কোনো রাউটার পাওয়া যায়নি।	此设备已连接，但没有出口：找不到路由器。
+Your router gives this device no address, so nothing gets through. Restart the router.	Votre routeur ne donne pas d'adresse à cet appareil : rien ne passe. Redémarrez le routeur.	Su router no da dirección a este equipo, así que nada pasa. Reinicie el router.	لا يعطي الموجّه هذا الجهاز عنوانًا، فلا يمر شيء. أعد تشغيل الموجّه.	আপনার রাউটার এই ডিভাইসকে ঠিকানা দিচ্ছে না, তাই কিছুই যাচ্ছে না। রাউটার রিস্টার্ট করুন।	路由器没有给此设备分配地址，所以什么都通不过。请重启路由器。
+Your router isn't there as a way out any more. Restart the router.	Votre routeur n'est plus une sortie. Redémarrez le routeur.	Su router ya no es una salida. Reinicie el router.	لم يعد الموجّه مخرجًا. أعد تشغيل الموجّه.	আপনার রাউটার আর বেরোনোর পথ নয়। রাউটার রিস্টার্ট করুন।	路由器不再是出口。请重启路由器。
+There was no way to the internet when this device started: it wasn't on any network.	Pas d'accès à Internet au démarrage de cet appareil : il n'était sur aucun réseau.	No había salida a internet al arrancar este equipo: no estaba en ninguna red.	لم يكن هناك طريق إلى الإنترنت عند تشغيل هذا الجهاز: لم يكن على أي شبكة.	এই ডিভাইস চালু হওয়ার সময় ইন্টারনেটের পথ ছিল না: কোনো নেটওয়ার্কে ছিল না।	此设备启动时无法上网：没有连接任何网络。
+There was no way to the internet when this device started: its router wasn't there.	Pas d'accès à Internet au démarrage de cet appareil : son routeur n'était pas là.	No había salida a internet al arrancar este equipo: su router no estaba.	لم يكن هناك طريق إلى الإنترنت عند تشغيل هذا الجهاز: لم يكن الموجّه موجودًا.	এই ডিভাইস চালু হওয়ার সময় ইন্টারনেটের পথ ছিল না: রাউটার ছিল না।	此设备启动时无法上网：路由器不在。
+The network is a little slow or losing replies.	Le réseau est un peu lent ou perd des réponses.	La red va algo lenta o pierde respuestas.	الشبكة بطيئة قليلًا أو تفقد ردودًا.	নেটওয়ার্ক একটু ধীর বা উত্তর হারাচ্ছে।	网络有点慢或丢失回应。
+No network on this device (no link to a router)	Pas de réseau sur cet appareil (aucun lien avec un routeur)	Sin red en este equipo (sin enlace con un router)	لا شبكة على هذا الجهاز (لا صلة بموجّه)	এই ডিভাইসে নেটওয়ার্ক নেই (রাউটারের সাথে সংযোগ নেই)	此设备没有网络（没有连接路由器）
+Starting - waiting to join the network.	Démarrage - en attente du réseau.	Arrancando: esperando a la red.	جارٍ البدء - في انتظار الشبكة.	শুরু হচ্ছে - নেটওয়ার্কের অপেক্ষায়।	正在启动 - 等待加入网络。
+No sign-in page is in the way any more.	Plus aucune page de connexion ne bloque.	Ya no hay ninguna página de inicio de sesión en medio.	لم تعد هناك صفحة تسجيل دخول تعترض.	আর কোনো সাইন-ইন পাতা আটকাচ্ছে না।	不再有登录页面阻挡。
+This device started again.	Cet appareil a redémarré.	Este equipo se ha reiniciado.	بدأ هذا الجهاز من جديد.	এই ডিভাইস আবার চালু হয়েছে।	此设备重新启动了。
+It was restarted in order: by someone or by an update.	Redémarrage normal : par quelqu'un ou par une mise à jour.	Reinicio normal: por alguien o por una actualización.	أُعيد تشغيله بشكل سليم: من شخص أو تحديث.	ঠিকমতো রিস্টার্ট হয়েছে: কেউ করেছে বা কোনো আপডেট।	正常重启：由某人或更新触发。
+It was shut down in order and switched on again.	Arrêt normal, puis rallumé.	Se apagó bien y se volvió a encender.	أُطفئ بشكل سليم ثم شُغّل من جديد.	ঠিকমতো বন্ধ করে আবার চালু করা হয়েছে।	正常关机后再次开机。
+Why it started again isn't known.	On ne sait pas pourquoi il a redémarré.	No se sabe por qué se reinició.	سبب إعادة التشغيل غير معروف.	কেন আবার চালু হলো জানা নেই।	重新启动的原因不明。
+It has cooled down.	Il a refroidi.	Se ha enfriado.	لقد برد.	ঠান্ডা হয়েছে।	温度已降下来。
+The disk is fine again.	Le disque va de nouveau bien.	El disco vuelve a estar bien.	القرص سليم من جديد.	ডিস্ক আবার ঠিক আছে।	磁盘恢复正常。
+The power supply is steady again.	L'alimentation est de nouveau stable.	La alimentación vuelve a ser estable.	مصدر الطاقة مستقر من جديد.	পাওয়ার সাপ্লাই আবার স্থির।	电源恢复稳定。
+There is enough memory again.	Il y a de nouveau assez de mémoire.	Vuelve a haber memoria suficiente.	هناك ذاكرة كافية من جديد.	আবার যথেষ্ট মেমরি আছে।	内存又足够了。
+The security updates that waited are in.	Les mises à jour de sécurité en attente sont installées.	Las actualizaciones de seguridad pendientes ya están instaladas.	ثُبّتت التحديثات الأمنية المنتظرة.	অপেক্ষায় থাকা নিরাপত্তা আপডেটগুলো বসেছে।	等待的安全更新已安装。
+An update asks for a restart.	Une mise à jour demande un redémarrage.	Una actualización pide reiniciar.	تحديث يطلب إعادة التشغيل.	একটি আপডেট রিস্টার্ট চাইছে।	有更新需要重新启动。
+A newer kernel is installed ({0}); it runs after a restart.	Un noyau plus récent est installé ({0}) ; il servira après un redémarrage.	Hay un núcleo más nuevo instalado ({0}); se usará tras reiniciar.	نواة أحدث مثبّتة ({0})؛ تعمل بعد إعادة التشغيل.	নতুন কার্নেল বসানো আছে ({0}); রিস্টার্টের পর চলবে।	已安装更新的内核（{0}）；重启后生效。
+{0} failed: it ended with an error.	{0} a échoué : terminé sur une erreur.	{0} falló: terminó con un error.	{0} فشلت: انتهت بخطأ.	{0} ব্যর্থ: ত্রুটি দিয়ে শেষ হয়েছে।	{0} 失败：以错误结束。
+{0} failed: it failed too many times in a row.	{0} a échoué : trop d'échecs de suite.	{0} falló: demasiados fallos seguidos.	{0} فشلت: مرات كثيرة متتالية.	{0} ব্যর্থ: পরপর অনেকবার ব্যর্থ হয়েছে।	{0} 失败：连续失败太多次。
+{0} failed: it took too long.	{0} a échoué : trop long.	{0} falló: tardó demasiado.	{0} فشلت: استغرقت وقتًا طويلًا.	{0} ব্যর্থ: অনেক সময় নিয়েছে।	{0} 失败：耗时太长。
+{0} failed: it stopped answering.	{0} a échoué : ne répondait plus.	{0} falló: dejó de responder.	{0} فشلت: توقفت عن الاستجابة.	{0} ব্যর্থ: সাড়া দেওয়া বন্ধ করেছে।	{0} 失败：停止响应。
+{0} failed: memory ran out.	{0} a échoué : plus de mémoire.	{0} falló: se acabó la memoria.	{0} فشلت: نفدت الذاكرة.	{0} ব্যর্থ: মেমরি ফুরিয়ে গেছে।	{0} 失败：内存耗尽。
+{0} is no longer failed.	{0} n'est plus en échec.	{0} ya no está en fallo.	{0} لم تعد فاشلة.	{0} আর ব্যর্থ নয়।	{0} 不再处于失败状态。
+{0} keeps stopping and being started again.	{0} s'arrête et est relancé sans cesse.	{0} se detiene y se reinicia una y otra vez.	{0} تتوقف ويعاد تشغيلها باستمرار.	{0} বারবার বন্ধ হয়ে আবার চালু হচ্ছে।	{0} 不断停止又被启动。
+{0} stays up again.	{0} reste de nouveau en marche.	{0} vuelve a mantenerse en marcha.	{0} تعمل باستقرار من جديد.	{0} আবার চালু থাকছে।	{0} 又稳定运行了。
+{0} has room again.	{0} a de nouveau de la place.	{0} vuelve a tener espacio.	{0} فيه متسع من جديد.	{0}-এ আবার জায়গা আছে।	{0} 又有空间了。
+{0} can be written again.	{0} accepte de nouveau l'écriture.	{0} vuelve a permitir escritura.	{0} يقبل الكتابة من جديد.	{0}-এ আবার লেখা যায়।	{0} 又可以写入了。
+{0} can only be read now.	{0} est en lecture seule maintenant.	{0} ahora solo se puede leer.	{0} للقراءة فقط الآن.	{0} এখন শুধু পড়া যায়।	{0} 现在只能读取。
+The power supply gives too little voltage right now. A stronger one (or a shorter cable) fixes that; until then this device can slow down or stop.	L'alimentation donne trop peu de tension en ce moment. Une plus puissante (ou un câble plus court) règle cela ; d'ici là, cet appareil peut ralentir ou s'arrêter.	La alimentación da muy poco voltaje ahora. Una más potente (o un cable más corto) lo arregla; hasta entonces este equipo puede ir lento o pararse.	مصدر الطاقة يعطي جهدًا منخفضًا الآن. مصدر أقوى (أو كابل أقصر) يحل ذلك؛ وحتى ذلك الحين قد يبطؤ هذا الجهاز أو يتوقف.	পাওয়ার সাপ্লাই এখন খুব কম ভোল্টেজ দিচ্ছে। শক্তিশালী একটি (বা ছোট তার) দিলে ঠিক হবে; ততক্ষণ ডিভাইস ধীর হতে বা থামতে পারে।	电源现在电压过低。换更强的电源（或更短的线）即可；在此之前设备可能变慢或停止。
+The power supply gave too little voltage at some moment since this device started.	L'alimentation a donné trop peu de tension à un moment depuis le démarrage.	La alimentación dio muy poco voltaje en algún momento desde el arranque.	أعطى مصدر الطاقة جهدًا منخفضًا في لحظة ما منذ التشغيل.	চালু হওয়ার পর কোনো এক সময় পাওয়ার সাপ্লাই কম ভোল্টেজ দিয়েছিল।	自启动以来，电源曾出现电压过低。
+It is too hot ({0} °C) and slows itself down. Give it air or a cooler.	Il est trop chaud ({0} °C) et ralentit. Donnez-lui de l'air ou un refroidisseur.	Está demasiado caliente ({0} °C) y se ralentiza. Dele aire o un disipador.	حرارته عالية جدًا ({0} °C) ويبطئ نفسه. وفّر له هواء أو مبرّدًا.	খুব গরম ({0} °C) আর নিজেকে ধীর করছে। বাতাস বা কুলার দিন।	温度过高（{0} °C），正在自行降速。请通风或加散热器。
+It is hot ({0} °C). It slows itself down from here on.	Il est chaud ({0} °C). À partir de là, il ralentit.	Está caliente ({0} °C). A partir de aquí se ralentiza.	حرارته مرتفعة ({0} °C). سيبطئ نفسه من هنا.	গরম ({0} °C)। এখান থেকে নিজেকে ধীর করবে।	温度较高（{0} °C）。从这里开始会降速。
+The disk can only be read now. Linux does that when an SD card fails: copy what matters and replace the card.	Le disque est en lecture seule. Linux fait cela quand une carte SD lâche : copiez l'essentiel et remplacez la carte.	El disco ahora solo se puede leer. Linux hace eso cuando falla una tarjeta SD: copie lo importante y cámbiela.	القرص للقراءة فقط الآن. يفعل لينكس ذلك عند تلف بطاقة SD: انسخ المهم واستبدل البطاقة.	ডিস্ক এখন শুধু পড়া যায়। SD কার্ড নষ্ট হলে লিনাক্স এমন করে: দরকারি সব কপি করে কার্ড বদলান।	磁盘现在只能读取。SD 卡损坏时 Linux 会这样做：请复制重要内容并更换卡。
+The disk is almost full: {0} GB free.	Le disque est presque plein : {0} Go libres.	El disco está casi lleno: {0} GB libres.	القرص شبه ممتلئ: {0} GB متاح.	ডিস্ক প্রায় ভরা: {0} GB খালি।	磁盘快满了：剩余 {0} GB。
+Memory is full ({0}% used).	La mémoire est pleine ({0} % utilisés).	La memoria está llena ({0}% en uso).	الذاكرة ممتلئة ({0}% مستخدم).	মেমরি ভরা ({0}% ব্যবহৃত)।	内存已满（已用 {0}%）。
+Memory is nearly full ({0}% used).	La mémoire est presque pleine ({0} % utilisés).	La memoria está casi llena ({0}% en uso).	الذاكرة شبه ممتلئة ({0}% مستخدم).	মেমরি প্রায় ভরা ({0}% ব্যবহৃত)।	内存快满了（已用 {0}%）。

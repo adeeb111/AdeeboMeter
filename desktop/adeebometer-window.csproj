@@ -1,0 +1,40 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- AdeeboMeter's window for Linux. The look is the Windows app's own code (src/Look), drawn by Skia. dotnet publish -c Release -r linux-x64 (or linux-arm64) -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>adeebometer-window</AssemblyName>
+    <RootNamespace>AdeeboMeter</RootNamespace>
+    <LangVersion>12</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+    <TieredPGO>false</TieredPGO>
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <PublishTrimmed>true</PublishTrimmed>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <DebugType>none</DebugType>
+    <NoWarn>$(NoWarn);CS0169;CS0414;CS0649;AVA2003</NoWarn>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia.X11" Version="12.2.2" />
+    <PackageReference Include="Avalonia.Skia" Version="12.2.2" />
+    <PackageReference Include="Avalonia.HarfBuzz" Version="12.2.2" />
+    <RuntimeHostConfigurationOption Include="System.GC.ConserveMemory" Value="7" />
+    <Compile Include="*.cs" />
+    <!-- the Windows app's own files, never changed here -->
+    <Compile Include="../src/Look/*.cs" LinkBase="Shared" />
+    <Compile Include="../src/Lang.cs;../src/Core/Json.cs" LinkBase="Shared" />
+  </ItemGroup>
+  <!-- fonts and languages, packed as in the Windows exe -->
+  <Target Name="PackFontsAndLanguages" BeforeTargets="BeforeBuild;PrepareForBuild;AssignTargetPaths">
+    <MakeDir Directories="$(IntermediateOutputPath)pack" />
+    <Exec Command="sh pack.sh &quot;$(IntermediateOutputPath)pack&quot;" />
+    <ItemGroup><Packed Include="$(IntermediateOutputPath)pack/*.gz" /><EmbeddedResource Include="@(Packed)" LogicalName="AdeeboMeter.%(Filename)%(Extension)" WithCulture="false" /></ItemGroup>
+  </Target>
+</Project>

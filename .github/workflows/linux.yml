@@ -96,6 +96,14 @@ jobs:
         if: ${{ !cancelled() }}
         timeout-minutes: 24
         run: sudo AB_WORK="$PWD/logs/service" linux/test/service.sh out/${{ matrix.rid }}/adeebometer
+      - name: The window (dev-2.1 on) - build, self-test, install, a real window on a screen, uninstall
+        if: ${{ !cancelled() && hashFiles('desktop/adeebometer-window.csproj') != '' }}
+        timeout-minutes: 15
+        run: |
+          sudo apt-get install -y -q --no-install-recommends xvfb desktop-file-utils libfontconfig1 libx11-6 libxext6 libxi6 libxrandr2 libxcursor1 libxfixes3 libice6 libsm6
+          dotnet publish desktop/adeebometer-window.csproj -c Release -r ${{ matrix.rid }} -o out/window
+          ls -l out/window; out/window/adeebometer-window --selftest
+          sudo AB_WORK="$PWD/logs/window" linux/test/desktop.sh out/${{ matrix.rid }}/adeebometer out/window/adeebometer-window
       - name: The same verdicts as Windows
         if: ${{ !cancelled() && matrix.rid == 'linux-x64' }}
         timeout-minutes: 25

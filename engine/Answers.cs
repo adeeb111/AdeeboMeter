@@ -37,6 +37,7 @@ namespace AdeeboMeter
 
         internal static Tuple<bool, string> Answer(Engine m, string tool, Dictionary<string, object> args)
         {
+            if (tool == "__window") return Tuple.Create(true, Json.Write(Window(m)));
             if (tool == "__allowed") return Tuple.Create(true, string.Join(",", Tools.Select(t => t[0])));
             try
             {
@@ -56,6 +57,13 @@ namespace AdeeboMeter
                 return bad != "" ? No(bad) : Book.ReadErrors != errs ? No("The history can't be read right now (the disk or its rights), so nothing can be said about the past. status still says how it is now.") : Tuple.Create(true, Json.Write(r));
             }
             catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("answer " + tool + ": " + e); return No("AdeeboMeter couldn't answer: " + e.Message); }
+        }
+        // everything the desktop window shows, in one answer: the three below and the numbers its charts draw. Not a tool - no assistant sees it
+        static Dictionary<string, object> Window(Engine m)
+        {
+            Func<Ring, int, object> list = (r, n) => r.Values(n).Select(v => N(v, 2)).ToList();
+            return new Dictionary<string, object> { { "status", Status(m) }, { "health", Feels(m.Body ?? new Body()) }, { "device", Needs(Host.Now) }, { "last_event", (double)Ledger.LastId },
+                { "live", new Dictionary<string, object> { { "down", list(m.Down, 120) }, { "up", list(m.Up, 120) }, { "router", list(m.GwLong, 120) }, { "internet", list(m.NetLong, 120) }, { "router_every", (double)Cfg.GwSec }, { "internet_every", (double)Cfg.NetSec } } } };
         }
         static Tuple<bool, string> No(string s) { return Tuple.Create(false, s); }
         static string Short(string s) { s = s ?? ""; return s.Length > 40 ? s.Substring(0, char.IsHighSurrogate(s[39]) ? 39 : 40) + "..." : s; }

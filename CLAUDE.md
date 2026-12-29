@@ -65,14 +65,16 @@ The corner widget takes no clicks except in move mode, never steals focus and st
 ## Map of the code
 - **The split:** `src/Core/` + `src/Brain/Situation.cs` = the judging, one copy for every system (C# 5, no window, no system calls).
   `engine/` = the program without a window: history, answers, door, commands - Linux now, Mac later. `linux/` = only what is Linux's
-  own (`Place`, `Sys`, `Service`, `Read/`, installer, tests). The rest of `src/` = Windows. A judging rule is changed in the core only;
+  own (`Place`, `Sys`, `Service`, `Read/`, installer, tests). `src/Look/` = the drawing both windows share (theme, fonts, cards, icons, right-to-left).
+  `desktop/` = the Linux window: `Gdi.cs` lets `src/Look` run unchanged on Linux, `Pages.cs` / `Tools.cs` = its pages, `words.txt` = its texts in five languages;
+  it only asks the engine, never judges. `adeebometer-window --selftest`, `--shot FILE` for a picture of a page. The rest of `src/` = Windows. A judging rule is changed in the core only;
   compare `tools/replay/run.sh` before and after. `tools/ci_checks.py` rule 15 keeps the layers apart.
 - `src/Program.cs` - entry, `Cfg` (settings), version. `src/Monitor.cs` - the live sampler.
 - `src/Ui/FullView*.cs` - the full window, one partial file per page (`Overview` = Home, `Toolbox`, `Guide` = What's
   wrong?, `Doctor`, `Settings`, `Shell` = Terminal, `NetLab` / `LabPage` = Network Lab...). `FullView.cs` has the nav
   (`Secs`, `tabNames`); `FullView.Nav.cs` the side bar.
 - `src/Checks/` - checks and reports (`Investigate*.cs`, `IspReport.cs`). `src/WindowsDeep/` - PC internals (`PcReport.cs`).
-- `src/Ui/Theme.cs`, `Kit.cs`, `Draw` helpers - colours, fonts, icons. `src/Lang.cs` - `L.T` translation lookup.
+- `src/Look/` (shared) and `src/Ui/Theme.cs`, `Kit.cs` (only Windows) - colours, fonts, icons. `src/Lang.cs` - `L.T` translation lookup.
 - `src/SelfTest*.cs` - the self-test.
 - `src/WindowsDeep/Storage.cs` + `src/Ui/FullView.Storage.cs` - My storage; `src/WindowsDeep/DriveCheck.cs` - the weekly drive check (scheduler, pacing, history) and `src/Ui/FullView.StorageCheck.cs` - what it shows; `src/Ui/FullView.Apps.cs` - My apps (reads the same kept scan). `src/Brain/Ask.cs` + `knowledge/ask.txt` -
   Ctrl+K questions. What's happened is the `changes` page id (History).
