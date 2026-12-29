@@ -46,6 +46,20 @@ namespace AdeeboMeter
             try { var m = new uint[] { 32, 0, 0x00030046, 4, 0, 0, 0, 0 }; if (ioctl(fd, 0xC0086400u, m) < 0 || m[1] != 0x80000000) return -1; return m[5]; }
             finally { close(fd); }
         }
+        // ---------- a file: what is it (never following a link), and is it still the same one
+        [DllImport("libc", SetLastError = true)] internal static extern int statx(int dir, byte[] path, int flags, uint mask, byte[] buf);
+        [DllImport("libc", SetLastError = true)] internal static extern int link(byte[] from, byte[] to);
+        [DllImport("libc", SetLastError = true)] internal static extern int unlink(byte[] path);
+        // kind: "" nothing there, "socket", "other"; id: the file itself, whatever it's called
+        internal static string What(string path, out string id)
+        {
+            id = ""; var b = new byte[256]; if (statx(-100, Z(path), 0x100, 0x7ff, b) != 0) { int e = Marshal.GetLastWin32Error(); return e == 2 || e == 20 ? "" : "other"; }
+            id = BitConverter.ToUInt32(b, 136) + ":" + BitConverter.ToUInt32(b, 140) + ":" + BitConverter.ToUInt64(b, 32); return (BitConverter.ToUInt16(b, 28) & 0xF000) == 0xC000 ? "socket" : "other";
+        }
+        // this start of the system, and whether it has a clock battery: a PC has one, so its time is right without a time server too. A Pi's clock chip, where there is one, mostly has none
+        public static string BootId() { return Read("/proc/sys/kernel/random/boot_id").Trim(); }
+        public static bool HasBattery() { return Read("/sys/class/rtc/rtc0/hctosys").Trim() == "1" && !Read("/proc/device-tree/model").Contains("Raspberry Pi") && DateTime.UtcNow > new DateTime(2026, 12, 1); }
+        public static bool HeldByAnother(IOException e) { return (e.HResult & 0xffff) == 11 || e.HResult == 11; }   /* EWOULDBLOCK: someone else holds this file */
         // who is on the other end of a local socket: user, group and every other group
         public static bool Peer(int fd, out int pid, out uint uid, out uint gid, out uint[] groups)
         {

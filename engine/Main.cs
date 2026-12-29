@@ -1,4 +1,4 @@
-// AdeeboMeter for Linux - the program itself: "run" is the engine (the service starts it), everything else asks the running engine.
+// AdeeboMeter's engine - the program itself: "run" is the engine (the service starts it), everything else asks the running engine.
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -18,7 +18,7 @@ namespace AdeeboMeter
     static class App
     {
         const string Help =
-@"AdeeboMeter for Linux - watches this device and its network, and answers when asked.
+"AdeeboMeter for " + Place.Name + @" - watches this device and its network, and answers when asked.
 
   adeebometer status              how the network is now
   adeebometer outages [when]      when the internet was out: last_night, today, yesterday, week, yyyy-mm-dd
@@ -32,11 +32,11 @@ namespace AdeeboMeter
       --data DIR --run DIR --conf FILE
   adeebometer selftest | version | help
 
-To let another user ask: sudo usermod -aG adeebometer <user>";
+To let another user ask: " + Place.LetIn;
 
         static int Main(string[] argv)
         {
-            string conf = "/etc/adeebometer.conf"; bool json = false; var a = new List<string>();
+            string conf = Place.Conf; bool json = false; var a = new List<string>();
             for (int i = 0; i < argv.Length; i++)
             {
                 string x = argv[i]; if (x == "--json") json = true; else if (x == "--help" || x == "-h") a.Insert(0, "help"); else if (x == "--version") a.Insert(0, "version");
@@ -87,7 +87,7 @@ To let another user ask: sudo usermod -aG adeebometer <user>";
         {
             taken = false; string f = Path.Combine(Cfg.DataDir, "lock");
             try { return new FileStream(f, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None); }
-            catch (IOException e) { if ((e.HResult & 0xffff) == 11 || e.HResult == 11) { taken = true; return null; } Program.Log("lock: " + e.Message + " - going on without it"); return null; }   /* a worn card that can only be read: watching goes on */
+            catch (IOException e) { if (Sys.HeldByAnother(e)) { taken = true; return null; } Program.Log("lock: " + e.Message + " - going on without it"); return null; }   /* a worn card that can only be read: watching goes on */
             catch (UnauthorizedAccessException e) { Program.Log("lock: " + e.Message + " - going on without it"); return null; }
         }
 

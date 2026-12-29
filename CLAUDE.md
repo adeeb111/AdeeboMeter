@@ -1,7 +1,7 @@
 # AdeeboMeter - notes for Claude Code
 
 A Windows network and PC monitor (C# WinForms, .NET Framework 4.8, custom GDI+ painting) plus its website (`docs/`,
-GitHub Pages) and phone page. Owner: Adeeb Khan. Work on branch **dev-2.0** (started 25 Dec 2026 from dev-1.1.9; its work list: `PLAN-1.1.9.md`); `main` is the live website and release
+GitHub Pages) and phone page. Owner: Adeeb Khan. Work on branch **dev-2.1** (started 28 Dec 2026 from dev-2.0 and linux: the split below); `main` is the live website and release
 source (2.0.0 is released, 26 Dec 2026). The Store package is x64 only and numbered 2.0.2.0, so the next release
 must be 2.0.3 or higher (`store/pack.ps1`). Old plans are in git: `git show v1.1.8:PLAN-1.1.8.md`.
 
@@ -43,7 +43,7 @@ Every new setting goes in `Cfg.Known`; every new tool needs a `knowledge/example
 
 ## How to work
 1. Do what he asked, all of it, in one go. When he says build, fix, finish or push, that is the go - don't ask again.
-2. Build once and test once, at the end. Then commit and push to dev-2.0. GitHub builds and self-tests every push on Windows.
+2. Build once and test once, at the end. Then commit and push to dev-2.1. GitHub builds and self-tests every push on Windows.
 3. A test fails because of your change: fix it and run it again. It failed before your change, or it's timing or memory noise:
    say so in one line and move on.
 4. Say what changed, in short plain words, with a small diagram when something new was built. Stop there.
@@ -63,6 +63,10 @@ About 0% CPU with the widget alone, memory target 64 MB, hard maximum 99 MB. Rep
 The corner widget takes no clicks except in move mode, never steals focus and stays faded.
 
 ## Map of the code
+- **The split:** `src/Core/` + `src/Brain/Situation.cs` = the judging, one copy for every system (C# 5, no window, no system calls).
+  `engine/` = the program without a window: history, answers, door, commands - Linux now, Mac later. `linux/` = only what is Linux's
+  own (`Place`, `Sys`, `Service`, `Read/`, installer, tests). The rest of `src/` = Windows. A judging rule is changed in the core only;
+  compare `tools/replay/run.sh` before and after. `tools/ci_checks.py` rule 15 keeps the layers apart.
 - `src/Program.cs` - entry, `Cfg` (settings), version. `src/Monitor.cs` - the live sampler.
 - `src/Ui/FullView*.cs` - the full window, one partial file per page (`Overview` = Home, `Toolbox`, `Guide` = What's
   wrong?, `Doctor`, `Settings`, `Shell` = Terminal, `NetLab` / `LabPage` = Network Lab...). `FullView.cs` has the nav

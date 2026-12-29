@@ -1,4 +1,4 @@
-// AdeeboMeter for Linux - the answers MindBot gets: how the network is, what happened, what's new, how the device feels. All of it
+// AdeeboMeter's engine - the answers MindBot gets: how the network is, what happened, what's new, how the device feels. All of it
 // is read from what the engine already knows; nothing is measured, changed or sent. What isn't known is said to be not known.
 using System;
 using System.Collections.Generic;

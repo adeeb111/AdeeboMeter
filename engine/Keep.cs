@@ -1,4 +1,4 @@
-// AdeeboMeter for Linux - what is kept, and how it survives a pulled plug and a clock that is wrong.
+// AdeeboMeter's engine - what is kept, and how it survives a pulled plug and a clock that is wrong.
 //   - Lines are only ever added, never changed: a power cut can cost the last line, nothing else. Every line of what happened is on
 //     the disk before the next thing is done, and carries a checksum, so a damaged one is left out and never misread.
 //   - A Pi has no clock battery: it starts at about the time it was cut off, and is put right when a time server answers. So each line
@@ -106,13 +106,11 @@ namespace AdeeboMeter
     // the time: is it known, and what was it when a line was written
     static class Clocks
     {
-        internal static Func<bool> Synced = Sys.ClockSynced; internal static Func<DateTime> Utc = () => DateTime.UtcNow; internal static Func<double> Up = Sys.BootSeconds; internal static Func<bool> Battery = HasBattery;
+        internal static Func<bool> Synced = Sys.ClockSynced; internal static Func<DateTime> Utc = () => DateTime.UtcNow; internal static Func<double> Up = Sys.BootSeconds; internal static Func<bool> Battery = Sys.HasBattery;
         public static volatile bool Known, Set; static double offset;   /* Set: by a time server. Known: that, or a clock battery's word, which a time server can still correct */ static bool first = true; static readonly DateTime Zero = new DateTime(2000, 1, 1, 0, 0, 0, DateTimeKind.Utc);
         public static DateTime At(double up, double off) { double s = up + off; return Zero.AddSeconds(s < -6e10 || s > 2e11 || double.IsNaN(s) ? 0 : s); }
         internal static double Seconds(DateTime utc) { return (utc - Zero).TotalSeconds; }
         internal static double Offset { get { return Seconds(Utc()) - Up(); } }
-        // a PC has a clock battery, so its time is right without a time server too. A Pi's clock chip, where there is one, mostly has none
-        static bool HasBattery() { return Sys.Read("/sys/class/rtc/rtc0/hctosys").Trim() == "1" && !Sys.Read("/proc/device-tree/model").Contains("Raspberry Pi") && DateTime.UtcNow > new DateTime(2026, 12, 1); }
         // every second. Returns how far the clock jumped just now (zero: it didn't)
         public static TimeSpan Look()
         {
@@ -142,7 +140,7 @@ namespace AdeeboMeter
     {
         static readonly object k = new object(); static readonly Dictionary<int, Run> all = new Dictionary<int, Run>(); static readonly Dictionary<string, double> known = new Dictionary<string, double>(StringComparer.Ordinal); static readonly Dictionary<string, int> trust = new Dictionary<string, int>(StringComparer.Ordinal); static Run me; static DateTime saved; internal static string BootForTest;
         static string F(string n) { return Path.Combine(Cfg.DataDir, n); }
-        internal static string BootId { get { return BootForTest ?? Sys.Read("/proc/sys/kernel/random/boot_id").Trim(); } }
+        internal static string BootId { get { return BootForTest ?? Sys.BootId(); } }
         public static Run Me { get { return me; } }
         public static int TrustThisBoot { get { lock (k) { int t; return me != null && trust.TryGetValue(me.Boot, out t) ? t : 0; } } }
         static void Know(string boot, double off, int t) { int had; if (trust.TryGetValue(boot, out had) && had >= t) return; trust[boot] = t; known[boot] = off; }

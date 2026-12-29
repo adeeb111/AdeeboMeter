@@ -35,7 +35,8 @@ Two packages, one engine:
 - The window looks the same as the Windows app: same layout, side bar, colours, fonts and words. No mockup needed.
 - **Languages:** the engine, and so the Pi, speaks plain English only. The window is translated like the Windows app (French,
   Spanish, Arabic, Bengali, Chinese, from the same `knowledge/lang-*.txt`); tool output stays English there too.
-- **Branches:** the engine is on `linux`. The window is built on `dev-2.1` only.
+- **Branches:** since 28 Dec 2026 the engine lives in `engine/` and `linux/` on `dev-2.1`; the window is built there too. `linux` is the state the
+  hunters saw and the test build was made from: a fix goes into `dev-2.1`.
 - Left out on Linux: the corner widget, Gamer, Streaming, Markets, moods, the Windows checks.
 - A Linux release must never be marked "latest" on GitHub: the Windows app's update check and the website's download buttons use that.
 

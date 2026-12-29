@@ -1,4 +1,4 @@
-// AdeeboMeter for Linux - the local door: a Unix socket on this device, never a network port. One JSON message a line (Core/McpCore.cs).
+// AdeeboMeter's engine - the local door: a Unix socket on this device, never a network port. One JSON message a line (Core/McpCore.cs).
 //
 //   MindBot --stdin/stdout--> adeebometer mcp --door.sock (root, the engine's user, group adeebometer)--> the running engine
 //
@@ -22,17 +22,6 @@ namespace AdeeboMeter
         public static string Path { get { return System.IO.Path.Combine(Cfg.RunDir, "door.sock"); } }
         static readonly UTF8Encoding utf8 = new UTF8Encoding(false, true);
 
-        // ---------- the file: what is it (never following a link), and is it still ours
-        [DllImport("libc", SetLastError = true)] static extern int statx(int dir, byte[] path, int flags, uint mask, byte[] buf);
-        [DllImport("libc", SetLastError = true)] static extern int link(byte[] from, byte[] to);
-        [DllImport("libc", SetLastError = true)] static extern int unlink(byte[] path);
-        // kind: "" nothing there, "socket", "other"; id: the file itself, whatever it's called
-        static string What(string path, out string id)
-        {
-            id = ""; var b = new byte[256]; if (statx(-100, Sys.Z(path), 0x100, 0x7ff, b) != 0) { int e = Marshal.GetLastWin32Error(); return e == 2 || e == 20 ? "" : "other"; }
-            id = BitConverter.ToUInt32(b, 136) + ":" + BitConverter.ToUInt32(b, 140) + ":" + BitConverter.ToUInt64(b, 32); return (BitConverter.ToUInt16(b, 28) & 0xF000) == 0xC000 ? "socket" : "other";
-        }
-
         // ---------- open, and stay open
         sealed class Caller { public Socket S; public uint User; public bool Own; public DateTime Last = Clock.Mono; public bool Asking; public volatile bool Out; }
         static readonly object k = new object(); static readonly List<Caller> callers = new List<Caller>(); static Socket listener; static string mine = "", minePath = ""; static volatile bool stop; static Thread keeper; static readonly ManualResetEvent stopping = new ManualResetEvent(false); static Func<string, Dictionary<string, object>, Tuple<bool, string>> ask;
@@ -45,20 +34,20 @@ namespace AdeeboMeter
             string path = Path, tmp = System.IO.Path.Combine(Cfg.RunDir, "." + Environment.ProcessId), id; Socket s = null;
             try
             {
-                Directory.CreateDirectory(Cfg.RunDir); string there = What(path, out id);
+                Directory.CreateDirectory(Cfg.RunDir); string there = Sys.What(path, out id);
                 if (there == "other") return "door: " + path + " is there and isn't a socket - it's left alone, so MindBot can't ask. Move it away; tried again every minute.";
                 if (there == "socket")
                 {
                     int e; using (var c = Reach(path, 1000, out e)) if (c != null || e != 111) return "door: " + path + (c != null || e == 11 ? " is another running engine's door" : " can't be checked (error " + e + ")") + " - it's left alone; tried again every minute.";
-                    string now; if (What(path, out now) == "socket" && now == id) unlink(Sys.Z(path));   /* nobody behind it: left by an engine that was killed */
+                    string now; if (Sys.What(path, out now) == "socket" && now == id) Sys.unlink(Sys.Z(path));   /* nobody behind it: left by an engine that was killed */
                 }
-                if (What(tmp, out id) == "socket") unlink(Sys.Z(tmp));
+                if (Sys.What(tmp, out id) == "socket") Sys.unlink(Sys.Z(tmp));
                 s = new Socket(AddressFamily.Unix, SocketType.Stream, ProtocolType.Unspecified); s.Bind(new UnixDomainSocketEndPoint(tmp)); var z = Sys.Z(tmp); Sys.chmod(z, 0x180);   /* 0600, until the group is set */
                 long g = Sys.GroupId(Cfg.Group); if (g < 0) Program.Log("door: there is no group \"" + Cfg.Group + "\" - only root and this engine's user can ask"); else if (Sys.chown(z, uint.MaxValue, (uint)g) != 0) Program.Log("door: the group " + Cfg.Group + " couldn't be set (error " + Marshal.GetLastWin32Error() + ") - its members can't ask"); else Sys.chmod(z, 0x1B0);   /* 0660 */
-                s.Listen(16); What(tmp, out id); if (link(z, Sys.Z(path)) != 0) { int e = Marshal.GetLastWin32Error(); s.Dispose(); unlink(z); return "door: " + path + " couldn't be made (error " + e + "); tried again every minute."; }
-                unlink(z); lock (k) { listener = s; mine = id; minePath = path; } return "";
+                s.Listen(16); Sys.What(tmp, out id); if (Sys.link(z, Sys.Z(path)) != 0) { int e = Marshal.GetLastWin32Error(); s.Dispose(); Sys.unlink(z); return "door: " + path + " couldn't be made (error " + e + "); tried again every minute."; }
+                Sys.unlink(z); lock (k) { listener = s; mine = id; minePath = path; } return "";
             }
-            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is SocketException || e is ArgumentException) { if (s != null) { s.Dispose(); if (What(tmp, out id) == "socket") unlink(Sys.Z(tmp)); } return "door: " + path + ": " + e.Message + " - tried again every minute."; }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is SocketException || e is ArgumentException) { if (s != null) { s.Dispose(); if (Sys.What(tmp, out id) == "socket") Sys.unlink(Sys.Z(tmp)); } return "door: " + path + ": " + e.Message + " - tried again every minute."; }
         }
         static void Keep(string said)
         {
@@ -70,7 +59,7 @@ namespace AdeeboMeter
                     Socket s; lock (k) s = listener;
                     if (Clock.Mono >= next)
                     {
-                        next = Clock.Mono.AddMinutes(1); string id; if (s != null && (What(minePath, out id) != "socket" || id != mine)) { Program.Log("door: the socket was taken away - making it again"); Shut(); s = null; }
+                        next = Clock.Mono.AddMinutes(1); string id; if (s != null && (Sys.What(minePath, out id) != "socket" || id != mine)) { Program.Log("door: the socket was taken away - making it again"); Shut(); s = null; }
                         if (s == null) { string why = Try(); if (why != said) Program.Log(why == "" ? "door: open again" : why); said = why; continue; }
                     }
                     if (s == null) { stopping.WaitOne(1000); continue; }
@@ -79,7 +68,7 @@ namespace AdeeboMeter
                 catch (Exception e) { if (e is OutOfMemoryException) throw; if (stop) return; Program.Log("door: " + e.Message); stopping.WaitOne(1000); }   /* no more files to open, a caller gone already: the others go on */
             }
         }
-        static void Shut() { Socket s; string id; lock (k) { s = listener; listener = null; } if (s == null) return; if (What(minePath, out id) == "socket" && id == mine) unlink(Sys.Z(minePath)); s.Dispose(); }
+        static void Shut() { Socket s; string id; lock (k) { s = listener; listener = null; } if (s == null) return; if (Sys.What(minePath, out id) == "socket" && id == mine) Sys.unlink(Sys.Z(minePath)); s.Dispose(); }
         public static void Close()
         {
             stop = true; stopping.Set(); if (keeper != null) keeper.Join(1500); Shut(); List<Caller> l; lock (k) l = callers.ToList(); foreach (var c in l) Drop(c);
@@ -199,7 +188,7 @@ namespace AdeeboMeter
             public void Tell(string line) { if (s != null && !Send(s, line, WriteMs)) Dispose(); }
             public void Dispose() { if (s != null) s.Dispose(); s = null; }
         }
-        static string Closed(int error) { return error == 13 ? "This user may not ask AdeeboMeter. Let it in: sudo usermod -aG " + Cfg.Group + " <user>, then sign in again." : "AdeeboMeter's engine isn't running on this device, so nothing is known right now. Start it: sudo systemctl start adeebometer"; }
+        static string Closed(int error) { return error == 13 ? "This user may not ask AdeeboMeter. Let it in: " + Place.LetIn + ", then sign in again." : "AdeeboMeter's engine isn't running on this device, so nothing is known right now. Start it: " + Place.Start; }
         static string Refused(string answer)
         {
             var a = Json.Parse(answer) as Dictionary<string, object>; object o, c, m; if (a == null || a.TryGetValue("id", out o) && o != null || !a.TryGetValue("error", out o)) return ""; var e = o as Dictionary<string, object>;

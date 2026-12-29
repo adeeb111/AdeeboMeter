@@ -1,4 +1,4 @@
-// AdeeboMeter for Linux - the engine: it asks the router and the internet, hands every answer to the shared rules (src/Core/NetWatch.cs)
+// AdeeboMeter's engine - the engine: it asks the router and the internet, hands every answer to the shared rules (src/Core/NetWatch.cs)
 // and keeps what happened. Two loops: Probe asks (it may wait for answers), Second counts, judges and writes (it never waits).
 using System;
 using System.Collections.Generic;

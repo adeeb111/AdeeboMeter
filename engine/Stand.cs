@@ -1,4 +1,4 @@
-// AdeeboMeter for Linux - the few names the shared files expect, in their Linux form: settings, texts, files. English only.
+// AdeeboMeter's engine - the few names the shared core expects, in the form without a window: settings, texts, files. English only.
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -9,10 +9,10 @@ using System.Threading;
 
 namespace AdeeboMeter
 {
-    // the settings, from /etc/adeebometer.conf (name=value, all optional)
+    // the settings, from adeebometer.conf (name=value, all optional)
     static class Cfg
     {
-        public static string DataDir = "/var/lib/adeebometer", RunDir = "/run/adeebometer", Group = "adeebometer", Root = "";   /* Root: a folder in front of /proc and /sys, for the tests */
+        public static string DataDir = Place.DataDir, RunDir = Place.RunDir, Group = "adeebometer", Root = "";   /* Root: a folder in front of /proc and /sys, for the tests */
         public static volatile int GwSec = 2, NetSec = 15, WifiSec = 30, HistoryDays = 30;
         public static volatile bool History = true, Portal = true, Device = true;
         public static void Load(string file)
@@ -57,7 +57,7 @@ namespace AdeeboMeter
 
     static class Program
     {
-        public const string Version = "2.0.0-linux.1";
+        public const string Version = Place.Version;
         public static string DataDir { get { return Cfg.DataDir; } }
         static readonly object k = new object(); static string last = ""; static int again; static DateTime lastAt;
         // to the journal, by standard error; the same line over and over is counted, not repeated

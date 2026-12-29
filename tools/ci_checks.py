@@ -145,5 +145,11 @@ for _p in sorted(Path('docs').glob('*.html')):
     _t = _p.read_text(encoding='utf-8', errors='replace')
     if 'name="robots" content="noindex"' in _t: continue
     if ('adeebometer.com/' + _p.name) not in _sm and ('adeebometer.com/' + _p.stem + '<') not in _sm: bad.append('rule 12: docs/%s is neither in sitemap.xml nor noindex' % _p.name)
+# rule 15 (28 Dec, the split): the core knows no system and no window, the engine no system. What a system does its own way is in its own folder (src/, linux/)
+_sys = r'DllImport|Microsoft\.Win32|"/(proc|sys|etc|var|run|dev)/'
+for _g, _no in (('src/Core/*.cs', _sys + r'|System\.Windows|System\.Drawing|System\.Management'), ('src/Brain/Situation.cs', _sys + r'|System\.Windows|System\.Drawing|System\.Management'), ('engine/*.cs', _sys)):
+    for _f in sorted(glob.glob(_g)):
+        for _n, _l in enumerate(open(_f, encoding='utf-8'), 1):
+            if re.search(_no, _l) and not _l.lstrip().startswith('//'): bad.append('rule 15: %s:%d belongs in a system folder, not in the shared code: %s' % (_f, _n, _l.strip()[:80]))
 print('\n'.join(bad) if bad else 'ci checks: all clean (%d scripts parsed, %d matching words agree)' % (checked[0], len(pc_words)))
 sys.exit(1 if bad else 0)
