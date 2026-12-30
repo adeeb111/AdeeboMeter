@@ -38,14 +38,15 @@
     <PackageReference Include="System.ServiceProcess.ServiceController" Version="10.0.0" />
     <PackageReference Include="Microsoft.Win32.SystemEvents" Version="10.0.0" />
     <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.16" />
-    <Compile Include="*.cs;../Gdi.cs" />
+    <Compile Include="*.cs;../Gdi.cs;../Sweep.cs" />
     <Compile Include="../../src/**/*.cs" Exclude="../../src/SelfTest*.cs;../../src/Ui/**;../../src/Setup.cs;../../src/Ask/AskWindow.cs;../../src/HallOfFame.cs;../../src/AppCtx.cs" LinkBase="Shared" />
     <Compile Include="../../src/Ui/Evidence.cs" LinkBase="Shared" />
     <EmbeddedResource Include="list.txt" LogicalName="list.txt" />
   </ItemGroup>
   <Target Name="PickFromTheWindow" BeforeTargets="BeforeBuild;CoreCompile">
     <MakeDir Directories="$(IntermediateOutputPath)pick" />
+    <Exec Command="gzip -9nc ../../docs/lab.html &gt; &quot;$(IntermediateOutputPath)pick/lab.html.gz&quot;" />
     <Exec Command="python3 pick.py &quot;$(IntermediateOutputPath)pick&quot;" />
-    <ItemGroup><Compile Include="$(IntermediateOutputPath)pick/Picked.cs" /></ItemGroup>
+    <ItemGroup><Compile Include="$(IntermediateOutputPath)pick/Picked.cs" /><EmbeddedResource Include="$(IntermediateOutputPath)pick/lab.html.gz" LogicalName="AdeeboMeter.lab.html.gz" /></ItemGroup>
   </Target>
 </Project>

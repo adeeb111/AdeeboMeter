@@ -39,4 +39,9 @@
     <Exec Command="sh pack.sh &quot;$(IntermediateOutputPath)pack&quot;" />
     <ItemGroup><Packed Include="$(IntermediateOutputPath)pack/*.gz" /><EmbeddedResource Include="@(Packed)" LogicalName="AdeeboMeter.%(Filename)%(Extension)" WithCulture="false" /></ItemGroup>
   </Target>
+  <Target Name="PickLessonArt" BeforeTargets="BeforeBuild;CoreCompile">
+    <MakeDir Directories="$(IntermediateOutputPath)pick" />
+    <Exec Command="python3 pick-learn.py &quot;$(IntermediateOutputPath)pick&quot;" />
+    <ItemGroup><Compile Include="$(IntermediateOutputPath)pick/LessonArt.cs" /></ItemGroup>
+  </Target>
 </Project>

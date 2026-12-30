@@ -2,6 +2,7 @@
 # AdeeboMeter for Linux - remove it: sudo ./uninstall.sh [--purge]
 # The history (/var/lib/adeebometer) and the settings stay, unless --purge.
 set -eu
+PATH=/usr/sbin:/usr/bin:/sbin:/bin:/usr/local/bin:$PATH; export PATH; umask 022   # "su" may leave out sbin; a strict umask would close our folders to users
 purge=no
 case "${1:-}" in "") ;; --purge) purge=yes ;; *) echo "usage: sudo ./uninstall.sh [--purge]" >&2; exit 2 ;; esac
 [ "$(id -u)" = 0 ] || { echo "uninstall: run it as root: sudo ./uninstall.sh" >&2; exit 1; }

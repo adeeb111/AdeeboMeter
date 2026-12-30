@@ -3,6 +3,7 @@
 # An upgrade keeps the history and the settings; if the new one doesn't start, the old one is put back.
 # To let another user (MindBot) ask: sudo usermod -aG adeebometer <user>
 set -eu
+PATH=/usr/sbin:/usr/bin:/sbin:/bin:/usr/local/bin:$PATH; export PATH; umask 022   # "su" may leave out sbin; a strict umask would close our folders to users
 
 here=$(cd "$(dirname "$0")" && pwd)
 new=${1:-$here/adeebometer}
@@ -25,8 +26,10 @@ for f in adeebometer.service adeebometer.conf; do [ -f "$here/$f" ] || fail "$f 
 case "$(od -An -tx1 -j18 -N2 "$new" | tr -d ' \n')" in
     3e00) for_arch=x86_64 ;; b700) for_arch=aarch64 ;; *) for_arch=another ;;
 esac
+[ "$(getconf LONG_BIT 2>/dev/null || echo 64)" = 64 ] || fail "this system is the 32-bit one; AdeeboMeter needs the 64-bit system"
 [ "$for_arch" = "$(uname -m)" ] || fail "this program is for $for_arch, this machine is $(uname -m)"
 
+work=$(mktemp -d); cp "$new" "$work/try"; chmod 0755 "$work/try"; if ! "$work/try" version >/dev/null 2>&1; then rm -rf "$work"; mkdir -p /usr/local/bin; install -m 0755 "$new" "$bin.new"; if ! "$bin.new" version >/dev/null; then rm -f "$bin.new"; fail "the program doesn't run on this machine; nothing was changed"; fi; fi; rm -rf "$work"   # /tmp may forbid programs: then once more where it will live
 getent group adeebometer >/dev/null || groupadd --system adeebometer
 getent passwd adeebometer >/dev/null || useradd --system --gid adeebometer --home-dir /var/lib/adeebometer --no-create-home --shell /usr/sbin/nologin adeebometer
 # a Pi's power readings (/dev/vcio_gencmd, before June 2026 /dev/vcio) belong to the group video
@@ -87,7 +90,7 @@ if [ "$had" = yes ]; then
     else echo "install: the old version was put back, but it doesn't answer either: journalctl -u adeebometer" >&2; fi
 else
     systemctl disable --now adeebometer >/dev/null 2>&1 || true
-    rm -f "$bin" "$unit"; systemctl daemon-reload || true   # or the next install would take it for an old version that worked
+    rm -f "$bin" "$unit" /etc/polkit-1/rules.d/50-adeebometer.rules; systemctl daemon-reload || true   # or the next install would take it for an old version that worked
     echo "install: it was stopped and taken out again. Once that is fixed, run install.sh again." >&2
 fi
 exit 1

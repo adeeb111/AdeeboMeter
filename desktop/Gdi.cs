@@ -13,6 +13,7 @@ using SkiaSharp;
 
 namespace System.Drawing.Drawing2D
 {
+    sealed class AdjustableArrowCap { public readonly float Width, Height; public AdjustableArrowCap(float w, float h, bool filled = true) { Width = w; Height = h; } }   /* an arrow's head, in widths of its line */
     enum SmoothingMode { Default, HighSpeed, HighQuality, None, AntiAlias }
     enum LineCap { Flat, Square, Round }
     enum LineJoin { Miter, Bevel, Round }
@@ -153,7 +154,7 @@ namespace System.Drawing
     class SolidBrush : Brush { public Color Color; public SolidBrush(Color c) { Color = c; } internal override void On(SKPaint p) { p.Color = Graphics.C(Color); } }
     sealed class Pen : IDisposable
     {
-        public Color Color; public float Width; public LineCap StartCap, EndCap; public LineJoin LineJoin; public DashStyle DashStyle; public float[] DashPattern;
+        public Color Color; public float Width; public LineCap StartCap, EndCap; public LineJoin LineJoin; public DashStyle DashStyle; public float[] DashPattern; public AdjustableArrowCap CustomEndCap;
         public Pen(Color c) : this(c, 1) { }
         public Pen(Color c, float w) { Color = c; Width = w; }
         public void Dispose() { }
@@ -215,9 +216,11 @@ namespace System.Drawing
         public void FillPolygon(Brush b, PointF[] p) { using (var g = new GraphicsPath()) { g.AddPolygon(p); FillPath(b, g); } }
         public void DrawPolygon(Pen n, PointF[] p) { using (var g = new GraphicsPath()) { g.AddPolygon(p); DrawPath(n, g); } }
         public void FillPie(Brush b, float x, float y, float w, float h, float a, float s) { using (var g = new GraphicsPath()) { g.AddLine(x + w / 2, y + h / 2, x + w / 2, y + h / 2); g.AddArc(x, y, w, h, a, s); g.CloseFigure(); FillPath(b, g); } }
-        public void DrawLine(Pen n, float x1, float y1, float x2, float y2) { using (var q = n.Paint(AA)) K.DrawLine(x1, y1, x2, y2, q); }
+        public void DrawLine(Pen n, float x1, float y1, float x2, float y2) { if (n.CustomEndCap != null) Head(n, x1, y1, ref x2, ref y2); using (var q = n.Paint(AA)) K.DrawLine(x1, y1, x2, y2, q); }
+        // the head's point stands where the line would end; the line stops inside it
+        void Head(Pen n, float x1, float y1, ref float x2, ref float y2) { float dx = x2 - x1, dy = y2 - y1, l = (float)Math.Sqrt(dx * dx + dy * dy); if (l < 0.01f) return; dx /= l; dy /= l; float h = n.CustomEndCap.Height * n.Width, w = n.CustomEndCap.Width * n.Width / 2, bx = x2 - dx * h, by = y2 - dy * h; using (var b = new SolidBrush(n.Color)) FillPolygon(b, new[] { new PointF(x2, y2), new PointF(bx - dy * w, by + dx * w), new PointF(bx + dy * w, by - dx * w) }); x2 = bx + dx; y2 = by + dy; }
         public void DrawLine(Pen n, PointF a, PointF b) { DrawLine(n, a.X, a.Y, b.X, b.Y); }
-        public void DrawLines(Pen n, PointF[] p) { using (var g = new GraphicsPath()) { g.AddLines(p); DrawPath(n, g); } }
+        public void DrawLines(Pen n, PointF[] p) { if (n.CustomEndCap != null && p.Length > 1) { p = (PointF[])p.Clone(); float ex = p[p.Length - 1].X, ey = p[p.Length - 1].Y; Head(n, p[p.Length - 2].X, p[p.Length - 2].Y, ref ex, ref ey); p[p.Length - 1] = new PointF(ex, ey); } using (var g = new GraphicsPath()) { g.AddLines(p); DrawPath(n, g); } }
         public void DrawCurve(Pen n, PointF[] p, float t) { using (var g = new GraphicsPath()) { g.AddCurve(p, t); DrawPath(n, g); } }
         public void DrawBezier(Pen n, float x1, float y1, float x2, float y2, float x3, float y3, float x4, float y4) { using (var g = new GraphicsPath()) { g.AddBezier(x1, y1, x2, y2, x3, y3, x4, y4); DrawPath(n, g); } }
         public void DrawBezier(Pen n, PointF a, PointF b, PointF c, PointF d) { DrawBezier(n, a.X, a.Y, b.X, b.Y, c.X, c.Y, d.X, d.Y); }

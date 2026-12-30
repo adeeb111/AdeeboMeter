@@ -368,7 +368,7 @@ namespace AdeeboMeter
         }
         // a tool's answer kept for the checkups - never one with a secret box (shared secrets, community strings, passwords, codes)
         static void RememberTool(Tool t, string[] inputs, List<string[]> rows) { if (t == null || t.Inputs.Any(SecretInput) || IsSnmp(t.Id)) return; try { ToolMemory.Put(t.Id, inputs, rows); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("tool memory: " + e.Message); } }
-        static bool SecretInput(string label) { return label.StartsWith("Shared secret", StringComparison.Ordinal) || label.StartsWith("Community", StringComparison.Ordinal) || label.StartsWith("Password", StringComparison.Ordinal) || label.StartsWith("Code", StringComparison.Ordinal); }
+        static bool SecretInput(string label) { return label.StartsWith("Shared secret", StringComparison.Ordinal) || label.StartsWith("Community", StringComparison.Ordinal) || label.StartsWith("Password", StringComparison.Ordinal) || label.StartsWith("Code", StringComparison.Ordinal) && !label.StartsWith("Codec", StringComparison.Ordinal); }
         static bool SnmpView(string id) { return IsSnmp(id) || id == "mibs"; }
         string tbSection = "net"; bool tbHome = true; PillButton[] tbChips;
         static string SectionOf(Tool t) { string s; return GroupSection.TryGetValue(t.Group, out s) ? s : "net"; }

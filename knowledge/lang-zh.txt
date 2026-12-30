@@ -42,7 +42,7 @@ Checks you start	由你启动的检查
 Companion	助手
 Connections	连接
 Corner widget size	角落小组件大小
-Dark	Dark
+Dark	深色
 Delete all saved history now	立即删除全部历史记录
 Details	详情
 EXPERT INFO (WIRESHARK)	专家信息（WIRESHARK）
@@ -80,7 +80,7 @@ Keep history for	保留历史
 Lag graph for streaming	直播延迟图
 Language	语言
 Learn	学习
-Light	Light
+Light	浅色
 Live	实时
 Live capture	实时捕获
 Live capture stops after	实时捕获在…后停止

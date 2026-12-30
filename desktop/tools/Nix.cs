@@ -29,6 +29,7 @@ namespace AdeeboMeter
         }
         public void Dispose() { }
     }
+    sealed class NotAllowed : Exception { public NotAllowed(string s) : base(s) { } }   /* asked, and this user may not: never counted as "no answer" */
     static class Nix
     {
         [DllImport("libc", SetLastError = true)] static extern unsafe nint recvmsg(int fd, void* msg, int flags);
@@ -60,14 +61,14 @@ namespace AdeeboMeter
         // the system's own ping program, which may always ask; its answer has no marking (tos). Not there either: said, never shown as "lost"
         static Icmp.Res ByHand(IPAddress to, int size, int ttl, bool df, int timeout, byte tos)
         {
-            if (tos != 0) throw new InvalidOperationException("this user may not send marked pings on this system (net.ipv4.ping_group_range)");
+            if (tos != 0) throw new NotAllowed("this user may not send marked pings on this system (net.ipv4.ping_group_range)");
             var i = new ProcessStartInfo("ping") { UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true, WorkingDirectory = "/" }; i.Environment["LC_ALL"] = "C"; var C = System.Globalization.CultureInfo.InvariantCulture;
             foreach (var a in new[] { to.AddressFamily == AddressFamily.InterNetworkV6 ? "-6" : "-4", "-n", "-c", "1", "-W", (Math.Max(200, timeout) / 1000.0).ToString("0.0", C), "-s", Math.Max(0, Math.Min(Icmp.MaxPayload, size)).ToString(C), "-t", Math.Max(1, Math.Min(255, ttl)).ToString(C), "-M", df ? "do" : "dont", to.ToString() }) i.ArgumentList.Add(a);
             try
             {
                 using (var p = Process.Start(i)) { var o = p.StandardOutput.ReadToEndAsync(); var e = p.StandardError.ReadToEndAsync(); if (!p.WaitForExit(timeout + 3000)) { p.Kill(); return new Icmp.Res(); } return Heard(o.Result + "\n" + e.Result); }
             }
-            catch (System.ComponentModel.Win32Exception) { throw new InvalidOperationException("this user may not ping on this system (install the package iputils-ping)"); }
+            catch (System.ComponentModel.Win32Exception) { throw new NotAllowed("this user may not ping on this system (install the package iputils-ping)"); }
         }
         // a name's addresses, with the numbers the app knows: 9003 no such name, 9501 none of this kind, 1460 no answer in time
         public static int Addresses(string host, bool six, List<IPAddress> into)
@@ -75,11 +76,22 @@ namespace AdeeboMeter
             try { var a = Dns.GetHostAddresses(host, six ? AddressFamily.InterNetworkV6 : AddressFamily.InterNetwork); into.AddRange(a); return a.Length > 0 ? 0 : 9501; }
             catch (SocketException e) { return e.SocketErrorCode == SocketError.HostNotFound ? 9003 : e.SocketErrorCode == SocketError.NoData ? 9501 : e.SocketErrorCode == SocketError.TryAgain || e.SocketErrorCode == SocketError.TimedOut ? 1460 : 9002; }
         }
+        // the Wi-Fi networks around, as the engine's own answer (wifi_nearby --json) tells them
+        public static string WifiAnswer = "", MyAp = "\u0001";
+        public static List<WlanApi.Bss> Heard2(out string err)
+        {
+            var r = new List<WlanApi.Bss>(); err = ""; var d = Json.Parse(WifiAnswer) as Dictionary<string, object>; object o; var l = d != null && d.TryGetValue("networks", out o) ? o as List<object> : null; if (l == null) return r; foreach (var x in l)
+            {
+                var n = x as Dictionary<string, object>; if (n == null) continue; Func<string, string> s = k => { object v; return n.TryGetValue(k, out v) && v != null ? Convert.ToString(v, CultureInfo.InvariantCulture) : ""; }; double ch, pct; double.TryParse(s("channel"), NumberStyles.Float, CultureInfo.InvariantCulture, out ch); double.TryParse(s("signal_pct"), NumberStyles.Float, CultureInfo.InvariantCulture, out pct); string b = s("band_ghz"); if (ch < 1) continue;
+                r.Add(new WlanApi.Bss { Ssid = s("name"), Sec = s("security"), Channel = (int)ch, Rssi = (int)(pct / 2 - 100), Bssid = s("yours") == "True" ? MyAp : " ", FreqMHz = b == "6" ? 5950 + 5 * (int)ch : b == "5" ? 5000 + 5 * (int)ch : ch == 14 ? 2484 : 2407 + 5 * (int)ch, Band = b + " GHz" });
+            }
+            return r;
+        }
         internal static Icmp.Res Heard(string s)
         {
             var r = new Icmp.Res(); var m = System.Text.RegularExpressions.Regex.Match(s, @"bytes from ([0-9a-fA-F:.]+?):? .*time[=<]([0-9.]+) ?ms"); if (m.Success) { r.Status = Icmp.Ok; r.From = m.Groups[1].Value; r.Rtt = (long)Math.Round(double.Parse(m.Groups[2].Value, System.Globalization.CultureInfo.InvariantCulture)); return r; }
             m = System.Text.RegularExpressions.Regex.Match(s, @"^From ([0-9a-fA-F:.]+?):? ", System.Text.RegularExpressions.RegexOptions.Multiline); if (m.Success) r.From = m.Groups[1].Value; Func<string, bool> has = w => s.IndexOf(w, StringComparison.OrdinalIgnoreCase) >= 0;
-            if (has("time to live exceeded") || has("hop limit")) r.Status = Icmp.TtlExpired; else if (has("frag needed") || has("message too long") || has("packet too big")) r.Status = Icmp.TooBig; else if (has("network is unreachable") || has("net unreachable")) r.Status = Icmp.NetUnreach; else if (has("unreachable") || has("refused") || has("filtered") || has("not permitted") && !has("socket")) r.Status = Icmp.HostUnreach; else if (has("not permitted") || has("missing cap_net_raw")) throw new InvalidOperationException("this user may not ping on this system"); return r;
+            if (has("time to live exceeded") || has("hop limit")) r.Status = Icmp.TtlExpired; else if (has("frag needed") || has("message too long") || has("packet too big")) r.Status = Icmp.TooBig; else if (has("network is unreachable") || has("net unreachable")) r.Status = Icmp.NetUnreach; else if (has("unreachable") || has("refused") || has("filtered") || has("not permitted") && !has("socket")) r.Status = Icmp.HostUnreach; else if (has("not permitted") || has("missing cap_net_raw")) throw new NotAllowed("this user may not ping on this system"); return r;
         }
         static unsafe bool Told(int fd, bool six, out IPAddress who, out int type, out int code)
         {

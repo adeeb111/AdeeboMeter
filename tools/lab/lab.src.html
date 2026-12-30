@@ -320,13 +320,13 @@ const node = id => doc.nodes.find(n => n.id === id);
 function nodeColor(n, C){ return n.st === "bad" ? C.red : n.st === "warn" ? C.amber : n.st === "typ" ? C.mute : n.st === "you" ? C.purple : C.ink; }
 // dragging fires pointermove 100+ times a second: draw at most once per screen frame (the TopoDraw lesson, 21 Nov)
 let drawQ = 0;
-function placeWorld(){ const w = $("#world"); if (w) w.setAttribute("transform", `translate(${view.x} ${view.y}) scale(${view.z})`); gridAt(); }
+function placeWorld(){ const w = $("#drawing"); if (w) w.setAttribute("transform", `translate(${view.x} ${view.y}) scale(${view.z})`); gridAt(); }
 function gridAt(){ const st = $("#stage"), z = Math.max(.25, view.z); if (!st) return; st.style.backgroundSize = (20 * z) + "px " + (20 * z) + "px"; st.style.backgroundPosition = view.x + "px " + view.y + "px"; }
 function drawSoon(){ if (drawQ) return; drawQ = requestAnimationFrame(() => { drawQ = 0; draw(); }); }
 function draw(){
   $("#selectionTools").hidden = !sel || mode !== "draw"; if (drawQ) { cancelAnimationFrame(drawQ); drawQ = 0; }
   const C = COL(), svg = $("#svg"); svg.textContent = "";
-  const g = el("g", {transform: `translate(${view.x} ${view.y}) scale(${view.z})`, id: "world"}); svg.appendChild(g); gridAt();
+  const g = el("g", {transform: `translate(${view.x} ${view.y}) scale(${view.z})`, id: "drawing"}); svg.appendChild(g); gridAt();
   doc.areas.forEach(a => { const s = sel && sel.t === "area" && sel.id === a.id;
     g.appendChild(el("g", {"data-t": "area", "data-id": a.id}, [el("rect", {x: a.x, y: a.y, width: a.w, height: a.h, rx: 14, fill: "transparent", stroke: s ? C.blue : C.mute, "stroke-width": s ? 2 : 1.4, "stroke-dasharray": "6 5"}),
       txt(a.x + 12, a.y + 20, a.t, {"text-anchor": "start", fill: C.sub, "font-size": 12.5, "font-weight": 600}),

@@ -25,16 +25,17 @@ namespace AdeeboMeter
             lock (jobs) { Job o; if (jobs.TryGetValue(id, out o) && o.On) return; } var j = new Job { On = true, Stop = new CancellationTokenSource(), At = DateTime.Now }; lock (jobs) jobs[id] = j; Repaint();
             new Thread(() => { Action<int, string, string, string> put = (l, n, v, a) => { lock (jobs) { var c = new List<Tuple<int, string, string, string>>(j.Rows); c.Add(Tuple.Create(l, n, v, a)); j.Rows = c; } Repaint(); }; try { run(j, put, j.Stop.Token); if (j.Stop.IsCancellationRequested) put(3, "Stopped", "", ""); } catch (OperationCanceledException) { put(3, "Stopped", "", ""); } catch (Exception e) { if (e is OutOfMemoryException) throw; put(2, "It didn't work", e.Message, ""); } j.On = false; Repaint(); }) { IsBackground = true, Name = "tool" }.Start();
         }
+        public static bool HaltAll() { bool any = false; lock (jobs) foreach (var j in jobs.Values) if (j.On) { any = true; j.Stop.Cancel(); } return any; }   /* the window closes: nothing it started goes on alone */
         static void Halt(string id) { var j = Of(id); if (j != null && j.On) j.Stop.Cancel(); }
         // a table a switch gave: its columns stand under each other only in letters of one width
-        static bool Columns(Tuple<int, string, string, string> r) { return r.Item3 == "" && r.Item1 >= 0 && r.Item2.TrimStart().Contains("   "); }
+        static bool Columns(Tuple<int, string, string, string> r) { return r.Item1 == 5 || r.Item3 == "" && r.Item1 >= 0 && r.Item2.TrimStart().Contains("   "); }
         static float Results(Graphics g, float x, float y, float w, Job j)
         {
-            var rows = j.Rows; if (rows.Count == 0 || j.On && j.Status != "") { T(g, j.Status != "" ? j.Status : L.T("Running..."), Draw.fBody, Theme.Muted, x + 2 * S, y, w); y += 30 * S; if (rows.Count == 0) return y; } float nw = Math.Min(w * 0.38f, 250 * S), vw = w - nw - 76 * S;
+            var rows = j.Rows.Any(r => r.Item1 == 8) ? j.Rows.Where(r => r.Item1 != 8).ToList() : j.Rows;   /* 8: only for Copy */ if (rows.Count == 0 || j.On && j.Status != "") { T(g, j.Status != "" ? j.Status : L.T("Running..."), Draw.fBody, Theme.Muted, x + 2 * S, y, w); y += 30 * S; if (rows.Count == 0) return y; } float nw = Math.Min(w * 0.38f, 250 * S), vw = w - nw - 76 * S;
             var hs = rows.Select(r => r.Item1 < 0 ? 38 * S : Columns(r) ? 24 * S : Math.Max(Draw.Measure(L.T(r.Item2), Draw.fBodyB, (int)nw).Height, (r.Item3 == "" ? 0 : Draw.Measure(r.Item3, Draw.fBody, (int)vw).Height) + (r.Item4 == "" ? 0 : Draw.Measure(L.T(r.Item4), Draw.fSmall, (int)vw).Height + 2 * S)) + 13 * S).ToArray(); Card(g, new RectangleF(x, y, w, hs.Sum() + 12 * S)); y += 6 * S;
             for (int i = 0; i < rows.Count; i++)
             {
-                var r = rows[i]; if (r.Item1 < 0) T(g, L.T(r.Item2), Draw.fHead, Theme.Ink, x + 16 * S, y + 11 * S, w - 32 * S);
+                var r = rows[i]; if (r.Item1 < 0) { string hn = L.T(r.Item2); float hw = Math.Min(w - 32 * S, Mw(hn, Draw.fHead) + 2); var ha = Mir(new RectangleF(x + 16 * S, 0, hw, 1), x, w); T(g, hn, Draw.fHead, Theme.Ink, ha.X, y + 11 * S, hw); if (r.Item3 != "" && w - hw > 80 * S) { ha = Mir(new RectangleF(x + 26 * S + hw, 0, w - 42 * S - hw, 1), x, w); T(g, r.Item3, Draw.fSmall, Theme.Muted, ha.X, y + 13 * S, ha.Width); } }
                 else if (Columns(r)) { var st = g.Save(); g.IntersectClip(new RectangleF(x + 12 * S, y, w - 24 * S, hs[i])); using (var b = new SolidBrush(r.Item1 == 1 || r.Item1 == 2 ? Theme.LvText(r.Item1) : Theme.Ink)) g.DrawString(r.Item2, Draw.fMono, b, x + 14 * S, y + 4 * S); g.Restore(st); }
                 else
                 {
@@ -116,14 +117,24 @@ namespace AdeeboMeter
             }
             return l2.ToArray();
         }
-        static string More { get { string e = Environment.GetEnvironmentVariable("AB_TOOLS"); return string.IsNullOrEmpty(e) ? "/usr/local/lib/adeebometer/adeebometer-tools" : e; } }
+        internal static string More { get { string e = Environment.GetEnvironmentVariable("AB_TOOLS"); return string.IsNullOrEmpty(e) ? "/usr/local/lib/adeebometer/adeebometer-tools" : e; } }
         static string Engine { get { string e = Environment.GetEnvironmentVariable("AB_ENGINE"); return string.IsNullOrEmpty(e) ? "/usr/local/bin/adeebometer" : e; } }
+        // stop, please: a tool then says what it measured so far. One that doesn't listen is ended after 4 seconds
+        [System.Runtime.InteropServices.DllImport("libc")] static extern int kill(int pid, int signal);
+        static void Ask(Process p) { try { kill(p.Id, 15); } catch (InvalidOperationException) { return; } ThreadPool.QueueUserWorkItem(delegate { try { if (!p.WaitForExit(4000)) p.Kill(true); } catch (InvalidOperationException) { } catch (System.ComponentModel.Win32Exception) { } }); }
+        // one whole answer of the engine's program, as it is
+        public static string Whole(string id, CancellationToken stop) { var i = new ProcessStartInfo(Engine) { UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true }; i.ArgumentList.Add(id); i.ArgumentList.Add("--json"); try { using (var p = Process.Start(i)) using (stop.Register(() => Ask(p))) { p.BeginErrorReadLine(); return p.StandardOutput.ReadToEnd(); } } catch (System.ComponentModel.Win32Exception) { return ""; } }
+        // Network Lab's page with a drawing of this network in it; "" or what went wrong
+        public static string Lab(string v, string file, string wifi, Action<string> status, CancellationToken stop)
+        {
+            var i = new ProcessStartInfo(More) { UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true, RedirectStandardInput = true }; foreach (var a in new[] { "lab", v == "" ? "-" : v, file }) i.ArgumentList.Add(a); try { using (var p = Process.Start(i)) using (stop.Register(() => Ask(p))) { p.BeginErrorReadLine(); try { p.StandardInput.Write(wifi); p.StandardInput.Close(); } catch (IOException) { } string o = p.StandardOutput.ReadToEnd().Trim(); p.WaitForExit(); return p.ExitCode == 0 ? "" : o == "" ? "it ended with " + p.ExitCode : o; } } catch (System.ComponentModel.Win32Exception) { return "the tools aren't installed"; }
+        }
         public static void Run(Tool w, string[] q, Action<string> status, Action<int, string, string, string> put, CancellationToken stop)
         {
             bool more = w.Real != ""; if (!more && q.Any(a => a == "")) { put(1, "Type a name or an address first", "", ""); return; } if (!more && q.Any(a => a[0] == '-')) { put(1, "That is no address", q.First(a => a[0] == '-'), ""); return; }
             var i = new ProcessStartInfo(more ? More : Engine) { UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true, RedirectStandardInput = true, WorkingDirectory = "/" }; if (more) { i.ArgumentList.Add("run"); i.ArgumentList.Add(w.Real); } else { i.ArgumentList.Add(w.Id); foreach (var a in q) i.ArgumentList.Add(a); i.ArgumentList.Add("--live"); } int got = 0;
             Process p; try { p = Process.Start(i); } catch (System.ComponentModel.Win32Exception) { put(2, more ? "This tool isn't installed" : "The engine isn't installed", "Install both again from the same package.", ""); return; }
-            using (p) using (stop.Register(() => { try { p.Kill(); } catch (InvalidOperationException) { } }))
+            using (p) using (stop.Register(() => Ask(p)))
             {
                 p.ErrorDataReceived += (o, e) => { }; p.BeginErrorReadLine(); string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
                 try { if (more) p.StandardInput.Write(Json.Write(q.Select(a => (object)(a.StartsWith("~/", StringComparison.Ordinal) ? home + a.Substring(1) : a)).ToList())); p.StandardInput.Close(); } catch (IOException) { }   /* the boxes go in here, never on the command line: another user could read a password there */

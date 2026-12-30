@@ -4,6 +4,7 @@
 #   --all      the engine too; its history and settings stay
 #   --purge    everything, history and settings too
 set -eu
+PATH=/usr/sbin:/usr/bin:/sbin:/bin:/usr/local/bin:$PATH; export PATH; umask 022   # "su" may leave out sbin; a strict umask would close our folders to users
 here=$(cd "$(dirname "$0")" && pwd)
 case "${1:-}" in ""|--all|--purge) ;; *) echo "usage: sudo ./uninstall-desktop.sh [--all | --purge]" >&2; exit 2 ;; esac
 [ "$(id -u)" = 0 ] || { echo "uninstall-desktop: run it as root: sudo ./uninstall-desktop.sh" >&2; exit 1; }
@@ -13,5 +14,5 @@ if command -v update-desktop-database >/dev/null 2>&1; then update-desktop-datab
 case "${1:-}" in
     --all) sh "$here/uninstall.sh" ;;
     --purge) sh "$here/uninstall.sh" --purge ;;
-    *) echo "The window is removed. The engine keeps watching (sudo ./uninstall-desktop.sh --all removes it too)." ;;
+    *) echo "The window is removed. Each user's own choices stay in ~/.config/adeebometer, a few libraries in ~/.net/adeebometer-*. The engine keeps watching (sudo ./uninstall-desktop.sh --all removes it too)." ;;
 esac

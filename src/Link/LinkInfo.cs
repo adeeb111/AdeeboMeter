@@ -270,6 +270,9 @@ namespace AdeeboMeter
         public static volatile bool LastCapped;   /* T136-2: the last List stopped at 400 - there were more */
         public static List<Bss> List(bool scan, out string err)
         {
+#if LINUX
+            LastCapped = false; return Nix.Heard2(out err);
+#endif
             var res = new List<Bss>(); err = ""; LastCapped = false; IntPtr h = IntPtr.Zero, ifl = IntPtr.Zero;
             try
             {

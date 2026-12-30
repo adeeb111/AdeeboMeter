@@ -43,7 +43,7 @@ Checks you start	Comprobaciones que inicias
 Companion	Compañero
 Connections	Conexiones
 Corner widget size	Tamaño del widget
-Dark	Dark
+Dark	Oscuro
 Delete all saved history now	Borrar todo el historial guardado ahora
 Details	Detalles
 EXPERT INFO (WIRESHARK)	DATOS AVANZADOS (WIRESHARK)
@@ -81,7 +81,7 @@ Keep history for	Guardar historial por
 Lag graph for streaming	Gráfico de retrasos del streaming
 Language	Idioma
 Learn	Aprender
-Light	Light
+Light	Claro
 Live	En vivo
 Live capture	Captura en vivo
 Live capture stops after	La captura en vivo se detiene tras

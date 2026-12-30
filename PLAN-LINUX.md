@@ -40,7 +40,8 @@ Two packages, one engine:
   hunters saw and the test build was made from: a fix goes into `dev-2.1`.
 - 29 Dec 2026 (Adeeb): the desktop gets the full power of the Windows app, the Pi stays small. First step done: 119 of its tools run on Linux from the same source
   (`desktop/tools/`). 30 Dec (Adeeb): the menu follows Windows - Home, My Internet, My PC, My Apps, My Security, Toolbox, History - with Services and updates and the System log as Linux's own; the Pi gets only the useful few.
-  Next: Terminal, Network Lab, Learn, reports; then Gaming, Streaming, Trading, AI & Agents.
+  30 Dec: Terminal, Network Lab and Learn are in. Next, most useful first (gap hunt): what fills a drive (My storage), guided What's wrong?, replay a day and reports (the engine writes the minutes, no door
+  question gives them out yet), more in All apps / What's running, updates on Fedora and Arch, Privacy and World; then Gaming, Streaming, Trading, AI & Agents, the corner widget.
 - A Linux release must never be marked "latest" on GitHub: the Windows app's update check and the website's download buttons use that.
 
 Order: (1) `device` in the engine: services, drives, updates, why it started again. (2) try it on a real Pi. (3) the window.

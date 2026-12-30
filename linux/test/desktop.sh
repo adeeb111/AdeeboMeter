@@ -8,7 +8,7 @@ U=abdesk; P=$(mktemp -d); chmod 755 "$P"; ok=0; bad=0; XV=
 say() { if [ "$1" = 0 ]; then ok=$((ok + 1)); echo "ok    $2"; else bad=$((bad + 1)); echo "FAIL  $2 - ${3:-}"; fi; }
 clean() { pkill -u $U 2>/dev/null; [ -z "$XV" ] || kill "$XV" 2>/dev/null; "$P/uninstall-desktop.sh" --purge >/dev/null 2>&1; userdel -r $U >/dev/null 2>&1; rm -rf "$P"; }
 trap clean EXIT
-cp "$ENG" "$P/adeebometer"; cp "$WIN" "$P/adeebometer-window"; cp "$TOOLS" "$P/adeebometer-tools"; cp "$HERE"/linux/service/* "$HERE"/desktop/package/* "$P/"; useradd -m $U
+cp "$ENG" "$P/adeebometer"; cp "$WIN" "$P/adeebometer-window"; cp "$TOOLS" "$P/adeebometer-tools"; cp "$HERE/desktop/tools/am" "$P/"; cp "$HERE"/linux/service/* "$HERE"/desktop/package/* "$P/"; useradd -m $U
 desktop-file-validate "$P/adeebometer.desktop" > "$WORK/entry.txt" 2>&1; say $? "the menu entry is valid" "$(cat "$WORK/entry.txt")"
 SUDO_USER=$U "$P/install-desktop.sh" > "$WORK/install.txt" 2>&1; say $? "install-desktop.sh" "$(tail -5 "$WORK/install.txt")"
 [ -x /usr/local/bin/adeebometer-window ] && [ -s /usr/local/share/applications/adeebometer.desktop ] && [ -s /usr/local/share/icons/hicolor/256x256/apps/adeebometer.png ]; say $? "program, menu entry and icon are in"
@@ -20,6 +20,8 @@ W=$(pgrep -u $U -x adeebometer-win | head -1); [ -n "$W" ]; say $? "the window i
 as timeout 20 adeebometer status > "$WORK/status.txt" 2>&1; say $? "an ordinary user gets an answer" "$(cat "$WORK/status.txt")"
 M=/usr/local/lib/adeebometer/adeebometer-tools
 tool() { as env AB_TRACE=1 timeout 90 $M run "$1" <<<"$2" > "$WORK/tool-$1.txt" 2>&1; grep -q "$3" "$WORK/tool-$1.txt" && ! grep -q "didn't work\|^WINDOWS" "$WORK/tool-$1.txt"; say $? "tool $1" "$(head -c 600 "$WORK/tool-$1.txt")"; }
+as /usr/local/lib/adeebometer/am subnet 10.0.0.0/24 > "$WORK/am.txt" 2>&1; grep -q "10.0.0.255" "$WORK/am.txt"; say $? "am, in a terminal" "$(tail -3 "$WORK/am.txt")"
+as $M lab path /home/$U/Documents/AdeeboMeter/lab.html </dev/null > "$WORK/lab.txt" 2>&1; as grep -q '"path":{' /home/$U/Documents/AdeeboMeter/lab.html; say $? "Network Lab's page with the path in it" "$(cat "$WORK/lab.txt")"
 tool dest '["cloudflare.com"]' "is reachable"; tool subnet '["10.1.2.3/20"]' 10.1.15.255; tool dig '["cloudflare.com","A"]' NOERROR; tool https '["cloudflare.com"]' "good padlock"; tool gateway '[]' "Your gateway"; tool ping '["127.0.0.1","10","50"]' "0 of 10"; tool manyports '["cloudflare.com","web"]' "443 HTTPS"
 as timeout 60 adeebometer-window services; say $? "a second start hands over to the first"; [ "$(pgrep -u $U -xc adeebometer-win)" = 1 ]; say $? "still one window"
 M=$(awk '/VmRSS/{print int($2/1024)}' "/proc/$W/status" 2>/dev/null || echo 999); a=$(awk '{print $14+$15}' "/proc/$W/stat"); sleep 20; b=$(awk '{print $14+$15}' "/proc/$W/stat"); echo "      memory $M MB, processor $(((b - a) * 5)) hundredths of a percent"

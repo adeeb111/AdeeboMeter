@@ -43,7 +43,7 @@ Checks you start	فحوصات تشغّلها بنفسك
 Companion	المساعد
 Connections	الاتصالات
 Corner widget size	حجم ويدجت الزاوية
-Dark	Dark
+Dark	داكن
 Delete all saved history now	احذف كل السجل المحفوظ
 Details	التفاصيل
 EXPERT INFO (WIRESHARK)	معلومات متقدمة للخبراء (WIRESHARK)
@@ -81,7 +81,7 @@ Keep history for	مدة حفظ السجل
 Lag graph for streaming	رسم بياني للتأخير أثناء البث المباشر
 Language	اللغة
 Learn	تعلّم
-Light	Light
+Light	فاتح
 Live	مباشر
 Live capture	التقاط مباشر
 Live capture stops after	يتوقف الالتقاط المباشر بعد

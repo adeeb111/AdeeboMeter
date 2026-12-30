@@ -223,3 +223,30 @@ Charge level	Niveau de charge	Nivel de carga	مستوى الشحن	চার্�
 Kind	Type	Tipo	النوع	ধরন	类型
 Drives	Disques	Unidades	الأقراص	ড্রাইভ	驱动器
 Times charged	Nombre de charges	Veces cargada	مرات الشحن	কতবার চার্জ হয়েছে	充电次数
+The way is open, but a part of it is slow.	Le chemin est ouvert, mais une partie est lente.	El camino está abierto, pero una parte va lenta.	الطريق مفتوح، لكن جزءًا منه بطيء.	পথ খোলা, তবে একটি অংশ ধীর।	线路畅通，但有一段较慢。
+Not every part could be measured yet.	Toutes les parties n'ont pas encore pu être mesurées.	Aún no se pudieron medir todas las partes.	لم يتسنَّ قياس كل الأجزاء بعد.	এখনও সব অংশ মাপা যায়নি।	尚有部分未能测量。
+Nothing risky found in what could be read.	Rien de risqué trouvé dans ce qui a pu être lu.	Nada peligroso en lo que se pudo leer.	لم يُعثر على ما يشكّل خطرًا فيما أمكن قراءته.	যা পড়া গেছে তাতে ঝুঁকির কিছু পাওয়া যায়নি।	在可读取的部分中未发现风险。
+The system's log didn't answer in 15 seconds.	Le journal du système n'a pas répondu en 15 secondes.	El registro del sistema no respondió en 15 segundos.	لم يستجب سجل النظام خلال 15 ثانية.	সিস্টেম লগ ১৫ সেকেন্ডে সাড়া দেয়নি।	系统日志在 15 秒内没有响应。
+Only the newest 500 errors are read.	Seules les 500 erreurs les plus récentes sont lues.	Solo se leen los 500 errores más recientes.	تُقرأ أحدث 500 خطأ فقط.	শুধু সর্বশেষ ৫০০টি ত্রুটি পড়া হয়।	仅读取最新的 500 条错误。
+Last 30 days	30 derniers jours	Últimos 30 días	آخر 30 يومًا	গত ৩০ দিন	最近 30 天
+Show older	Voir plus ancien	Ver anteriores	عرض الأقدم	আরও পুরোনো দেখুন	显示更早的
+New shell	Nouveau shell	Nueva shell	صدفة جديدة	নতুন শেল	新建 Shell
+How is my network?	Comment va mon réseau ?	¿Cómo va mi red?	كيف حال شبكتي؟	আমার নেটওয়ার্ক কেমন?	我的网络怎么样？
+Ctrl+Shift+C copies · Ctrl+Shift+V pastes · Ctrl+Tab leaves	Ctrl+Maj+C copie · Ctrl+Maj+V colle · Ctrl+Tab quitte	Ctrl+Mayús+C copia · Ctrl+Mayús+V pega · Ctrl+Tab sale	Ctrl+Shift+C للنسخ · Ctrl+Shift+V للصق · Ctrl+Tab للخروج	Ctrl+Shift+C কপি · Ctrl+Shift+V পেস্ট · Ctrl+Tab বেরোনো	Ctrl+Shift+C 复制 · Ctrl+Shift+V 粘贴 · Ctrl+Tab 离开
+{0} of {1} questions answered right	{0} questions sur {1} bien répondues	{0} de {1} preguntas acertadas	{0} من {1} أسئلة أُجيب عنها صوابًا	{1}টির মধ্যে {0}টি প্রশ্নের সঠিক উত্তর	答对 {0} / {1} 题
+{0} more: type to find one	{0} de plus : tapez pour chercher	{0} más: escribe para buscar	{0} أخرى: اكتب للبحث	আরও {0}টি: খুঁজতে লিখুন	还有 {0} 个：输入以查找
+Draw your network the way an engineer would, then break one thing and watch the packet stop where it fails. It opens in your browser; nothing is sent.	Dessinez votre réseau comme un ingénieur, puis cassez une chose et voyez le paquet s'arrêter là où ça bloque. S'ouvre dans votre navigateur ; rien n'est envoyé.	Dibuja tu red como un ingeniero, rompe una cosa y mira dónde se detiene el paquete. Se abre en tu navegador; no se envía nada.	ارسم شبكتك كما يفعل المهندس، ثم عطّل شيئًا واحدًا وشاهد أين تتوقف الحزمة. يُفتح في متصفحك ولا يُرسل شيء.	প্রকৌশলীর মতো আপনার নেটওয়ার্ক আঁকুন, তারপর একটি জিনিস ভেঙে দেখুন প্যাকেট কোথায় থামে। এটি ব্রাউজারে খোলে; কিছুই পাঠানো হয় না।	像工程师一样画出您的网络，然后弄坏一处，看数据包停在哪里。它在浏览器中打开，不发送任何内容。
+Open the lab	Ouvrir le labo	Abrir el laboratorio	افتح المختبر	ল্যাব খুলুন	打开实验室
+Your drawings, or a new one.	Vos dessins, ou un nouveau.	Tus dibujos o uno nuevo.	رسوماتك أو رسم جديد.	আপনার আঁকা, অথবা নতুন একটি।	您的图纸，或新建一张。
+One thing fails. Can you find it?	Une chose tombe en panne. La trouverez-vous ?	Algo falla. ¿Lo encuentras?	شيء واحد يتعطل. هل تجده؟	একটি জিনিস বিকল। খুঁজে পাবেন?	有一处出故障，您能找到吗？
+Your own network	Votre propre réseau	Tu propia red	شبكتك أنت	আপনার নিজের নেটওয়ার্ক	您自己的网络
+The way to the internet now, router by router.	Le chemin vers Internet maintenant, routeur par routeur.	El camino a internet ahora, router a router.	الطريق إلى الإنترنت الآن، راوترًا بعد راوتر.	এখন ইন্টারনেটের পথ, রাউটার ধরে ধরে।	当前通往互联网的路径，逐个路由器。
+Looking around...	Recherche autour...	Mirando alrededor...	جارٍ البحث حولك...	আশেপাশে দেখা হচ্ছে...	正在查看周围...
+Following the way there...	Suivi du chemin...	Siguiendo el camino...	جارٍ تتبّع الطريق...	পথ অনুসরণ করা হচ্ছে...	正在追踪路径...
+Making the page...	Création de la page...	Creando la página...	جارٍ إنشاء الصفحة...	পাতা তৈরি হচ্ছে...	正在生成页面...
+The lab couldn't be made	Le labo n'a pas pu être créé	No se pudo crear el laboratorio	تعذّر إنشاء المختبر	ল্যাব তৈরি করা যায়নি	无法生成实验室
+No browser opened	Aucun navigateur ne s'est ouvert	No se abrió ningún navegador	لم يُفتح أي متصفح	কোনো ব্রাউজার খোলেনি	没有打开浏览器
+Open this file yourself.	Ouvrez ce fichier vous-même.	Abre este archivo tú mismo.	افتح هذا الملف بنفسك.	ফাইলটি নিজে খুলুন।	请自行打开此文件。
+It is open in your browser	C'est ouvert dans votre navigateur	Está abierto en tu navegador	إنه مفتوح في متصفحك	আপনার ব্রাউজারে খোলা হয়েছে	已在浏览器中打开
+Drawings you make stay in that browser.	Vos dessins restent dans ce navigateur.	Tus dibujos quedan en ese navegador.	تبقى رسوماتك في ذلك المتصفح.	আপনার আঁকাগুলো ওই ব্রাউজারেই থাকে।	您画的图保存在该浏览器中。
+Not visible to the engine, read by this window	Invisible pour le moteur, lu par cette fenêtre	El motor no lo ve; lo lee esta ventana	لا يراه المحرك، تقرؤه هذه النافذة	ইঞ্জিন দেখতে পায় না, এই উইন্ডো পড়েছে	引擎看不到，由此窗口读取

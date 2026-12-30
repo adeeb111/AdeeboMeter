@@ -43,7 +43,7 @@ Checks you start	আপনার চালানো পরীক্ষা
 Companion	বন্ধু
 Connections	কানেকশনস
 Corner widget size	কোণার উইজেটের সাইজ
-Dark	Dark
+Dark	গাঢ়
 Delete all saved history now	সব সংরক্ষিত ইতিহাস মুছুন
 Details	বিস্তারিত
 EXPERT INFO (WIRESHARK)	বিশেষজ্ঞের তথ্য (WIRESHARK)
@@ -81,7 +81,7 @@ Keep history for	ইতিহাস রাখা হবে
 Lag graph for streaming	স্ট্রিমিংয়ের ল্যাগ গ্রাফ
 Language	ভাষা
 Learn	শিখুন
-Light	Light
+Light	হালকা
 Live	লাইভ
 Live capture	লাইভ ক্যাপচার
 Live capture stops after	লাইভ ক্যাপচার চলবে

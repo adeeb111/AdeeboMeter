@@ -1,0 +1,3 @@
+#!/bin/sh
+# am: every tool of AdeeboMeter as a command (am, am <tool>, am dig example.com)
+exec "$(dirname "$(readlink -f "$0")")/adeebometer-tools" am "$@"

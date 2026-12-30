@@ -82,10 +82,10 @@ ups	UPS runtime	Battery - e.g. 2 x 12 V 9 Ah, or 216 Wh|Load - e.g. 300 W|Invert
 sla	Uptime and downtime (SLA)	Uptime - e.g. 99.9%, or a downtime like 4 h a year	0
 growth	When does storage fill up?	Storage now - e.g. 10 TB|Growth - e.g. 3% a month or 2 TB a year|Capacity (optional) - e.g. 40 TB	000
 bandwidth	Bandwidth and transfer time	Size - e.g. 4.7 GB (optional)|Speed - e.g. 100 Mbps or 12 MB/s|Time - e.g. 10 min (optional) - any two give the third	000
-stream	Streaming bitrate and upload	Resolution and frame rate - e.g. 1080p60|Codec - H264, HEVC or AV1|Your upload (optional) - e.g. 10 Mbps	010
+stream	Streaming bitrate and upload	Resolution and frame rate - e.g. 1080p60|Codec - H264, HEVC or AV1|Your upload (optional) - e.g. 10 Mbps	000
 datause	Monthly data use	Video hours a day - e.g. 3 h HD (or SD, 4K)|Video call hours a day - e.g. 1|Gaming hours a day - e.g. 2	000
 plan	Is my plan fast enough?	Plan download - e.g. 300 Mbps|Plan upload (optional) - e.g. 20 Mbps|Busy at once - e.g. 2 4k, 1 call, 1 game	000
-jitterbuf	Jitter buffer size	Delay variation - e.g. 30 ms, or the range 20-70 ms|Packet time (ms) - 10, 20 or 30|Codec (optional) - G711, G729 or Opus	001
+jitterbuf	Jitter buffer size	Delay variation - e.g. 30 ms, or the range 20-70 ms|Packet time (ms) - 10, 20 or 30|Codec (optional) - G711, G729 or Opus	000
 tdm	E1 and T1 timeslots	Line - E1 or T1|Timeslots (optional) - 1 to 31	00
 pnl	Profit, loss and break-even	Buy price|Sell price|Shares|Fees	0000
 possize	Position size from risk	Account|Risk per trade|Entry price|Stop price	0000
@@ -111,7 +111,7 @@ certmatch	Check certificate and key	Certificate - the file your CA sent back, or
 certlive	Compare file vs live server	Certificate - the file you meant to deploy|Server - e.g. vpn.example.com or 10.0.0.5:8443	00
 https	HTTPS check	Site - e.g. example.com or vpn.example.com:8443	0
 certfile	Inspect a certificate file	File path, or paste the PEM text	0
-chain	Chain check (the ladder of trust)	Certificate - file path or pasted PEM|Its intermediate / root files (optional, separate with ;) - empty uses Windows' own stores	00
+chain	Chain check (the ladder of trust)	Certificate - file path or pasted PEM|Its intermediate / root files (optional, separate with ;) - empty uses this system's own list	00
 pfx	Check a PFX / P12	File path|Password - used once, never kept	01
 csr	Decode a CSR	File path, or paste the PEM text	0
 certconv	Convert a certificate (PEM / DER)	File path - the new file goes next to it	0
