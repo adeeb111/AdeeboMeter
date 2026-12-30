@@ -16,7 +16,8 @@ fail() { echo "install: $*" >&2; exit 1; }
 
 [ $# -le 1 ] || fail "one binary at most: sudo ./install.sh [path-to-binary]"
 [ "$(id -u)" = 0 ] || fail "run it as root: sudo ./install.sh"
-exec 9>/run/adeebometer-install.lock; flock -n 9 || fail "another install is running"
+# one lock for the whole of it: install-desktop.sh holds it already when it calls this
+[ "${AB_LOCKED:-}" = 1 ] || { exec 9>/run/adeebometer-install.lock; flock -n 9 || fail "another install is running"; }
 command -v systemctl >/dev/null 2>&1 || fail "this system has no systemd"
 [ -f "$new" ] || fail "there is no program at $new"
 for f in adeebometer.service adeebometer.conf; do [ -f "$here/$f" ] || fail "$f is missing beside install.sh"; done

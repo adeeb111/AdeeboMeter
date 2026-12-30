@@ -6,7 +6,7 @@ PATH=/usr/sbin:/usr/bin:/sbin:/bin:/usr/local/bin:$PATH; export PATH; umask 022 
 purge=no
 case "${1:-}" in "") ;; --purge) purge=yes ;; *) echo "usage: sudo ./uninstall.sh [--purge]" >&2; exit 2 ;; esac
 [ "$(id -u)" = 0 ] || { echo "uninstall: run it as root: sudo ./uninstall.sh" >&2; exit 1; }
-exec 9>/run/adeebometer-install.lock; flock -n 9 || { echo "uninstall: an install is running" >&2; exit 1; }
+[ "${AB_LOCKED:-}" = 1 ] || { exec 9>/run/adeebometer-install.lock; flock -n 9 || { echo "uninstall: an install is running" >&2; exit 1; }; }
 
 systemctl disable --now adeebometer >/dev/null 2>&1 || true
 case "$(systemctl is-active adeebometer 2>/dev/null || true)" in

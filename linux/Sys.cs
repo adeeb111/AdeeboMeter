@@ -27,6 +27,13 @@ namespace AdeeboMeter
         public static void SyncDir(string dir) { int fd = open(Z(dir), 0x80000); if (fd < 0) return; fsync(fd); close(fd); }
         // the kernel's own answer: has a time server set this clock? (STA_UNSYNC). A Pi has no clock battery
         public static bool ClockSynced() { var b = new byte[256]; int r = adjtimex(b); if (r < 0) return false; int status = BitConverter.ToInt32(b, 40); return (status & 0x40) == 0; }
+        // how far this clock runs off by itself, as the kernel has learned it from the time servers (parts in a million); NaN: nobody ever set it
+        public static double Drift() { var b = new byte[256]; if (adjtimex(b) < 0 || (BitConverter.ToInt32(b, 40) & 0x40) != 0) return double.NaN; return BitConverter.ToInt64(b, 16) / 65536.0; }
+        // a question to the firmware in words, as "vcgencmd" asks it; "" = no answer. Only what reads is ever asked
+        public static string Words(string what)
+        {
+            int fd = open(Z("/dev/vcio_gencmd"), 0x80000); if (fd < 0) return ""; try { var m = new uint[1031]; m[0] = 4124; m[2] = 0x00030080; m[3] = 4100; var w = Encoding.ASCII.GetBytes(what + "\0"); Buffer.BlockCopy(w, 0, m, 24, w.Length); if (ioctl(fd, 0xC0086400u, m) < 0 || m[1] != 0x80000000 || m[5] != 0) return ""; var b = new byte[4096]; Buffer.BlockCopy(m, 24, b, 0, b.Length); int end = Array.IndexOf(b, (byte)0); return Encoding.ASCII.GetString(b, 0, end < 0 ? b.Length : end); } finally { close(fd); }
+        }
         // the drive that holds a folder is read-only now (a worn SD card is turned read-only by Linux itself)
         public static bool ReadOnly(string dir) { var b = new byte[256]; if (statvfs(Z(dir), b) != 0) return false; return (BitConverter.ToUInt64(b, 72) & 1) != 0; }
         // a write was refused because the disk can only be read: newer kernels turn a failing card read-only without saying so in statvfs. Until a write works again

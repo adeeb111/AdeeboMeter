@@ -89,6 +89,7 @@ namespace AdeeboMeter
     {
         static readonly CultureInfo C = CultureInfo.InvariantCulture;
         // three parts, each looked at on a thread of its own: a drive or a program that hangs holds nothing else up, and what is old isn't told as now
+        public static volatile HostNow Deep = new HostNow(); public static volatile Dictionary<string, long> StartsOf = new Dictionary<string, long>();   /* Deep: what the longer looks found (engine/Habits.cs). Again: how often the system started each service again */
         static volatile HostNow svc = new HostNow(), drv = new HostNow(), upd = new HostNow(); const double OldMin = 6;
         public static HostNow Now
         {
@@ -96,7 +97,7 @@ namespace AdeeboMeter
             {
                 var a = svc; var b = drv; var c = upd; var now = Clock.Mono; Func<HostNow, bool> fresh = x => x.At != DateTime.MinValue && (now - x.At).TotalMinutes <= OldMin; var h = new HostNow { Why = Get("why"), Kernel = Clean(Running, 80), Looked = a.At != DateTime.MinValue || b.At != DateTime.MinValue || c.At != DateTime.MinValue }; if (Clocks.Known) h.Booted = Clocks.Utc().AddSeconds(-Clocks.Up());
                 if (fresh(a)) { h.Failed = a.Failed; h.Looping = a.Looping; h.Services = a.Services; h.Wrong.AddRange(a.Wrong); } if (fresh(b)) { h.Rooms = b.Rooms; h.Hidden = b.Hidden; h.Wrong.AddRange(b.Wrong); } if (fresh(c)) { h.Waiting = c.Waiting; h.Security = c.Security; h.Held = c.Held; h.ListDays = c.ListDays; h.Restart = c.Restart; h.RestartWhy = c.RestartWhy; h.Wrong.AddRange(c.Wrong); }
-                h.All = (fresh(a) || fresh(b) || fresh(c)) && a.At != DateTime.MinValue && b.At != DateTime.MinValue && c.At != DateTime.MinValue; string hang = Hanging(); if (hang != "") { h.Wrong.Add(Tuple.Create(1, hang)); h.Wrong.AddRange(b.Wrong.Select(w => Tuple.Create(w.Item1, "Last known: " + w.Item2))); }
+                h.All = (fresh(a) || fresh(b) || fresh(c)) && a.At != DateTime.MinValue && b.At != DateTime.MinValue && c.At != DateTime.MinValue; if (fresh(Deep)) h.Wrong.AddRange(Deep.Wrong); string hang = Hanging(); if (hang != "") { h.Wrong.Add(Tuple.Create(1, hang)); h.Wrong.AddRange(b.Wrong.Select(w => Tuple.Create(w.Item1, "Last known: " + w.Item2))); }
                 h.At = new[] { a, b, c }.Where(x => x.At != DateTime.MinValue).Select(x => x.At).DefaultIfEmpty(DateTime.MinValue).Min(); h.Wrong = h.Wrong.OrderByDescending(x => x.Item1).ToList(); return h;
             }
         }
@@ -140,7 +141,7 @@ namespace AdeeboMeter
         static void Services(HostNow h)
         {
             string hang = Hanging(); if (hang != "") troubles.Is("h:drives", "storage", 2, hang, "The drives answer again."); if (drv.At != DateTime.MinValue && hang == "") troubles.Done(k => k == "h:drives"); else troubles.Stay("h:drives");
-            var l = Read(Units()); if (l == null || l.Count == 0) return; h.Services = l.Count(u => u.Id.EndsWith(".service", StringComparison.Ordinal)); h.Failed = l.Where(u => u.Active == "failed").ToList(); h.Looping = l.Where(u => Again(u) && u.Active != "failed" && u.Active != "inactive").ToList(); var by = new Dictionary<string, Unit>(StringComparer.Ordinal); foreach (var u in l) by[u.Id] = u; foreach (var k in starts.Keys.Where(k => !by.ContainsKey(k)).ToList()) starts.Remove(k);
+            var l = Read(Units()); if (l == null || l.Count == 0) return; StartsOf = l.GroupBy(u => u.Id).ToDictionary(q => q.Key, q => q.First().Starts); h.Services = l.Count(u => u.Id.EndsWith(".service", StringComparison.Ordinal)); h.Failed = l.Where(u => u.Active == "failed").ToList(); h.Looping = l.Where(u => Again(u) && u.Active != "failed" && u.Active != "inactive").ToList(); var by = new Dictionary<string, Unit>(StringComparer.Ordinal); foreach (var u in l) by[u.Id] = u; foreach (var k in starts.Keys.Where(k => !by.ContainsKey(k)).ToList()) starts.Remove(k);
             foreach (var u in h.Failed) { string b = Because(u); Say(h, "s:" + u.Id, "service", 2, Called(u) + " failed" + (b == "" ? "." : ": " + b + "."), Called(u) + " is no longer failed."); }
             foreach (var u in h.Looping) Say(h, "l:" + u.Id, "service", 2, Called(u) + " keeps stopping and being started again.", Called(u) + " stays up again.");
             bool young = (Clock.Mono - begun).TotalMinutes < 125; Func<Unit, bool> lately = u => { Starts x; return starts.TryGetValue(u.Id, out x) && x.Last != DateTime.MinValue && (Clock.Mono - x.Last).TotalMinutes < 120; }; Func<string, Unit> of = k => { Unit u; by.TryGetValue(k.Substring(2), out u); return u; }; Func<Unit, bool> rests = u => u == null || u.Active == "inactive" || u.Active == "failed";
@@ -277,6 +278,6 @@ namespace AdeeboMeter
             if (!Cfg.Device) return; int wait = 20000; foreach (var part in new Action[] { LookServices, LookDrives, LookUpdates }) { int first = wait; wait += 5000; var go = part; new Thread(() => { if (stop.WaitOne(first)) return; do go(); while (!stop.WaitOne(60000)); }) { IsBackground = true, Name = "device" }.Start(); }
         }
         public static void Stop() { stop.Set(); }
-        internal static void ResetForTest() { starts.Clear(); wrote.Clear(); aptAt = DateTime.MinValue; aptFor = ""; aptAll = aptHeld = -1; aptSec = null; aptBroken = false; begun = DateTime.MinValue; svc = new HostNow(); drv = new HostNow(); upd = new HostNow(); troubles = new Troubles("troubles.txt"); lock (kept) kept.Clear(); }
+        internal static void ResetForTest() { Deep = new HostNow(); starts.Clear(); wrote.Clear(); aptAt = DateTime.MinValue; aptFor = ""; aptAll = aptHeld = -1; aptSec = null; aptBroken = false; begun = DateTime.MinValue; svc = new HostNow(); drv = new HostNow(); upd = new HostNow(); troubles = new Troubles("troubles.txt"); lock (kept) kept.Clear(); }
     }
 }

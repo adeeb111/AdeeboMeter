@@ -25,6 +25,11 @@ namespace AdeeboMeter
   adeebometer events [after]      what happened after that number
   adeebometer health              how this device feels: heat, power, memory, disk
   adeebometer device              what it needs: failed services, drives, updates, why it last started
+  adeebometer vitals              the device in depth, and what is usual at this hour
+  adeebometer trend heat [week]   how one reading was: heat, processor, memory, watts, disk_write ...
+  adeebometer moment 14:10        what was going on in it at that time
+  adeebometer programs            who uses it: each service by its name
+  adeebometer around              the home's devices, ad blocker, AI, containers, backups
       --json                      the same, as the raw answer
 
 " + NetTools.Help() + @"
@@ -47,13 +52,18 @@ To let another user ask: " + Place.LetIn;
                 else if (x == "--data" || x == "--run" || x == "--conf") { if (++i >= argv.Length || argv[i] == "") return Wrong(x + " needs a " + (x == "--conf" ? "file" : "folder") + "."); string v; try { v = Path.GetFullPath(argv[i]); } catch (ArgumentException) { return Wrong(x + ": that is no path."); } if (x == "--data") Cfg.DataDir = v; else if (x == "--run") Cfg.RunDir = v; else conf = v; }
                 else if (x.StartsWith("--", StringComparison.Ordinal)) return Wrong("There is no option " + x + "."); else a.Add(x);
             }
-            string cmd = a.Count > 0 ? a[0] : "help"; var tool = NetTools.Find(cmd); if (tool != null) return NetTools.Cli(tool, a.Skip(1).ToArray(), json, live); int max = cmd == "ask" ? 3 : cmd == "outages" || cmd == "events" ? 2 : 1; if (a.Count > max && cmd != "help" && cmd != "version") return Wrong("Too much after \"" + cmd + "\": " + a[max]); string arg = a.Count > 1 ? a[1] : "";
+            string cmd = a.Count > 0 ? a[0] : "help"; var tool = NetTools.Find(cmd); if (tool != null) return NetTools.Cli(tool, a.Skip(1).ToArray(), json, live); int max = cmd == "ask" ? 3 : cmd == "outages" || cmd == "events" ? 2 : cmd == "trend" || cmd == "moment" ? 3 : 1; if (a.Count > max && cmd != "help" && cmd != "version") return Wrong("Too much after \"" + cmd + "\": " + a[max]); string arg = a.Count > 1 ? a[1] : "";
             switch (cmd)
             {
                 case "run": return Engine(conf);
                 case "status": return Show(cmd, null, json, Status);
                 case "health": return Show(cmd, null, json, Health);
                 case "device": return Show(cmd, null, json, Device);
+                case "vitals": return Show(cmd, null, json, Vitals1);
+                case "programs": return Show(cmd, null, json, Programs1);
+                case "around": return Show(cmd, null, json, Around);
+                case "trend": { var q = new Dictionary<string, object> { { "what", arg == "" ? "heat" : arg } }; if (a.Count > 2) q["when"] = a[2]; return Show(cmd, q, json, Trend); }
+                case "moment": return arg == "" ? Wrong("moment takes a time: 14:10, or 2026-12-30 14:10.") : Show(cmd, new Dictionary<string, object> { { "time", a.Count > 2 ? arg + " " + a[2] : arg } }, json, Moment);
                 case "outages": { DateTime f, t; string w, bad = Mcp.Window(arg.ToLowerInvariant(), 0, DateTime.Now, out f, out t, out w); return bad != "" ? Wrong(bad) : Show(cmd, arg == "" ? null : new Dictionary<string, object> { { "when", arg } }, json, Outages); }
                 case "events": { long n = 0; if (arg != "" && (!long.TryParse(arg, NumberStyles.None, CultureInfo.InvariantCulture, out n))) return Wrong("events takes an event number, 0 or more."); return Show("events_since", new Dictionary<string, object> { { "after", (double)n } }, json, Events); }
                 case "ask":
@@ -126,6 +136,21 @@ To let another user ask: " + Place.LetIn;
             var s = D(O(d, "services")); Console.WriteLine("  services   " + (S(s, "known") == "yes" ? S(s, "watched") + " watched, " + Ls(s, "failed").Count + " failed, " + Ls(s, "restarting").Count + " starting again and again" : "not known here"));
             foreach (var x in Ls(d, "storage").Select(D)) { double u = O(x, "used_pct") is double ? (double)O(x, "used_pct") : 0; int n = (int)Math.Round(Math.Max(0, Math.Min(100, u)) / 5); Console.WriteLine("  storage    [" + new string('#', n) + new string('.', 20 - n) + "] " + S(x, "used_pct").PadLeft(4) + "%  " + Host.Size(O(x, "free_gb") is double ? (double)O(x, "free_gb") : 0) + " free  " + S(x, "mount") + (S(x, "read_only") == "yes" ? "  (read only)" : "") + (O(x, "full_in_days") != null ? "  (full in " + S(x, "full_in_days") + " days)" : "")); }
             var u2 = D(O(d, "updates")); Console.WriteLine("  updates    " + (S(u2, "known") == "yes" ? S(u2, "waiting") + " waiting, " + S(u2, "security") + " for security" + (S(u2, "kept_back") != "0" && S(u2, "kept_back") != "" ? ", " + S(u2, "kept_back") + " kept back" : "") : "not known here") + (S(u2, "restart_needed") == "yes" ? ", restart needed" : "")); var b = D(O(d, "started")); Console.WriteLine("  started    " + S(b, "at", "-") + (S(b, "why") != "" ? "  " + S(b, "why") : ""));
+        }
+        static void Vitals1(Dictionary<string, object> d)
+        {
+            Console.WriteLine(S(d, "summary")); foreach (var x in Ls(d, "readings").Select(D)) Console.WriteLine("  " + (S(x, "unusual") == "yes" ? "! " : "  ") + S(x, "what").PadRight(40) + S(x, "says").PadRight(16) + (S(x, "usual") != "" ? "usually " + S(x, "usual") : "")); var c = Ls(d, "cores_pct"); if (c.Count > 0) Console.WriteLine("    each core: " + string.Join("  ", c.OfType<double>().Select(z => z.ToString("0", CultureInfo.InvariantCulture) + "%"))); if (S(d, "drive_is") != "") Console.WriteLine("    drive: " + S(d, "drive_is"));
+        }
+        static void Programs1(Dictionary<string, object> d) { Console.WriteLine(S(d, "summary")); foreach (var x in Ls(d, "programs").Select(D).Take(30)) Console.WriteLine("  " + S(x, "name").PadRight(28) + (S(x, "processor_pct", "-") + "%").PadLeft(7) + (S(x, "memory_mb", "-") + " MB").PadLeft(10) + (S(x, "written_today_mb") == "" ? "" : "   wrote " + S(x, "written_today_mb") + " MB today") + (S(x, "restarted_by_the_system") != "" && S(x, "restarted_by_the_system") != "0" ? "   started again " + S(x, "restarted_by_the_system") + " times" : "") + (S(x, "grows") == "yes" ? "   grows" : "")); }
+        static void Trend(Dictionary<string, object> d)
+        {
+            Console.WriteLine(S(d, "summary")); var l = Ls(d, "parts").Select(D).ToList(); double top = l.Select(x => O(x, "average") as double? ?? 0).DefaultIfEmpty(0).Max(); foreach (var x in l) { double v = O(x, "average") as double? ?? 0; Console.WriteLine("  " + S(x, "from").PadRight(17) + new string('#', top <= 0 ? 0 : (int)Math.Round(30 * Math.Max(0, v) / top)).PadRight(31) + S(x, "average") + "  (" + S(x, "least") + " - " + S(x, "most") + ")"); }
+        }
+        static void Moment(Dictionary<string, object> d) { Console.WriteLine(S(d, "summary")); foreach (var x in Ls(d, "readings").Select(D)) Console.WriteLine("  " + S(x, "what").PadRight(40) + S(x, "says").PadRight(16) + (S(x, "hour_before") != "" ? "the hour before: " + S(x, "hour_before") : "")); foreach (var x in Ls(d, "events").Select(D)) Console.WriteLine("  " + S(x, "time") + "  " + S(x, "what")); }
+        static void Around(Dictionary<string, object> d)
+        {
+            Console.WriteLine(S(d, "summary")); foreach (var x in Ls(d, "devices").Select(D)) Console.WriteLine("  " + (S(x, "here") == "yes" ? "here  " : "gone  ") + S(x, "address").PadRight(17) + S(x, "name", S(x, "kind", "-")).PadRight(30) + (S(x, "here") == "yes" ? "" : "last seen " + S(x, "last_seen"))); foreach (var x in Ls(d, "containers").Select(D)) Console.WriteLine("  container " + S(x, "id") + "  " + S(x, "main_program").PadRight(18) + S(x, "processor_pct") + "%  " + S(x, "memory_mb") + " MB"); foreach (var x in Ls(d, "backups").Select(D)) Console.WriteLine("  backup    " + S(x, "name") + "  " + S(x, "state") + "  " + S(x, "last"));
+            var ai = D(O(d, "ai")); foreach (var x in Ls(ai, "models").Select(D)) Console.WriteLine("  AI model  " + S(x, "name") + (S(x, "loaded") == "yes" ? "  loaded" : "") + (S(x, "size_mb") != "" ? "  " + S(x, "size_mb") + " MB" : "")); if (S(ai, "how_it_runs") != "") Console.WriteLine("            " + S(ai, "how_it_runs")); if (Ls(ai, "programs").Count > 0) Console.WriteLine("  AI runs   " + Plain(string.Join(", ", Ls(ai, "programs")))); if (S(ai, "board") != "") Console.WriteLine("  AI board  " + S(ai, "board"));
         }
         static void Health(Dictionary<string, object> d)
         {

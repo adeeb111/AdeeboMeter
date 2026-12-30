@@ -144,7 +144,8 @@ namespace AdeeboMeter
             string plain = (gw + (Ssid != "" ? "@" + Ssid : "")).Replace(':', '-'), key = mac != "" ? mac.Replace(':', '-') : plain; if (mac != "") Baseline.Rename(plain, key); Brain.NetKey = key; Brain.NetLabel = Ssid != "" ? Ssid : kind + " via " + gw;
             IfEvents(l.Iface, kind, gw, DnsServer, l.Vpn, l.VpnNames, l.Ip);
         }
-        void ReadWifi() { if (Cfg.WifiSec == 0) return; string i; lock (L) { if (!HasWifi || Gone != "") return; i = Adapter; } var w = Wifi.Look(i); lock (L) { WifiSignal = w == null ? -1 : w.Pct; if (w != null && w.Ssid != "") Ssid = w.Ssid; if (w != null) WifiChannel = w.Mhz > 0 ? w.Mhz.ToString(CultureInfo.InvariantCulture) + " MHz" : ""; } }
+        public string Ap = "";   /* the access point this device is on */
+        void ReadWifi() { if (Cfg.WifiSec == 0) return; string i; lock (L) { if (!HasWifi || Gone != "") return; i = Adapter; } var w = Wifi.Look(i); lock (L) { WifiSignal = w == null ? -1 : w.Pct; if (w != null && w.Ssid != "") Ssid = w.Ssid; Ap = w == null ? "" : w.Bssid; if (w != null) WifiChannel = w.Mhz > 0 ? w.Mhz.ToString(CultureInfo.InvariantCulture) + " MHz" : ""; } }
         // the networks that answered here before (nets.txt): on one of them silence is an outage from the first minute, also right after a
         // power cut - never "this network never answered". adapter, router, IPv6 router, Wi-Fi name, router answered, internet answered, by ping, the router ignores some pings, only the web works
         const string NetsFile = "nets.txt"; List<string[]> nets;
@@ -254,7 +255,7 @@ namespace AdeeboMeter
         }
 
         // ---------- every second
-        readonly ManualResetEvent stopping = new ManualResetEvent(false); long pRx = -1, pTx = -1; string pIf = ""; DateTime pAt; bool wasQuiet, wasWritten; public volatile Body Body = new Body();
+        readonly ManualResetEvent stopping = new ManualResetEvent(false); long pRx = -1, pTx = -1; string pIf = ""; DateTime pAt; bool wasQuiet, wasWritten; public volatile Body Body = new Body(); internal static volatile Body LastBody; internal static volatile bool LineFine;
         long minute = -1; int worst, known, gwN, netN, asked, lost, wifiN, cpuN; double gwSum, gwMax, netSum, netMax, wifiSum, downSum, upSum, cpuSum, mbDown, mbUp; int ticks; string why = "", minuteKey = "", minuteLabel = ""; bool mixed; DateTime gwSeen, netSeen, tidied = Clock.Mono.AddHours(-5.9);
         void Second()
         {
@@ -266,7 +267,7 @@ namespace AdeeboMeter
                 {
                     var by = Clocks.Look(); if (by != TimeSpan.Zero) ClockMoved(by); Traffic(t0); if (Written != wasWritten) { wasWritten = Written; judge = 0; }   /* an outage starts or ends: its cause is written beside it, not seconds later */
                     if (--judge <= 0) { judge = 10; Judge(); Service.Beat((Clock.Mono - ProbeAt).TotalSeconds < 60 && (Clock.Mono - RouterAt).TotalSeconds < 60); }
-                    bool q = NetQuiet; if (double.IsNaN(EventHook.Unseen)) Ledger.Tick(q);   /* only taken over from the last run: not asked yet */ Runs.Save(q != wasQuiet); wasQuiet = q; if (ticks++ % 30 == 0) Health.Tick(Body = Body.Look()); Minute();
+                    bool q = NetQuiet; if (double.IsNaN(EventHook.Unseen)) Ledger.Tick(q);   /* only taken over from the last run: not asked yet */ Runs.Save(q != wasQuiet); wasQuiet = q; if (ticks++ % 30 == 0) { Health.Tick(Body = Body.Look()); LastBody = Body; } LineFine = !q && NetEverReplied; Minute();
                     if ((t0 - tidied).TotalHours >= 6) { tidied = t0; ThreadPool.QueueUserWorkItem(delegate { History.Tidy(); }); }
                 }
                 catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("second: " + e); }
@@ -302,9 +303,9 @@ namespace AdeeboMeter
             if (e != null && sameBoot && Clocks.Up() - last.To < 300 && Cfg.NetSec > 0) { EventHook.Unseen = last.To; EventHook.Open = true; StillDown(DateTime.Now.AddSeconds(e.Up - Clocks.Up())); wasQuiet = true; Ledger.StillDown(e); }
             else if (e != null) Ledger.Record("inet", 1, "This device stopped while the internet was quiet - when it came back isn't known", last == null ? e.Up : Math.Max(last.N == e.Run ? e.Up : 0, last.To), last ?? new Run { N = e.Run, Off = Clocks.Seconds(e.Utc) - e.Up });
             if (last != null && !last.Clean) Notes.Log("power", 1, (sameBoot ? "AdeeboMeter stopped without a word and was started again" : "This device lost its power or was reset") + was, "", "");
-            Health.Remember(sameBoot); if (Cfg.Device) Host.Begin(last, sameBoot); Runs.Save(true); Host.Start(); probe = new Thread(Probe) { IsBackground = true, Name = "probe" }; second = new Thread(Second) { IsBackground = true, Name = "second" }; router = new Thread(Router) { IsBackground = true, Name = "router" }; probe.Start(); router.Start(); second.Start();
+            Health.Remember(sameBoot); if (Cfg.Device) Host.Begin(last, sameBoot); Runs.Save(true); Host.Start(); Inside.Start(this); probe = new Thread(Probe) { IsBackground = true, Name = "probe" }; second = new Thread(Second) { IsBackground = true, Name = "second" }; router = new Thread(Router) { IsBackground = true, Name = "router" }; probe.Start(); router.Start(); second.Start();
         }
-        public void Stop() { Host.Stop(); stop = true; stopping.Set(); wake.Set(); routerGo.Set(); if (second != null) second.Join(3000); if (probe != null) probe.Join(1500); if (router != null) router.Join(1000); Runs.Save(true, true); }
+        public void Stop() { Host.Stop(); Inside.Stop(); stop = true; stopping.Set(); wake.Set(); routerGo.Set(); if (second != null) second.Join(3000); if (probe != null) probe.Join(1500); if (router != null) router.Join(1000); Runs.Save(true, true); }
     }
 
     // the device's own troubles, written when they start and when they are over: only when the reading says so (one that's gone says nothing),

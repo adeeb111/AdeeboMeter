@@ -25,6 +25,12 @@ namespace AdeeboMeter
             new[] { "events_since", "Everything AdeeboMeter recorded after an event id, oldest first: id, time (time_known false = the clock wasn't set then), level (0 fine, 1 worth a look, 2 problem, 3 information), major or minor, kind, incident id, what. Ask with ask_next_with_after next time - nothing is missed or repeated. Kept a year. Input: after (0 = from the start), severity (all, major, minor), limit (1-100, default 100).", "since", "1" },
             new[] { "health", "How this device itself feels: heat, processor, memory, disk and (on a Raspberry Pi) its power supply, with one plain sentence and what is wrong. measured_seconds_ago: how old that is. null = can't be read here.", "", "1" },
             new[] { "device", "What this machine needs from someone: system services that failed or keep starting again (a user's own services aren't seen), every drive with its room and in how many days it is full, updates that wait (security ones apart) and whether a restart is needed, when it last started and why. Read once a minute from what the system already knows (updates: twice a day, or when something was installed); nothing is fetched or changed. known false or null = can't be read here, never \"none\".", "", "1" },
+            // the device in depth, and what lives on and around it
+            new[] { "vitals", "The device in depth right now: heat and fan, each core and its real speed, what had to wait, memory and swap, volts and watts (Raspberry Pi 5), the drive's speed and writes, network errors, the clock and its battery - each with what is usual at this hour once three days are known. summary says what isn't as usual.", "", "1" },
+            new[] { "trend", "How one reading was over a time: average, most and when, and whether that is more than before; hour by hour or day by day (parts). Input: what (heat, fan, processor, memory, swap, watts, volts, wait_disk, disk_write, disk_ms, net_errors, link, clock_pct ...), when = today (default), yesterday, last_night, week or yyyy-mm-dd; or hours.", "trend", "1" },
+            new[] { "moment", "What was going on in this device at one time: what was different from the hour before, who was busiest, had most memory and wrote most, and what was written down around it. For 'why was it slow at 14:10?'. Input: time = HH:MM (the last one) or yyyy-mm-dd HH:MM.", "moment", "1" },
+            new[] { "programs", "Who uses this device now: each service by its own name, containers and other programs, with processor, memory, MB written today, since when, how often the system started it again, and whether its memory only ever grows.", "", "1" },
+            new[] { "around", "What lives on and around this device: the devices of the home (here or gone, since when), the ad blocker, AI models and agents, containers, backups. Only what is there is told; nothing is scanned.", "", "1" },
             // the tools: 2 = something is sent. Each runs in a short program of its own (Runner), one at a time
             new[] { "ping", "Asks a name or address ten times whether it answers and how fast: sent, lost, average_ms, jitter_ms. About 6 seconds. Every tool's answer has summary (one sentence), level (0 fine, 1 worth a look, 2 problem, 3 nothing to judge), finished and rows. Input: host.", "host", "2" },
             new[] { "trace", "Every router on the way to a name or address, with its delay (steps). 5 to 50 seconds. A silent step isn't a fault by itself. Input: host.", "host", "2" },
@@ -59,6 +65,8 @@ namespace AdeeboMeter
         {
             var props = new Dictionary<string, object>(); Action<string, string, string> P = (n, ty, d) => props[n] = new Dictionary<string, object> { { "type", ty }, { "description", d } };
             if (t[2] == "when") { P("when", "string", "last_night (default), today, yesterday, week or yyyy-mm-dd"); P("hours", "number", "Instead of when: the last so many hours"); }
+            if (t[2] == "trend") { P("what", "string", string.Join(", ", Vital.All.Select(v => v.Key))); P("when", "string", "today (default), yesterday, last_night, week or yyyy-mm-dd"); P("hours", "number", "Instead of when: the last so many hours"); }
+            if (t[2] == "moment") P("time", "string", "HH:MM or yyyy-mm-dd HH:MM");
             if (t[2] == "since") { P("after", "number", "Event id to read after (0 = from the start)"); P("severity", "string", "all, major or minor"); P("limit", "number", "1-100, default 100"); }
             if (t[2] == "host" || t[2] == "port") P("host", "string", t[0] == "website" ? "The website, like example.com" : "A name or an address, like example.com or 192.168.1.1"); if (t[2] == "port") P("ports", "string", "One port, or up to 10 with commas: 443 or 22,80,443");
             var d = new Dictionary<string, object> { { "type", "object" }, { "properties", props } }; if (t[2] == "host" || t[2] == "port") d["required"] = props.Keys.Select(x => (object)x).ToList(); return d;
@@ -83,7 +91,8 @@ namespace AdeeboMeter
                     case "outages": case "events_since":   /* one at a time: a long history is a lot of reading for a Pi, and eight callers at once would pin it */
                         if (!Monitor.TryEnter(reading, 10000)) return No("Someone else is reading the history right now. Try again in a moment.");
                         try { r = tool == "outages" ? Out(m, args, out bad) : EventsSince(args, out bad); } finally { Monitor.Exit(reading); } break;
-                    case "device": r = Needs(Host.Now); bad = ""; break;
+                    case "device": r = Needs(Host.Now); bad = ""; break; case "vitals": r = Inside.Now(); bad = ""; break; case "programs": r = Inside.Who(); bad = ""; break; case "around": r = Home.Tell(); bad = ""; break;
+                    case "trend": case "moment": if (!Monitor.TryEnter(reading, 10000)) return No("Someone else is reading the history right now. Try again in a moment."); try { r = tool == "trend" ? Trend(args, out bad) : Moment(args, out bad); } finally { Monitor.Exit(reading); } break;
                     default: r = Feels(m.Body ?? new Body()); bad = ""; break;
                 }
                 return bad != "" ? No(bad) : Book.ReadErrors != errs ? No("The history can't be read right now (the disk or its rights), so nothing can be said about the past. status still says how it is now.") : Tuple.Create(true, Json.Write(r));
@@ -275,6 +284,16 @@ namespace AdeeboMeter
         }
 
         // ---------- everything after a number (the same fields as the Windows app's)
+        static Dictionary<string, object> Trend(Dictionary<string, object> args, out string bad)
+        {
+            string what, when, words; double hours; DateTime a, b; bad = ""; if (!Word(args, "what", out what) || !Word(args, "when", out when)) { bad = "\"what\" and \"when\" have to be words."; return null; } if (!Num(args, "hours", 0, out hours) || hours < 0 || hours > 9600) { bad = "\"hours\" has to be a number up to 9600."; return null; }
+            bad = Window(when == "" ? "today" : when, hours, DateTime.Now, out a, out b, out words); return bad != "" ? null : Inside.Trend(what == "" ? "heat" : what, a, b, words, out bad);
+        }
+        static Dictionary<string, object> Moment(Dictionary<string, object> args, out string bad)
+        {
+            string s; DateTime t; bad = ""; if (!Word(args, "time", out s) || s == "") { bad = "\"time\" is missing: HH:MM or yyyy-mm-dd HH:MM."; return null; } if (DateTime.TryParseExact(s, new[] { "H:mm", "HH:mm" }, C, DateTimeStyles.None, out t)) { t = DateTime.Today + t.TimeOfDay; if (t > DateTime.Now) t = t.AddDays(-1); } else if (!DateTime.TryParseExact(s, new[] { "yyyy-MM-dd HH:mm", "yyyy-MM-dd HH:mm:ss", "yyyy-MM-ddTHH:mm" }, C, DateTimeStyles.None, out t)) { bad = "\"" + Short(s) + "\" isn't a time: HH:MM or yyyy-mm-dd HH:MM."; return null; }
+            if (t > DateTime.Now) { bad = "That hasn't come yet."; return null; } if (t < DateTime.Now.AddMonths(-13)) { bad = "History is kept for a year; that time is older."; return null; } return Inside.Moment(t);
+        }
         static Dictionary<string, object> EventsSince(Dictionary<string, object> args, out string bad)
         {
             double after, limit; string sev; bad = "";

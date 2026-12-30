@@ -11,6 +11,10 @@ trap clean EXIT
 cp "$ENG" "$P/adeebometer"; cp "$WIN" "$P/adeebometer-window"; cp "$TOOLS" "$P/adeebometer-tools"; cp "$HERE/desktop/tools/am" "$P/"; cp "$HERE"/linux/service/* "$HERE"/desktop/package/* "$P/"; useradd -m $U
 desktop-file-validate "$P/adeebometer.desktop" > "$WORK/entry.txt" 2>&1; say $? "the menu entry is valid" "$(cat "$WORK/entry.txt")"
 SUDO_USER=$U "$P/install-desktop.sh" > "$WORK/install.txt" 2>&1; say $? "install-desktop.sh" "$(tail -5 "$WORK/install.txt")"
+# a window that doesn't run here: the engine isn't touched either, and nothing half-done is left
+E0=$(sha256sum < /usr/local/bin/adeebometer); W0=$(sha256sum < /usr/local/bin/adeebometer-window); mkdir "$P/bad"; cp -r "$P"/adeebometer* "$P"/am "$P"/*.sh "$P/bad/"; printf 'x' >> "$P/bad/adeebometer"; head -c 5000 "$P/adeebometer-window" > "$P/bad/adeebometer-window"
+! "$P/bad/install-desktop.sh" > "$WORK/bad.txt" 2>&1 && grep -q "nothing was changed" "$WORK/bad.txt" && [ "$E0" = "$(sha256sum < /usr/local/bin/adeebometer)" ] && [ "$W0" = "$(sha256sum < /usr/local/bin/adeebometer-window)" ] && [ -z "$(ls -d /usr/local/lib/.adeebometer.* /usr/local/bin/*.new /usr/local/lib/adeebometer/*.new 2>/dev/null)" ]; say $? "a window that doesn't run changes nothing at all" "$(cat "$WORK/bad.txt")"
+( flock 9; sleep 4 ) 9>/run/adeebometer-install.lock & sleep 1; ! "$P/install-desktop.sh" > "$WORK/two.txt" 2>&1 && grep -q "another install is running" "$WORK/two.txt"; say $? "two installs at once: the second waits outside" "$(cat "$WORK/two.txt")"; wait $! 2>/dev/null
 [ -x /usr/local/bin/adeebometer-window ] && [ -s /usr/local/share/applications/adeebometer.desktop ] && [ -s /usr/local/share/icons/hicolor/256x256/apps/adeebometer.png ]; say $? "program, menu entry and icon are in"
 id -nG $U | grep -qw adeebometer; say $? "who installed it may ask the engine"
 Xvfb :78 -screen 0 1200x860x24 >/dev/null 2>&1 & XV=$!; sleep 2
@@ -27,6 +31,7 @@ as timeout 60 adeebometer-window services; say $? "a second start hands over to 
 M=$(awk '/VmRSS/{print int($2/1024)}' "/proc/$W/status" 2>/dev/null || echo 999); a=$(awk '{print $14+$15}' "/proc/$W/stat"); sleep 20; b=$(awk '{print $14+$15}' "/proc/$W/stat"); echo "      memory $M MB, processor $(((b - a) * 5)) hundredths of a percent"
 [ "${M:-999}" -le 99 ]; say $? "under 99 MB" "$M MB"; [ $((b - a)) -le 60 ]; say $? "under 3% of one core while it shows the live page" "$((b - a)) ticks in 20 s"
 systemctl stop adeebometer; sleep 5; kill -0 "$W" 2>/dev/null; say $? "the engine stops: the window stays"; systemctl start adeebometer
+chmod 755 "$P" "$P/uninstall-desktop.sh"; runuser -u $U -- env HOME=/home/$U sh -c 'mkdir -p ~/.config/autostart ~/.config/adeebometer; touch ~/.config/autostart/adeebometer-corner.desktop; "$0" --mine' "$P/uninstall-desktop.sh" > "$WORK/mine.txt" 2>&1 && [ ! -e /home/$U/.config/adeebometer ] && [ ! -e /home/$U/.config/autostart/adeebometer-corner.desktop ] && [ -x /usr/local/bin/adeebometer-window ]; say $? "--mine removes only the user's own files" "$(cat "$WORK/mine.txt")"
 "$P/uninstall-desktop.sh" > "$WORK/un.txt" 2>&1 && [ ! -e /usr/local/bin/adeebometer-window ] && [ ! -e $M ] && [ ! -e /usr/local/share/applications/adeebometer.desktop ] && systemctl is-active --quiet adeebometer; say $? "without the window the engine keeps watching" "$(cat "$WORK/un.txt")"
 "$P/uninstall-desktop.sh" --purge > "$WORK/purge.txt" 2>&1 && [ ! -e /usr/local/bin/adeebometer ] && [ ! -e /var/lib/adeebometer ]; say $? "--purge leaves nothing" "$(cat "$WORK/purge.txt")"
 echo "$ok passed, $bad failed"; [ $bad = 0 ]

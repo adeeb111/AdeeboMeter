@@ -73,6 +73,9 @@ The corner widget takes no clicks except in move mode, never steals focus and st
   A tool is shown on Linux only when it stands in `list.txt`: first run it with `AB_TRACE=1` (says every hidden call to Windows), check its answer is true, then
   add it and write `adeebometer-tools list > desktop/tools/names.txt`. Never part of the Pi's engine. The rest of `src/` = Windows. A judging rule is changed in the core only;
   compare `tools/replay/run.sh` before and after. `tools/ci_checks.py` rule 15 keeps the layers apart.
+- The engine's depth (mostly for a Pi): `linux/Read/Vitals.cs` = the readings (`Vital.All`, add only at the end: the history counts on the order)
+  and which program uses what; `engine/Habits.cs` = their history, what is usual here, and the questions; `linux/Read/Home.cs` = AI, ad blocker, backups, home devices. What a machine doesn't have stays out of the answer.
+  MindBuddy asks `status`, `health`, `device`, `outages`, `events_since`: add to those answers, never change or drop a field.
 - `src/Program.cs` - entry, `Cfg` (settings), version. `src/Monitor.cs` - the live sampler.
 - `src/Ui/FullView*.cs` - the full window, one partial file per page (`Overview` = Home, `Toolbox`, `Guide` = What's
   wrong?, `Doctor`, `Settings`, `Shell` = Terminal, `NetLab` / `LabPage` = Network Lab...). `FullView.cs` has the nav
