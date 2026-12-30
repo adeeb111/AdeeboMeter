@@ -78,6 +78,8 @@ The corner widget takes no clicks except in move mode, never steals focus and st
 - The engine's depth (mostly for a Pi): `linux/Read/Vitals.cs` = the readings (`Vital.All`, add only at the end: the history counts on the order)
   and which program uses what; `engine/Habits.cs` = their history, what is usual here, and the questions; `linux/Read/Home.cs` = AI, ad blocker, backups, home devices. `linux/Read/Sensors.cs` + `engine/Senses.cs` = sensors (found by themselves, kept a year): on the pins' I2C only known addresses are asked, and nothing is written before the chip has proven what it is. What a machine doesn't have stays out of the answer.
   MindBuddy asks `status`, `health`, `device`, `outages`, `events_since`: add to those answers, never change or drop a field.
+- **My Machines** (off by default, read only, home network only): `src/Core/Machines.cs` = pairing, the protected line, when to send; `src/Core/Report1.cs` = one report's form; `engine/Hub.cs` = the machine that collects (Linux or a Pi, the only thing that ever listens);
+  `engine/MyReport.cs` / `src/WindowsDeep/MyMachine.cs` = what a machine says of itself; `src/Look/MachinesView.cs` = the page, one painter for both windows. No request may ever change something on a machine.
 - `src/Program.cs` - entry, `Cfg` (settings), version. `src/Monitor.cs` - the live sampler.
 - `src/Ui/FullView*.cs` - the full window, one partial file per page (`Overview` = Home, `Toolbox`, `Guide` = What's
   wrong?, `Doctor`, `Settings`, `Shell` = Terminal, `NetLab` / `LabPage` = Network Lab...). `FullView.cs` has the nav

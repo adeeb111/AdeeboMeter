@@ -24,6 +24,7 @@ namespace AdeeboMeter
             { "Alerts", new[] { "report", "q.break", "When should it tell you?" } },
             { "History & data", new[] { "time", "q.keys", "What should it remember?" } },
             { "Privacy & online lookups", new[] { "lock", "q.padlock", "What may it ask the internet?" } },
+            { "My Machines", new[] { "devices", "care", "Do you have more than one computer?" } },
             { "Capture & advanced", new[] { "traffic", "q.traffic", "For engineers: capture limits" } }
         };
         static string[] SetQLookOf(string sec) { string[] l; return SetQLook.TryGetValue(sec, out l) ? l : new[] { "settings", "home", sec }; }
@@ -34,6 +35,7 @@ namespace AdeeboMeter
             {
                 case "General": return new[] { "View", "Theme" };
                 case "Weather": return new[] { "Weather" };
+                case "My Machines": return new[] { "My Machines" };
                 case "Companion": return new[] { "Mood" };
                 case "Navigation": return new[] { "Layout" };
                 case "Gaming": return new[] { "Game ping in the background" };

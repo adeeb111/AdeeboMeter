@@ -9601,3 +9601,89 @@ Read / write	Lecture / écriture
 Meeting mode	Mode réunion
 {0} GB free of {1} GB	{0} Go libres sur {1} Go
 Windows services	Services Windows
+My Machines	Mes machines
+Machines	Machines
+Asking your machines...	On interroge vos machines...
+Nothing to show yet.	Rien à montrer pour l'instant.
+Only one machine so far.	Une seule machine pour l'instant.
+None of them is here right now.	Aucune n'est là en ce moment.
+Every machine that is here is fine.	Toutes les machines présentes vont bien.
+All your machines are fine.	Toutes vos machines vont bien.
+{0} has a problem.	{0} a un problème.
+{0} is worth a look.	{0} mérite un coup d'œil.
+{0} machines have a problem.	{0} machines ont un problème.
+{0} machines are worth a look.	{0} machines méritent un coup d'œil.
+Add the others in Settings, My Machines.	Ajoutez les autres dans Réglages, Mes machines.
+{0} is away.	{0} est absent.
+{0} machines are away.	{0} machines sont absentes.
+today {0}	aujourd'hui {0}
+yesterday {0}	hier {0}
+Asking...	Demande en cours...
+Collected {0}	Recueilli {0}
+Read only, and only on your home network.	Lecture seule, et seulement sur votre réseau domestique.
+Away	Absent
+Nothing came from it yet.	Rien n'est encore arrivé.
+Last seen {0}.	Vu la dernière fois {0}.
+This machine. Nothing to do.	Cette machine. Rien à faire.
+Off, asleep or not at home.	Éteinte, en veille ou pas à la maison.
+This is how it was then.	Voici son état à ce moment-là.
+Last {0} days	{0} derniers jours
+Everything is fine.	Tout va bien.
+It has only just started.	Elle vient de démarrer.
+My Machines is off. Switch it on in Settings.	Mes machines est désactivé. Activez-le dans Réglages.
+Once a day	Une fois par jour
+Every 12 hours	Toutes les 12 heures
+Every 6 hours	Toutes les 6 heures
+Every hour	Toutes les heures
+Show a code	Afficher un code
+Type the code	Saisir le code
+Unpair	Dissocier
+On: this PC sends its report to {0} by itself. It never waits for others.	Activé : ce PC envoie lui-même son rapport à {0}. Il n'attend jamais les autres.
+Off. See your other computers in one place, read only and only on your home network. One Linux PC or Raspberry Pi of yours collects.	Désactivé. Voyez vos autres ordinateurs au même endroit, en lecture seule et seulement sur votre réseau domestique. Un de vos PC Linux ou Raspberry Pi recueille.
+How often to collect	Fréquence de collecte
+For all your machines. One that was off sends when it's back.	Pour toutes vos machines. Celle qui était éteinte envoie à son retour.
+Add a machine	Ajouter une machine
+Type this in Settings on the other machine. It works once, for five minutes.	Saisissez ceci dans les Réglages de l'autre machine. Valable une fois, pendant cinq minutes.
+Makes a code to type on the other machine.	Crée un code à saisir sur l'autre machine.
+{0} (this PC)	{0} (ce PC)
+Unpair this PC? Its reports are deleted on the machine that collects.	Dissocier ce PC ? Ses rapports sont supprimés sur la machine qui recueille.
+Remove {0}? Its reports are deleted on the machine that collects.	Retirer {0} ? Ses rapports sont supprimés sur la machine qui recueille.
+Pair this PC	Associer ce PC
+On your Raspberry Pi or Linux PC that is always on: switch My Machines on there, then make a code.	Sur votre Raspberry Pi ou PC Linux toujours allumé : activez-y Mes machines, puis créez un code.
+Address, only if it isn't found by itself	Adresse, seulement si elle n'est pas trouvée toute seule
+Pair	Associer
+Pairing...	Association...
+This machine isn't paired yet.	Cette machine n'est pas encore associée.
+This machine isn't on a home network now.	Cette machine n'est pas sur un réseau domestique en ce moment.
+The machine that collects can't be reached. Is it on, and on the same home network?	La machine qui recueille est injoignable. Est-elle allumée et sur le même réseau domestique ?
+The machine that collects doesn't know this one any more. Pair it again.	La machine qui recueille ne connaît plus celle-ci. Associez-la de nouveau.
+A code has twelve letters and numbers, like K7QF-2M8P-9DXR.	Un code a douze lettres et chiffres, comme K7QF-2M8P-9DXR.
+That isn't an address like 192.168.1.40.	Ce n'est pas une adresse comme 192.168.1.40.
+That address isn't on this machine's home network.	Cette adresse n'est pas sur le réseau domestique de cette machine.
+No machine that collects was found on this network. Type its address too: it stands beside the code.	Aucune machine qui recueille n'a été trouvée sur ce réseau. Saisissez aussi son adresse : elle est à côté du code.
+That code isn't right, or its five minutes are over. Make a new one.	Ce code n'est pas bon, ou ses cinq minutes sont écoulées. Créez-en un nouveau.
+The machine that collects can't be reached there. Is My Machines on, and is it on the same network?	La machine qui recueille est injoignable à cette adresse. Mes machines y est-il activé, et est-elle sur le même réseau ?
+Do you have more than one computer?	Avez-vous plus d'un ordinateur ?
+a report to your own collector once a day	un rapport à votre propre collecteur une fois par jour
+a report to your own collector every hour	un rapport à votre propre collecteur toutes les heures
+a report to your own collector a few times a day	un rapport à votre propre collecteur quelques fois par jour
+This PC's report (its state, drives, busiest programs and last days) goes to your own machine that collects, encrypted, and only on your home network. Nothing goes to the internet.	Le rapport de ce PC (son état, ses disques, ses programmes les plus actifs et les derniers jours) va à votre propre machine qui recueille, chiffré, et seulement sur votre réseau domestique. Rien ne part sur Internet.
+There is no such machine.	Cette machine n'existe pas.
+There are too many machines already.	Il y a déjà trop de machines.
+SD card	Carte SD
+Heat, power and speed	Chaleur, énergie et vitesse
+Sensors	Capteurs
+Drives	Disques
+Services and updates	Services et mises à jour
+Busiest programs	Programmes les plus actifs
+Around it	Autour d'elle
+Health checks	Contrôles de santé
+Devices at home now	Appareils à la maison en ce moment
+Running for	En marche depuis
+Last start	Dernier démarrage
+Fan	Ventilateur
+Supply voltage	Tension d'alimentation
+Power used by the board	Puissance utilisée par la carte
+Written to the drive	Écrit sur le disque
+Read from the drive	Lu sur le disque
+Clock battery	Pile de l'horloge

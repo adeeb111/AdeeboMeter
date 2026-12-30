@@ -9590,3 +9590,89 @@ Read / write	পড়া / লেখা
 Meeting mode	মিটিং মোড
 {0} GB free of {1} GB	{1} GB-এর মধ্যে {0} GB খালি
 Windows services	Windows সার্ভিস
+My Machines	আমার সব মেশিন
+Machines	মেশিন
+Asking your machines...	আপনার মেশিনগুলোকে জিজ্ঞেস করা হচ্ছে...
+Nothing to show yet.	এখনো দেখানোর কিছু নেই।
+Only one machine so far.	এখন পর্যন্ত একটাই মেশিন।
+None of them is here right now.	এই মুহূর্তে কোনোটিই নেই।
+Every machine that is here is fine.	যেগুলো আছে, সবগুলোই ঠিক আছে।
+All your machines are fine.	আপনার সব মেশিন ঠিক আছে।
+{0} has a problem.	{0}-এ সমস্যা আছে।
+{0} is worth a look.	{0} একবার দেখা দরকার।
+{0} machines have a problem.	{0}টি মেশিনে সমস্যা আছে।
+{0} machines are worth a look.	{0}টি মেশিন একবার দেখা দরকার।
+Add the others in Settings, My Machines.	বাকিগুলো সেটিংসের «আমার সব মেশিন» থেকে যোগ করুন।
+{0} is away.	{0} এখন নেই।
+{0} machines are away.	{0}টি মেশিন এখন নেই।
+today {0}	আজ {0}
+yesterday {0}	গতকাল {0}
+Asking...	জিজ্ঞেস করা হচ্ছে...
+Collected {0}	সংগ্রহ করা হয়েছে {0}
+Read only, and only on your home network.	শুধু দেখা যায়, আর শুধু আপনার বাড়ির নেটওয়ার্কে।
+Away	নেই
+Nothing came from it yet.	এখনো কিছু আসেনি।
+Last seen {0}.	শেষ দেখা গেছে {0}।
+This machine. Nothing to do.	এই মেশিন। কিছু করার নেই।
+Off, asleep or not at home.	বন্ধ, ঘুমন্ত, অথবা বাড়িতে নেই।
+This is how it was then.	তখন এমন ছিল।
+Last {0} days	শেষ {0} দিন
+Everything is fine.	সব ঠিক আছে।
+It has only just started.	এইমাত্র চালু হয়েছে।
+My Machines is off. Switch it on in Settings.	«আমার সব মেশিন» বন্ধ আছে। সেটিংসে চালু করুন।
+Once a day	দিনে একবার
+Every 12 hours	প্রতি ১২ ঘণ্টায়
+Every 6 hours	প্রতি ৬ ঘণ্টায়
+Every hour	প্রতি ঘণ্টায়
+Show a code	একটি কোড দেখান
+Type the code	কোডটি লিখুন
+Unpair	জোড়া ভাঙুন
+On: this PC sends its report to {0} by itself. It never waits for others.	চালু: এই পিসি নিজেই {0}-কে রিপোর্ট পাঠায়। অন্যদের জন্য কখনো কান পেতে থাকে না।
+Off. See your other computers in one place, read only and only on your home network. One Linux PC or Raspberry Pi of yours collects.	বন্ধ। আপনার অন্য কম্পিউটারগুলো এক জায়গায় দেখুন, শুধু দেখা যায় আর শুধু বাড়ির নেটওয়ার্কে। আপনার একটি Linux পিসি বা Raspberry Pi সংগ্রহ করে।
+How often to collect	কত ঘন ঘন সংগ্রহ হবে
+For all your machines. One that was off sends when it's back.	আপনার সব মেশিনের জন্য। যেটি বন্ধ ছিল, ফিরে এলে পাঠায়।
+Add a machine	একটি মেশিন যোগ করুন
+Type this in Settings on the other machine. It works once, for five minutes.	অন্য মেশিনের সেটিংসে এটি লিখুন। একবারই কাজ করে, পাঁচ মিনিট।
+Makes a code to type on the other machine.	অন্য মেশিনে লেখার জন্য একটি কোড তৈরি করে।
+{0} (this PC)	{0} (এই পিসি)
+Unpair this PC? Its reports are deleted on the machine that collects.	এই পিসির জোড়া ভাঙবেন? যে মেশিন সংগ্রহ করে, সেখানে এর রিপোর্টগুলো মুছে যাবে।
+Remove {0}? Its reports are deleted on the machine that collects.	{0} সরাবেন? যে মেশিন সংগ্রহ করে, সেখানে এর রিপোর্টগুলো মুছে যাবে।
+Pair this PC	এই পিসি জোড়া দিন
+On your Raspberry Pi or Linux PC that is always on: switch My Machines on there, then make a code.	আপনার যে Raspberry Pi বা Linux পিসি সবসময় চালু থাকে: সেখানে «আমার সব মেশিন» চালু করুন, তারপর একটি কোড তৈরি করুন।
+Address, only if it isn't found by itself	ঠিকানা, শুধু যদি নিজে থেকে না পাওয়া যায়
+Pair	জোড়া দিন
+Pairing...	জোড়া দেওয়া হচ্ছে...
+This machine isn't paired yet.	এই মেশিনটি এখনো জোড়া দেওয়া হয়নি।
+This machine isn't on a home network now.	এই মেশিনটি এখন বাড়ির নেটওয়ার্কে নেই।
+The machine that collects can't be reached. Is it on, and on the same home network?	যে মেশিন সংগ্রহ করে, তার কাছে পৌঁছানো যাচ্ছে না। সেটি কি চালু, আর একই বাড়ির নেটওয়ার্কে আছে?
+The machine that collects doesn't know this one any more. Pair it again.	যে মেশিন সংগ্রহ করে, সেটি আর একে চেনে না। আবার জোড়া দিন।
+A code has twelve letters and numbers, like K7QF-2M8P-9DXR.	একটি কোডে বারোটি অক্ষর ও সংখ্যা থাকে, যেমন K7QF-2M8P-9DXR।
+That isn't an address like 192.168.1.40.	এটি 192.168.1.40-এর মতো ঠিকানা নয়।
+That address isn't on this machine's home network.	এই ঠিকানা এই মেশিনের বাড়ির নেটওয়ার্কে নেই।
+No machine that collects was found on this network. Type its address too: it stands beside the code.	এই নেটওয়ার্কে সংগ্রহ করে এমন কোনো মেশিন পাওয়া যায়নি। তার ঠিকানাও লিখুন: কোডের পাশেই আছে।
+That code isn't right, or its five minutes are over. Make a new one.	কোডটি ঠিক নয়, অথবা এর পাঁচ মিনিট শেষ। নতুন একটি তৈরি করুন।
+The machine that collects can't be reached there. Is My Machines on, and is it on the same network?	সেখানে সংগ্রহকারী মেশিনের কাছে পৌঁছানো যাচ্ছে না। «আমার সব মেশিন» কি চালু, আর সেটি কি একই নেটওয়ার্কে?
+Do you have more than one computer?	আপনার কি একাধিক কম্পিউটার আছে?
+a report to your own collector once a day	আপনার নিজের সংগ্রহকারীর কাছে দিনে একবার রিপোর্ট
+a report to your own collector every hour	আপনার নিজের সংগ্রহকারীর কাছে প্রতি ঘণ্টায় রিপোর্ট
+a report to your own collector a few times a day	আপনার নিজের সংগ্রহকারীর কাছে দিনে কয়েকবার রিপোর্ট
+This PC's report (its state, drives, busiest programs and last days) goes to your own machine that collects, encrypted, and only on your home network. Nothing goes to the internet.	এই পিসির রিপোর্ট (এর অবস্থা, ড্রাইভ, সবচেয়ে ব্যস্ত প্রোগ্রাম আর শেষ কয়েক দিন) আপনার নিজের সংগ্রহকারী মেশিনে যায়, এনক্রিপ্ট করা, আর শুধু বাড়ির নেটওয়ার্কে। ইন্টারনেটে কিছুই যায় না।
+There is no such machine.	এমন কোনো মেশিন নেই।
+There are too many machines already.	এরই মধ্যে অনেক বেশি মেশিন আছে।
+SD card	এসডি কার্ড
+Heat, power and speed	তাপ, বিদ্যুৎ ও গতি
+Sensors	সেন্সর
+Drives	ড্রাইভ
+Services and updates	সার্ভিস ও আপডেট
+Busiest programs	সবচেয়ে ব্যস্ত প্রোগ্রাম
+Around it	এর আশেপাশে
+Health checks	স্বাস্থ্য পরীক্ষা
+Devices at home now	এখন বাড়িতে থাকা ডিভাইস
+Running for	চলছে
+Last start	শেষ চালু
+Fan	ফ্যান
+Supply voltage	সরবরাহ ভোল্টেজ
+Power used by the board	বোর্ড যত বিদ্যুৎ নেয়
+Written to the drive	ড্রাইভে লেখা হয়েছে
+Read from the drive	ড্রাইভ থেকে পড়া হয়েছে
+Clock battery	ঘড়ির ব্যাটারি

@@ -1248,7 +1248,7 @@ namespace AdeeboMeter
                 uiTick++;
                 TrayMark();
                 if ((uiTick & 4095) == 16) { NewVersion.Tick(); PcSecure.Tick(); }   /* about once an hour; the request itself once a week */
-                if ((uiTick & 15) == 0) { Weather.Tick(); Sectors.WatchTick(); DriveCheck.Tick(); SoftRun.Tick();   /* looks once a minute; walks only when the PC is idle */
+                if ((uiTick & 15) == 0) { Weather.Tick(); Sectors.WatchTick(); DriveCheck.Tick(); SoftRun.Tick(); MyMachine.Tick(M);   /* looks once a minute; walks only when the PC is idle */
                      try { Sports.ReminderTick(); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("kickoff: " + e.Message); } }   /* looks once a minute at most; asks Open-Meteo only when the forecast runs short (Weather.cs) */
                 var wscr = WidgetScreen();   /* bug-hunt L-49: asked once per tick - a screen unplugged between two calls can't null the second */
                 if (wscr == null) { Lock(); hovered = false; M.HoverOpen = false; hoverKey = ""; if (widget.Placed.Width > 1) { widget.Vanish(); detailWin.Vanish(); drawnKey = ""; } ui.Interval = 1000; return; }   /* no screen: nothing to draw on, nothing to log */

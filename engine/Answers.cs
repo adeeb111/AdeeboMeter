@@ -46,7 +46,7 @@ namespace AdeeboMeter
         internal static readonly string[] Measures = { "ping", "trace", "lookup", "port", "website", "speed_test", "wifi_nearby", "addresses", "neighbours" };
         const int ToolMs = 60000;   /* a tool ends itself after 50 s at most */
         // how long a caller waits for the answer to this message
-        internal static int Wait(string line, int usual) { var d = Json.Parse(line) as Dictionary<string, object>; object p, n; return d != null && d.TryGetValue("params", out p) && p is Dictionary<string, object> && ((Dictionary<string, object>)p).TryGetValue("name", out n) && Measures.Contains(n as string) ? ToolMs : usual; }
+        internal static int Wait(string line, int usual) { if (line.StartsWith("machines ", StringComparison.Ordinal)) return 50000; var d = Json.Parse(line) as Dictionary<string, object>; object p, n; return d != null && d.TryGetValue("params", out p) && p is Dictionary<string, object> && ((Dictionary<string, object>)p).TryGetValue("name", out n) && Measures.Contains(n as string) ? ToolMs : usual; }
         // what goes to a tool: a name or an address and nothing else - never an option, a path, a user name or a password
         internal static string Target(string s, out string bad)
         {
@@ -78,6 +78,7 @@ namespace AdeeboMeter
         internal static Tuple<bool, string> Answer(Engine m, string tool, Dictionary<string, object> args)
         {
             if (tool == "__window") return Tuple.Create(true, Json.Write(Window(m)));
+            if (tool == "__machines") { try { return Tuple.Create(true, Json.Write(Hub.Do(args))); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("machines: " + e); return Tuple.Create(true, Json.Write(Report1.Map("problem", "AdeeboMeter couldn't do that: " + e.Message))); } }
             if (tool == "__day") { if (!Monitor.TryEnter(reading, 10000)) return Tuple.Create(true, "{\"error\":\"busy\"}"); try { return Tuple.Create(true, Json.Write(Day(args["day"] as string))); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("day: " + e); return No("the day can't be read"); } finally { Monitor.Exit(reading); } }
             if (tool == "__allowed") return Tuple.Create(true, string.Join(",", Tools.Select(t => t[0]).Where(t => Cfg.Tools || !Measures.Contains(t))));
             try
@@ -111,7 +112,7 @@ namespace AdeeboMeter
         static Dictionary<string, object> Window(Engine m)
         {
             Func<Ring, int, object> list = (r, n) => r.Values(n).Select(v => N(v, 2)).ToList();
-            return new Dictionary<string, object> { { "status", Status(m) }, { "health", Feels(m.Body ?? new Body()) }, { "device", Needs(Host.Now) }, { "last_event", (double)Ledger.LastId },
+            return new Dictionary<string, object> { { "status", Status(m) }, { "health", Feels(m.Body ?? new Body()) }, { "device", Needs(Host.Now) }, { "last_event", (double)Ledger.LastId }, { "machines", Hub.Short() },
                 { "live", new Dictionary<string, object> { { "down", list(m.Down, 120) }, { "up", list(m.Up, 120) }, { "router", list(m.GwLong, 120) }, { "internet", list(m.NetLong, 120) }, { "router_every", (double)Cfg.GwSec }, { "internet_every", (double)Cfg.NetSec } } } };
         }
         static Tuple<bool, string> No(string s) { return Tuple.Create(false, s); }

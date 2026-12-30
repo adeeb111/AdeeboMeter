@@ -83,7 +83,7 @@ namespace AdeeboMeter
             foreach (var p in Cfg.Pins) { string pin = p; add("Sites", p, L.T("Check a destination"), "dest", "dest", "site:" + p, delegate { tab = "dest"; ShowTab(); SyncNav(); destBox.Box.Text = pin; StartDest(); }); }
             return l;
         }
-        static string[] NavIds() { return Cfg.NavIds; }
+        static string[] NavIds() { return Cfg.NavIds.Concat(new[] { "machines" }).ToArray(); }
 
         void OpenPalette()
         {

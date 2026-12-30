@@ -22,6 +22,8 @@ namespace AdeeboMeter
         [DllImport("libc", SetLastError = true)] internal static extern int chown(byte[] path, uint uid, uint gid);
         [DllImport("libc", SetLastError = true)] static extern int getsockopt(int fd, int level, int name, byte[] val, ref int len);
         internal static byte[] Z(string s) { return Encoding.UTF8.GetBytes(s + "\0"); }
+        // "Debian GNU/Linux 13 (trixie)"
+        public static string Name() { try { foreach (var l in System.IO.File.ReadLines(Cfg.Root + "/etc/os-release")) if (l.StartsWith("PRETTY_NAME=", StringComparison.Ordinal)) return l.Substring(12).Trim('"', '\'', ' '); } catch (Exception e) when (e is System.IO.IOException || e is UnauthorizedAccessException) { } return Place.Name; }
         public static uint Uid { get { return geteuid(); } }
         // a file's name is only safe once its folder is written too
         public static void SyncDir(string dir) { int fd = open(Z(dir), 0x80000); if (fd < 0) return; fsync(fd); close(fd); }

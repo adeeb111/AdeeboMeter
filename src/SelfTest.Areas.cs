@@ -12,7 +12,7 @@ namespace AdeeboMeter
             CoreTests(T, sb, M); ShellTests(T, sb, M); LabWidgetTests(T, sb, M); SiteTests(T, sb, M);
             PhoneTests(T, sb, M); I18nTests(T, sb, M); PerfTests(T, sb, M); DataTests(T, sb, M);
             Hunt1Tests(T, sb, M); Hunt2Tests(T, sb, M); Hunt3Tests(T, sb, M); Hunt4Tests(T, sb, M); Hunt5Tests(T, sb, M); KnowsTests(T, sb, M); ChainTests(T, sb, M);
-            R119AskTests(T, sb, M); R119CoreTests(T, sb, M); R119ChecksATests(T, sb, M); R119ChecksBTests(T, sb, M); R119ShellTests(T, sb, M); R119PagesTests(T, sb, M); R119DesignTests(T, sb, M); R119SecurityTests(T, sb, M); R119GapsTests(T, sb, M); R119TimeTests(T, sb, M); R119NumbersTests(T, sb, M); R119AgentsTests(T, sb, M); R119WebTests(T, sb, M); R119Break2Tests(T, sb, M); R119RosaTests(T, sb, M); R119WordingTests(T, sb, M); R119SituationTests(T, sb, M); R119TermTests(T, sb, M); R119AskUserTests(T, sb, M); R119SumsTests(T, sb, M); R119MikaTests(T, sb, M); R119TruthTests(T, sb, M); R119ToolsTests(T, sb, M); R119AnswersTests(T, sb, M);   /* 21 Dec: the 1.1.9 release review, one file per area (SelfTest.R119*.cs) */
+            R119AskTests(T, sb, M); MachinesTests(T, sb, M); R119CoreTests(T, sb, M); R119ChecksATests(T, sb, M); R119ChecksBTests(T, sb, M); R119ShellTests(T, sb, M); R119PagesTests(T, sb, M); R119DesignTests(T, sb, M); R119SecurityTests(T, sb, M); R119GapsTests(T, sb, M); R119TimeTests(T, sb, M); R119NumbersTests(T, sb, M); R119AgentsTests(T, sb, M); R119WebTests(T, sb, M); R119Break2Tests(T, sb, M); R119RosaTests(T, sb, M); R119WordingTests(T, sb, M); R119SituationTests(T, sb, M); R119TermTests(T, sb, M); R119AskUserTests(T, sb, M); R119SumsTests(T, sb, M); R119MikaTests(T, sb, M); R119TruthTests(T, sb, M); R119ToolsTests(T, sb, M); R119AnswersTests(T, sb, M);   /* 21 Dec: the 1.1.9 release review, one file per area (SelfTest.R119*.cs) */
             R119LastTests(T, sb, M);   /* 22 Dec: the last fixes before 1.1.9 (SelfTest.R119Last.cs) */
             R119EngineTests(T, sb, M);   /* 22 Dec: the engine behind AI & Agents (SelfTest.R119Engine.cs) */
             R119KeepTests(T, sb, M);   /* 22 Dec: deleted stays deleted, off stays off, one model rule (SelfTest.R119Keep.cs) */
@@ -43,6 +43,7 @@ namespace AdeeboMeter
         static partial void R119MikaTests(Action<string, Action> T, StringBuilder sb, Monitor M);
         static partial void R119TruthTests(Action<string, Action> T, StringBuilder sb, Monitor M);
         static partial void R119ToolsTests(Action<string, Action> T, StringBuilder sb, Monitor M);
+        static partial void MachinesTests(Action<string, Action> T, StringBuilder sb, Monitor M);
         static partial void R119RosaTests(Action<string, Action> T, StringBuilder sb, Monitor M);
         static partial void R119WordingTests(Action<string, Action> T, StringBuilder sb, Monitor M);
         static partial void R119SituationTests(Action<string, Action> T, StringBuilder sb, Monitor M);

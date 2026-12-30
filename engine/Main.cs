@@ -33,6 +33,13 @@ namespace AdeeboMeter
   adeebometer around              the home's devices, ad blocker, AI, containers, backups
       --json                      the same, as the raw answer
 
+  adeebometer machines            My Machines: your own computers in one place. Read only, home network only, off until you switch it on
+      machines on | off           this one collects for the others
+      machines add                a code to type on another machine
+      machines join CODE [ADDR]   this one sends to the machine that made the code
+      machines every 24|12|6|1    how often each one sends, in hours
+      machines remove NAME        let one go | machines leave: this one leaves
+
 " + NetTools.Help() + @"
       --json                      the whole answer, with the numbers
 
@@ -53,7 +60,7 @@ To let another user ask: " + Place.LetIn;
                 else if (x == "--data" || x == "--run" || x == "--conf") { if (++i >= argv.Length || argv[i] == "") return Wrong(x + " needs a " + (x == "--conf" ? "file" : "folder") + "."); string v; try { v = Path.GetFullPath(argv[i]); } catch (ArgumentException) { return Wrong(x + ": that is no path."); } if (x == "--data") Cfg.DataDir = v; else if (x == "--run") Cfg.RunDir = v; else conf = v; }
                 else if (x.StartsWith("--", StringComparison.Ordinal)) return Wrong("There is no option " + x + "."); else a.Add(x);
             }
-            string cmd = a.Count > 0 ? a[0] : "help"; var tool = NetTools.Find(cmd); if (tool != null) return NetTools.Cli(tool, a.Skip(1).ToArray(), json, live); int max = cmd == "ask" ? 3 : cmd == "outages" || cmd == "events" ? 2 : cmd == "trend" || cmd == "moment" ? 3 : 1; if (a.Count > max && cmd != "help" && cmd != "version") return Wrong("Too much after \"" + cmd + "\": " + a[max]); string arg = a.Count > 1 ? a[1] : "";
+            string cmd = a.Count > 0 ? a[0] : "help"; var tool = NetTools.Find(cmd); if (tool != null) return NetTools.Cli(tool, a.Skip(1).ToArray(), json, live); int max = cmd == "ask" ? 3 : cmd == "outages" || cmd == "events" ? 2 : cmd == "trend" || cmd == "moment" ? 3 : cmd == "machines" ? 4 : 1; if (a.Count > max && cmd != "help" && cmd != "version") return Wrong("Too much after \"" + cmd + "\": " + a[max]); string arg = a.Count > 1 ? a[1] : "";
             switch (cmd)
             {
                 case "run": return Engine(conf);
@@ -73,6 +80,7 @@ To let another user ask: " + Place.LetIn;
                         if (!Mcp.Tools.Any(t => t[0] == arg)) return Wrong((arg == "" ? "ask needs a tool" : "There is no tool \"" + arg + "\"") + ": " + string.Join(", ", Mcp.Tools.Select(t => t[0])) + "."); Dictionary<string, object> args = null;
                         if (a.Count > 2) { args = Json.Closed(a[2]) ? Json.ParseWhole(a[2]) as Dictionary<string, object> : null; if (args == null) return Wrong("The inputs have to be a JSON object, like {\"when\":\"today\"}."); } return Show(arg, args, true, null);
                     }
+                case "machines": return Machines(a.Skip(1).ToArray(), json);
                 case "mcp": return Door.Bridge();
                 case "selftest": return SelfTest.Run();
                 case "version": Console.WriteLine("AdeeboMeter " + Program.Version); return 0;
@@ -92,9 +100,9 @@ To let another user ask: " + Place.LetIn;
                 bool taken; using (var mine = Lock(out taken))
                 {
                     if (taken) { Program.Log("AdeeboMeter is already running with this history (" + Cfg.DataDir + ") - one engine is enough"); return 3; }
-                    var m = new AdeeboMeter.Engine(); m.Start(); Door.Open(m); Service.Ready(); Program.Log("AdeeboMeter " + Program.Version + " is watching. History: " + Cfg.DataDir);
+                    var m = new AdeeboMeter.Engine(); m.Start(); Hub.Mine = () => Mcp.MyReport(m); Door.Open(m); Hub.Start(); var often = new Timer(z => { try { Hub.Tick(); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("my machines: " + e.Message); } }, null, 90000, 60000); Service.Ready(); Program.Log("AdeeboMeter " + Program.Version + " is watching. History: " + Cfg.DataDir);
                     stop.WaitOne(); Runs.Save(true, true); Service.Stopping(); new Thread(() => { Thread.Sleep(35000); Program.Log("stopping took too long - ended"); Environment.Exit(0); }) { IsBackground = true }.Start();   /* what happened is on the disk already, line by line */
-                    Runner.Stop(); Host.Ending(); Door.Close(); m.Stop(); Program.Log("stopped"); return 0;
+                    often.Dispose(); Hub.Stop(); Runner.Stop(); Host.Ending(); Door.Close(); m.Stop(); Program.Log("stopped"); return 0;
                 }
             }
         }
@@ -155,6 +163,18 @@ To let another user ask: " + Place.LetIn;
             Console.WriteLine(S(d, "summary")); foreach (var x in Ls(d, "devices").Select(D)) Console.WriteLine("  " + (S(x, "here") == "yes" ? "here  " : "gone  ") + S(x, "address").PadRight(17) + S(x, "name", S(x, "kind", "-")).PadRight(30) + (S(x, "here") == "yes" ? "" : "last seen " + S(x, "last_seen"))); foreach (var x in Ls(d, "containers").Select(D)) Console.WriteLine("  container " + S(x, "id") + "  " + S(x, "main_program").PadRight(18) + S(x, "processor_pct") + "%  " + S(x, "memory_mb") + " MB"); foreach (var x in Ls(d, "backups").Select(D)) Console.WriteLine("  backup    " + S(x, "name") + "  " + S(x, "state") + "  " + S(x, "last"));
             var ai = D(O(d, "ai")); foreach (var x in Ls(ai, "models").Select(D)) Console.WriteLine("  AI model  " + S(x, "name") + (S(x, "loaded") == "yes" ? "  loaded" : "") + (S(x, "size_mb") != "" ? "  " + S(x, "size_mb") + " MB" : "")); if (S(ai, "how_it_runs") != "") Console.WriteLine("            " + S(ai, "how_it_runs")); if (Ls(ai, "programs").Count > 0) Console.WriteLine("  AI runs   " + Plain(string.Join(", ", Ls(ai, "programs")))); if (S(ai, "board") != "") Console.WriteLine("  AI board  " + S(ai, "board"));
         }
+        // My Machines from the command line
+        static int Machines(string[] a, bool json)
+        {
+            string what = a.Length == 0 ? "fresh" : a[0]; var q = new Dictionary<string, object> { { "do", what } }; if (what == "every") { double h; q["hours"] = a.Length > 1 && double.TryParse(a[1], NumberStyles.None, CultureInfo.InvariantCulture, out h) ? h : 0; } if (what == "join") { if (a.Length < 2) return Wrong("machines join takes the code from the other machine: K7QF-2M8P-9DXR."); q["code"] = a[1]; if (a.Length > 2) q["address"] = a[2]; } string why;
+            if (what == "remove") { if (a.Length < 2) return Wrong("machines remove takes a machine's name."); var v = Door.Machines(new Dictionary<string, object> { { "do", "view" } }, out why); var one = v == null ? null : Ls(D(O(v, "view")), "machines").Select(D).Where(m => S(m, "id") != "" && (S(m, "name").Equals(a[1], StringComparison.OrdinalIgnoreCase) || S(m, "id") == a[1])).ToList(); if (one != null && one.Count > 1) return Wrong("There is more than one \"" + a[1] + "\": " + string.Join(", ", one.Select(m => S(m, "id"))) + ". Give its number."); q["id"] = one == null || one.Count == 0 ? "-" : S(one[0], "id"); }
+            var d = Door.Machines(q, out why); if (d == null) { Console.Error.WriteLine(Plain(why)); return 1; } if (json) { Console.WriteLine(Json.Write(d)); return S(d, "problem") == "" ? 0 : 1; } if (S(d, "problem") != "") { Console.Error.WriteLine(S(d, "problem")); return 1; }
+            string addr = S(d, "address"); if (what == "add") { Console.WriteLine("On the other machine, within five minutes:\n\n  code      " + S(d, "code") + "\n  address   " + addr + "\n\nWindows: Settings, My Machines. Linux: adeebometer machines join " + S(d, "code") + " " + addr.Split(',')[0]); return 0; }
+            bool on = S(d, "on") == "yes", joined = S(d, "joined") == "yes"; if (!on && !joined) { Console.WriteLine("My Machines is off. adeebometer machines on: this one collects. adeebometer machines join CODE: this one sends to another."); return 0; } string trouble = S(d, "trouble");
+            Console.WriteLine((on ? "This device collects, at " + addr + " port " + Mate.Port : "This device sends to " + S(d, "to") + (S(d, "sent") == "" ? "" : ", last " + When(S(d, "sent")))) + ". Every machine sends " + (S(d, "every") == "24" ? "once a day." : S(d, "every") == "1" ? "every hour." : "every " + S(d, "every") + " hours.")); if (trouble != "") Console.WriteLine(trouble); var all = Ls(D(O(d, "view")), "machines").Select(D).ToList(); if (all.Count < 2 && on) Console.WriteLine("No other machine yet: adeebometer machines add");
+            foreach (var m in all) { var l = O(m, "lv"); bool late = S(m, "late") == "yes"; Console.WriteLine("  " + (late ? "away" : l is double && (double)l < 3 ? new[] { "ok  ", "look", "BAD " }[(int)(double)l] : "?   ") + "  " + S(m, "name").PadRight(18) + (S(m, "seen") == "" ? "nothing came yet" : S(m, "head")) + (S(m, "collects") == "yes" || S(m, "seen") == "" ? "" : "  (" + When(S(m, "seen")) + ")")); } return 0;
+        }
+        static string When(string utc) { var t = Report1.Time(utc); return t == DateTime.MinValue ? "" : t.ToLocalTime().ToString(t.ToLocalTime().Date == DateTime.Today ? "'today' HH:mm" : "yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture); }
         static void Health(Dictionary<string, object> d)
         {
             Console.WriteLine(S(d, "feels")); Action<string, string, string> row = (n, k, u) => { if (O(d, k) != null) Console.WriteLine("  " + n.PadRight(11) + S(d, k) + u); };

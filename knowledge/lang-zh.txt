@@ -9581,3 +9581,89 @@ Read / write	读取 / 写入
 Meeting mode	会议模式
 {0} GB free of {1} GB	可用 {0} GB，共 {1} GB
 Windows services	Windows 服务
+My Machines	我的设备
+Machines	设备
+Asking your machines...	正在询问你的设备...
+Nothing to show yet.	暂时没有内容。
+Only one machine so far.	目前只有一台设备。
+None of them is here right now.	现在一台都不在。
+Every machine that is here is fine.	在场的设备都正常。
+All your machines are fine.	你的设备全都正常。
+{0} has a problem.	{0} 有问题。
+{0} is worth a look.	{0} 值得看一下。
+{0} machines have a problem.	{0} 台设备有问题。
+{0} machines are worth a look.	{0} 台设备值得看一下。
+Add the others in Settings, My Machines.	在“设置 › 我的设备”中添加其他设备。
+{0} is away.	{0} 不在。
+{0} machines are away.	{0} 台设备不在。
+today {0}	今天 {0}
+yesterday {0}	昨天 {0}
+Asking...	正在询问...
+Collected {0}	收集于{0}
+Read only, and only on your home network.	只读，而且只在你的家庭网络中。
+Away	不在
+Nothing came from it yet.	还没有收到任何内容。
+Last seen {0}.	上次出现：{0}。
+This machine. Nothing to do.	就是这台。无需处理。
+Off, asleep or not at home.	已关机、休眠或不在家。
+This is how it was then.	这是当时的状态。
+Last {0} days	最近 {0} 天
+Everything is fine.	一切正常。
+It has only just started.	刚刚启动。
+My Machines is off. Switch it on in Settings.	“我的设备”已关闭。请在设置中打开。
+Once a day	每天一次
+Every 12 hours	每 12 小时
+Every 6 hours	每 6 小时
+Every hour	每小时
+Show a code	显示代码
+Type the code	输入代码
+Unpair	取消配对
+On: this PC sends its report to {0} by itself. It never waits for others.	已开启：这台电脑会自己把报告发给 {0}，从不等待别人连接。
+Off. See your other computers in one place, read only and only on your home network. One Linux PC or Raspberry Pi of yours collects.	已关闭。在一处查看你的其他电脑，只读，而且只在家庭网络中。由你的一台 Linux 电脑或树莓派负责收集。
+How often to collect	多久收集一次
+For all your machines. One that was off sends when it's back.	适用于你的所有设备。关机的设备会在恢复后发送。
+Add a machine	添加设备
+Type this in Settings on the other machine. It works once, for five minutes.	在另一台设备的设置中输入此代码。只能用一次，五分钟内有效。
+Makes a code to type on the other machine.	生成一个代码，在另一台设备上输入。
+{0} (this PC)	{0}（这台电脑）
+Unpair this PC? Its reports are deleted on the machine that collects.	取消这台电脑的配对？负责收集的设备上，它的报告会被删除。
+Remove {0}? Its reports are deleted on the machine that collects.	移除 {0}？负责收集的设备上，它的报告会被删除。
+Pair this PC	配对这台电脑
+On your Raspberry Pi or Linux PC that is always on: switch My Machines on there, then make a code.	在你一直开着的树莓派或 Linux 电脑上：打开“我的设备”，然后生成代码。
+Address, only if it isn't found by itself	地址，仅在无法自动找到时填写
+Pair	配对
+Pairing...	正在配对...
+This machine isn't paired yet.	这台设备尚未配对。
+This machine isn't on a home network now.	这台设备现在不在家庭网络中。
+The machine that collects can't be reached. Is it on, and on the same home network?	无法连接负责收集的设备。它开着吗？在同一个家庭网络中吗？
+The machine that collects doesn't know this one any more. Pair it again.	负责收集的设备已不认识这台设备。请重新配对。
+A code has twelve letters and numbers, like K7QF-2M8P-9DXR.	代码由十二个字母和数字组成，例如 K7QF-2M8P-9DXR。
+That isn't an address like 192.168.1.40.	这不是像 192.168.1.40 这样的地址。
+That address isn't on this machine's home network.	该地址不在这台设备的家庭网络中。
+No machine that collects was found on this network. Type its address too: it stands beside the code.	在此网络中没有找到负责收集的设备。请同时输入它的地址：就在代码旁边。
+That code isn't right, or its five minutes are over. Make a new one.	代码不正确，或五分钟已过。请重新生成一个。
+The machine that collects can't be reached there. Is My Machines on, and is it on the same network?	在该地址无法连接负责收集的设备。“我的设备”打开了吗？在同一个网络中吗？
+Do you have more than one computer?	你有不止一台电脑吗？
+a report to your own collector once a day	每天一次向你自己的收集设备发送报告
+a report to your own collector every hour	每小时向你自己的收集设备发送报告
+a report to your own collector a few times a day	每天数次向你自己的收集设备发送报告
+This PC's report (its state, drives, busiest programs and last days) goes to your own machine that collects, encrypted, and only on your home network. Nothing goes to the internet.	这台电脑的报告（状态、硬盘、最忙的程序和最近几天）会加密发送到你自己负责收集的设备，而且只在家庭网络中。没有任何内容发到互联网。
+There is no such machine.	没有这台设备。
+There are too many machines already.	设备已经太多了。
+SD card	SD 卡
+Heat, power and speed	温度、功率和速度
+Sensors	传感器
+Drives	硬盘
+Services and updates	服务和更新
+Busiest programs	最忙的程序
+Around it	它的周围
+Health checks	健康检查
+Devices at home now	现在家里的设备
+Running for	已运行
+Last start	上次启动
+Fan	风扇
+Supply voltage	供电电压
+Power used by the board	主板功耗
+Written to the drive	写入硬盘
+Read from the drive	从硬盘读取
+Clock battery	时钟电池

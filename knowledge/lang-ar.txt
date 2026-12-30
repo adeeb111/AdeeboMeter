@@ -9590,3 +9590,89 @@ Read / write	القراءة / الكتابة
 Meeting mode	وضع الاجتماع
 {0} GB free of {1} GB	{0} غيغابايت خالية من {1}
 Windows services	خدمات Windows
+My Machines	أجهزتي كلها
+Machines	الأجهزة
+Asking your machines...	جارٍ سؤال أجهزتك...
+Nothing to show yet.	لا شيء لعرضه بعد.
+Only one machine so far.	جهاز واحد فقط حتى الآن.
+None of them is here right now.	لا أحد منها هنا الآن.
+Every machine that is here is fine.	كل الأجهزة الموجودة بخير.
+All your machines are fine.	كل أجهزتك بخير.
+{0} has a problem.	لدى {0} مشكلة.
+{0} is worth a look.	{0} يستحق نظرة.
+{0} machines have a problem.	لدى {0} أجهزة مشكلة.
+{0} machines are worth a look.	{0} أجهزة تستحق نظرة.
+Add the others in Settings, My Machines.	أضف الأجهزة الأخرى من الإعدادات، أجهزتي كلها.
+{0} is away.	{0} غائب.
+{0} machines are away.	{0} أجهزة غائبة.
+today {0}	اليوم {0}
+yesterday {0}	أمس {0}
+Asking...	جارٍ السؤال...
+Collected {0}	جُمعت {0}
+Read only, and only on your home network.	للقراءة فقط، وعلى شبكة منزلك فقط.
+Away	غائب
+Nothing came from it yet.	لم يصل منه شيء بعد.
+Last seen {0}.	آخر ظهور {0}.
+This machine. Nothing to do.	هذا الجهاز. لا شيء مطلوب.
+Off, asleep or not at home.	مطفأ أو نائم أو خارج المنزل.
+This is how it was then.	هكذا كان حينها.
+Last {0} days	آخر {0} أيام
+Everything is fine.	كل شيء بخير.
+It has only just started.	بدأ للتو.
+My Machines is off. Switch it on in Settings.	«أجهزتي كلها» متوقفة. شغّلها من الإعدادات.
+Once a day	مرة في اليوم
+Every 12 hours	كل 12 ساعة
+Every 6 hours	كل 6 ساعات
+Every hour	كل ساعة
+Show a code	عرض رمز
+Type the code	اكتب الرمز
+Unpair	إلغاء الإقران
+On: this PC sends its report to {0} by itself. It never waits for others.	قيد التشغيل: يرسل هذا الحاسوب تقريره إلى {0} من تلقاء نفسه. لا ينتظر غيره أبدًا.
+Off. See your other computers in one place, read only and only on your home network. One Linux PC or Raspberry Pi of yours collects.	متوقف. شاهد حواسيبك الأخرى في مكان واحد، للقراءة فقط وعلى شبكة منزلك فقط. يجمع التقارير حاسوب Linux أو Raspberry Pi لديك.
+How often to collect	كم مرة تُجمع التقارير
+For all your machines. One that was off sends when it's back.	لكل أجهزتك. الجهاز الذي كان مطفأً يرسل عند عودته.
+Add a machine	إضافة جهاز
+Type this in Settings on the other machine. It works once, for five minutes.	اكتب هذا في الإعدادات على الجهاز الآخر. يعمل مرة واحدة، لخمس دقائق.
+Makes a code to type on the other machine.	ينشئ رمزًا لتكتبه على الجهاز الآخر.
+{0} (this PC)	{0} (هذا الحاسوب)
+Unpair this PC? Its reports are deleted on the machine that collects.	إلغاء إقران هذا الحاسوب؟ تُحذف تقاريره من الجهاز الذي يجمعها.
+Remove {0}? Its reports are deleted on the machine that collects.	إزالة {0}؟ تُحذف تقاريره من الجهاز الذي يجمعها.
+Pair this PC	إقران هذا الحاسوب
+On your Raspberry Pi or Linux PC that is always on: switch My Machines on there, then make a code.	على جهاز Raspberry Pi أو حاسوب Linux الذي يعمل دائمًا: شغّل «أجهزتي كلها» هناك، ثم أنشئ رمزًا.
+Address, only if it isn't found by itself	العنوان، فقط إذا لم يُعثر عليه تلقائيًا
+Pair	إقران
+Pairing...	جارٍ الإقران...
+This machine isn't paired yet.	هذا الجهاز غير مقترن بعد.
+This machine isn't on a home network now.	هذا الجهاز ليس على شبكة منزلية الآن.
+The machine that collects can't be reached. Is it on, and on the same home network?	تعذّر الوصول إلى الجهاز الذي يجمع. هل هو قيد التشغيل وعلى الشبكة المنزلية نفسها؟
+The machine that collects doesn't know this one any more. Pair it again.	الجهاز الذي يجمع لم يعد يعرف هذا الجهاز. أقرنه من جديد.
+A code has twelve letters and numbers, like K7QF-2M8P-9DXR.	يتكون الرمز من اثني عشر حرفًا ورقمًا، مثل K7QF-2M8P-9DXR.
+That isn't an address like 192.168.1.40.	هذا ليس عنوانًا مثل 192.168.1.40.
+That address isn't on this machine's home network.	هذا العنوان ليس على الشبكة المنزلية لهذا الجهاز.
+No machine that collects was found on this network. Type its address too: it stands beside the code.	لم يُعثر على جهاز يجمع على هذه الشبكة. اكتب عنوانه أيضًا: تجده بجانب الرمز.
+That code isn't right, or its five minutes are over. Make a new one.	هذا الرمز غير صحيح، أو انتهت دقائقه الخمس. أنشئ رمزًا جديدًا.
+The machine that collects can't be reached there. Is My Machines on, and is it on the same network?	تعذّر الوصول إلى الجهاز الذي يجمع هناك. هل «أجهزتي كلها» مشغّلة، وهل هو على الشبكة نفسها؟
+Do you have more than one computer?	هل لديك أكثر من حاسوب؟
+a report to your own collector once a day	تقرير إلى جهازك الجامع مرة في اليوم
+a report to your own collector every hour	تقرير إلى جهازك الجامع كل ساعة
+a report to your own collector a few times a day	تقرير إلى جهازك الجامع عدة مرات في اليوم
+This PC's report (its state, drives, busiest programs and last days) goes to your own machine that collects, encrypted, and only on your home network. Nothing goes to the internet.	يذهب تقرير هذا الحاسوب (حالته وأقراصه وأكثر برامجه نشاطًا وأيامه الأخيرة) إلى جهازك الذي يجمع، مشفّرًا، وعلى شبكة منزلك فقط. لا يذهب شيء إلى الإنترنت.
+There is no such machine.	لا يوجد جهاز كهذا.
+There are too many machines already.	هناك أجهزة كثيرة بالفعل.
+SD card	بطاقة SD
+Heat, power and speed	الحرارة والطاقة والسرعة
+Sensors	المستشعرات
+Drives	الأقراص
+Services and updates	الخدمات والتحديثات
+Busiest programs	أكثر البرامج نشاطًا
+Around it	من حوله
+Health checks	فحوص الصحة
+Devices at home now	الأجهزة في المنزل الآن
+Running for	يعمل منذ
+Last start	آخر تشغيل
+Fan	المروحة
+Supply voltage	جهد التغذية
+Power used by the board	الطاقة التي تستهلكها اللوحة
+Written to the drive	المكتوب على القرص
+Read from the drive	المقروء من القرص
+Clock battery	بطارية الساعة

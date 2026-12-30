@@ -23,7 +23,7 @@ namespace AdeeboMeter
             { "gamer", new[] { "Gaming", "game", "gamer" } }, { "stream", new[] { "Streaming", "g:play", "stream" } }, { "trade", new[] { "Trading", "traffic", "trade" } }, { "ai", new[] { "AI & Agents", "ai", "ai" } }, { "time", new[] { "History", "time", "time" } },
             { "learn", new[] { "Learn", "learn", "learn" } },
             { "check", new[] { "My Internet", "world", "dest" } }, { "pc", new[] { "My PC", "cpu", "care" } }, { "myapps", new[] { "My Apps", "app", "apps" } }, { "sec", new[] { "My Security", "shield", "secview" } }, { "shell", new[] { "Terminal", "shell", "toolbox" } }, { "lab", new[] { "Lab", "lab", "learn" } },
-            { "calc", new[] { "Calculators", "calc", "calc" } }, { "reports", new[] { "Reports", "report", "reports" } }
+            { "machines", new[] { "My Machines", "g:pc", "care" } }, { "calc", new[] { "Calculators", "calc", "calc" } }, { "reports", new[] { "Reports", "report", "reports" } }
         };
         static string NavName(string id) { string[] i; if (NavInfo.TryGetValue(id, out i)) return i[0]; var t = MyTab(id); return t != null ? t.Name : id; }
         // QA AM-CG-117-004: what a screen reader calls each painted panel - its page's name (DB.NameFor)
@@ -34,7 +34,7 @@ namespace AdeeboMeter
             { "sportsCanvas", "sports" }, { "aiCanvas", "ai" }, { "secviewCanvas", "secview" }, { "privacyCanvas", "privacy" }, { "worldCanvas", "world" }, { "streamCanvas", "stream" }, { "tbList", "toolbox" }, { "tbCanvas", "toolbox" }, { "tbHead", "toolbox" },
             { "gpuCanvas", "gpu" }, { "hwCanvas", "hw" }, { "tradeCanvas", "trade" }, { "travelCanvas", "travel" }, { "destCanvas", "dest" }, { "healthCanvas", "health" },
             { "liveCanvas", "live" }, { "changesCanvas", "changes" }, { "linkCanvas", "link" }, { "procList", "procs" }, { "procInfo", "procs" },
-            { "settingsCanvas", "settings" }, { "connStatus", "conn" }, { "connSum", "conn" },
+            { "settingsCanvas", "settings" }, { "machinesCanvas", "machines" }, { "connStatus", "conn" }, { "connSum", "conn" },
             { "passportCanvas", "passport" }, { "startupCanvas", "startup" }, { "flowList", "shell" }, { "aboutCanvas", "about" } };
         // every page there is, for the self-test's rule about slow checks (SoftPages)
         internal static List<string> AllPages() { return Secs.SelectMany(s => s.Skip(2)).Concat(Under.Keys).Concat(tabNames.Keys).Concat(PanelPage.Values).Distinct().ToList(); }
@@ -50,7 +50,7 @@ namespace AdeeboMeter
         }
         static string NavIcon(string id) { string[] i; return NavInfo.TryGetValue(id, out i) ? i[1] : "star"; }
         static string NavAccent(string id) { string[] i; return NavInfo.TryGetValue(id, out i) ? i[2] : "mine"; }
-        internal static List<string> NavBar() { return Cfg.NavClean(Cfg.Nav).Split(',').Where(z => !Cfg.NavOff(z) && (z.StartsWith("mine", StringComparison.Ordinal) ? MyTab(z) != null : true)).ToList(); }
+        internal static List<string> NavBar() { var l = Cfg.NavClean(Cfg.Nav).Split(',').Where(z => !Cfg.NavOff(z) && (z.StartsWith("mine", StringComparison.Ordinal) ? MyTab(z) != null : true)).ToList(); if (Cfg.Machines) l.Insert(1 + Math.Max(0, Math.Max(l.IndexOf("sec"), Math.Max(l.IndexOf("myapps"), l.IndexOf("pc")))), "machines"); return l; }   /* My Machines stands under My Security while it's on; it isn't a part of a view */
         internal static List<string> NavMore()
         {
             var bar = NavBar(); var l = Cfg.NavIds.Where(z => !bar.Contains(z) && !Cfg.NavOff(z)).ToList();
@@ -190,7 +190,7 @@ namespace AdeeboMeter
             return caps == 0;
         }
         internal const float NavBrand = 42;   /* the logo and the name above the rows (25 Dec), at 100 % */
-        static readonly string[][] NavGroups = { new[] { "", "home" }, new[] { "Mine", "check", "pc", "myapps", "sec" }, new[] { "Tools", "toolbox", "shell", "lab" }, new[] { "", "time", "learn", "calc", "reports" }, new[] { "Good for", "gamer", "stream", "trade", "ai" } };   /* 25 Dec (Adeeb: "they look unrelated to our app"): each answers one question - is your internet and PC good enough for this? */
+        static readonly string[][] NavGroups = { new[] { "", "home" }, new[] { "Mine", "check", "pc", "myapps", "sec", "machines" }, new[] { "Tools", "toolbox", "shell", "lab" }, new[] { "", "time", "learn", "calc", "reports" }, new[] { "Good for", "gamer", "stream", "trade", "ai" } };   /* 25 Dec (Adeeb: "they look unrelated to our app"): each answers one question - is your internet and PC good enough for this? */
         // where a caption goes: the first row of each group. An order of your own that mixes the groups gets none
         internal static Dictionary<string, string> NavCaps(List<string> bar)
         {
@@ -255,7 +255,7 @@ namespace AdeeboMeter
                 using (var tf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap | (rtl ? StringFormatFlags.DirectionRightToLeft : 0), Trimming = StringTrimming.EllipsisCharacter })
                     Draw.Str(g, L.T(NavName(id)), nf, b, new RectangleF(rtl ? x + 8 * S : x + 42 * S + ind, y + (h - nf.GetHeight(g)) / 2, w - 50 * S - ind, nf.GetHeight(g) + 2), tf);
                 // a dot where something is worth a look: My Internet and My PC (the status strip's chips, on the row they belong to)
-                int nlv = id == "check" ? lvs[1] : id == "pc" ? lvs[0] : 0; string nsay = L.T(NavName(id));
+                int nlv = id == "check" ? lvs[1] : id == "pc" ? lvs[0] : id == "machines" ? MyMachine.Level() : 0; string nsay = L.T(NavName(id));
                 if (nlv == 1 || nlv == 2) { float ds = 8 * S; var dr = new RectangleF(rtl ? x + 12 * S : x + w - 20 * S, y + (h - ds) / 2, ds, ds); using (var db = new SolidBrush(Theme.C(nlv == 2 ? "#FF7A6B" : "#FCD34D"))) g.FillEllipse(db, dr); nsay += "  ·  " + L.T(nlv == 2 ? "problem" : "worth a look"); }
                 string nid = id; Act(sideNav, rr, delegate { OpenNav(nid); }); Hint(sideNav, rr, "nav." + id); sideNav.Acc.Add(Tuple.Create(nsay, Rectangle.Round(rr), (Action)delegate { OpenNav(nid); }));
                 y += h + 1 * S;

@@ -45,6 +45,16 @@ namespace AdeeboMeter
         }
         // one day, minute by minute (yyyy-MM-dd); null: no answer
         public static Dictionary<string, object> Day(string day) { string why, a = Ask("day " + day, out why, "day"); return a == null ? null : Json.Parse(a) as Dictionary<string, object>; }
+        // My Machines: the owner's own words (adeebometer machines). They may take a while: other machines are asked. On a line of its own, so the window's goes on
+        public static Dictionary<string, object> Machines(Dictionary<string, object> q)
+        {
+            string line = "machines " + Json.Write(q); if (Demo != "") { string w, a = Ask(line, out w, "machines"); return a == null ? null : Json.Parse(a) as Dictionary<string, object>; }
+            try
+            {
+                using (var c = new Socket(AddressFamily.Unix, SocketType.Stream, ProtocolType.Unspecified) { SendTimeout = 5000, ReceiveTimeout = 60000 }) { c.Connect(new UnixDomainSocketEndPoint(Path.Combine(Dir, "door.sock"))); c.Send(Encoding.UTF8.GetBytes(line + "\n")); var b = new MemoryStream(); var buf = new byte[32768]; while (true) { int n = c.Receive(buf); if (n == 0) return null; int e = Array.IndexOf(buf, (byte)10, 0, n); b.Write(buf, 0, e < 0 ? n : e); if (e >= 0) { var d = Json.Parse(Encoding.UTF8.GetString(b.GetBuffer(), 0, (int)b.Length)) as Dictionary<string, object>; return d == null || d.ContainsKey("error") ? null : d; } } }
+            }
+            catch (SocketException) { return null; }
+        }
         // one tool's answer, or null
         public static Dictionary<string, object> Tool(string name, Dictionary<string, object> args)
         {
