@@ -16,8 +16,9 @@ namespace AdeeboMeter
     {
         static float Page(Graphics g, float x, float y, float w)
         {
-            if (D.Trouble != "" && Tab != "settings" && Tab != "toolbox" && !(D.Trouble == "wait" && D.At != DateTime.MinValue)) return NoEngine(g, x, y, w);
-            switch (Tab) { case "today": return Today(g, x, y, w); case "wrong": return Wrong(g, x, y, w); case "traffic": return Traffic(g, x, y, w); case "outages": return Outages(g, x, y, w); case "health": return Health(g, x, y, w); case "storage": return Storage(g, x, y, w); case "services": return Services(g, x, y, w); case "history": return Happened(g, x, y, w); case "toolbox": return Toolbox(g, x, y, w); default: return Settings(g, x, y, w); }
+            if (D.Trouble != "" && !Alone.Contains(Tab) && !(D.Trouble == "wait" && D.At != DateTime.MinValue)) return NoEngine(g, x, y, w);
+            switch (Tab) { case "today": return Today(g, x, y, w); case "wrong": return Wrong(g, x, y, w); case "traffic": return Traffic(g, x, y, w); case "outages": return Outages(g, x, y, w); case "health": return Health(g, x, y, w); case "storage": return Storage(g, x, y, w); case "services": return Services(g, x, y, w); case "history": return Happened(g, x, y, w); case "toolbox": return Toolbox(g, x, y, w);
+                case "sumnet": return Summary(g, x, y, w, "net"); case "sumpc": return Summary(g, x, y, w, "pc"); case "sumsec": return Summary(g, x, y, w, "sec"); case "break": return Broken(g, x, y, w); case "dest": return Destination(g, x, y, w); case "link": return WifiPage(g, x, y, w); case "hw": return Hardware(g, x, y, w); case "procs": return Running(g, x, y, w); case "log": return SysLog(g, x, y, w); case "apps": return AllApps(g, x, y, w); case "startup": return Startup(g, x, y, w); case "security": return Secure(g, x, y, w); case "conn": return Connections(g, x, y, w); default: return Settings(g, x, y, w); }
         }
         static string Num(double v, string f = "0") { return double.IsNaN(v) ? "-" : v.ToString(f, C); }
         static string Ms(double v) { return double.IsNaN(v) ? L.T("no answer") : v.ToString("0", C) + " ms"; }
@@ -100,11 +101,11 @@ namespace AdeeboMeter
         sealed class Kept { public object V; public DateTime At; public double Ev; public bool Busy; }
         static readonly Dictionary<string, Kept> kept = new Dictionary<string, Kept>();
         static Dictionary<string, object> Got(string key, Func<Dictionary<string, object>> ask) { return Got<Dictionary<string, object>>(key, ask); }
-        static X Got<X>(string key, Func<X> ask) where X : class
+        static X Got<X>(string key, Func<X> ask, double old = 60) where X : class
         {
             double ev = D.N("last_event"); lock (kept)
             {
-                Kept k; if (!kept.TryGetValue(key, out k)) kept[key] = k = new Kept(); if (!k.Busy && ((DateTime.UtcNow - k.At).TotalSeconds > 60 || ev != k.Ev && (DateTime.UtcNow - k.At).TotalSeconds > 3))
+                Kept k; if (!kept.TryGetValue(key, out k)) kept[key] = k = new Kept(); if (!k.Busy && ((DateTime.UtcNow - k.At).TotalSeconds > old || ev != k.Ev && (DateTime.UtcNow - k.At).TotalSeconds > 3))
                 { k.Busy = true; k.Ev = ev; ThreadPool.QueueUserWorkItem(delegate { X v = null; try { v = ask(); } catch (Exception e) { Program.Log(e.ToString()); } lock (kept) { if (v != null) k.V = v; k.At = DateTime.UtcNow; k.Busy = false; } Repaint(); }); }
                 return k.V as X;
             }
@@ -218,7 +219,7 @@ namespace AdeeboMeter
         // what the open page shows, in short: the same as a second ago means nothing to draw
         public static string Shows()
         {
-            var d = D; string k = Tab + d.Trouble + d.S("status.state") + d.S("status.verdict") + d.Lv("status.level") + PcLevel() + d.N("last_event") + (DateTime.UtcNow - selfAt).TotalSeconds.ToString("0").Length; if (Tab == "traffic") return k + d.At.Ticks; if (Tab == "toolbox" || Tab == "settings") return k;
+            var d = D; string k = Tab + d.Trouble + d.S("status.state") + d.S("status.verdict") + d.Lv("status.level") + PcLevel() + d.N("last_event") + (DateTime.UtcNow - selfAt).TotalSeconds.ToString("0").Length; if (Tab == "traffic") return k + d.At.Ticks; if (Moving.Contains(Tab)) return k + DateTime.UtcNow.Ticks / 30000000; if (Tab == "toolbox" || Tab == "settings") return k;
             foreach (var p in new[] { "status.path.home_network.level", "status.path.provider.level", "status.path.names.level", "status.path.internet.level", "health.cpu_pct", "health.memory_pct", "health.disk_free_gb", "health.heat_c", "device.looked_seconds_ago" }) if (p != "device.looked_seconds_ago") k += "|" + d.N(p).ToString("0"); if (Tab == "today") k += "|" + d.N("status.measured.internet_ms").ToString("0") + "|" + d.N("status.measured.jitter_ms").ToString("0") + d.N("status.measured.loss_pct").ToString("0"); return k + d.S("device.summary");
         }
     }

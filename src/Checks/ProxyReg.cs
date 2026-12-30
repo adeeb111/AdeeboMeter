@@ -14,6 +14,9 @@ namespace AdeeboMeter
         public static P Get()
         {
             var r = new P();
+#if LINUX
+            r.Server = Environment.GetEnvironmentVariable("https_proxy") ?? Environment.GetEnvironmentVariable("HTTPS_PROXY") ?? ""; r.Server = r.Server.Substring(r.Server.LastIndexOf('@') + 1); /* never its password */ r.On = r.Read = r.Server != ""; return r;   /* a desktop's own proxy setting isn't read: unknown, not "none" */
+#endif
             try
             {
                 using (var pol = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Policies\Microsoft\Windows\CurrentVersion\Internet Settings"))

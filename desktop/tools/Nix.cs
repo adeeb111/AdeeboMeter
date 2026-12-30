@@ -16,6 +16,19 @@ using System.Security.Cryptography.X509Certificates;
 
 namespace AdeeboMeter
 {
+    // every "new Ping()" in the shared files means this one here: .NET's own refuses an ordinary user a ping of a set size, and starts a program for each
+    sealed class PingReply { public IPStatus Status; public IPAddress Address = IPAddress.Any; public long RoundtripTime; public PingOptions Options; public byte[] Buffer = new byte[0]; }
+    sealed class Ping : IDisposable
+    {
+        public PingReply Send(string to, int ms) { IPAddress a; if (!IPAddress.TryParse(to, out a)) try { a = Dns.GetHostAddresses(to).FirstOrDefault(); } catch (SocketException e) { throw new PingException("no address for " + to, e); } if (a == null) throw new PingException("no address for " + to); return Send(a, ms); }
+        public PingReply Send(IPAddress to, int ms) { return Send(to, ms, new byte[32], new PingOptions(128, false)); }
+        public PingReply Send(IPAddress to, int ms, byte[] b, PingOptions o = null)
+        {
+            var r = Nix.Echo(to, b.Length, o == null ? 128 : o.Ttl, o != null && o.DontFragment, ms, 0); IPAddress a; if (!IPAddress.TryParse(r.From ?? "", out a)) a = to;
+            return new PingReply { Address = a, RoundtripTime = Math.Max(0, r.Rtt), Status = r.Status == Icmp.Ok ? IPStatus.Success : r.Status == Icmp.TtlExpired ? IPStatus.TtlExpired : r.Status == Icmp.TooBig ? IPStatus.PacketTooBig : r.Status == Icmp.NetUnreach ? IPStatus.DestinationNetworkUnreachable : r.Status == Icmp.HostUnreach ? IPStatus.DestinationHostUnreachable : IPStatus.TimedOut };
+        }
+        public void Dispose() { }
+    }
     static class Nix
     {
         [DllImport("libc", SetLastError = true)] static extern unsafe nint recvmsg(int fd, void* msg, int flags);
@@ -48,12 +61,25 @@ namespace AdeeboMeter
         static Icmp.Res ByHand(IPAddress to, int size, int ttl, bool df, int timeout, byte tos)
         {
             if (tos != 0) throw new InvalidOperationException("this user may not send marked pings on this system (net.ipv4.ping_group_range)");
+            var i = new ProcessStartInfo("ping") { UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true, WorkingDirectory = "/" }; i.Environment["LC_ALL"] = "C"; var C = System.Globalization.CultureInfo.InvariantCulture;
+            foreach (var a in new[] { to.AddressFamily == AddressFamily.InterNetworkV6 ? "-6" : "-4", "-n", "-c", "1", "-W", (Math.Max(200, timeout) / 1000.0).ToString("0.0", C), "-s", Math.Max(0, Math.Min(Icmp.MaxPayload, size)).ToString(C), "-t", Math.Max(1, Math.Min(255, ttl)).ToString(C), "-M", df ? "do" : "dont", to.ToString() }) i.ArgumentList.Add(a);
             try
             {
-                using (var p = new System.Net.NetworkInformation.Ping()) { var a = p.Send(to, timeout, new byte[Math.Max(0, Math.Min(Icmp.MaxPayload, size))], new PingOptions(Math.Max(1, Math.Min(255, ttl)), df)); return new Icmp.Res { Rtt = a.RoundtripTime, From = a.Address == null ? "" : a.Address.ToString(), Status = a.Status == IPStatus.Success ? Icmp.Ok : a.Status == IPStatus.TtlExpired || a.Status == IPStatus.TimeExceeded ? Icmp.TtlExpired : a.Status == IPStatus.PacketTooBig ? Icmp.TooBig : a.Status == IPStatus.DestinationNetworkUnreachable ? Icmp.NetUnreach : a.Status == IPStatus.TimedOut ? Icmp.TimedOut : Icmp.HostUnreach }; }
+                using (var p = Process.Start(i)) { var o = p.StandardOutput.ReadToEndAsync(); var e = p.StandardError.ReadToEndAsync(); if (!p.WaitForExit(timeout + 3000)) { p.Kill(); return new Icmp.Res(); } return Heard(o.Result + "\n" + e.Result); }
             }
-            catch (PingException e) when (e.InnerException is SocketException) { return new Icmp.Res { Status = Icmp.HostUnreach }; }   /* something on the way said no */
-            catch (PingException e) { throw new InvalidOperationException("this user may not ping on this system: " + (e.InnerException ?? e).Message); } catch (PlatformNotSupportedException) { throw new InvalidOperationException("this user may not ping on this system (install the package iputils-ping)"); }
+            catch (System.ComponentModel.Win32Exception) { throw new InvalidOperationException("this user may not ping on this system (install the package iputils-ping)"); }
+        }
+        // a name's addresses, with the numbers the app knows: 9003 no such name, 9501 none of this kind, 1460 no answer in time
+        public static int Addresses(string host, bool six, List<IPAddress> into)
+        {
+            try { var a = Dns.GetHostAddresses(host, six ? AddressFamily.InterNetworkV6 : AddressFamily.InterNetwork); into.AddRange(a); return a.Length > 0 ? 0 : 9501; }
+            catch (SocketException e) { return e.SocketErrorCode == SocketError.HostNotFound ? 9003 : e.SocketErrorCode == SocketError.NoData ? 9501 : e.SocketErrorCode == SocketError.TryAgain || e.SocketErrorCode == SocketError.TimedOut ? 1460 : 9002; }
+        }
+        internal static Icmp.Res Heard(string s)
+        {
+            var r = new Icmp.Res(); var m = System.Text.RegularExpressions.Regex.Match(s, @"bytes from ([0-9a-fA-F:.]+?):? .*time[=<]([0-9.]+) ?ms"); if (m.Success) { r.Status = Icmp.Ok; r.From = m.Groups[1].Value; r.Rtt = (long)Math.Round(double.Parse(m.Groups[2].Value, System.Globalization.CultureInfo.InvariantCulture)); return r; }
+            m = System.Text.RegularExpressions.Regex.Match(s, @"^From ([0-9a-fA-F:.]+?):? ", System.Text.RegularExpressions.RegexOptions.Multiline); if (m.Success) r.From = m.Groups[1].Value; Func<string, bool> has = w => s.IndexOf(w, StringComparison.OrdinalIgnoreCase) >= 0;
+            if (has("time to live exceeded") || has("hop limit")) r.Status = Icmp.TtlExpired; else if (has("frag needed") || has("message too long") || has("packet too big")) r.Status = Icmp.TooBig; else if (has("network is unreachable") || has("net unreachable")) r.Status = Icmp.NetUnreach; else if (has("unreachable") || has("refused") || has("filtered") || has("not permitted") && !has("socket")) r.Status = Icmp.HostUnreach; else if (has("not permitted") || has("missing cap_net_raw")) throw new InvalidOperationException("this user may not ping on this system"); return r;
         }
         static unsafe bool Told(int fd, bool six, out IPAddress who, out int type, out int code)
         {

@@ -455,7 +455,11 @@ namespace AdeeboMeter
         {
             err = ""; IPAddress srv;
             if (!IPAddress.TryParse(server, out srv)) { err = "bad server"; return new List<string>(); }
+#if LINUX
+            if (true)
+#else
             if (srv.AddressFamily == AddressFamily.InterNetworkV6)   /* Windows' DnsQuery takes IPv4 servers only: ask an IPv6 one ourselves */
+#endif
             {
                 var t6 = Task.Factory.StartNew(() => Toolkit.Query(srv, name, 1, true));
                 if (!t6.Wait(timeoutMs) || t6.Result == null) { err = "no answer"; return new List<string>(); }

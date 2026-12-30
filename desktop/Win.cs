@@ -25,8 +25,10 @@ namespace AdeeboMeter
 
         // id, name, icon, its pages: id, name
         static readonly object[][] Secs = {
-            new object[] { "home", "Home", "home", new[] { "today", "Today", "wrong", "What's wrong?" } }, new object[] { "tools", "Toolbox", "tool", new[] { "toolbox", "Toolbox" } },
-            new object[] { "net", "My Internet", "world", new[] { "traffic", "Internet traffic", "outages", "Outages" } }, new object[] { "pc", "My PC", "cpu", new[] { "health", "Health", "storage", "Storage", "services", "Services and updates" } },
+            new object[] { "home", "Home", "home", new[] { "today", "Today", "wrong", "What's wrong?" } },   /* the Windows app's own sections, in its order (30 Dec, Adeeb) */
+            new object[] { "net", "My Internet", "world", new[] { "sumnet", "Summary", "traffic", "Internet traffic", "break", "Where's the break?", "outages", "Outages", "dest", "Check a destination", "link", "Your Wi-Fi" } },
+            new object[] { "pc", "My PC", "cpu", new[] { "sumpc", "Summary", "health", "Health", "storage", "My storage", "hw", "Hardware", "procs", "What's running", "services", "Services and updates", "log", "System log" } },
+            new object[] { "myapps", "My Apps", "app", new[] { "apps", "All apps", "startup", "Start-up" } }, new object[] { "sec", "My Security", "shield", new[] { "sumsec", "Summary", "security", "Checkup", "conn", "Connections" } }, new object[] { "tools", "Toolbox", "tool", new[] { "toolbox", "Toolbox" } },
             new object[] { "time", "History", "time", new[] { "history", "What's happened" } }, new object[] { "settings", "Settings", "settings", new[] { "settings", "Settings" } } };
         static object[] SecOf(string tab) { return Secs.First(s => Array.IndexOf((string[])s[3], tab) >= 0); }
         static readonly Dictionary<string, string> lastIn = new Dictionary<string, string>();
@@ -83,7 +85,8 @@ namespace AdeeboMeter
             {
                 float tx = rtl ? cx + cw - 22 * S : cx + 22 * S; for (int i = 0; i < pages.Length; i += 2)
                 {
-                    string id = pages[i], n = L.T(pages[i + 1]); float tw = Mw(n, Draw.fBtn) + 28 * S; var r = new RectangleF(rtl ? tx - tw : tx, y + 7 * S, tw, 32 * S); bool on = id == Tab; if (on) Theme.Fill(g, r, r.Height / 2, Theme.Dark ? Theme.Track : Theme.Card);
+                    string id = pages[i], n = L.T(pages[i + 1]); float tw = Mw(n, Draw.fBtn) + 28 * S; if (i > 0 && (rtl ? tx - tw < cx + 10 * S : tx + tw > cx + cw - 10 * S)) { tx = rtl ? cx + cw - 22 * S : cx + 22 * S; y += 36 * S; }   /* no room: a second line */
+                    var r = new RectangleF(rtl ? tx - tw : tx, y + 7 * S, tw, 32 * S); bool on = id == Tab; if (on) Theme.Fill(g, r, r.Height / 2, Theme.Dark ? Theme.Track : Theme.Card);
                     T(g, n, Draw.fBtn, on || Hot(r) ? Theme.Ink : Theme.Sub, r.X, r.Y + (r.Height - Draw.fBtn.GetHeight()) / 2, tw, StringAlignment.Center); Act(r, n, () => Go(id)); Ring(g, r, n, 16 * S); tx += rtl ? -tw - 8 * S : tw + 8 * S;
                 }
                 y += 48 * S;
@@ -109,9 +112,9 @@ namespace AdeeboMeter
             using (var a = new SolidBrush(Color.White)) using (var m = new SolidBrush(Std ? aqua : Theme.Blue)) { g.DrawString("Adeebo", Draw.fBig, a, nx, ny, tf); g.DrawString("Meter", Draw.fBig, m, nx + aw, ny, tf); }
             string cur = (string)SecOf(Tab)[0]; foreach (var s in Secs)
             {
-                string id = (string)s[0], name = L.T((string)s[1]); float h = 34 * S; if (id == "net") { y += 5 * S; T(g, L.T("Mine"), Draw.fTiny, Kit.Mix(sub, Navy, 0.42f), x + 12 * S, y, w - 24 * S); y += 18 * S; } if (id == "time") y += 9 * S; if (id == "settings") y = Math.Max(y + 8 * S, r.Bottom - 48 * S);
+                string id = (string)s[0], name = L.T((string)s[1]); float h = 34 * S; if (id == "net") { y += 5 * S; T(g, L.T("Mine"), Draw.fTiny, Kit.Mix(sub, Navy, 0.42f), x + 12 * S, y, w - 24 * S); y += 18 * S; } if (id == "tools" || id == "time") y += 9 * S; if (id == "settings") y = Math.Max(y + 8 * S, r.Bottom - 48 * S);
                 var rr = new RectangleF(x, y, w, h); bool sel = cur == id; if (sel) Theme.Fill(g, rr, 9 * S, Theme.Blue); else if (Hot(rr)) Theme.Fill(g, rr, 9 * S, Kit.Mix(Navy, Color.White, 0.08f)); Color c = sel ? Theme.OnBlue : sub; var ic = Mir(new RectangleF(x + 14 * S, y + 8 * S, 18 * S, 18 * S), x, w); Kit.Icon(g, (string)s[2], ic, c); var tr = Mir(new RectangleF(x + 42 * S, 0, w - 66 * S, 1), x, w); T(g, name, Draw.fBtn, c, tr.X, y + (h - Draw.fBtn.GetHeight()) / 2, tr.Width);
-                int lv = D.Trouble != "" ? 0 : id == "net" ? D.Lv("status.level") : id == "pc" ? PcLevel() : 0; if (lv == 1 || lv == 2) using (var db = new SolidBrush(Theme.C(lv == 2 ? "#FF7A6B" : "#FCD34D"))) g.FillEllipse(db, Mir(new RectangleF(x + w - 20 * S, y + 13 * S, 8 * S, 8 * S), x, w)); string to; if (!lastIn.TryGetValue(id, out to)) to = ((string[])s[3])[0]; Act(rr, name, () => Go(to)); Ring(g, rr, name, 9 * S); y += h + S;
+                int lv = D.Trouble != "" && id != "sec" ? 0 : id == "net" ? D.Lv("status.level") : id == "pc" ? PcLevel() : id == "sec" ? SafeLevel(SafeNow()) : 0; if (lv == 1 || lv == 2) using (var db = new SolidBrush(Theme.C(lv == 2 ? "#FF7A6B" : "#FCD34D"))) g.FillEllipse(db, Mir(new RectangleF(x + w - 20 * S, y + 13 * S, 8 * S, 8 * S), x, w)); string to; if (!lastIn.TryGetValue(id, out to)) to = ((string[])s[3])[0]; Act(rr, name, () => Go(to)); Ring(g, rr, name, 9 * S); y += h + S;
             }
         }
         static int PcLevel() { int a = D.Lv("health.level"), b = D.Lv("device.level"); return a == 2 || b == 2 ? 2 : a == 1 || b == 1 ? 1 : a == 0 || b == 0 ? 0 : 3; }

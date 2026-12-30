@@ -1206,6 +1206,9 @@ namespace AdeeboMeter
         }
         static IntPtr Get(bool tcp, int af)
         {
+#if LINUX
+            return IntPtr.Zero;   /* the window reads /proc/net itself */
+#endif
             int len = 0, cls = tcp ? 5 : 1;
             uint size = tcp ? Native.GetExtendedTcpTable(IntPtr.Zero, ref len, true, af, cls, 0) : Native.GetExtendedUdpTable(IntPtr.Zero, ref len, true, af, cls, 0);
             if (size != 0 && size != 122 /*ERROR_INSUFFICIENT_BUFFER*/) return IntPtr.Zero;

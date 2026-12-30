@@ -67,7 +67,8 @@ The corner widget takes no clicks except in move mode, never steals focus and st
   `engine/` = the program without a window: history, answers, door, commands - Linux now, Mac later. `linux/` = only what is Linux's
   own (`Place`, `Sys`, `Service`, `Read/`, installer, tests) and the tools (`Tools/`: one copy for Buddy, the terminal and the window; each runs as a short program of its own). `src/Look/` = the drawing both windows share (theme, fonts, cards, icons, right-to-left).
   `desktop/` = the Linux window: `Gdi.cs` lets `src/Look` run unchanged on Linux, `Pages.cs` / `Tools.cs` = its pages, `words.txt` = its texts in five languages;
-  it only asks the engine, never judges. `adeebometer-window --selftest`, `--shot FILE` for a picture of a page.
+  its menu is the Windows app's (`Secs` in `Win.cs`). What the engine watches it only asks for; what belongs to the signed-in user (parts, programs, connections, apps, the security
+  checkup, the log) it reads itself in `Here.cs`, shown by `More.cs`. `adeebometer-window --selftest`, `--shot FILE` for a picture of a page.
   `desktop/tools/` = the Windows app's own tools as a Linux program: the same `src/` files with `#if LINUX` where Windows was asked (answers in `Nix.cs`).
   A tool is shown on Linux only when it stands in `list.txt`: first run it with `AB_TRACE=1` (says every hidden call to Windows), check its answer is true, then
   add it and write `adeebometer-tools list > desktop/tools/names.txt`. Never part of the Pi's engine. The rest of `src/` = Windows. A judging rule is changed in the core only;

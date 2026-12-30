@@ -20,7 +20,7 @@ W=$(pgrep -u $U -x adeebometer-win | head -1); [ -n "$W" ]; say $? "the window i
 as timeout 20 adeebometer status > "$WORK/status.txt" 2>&1; say $? "an ordinary user gets an answer" "$(cat "$WORK/status.txt")"
 M=/usr/local/lib/adeebometer/adeebometer-tools
 tool() { as env AB_TRACE=1 timeout 90 $M run "$1" <<<"$2" > "$WORK/tool-$1.txt" 2>&1; grep -q "$3" "$WORK/tool-$1.txt" && ! grep -q "didn't work\|^WINDOWS" "$WORK/tool-$1.txt"; say $? "tool $1" "$(head -c 600 "$WORK/tool-$1.txt")"; }
-tool subnet '["10.1.2.3/20"]' 10.1.15.255; tool dig '["cloudflare.com","A"]' NOERROR; tool https '["cloudflare.com"]' "good padlock"; tool gateway '[]' "Your gateway"; tool ping '["127.0.0.1","10","50"]' "0 of 10"; tool manyports '["cloudflare.com","web"]' "443 HTTPS"
+tool dest '["cloudflare.com"]' "is reachable"; tool subnet '["10.1.2.3/20"]' 10.1.15.255; tool dig '["cloudflare.com","A"]' NOERROR; tool https '["cloudflare.com"]' "good padlock"; tool gateway '[]' "Your gateway"; tool ping '["127.0.0.1","10","50"]' "0 of 10"; tool manyports '["cloudflare.com","web"]' "443 HTTPS"
 as timeout 60 adeebometer-window services; say $? "a second start hands over to the first"; [ "$(pgrep -u $U -xc adeebometer-win)" = 1 ]; say $? "still one window"
 M=$(awk '/VmRSS/{print int($2/1024)}' "/proc/$W/status" 2>/dev/null || echo 999); a=$(awk '{print $14+$15}' "/proc/$W/stat"); sleep 20; b=$(awk '{print $14+$15}' "/proc/$W/stat"); echo "      memory $M MB, processor $(((b - a) * 5)) hundredths of a percent"
 [ "${M:-999}" -le 99 ]; say $? "under 99 MB" "$M MB"; [ $((b - a)) -le 60 ]; say $? "under 3% of one core while it shows the live page" "$((b - a)) ticks in 20 s"

@@ -179,3 +179,47 @@ Community	Communauté	Comunidad	المجموعة (community)	কমিউনি�
 Device	Appareil	Dispositivo	الجهاز	ডিভাইস	设备
 MAC or IP to find	MAC ou IP à trouver	MAC o IP a buscar	عنوان MAC أو IP للبحث عنه	যে MAC বা IP খুঁজবেন	要查找的 MAC 或 IP
 OID or MIB name	OID ou nom MIB	OID o nombre MIB	اسم OID أو MIB	OID বা MIB নাম	OID 或 MIB 名称
+System log	Journal du système	Registro del sistema	سجل النظام	সিস্টেম লগ	系统日志
+Every part of the way answers.	Chaque partie du chemin répond.	Cada parte del camino responde.	كل جزء من الطريق يستجيب.	পথের প্রতিটি অংশ সাড়া দিচ্ছে।	沿途每一段都有应答。
+This PC isn't on Wi-Fi.	Ce PC n'est pas en Wi-Fi.	Este PC no está en Wi-Fi.	هذا الحاسوب غير متصل بشبكة Wi-Fi.	এই পিসি Wi-Fi-তে নেই।	这台电脑没有连接 Wi-Fi。
+One service has trouble.	Un service a un problème.	Un servicio tiene problemas.	خدمة واحدة بها مشكلة.	একটি সার্ভিসে সমস্যা আছে।	有一项服务出现问题。
+{0} services have trouble.	{0} services ont un problème.	{0} servicios tienen problemas.	{0} خدمات بها مشكلة.	{0}টি সার্ভিসে সমস্যা আছে।	有 {0} 项服务出现问题。
+{0} uses the most memory: {1}	{0} utilise le plus de mémoire : {1}	{0} usa más memoria que ninguno: {1}	{0} يستخدم أكبر قدر من الذاكرة: {1}	{0} সবচেয়ে বেশি মেমরি ব্যবহার করছে: {1}	{0} 占用内存最多：{1}
+One program talks to the internet now.	Un programme parle à Internet en ce moment.	Un programa habla con internet ahora.	برنامج واحد يتصل بالإنترنت الآن.	একটি প্রোগ্রাম এখন ইন্টারনেটে যুক্ত।	现在有一个程序在联网。
+{0} programs talk to the internet now.	{0} programmes parlent à Internet en ce moment.	{0} programas hablan con internet ahora.	{0} برامج تتصل بالإنترنت الآن.	{0}টি প্রোগ্রাম এখন ইন্টারনেটে যুক্ত।	现在有 {0} 个程序在联网。
+No door is open to your network.	Aucune porte n'est ouverte sur votre réseau.	Ninguna puerta está abierta a tu red.	لا يوجد منفذ مفتوح على شبكتك.	আপনার নেটওয়ার্কে কোনো দরজা খোলা নেই।	没有向您的网络开放的端口。
+One door is open to your network.	Une porte est ouverte sur votre réseau.	Una puerta está abierta a tu red.	منفذ واحد مفتوح على شبكتك.	আপনার নেটওয়ার্কে একটি দরজা খোলা।	有 1 个端口向您的网络开放。
+{0} doors are open to your network.	{0} portes sont ouvertes sur votre réseau.	{0} puertas están abiertas a tu red.	{0} منافذ مفتوحة على شبكتك.	আপনার নেটওয়ার্কে {0}টি দরজা খোলা।	有 {0} 个端口向您的网络开放。
+The way is broken at the first red one. What stands after it can't be reached either.	Le chemin est coupé au premier point rouge. Ce qui vient après est injoignable aussi.	El camino se corta en el primer punto rojo. Lo que sigue tampoco se alcanza.	ينقطع الطريق عند أول نقطة حمراء، وما بعدها لا يمكن الوصول إليه أيضًا.	প্রথম লাল জায়গাতেই পথ কাটা। তার পরের কিছুতেও পৌঁছানো যায় না।	线路断在第一个红色处，其后的部分也无法到达。
+Its name, the way there, its door and its certificate - each step checked, and what stops it.	Son nom, le chemin, sa porte et son certificat : chaque étape vérifiée, et ce qui bloque.	Su nombre, el camino, su puerta y su certificado: cada paso comprobado y qué lo frena.	الاسم والطريق والمنفذ والشهادة: تُفحص كل خطوة ويظهر ما يعيقها.	নাম, পথ, দরজা ও সার্টিফিকেট - প্রতিটি ধাপ পরীক্ষা করা হয়, কোথায় আটকায় তাও।	名称、路径、端口和证书：逐步检查，并指出卡在哪里。
+Move closer to the router, or use a cable.	Rapprochez-vous du routeur, ou utilisez un câble.	Acércate al router o usa un cable.	اقترب من الراوتر أو استخدم كابلًا.	রাউটারের কাছে যান, অথবা কেবল ব্যবহার করুন।	靠近路由器，或使用网线。
+Look around	Regarder autour	Mirar alrededor	ابحث حولك	আশেপাশে দেখুন	查看周围
+Linux itself	Linux lui-même	El propio Linux	نظام Linux نفسه	Linux নিজেই	Linux 本身
+Processor: the share of the whole PC. Memory: only what is the program's own.	Processeur : la part de tout le PC. Mémoire : seulement ce qui appartient au programme.	Procesador: la parte de todo el PC. Memoria: solo la propia del programa.	المعالج: الحصة من الحاسوب كله. الذاكرة: ما يخص البرنامج وحده.	প্রসেসর: পুরো পিসির অংশ। মেমরি: শুধু প্রোগ্রামের নিজেরটুকু।	处理器：占整台电脑的比例。内存：仅程序自身占用。
+Errors Linux wrote down since the start, the newest first. Many are harmless: look here when something is wrong.	Les erreurs notées par Linux depuis le démarrage, la plus récente d'abord. Beaucoup sont sans gravité : regardez ici quand quelque chose ne va pas.	Los errores que Linux anotó desde el arranque, el más nuevo primero. Muchos son inofensivos: mira aquí cuando algo vaya mal.	الأخطاء التي سجّلها Linux منذ التشغيل، الأحدث أولًا. كثير منها غير ضار: انظر هنا عندما يحدث خلل.	চালু হওয়ার পর থেকে Linux যেসব ত্রুটি লিখেছে, নতুনটি আগে। অনেকগুলোই ক্ষতিকর নয়: কিছু ভুল হলে এখানে দেখুন।	Linux 自启动以来记录的错误，最新的在前。许多并无大碍，出问题时再看这里。
+The system's log can't be read here.	Le journal du système n'est pas lisible ici.	Aquí no se puede leer el registro del sistema.	لا يمكن قراءة سجل النظام هنا.	এখানে সিস্টেম লগ পড়া যাচ্ছে না।	此处无法读取系统日志。
+No error since the start.	Aucune erreur depuis le démarrage.	Ningún error desde el arranque.	لا أخطاء منذ التشغيل.	চালু হওয়ার পর কোনো ত্রুটি নেই।	自启动以来没有错误。
+Only your own part of the log is open to you. For all of it: sudo usermod -aG adm $USER, then sign in again.	Seule votre partie du journal vous est ouverte. Pour tout voir : sudo usermod -aG adm $USER, puis reconnectez-vous.	Solo puedes ver tu parte del registro. Para verlo todo: sudo usermod -aG adm $USER y vuelve a iniciar sesión.	لا يمكنك رؤية إلا الجزء الخاص بك من السجل. لرؤيته كله: sudo usermod -aG adm $USER ثم سجّل الدخول من جديد.	লগের শুধু আপনার অংশটুকু দেখা যাচ্ছে। পুরোটার জন্য: sudo usermod -aG adm $USER, তারপর আবার সাইন ইন করুন।	您只能看到日志中自己的部分。要查看全部：sudo usermod -aG adm $USER，然后重新登录。
+{0} packages in all	{0} paquets en tout	{0} paquetes en total	{0} حزمة إجمالًا	মোট {0}টি প্যাকেজ	共 {0} 个软件包
+Changed lately	Modifié récemment	Cambiado hace poco	تغيّر مؤخرًا	সম্প্রতি বদলেছে	最近的变动
+Apps that open when you sign in	Applis qui s'ouvrent à votre connexion	Apps que se abren al iniciar sesión	تطبيقات تُفتح عند تسجيل الدخول	সাইন ইন করলে যে অ্যাপগুলো খোলে	登录时打开的应用
+Services that start with this PC	Services qui démarrent avec ce PC	Servicios que arrancan con este PC	خدمات تبدأ مع هذا الحاسوب	এই পিসির সঙ্গে যে সার্ভিসগুলো চালু হয়	随电脑启动的服务
+Nothing risky found.	Rien de risqué trouvé.	No se encontró nada peligroso.	لم يُعثر على ما يشكّل خطرًا.	ঝুঁকির কিছু পাওয়া যায়নি।	未发现风险。
+One thing is worth a look.	Une chose mérite un coup d'œil.	Una cosa merece un vistazo.	أمر واحد يستحق النظر.	একটি বিষয় দেখা দরকার।	有一项值得查看。
+{0} things are worth a look.	{0} choses méritent un coup d'œil.	{0} cosas merecen un vistazo.	{0} أمور تستحق النظر.	{0}টি বিষয় দেখা দরকার।	有 {0} 项值得查看。
+It looks for known risks. No check can prove a PC is safe.	Elle cherche les risques connus. Aucun contrôle ne peut prouver qu'un PC est sûr.	Busca riesgos conocidos. Ninguna comprobación puede demostrar que un PC es seguro.	يبحث عن المخاطر المعروفة، ولا يمكن لأي فحص أن يثبت أن الحاسوب آمن.	এটি জানা ঝুঁকি খোঁজে। কোনো পরীক্ষাই পিসি নিরাপদ বলে প্রমাণ করতে পারে না।	它查找已知风险。任何检查都无法证明电脑绝对安全。
+Talking now	En conversation	Hablando ahora	يتصل الآن	এখন যুক্ত	正在联网
+Open doors	Portes ouvertes	Puertas abiertas	منافذ مفتوحة	খোলা দরজা	开放的端口
+Programs of other users are shown by the user's name: Linux doesn't tell more without root.	Les programmes des autres utilisateurs sont montrés par le nom de l'utilisateur : Linux n'en dit pas plus sans root.	Los programas de otros usuarios se muestran con el nombre del usuario: Linux no dice más sin root.	تظهر برامج المستخدمين الآخرين باسم المستخدم: لا يكشف Linux المزيد من دون root.	অন্য ব্যবহারকারীর প্রোগ্রাম তার নামে দেখানো হয়: root ছাড়া Linux এর বেশি জানায় না।	其他用户的程序以用户名显示：没有 root 权限，Linux 不提供更多信息。
+Website, name or address	Site, nom ou adresse	Sitio, nombre o dirección	موقع أو اسم أو عنوان	ওয়েবসাইট, নাম বা ঠিকানা	网站、名称或地址
+Free for apps	Libre pour les applis	Libre para las apps	متاح للتطبيقات	অ্যাপের জন্য খালি	可供应用使用
+Top speed	Vitesse maximale	Velocidad máxima	السرعة القصوى	সর্বোচ্চ গতি	最高频率
+Its memory	Sa mémoire	Su memoria	ذاكرتها	এর মেমরি	其显存
+Heat and fans	Chaleur et ventilateurs	Calor y ventiladores	الحرارة والمراوح	তাপ ও ফ্যান	温度与风扇
+Swap space	Espace d'échange	Espacio de intercambio	مساحة التبديل	সোয়াপ জায়গা	交换空间
+Main board	Carte mère	Placa base	اللوحة الأم	মাদারবোর্ড	主板
+Cores	Cœurs	Núcleos	الأنوية	কোর	核心
+Charge level	Niveau de charge	Nivel de carga	مستوى الشحن	চার্জের মাত্রা	电量
+Kind	Type	Tipo	النوع	ধরন	类型
+Drives	Disques	Unidades	الأقراص	ড্রাইভ	驱动器
+Times charged	Nombre de charges	Veces cargada	مرات الشحن	কতবার চার্জ হয়েছে	充电次数

@@ -756,6 +756,9 @@ namespace AdeeboMeter
 
         static int QueryAll(string host, short type, List<IPAddress> into)
         {
+#if LINUX
+            return Nix.Addresses(host, type == 28, into);
+#endif
             IntPtr res; int rc = Native.DnsQuery(host, type, 0x8, IntPtr.Zero, out res, IntPtr.Zero);
             if (rc != 0 || res == IntPtr.Zero) { if (res != IntPtr.Zero) Native.DnsRecordListFree(res, 1); return rc; }
             try
