@@ -595,6 +595,9 @@ namespace AdeeboMeter
                 if (s == null || s.Countries.Count != 1 || s.Nets.Count != 1 || s.Services.Count != 1 || s.Countries[0].Min != 90) throw new InvalidOperationException("parse");
                 if (WorldOutages.Mine(s.Nets, "AS577") == null || WorldOutages.Mine(s.Nets, "5770") != null || WorldOutages.Mine(s.Countries, "ir") == null || WorldOutages.Mine(s.Countries, "") != null) throw new InvalidOperationException("matching");
                 if (WorldOutages.Parse("<html>portal</html>") != null || WorldOutages.Parse("{}") != null) throw new InvalidOperationException("a page that isn't the list");
+                Func<int, string> many = n => "{\"at\":1764660000000,\"countries\":{\"list\":[{\"c\":\"IR\",\"n\":\"Iran\",\"s\":1764600060,\"m\":90,\"sc\":5}" + string.Concat(Enumerable.Range(0, n).Select(i => ",{\"c\":\"" + (char)('A' + i / 26) + (char)('A' + i % 26) + "\",\"n\":\"x\",\"s\":1764600000,\"m\":9,\"sc\":5}")) + "]},\"nets\":{\"list\":[{\"c\":\"1\",\"n\":\"a\",\"s\":1764600000},{\"c\":\"2\",\"n\":\"b\",\"s\":1764600300}]}}";
+                var burst = WorldOutages.Parse(many(WorldOutages.SameMinuteMost)); if (burst.Countries.Count != 1 || burst.Countries[0].Code != "IR" || burst.Odd.Count != WorldOutages.SameMinuteMost || burst.Nets.Count != 1 || burst.OddNets.Count != 1 || WorldOutages.Mine(burst.Odd, "ab") == null) throw new InvalidOperationException("a burst in one minute is the source's fault");
+                if (WorldOutages.Parse(many(WorldOutages.SameMinuteMost - 1)).Odd.Count != 0) throw new InvalidOperationException("fewer than that are real");
                 var w = FullView.WorldLands(); if (w.Count < 200 || !w.Any(c => c.Cc == "CA" && c.Rings.Count > 0)) throw new InvalidOperationException("world outline: " + w.Count);
                 if (!Cfg.Known.Contains("outmap")) throw new InvalidOperationException("outmap not in Cfg.Known");
             });

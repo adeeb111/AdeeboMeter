@@ -175,10 +175,13 @@ namespace AdeeboMeter
             if (snap != null)
             {
                 bool stale = Clock.Age(snap.Fetched).TotalHours >= 2;   /* 19 Dec (T23-2): a time ahead is never fresh */   /* IDEA-001: a list 2 h+ old doesn't vouch for now */
-                rows.Add(Tuple.Create(asn == "" ? 3 : mineNet != null ? 4 : stale ? 3 : 0, L.T("Your provider"), asn == "" ? L.T("open Internet traffic first") : mineNet != null ? string.Format(L.T("reported since {0}"), OutWhen(mineNet.Start)) : stale ? L.T("nothing on that list") : L.T("nothing reported")));
+                bool oddNet = asn != "" && mineNet == null && WorldOutages.Mine(snap.OddNets, asn) != null;
+                rows.Add(Tuple.Create(asn == "" ? 3 : mineNet != null ? 4 : stale || oddNet ? 3 : 0, L.T("Your provider"), asn == "" ? L.T("open Internet traffic first") : mineNet != null ? string.Format(L.T("reported since {0}"), OutWhen(mineNet.Start)) : oddNet ? L.T("not known") : stale ? L.T("nothing on that list") : L.T("nothing reported")));
                 if (mineCc != null) rows.Add(Tuple.Create(4, mineCc.Name, string.Format(L.T("reported since {0}"), OutWhen(mineCc.Start))));
+                else if (WorldOutages.Mine(snap.Odd, cc) != null) rows.Add(Tuple.Create(3, CountryName(cc), L.T("not known")));
                 foreach (var c in snap.Countries.Where(e => e != mineCc).Take(3)) rows.Add(Tuple.Create(4, c.Name, string.Format(L.T("since {0} · {1}"), OutWhen(c.Start), OutLen(c.Min))));
                 foreach (var s2 in snap.Services.Take(3)) rows.Add(Tuple.Create(5, s2.Name, s2.Desc));
+                if (snap.Odd.Count > 0) rows.Add(Tuple.Create(3, string.Format(L.T("{0} countries left out"), snap.Odd.Count), L.T("same minute for all: the source's fault")));
             }
             // where this PC connects (My Internet's last look), each with or without a reported outage - only what's already here
             var mn = MyNet.Current;
@@ -188,9 +191,9 @@ namespace AdeeboMeter
             {
                 var hitEv = snap == null ? null : snap.Countries.FirstOrDefault(e => e.Code.Equals(pl.Cc, StringComparison.OrdinalIgnoreCase));
                 string cn = pl.Flows == 1 ? L.T("1 connection") : string.Format(L.T("{0} connections"), pl.Flows.ToString("N0", CultureInfo.CurrentCulture));
-                bool old = snap != null && Clock.Age(snap.Fetched).TotalHours >= 2;   /* IDEA-001: an old list can't say "nothing now" - grey, with its age */
-                rows.Add(Tuple.Create(snap == null ? 3 : hitEv != null ? 4 : old ? 3 : 0, CountryName(pl.Cc) + " · " + cn,
-                    (snap == null ? L.T("outages not checked") : hitEv != null ? string.Format(L.T("reported since {0}"), OutWhen(hitEv.Start)) : old ? L.T("nothing on that list") : L.T("nothing reported"))));
+                bool odd = snap != null && hitEv == null && WorldOutages.Mine(snap.Odd, pl.Cc) != null, old = snap != null && Clock.Age(snap.Fetched).TotalHours >= 2;   /* IDEA-001: an old list can't say "nothing now" - grey, with its age */
+                rows.Add(Tuple.Create(snap == null ? 3 : hitEv != null ? 4 : old || odd ? 3 : 0, CountryName(pl.Cc) + " · " + cn,
+                    (snap == null ? L.T("outages not checked") : hitEv != null ? string.Format(L.T("reported since {0}"), OutWhen(hitEv.Start)) : odd ? L.T("not known") : old ? L.T("nothing on that list") : L.T("nothing reported"))));
             }
             float tilesH = snap != null ? 62 * S : 0;
             float sideH = 14 * S + (snap != null ? 26 * S + tilesH + 10 * S : 0) + rows.Sum(r => r.Item1 == -1 ? 38 * S : 46 * S) + 10 * S;

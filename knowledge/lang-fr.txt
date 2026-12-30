@@ -9590,3 +9590,5 @@ Search settings	Rechercher dans les paramètres
 Copy all	Tout copier
 Copy selection	Copier la sélection
 Save log	Enregistrer le journal
+{0} countries left out	{0} pays laissés de côté
+same minute for all: the source's fault	même minute pour tous : erreur de la source

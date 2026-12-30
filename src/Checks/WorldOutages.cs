@@ -20,7 +20,7 @@ namespace AdeeboMeter
         public const string Url = "https://adeebometer-live.orkoadeeb.workers.dev/outages";
         public sealed class Ev { public string Code = "", Name = ""; public DateTime Start; public int Min, Score; public DateTime End { get { return Start.AddMinutes(Math.Max(1, Min)); } } }
         public sealed class Svc { public string Name = "", Ind = "", Desc = ""; }
-        public sealed class Snap { public DateTime At, Fetched; /* At: the server's time; Fetched: this PC's clock when it came */ public List<Ev> Countries = new List<Ev>(), Nets = new List<Ev>(); public List<Svc> Services = new List<Svc>(); }
+        public sealed class Snap { public DateTime At, Fetched; /* At: the server's time; Fetched: this PC's clock when it came */ public List<Ev> Countries = new List<Ev>(), Nets = new List<Ev>(); public List<Svc> Services = new List<Svc>(); public List<Ev> Odd = new List<Ev>(), OddNets = new List<Ev>();   /* left out, see SameMinute */ }
         static string LastFile { get { return Path.Combine(Program.DataDir, "outages-last.json"); } }
         static string LogFile { get { return Path.Combine(Program.DataDir, "outages-log.txt"); } }
         public static bool Allowed { get { return Cfg.OutMap && !Policy.NoOnline; } }
@@ -41,12 +41,17 @@ namespace AdeeboMeter
             }
             return l;
         }
+        // 30 Dec 2026: 57 countries "went down" in one and the same minute. That is the source's measuring that failed, not the countries: a real
+        // cause, even a cut sea cable, reaches them minutes apart. For these nothing is known - they are neither out nor fine
+        public const int SameMinuteMost = 20;
+        internal static List<Ev> SameMinute(List<Ev> l) { return l.GroupBy(e => e.Start).Where(q => q.Select(e => e.Code).Distinct().Count() >= SameMinuteMost).SelectMany(q => q).ToList(); }
         // the Live service's answer; null when it isn't one (a portal page, a damaged file)
         public static Snap Parse(string json)
         {
             var o = Json.Parse(json ?? "") as Dictionary<string, object>; if (o == null || P(o, "countries") == null) return null;
             if (P(P(o, "countries"), "list") as List<object> == null || P(o, "error") != null) return null;   /* final check M-2: an answer without its list (an error) is not "no outages" */
             var s = new Snap { At = D(o, "at") > 0 && D(o, "at") < 4e12 ? new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc).AddMilliseconds(D(o, "at")).ToLocalTime() : DateTime.Now, Countries = Evs(P(o, "countries")), Nets = Evs(P(o, "nets")) };
+            s.Odd = SameMinute(s.Countries); s.Countries = s.Countries.Except(s.Odd).ToList(); var bad = new HashSet<DateTime>(s.Odd.Select(e => e.Start)); s.OddNets = s.Nets.Where(e => bad.Contains(e.Start)).ToList(); s.Nets = s.Nets.Except(s.OddNets).ToList();   /* the networks of that same moment came from the same fault */
             s.Fetched = s.At;   /* the callers set this PC's own time of the fetch */
             var sv = P(o, "services") as List<object>;
             if (sv != null) foreach (var x in sv.Take(60)) if (!s.Services.Any(z => z.Name == Draw.Trunc(S(x, "n"), 60))) s.Services.Add(new Svc { Name = Draw.Trunc(S(x, "n"), 60), Ind = Draw.Trunc(S(x, "i"), 20), Desc = Draw.Trunc(S(x, "d"), 120) });

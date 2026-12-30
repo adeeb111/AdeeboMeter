@@ -9579,3 +9579,5 @@ Search settings	Buscar en los ajustes
 Copy all	Copiar todo
 Copy selection	Copiar la selección
 Save log	Guardar el registro
+{0} countries left out	{0} países omitidos
+same minute for all: the source's fault	mismo minuto en todos: fallo de la fuente

@@ -791,9 +791,9 @@ namespace AdeeboMeter
             Func<WorldOutages.Ev, object> ev = e => new Dictionary<string, object> { { "code", e.Code }, { "name", e.Name }, { "start", e.Start.ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture) }, { "minutes", (double)e.Min }, { "score", (double)e.Score } };
             var mine = WorldOutages.Mine(s.Nets, asn); var home = WorldOutages.Mine(s.Countries, cc);
             var d = new Dictionary<string, object> { { "fetched", s.Fetched.ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture) }, { "my_provider_listed", mine != null }, { "my_country_listed", home != null },
-                { "countries", s.Countries.Take(40).Select(ev).ToList() }, { "networks", s.Nets.Take(40).Select(ev).ToList() },
+                { "countries", s.Countries.Take(40).Select(ev).ToList() }, { "countries_left_out", s.Odd.Take(100).Select(e => (object)e.Name).ToList() }, { "networks", s.Nets.Take(40).Select(ev).ToList() },
                 { "services", s.Services.Take(40).Select(x => (object)new Dictionary<string, object> { { "service", x.Name }, { "state", x.Ind }, { "what", x.Desc } }).ToList() },
-                { "note", "From AdeeboMeter's Live service (public outage reports); a listed place is having trouble now - not a verdict on this PC's line (whatswrong is)." } };
+                { "note", "From AdeeboMeter's Live service (public outage reports); a listed place is having trouble now; countries_left_out all began in the same minute, a fault of the source, so nothing is known about them - not a verdict on this PC's line (whatswrong is)." } };
             OL(c, AdeeboMeter.Json.Write(d)); return 0;
         }
         int Cal(List<string> a, ShCtx c)

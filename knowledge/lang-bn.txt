@@ -9579,3 +9579,5 @@ Search settings	সেটিংস খুঁজুন
 Copy all	সব কপি করুন
 Copy selection	নির্বাচিত অংশ কপি করুন
 Save log	লগ সংরক্ষণ করুন
+{0} countries left out	{0}টি দেশ বাদ দেওয়া হয়েছে
+same minute for all: the source's fault	সবগুলো একই মিনিটে: উৎসের ত্রুটি

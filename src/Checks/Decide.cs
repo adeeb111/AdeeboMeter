@@ -90,6 +90,7 @@ namespace AdeeboMeter
                     DateTime to = DateTime.Now, from = outFrom != DateTime.MinValue ? outFrom : to;
                     var p = WorldOutages.MineAt(s.Nets, WorldOutages.MyAsn(m), from, to, s.Fetched); if (p != null) f["provider_reported"] = p.Name + " · " + hm(p.Start);
                     var c = WorldOutages.MineAt(s.Countries, WorldOutages.MyCountrySaved(m), from, to, s.Fetched); if (c != null) f["country_reported"] = c.Name + " · " + hm(c.Start);
+                    if (p == null && c == null && (WorldOutages.Mine(s.Odd, WorldOutages.MyCountrySaved(m)) != null || WorldOutages.Mine(s.OddNets, WorldOutages.MyAsn(m)) != null)) f["world_stale"] = L.T("not known");   /* its country or provider was left out of the list: "none is reported" would be made up */
                     if (s.Services.Count > 0) f["service_reported"] = string.Join(", ", s.Services.Take(4).Select(x => x.Name));
                 }
             });

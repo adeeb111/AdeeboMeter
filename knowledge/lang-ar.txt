@@ -9579,3 +9579,5 @@ Search settings	البحث في الإعدادات
 Copy all	نسخ الكل
 Copy selection	نسخ التحديد
 Save log	حفظ السجل
+{0} countries left out	{0} دولة تُركت جانبًا
+same minute for all: the source's fault	الدقيقة نفسها للجميع: خلل في المصدر
