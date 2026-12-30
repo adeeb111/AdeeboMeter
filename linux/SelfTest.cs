@@ -27,7 +27,7 @@ namespace AdeeboMeter
         static partial void All(ref int failed, ref bool ran)
         {
             ran = true; string dir0 = Cfg.DataDir, root0 = Cfg.Root; top = Path.Combine(Path.GetTempPath(), "adeebometer-selftest-" + Guid.NewGuid().ToString("N").Substring(0, 8)); Directory.CreateDirectory(top); Links.AddressesOf = n => addr.ContainsKey(n) ? addr[n] : new List<IPAddress>();
-            try { LinkTests(); T("a router that dropped out isn't turned into a bad line: short drops, and minutes after it is back", () =>
+            try { ToolTests(); LinkTests(); T("a router that dropped out isn't turned into a bad line: short drops, and minutes after it is back", () =>
                 {
                     int gw0 = Cfg.GwSec, net0 = Cfg.NetSec; bool h0 = Cfg.History; Cfg.History = false; Func<int, int, int, double, string> run = (drops, off, on, first) =>
                     {

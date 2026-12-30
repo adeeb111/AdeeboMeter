@@ -96,6 +96,12 @@ jobs:
         if: ${{ !cancelled() }}
         timeout-minutes: 24
         run: sudo AB_WORK="$PWD/logs/service" linux/test/service.sh out/${{ matrix.rid }}/adeebometer
+      - name: Wi-Fi around (two pretend radios, one of them an access point)
+        if: ${{ !cancelled() }}
+        timeout-minutes: 8
+        run: |
+          sudo apt-get install -y -q --no-install-recommends "linux-modules-extra-$(uname -r)" hostapd iw network-manager wpasupplicant polkitd || true
+          sudo AB_WORK="$PWD/logs/wifi" linux/test/wifi.sh out/${{ matrix.rid }}/adeebometer
       - name: The window (dev-2.1 on) - build, self-test, install, a real window on a screen, uninstall
         if: ${{ !cancelled() && hashFiles('desktop/adeebometer-window.csproj') != '' }}
         timeout-minutes: 15

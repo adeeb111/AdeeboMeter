@@ -33,7 +33,7 @@
   <ItemGroup>
     <RuntimeHostConfigurationOption Include="System.GC.ConserveMemory" Value="7" />
     <RuntimeHostConfigurationOption Include="System.GC.HeapHardLimit" Value="100663296" />
-    <Compile Include="*.cs;Read/*.cs" />
+    <Compile Include="*.cs;Read/*.cs;Tools/*.cs" />
     <!-- the engine: the same on every system without the Windows app -->
     <Compile Include="../engine/*.cs" LinkBase="Engine" />
     <!-- shared with the Windows app, never changed here -->

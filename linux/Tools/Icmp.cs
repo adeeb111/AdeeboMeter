@@ -1,4 +1,4 @@
-// AdeeboMeter's window on Linux - one ping, one step of a trace, as an ordinary user. A ping socket where the system allows it, else a small
+// AdeeboMeter for Linux - one ping, one step of a trace, also for an ordinary user. A ping socket where the system allows it, else a small
 // UDP packet; a router on the way that drops it says so, and Linux keeps that in the socket's error queue.
 using System;
 using System.Diagnostics;
@@ -12,18 +12,20 @@ namespace AdeeboMeter
     {
         [DllImport("libc", SetLastError = true)] static extern unsafe nint recvmsg(int fd, void* msg, int flags);
         static ushort seq;
-        public static double Ms(IPAddress to, int timeout) { IPAddress w; bool end; double ms = Hop(to, 64, timeout, out w, out end); return end ? ms : double.NaN; }
-        // who answered after so many steps, and whether that was the end of the way
-        public static double Hop(IPAddress to, int ttl, int timeout, out IPAddress who, out bool end)
+        // the first time the program itself is what takes long: got over with on this device, before anything is timed
+        public static void Warm() { for (int i = 0; i < 3; i++) { Ms(IPAddress.Loopback, 200); Tcp.Ms(IPAddress.Loopback, 9, 100); } }
+        public static double Ms(IPAddress to, int timeout) { IPAddress w; bool end, no; double ms = Hop(to, 64, timeout, out w, out end, out no); return end ? ms : double.NaN; }
+        // who answered after so many steps, and whether that was the end of the way; no: it said that nothing gets there from here
+        public static double Hop(IPAddress to, int ttl, int timeout, out IPAddress who, out bool end, out bool no)
         {
-            who = null; end = false; bool six = to.AddressFamily == AddressFamily.InterNetworkV6, udp = false; Socket s = null; try { s = new Socket(to.AddressFamily, SocketType.Dgram, six ? ProtocolType.IcmpV6 : ProtocolType.Icmp); } catch (SocketException) { udp = true; s = new Socket(to.AddressFamily, SocketType.Dgram, ProtocolType.Udp); }
+            who = null; end = no = false; bool six = to.AddressFamily == AddressFamily.InterNetworkV6, udp = false; Socket s = null; try { s = new Socket(to.AddressFamily, SocketType.Dgram, six ? ProtocolType.IcmpV6 : ProtocolType.Icmp); } catch (SocketException) { udp = true; s = new Socket(to.AddressFamily, SocketType.Dgram, ProtocolType.Udp); }
             using (s)
             {
                 s.SetRawSocketOption(six ? 41 : 0, six ? 16 : 2, BitConverter.GetBytes(ttl)); s.SetRawSocketOption(six ? 41 : 0, six ? 25 : 11, BitConverter.GetBytes(1)); var m = new byte[40]; m[0] = six ? (byte)128 : (byte)8; seq++; m[6] = (byte)(seq >> 8); m[7] = (byte)seq; if (!six) { uint c = 0; for (int i = 0; i < m.Length; i += 2) c += (uint)(m[i] << 8 | m[i + 1]); c = (c & 0xFFFF) + (c >> 16); c = ~(c + (c >> 16)); m[2] = (byte)(c >> 8); m[3] = (byte)c; }
                 var t = Stopwatch.StartNew(); try { s.SendTo(m, new IPEndPoint(to, udp ? 33434 + ttl : 0)); } catch (SocketException) { return double.NaN; } var b = new byte[512]; EndPoint from = new IPEndPoint(six ? IPAddress.IPv6Any : IPAddress.Any, 0);
                 while (t.ElapsedMilliseconds < timeout)
                 {
-                    int type; if (Told((int)s.SafeHandle.DangerousGetHandle(), six, out who, out type)) { double e = t.Elapsed.TotalMilliseconds; end = who.Equals(to) && type != (six ? 3 : 11); return e; }
+                    int type; if (Told((int)s.SafeHandle.DangerousGetHandle(), six, out who, out type)) { double e = t.Elapsed.TotalMilliseconds; bool passing = type == (six ? 3 : 11); end = who.Equals(to) && !passing; no = !end && !passing; return e; }
                     try { if (!s.Poll(20000, SelectMode.SelectRead)) continue; s.Blocking = false; int n = s.ReceiveFrom(b, ref from); if (n > 0) { who = ((IPEndPoint)from).Address; end = true; return t.Elapsed.TotalMilliseconds; } } catch (SocketException) { }
                 }
                 return double.NaN;

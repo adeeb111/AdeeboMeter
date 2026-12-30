@@ -1,4 +1,4 @@
-// AdeeboMeter for Linux - the Wi-Fi name and signal, asked from the kernel (nl80211), else /proc/net/wireless. Nothing is scanned.
+// AdeeboMeter for Linux - the Wi-Fi name and signal, asked from the kernel (nl80211), else /proc/net/wireless. A scan is only asked for by the tool wifi_nearby.
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -56,6 +56,47 @@ namespace AdeeboMeter
             byte[] v; if (!m.TryGetValue(AStaInfo, out v)) return; var s = Attrs(v, 0, v.Length); byte[] g; if ((s.TryGetValue(SAvg, out g) || s.TryGetValue(SSignal, out g)) && g.Length >= 1) { int d = (sbyte)g[0]; if (d < 0) { r.Dbm = d; r.Pct = Pct(d); } }
             if (s.TryGetValue(SRx, out g)) { var q = Attrs(g, 0, g.Length); byte[] b; if (q.TryGetValue(RBit32, out b) && b.Length >= 4) r.Mbps = BitConverter.ToUInt32(b, 0) / 10.0; else if (q.TryGetValue(RBit, out b) && b.Length >= 2) r.Mbps = BitConverter.ToUInt16(b, 0) / 10.0; }
             if (m.TryGetValue(AMac, out v) && v.Length == 6) r.Bssid = string.Join(":", v.Select(x => x.ToString("x2", CultureInfo.InvariantCulture)));
+        }
+        // ---------- everyone around (the tool wifi_nearby)
+        public sealed class Seen { public string Ssid = "", Bssid = "", Lock = ""; public int Dbm = -100, Mhz; public double Ago; public bool Joined; }
+        public static string Band(int mhz) { return mhz < 3000 ? "2.4" : mhz < 5930 ? "5" : "6"; }
+        public static int Channel(int mhz) { return mhz == 2484 ? 14 : mhz < 3000 ? (mhz - 2407) / 5 : mhz < 5930 ? (mhz - 5000) / 5 : (mhz - 5950) / 5; }
+        // asks for a new look around - the kernel (needs root), else NetworkManager (a signed-in user, or the engine: install.sh lets it) - and
+        // reads the kernel's list. fresh: there was a new look; without one the list is only what was seen last
+        public static List<Seen> Around(string iface, System.Threading.CancellationToken stop, out bool fresh)
+        {
+            fresh = false; var r = new List<Seen>(); long ix = Sys.Num("/sys/class/net/" + iface + "/ifindex"); if (ix <= 0) return r; int fd = socket(16, 3 | 0x80000, Genl); if (fd < 0) return r;
+            try
+            {
+                setsockopt(fd, 1, 20, new long[] { 2, 0 }, 16); var me = new byte[12]; me[0] = 16; if (bind(fd, me, 12) != 0) return r; byte[] v; foreach (var m in Talk(fd, Message(CtrlId, 1, GetFamily, 1, Attr(2, Encoding.ASCII.GetBytes("nl80211\0"))))) if (m.TryGetValue(1, out v) && v.Length >= 2) family = BitConverter.ToUInt16(v, 0); if (family == 0) return r;
+                var id = Attr(AIfindex, BitConverter.GetBytes((int)ix)); int seq = 10; Func<List<Seen>> read = () => { seq++; return Talk(fd, Message(family, 0x301, GetScan, seq, id)).Select(One).Where(x => x != null).ToList(); };
+                var t = System.Diagnostics.Stopwatch.StartNew(); if (Trigger(fd, id) || Manager(iface)) while (t.Elapsed.TotalSeconds < 10 && !fresh) { if (stop.WaitHandle.WaitOne(500)) return r; r = read(); fresh = r.Any(x => x.Ago < t.Elapsed.TotalSeconds - 0.2); }
+                if (fresh) stop.WaitHandle.WaitOne(1500);   /* the last channels */ r = read(); return r;
+            }
+            finally { close(fd); }
+        }
+        static bool Trigger(int fd, byte[] id) { var q = Message(family, 5, 33, 9, id); if (send(fd, q, q.Length, 0) < 0) return false; var b = new byte[4096]; int n = (int)recv(fd, b, b.Length, 0); return n >= 20 && BitConverter.ToUInt16(b, 4) == 2 && BitConverter.ToInt32(b, 16) == 0; }
+        static bool Manager(string iface)
+        {
+            var i = new System.Diagnostics.ProcessStartInfo("nmcli") { UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true }; foreach (var a in new[] { "-w", "8", "device", "wifi", "rescan", "ifname", iface }) i.ArgumentList.Add(a);
+            try { using (var p = System.Diagnostics.Process.Start(i)) { p.OutputDataReceived += (o, e) => { }; p.ErrorDataReceived += (o, e) => { }; p.BeginOutputReadLine(); p.BeginErrorReadLine(); if (!p.WaitForExit(10000)) { p.Kill(); return false; } return p.ExitCode == 0; } } catch (System.ComponentModel.Win32Exception) { return false; }   /* no NetworkManager here */
+        }
+        internal static Seen One(Dictionary<int, byte[]> m)
+        {
+            byte[] v; if (!m.TryGetValue(ABss, out v)) return null; var b = Attrs(v, 0, v.Length); var r = new Seen(); if (!b.TryGetValue(2, out v) || v.Length < 4) return null; r.Mhz = BitConverter.ToInt32(v, 0); if (b.TryGetValue(1, out v) && v.Length == 6) r.Bssid = string.Join(":", v.Select(x => x.ToString("x2", CultureInfo.InvariantCulture)));
+            if (b.TryGetValue(7, out v) && v.Length >= 4) r.Dbm = BitConverter.ToInt32(v, 0) / 100; if (b.TryGetValue(10, out v) && v.Length >= 4) r.Ago = BitConverter.ToUInt32(v, 0) / 1000.0; if (b.TryGetValue(BStatus, out v) && v.Length >= 4) r.Joined = BitConverter.ToInt32(v, 0) == 1;
+            bool key = b.TryGetValue(5, out v) && v.Length >= 2 && (BitConverter.ToUInt16(v, 0) & 0x10) != 0; r.Lock = key ? "WEP, unsafe" : "open"; byte[] ie; if (!b.TryGetValue(BInfo, out ie) && !b.TryGetValue(BBeacon, out ie)) return r;
+            for (int at = 0; at + 2 <= ie.Length && at + 2 + ie[at + 1] <= ie.Length; at += 2 + ie[at + 1])
+            {
+                var e = ie.AsSpan(at + 2, ie[at + 1]); if (ie[at] == 0 && r.Ssid == "") r.Ssid = Clean(e.ToArray()); else if (ie[at] == 48) r.Lock = Rsn(e); else if (ie[at] == 221 && e.Length >= 4 && e[0] == 0 && e[1] == 0x50 && e[2] == 0xF2 && e[3] == 1 && r.Lock.StartsWith("WEP", StringComparison.Ordinal)) r.Lock = "WPA, old";
+            }
+            return r;
+        }
+        // which way of signing in: 8, 24 = WPA3's, 18 = open but encrypted, 1, 3, 5, 11-13 = a company's
+        static string Rsn(ReadOnlySpan<byte> e)
+        {
+            int at = 6; if (at + 2 > e.Length) return "WPA2"; at += 2 + 4 * (e[at] | e[at + 1] << 8); if (at + 2 > e.Length) return "WPA2"; int n = e[at] | e[at + 1] << 8; at += 2; bool two = false, three = false, own = false, work = false;
+            for (int i = 0; i < n && at + 4 <= e.Length; i++, at += 4) { int k = e[at + 3]; if (k == 8 || k == 24) three = true; else if (k == 18) own = true; else if (k == 2 || k == 6) two = true; else work = true; } return three ? two ? "WPA2 and WPA3" : "WPA3" : own ? "open, encrypted" : work && !two ? "company sign-in" : "WPA2";
         }
         static string Clean(byte[] b) { return new string(Encoding.UTF8.GetString(b).Select(c => char.IsControl(c) || char.GetUnicodeCategory(c) == UnicodeCategory.Format ? ' ' : c).ToArray()).Trim(); }
         static byte[] Attr(int type, byte[] v) { var r = new byte[(4 + v.Length + 3) & ~3]; BitConverter.GetBytes((ushort)(4 + v.Length)).CopyTo(r, 0); BitConverter.GetBytes((ushort)type).CopyTo(r, 2); v.CopyTo(r, 4); return r; }

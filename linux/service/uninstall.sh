@@ -11,7 +11,7 @@ systemctl disable --now adeebometer >/dev/null 2>&1 || true
 case "$(systemctl is-active adeebometer 2>/dev/null || true)" in
     active|activating|deactivating|reloading) echo "uninstall: AdeeboMeter doesn't stop, so nothing was removed. Look: systemctl status adeebometer" >&2; exit 1 ;;
 esac
-rm -f /etc/systemd/system/adeebometer.service /etc/systemd/system/adeebometer.service.old /usr/local/bin/adeebometer /usr/local/bin/adeebometer.old
+rm -f /etc/systemd/system/adeebometer.service /etc/systemd/system/adeebometer.service.old /usr/local/bin/adeebometer /usr/local/bin/adeebometer.old /etc/polkit-1/rules.d/50-adeebometer.rules
 systemctl daemon-reload || true
 systemctl reset-failed adeebometer >/dev/null 2>&1 || true
 

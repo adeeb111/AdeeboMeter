@@ -54,6 +54,17 @@ O=$(runuser -u nobody -- $BIN ask status 2>&1); [ $? != 0 ] && [ -z "$(grep '"st
 runuser -u nobody -- ls $DATA >/dev/null 2>&1; [ $? != 0 ]; say $? "nobody can't read the history folder"
 within 90 sh -c "$BIN ask status | grep -Eq '\"state\": *\"(ok|slow)\"'"; say $? "this machine's own network: $($BIN ask status | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d["state"], "-", d["verdict"])')" "expected ok or slow"
 
+# --- the tools, inside the service's own walls, asked by a member of the group
+tool() { runuser -u $MATE -- timeout 70 $BIN ask "$1" "${2:-{\}}" > "$WORK/tool.json" 2>&1; }
+sum() { python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); print(d["summary"], "-", d["took_seconds"], "s")' "$WORK/tool.json" 2>/dev/null || head -c 300 "$WORK/tool.json"; }
+has() { python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); sys.exit(not (d["finished"] and eval(sys.argv[2])))' "$WORK/tool.json" "$1" 2>/dev/null; }
+tool ping '{"host":"127.0.0.1"}'; has 'd["lost"]==0'; say $? "tool ping: $(sum)" "$(head -c 500 "$WORK/tool.json")"
+tool website '{"host":"cloudflare.com"}'; has 'd["code"]<400 and d["certificate_days"]>0'; say $? "tool website: $(sum)" "$(head -c 700 "$WORK/tool.json")"
+tool addresses; has 'len(d["rows"])>2'; say $? "tool addresses: $(sum)" "$(head -c 500 "$WORK/tool.json")"
+tool speed_test; has 'd["download_mbps"]>1 and d["upload_mbps"]>1'; say $? "tool speed_test: $(sum)" "$(head -c 900 "$WORK/tool.json")"; echo "::notice::speed_test on this machine: $(sum)"
+tool speed_test; grep -q "ran a moment ago" "$WORK/tool.json"; say $? "a second speed test at once is refused" "$(head -c 300 "$WORK/tool.json")"
+[ -z "$(pgrep -P "$(pid)")" ]; say $? "no test is left running" "$(pgrep -aP "$(pid)")"
+
 # ---------- what the machine needs: a service that fails, one that starts again and again, the drives, the updates, seen from inside the service's own walls
 printf '[Unit]\nDescription=Pretend backup\n[Service]\nType=oneshot\nExecStart=/bin/false\n' > /run/systemd/system/abtest-fails.service
 printf '[Unit]\nDescription=Pretend web\nStartLimitIntervalSec=0\n[Service]\nExecStart=/bin/sleep 4\nRestart=always\nRestartSec=6\n' > /run/systemd/system/abtest-loops.service

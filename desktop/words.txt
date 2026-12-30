@@ -144,3 +144,9 @@ The disk can only be read now. Linux does that when an SD card fails: copy what 
 The disk is almost full: {0} GB free.	Le disque est presque plein : {0} Go libres.	El disco está casi lleno: {0} GB libres.	القرص شبه ممتلئ: {0} GB متاح.	ডিস্ক প্রায় ভরা: {0} GB খালি।	磁盘快满了：剩余 {0} GB。
 Memory is full ({0}% used).	La mémoire est pleine ({0} % utilisés).	La memoria está llena ({0}% en uso).	الذاكرة ممتلئة ({0}% مستخدم).	মেমরি ভরা ({0}% ব্যবহৃত)।	内存已满（已用 {0}%）。
 Memory is nearly full ({0}% used).	La mémoire est presque pleine ({0} % utilisés).	La memoria está casi llena ({0}% en uso).	الذاكرة شبه ممتلئة ({0}% مستخدم).	মেমরি প্রায় ভরা ({0}% ব্যবহৃত)।	内存快满了（已用 {0}%）。
+How fast your line is, and if it stays quick when full. Up to 500 MB.	La vitesse de votre ligne, et si elle reste vive quand elle est pleine. Jusqu'à 500 Mo.	La velocidad de su línea, y si sigue ágil cuando está llena. Hasta 500 MB.	سرعة خطك، وهل يبقى سريعًا عند امتلائه. حتى 500 ميغابايت.	আপনার লাইন কত দ্রুত, আর ভরা থাকলেও চটপটে কি না। ৫০০ MB পর্যন্ত।	线路有多快，占满时是否仍然流畅。最多用 500 MB。
+Nearby Wi-Fi	Wi-Fi à proximité	Wi-Fi cercanas	شبكات Wi-Fi القريبة	আশেপাশের ওয়াই-ফাই	附近的 Wi-Fi
+Every network around, how strong, and which channels are full.	Chaque réseau autour, sa force, et quels canaux sont pleins.	Cada red cercana, su fuerza, y qué canales están llenos.	كل شبكة حولك وقوتها، وأي القنوات مزدحمة.	চারপাশের প্রতিটি নেটওয়ার্ক, কত শক্তিশালী, আর কোন চ্যানেল ভরা।	周围的每个网络、信号强弱，以及哪些信道拥挤。
+That is no address	Ce n'est pas une adresse	Eso no es una dirección	هذا ليس عنوانًا	এটি কোনো ঠিকানা নয়	这不是地址
+The engine isn't installed	Le moteur n'est pas installé	El motor no está instalado	المحرك غير مثبّت	ইঞ্জিন ইনস্টল করা নেই	引擎没有安装
+The engine is older than this window	Le moteur est plus ancien que cette fenêtre	El motor es más antiguo que esta ventana	المحرك أقدم من هذه النافذة	ইঞ্জিন এই জানালার চেয়ে পুরোনো	引擎比这个窗口旧

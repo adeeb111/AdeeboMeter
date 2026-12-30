@@ -47,6 +47,16 @@ if [ -f "$unit" ]; then cp -p "$unit" "$unit.old"; else rm -f "$unit.old"; fi
 sync
 mv -f "$bin.new" "$bin"
 mv -f "$unit.new" "$unit"
+# a background service may not ask for a Wi-Fi scan unless someone says so: this one thing, for this one user
+if [ -d /etc/polkit-1/rules.d ]; then
+    cat > /etc/polkit-1/rules.d/50-adeebometer.rules <<'RULE'
+// AdeeboMeter's engine may ask NetworkManager to look for Wi-Fi networks (its tool wifi_nearby), and nothing else
+polkit.addRule(function(action, subject) {
+    if (action.id == "org.freedesktop.NetworkManager.wifi.scan" && subject.user == "adeebometer") { return polkit.Result.YES; }
+});
+RULE
+    chmod 0644 /etc/polkit-1/rules.d/50-adeebometer.rules
+fi
 [ -e "$conf" ] || install -m 0644 "$here/adeebometer.conf" "$conf"
 
 # up to 90 seconds for the door to answer, each try up to 25: on a slow or busy Pi the program alone needs seconds to start

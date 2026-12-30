@@ -17,7 +17,7 @@ namespace AdeeboMeter
 
     static class App
     {
-        const string Help =
+        static readonly string Help =
 "AdeeboMeter for " + Place.Name + @" - watches this device and its network, and answers when asked.
 
   adeebometer status              how the network is now
@@ -26,6 +26,10 @@ namespace AdeeboMeter
   adeebometer health              how this device feels: heat, power, memory, disk
   adeebometer device              what it needs: failed services, drives, updates, why it last started
       --json                      the same, as the raw answer
+
+" + NetTools.Help() + @"
+      --json                      the whole answer, with the numbers
+
   adeebometer ask <tool> [json]   one question the way an assistant asks it
   adeebometer mcp                 for an assistant (MindBot): questions on stdin, answers on stdout
   adeebometer run                 the engine itself (the service does this)
@@ -36,14 +40,14 @@ To let another user ask: " + Place.LetIn;
 
         static int Main(string[] argv)
         {
-            string conf = Place.Conf; bool json = false; var a = new List<string>();
+            string conf = Place.Conf; bool json = false, live = false; var a = new List<string>();
             for (int i = 0; i < argv.Length; i++)
             {
-                string x = argv[i]; if (x == "--json") json = true; else if (x == "--help" || x == "-h") a.Insert(0, "help"); else if (x == "--version") a.Insert(0, "version");
+                string x = argv[i]; if (x == "--json") json = true; else if (x == "--live") live = true; else if (x == "--help" || x == "-h") a.Insert(0, "help"); else if (x == "--version") a.Insert(0, "version");
                 else if (x == "--data" || x == "--run" || x == "--conf") { if (++i >= argv.Length || argv[i] == "") return Wrong(x + " needs a " + (x == "--conf" ? "file" : "folder") + "."); string v; try { v = Path.GetFullPath(argv[i]); } catch (ArgumentException) { return Wrong(x + ": that is no path."); } if (x == "--data") Cfg.DataDir = v; else if (x == "--run") Cfg.RunDir = v; else conf = v; }
                 else if (x.StartsWith("--", StringComparison.Ordinal)) return Wrong("There is no option " + x + "."); else a.Add(x);
             }
-            string cmd = a.Count > 0 ? a[0] : "help"; int max = cmd == "ask" ? 3 : cmd == "outages" || cmd == "events" ? 2 : 1; if (a.Count > max && cmd != "help" && cmd != "version") return Wrong("Too much after \"" + cmd + "\": " + a[max]); string arg = a.Count > 1 ? a[1] : "";
+            string cmd = a.Count > 0 ? a[0] : "help"; var tool = NetTools.Find(cmd); if (tool != null) return NetTools.Cli(tool, a.Skip(1).ToArray(), json, live); int max = cmd == "ask" ? 3 : cmd == "outages" || cmd == "events" ? 2 : 1; if (a.Count > max && cmd != "help" && cmd != "version") return Wrong("Too much after \"" + cmd + "\": " + a[max]); string arg = a.Count > 1 ? a[1] : "";
             switch (cmd)
             {
                 case "run": return Engine(conf);
@@ -78,7 +82,7 @@ To let another user ask: " + Place.LetIn;
                     if (taken) { Program.Log("AdeeboMeter is already running with this history (" + Cfg.DataDir + ") - one engine is enough"); return 3; }
                     var m = new AdeeboMeter.Engine(); m.Start(); Door.Open(m); Service.Ready(); Program.Log("AdeeboMeter " + Program.Version + " is watching. History: " + Cfg.DataDir);
                     stop.WaitOne(); Runs.Save(true, true); Service.Stopping(); new Thread(() => { Thread.Sleep(35000); Program.Log("stopping took too long - ended"); Environment.Exit(0); }) { IsBackground = true }.Start();   /* what happened is on the disk already, line by line */
-                    Host.Ending(); Door.Close(); m.Stop(); Program.Log("stopped"); return 0;
+                    Runner.Stop(); Host.Ending(); Door.Close(); m.Stop(); Program.Log("stopped"); return 0;
                 }
             }
         }

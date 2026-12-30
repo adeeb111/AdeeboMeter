@@ -1,5 +1,4 @@
-// AdeeboMeter's window on Linux - the checkup and the Toolbox. They run in the window, as the user: nothing here needs more rights, and
-// nothing goes out before Run is pressed. Rows are the app's own: level (-1 a heading), name, value. Results stay English, as everywhere.
+// AdeeboMeter's window on Linux - the checkup and the Toolbox. They run as the user: nothing here needs more rights, and nothing is measured before it is asked for. Rows are the app's own: level (-1 a heading), name, value. Results stay English, as everywhere.
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -8,15 +7,12 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Net;
-using System.Net.Http;
-using System.Net.NetworkInformation;
-using System.Net.Security;
 using System.Net.Sockets;
 using System.Threading;
 
 namespace AdeeboMeter
 {
-    sealed class Tool { public string Id, Name, Hint, Icon, Words; public string[] Asks; public Action<string[], Action<int, string, string>, CancellationToken> Run; }
+    sealed class Tool { public string Id, Name, Hint, Icon, Words; public string[] Asks; public bool Waits; }
     static partial class Win
     {
         static Tool tool; static readonly Dictionary<string, Field[]> boxes = new Dictionary<string, Field[]>();
@@ -56,8 +52,8 @@ namespace AdeeboMeter
         }
 
         // ---------- the Toolbox
-        static void Pick(Tool t) { tool = t; field = null; if (!boxes.ContainsKey(t.Id)) boxes[t.Id] = t.Asks.Select(a => { var p = a.Split('|'); var f = new Field { Name = t.Id + p[0], Hint = p[0], Text = p.Length > 1 ? p[1] : "" }; f.At = f.Text.Length; f.Enter = () => Start(t); return f; }).ToArray(); if (t.Asks.Length > 0) Into(boxes[t.Id][0]); else Start(t);   /* nothing to type: it just runs */ float z; if (scroll.TryGetValue("toolbox", out z)) scroll["toolbox"] = 0; Repaint(); }
-        static void Start(Tool t) { var a = boxes[t.Id].Select(f => f.Text.Trim()).ToArray(); Begin(t.Id, (put, stop) => t.Run(a, put, stop)); }
+        static void Pick(Tool t) { tool = t; field = null; if (!boxes.ContainsKey(t.Id)) boxes[t.Id] = t.Asks.Select(a => { var p = a.Split('|'); var f = new Field { Name = t.Id + p[0], Hint = p[0], Text = p.Length > 1 ? p[1] : "" }; f.At = f.Text.Length; f.Enter = () => Start(t); return f; }).ToArray(); if (t.Asks.Length > 0) Into(boxes[t.Id][0]); else if (!t.Waits) Start(t);   /* nothing to type: it just runs - but never 500 MB by itself */ float z; if (scroll.TryGetValue("toolbox", out z)) scroll["toolbox"] = 0; Repaint(); }
+        static void Start(Tool t) { var a = boxes[t.Id].Select(f => f.Text.Trim()).ToArray(); Begin(t.Id, (put, stop) => Tools.Run(t.Id, a, put, stop)); }
         static float Toolbox(Graphics g, float x, float y, float w)
         {
             if (tool == null) { int n = Math.Max(1, (int)(w / (250 * S))); float cw = (w - (n - 1) * 12 * S) / n, ch = Tools.All.Max(t => Kit.TileHeight(g, cw, t.Hint, 70 * S, t.Name, 0)); for (int i = 0; i < Tools.All.Length; i++) { var t = Tools.All[i]; var r = Mir(new RectangleF(x + i % n * (cw + 12 * S), y + i / n * (ch + 12 * S), cw, ch), x, w); Kit.Tile(g, r, t.Icon, t.Name, t.Hint, "home", Hot(r), -1); Act(r, L.T(t.Name), () => Pick(t)); Ring(g, r, L.T(t.Name), Kit.CardRad); } return y + (Tools.All.Length + n - 1) / n * (ch + 12 * S); }
@@ -67,70 +63,34 @@ namespace AdeeboMeter
         }
     }
 
+    // the tools themselves are the engine program's (linux/Tools): the window starts "adeebometer ping 1.1.1.1 --live" as the user and shows each row as it comes
     static class Tools
     {
-        static readonly CultureInfo C = CultureInfo.InvariantCulture;
         public static readonly Tool[] All = {
-            new Tool { Id = "ping", Name = "Ping", Hint = "Does it answer, and how fast?", Icon = "g:pulse", Words = "latency delay loss icmp", Asks = new[] { "Name or address|1.1.1.1" }, Run = Ping },
-            new Tool { Id = "trace", Name = "Trace route", Hint = "Every router on the way, and where it gets slow.", Icon = "g:route", Words = "traceroute hops mtr path", Asks = new[] { "Name or address|1.1.1.1" }, Run = Trace },
-            new Tool { Id = "dns", Name = "Look up a name", Hint = "Which addresses a name has, and how long that took.", Icon = "g:dns", Words = "dns nslookup dig resolve", Asks = new[] { "Name or address|adeebometer.com" }, Run = Lookup },
-            new Tool { Id = "port", Name = "Is a port open?", Hint = "Tries to connect to one port, or a few.", Icon = "g:switch", Words = "tcp connect telnet firewall", Asks = new[] { "Name or address|", "Port|443" }, Run = Port },
-            new Tool { Id = "web", Name = "Is a website up?", Hint = "Opens it once: every step timed, and its certificate.", Icon = "g:internet", Words = "http https tls certificate site", Asks = new[] { "Website|https://adeebometer.com" }, Run = Web },
-            new Tool { Id = "mine", Name = "My addresses", Hint = "Every adapter of this PC with its addresses.", Icon = "g:laptop", Words = "ip mac adapter interface gateway", Asks = new string[0], Run = Mine },
-            new Tool { Id = "near", Name = "Who is on my network?", Hint = "What this PC has talked to nearby, without scanning.", Icon = "g:cpe", Words = "arp neighbours devices lan", Asks = new string[0], Run = Near },
-            new Tool { Id = "subnet", Name = "Subnet calculator", Hint = "Network, range, mask and how many fit.", Icon = "g:calc", Words = "cidr mask ipv4 network", Asks = new[] { "Address / mask|192.168.1.10/24" }, Run = Subnet } };
-
-        static IPAddress Addr(string h, Action<int, string, string> put)
+            new Tool { Id = "ping", Name = "Ping", Hint = "Does it answer, and how fast?", Icon = "g:pulse", Words = "latency delay loss icmp", Asks = new[] { "Name or address|1.1.1.1" } },
+            new Tool { Id = "trace", Name = "Trace route", Hint = "Every router on the way, and where it gets slow.", Icon = "g:route", Words = "traceroute hops mtr path", Asks = new[] { "Name or address|1.1.1.1" } },
+            new Tool { Id = "speed_test", Name = "Speed test", Hint = "How fast your line is, and if it stays quick when full. Up to 500 MB.", Icon = "g:chart", Words = "speedtest bandwidth download upload mbps bufferbloat", Asks = new string[0], Waits = true },
+            new Tool { Id = "wifi_nearby", Name = "Nearby Wi-Fi", Hint = "Every network around, how strong, and which channels are full.", Icon = "g:wifi", Words = "wireless scan channel ssid signal", Asks = new string[0] },
+            new Tool { Id = "lookup", Name = "Look up a name", Hint = "Which addresses a name has, and how long that took.", Icon = "g:dns", Words = "dns nslookup dig resolve", Asks = new[] { "Name or address|adeebometer.com" } },
+            new Tool { Id = "port", Name = "Is a port open?", Hint = "Tries to connect to one port, or a few.", Icon = "g:switch", Words = "tcp connect telnet firewall", Asks = new[] { "Name or address|", "Port|443" } },
+            new Tool { Id = "website", Name = "Is a website up?", Hint = "Opens it once: every step timed, and its certificate.", Icon = "g:internet", Words = "http https tls certificate site", Asks = new[] { "Website|https://adeebometer.com" } },
+            new Tool { Id = "addresses", Name = "My addresses", Hint = "Every adapter of this PC with its addresses.", Icon = "g:laptop", Words = "ip mac adapter interface gateway", Asks = new string[0] },
+            new Tool { Id = "neighbours", Name = "Who is on my network?", Hint = "What this PC has talked to nearby, without scanning.", Icon = "g:cpe", Words = "arp neighbours devices lan", Asks = new string[0] },
+            new Tool { Id = "subnet", Name = "Subnet calculator", Hint = "Network, range, mask and how many fit.", Icon = "g:calc", Words = "cidr mask ipv4 network", Asks = new[] { "Address / mask|192.168.1.10/24" } } };
+        static string Engine { get { string e = Environment.GetEnvironmentVariable("AB_ENGINE"); return string.IsNullOrEmpty(e) ? "/usr/local/bin/adeebometer" : e; } }
+        public static void Run(string id, string[] q, Action<int, string, string> put, CancellationToken stop)
         {
-            IPAddress a; if (IPAddress.TryParse(h, out a)) return a; if (h == "") { put(1, "Type a name or an address first", ""); return null; }
-            try { var q = Dns.GetHostAddressesAsync(h); if (!q.Wait(6000)) { put(2, h, "its address wasn't found in 6 s"); return null; } a = q.Result.OrderBy(z => z.AddressFamily == AddressFamily.InterNetwork ? 0 : 1).FirstOrDefault(); } catch (AggregateException e) { put(2, h, "not found: " + e.InnerException.Message); return null; } if (a == null) put(2, h, "it has no address"); else put(3, "Address", a.ToString()); return a;
-        }
-        static string F(double v) { return v.ToString(v < 10 ? "0.0" : "0", C) + " ms"; }
-        static void Ping(string[] q, Action<int, string, string> put, CancellationToken stop)
-        {
-            var a = Addr(q[0], put); if (a == null) return; var ok = new List<double>(); int sent = 0; for (int i = 0; i < 10 && !stop.IsCancellationRequested; i++) { double ms = Icmp.Ms(a, 1500); sent++; if (double.IsNaN(ms)) put(2, "Ping " + sent.ToString(C), "no answer"); else { ok.Add(ms); put(ms > 150 ? 1 : 0, "Ping " + sent.ToString(C), F(ms)); } stop.WaitHandle.WaitOne(500); }
-            put(-1, "In short", ""); int lost = sent - ok.Count; put(lost == 0 ? 0 : ok.Count == 0 ? 2 : 1, "Lost", lost.ToString(C) + " of " + sent.ToString(C)); if (ok.Count > 0) { put(ok.Average() > 150 ? 1 : 0, "Average", F(ok.Average()) + "  (" + F(ok.Min()) + " to " + F(ok.Max()) + ")"); if (ok.Count > 1) { double j = ok.Skip(1).Zip(ok, (b, c) => Math.Abs(b - c)).Average(); put(j > 30 ? 1 : 0, "Jitter", F(j)); } } else put(3, "Good to know", "Some devices never answer ping and still work. Try \"Is a port open?\".");
-        }
-        static void Trace(string[] q, Action<int, string, string> put, CancellationToken stop)
-        {
-            var a = Addr(q[0], put); if (a == null) return; put(-1, "The way there", ""); int quiet = 0; for (int ttl = 1; ttl <= 30 && !stop.IsCancellationRequested; ttl++)
+            if (q.Any(a => a == "")) { put(1, "Type a name or an address first", ""); return; } if (q.Any(a => a[0] == '-')) { put(1, "That is no address", q.First(a => a[0] == '-')); return; }
+            var i = new ProcessStartInfo(Engine) { UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true }; i.ArgumentList.Add(id); foreach (var a in q) i.ArgumentList.Add(a); i.ArgumentList.Add("--live"); int got = 0;
+            Process p; try { p = Process.Start(i); } catch (System.ComponentModel.Win32Exception) { put(2, "The engine isn't installed", "Install both again from the same package."); return; }
+            using (p) using (stop.Register(() => { try { p.Kill(); } catch (InvalidOperationException) { } }))
             {
-                IPAddress who = null; double best = double.NaN; bool there = false; for (int i = 0; i < 2 && !stop.IsCancellationRequested; i++) { IPAddress w; bool end; double ms = Icmp.Hop(a, ttl, 1200, out w, out end); if (w != null) { who = w; there |= end; if (double.IsNaN(best) || ms < best) best = ms; } }
-                if (who == null) { quiet++; put(3, ttl.ToString(C), "no answer"); if (quiet == 6) { put(3, "Stopped", "6 in a row stayed silent: they don't answer, or nothing gets past here"); return; } continue; } quiet = 0; string name = ""; try { var t = Dns.GetHostEntryAsync(who); if (t.Wait(1200)) name = t.Result.HostName; } catch (AggregateException) { } put(best > 200 ? 1 : 0, ttl.ToString(C), F(best) + "   " + who + (name != "" && name != who.ToString() ? "   " + name : "")); if (there) { put(0, "Reached", ttl == 1 ? "1 step" : ttl.ToString(C) + " steps"); return; }
+                p.ErrorDataReceived += (o, e) => { }; p.BeginErrorReadLine(); string l; while ((l = p.StandardOutput.ReadLine()) != null)
+                {
+                    var d = Json.Parse(l) as Dictionary<string, object>; object v, n, t; if (d != null && d.TryGetValue("level", out v) && v is double && d.TryGetValue("name", out n) && d.TryGetValue("value", out t)) { put((int)(double)v, n as string ?? "", t as string ?? ""); got++; }
+                }
+                p.WaitForExit(2000); if (got == 0 && !stop.IsCancellationRequested) put(2, "The engine is older than this window", "Install both again from the same package.");
             }
         }
-        static void Lookup(string[] q, Action<int, string, string> put, CancellationToken stop)
-        {
-            string h = q[0]; if (h == "") { put(1, "Type a name or an address first", ""); return; } IPAddress a; var t = Stopwatch.StartNew(); try { if (IPAddress.TryParse(h, out a)) { var r = Dns.GetHostEntryAsync(a); if (!r.Wait(6000)) put(2, h, "no answer in 6 s"); else put(0, "Name", r.Result.HostName); } else { var r = Dns.GetHostAddressesAsync(h); if (!r.Wait(6000)) { put(2, h, "no answer in 6 s"); return; } foreach (var i in r.Result) put(0, i.AddressFamily == AddressFamily.InterNetwork ? "IPv4" : "IPv6", i.ToString()); if (r.Result.Length == 0) put(1, h, "it has no address"); } } catch (AggregateException e) { put(2, h, "not found: " + e.InnerException.Message); }
-            put(3, "Took", F(t.Elapsed.TotalMilliseconds)); try { foreach (var l in File.ReadLines("/etc/resolv.conf")) if (l.StartsWith("nameserver ", StringComparison.Ordinal)) put(3, "Asked", l.Substring(11).Trim()); } catch (IOException) { } catch (UnauthorizedAccessException) { }
-        }
-        static void Port(string[] q, Action<int, string, string> put, CancellationToken stop)
-        {
-            var a = Addr(q[0], put); if (a == null) return; var ports = q[1].Split(new[] { ',', ' ' }, StringSplitOptions.RemoveEmptyEntries).Select(s => { int n; return int.TryParse(s, NumberStyles.None, C, out n) && n > 0 && n < 65536 ? n : 0; }).Distinct().ToList(); if (ports.Count == 0 || ports.Contains(0) || ports.Count > 20) { put(1, "Port", "a number from 1 to 65535, or up to 20 with commas between"); return; }
-            foreach (int p in ports) { if (stop.IsCancellationRequested) return; var t = Stopwatch.StartNew(); using (var s = new Socket(a.AddressFamily, SocketType.Stream, ProtocolType.Tcp)) try { if (s.ConnectAsync(a, p).Wait(4000, stop)) put(0, "Port " + p.ToString(C), "open, " + F(t.Elapsed.TotalMilliseconds)); else put(1, "Port " + p.ToString(C), "no answer in 4 s: a firewall, or nothing there"); } catch (AggregateException e) { var se = e.InnerException as SocketException; put(se != null && se.SocketErrorCode == SocketError.ConnectionRefused ? 1 : 2, "Port " + p.ToString(C), se != null && se.SocketErrorCode == SocketError.ConnectionRefused ? "closed: it answers, but nothing listens there" : e.InnerException.Message); } }
-        }
-        static void Web(string[] q, Action<int, string, string> put, CancellationToken stop)
-        {
-            string s = q[0]; if (s.IndexOf("://", StringComparison.Ordinal) < 0) s = "https://" + s; Uri u; if (!Uri.TryCreate(s, UriKind.Absolute, out u) || u.Scheme != "http" && u.Scheme != "https") { put(1, "Website", "an address like https://example.com"); return; } var a = Addr(u.DnsSafeHost, put); if (a == null) return; var t = Stopwatch.StartNew();
-            using (var c = new TcpClient(a.AddressFamily)) { try { if (!c.ConnectAsync(a, u.Port).Wait(6000, stop)) { put(2, "Connect", "no answer in 6 s"); return; } } catch (AggregateException e) { put(2, "Connect", e.InnerException.Message); return; } put(0, "Connect", F(t.Elapsed.TotalMilliseconds)); if (u.Scheme == "https") { t.Restart(); string why = ""; using (var ssl = new SslStream(c.GetStream(), false, (o, cert, chain, err) => { if (err != SslPolicyErrors.None) why = err.ToString(); return true; })) try { if (!ssl.AuthenticateAsClientAsync(u.DnsSafeHost).Wait(8000, stop)) { put(2, "Encryption", "no answer in 8 s"); return; } put(why == "" ? 0 : 2, "Encryption", ssl.SslProtocol.ToString().Replace("Tls1", "TLS 1.") + ", " + F(t.Elapsed.TotalMilliseconds) + (why == "" ? "" : ", not trusted: " + why)); using (var x = new System.Security.Cryptography.X509Certificates.X509Certificate2(ssl.RemoteCertificate)) { double d = (x.NotAfter - DateTime.Now).TotalDays; put(d < 0 ? 2 : d < 14 ? 1 : 0, "Certificate", (d < 0 ? "ended on " : "good until ") + x.NotAfter.ToString("yyyy-MM-dd", C) + " (" + Math.Floor(d).ToString(C) + " days)"); } } catch (AggregateException e) { put(2, "Encryption", e.InnerException.Message); return; } } }
-            t.Restart(); using (var h = new HttpClient(new SocketsHttpHandler { ConnectTimeout = TimeSpan.FromSeconds(8) }) { Timeout = TimeSpan.FromSeconds(15) }) try { h.DefaultRequestHeaders.UserAgent.ParseAdd("AdeeboMeter"); using (var r = h.GetAsync(u, HttpCompletionOption.ResponseHeadersRead, stop).GetAwaiter().GetResult()) { int code = (int)r.StatusCode; put(code < 400 ? 0 : code < 500 ? 1 : 2, "Answer", code.ToString(C) + " " + r.ReasonPhrase + ", " + F(t.Elapsed.TotalMilliseconds)); if (r.RequestMessage.RequestUri != u) put(3, "Led to", r.RequestMessage.RequestUri.ToString()); } } catch (HttpRequestException e) { put(2, "Answer", (e.InnerException ?? e).Message); }
-        }
-        static void Mine(string[] q, Action<int, string, string> put, CancellationToken stop)
-        {
-            foreach (var n in NetworkInterface.GetAllNetworkInterfaces().Where(n => n.NetworkInterfaceType != NetworkInterfaceType.Loopback).OrderBy(n => n.OperationalStatus == OperationalStatus.Up ? 0 : 1)) { put(-1, n.Name, ""); put(n.OperationalStatus == OperationalStatus.Up ? 0 : 3, "State", n.OperationalStatus == OperationalStatus.Up ? "up" + (n.Speed > 0 ? ", " + (n.Speed / 1e6).ToString("0", C) + " Mb/s" : "") : "down"); var p = n.GetIPProperties(); foreach (var a in p.UnicastAddresses) put(3, a.Address.AddressFamily == AddressFamily.InterNetwork ? "IPv4" : "IPv6", a.Address + "/" + a.PrefixLength.ToString(C)); foreach (var a in p.GatewayAddresses) put(3, "Router", a.Address.ToString()); var m = n.GetPhysicalAddress().GetAddressBytes(); if (m.Length == 6) put(3, "MAC", string.Join(":", m.Select(b => b.ToString("x2", C)))); }
-            var dns = new List<string>(); try { dns = File.ReadLines("/etc/resolv.conf").Where(l => l.StartsWith("nameserver ", StringComparison.Ordinal)).Select(l => l.Substring(11).Trim()).ToList(); } catch (IOException) { } catch (UnauthorizedAccessException) { } if (dns.Count > 0) { put(-1, "Name lookups", ""); foreach (var d in dns) put(3, "DNS server", d); }
-        }
-        static void Near(string[] q, Action<int, string, string> put, CancellationToken stop)
-        {
-            int n = 0; foreach (var l in File.ReadLines("/proc/net/arp").Skip(1)) { var f = l.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries); if (f.Length < 6 || f[3] == "00:00:00:00:00:00" || stop.IsCancellationRequested) continue; string name = ""; try { var t = Dns.GetHostEntryAsync(IPAddress.Parse(f[0])); if (t.Wait(1000)) name = t.Result.HostName; } catch (AggregateException) { } put(0, f[0], f[3] + "   " + f[5] + (name != "" && name != f[0] ? "   " + name : "")); n++; } if (n == 0) put(3, "Nobody yet", "This PC hasn't talked to anything nearby in the last minutes."); else put(3, "Good to know", "Only what this PC talked to lately. A quiet device can be missing.");
-        }
-        internal static void Subnet(string[] q, Action<int, string, string> put, CancellationToken stop)
-        {
-            var p = q[0].Split(new[] { '/', ' ' }, StringSplitOptions.RemoveEmptyEntries); IPAddress a, m; int bits = 24; IPAddress.TryParse(p.Length > 0 ? p[0] : "", out a); if (p.Length == 2 && !int.TryParse(p[1], NumberStyles.None, C, out bits)) { bits = -1; if (IPAddress.TryParse(p[1], out m) && m.AddressFamily == AddressFamily.InterNetwork) { uint v = U(m); int z = System.Numerics.BitOperations.PopCount(v); if (z == 0 || v == uint.MaxValue << (32 - z)) bits = z; } }
-            if (a == null || a.AddressFamily != AddressFamily.InterNetwork || p.Length > 2 || p.Length > 0 && p[0].Split('.').Length != 4 || bits < 0 || bits > 32) { put(1, "Address / mask", "like 192.168.1.10/24 or 192.168.1.10 255.255.255.0"); return; }
-            uint ip = U(a), mask = bits == 0 ? 0 : uint.MaxValue << (32 - bits), net = ip & mask, last = net | ~mask; double all = Math.Pow(2, 32 - bits), use = bits >= 31 ? all : all - 2; put(3, "Network", D(net) + "/" + bits.ToString(C)); put(3, "Mask", D(mask)); put(3, "Wildcard", D(~mask)); if (bits < 31) put(3, "Broadcast", D(last)); put(3, "First to last", bits >= 31 ? D(net) + " to " + D(last) : D(net + 1) + " to " + D(last - 1)); put(3, "Addresses to use", use.ToString("#,0", C)); put(3, "Kind", (ip >> 24) == 10 || (ip >> 20) == 0xAC1 || (ip >> 16) == 0xC0A8 ? "private (home and company networks)" : (ip >> 22) == 0x191 ? "shared by the provider (CGNAT)" : (ip >> 16) == 0xA9FE ? "given to itself: no DHCP answered" : (ip >> 24) == 127 ? "this device itself" : (ip >> 28) == 14 ? "multicast" : "public");
-        }
-        static uint U(IPAddress a) { var b = a.GetAddressBytes(); return (uint)b[0] << 24 | (uint)b[1] << 16 | (uint)b[2] << 8 | b[3]; }
-        static string D(uint v) { return (v >> 24) + "." + (v >> 16 & 255) + "." + (v >> 8 & 255) + "." + (v & 255); }
     }
 }

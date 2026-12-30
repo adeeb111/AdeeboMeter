@@ -172,16 +172,16 @@ namespace AdeeboMeter
         sealed class Line : IDisposable
         {
             Socket s; Lines l; public string Why = "";
-            // the answer to one message, or null (Why says why). Asking twice is safe: every tool only reads
+            // the answer to one message, or null (Why says why). Asking twice is safe: a question only reads - a tool that measures is asked once
             public string Ask(string line)
             {
-                var t = Stopwatch.StartNew();
+                var t = Stopwatch.StartNew(); int wait = Mcp.Wait(line, AnswerMs);
                 for (int i = 0; i < 2; i++)
                 {
                     if (s == null) { int e; s = Reach(Door.Path, 2000, out e); if (s == null) { Why = Closed(e); if (e == 13) return null; Thread.Sleep(i == 0 ? 300 : 0); continue; } l = new Lines(s, 8 << 20); }
-                    byte[] b; bool sent = Send(s, line, WriteMs); int got = l.Next(sent ? (int)Math.Max(1, AnswerMs - t.ElapsedMilliseconds) : 200, out b);   /* not sent: the door may have said why before it closed */
+                    byte[] b; bool sent = Send(s, line, WriteMs); int got = l.Next(sent ? (int)Math.Max(1, wait - t.ElapsedMilliseconds) : 200, out b);   /* not sent: the door may have said why before it closed */
                     if (got == 1) { string a = Text(b) ?? "", no = Refused(a); if (no == "") return a; Why = no; Dispose(); return null; }
-                    Dispose(); Why = got == 0 && sent ? "AdeeboMeter took longer than " + AnswerMs / 1000 + " seconds to answer. Try again." : "AdeeboMeter's engine closed the connection. Try again."; if (got == 0 && sent) return null;
+                    Dispose(); Why = got == 0 && sent ? "AdeeboMeter took longer than " + wait / 1000 + " seconds to answer. Try again." : "AdeeboMeter's engine closed the connection. Try again."; if (sent && (got == 0 || wait != AnswerMs)) return null;
                 }
                 return null;
             }
