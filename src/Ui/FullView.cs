@@ -653,7 +653,7 @@ namespace AdeeboMeter
             new[] { "pc", "My PC", "sumpc", "care", "storage", "hw", "procs", "link" },   /* 21 Dec (Adeeb: "build all"): GPU and Hardware */
             new[] { "myapps", "My Apps", "sumapps", "apps", "startup" },   /* 21 Dec (Adeeb): My apps moved here; Passport and Start-up are new */
             new[] { "sec", "My Security", "sumsec", "security", "conn", "privacy", "world" },   /* 21 Dec (Adeeb: "build all"): the old Security page is the Checkup, Connections moved here; Overview, Privacy and World are new */
-            new[] { "machines", "My Machines", "machines" },   /* 30 Dec (Adeeb): your own computers in one place - in the bar only once it's switched on (Cfg.NavOff) */
+            new[] { "machines", "My Machines", "machines", "mcompare", "mdetail" },   /* 30 Dec (Adeeb): your own computers in one place - in the bar only once it's switched on (Cfg.NavOff) */
             new[] { "toolbox", "Toolbox", "toolbox" },
             new[] { "shell", "Terminal", "shell" },   /* 28 Nov (Adeeb): the Terminal is its own entry, not inside Check */
             new[] { "lab", "Lab", "lab" },   /* 29 Nov (Adeeb: "make lab outside as Lab"): the Network Lab is its own entry, not inside Learn */
@@ -688,7 +688,7 @@ namespace AdeeboMeter
             { "shell", new[] { "Terminal", "Shell" } }, { "lab", new[] { "Network Lab", "Lab" } }, { "doctor", new[] { "Network Doctor", "Doctor" } }, { "care", new[] { "Health", "Health" } }, { "storage", new[] { "My storage", "Storage" } }, { "apps", new[] { "All apps", "All apps" } }, { "passport", new[] { "Passport", "Passport" } }, { "flows", new[] { "Flow", "Flow" } }, { "startup", new[] { "Start-up", "Start-up" } }, { "toolbox", new[] { "Toolbox", "Toolbox" } }, { "gamer", new[] { "Your games", "Games" } }, { "stream", new[] { "Your streams", "Streams" } }, { "strcheck", new[] { "Stream check", "Check" } }, { "sports", new[] { "Scores", "Scores" } }, { "trade", new[] { "Prices", "Prices" } }, { "trsave", new[] { "Money", "Money" } }, { "trline", new[] { "Your line", "Line" } }, { "outlook", new[] { "Outlook", "Outlook" } }, { "security", new[] { "Checkup", "Checkup" } }, { "secview", new[] { "What changed", "What changed" } }, { "privacy", new[] { "Privacy", "Privacy" } }, { "world", new[] { "World", "World" } },
             { "travel", new[] { "Packet journey", "Packet journey" } },
             { "replay", new[] { "Replay", "Replay" } }, { "changes", new[] { "What's happened", "Happened" } },
-            { "ai", new[] { "Agents", "Agents" } }, { "machines", new[] { "My Machines", "Machines" } },
+            { "ai", new[] { "Agents", "Agents" } }, { "machines", new[] { "Summary", "Summary" } }, { "mcompare", new[] { "Compare", "Compare" } }, { "mdetail", new[] { "Details", "Details" } },
             { "learn", new[] { "Lessons", "Lessons" } }, { "windows", new[] { "Inside Windows", "Windows" } }, { "phone", new[] { "Your phone", "Phone" } } };
         // Streaming & sports: a half the view hides has no tab
         static bool PageOn(string page) { return page == "stream" ? !Cfg.Off("stream") : page == "sports" ? !Cfg.Off("sports") : page != "trsave";   /* Money opens from the Summary and has no tab of its own */ }

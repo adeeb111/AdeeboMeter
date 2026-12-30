@@ -32,7 +32,8 @@ namespace AdeeboMeter
                 "bars", L(r, "bars").Take(8).Select(b => (object)Map("n", Word(S(b, "n"), 30), "p", double.IsNaN(N(b, "p")) ? null : (object)Math.Max(0, Math.Min(100, N(b, "p"))), "s", Word(S(b, "s"), 30), "l", Lv(b, "l"))).ToList(),
                 "days", L(r, "days").Take(Days).Where(d => DateTime.TryParseExact(S(d, "d"), "yyyy-MM-dd", C, DateTimeStyles.None, out day)).Select(d => (object)Map("d", S(d, "d"), "l", Lv(d, "l"))).ToList(),
                 "log", L(r, "log").Take(12).Select(l => (object)Map("t", At(Time(S(l, "t"))), "s", Word(S(l, "s"), 240), "l", Lv(l, "l"))).ToList(),
-                "more", L(r, "more").Take(16).Select(g => (object)Group(Word(S(g, "n"), 60), L(g, "r").Take(40).Select(x => x as List<object>).Where(x => x != null && x.Count >= 2 && x[0] is string && x[1] is string).Select(x => (object)new List<object> { Word((string)x[0], 80), Word((string)x[1], 160), x.Count > 2 && x[2] is double && ((double)x[2] == 0 || (double)x[2] == 1 || (double)x[2] == 2) ? x[2] : 3.0 }).ToList())).ToList());
+                "strip", Together.CleanStrip(Get(r, "strip")), "nums", Together.CleanDays(L(r, "nums")), "facts", Together.CleanFacts(Get(r, "facts")),
+                "more", L(r, "more").Take(20).Select(g => (object)Group(Word(S(g, "n"), 60), L(g, "r").Take(40).Select(x => x as List<object>).Where(x => x != null && x.Count >= 2 && x[0] is string && x[1] is string).Select(x => (object)new List<object> { Word((string)x[0], 80), Word((string)x[1], 160), x.Count > 2 && x[2] is double && ((double)x[2] == 0 || (double)x[2] == 1 || (double)x[2] == 2) ? x[2] : 3.0 }).ToList())).ToList());
         }
     }
 }

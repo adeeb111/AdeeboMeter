@@ -9667,3 +9667,62 @@ Power used by the board	主板功耗
 Written to the drive	写入硬盘
 Read from the drive	从硬盘读取
 Clock battery	时钟电池
+{0} should always be on, but nothing comes from it.	{0} 应该一直开着，但没有收到它的任何数据。
+Here now	现在在线
+nobody is missing	一台不少
+away: {0}	不在：{0}
+Internet, last 24 h	互联网，过去 24 小时
+Out, times: {0}	中断次数：{0}
+Slow, times: {0}	变慢次数：{0}
+for the whole home	全家
+Fullest disk	最满的磁盘
+Need a look	需要看看
+but see what stands out	但请看看异常之处
+nothing to do	无需处理
+What stands out	异常之处
+Nothing stands out. That's good.	没有异常，很好。
+The internet at each machine, last {0}	每台机器的互联网，过去 {0}
+between {0} and {1}	{0} 到 {1} 之间
+{0} times in all	共 {0} 次
+Whose trouble was it?	是谁的问题？
+Side by side	并排对比
+Should always be on, but nothing comes.	应该一直开着，但没有数据。
+Always on: silent is a trouble, not just away.	始终开启：没有消息就是问题，而不只是不在。
+Always on	始终开启
+The internet was out for the whole home.	全家的互联网都中断了。
+The internet was slow for the whole home.	全家的互联网都很慢。
+Your router was the trouble: no machine got through to it well.	问题在路由器：没有机器能顺利连到它。
+{0} used most of the line, and the whole home got slow.	{0} 占用了大部分带宽，全家都变慢了。
+The connection between {0} and the router was bad. Your internet was fine: {1} had no trouble.	{0} 与路由器之间的连接不好。互联网没问题：{1} 一切正常。
+Only {0} had trouble. At the same time {1} had none, so it wasn't your internet.	只有 {0} 出了问题。同一时间 {1} 正常，所以不是互联网的问题。
+{0} had trouble while {1} had none, so it wasn't your internet.	{0} 出了问题而 {1} 正常，所以不是互联网的问题。
+{0} had trouble. No other machine was watching then, so it can't be told whose it was.	{0} 出了问题。当时没有其他机器在监测，无法判断是谁的问题。
+The disk of {0} is full in about {1} days, if it goes on like this.	照这样下去，{0} 的磁盘约 {1} 天后会满。
+{0} has weak Wi-Fi: {1}%.	{0} 的 Wi-Fi 信号弱：{1}%。
+The internet answers {0} slower than the others: {1} ms, not {2} ms.	{0} 的互联网响应比其他机器慢：{1} ms，而不是 {2} ms。
+{0} is the only one with updates waiting.	只有 {0} 还有待安装的更新。
+{0} needs a restart to finish its updates.	{0} 需要重启才能完成更新。
+Memory used	已用内存
+Memory in all	总内存
+Disk used	已用磁盘
+Free space	可用空间
+Updates waiting	待安装更新
+Data used	已用流量
+not watched, or away	未监测或不在
+It takes a second machine to tell.	需要第二台机器才能判断。
+No trouble in that time.	这段时间没有问题。
+Parts	硬件
+Threads	线程
+Network card	网卡
+Power cut off	意外断电
+Hardware errors	硬件错误
+Drive errors	磁盘错误
+Graphics card resets	显卡重置
+Battery, of what it was	电池，相对于全新时
+Usually today	今天通常
+Internet, as it sees it	互联网，从这台机器看
+Hardware trouble, last 30 days	硬件问题，过去 30 天
+full in about {0} days	约 {0} 天后满
+out	断网
+Compare	比较
+Cores	核心

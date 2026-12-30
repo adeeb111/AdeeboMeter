@@ -9676,3 +9676,62 @@ Power used by the board	Energía que usa la placa
 Written to the drive	Escrito en la unidad
 Read from the drive	Leído de la unidad
 Clock battery	Pila del reloj
+{0} should always be on, but nothing comes from it.	{0} debería estar siempre encendida, pero no llega nada de ella.
+Here now	Aquí ahora
+nobody is missing	no falta ninguna
+away: {0}	fuera: {0}
+Internet, last 24 h	Internet, últimas 24 h
+Out, times: {0}	Cortes: {0}
+Slow, times: {0}	Veces lento: {0}
+for the whole home	para toda la casa
+Fullest disk	Disco más lleno
+Need a look	Para revisar
+but see what stands out	pero mire lo que destaca
+nothing to do	nada que hacer
+What stands out	Lo que destaca
+Nothing stands out. That's good.	Nada destaca. Buena señal.
+The internet at each machine, last {0}	Internet en cada equipo, últimos: {0}
+between {0} and {1}	entre {0} y {1}
+{0} times in all	{0} veces en total
+Whose trouble was it?	¿De quién fue el problema?
+Side by side	Lado a lado
+Should always be on, but nothing comes.	Debería estar siempre encendida, pero no llega nada.
+Always on: silent is a trouble, not just away.	Siempre encendida: si calla es un problema, no una ausencia.
+Always on	Siempre encendida
+The internet was out for the whole home.	Internet se cortó para toda la casa.
+The internet was slow for the whole home.	Internet fue lento para toda la casa.
+Your router was the trouble: no machine got through to it well.	El problema era su router: ningún equipo llegaba bien a él.
+{0} used most of the line, and the whole home got slow.	{0} usó casi toda la línea y toda la casa se volvió lenta.
+The connection between {0} and the router was bad. Your internet was fine: {1} had no trouble.	La conexión entre {0} y el router era mala. Su internet estaba bien: {1} sin problemas.
+Only {0} had trouble. At the same time {1} had none, so it wasn't your internet.	Solo {0} tuvo problemas. Al mismo tiempo {1} no tuvo ninguno, así que no fue su internet.
+{0} had trouble while {1} had none, so it wasn't your internet.	{0} tuvo problemas y {1} no, así que no fue su internet.
+{0} had trouble. No other machine was watching then, so it can't be told whose it was.	{0} tuvo problemas. Ningún otro equipo vigilaba entonces, así que no se puede saber de quién fue.
+The disk of {0} is full in about {1} days, if it goes on like this.	A este ritmo, el disco de {0} se llenará en unos {1} días.
+{0} has weak Wi-Fi: {1}%.	{0} tiene un Wi-Fi débil: {1} %.
+The internet answers {0} slower than the others: {1} ms, not {2} ms.	Internet responde a {0} más lento que a los demás: {1} ms en vez de {2} ms.
+{0} is the only one with updates waiting.	{0} es el único con actualizaciones pendientes.
+{0} needs a restart to finish its updates.	{0} necesita reiniciarse para terminar sus actualizaciones.
+Memory used	Memoria usada
+Memory in all	Memoria total
+Disk used	Disco usado
+Free space	Espacio libre
+Updates waiting	Actualizaciones pendientes
+Data used	Datos usados
+not watched, or away	sin vigilar, o fuera
+It takes a second machine to tell.	Hace falta un segundo equipo para saberlo.
+No trouble in that time.	Ningún problema en ese tiempo.
+Parts	Componentes
+Threads	Hilos
+Network card	Tarjeta de red
+Power cut off	Apagones
+Hardware errors	Errores de hardware
+Drive errors	Errores de disco
+Graphics card resets	Reinicios de la tarjeta gráfica
+Battery, of what it was	Batería, respecto a nueva
+Usually today	Lo habitual hoy
+Internet, as it sees it	Internet, visto desde aquí
+Hardware trouble, last 30 days	Problemas de hardware, últimos 30 días
+full in about {0} days	lleno en unos {0} días
+out	cortado
+Compare	Comparar
+Cores	Núcleos

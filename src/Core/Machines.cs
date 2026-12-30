@@ -192,6 +192,7 @@ namespace AdeeboMeter
         // from this machine's Settings: a code for another one, how often, one that leaves
         public static string NewCode(out string address) { address = ""; var a = Ask(Report1.Map("op", "code")); if (a == null) return ""; address = Report1.Word(Report1.S(a, "address"), 40); return Report1.Word(Report1.S(a, "code"), 20); }
         public static bool SetEvery(int hours) { if (Ask(Report1.Map("op", "every", "hours", (double)hours)) == null) return false; lock (k) { every = hours; Save(); } Ver++; return true; }
+        public static bool SetAlways(string who, bool on) { bool ok = Ask(Report1.Map("op", "always", "id", who, "on", on)) != null; if (ok) View(); return ok; }
         public static bool Remove(string who) { bool ok = Ask(Report1.Map("op", "remove", "id", who)) != null; if (ok) if (who == Id) Leave(); else View(); return ok; }
     }
 }

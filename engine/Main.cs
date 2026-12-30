@@ -39,6 +39,7 @@ namespace AdeeboMeter
       machines join CODE [ADDR]   this one sends to the machine that made the code
       machines every 24|12|6|1    how often each one sends, in hours
       machines remove NAME        let one go | machines leave: this one leaves
+      machines always NAME        it should never be off: silent is a trouble then (again: back to normal)
 
 " + NetTools.Help() + @"
       --json                      the whole answer, with the numbers
@@ -167,7 +168,7 @@ To let another user ask: " + Place.LetIn;
         static int Machines(string[] a, bool json)
         {
             string what = a.Length == 0 ? "fresh" : a[0]; var q = new Dictionary<string, object> { { "do", what } }; if (what == "every") { double h; q["hours"] = a.Length > 1 && double.TryParse(a[1], NumberStyles.None, CultureInfo.InvariantCulture, out h) ? h : 0; } if (what == "join") { if (a.Length < 2) return Wrong("machines join takes the code from the other machine: K7QF-2M8P-9DXR."); q["code"] = a[1]; if (a.Length > 2) q["address"] = a[2]; } string why;
-            if (what == "remove") { if (a.Length < 2) return Wrong("machines remove takes a machine's name."); var v = Door.Machines(new Dictionary<string, object> { { "do", "view" } }, out why); var one = v == null ? null : Ls(D(O(v, "view")), "machines").Select(D).Where(m => S(m, "id") != "" && (S(m, "name").Equals(a[1], StringComparison.OrdinalIgnoreCase) || S(m, "id") == a[1])).ToList(); if (one != null && one.Count > 1) return Wrong("There is more than one \"" + a[1] + "\": " + string.Join(", ", one.Select(m => S(m, "id"))) + ". Give its number."); q["id"] = one == null || one.Count == 0 ? "-" : S(one[0], "id"); }
+            if (what == "remove" || what == "always") { if (a.Length < 2) return Wrong("machines " + what + " takes a machine's name."); var v = Door.Machines(new Dictionary<string, object> { { "do", "view" } }, out why); var one = v == null ? null : Ls(D(O(v, "view")), "machines").Select(D).Where(m => S(m, "id") != "" && (S(m, "name").Equals(a[1], StringComparison.OrdinalIgnoreCase) || S(m, "id") == a[1])).ToList(); if (one != null && one.Count > 1) return Wrong("There is more than one \"" + a[1] + "\": " + string.Join(", ", one.Select(m => S(m, "id"))) + ". Give its number."); q["id"] = one == null || one.Count == 0 ? "-" : S(one[0], "id"); if (what == "always") q["on"] = one == null || one.Count == 0 || S(one[0], "always") != "yes"; }
             var d = Door.Machines(q, out why); if (d == null) { Console.Error.WriteLine(Plain(why)); return 1; } if (json) { Console.WriteLine(Json.Write(d)); return S(d, "problem") == "" ? 0 : 1; } if (S(d, "problem") != "") { Console.Error.WriteLine(S(d, "problem")); return 1; }
             string addr = S(d, "address"); if (what == "add") { Console.WriteLine("On the other machine, within five minutes:\n\n  code      " + S(d, "code") + "\n  address   " + addr + "\n\nWindows: Settings, My Machines. Linux: adeebometer machines join " + S(d, "code") + " " + addr.Split(',')[0]); return 0; }
             bool on = S(d, "on") == "yes", joined = S(d, "joined") == "yes"; if (!on && !joined) { Console.WriteLine("My Machines is off. adeebometer machines on: this one collects. adeebometer machines join CODE: this one sends to another."); return 0; } string trouble = S(d, "trouble");

@@ -9687,3 +9687,62 @@ Power used by the board	Puissance utilisée par la carte
 Written to the drive	Écrit sur le disque
 Read from the drive	Lu sur le disque
 Clock battery	Pile de l'horloge
+{0} should always be on, but nothing comes from it.	{0} devrait toujours être allumée, mais rien n'en arrive.
+Here now	Présentes
+nobody is missing	aucune ne manque
+away: {0}	absentes : {0}
+Internet, last 24 h	Internet, dernières 24 h
+Out, times: {0}	Coupures : {0}
+Slow, times: {0}	Lenteurs : {0}
+for the whole home	pour toute la maison
+Fullest disk	Disque le plus plein
+Need a look	À regarder
+but see what stands out	mais voyez ce qui ressort
+nothing to do	rien à faire
+What stands out	Ce qui ressort
+Nothing stands out. That's good.	Rien ne ressort. C'est bon signe.
+The internet at each machine, last {0}	Internet sur chaque machine, {0} passés
+between {0} and {1}	entre {0} et {1}
+{0} times in all	{0} fois en tout
+Whose trouble was it?	D'où venait le problème ?
+Side by side	Côte à côte
+Should always be on, but nothing comes.	Devrait toujours être allumée, mais rien n'arrive.
+Always on: silent is a trouble, not just away.	Toujours allumée : son silence est un problème, pas une absence.
+Always on	Toujours allumée
+The internet was out for the whole home.	Internet était coupé pour toute la maison.
+The internet was slow for the whole home.	Internet était lent pour toute la maison.
+Your router was the trouble: no machine got through to it well.	Le problème venait de votre routeur : aucune machine ne le joignait bien.
+{0} used most of the line, and the whole home got slow.	{0} utilisait presque toute la ligne, et toute la maison a ralenti.
+The connection between {0} and the router was bad. Your internet was fine: {1} had no trouble.	La connexion entre {0} et le routeur était mauvaise. Votre internet allait bien : aucun problème pour {1}.
+Only {0} had trouble. At the same time {1} had none, so it wasn't your internet.	Seule {0} avait un problème. Au même moment, aucun pour {1} : ce n'était donc pas votre internet.
+{0} had trouble while {1} had none, so it wasn't your internet.	Problème pour {0}, mais aucun pour {1} : ce n'était donc pas votre internet.
+{0} had trouble. No other machine was watching then, so it can't be told whose it was.	{0} avait un problème. Aucune autre machine ne surveillait alors : impossible de dire d'où il venait.
+The disk of {0} is full in about {1} days, if it goes on like this.	À ce rythme, le disque de {0} sera plein dans environ {1} jours.
+{0} has weak Wi-Fi: {1}%.	Le Wi-Fi de {0} est faible : {1} %.
+The internet answers {0} slower than the others: {1} ms, not {2} ms.	Internet répond plus lentement à {0} qu'aux autres : {1} ms au lieu de {2} ms.
+{0} is the only one with updates waiting.	{0} est la seule avec des mises à jour en attente.
+{0} needs a restart to finish its updates.	{0} doit redémarrer pour terminer ses mises à jour.
+Memory used	Mémoire utilisée
+Memory in all	Mémoire totale
+Disk used	Disque utilisé
+Free space	Espace libre
+Updates waiting	Mises à jour en attente
+Data used	Données utilisées
+not watched, or away	non surveillée, ou absente
+It takes a second machine to tell.	Il faut une deuxième machine pour le dire.
+No trouble in that time.	Aucun problème pendant cette période.
+Parts	Composants
+Threads	Threads
+Network card	Carte réseau
+Power cut off	Coupures de courant
+Hardware errors	Erreurs matérielles
+Drive errors	Erreurs de disque
+Graphics card resets	Réinitialisations de la carte graphique
+Battery, of what it was	Batterie, par rapport au neuf
+Usually today	D'habitude aujourd'hui
+Internet, as it sees it	Internet, vu d'ici
+Hardware trouble, last 30 days	Problèmes matériels, 30 derniers jours
+full in about {0} days	plein dans environ {0} jours
+out	coupé
+Compare	Comparer
+Cores	Cœurs

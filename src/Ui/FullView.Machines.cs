@@ -14,33 +14,34 @@ namespace AdeeboMeter
         Panel BuildMachinesPage()
         {
             machinesPage = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Page, Visible = false }; machinesCanvas = new DB { Name = "machinesCanvas", Dock = DockStyle.Fill, BackColor = Theme.Page, AutoScroll = true };
-            machines.Repaint = delegate { machinesCanvas.Invalidate(); }; machines.Check = delegate { MateDo(() => { Mate.Fresh(() => MyMachine.Report(M)); return ""; }); };
+            machines.Open = p => GoTab(p == 1 ? "mcompare" : p == 2 ? "mdetail" : "machines"); machines.Repaint = delegate { machinesCanvas.Invalidate(); }; machines.Check = delegate { MateDo(() => { Mate.Fresh(() => MyMachine.Report(M)); return ""; }); };
             machinesCanvas.Paint += delegate(object s, PaintEventArgs e)
             {
                 var g = e.Graphics; Prep(g); g.TranslateTransform(0, machinesCanvas.AutoScrollPosition.Y); Begin(machinesCanvas); float x = 24 * S, y = 18 * S, w = machinesCanvas.ClientSize.Width - 48 * S; MachinesTake(); machines.Act = (r, n, go) => ActNamed(machinesCanvas, r, go, n); y = machines.Paint(g, x, y, w); Need(machinesCanvas, y);
             };
             Wire(machinesCanvas); machinesPage.Controls.Add(machinesCanvas); return machinesPage;
         }
+        string machinesShown = ""; static bool OnMachines(string page) { return page == "machines" || page == "mcompare" || page == "mdetail"; }
         void MachinesTake() { if (MyMachine.On) { DateTime at; machines.All = Mate.Last(out at); machines.At = at; } else machines.All = null; machines.Me = Mate.Id; machines.Trouble = MyMachine.On ? Mate.Trouble : "My Machines is off. Switch it on in Settings."; machines.Busy = mateBusy || Mate.Busy; }
         void MachinesShow()
         {
-            if (machinesPage == null) return; bool on = tab == "machines"; machinesPage.Visible = on; if (!on || !MyMachine.On) return;
+            if (machinesPage == null) return; bool on = OnMachines(tab); machinesPage.Visible = on; if (on && machinesShown != tab) { machinesShown = tab; machinesCanvas.AutoScrollPosition = Point.Empty; } machines.Page = tab == "mcompare" ? 1 : tab == "mdetail" ? 2 : 0; if (!on || !MyMachine.On) return;
             if (Clock.Since(machinesAsked).TotalMinutes >= 5) { machinesAsked = DateTime.UtcNow; MateDo(() => { Mate.View(); return ""; }); } machinesCanvas.Invalidate();   /* the collector is asked while the page is open, at most every five minutes; Refresh asks at once */
         }
-        void MachinesTick() { if (machinesVer == Mate.Ver) return; machinesVer = Mate.Ver; setCache = null; if (tab == "machines") machinesCanvas.Invalidate(); if (tab == "settings") settingsCanvas.Invalidate(); if (sideNav != null) sideNav.Invalidate(); if (navStrip != null) navStrip.Invalidate(); }
+        void MachinesTick() { if (machinesVer == Mate.Ver) return; machinesVer = Mate.Ver; setCache = null; if (OnMachines(tab)) machinesCanvas.Invalidate(); if (tab == "settings") settingsCanvas.Invalidate(); if (sideNav != null) sideNav.Invalidate(); if (navStrip != null) navStrip.Invalidate(); }
         // one question to the machine that collects, off the window's thread. work: "" or what went wrong
         void MateDo(Func<string> work, Action done = null)
         {
             if (mateBusy) return; mateBusy = true; mateSaid = ""; System.Threading.ThreadPool.QueueUserWorkItem(delegate
             {
                 string bad = ""; try { bad = work(); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("my machines: " + e); bad = "That didn't work: " + e.Message; }
-                try { BeginInvoke((Action)delegate { mateBusy = false; mateSaid = bad; setCache = null; if (done != null) done(); if (tab == "machines") machinesCanvas.Invalidate(); if (tab == "settings") settingsCanvas.Invalidate(); }); } catch (InvalidOperationException) { mateBusy = false; }
+                try { BeginInvoke((Action)delegate { mateBusy = false; mateSaid = bad; setCache = null; if (done != null) done(); if (OnMachines(tab)) machinesCanvas.Invalidate(); if (tab == "settings") settingsCanvas.Invalidate(); }); } catch (InvalidOperationException) { mateBusy = false; }
             });
-            setCache = null; if (tab == "machines") machinesCanvas.Invalidate(); if (tab == "settings") settingsCanvas.Invalidate();
+            setCache = null; if (OnMachines(tab)) machinesCanvas.Invalidate(); if (tab == "settings") settingsCanvas.Invalidate();
         }
 
         // ---------- Settings
-        static readonly string[] SetEvery = { "Once a day", "Every 12 hours", "Every 6 hours", "Every hour" }, SetCode = { "Show a code" }, SetPair = { "Type the code" }, SetDrop = { "Remove" }, SetUnpair = { "Unpair" };
+        static readonly string[] SetEvery = { "Once a day", "Every 12 hours", "Every 6 hours", "Every hour" }, SetCode = { "Show a code" }, SetPair = { "Type the code" }, SetDrop = { "Always on", "Remove" }, SetUnpair = { "Always on", "Unpair" };
         void SetMachines(bool on) { if (on && !Mate.Joined && !PairForm()) return; Cfg.Machines = on; Cfg.Save(); mateCode = ""; machinesAsked = DateTime.MinValue; setCache = null; BuildNavBar(); Invalidate(true); if (on) MateDo(() => { Mate.Fresh(() => MyMachine.Report(M)); return ""; }); }
         void MachineRows(Action<string, string, string, Func<string>, string[], Func<int>, Action<int>, Func<bool>, string> add)
         {
@@ -50,8 +51,8 @@ namespace AdeeboMeter
             add(sec, "Add a machine", TagLan, () => mateCode != "" && Clock.Since(mateCodeAt).TotalMinutes < 5 ? mateCode + "     " + mateAddr + "\n" + AdeeboMeter.L.T("Type this in Settings on the other machine. It works once, for five minutes.") : or(AdeeboMeter.L.T("Makes a code to type on the other machine.")), SetCode, () => -1, i => MateDo(() => { string at, c = Mate.NewCode(out at); mateCode = c; mateAddr = at; mateCodeAt = DateTime.UtcNow; return c == "" ? Mate.Trouble : ""; }), on, "add pair code machine");
             if (!MyMachine.On) return; DateTime when; foreach (var o in Report1.L(Mate.Last(out when), "machines"))
             {
-                string id = Report1.S(o, "id"), name = Report1.S(o, "name"), sys = Report1.S(o, "system"); if (id == "") continue; bool me = id == Mate.Id;
-                add(sec, me ? AdeeboMeter.L.F("{0} (this PC)", name) : name, TagLan, () => sys, me ? SetUnpair : SetDrop, () => -1, i => { if (me && !Sure(AdeeboMeter.L.T("Unpair this PC? Its reports are deleted on the machine that collects."))) return; if (!me && !Sure(AdeeboMeter.L.F("Remove {0}? Its reports are deleted on the machine that collects.", name))) return; MateDo(() => { if (Mate.Remove(id)) return ""; if (!me) return Mate.Trouble; Mate.Leave(); return ""; }, () => { if (me) { Cfg.Machines = false; Cfg.Save(); BuildNavBar(); } }); }, on, "remove machine " + name.ToLowerInvariant());
+                string id = Report1.S(o, "id"), name = Report1.S(o, "name"), sys = Report1.S(o, "system"); if (id == "") continue; bool me = id == Mate.Id, always = Report1.Get(o, "always") as bool? == true;
+                add(sec, me ? AdeeboMeter.L.F("{0} (this PC)", name) : name, TagLan, () => sys + (always ? ". " + AdeeboMeter.L.T("Always on: silent is a trouble, not just away.") : ""), me ? SetUnpair : SetDrop, () => always ? 0 : -1, i => { if (i == 0) { MateDo(() => Mate.SetAlways(id, !always) ? "" : Mate.Trouble); return; } if (me && !Sure(AdeeboMeter.L.T("Unpair this PC? Its reports are deleted on the machine that collects."))) return; if (!me && !Sure(AdeeboMeter.L.F("Remove {0}? Its reports are deleted on the machine that collects.", name))) return; MateDo(() => { if (Mate.Remove(id)) return ""; if (!me) return Mate.Trouble; Mate.Leave(); return ""; }, () => { if (me) { Cfg.Machines = false; Cfg.Save(); BuildNavBar(); } }); }, on, "remove machine " + name.ToLowerInvariant());
             }
         }
         bool Sure(string q) { return MessageBox.Show(this, q, "AdeeboMeter", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) == DialogResult.Yes; }

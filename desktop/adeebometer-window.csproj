@@ -32,7 +32,7 @@
     <!-- the Windows app's own files, never changed here -->
     <Compile Include="../src/Look/*.cs" LinkBase="Shared" />
     <Compile Include="../src/Ui/WorldMap.cs;../src/Labs/LearnRounds.cs;../src/Labs/LearnGames.cs" LinkBase="Shared" />
-    <Compile Include="../src/Lang.cs;../src/Core/Json.cs;../src/Core/Report1.cs" LinkBase="Shared" />
+    <Compile Include="../src/Lang.cs;../src/Core/Json.cs;../src/Core/Report1.cs;../src/Core/Together.cs" LinkBase="Shared" />
   </ItemGroup>
   <!-- fonts and languages, packed as in the Windows exe -->
   <Target Name="PackFontsAndLanguages" BeforeTargets="BeforeBuild;PrepareForBuild;AssignTargetPaths">

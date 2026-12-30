@@ -9676,3 +9676,62 @@ Power used by the board	বোর্ড যত বিদ্যুৎ নেয�
 Written to the drive	ড্রাইভে লেখা হয়েছে
 Read from the drive	ড্রাইভ থেকে পড়া হয়েছে
 Clock battery	ঘড়ির ব্যাটারি
+{0} should always be on, but nothing comes from it.	{0} সবসময় চালু থাকার কথা, কিন্তু সেখান থেকে কিছু আসছে না।
+Here now	এখন আছে
+nobody is missing	কেউ বাদ নেই
+away: {0}	নেই: {0}
+Internet, last 24 h	ইন্টারনেট, শেষ ২৪ ঘণ্টা
+Out, times: {0}	বন্ধ হয়েছে: {0} বার
+Slow, times: {0}	ধীর হয়েছে: {0} বার
+for the whole home	পুরো বাড়ির জন্য
+Fullest disk	সবচেয়ে ভরা ডিস্ক
+Need a look	দেখা দরকার
+but see what stands out	তবে যা চোখে পড়ে তা দেখুন
+nothing to do	কিছু করার নেই
+What stands out	যা চোখে পড়ে
+Nothing stands out. That's good.	চোখে পড়ার মতো কিছু নেই। ভালো কথা।
+The internet at each machine, last {0}	প্রতিটি মেশিনে ইন্টারনেট, শেষ {0}
+between {0} and {1}	{0} থেকে {1}-এর মধ্যে
+{0} times in all	মোট {0} বার
+Whose trouble was it?	সমস্যাটা কার ছিল?
+Side by side	পাশাপাশি
+Should always be on, but nothing comes.	সবসময় চালু থাকার কথা, কিন্তু কিছু আসছে না।
+Always on: silent is a trouble, not just away.	সবসময় চালু: চুপ থাকলে সেটা সমস্যা, শুধু অনুপস্থিতি নয়।
+Always on	সবসময় চালু
+The internet was out for the whole home.	পুরো বাড়িতে ইন্টারনেট বন্ধ ছিল।
+The internet was slow for the whole home.	পুরো বাড়িতে ইন্টারনেট ধীর ছিল।
+Your router was the trouble: no machine got through to it well.	সমস্যা ছিল আপনার রাউটারে: কোনো মেশিন সেখানে ঠিকমতো পৌঁছায়নি।
+{0} used most of the line, and the whole home got slow.	{0} লাইনের বেশিরভাগ ব্যবহার করেছে, তাই পুরো বাড়ি ধীর হয়ে গেছে।
+The connection between {0} and the router was bad. Your internet was fine: {1} had no trouble.	{0} আর রাউটারের সংযোগ খারাপ ছিল। আপনার ইন্টারনেট ঠিক ছিল: {1}-এ কোনো সমস্যা হয়নি।
+Only {0} had trouble. At the same time {1} had none, so it wasn't your internet.	শুধু {0}-এ সমস্যা হয়েছে। একই সময়ে {1}-এ কিছু হয়নি, তাই দোষ আপনার ইন্টারনেটের নয়।
+{0} had trouble while {1} had none, so it wasn't your internet.	{0}-এ সমস্যা হয়েছে কিন্তু {1}-এ হয়নি, তাই দোষ আপনার ইন্টারনেটের নয়।
+{0} had trouble. No other machine was watching then, so it can't be told whose it was.	{0}-এ সমস্যা হয়েছে। তখন অন্য কোনো মেশিন দেখছিল না, তাই কার সমস্যা বলা যায় না।
+The disk of {0} is full in about {1} days, if it goes on like this.	এভাবে চললে {0}-এর ডিস্ক প্রায় {1} দিনে ভরে যাবে।
+{0} has weak Wi-Fi: {1}%.	{0}-এর Wi-Fi দুর্বল: {1}%।
+The internet answers {0} slower than the others: {1} ms, not {2} ms.	ইন্টারনেট অন্যদের চেয়ে {0}-কে ধীরে সাড়া দেয়: {2} ms নয়, {1} ms।
+{0} is the only one with updates waiting.	শুধু {0}-এ আপডেট বাকি আছে।
+{0} needs a restart to finish its updates.	আপডেট শেষ করতে {0} রিস্টার্ট করা দরকার।
+Memory used	ব্যবহৃত মেমরি
+Memory in all	মোট মেমরি
+Disk used	ব্যবহৃত ডিস্ক
+Free space	খালি জায়গা
+Updates waiting	বাকি আপডেট
+Data used	ব্যবহৃত ডেটা
+not watched, or away	দেখা হয়নি, বা নেই
+It takes a second machine to tell.	বলতে হলে দ্বিতীয় একটি মেশিন লাগবে।
+No trouble in that time.	ওই সময়ে কোনো সমস্যা হয়নি।
+Parts	যন্ত্রাংশ
+Threads	থ্রেড
+Network card	নেটওয়ার্ক কার্ড
+Power cut off	হঠাৎ বিদ্যুৎ বন্ধ
+Hardware errors	হার্ডওয়্যার ত্রুটি
+Drive errors	ড্রাইভ ত্রুটি
+Graphics card resets	গ্রাফিক্স কার্ড রিসেট
+Battery, of what it was	ব্যাটারি, নতুনের তুলনায়
+Usually today	আজ সাধারণত
+Internet, as it sees it	ইন্টারনেট, এই মেশিনের চোখে
+Hardware trouble, last 30 days	হার্ডওয়্যার সমস্যা, শেষ ৩০ দিন
+full in about {0} days	প্রায় {0} দিনে ভরে যাবে
+out	বিচ্ছিন্ন
+Compare	তুলনা
+Cores	কোর

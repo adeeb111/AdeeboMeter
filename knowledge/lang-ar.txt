@@ -9676,3 +9676,62 @@ Power used by the board	الطاقة التي تستهلكها اللوحة
 Written to the drive	المكتوب على القرص
 Read from the drive	المقروء من القرص
 Clock battery	بطارية الساعة
+{0} should always be on, but nothing comes from it.	يجب أن يبقى {0} يعمل دائمًا، لكن لا يصل منه شيء.
+Here now	موجودة الآن
+nobody is missing	لا ينقص أي جهاز
+away: {0}	غائبة: {0}
+Internet, last 24 h	الإنترنت، آخر 24 ساعة
+Out, times: {0}	مرات الانقطاع: {0}
+Slow, times: {0}	مرات البطء: {0}
+for the whole home	للمنزل كله
+Fullest disk	القرص الأكثر امتلاءً
+Need a look	تحتاج إلى نظرة
+but see what stands out	لكن انظر ما يلفت النظر
+nothing to do	لا شيء مطلوب
+What stands out	ما يلفت النظر
+Nothing stands out. That's good.	لا شيء يلفت النظر. هذا جيد.
+The internet at each machine, last {0}	الإنترنت على كل جهاز، آخر {0}
+between {0} and {1}	بين {0} و{1}
+{0} times in all	{0} مرات إجمالًا
+Whose trouble was it?	ممّن كانت المشكلة؟
+Side by side	جنبًا إلى جنب
+Should always be on, but nothing comes.	يجب أن يبقى يعمل دائمًا، لكن لا يصل شيء.
+Always on: silent is a trouble, not just away.	يعمل دائمًا: صمته مشكلة وليس غيابًا.
+Always on	يعمل دائمًا
+The internet was out for the whole home.	انقطع الإنترنت عن المنزل كله.
+The internet was slow for the whole home.	كان الإنترنت بطيئًا في المنزل كله.
+Your router was the trouble: no machine got through to it well.	المشكلة كانت في جهاز التوجيه: لم يصل إليه أي جهاز جيدًا.
+{0} used most of the line, and the whole home got slow.	استخدم {0} معظم الخط، فأصبح المنزل كله بطيئًا.
+The connection between {0} and the router was bad. Your internet was fine: {1} had no trouble.	كان الاتصال بين {0} وجهاز التوجيه سيئًا. الإنترنت لديك كان سليمًا: لا مشكلة لدى {1}.
+Only {0} had trouble. At the same time {1} had none, so it wasn't your internet.	{0} وحده واجه مشكلة. في الوقت نفسه لم تكن هناك مشكلة لدى {1}، فلم يكن السبب الإنترنت.
+{0} had trouble while {1} had none, so it wasn't your internet.	واجه {0} مشكلة ولم يواجهها {1}، فلم يكن السبب الإنترنت.
+{0} had trouble. No other machine was watching then, so it can't be told whose it was.	واجه {0} مشكلة. لم يكن أي جهاز آخر يراقب حينها، فلا يمكن معرفة السبب.
+The disk of {0} is full in about {1} days, if it goes on like this.	إذا استمر الأمر هكذا، سيمتلئ قرص {0} خلال {1} يومًا تقريبًا.
+{0} has weak Wi-Fi: {1}%.	إشارة Wi-Fi لدى {0} ضعيفة: {1}%.
+The internet answers {0} slower than the others: {1} ms, not {2} ms.	يستجيب الإنترنت لـ {0} أبطأ من الأجهزة الأخرى: {1} ms بدلًا من {2} ms.
+{0} is the only one with updates waiting.	{0} هو الوحيد الذي لديه تحديثات معلّقة.
+{0} needs a restart to finish its updates.	يحتاج {0} إلى إعادة تشغيل لإكمال تحديثاته.
+Memory used	الذاكرة المستخدمة
+Memory in all	إجمالي الذاكرة
+Disk used	القرص المستخدم
+Free space	المساحة الحرة
+Updates waiting	تحديثات معلّقة
+Data used	البيانات المستخدمة
+not watched, or away	غير مراقب أو غائب
+It takes a second machine to tell.	يلزم جهاز ثانٍ لمعرفة ذلك.
+No trouble in that time.	لا مشكلات في تلك المدة.
+Parts	المكوّنات
+Threads	الخيوط
+Network card	بطاقة الشبكة
+Power cut off	انقطاعات الطاقة
+Hardware errors	أخطاء العتاد
+Drive errors	أخطاء القرص
+Graphics card resets	إعادات ضبط بطاقة الرسوميات
+Battery, of what it was	البطارية، مقارنةً بالجديدة
+Usually today	المعتاد اليوم
+Internet, as it sees it	الإنترنت كما يراه هذا الجهاز
+Hardware trouble, last 30 days	مشكلات العتاد، آخر 30 يومًا
+full in about {0} days	يمتلئ خلال نحو {0} يومًا
+out	منقطع
+Compare	مقارنة
+Cores	الأنوية

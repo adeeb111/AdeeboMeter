@@ -69,12 +69,10 @@ Which addresses a name has, and how long that took.	Quelles adresses a un nom, e
 Who is on my network?	Qui est sur mon réseau ?	¿Quién está en mi red?	من على شبكتي؟	আমার নেটওয়ার্কে কে আছে?	谁在我的网络上？
 You may not ask AdeeboMeter yet.	Vous ne pouvez pas encore interroger AdeeboMeter.	Aún no puede preguntar a AdeeboMeter.	لا يُسمح لك بسؤال AdeeboMeter بعد.	আপনি এখনো AdeeboMeter-কে জিজ্ঞেস করতে পারেন না।	你还没有权限询问 AdeeboMeter。
 Your router, not the line	Votre routeur, pas la ligne	Su router, no la línea	الموجّه، لا الخط	আপনার রাউটার, লাইন নয়	是路由器，不是线路
-full in about {0} days	plein dans environ {0} jours	lleno en unos {0} días	يمتلئ خلال نحو {0} يومًا	প্রায় {0} দিনে ভরে যাবে	约 {0} 天后满
 keeps starting again	redémarre sans cesse	se reinicia una y otra vez	يعاد تشغيلها باستمرار	বারবার চালু হচ্ছে	不断重启
 kept a year, on this PC only	gardé un an, sur ce PC seulement	se guarda un año, solo en este PC	يُحفظ سنة، على هذا الحاسوب فقط	এক বছর রাখা হয়, শুধু এই পিসিতে	保存一年，仅在这台电脑上
 failed	en échec	ha fallado	فشلت	ব্যর্থ	失败
 watched	surveillé	vigilado	مُراقَب	দেখা হয়েছে	已监看
-out	coupé	cortado	منقطع	বিচ্ছিন্ন	断网
 not watched	non surveillé	sin vigilar	غير مُراقَب	দেখা হয়নি	未监看
 read only	lecture seule	solo lectura	للقراءة فقط	শুধু পড়া যায়	只读
 then: {0}	puis : {0}	después: {0}	ثم: {0}	তারপর: {0}	然后：{0}
@@ -155,7 +153,6 @@ The path, reachability, names and time - from this PC to anywhere.	Le chemin, l'
 Path & routing	Chemin et routage	Camino y rutas	المسار والتوجيه	পথ ও রাউটিং	路径与路由
 Is it reachable?	Est-ce joignable ?	¿Se puede llegar?	هل يمكن الوصول إليه؟	পৌঁছানো যায় কি?	能连上吗？
 Names & time	Noms et heure	Nombres y hora	الأسماء والوقت	নাম ও সময়	域名与时间
-Compare	Comparer	Comparar	مقارنة	তুলনা	比较
 Switches and routers over SNMP, and what else is on your network.	Commutateurs et routeurs par SNMP, et ce qu'il y a d'autre sur votre réseau.	Switches y routers por SNMP, y qué más hay en su red.	المبدّلات والموجّهات عبر SNMP، وما على شبكتك أيضًا.	SNMP দিয়ে সুইচ ও রাউটার, আর আপনার নেটওয়ার্কে আর কী আছে।	通过 SNMP 查看交换机和路由器，以及网络上的其他设备。
 Switches & routers (SNMP)	Commutateurs et routeurs (SNMP)	Switches y routers (SNMP)	المبدّلات والموجّهات (SNMP)	সুইচ ও রাউটার (SNMP)	交换机与路由器 (SNMP)
 On your network	Sur votre réseau	En su red	على شبكتك	আপনার নেটওয়ার্কে	在你的网络上
@@ -217,7 +214,6 @@ Its memory	Sa mémoire	Su memoria	ذاكرتها	এর মেমরি	其显�
 Heat and fans	Chaleur et ventilateurs	Calor y ventiladores	الحرارة والمراوح	তাপ ও ফ্যান	温度与风扇
 Swap space	Espace d'échange	Espacio de intercambio	مساحة التبديل	সোয়াপ জায়গা	交换空间
 Main board	Carte mère	Placa base	اللوحة الأم	মাদারবোর্ড	主板
-Cores	Cœurs	Núcleos	الأنوية	কোর	核心
 Charge level	Niveau de charge	Nivel de carga	مستوى الشحن	চার্জের মাত্রা	电量
 Kind	Type	Tipo	النوع	ধরন	类型
 Drives	Disques	Unidades	الأقراص	ড্রাইভ	驱动器
