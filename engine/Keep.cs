@@ -94,6 +94,8 @@ namespace AdeeboMeter
             foreach (var h in wait) if (h.Key > top) { string t = Open(h.Value); yield return new KeyValuePair<long, string>(h.Key, t.Substring(t.IndexOf(',') + 1)); }
         }
         public IEnumerable<KeyValuePair<long, string>> Of(string file, Action bad = null) { return Lines(file, bad); }
+        // what waits in memory because the disk can't be written just now
+        public List<string> Held() { List<KeyValuePair<long, string>> w; lock (k) w = held.ToList(); return w.Select(h => Open(h.Value)).Where(t => t != null).Select(t => t.Substring(t.IndexOf(',') + 1)).ToList(); }
         public KeyValuePair<long, string>? First(string file) { foreach (var l in Lines(file)) return l; return null; }
         public static long Number(string file) { long n; return long.TryParse(Path.GetFileNameWithoutExtension(file).Split('-').Last(), NumberStyles.None, C, out n) ? n : 0; }
         // the oldest files go: past so many, or when gone says that everything in one is old. The two newest always stay

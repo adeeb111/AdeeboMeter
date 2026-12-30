@@ -74,7 +74,7 @@ The corner widget takes no clicks except in move mode, never steals focus and st
   add it and write `adeebometer-tools list > desktop/tools/names.txt`. Never part of the Pi's engine. The rest of `src/` = Windows. A judging rule is changed in the core only;
   compare `tools/replay/run.sh` before and after. `tools/ci_checks.py` rule 15 keeps the layers apart.
 - The engine's depth (mostly for a Pi): `linux/Read/Vitals.cs` = the readings (`Vital.All`, add only at the end: the history counts on the order)
-  and which program uses what; `engine/Habits.cs` = their history, what is usual here, and the questions; `linux/Read/Home.cs` = AI, ad blocker, backups, home devices. What a machine doesn't have stays out of the answer.
+  and which program uses what; `engine/Habits.cs` = their history, what is usual here, and the questions; `linux/Read/Home.cs` = AI, ad blocker, backups, home devices. `linux/Read/Sensors.cs` + `engine/Senses.cs` = sensors (found by themselves, kept a year): on the pins' I2C only known addresses are asked, and nothing is written before the chip has proven what it is. What a machine doesn't have stays out of the answer.
   MindBuddy asks `status`, `health`, `device`, `outages`, `events_since`: add to those answers, never change or drop a field.
 - `src/Program.cs` - entry, `Cfg` (settings), version. `src/Monitor.cs` - the live sampler.
 - `src/Ui/FullView*.cs` - the full window, one partial file per page (`Overview` = Home, `Toolbox`, `Guide` = What's

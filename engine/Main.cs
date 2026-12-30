@@ -26,9 +26,10 @@ namespace AdeeboMeter
   adeebometer health              how this device feels: heat, power, memory, disk
   adeebometer device              what it needs: failed services, drives, updates, why it last started
   adeebometer vitals              the device in depth, and what is usual at this hour
-  adeebometer trend heat [week]   how one reading was: heat, processor, memory, watts, disk_write ...
+  adeebometer trend heat [week]   how one reading or sensor was: heat, memory, watts, temperature ... (week, month, year)
   adeebometer moment 14:10        what was going on in it at that time
   adeebometer programs            who uses it: each service by its name
+  adeebometer sensors             warmth, humidity, air pressure, CO2 ...: whatever sensors are there
   adeebometer around              the home's devices, ad blocker, AI, containers, backups
       --json                      the same, as the raw answer
 
@@ -61,6 +62,7 @@ To let another user ask: " + Place.LetIn;
                 case "device": return Show(cmd, null, json, Device);
                 case "vitals": return Show(cmd, null, json, Vitals1);
                 case "programs": return Show(cmd, null, json, Programs1);
+                case "sensors": return Show(cmd, null, json, Sensors1);
                 case "around": return Show(cmd, null, json, Around);
                 case "trend": { var q = new Dictionary<string, object> { { "what", arg == "" ? "heat" : arg } }; if (a.Count > 2) q["when"] = a[2]; return Show(cmd, q, json, Trend); }
                 case "moment": return arg == "" ? Wrong("moment takes a time: 14:10, or 2026-12-30 14:10.") : Show(cmd, new Dictionary<string, object> { { "time", a.Count > 2 ? arg + " " + a[2] : arg } }, json, Moment);
@@ -139,14 +141,15 @@ To let another user ask: " + Place.LetIn;
         }
         static void Vitals1(Dictionary<string, object> d)
         {
-            Console.WriteLine(S(d, "summary")); foreach (var x in Ls(d, "readings").Select(D)) Console.WriteLine("  " + (S(x, "unusual") == "yes" ? "! " : "  ") + S(x, "what").PadRight(40) + S(x, "says").PadRight(16) + (S(x, "usual") != "" ? "usually " + S(x, "usual") : "")); var c = Ls(d, "cores_pct"); if (c.Count > 0) Console.WriteLine("    each core: " + string.Join("  ", c.OfType<double>().Select(z => z.ToString("0", CultureInfo.InvariantCulture) + "%"))); if (S(d, "drive_is") != "") Console.WriteLine("    drive: " + S(d, "drive_is"));
+            Console.WriteLine(S(d, "summary")); foreach (var x in Ls(d, "readings").Select(D)) Console.WriteLine("  " + (S(x, "unusual") == "yes" ? "! " : "  ") + S(x, "what").PadRight(40) + S(x, "says").PadRight(16) + (S(x, "usual") != "" ? "usually " + S(x, "usual") : "")); var c = Ls(d, "cores_pct"); if (c.Count > 0) Console.WriteLine("    each core: " + string.Join("  ", c.OfType<double>().Select(z => z.ToString("0", CultureInfo.InvariantCulture) + "%"))); if (S(d, "not_measured") != "") Console.WriteLine("    " + S(d, "not_measured")); if (S(d, "drive_is") != "") Console.WriteLine("    drive: " + S(d, "drive_is"));
         }
-        static void Programs1(Dictionary<string, object> d) { Console.WriteLine(S(d, "summary")); foreach (var x in Ls(d, "programs").Select(D).Take(30)) Console.WriteLine("  " + S(x, "name").PadRight(28) + (S(x, "processor_pct", "-") + "%").PadLeft(7) + (S(x, "memory_mb", "-") + " MB").PadLeft(10) + (S(x, "written_today_mb") == "" ? "" : "   wrote " + S(x, "written_today_mb") + " MB today") + (S(x, "restarted_by_the_system") != "" && S(x, "restarted_by_the_system") != "0" ? "   started again " + S(x, "restarted_by_the_system") + " times" : "") + (S(x, "grows") == "yes" ? "   grows" : "")); }
+        static void Programs1(Dictionary<string, object> d) { Console.WriteLine(S(d, "summary")); foreach (var x in Ls(d, "programs").Select(D).Take(30)) Console.WriteLine("  " + S(x, "name").PadRight(28) + (S(x, "processor_pct", "-") + "%").PadLeft(7) + (S(x, "memory_mb", "-") + " MB").PadLeft(10) + (S(x, "written_today_mb") == "" ? "" : "   wrote " + S(x, "written_today_mb") + " MB today") + (S(x, "restarted_by_the_system") != "" && S(x, "restarted_by_the_system") != "0" ? "   started again " + S(x, "restarted_by_the_system") + " times" : "") + (S(x, "grows") == "yes" ? "   grows" : "")); if (S(d, "note") != "") Console.WriteLine(S(d, "note")); }
+        static void Sensors1(Dictionary<string, object> d) { Console.WriteLine(S(d, "summary")); foreach (var x in Ls(d, "sensors").Select(D)) Console.WriteLine("  " + (S(x, "unusual") == "yes" ? "! " : "  ") + S(x, "what").PadRight(38) + S(x, "says").PadRight(14) + S(x, "goes").PadRight(9) + (S(x, "least_24h") == "" ? "" : "24 h: " + S(x, "least_24h") + " - " + S(x, "most_24h")).PadRight(24) + S(x, "name")); }
         static void Trend(Dictionary<string, object> d)
         {
             Console.WriteLine(S(d, "summary")); var l = Ls(d, "parts").Select(D).ToList(); double top = l.Select(x => O(x, "average") as double? ?? 0).DefaultIfEmpty(0).Max(); foreach (var x in l) { double v = O(x, "average") as double? ?? 0; Console.WriteLine("  " + S(x, "from").PadRight(17) + new string('#', top <= 0 ? 0 : (int)Math.Round(30 * Math.Max(0, v) / top)).PadRight(31) + S(x, "average") + "  (" + S(x, "least") + " - " + S(x, "most") + ")"); }
         }
-        static void Moment(Dictionary<string, object> d) { Console.WriteLine(S(d, "summary")); foreach (var x in Ls(d, "readings").Select(D)) Console.WriteLine("  " + S(x, "what").PadRight(40) + S(x, "says").PadRight(16) + (S(x, "hour_before") != "" ? "the hour before: " + S(x, "hour_before") : "")); foreach (var x in Ls(d, "events").Select(D)) Console.WriteLine("  " + S(x, "time") + "  " + S(x, "what")); }
+        static void Moment(Dictionary<string, object> d) { Console.WriteLine(S(d, "summary")); foreach (var x in Ls(d, "readings").Concat(Ls(d, "sensors")).Select(D)) Console.WriteLine("  " + S(x, "what").PadRight(40) + S(x, "says").PadRight(16) + (S(x, "hour_before") != "" ? "the hour before: " + S(x, "hour_before") : "")); foreach (var x in Ls(d, "events").Select(D)) Console.WriteLine("  " + S(x, "time") + "  " + S(x, "what")); }
         static void Around(Dictionary<string, object> d)
         {
             Console.WriteLine(S(d, "summary")); foreach (var x in Ls(d, "devices").Select(D)) Console.WriteLine("  " + (S(x, "here") == "yes" ? "here  " : "gone  ") + S(x, "address").PadRight(17) + S(x, "name", S(x, "kind", "-")).PadRight(30) + (S(x, "here") == "yes" ? "" : "last seen " + S(x, "last_seen"))); foreach (var x in Ls(d, "containers").Select(D)) Console.WriteLine("  container " + S(x, "id") + "  " + S(x, "main_program").PadRight(18) + S(x, "processor_pct") + "%  " + S(x, "memory_mb") + " MB"); foreach (var x in Ls(d, "backups").Select(D)) Console.WriteLine("  backup    " + S(x, "name") + "  " + S(x, "state") + "  " + S(x, "last"));

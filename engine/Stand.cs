@@ -14,7 +14,9 @@ namespace AdeeboMeter
     {
         public static string DataDir = Place.DataDir, RunDir = Place.RunDir, Group = "adeebometer", Root = "";   /* Root: a folder in front of /proc and /sys, for the tests */
         public static volatile int GwSec = 2, NetSec = 15, WifiSec = 30, HistoryDays = 30;
-        public static volatile bool History = true, Portal = true, Device = true, Tools = true, Deep = true, Home = true; public static volatile string BackupFolder = "";
+        public static volatile bool History = true, Portal = true, Device = true, Tools = true, Deep = true, Home = true, Sensors = true, Pins = true; public static volatile Dictionary<string, string> SensorNames = new Dictionary<string, string>(StringComparer.Ordinal); public static volatile string BackupFolder = "";
+        // "bme280-76=Living room, 28-0316a2794cff=Fish tank"
+        internal static Dictionary<string, string> Names(string v) { var d = new Dictionary<string, string>(StringComparer.Ordinal); foreach (var p in v.Split(',')) { int i = p.IndexOf('='); if (i < 1) continue; string n = new string(p.Substring(i + 1).Where(c => !char.IsControl(c)).ToArray()).Trim(); if (n != "") d[p.Substring(0, i).Trim()] = n.Length > 40 ? n.Substring(0, 40) : n; } return d; }
         public static void Load(string file)
         {
             string[] lines; try { if (!File.Exists(file)) { Program.Log("settings: there is no " + file + " - the usual ones are used"); return; } lines = File.ReadAllLines(file); } catch (IOException e) { Program.Log("settings: " + e.Message); return; } catch (UnauthorizedAccessException e) { Program.Log("settings: " + e.Message); return; }
@@ -23,7 +25,7 @@ namespace AdeeboMeter
                 string l = raw.Trim(); if (l == "" || l[0] == '#') continue; int i = l.IndexOf('='); if (i < 0) { Program.Log("settings: not name=value: " + l); continue; }
                 string k = l.Substring(0, i).Trim(), v = l.Substring(i + 1).Trim(); int n; bool num = int.TryParse(v, NumberStyles.Integer, CultureInfo.InvariantCulture, out n);
                 if (k == "router_seconds" && num && (n == 0 || n >= 1 && n <= 60)) GwSec = n; else if (k == "internet_seconds" && num && (n == 0 || n >= 5 && n <= 300)) NetSec = n; else if (k == "wifi_seconds" && num && (n == 0 || n >= 5 && n <= 600)) WifiSec = n;
-                else if (k == "keep_days" && num && n >= 1 && n <= 365) HistoryDays = n; else if (k == "sign_in_check" && (v == "yes" || v == "no")) Portal = v == "yes"; else if (k == "device_checks" && (v == "yes" || v == "no")) Device = v == "yes"; else if (k == "tools" && (v == "yes" || v == "no")) Tools = v == "yes"; else if (k == "deep_checks" && (v == "yes" || v == "no")) Deep = v == "yes"; else if (k == "home_devices" && (v == "yes" || v == "no")) Home = v == "yes"; else if (k == "backup_folder" && v.StartsWith("/", StringComparison.Ordinal)) BackupFolder = v; else Program.Log("settings: not understood: " + l);
+                else if (k == "keep_days" && num && n >= 1 && n <= 365) HistoryDays = n; else if (k == "sign_in_check" && (v == "yes" || v == "no")) Portal = v == "yes"; else if (k == "device_checks" && (v == "yes" || v == "no")) Device = v == "yes"; else if (k == "tools" && (v == "yes" || v == "no")) Tools = v == "yes"; else if (k == "deep_checks" && (v == "yes" || v == "no")) Deep = v == "yes"; else if (k == "home_devices" && (v == "yes" || v == "no")) Home = v == "yes"; else if (k == "sensors" && (v == "yes" || v == "no")) Sensors = v == "yes"; else if (k == "sensor_pins" && (v == "yes" || v == "no")) Pins = v == "yes"; else if (k == "sensor_names") SensorNames = Names(v); else if (k == "backup_folder" && v.StartsWith("/", StringComparison.Ordinal)) BackupFolder = v; else Program.Log("settings: not understood: " + l);
             }
         }
     }

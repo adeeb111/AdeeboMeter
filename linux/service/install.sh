@@ -35,6 +35,8 @@ getent group adeebometer >/dev/null || groupadd --system adeebometer
 getent passwd adeebometer >/dev/null || useradd --system --gid adeebometer --home-dir /var/lib/adeebometer --no-create-home --shell /usr/sbin/nologin adeebometer
 # a Pi's power readings (/dev/vcio_gencmd, before June 2026 /dev/vcio) belong to the group video
 if getent group video >/dev/null; then usermod -aG video adeebometer; fi
+# sensors on a Pi's pins (/dev/i2c-1)
+if getent group i2c >/dev/null; then usermod -aG i2c adeebometer; fi
 
 # files that root left in the history (the engine run by hand once) would stop the service from writing it
 if [ -d /var/lib/adeebometer ]; then chown -hR adeebometer:adeebometer /var/lib/adeebometer; fi

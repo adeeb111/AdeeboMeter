@@ -27,9 +27,10 @@ namespace AdeeboMeter
             new[] { "device", "What this machine needs from someone: system services that failed or keep starting again (a user's own services aren't seen), every drive with its room and in how many days it is full, updates that wait (security ones apart) and whether a restart is needed, when it last started and why. Read once a minute from what the system already knows (updates: twice a day, or when something was installed); nothing is fetched or changed. known false or null = can't be read here, never \"none\".", "", "1" },
             // the device in depth, and what lives on and around it
             new[] { "vitals", "The device in depth right now: heat and fan, each core and its real speed, what had to wait, memory and swap, volts and watts (Raspberry Pi 5), the drive's speed and writes, network errors, the clock and its battery - each with what is usual at this hour once three days are known. summary says what isn't as usual.", "", "1" },
-            new[] { "trend", "How one reading was over a time: average, most and when, and whether that is more than before; hour by hour or day by day (parts). Input: what (heat, fan, processor, memory, swap, watts, volts, wait_disk, disk_write, disk_ms, net_errors, link, clock_pct ...), when = today (default), yesterday, last_night, week or yyyy-mm-dd; or hours.", "trend", "1" },
+            new[] { "trend", "How one reading was over a time: average, most and when, and whether that is more than before; hour by hour or day by day (parts). Input: what (heat, fan, processor, memory, swap, watts, volts, wait_disk, disk_write, disk_ms, net_errors, link, clock_pct ..., or a sensor: temperature, humidity, pressure, co2, or its name from sensors), when = today (default), yesterday, last_night, week, month, year or yyyy-mm-dd; or hours. Sensors are kept a year.", "trend", "1" },
             new[] { "moment", "What was going on in this device at one time: what was different from the hour before, who was busiest, had most memory and wrote most, and what was written down around it. For 'why was it slow at 14:10?'. Input: time = HH:MM (the last one) or yyyy-mm-dd HH:MM.", "moment", "1" },
             new[] { "programs", "Who uses this device now: each service by its own name, containers and other programs, with processor, memory, MB written today, since when, how often the system started it again, and whether its memory only ever grows.", "", "1" },
+            new[] { "sensors", "What the sensors on this device feel: temperature, humidity, air pressure, light, CO2, fine dust, voltages - whatever is connected (Raspberry Pi pins, 1-wire, USB, or built in). Each with now, an hour ago, rising or falling, least and most of the last 24 hours, and what is usual at this hour. The history of one is asked with trend and its name.", "", "1" },
             new[] { "around", "What lives on and around this device: the devices of the home (here or gone, since when), the ad blocker, AI models and agents, containers, backups. Only what is there is told; nothing is scanned.", "", "1" },
             // the tools: 2 = something is sent. Each runs in a short program of its own (Runner), one at a time
             new[] { "ping", "Asks a name or address ten times whether it answers and how fast: sent, lost, average_ms, jitter_ms. About 6 seconds. Every tool's answer has summary (one sentence), level (0 fine, 1 worth a look, 2 problem, 3 nothing to judge), finished and rows. Input: host.", "host", "2" },
@@ -65,7 +66,7 @@ namespace AdeeboMeter
         {
             var props = new Dictionary<string, object>(); Action<string, string, string> P = (n, ty, d) => props[n] = new Dictionary<string, object> { { "type", ty }, { "description", d } };
             if (t[2] == "when") { P("when", "string", "last_night (default), today, yesterday, week or yyyy-mm-dd"); P("hours", "number", "Instead of when: the last so many hours"); }
-            if (t[2] == "trend") { P("what", "string", string.Join(", ", Vital.All.Select(v => v.Key))); P("when", "string", "today (default), yesterday, last_night, week or yyyy-mm-dd"); P("hours", "number", "Instead of when: the last so many hours"); }
+            if (t[2] == "trend") { P("what", "string", string.Join(", ", Vital.All.Select(v => v.Key)) + "; or a sensor: temperature, humidity, pressure, light, co2 ..., or its name from the question sensors"); P("when", "string", "today (default), yesterday, last_night, week, month, year or yyyy-mm-dd"); P("hours", "number", "Instead of when: the last so many hours"); }
             if (t[2] == "moment") P("time", "string", "HH:MM or yyyy-mm-dd HH:MM");
             if (t[2] == "since") { P("after", "number", "Event id to read after (0 = from the start)"); P("severity", "string", "all, major or minor"); P("limit", "number", "1-100, default 100"); }
             if (t[2] == "host" || t[2] == "port") P("host", "string", t[0] == "website" ? "The website, like example.com" : "A name or an address, like example.com or 192.168.1.1"); if (t[2] == "port") P("ports", "string", "One port, or up to 10 with commas: 443 or 22,80,443");
@@ -92,7 +93,7 @@ namespace AdeeboMeter
                         if (!Monitor.TryEnter(reading, 10000)) return No("Someone else is reading the history right now. Try again in a moment.");
                         try { r = tool == "outages" ? Out(m, args, out bad) : EventsSince(args, out bad); } finally { Monitor.Exit(reading); } break;
                     case "device": r = Needs(Host.Now); bad = ""; break; case "vitals": r = Inside.Now(); bad = ""; break; case "programs": r = Inside.Who(); bad = ""; break; case "around": r = Home.Tell(); bad = ""; break;
-                    case "trend": case "moment": if (!Monitor.TryEnter(reading, 10000)) return No("Someone else is reading the history right now. Try again in a moment."); try { r = tool == "trend" ? Trend(args, out bad) : Moment(args, out bad); } finally { Monitor.Exit(reading); } break;
+                    case "sensors": case "trend": case "moment": if (!Monitor.TryEnter(reading, 10000)) return No("Someone else is reading the history right now. Try again in a moment."); try { bad = ""; r = tool == "sensors" ? Senses.Tell() : tool == "trend" ? Trend(args, out bad) : Moment(args, out bad); } finally { Monitor.Exit(reading); } break;
                     default: r = Feels(m.Body ?? new Body()); bad = ""; break;
                 }
                 return bad != "" ? No(bad) : Book.ReadErrors != errs ? No("The history can't be read right now (the disk or its rights), so nothing can be said about the past. status still says how it is now.") : Tuple.Create(true, Json.Write(r));
@@ -192,6 +193,8 @@ namespace AdeeboMeter
                 case "": case "last_night": a = day.AddDays(-1).AddHours(21); b = day.AddHours(8); words = "last night"; break;
                 case "today": a = day; words = "today"; break;
                 case "yesterday": a = day.AddDays(-1); b = day; words = "yesterday"; break;
+                case "month": a = now.AddDays(-30); words = "in the last 30 days"; break;
+                case "year": a = now.AddDays(-365); words = "in the last year"; break;
                 case "week": a = now.AddDays(-7); words = "in the last 7 days"; break;
                 default:
                     if (!DateTime.TryParseExact(when, "yyyy-MM-dd", C, DateTimeStyles.None, out a)) return "\"when\" can be last_night, today, yesterday, week or a date like " + day.ToString("yyyy-MM-dd", C) + " - not \"" + Short(when) + "\".";

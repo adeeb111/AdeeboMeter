@@ -32,7 +32,19 @@ namespace AdeeboMeter
         // a question to the firmware in words, as "vcgencmd" asks it; "" = no answer. Only what reads is ever asked
         public static string Words(string what)
         {
-            int fd = open(Z("/dev/vcio_gencmd"), 0x80000); if (fd < 0) return ""; try { var m = new uint[1031]; m[0] = 4124; m[2] = 0x00030080; m[3] = 4100; var w = Encoding.ASCII.GetBytes(what + "\0"); Buffer.BlockCopy(w, 0, m, 24, w.Length); if (ioctl(fd, 0xC0086400u, m) < 0 || m[1] != 0x80000000 || m[5] != 0) return ""; var b = new byte[4096]; Buffer.BlockCopy(m, 24, b, 0, b.Length); int end = Array.IndexOf(b, (byte)0); return Encoding.ASCII.GetString(b, 0, end < 0 ? b.Length : end); } finally { close(fd); }
+            int fd = open(Z("/dev/vcio_gencmd"), 0x80000); if (fd < 0) fd = open(Z("/dev/vcio"), 0x80000);   /* before June 2026 there was only this one */ if (fd < 0) return ""; try { var m = new uint[1031]; m[0] = 4124; m[2] = 0x00030080; m[3] = 4100; var w = Encoding.ASCII.GetBytes(what + "\0"); Buffer.BlockCopy(w, 0, m, 24, w.Length); if (ioctl(fd, 0xC0086400u, m) < 0 || m[1] != 0x80000000 || m[5] != 0) return ""; var b = new byte[4096]; Buffer.BlockCopy(m, 24, b, 0, b.Length); int end = Array.IndexOf(b, (byte)0); return Encoding.ASCII.GetString(b, 0, end < 0 ? b.Length : end); } finally { close(fd); }
+        }
+        // the two wires on a Pi's pins (/dev/i2c-1): write, then read back without letting anyone in between. null: nobody there, or Linux itself looks after that address
+        [DllImport("libc", SetLastError = true, EntryPoint = "ioctl")] static extern int ioctlN(int fd, nuint req, nint arg);
+        public static volatile bool I2cStuck;
+        public static byte[] I2c(int addr, byte[] write, int read)
+        {
+            int fd = open(Z("/dev/i2c-1"), 0x80002); if (fd < 0) return null; nint mem = Marshal.AllocHGlobal(48 + write.Length + read + 8); try
+            {
+                if (ioctlN(fd, 0x0703, addr) < 0) return null; nint w = mem + 48, r = w + write.Length; int n = 0; Marshal.Copy(write, 0, w, write.Length); Action<int, int, nint> msg = (flags, len, at) => { nint m = mem + 16 + n * 16; Marshal.WriteInt16(m, (short)addr); Marshal.WriteInt16(m, 2, (short)flags); Marshal.WriteInt16(m, 4, (short)len); Marshal.WriteIntPtr(m, 8, at); n++; };
+                if (write.Length > 0) msg(0, write.Length, w); if (read > 0) msg(1, read, r); if (n == 0) return null; Marshal.WriteIntPtr(mem, mem + 16); Marshal.WriteInt32(mem, 8, n); if (ioctlN(fd, 0x0707, mem) < 0) { if (Marshal.GetLastWin32Error() == 110) I2cStuck = true; return null; } var b = new byte[read]; Marshal.Copy(r, b, 0, read); return b;
+            }
+            finally { Marshal.FreeHGlobal(mem); close(fd); }
         }
         // the drive that holds a folder is read-only now (a worn SD card is turned read-only by Linux itself)
         public static bool ReadOnly(string dir) { var b = new byte[256]; if (statvfs(Z(dir), b) != 0) return false; return (BitConverter.ToUInt64(b, 72) & 1) != 0; }
@@ -63,6 +75,8 @@ namespace AdeeboMeter
             id = ""; var b = new byte[256]; if (statx(-100, Z(path), 0x100, 0x7ff, b) != 0) { int e = Marshal.GetLastWin32Error(); return e == 2 || e == 20 ? "" : "other"; }
             id = BitConverter.ToUInt32(b, 136) + ":" + BitConverter.ToUInt32(b, 140) + ":" + BitConverter.ToUInt64(b, 32); return (BitConverter.ToUInt16(b, 28) & 0xF000) == 0xC000 ? "socket" : "other";
         }
+        // when a file last changed on this drive: a copy that keeps the old date of its file (rsync -a) still counts as new. Unix seconds, NaN: not known
+        internal static double Changed(string path) { var b = new byte[256]; return statx(-100, Z(path), 0x100, 0x7ff, b) != 0 ? double.NaN : BitConverter.ToInt64(b, 96); }
         // this start of the system, and whether it has a clock battery: a PC has one, so its time is right without a time server too. A Pi's clock chip, where there is one, mostly has none
         public static string BootId() { return Read("/proc/sys/kernel/random/boot_id").Trim(); }
         public static bool HasBattery() { return Read("/sys/class/rtc/rtc0/hctosys").Trim() == "1" && !Read("/proc/device-tree/model").Contains("Raspberry Pi") && DateTime.UtcNow > new DateTime(2026, 12, 1); }
