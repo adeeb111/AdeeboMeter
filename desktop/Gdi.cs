@@ -205,6 +205,7 @@ namespace System.Drawing
         public void Clear(Color c) { K.Clear(C(c)); }
         SKPaint Fill(Brush b) { var p = new SKPaint { IsAntialias = AA }; b.On(p); return p; }
         public void FillPath(Brush b, GraphicsPath p) { using (var q = Fill(b)) K.DrawPath(p.P, q); }
+        public void DrawImage(Bitmap b, RectangleF r) { K.DrawBitmap(b.B, new SKRect(r.X, r.Y, r.Right, r.Bottom)); }
         public void DrawPath(Pen n, GraphicsPath p) { using (var q = n.Paint(AA)) K.DrawPath(p.P, q); }
         public void FillRectangle(Brush b, RectangleF r) { using (var q = Fill(b)) K.DrawRect(R(r), q); }
         public void FillRectangle(Brush b, float x, float y, float w, float h) { FillRectangle(b, new RectangleF(x, y, w, h)); }

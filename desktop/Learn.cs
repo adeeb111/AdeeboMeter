@@ -42,12 +42,10 @@ namespace AdeeboMeter
             if (lesson != "") { var t = Lessons.All.FirstOrDefault(z => z.Id == lesson); if (t != null) return Lesson(g, t, x, y, w); lesson = ""; } var cd = Lessons.Cards.FirstOrDefault(c => c[0] == card); if (cd == null)
             {
                 int n = Lessons.All.Count(t => t["check"] != ""), ok = Lessons.All.Count(t => t["check"] != "" && Lessons.Done.Contains(t.Id)); if (ok > 0) { T(g, L.F("{0} of {1} questions answered right", ok.ToString(C), n.ToString(C)), Draw.fBody, Theme.Sub, x + 2 * S, y, w); Bar(g, new RectangleF(x + 2 * S, y + 24 * S, w - 4 * S, 6 * S), 100.0 * ok / n, 0); y += 44 * S; }
-                return Tiles(g, x, y, w, L.T("Lessons"), 270, 78, Lessons.Cards.Select(c => Tuple.Create(c[3] == "chart" ? "g:chart" : c[3], c[1], Games(L.T(c[2])), (Action)(() => { card = c[0]; scroll["learn"] = 0; Repaint(); }))).ToList());
+                return Tiles(g, x, y, w, L.T("Lessons"), 270, 78, Lessons.Cards.Select(c => Tuple.Create(c[3] == "chart" ? "g:chart" : c[3], c[1], L.T(c[2]), (Action)(() => { card = c[0]; scroll["learn"] = 0; Repaint(); }))).ToList());
             }
             y = BackTo(g, x, y, w, "Learn", () => { card = ""; }); T(g, L.T(cd[1]), Draw.fBig, Theme.Ink, x, y, w); y += 36 * S; var rows = Lessons.All.Where(t => t["kind"] == card).Select(t => new Row { Lv = Lessons.Done.Contains(t.Id) ? 0 : 3, Icon = Lessons.Done.Contains(t.Id) ? "check" : "learn", Head = L.T(t["title"]), Line = L.T(t["tag"]), Go = () => { lesson = t.Id; scroll["learn"] = 0; Repaint(); } }).ToList(); return Rows(g, x, y, w, rows);
         }
-        // the games aren't here yet, so a card doesn't promise them: its last sentence, or the part after the last dash
-        static string Games(string s) { if (L.Code != "en") return s.IndexOf(" - ", StringComparison.Ordinal) > 0 && Lessons.Cards.Any(c => c[2].Contains("three games") && L.T(c[2]) == s) ? s.Substring(0, s.LastIndexOf(" - ", StringComparison.Ordinal)) : s; return s.Replace(" - with three games.", ".").Replace(" Seven games.", ""); }
         static float Lesson(Graphics g, Rec t, float x, float y, float w)
         {
             var cd = Lessons.Cards.First(c => c[0] == t["kind"]); y = BackTo(g, x, y, w, cd[1], () => { lesson = ""; card = cd[0]; }); y += Tw(g, L.T(t["title"]), Draw.fBig, Theme.Ink, x, y, w) + 6 * S; if (t["tag"] != "") y += Tw(g, L.T(t["tag"]), Draw.fHead, Theme.Dark ? Theme.BlueDark : Theme.Blue, x, y, w) + 10 * S; if (t["line"] != "" && t["line"] != t["tag"]) y += Tw(g, L.T(t["line"]), Draw.fBody, Theme.Sub, x, y, w) + 12 * S;

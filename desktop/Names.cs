@@ -18,7 +18,7 @@ namespace AdeeboMeter
     // the window's own choices, in the user's folder; the engine's are in /etc/adeebometer.conf
     static class Cfg
     {
-        public static int Zoom = 100, Theme = -1, W = 1040, H = 760; public static string TextFont = "brand", Layout = "sidebar", Lang = ""; public static bool BigWidget = false, Max;   /* Theme: -1 as the system, 0 light, 1 dark, 2.. the four palettes */
+        public static int Zoom = 100, Theme = -1, W = 1040, H = 760; public static string TextFont = "brand", Layout = "sidebar", Lang = ""; public static bool BigWidget = false, Max, Corner; public static int CornerX = int.MinValue, CornerY = int.MinValue;   /* Theme: -1 as the system, 0 light, 1 dark, 2.. the four palettes */
         public static string Dir { get { string d = Environment.GetEnvironmentVariable("XDG_CONFIG_HOME"); return Path.Combine(string.IsNullOrEmpty(d) || d[0] != '/' ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".config") : d, "adeebometer"); } }
         static string File1 { get { return Path.Combine(Dir, "window.conf"); } }
         public static void Load()
@@ -28,7 +28,7 @@ namespace AdeeboMeter
                 if (File.Exists(File1)) foreach (var l in File.ReadAllLines(File1))
                     {
                         int i = l.IndexOf('='), n; if (i < 0) continue; string k = l.Substring(0, i), v = l.Substring(i + 1); bool num = int.TryParse(v, NumberStyles.Integer, CultureInfo.InvariantCulture, out n);
-                        if (k == "zoom" && num) Zoom = Math.Max(80, Math.Min(175, n)); else if (k == "theme" && num && n >= -1 && n < 6) Theme = n; else if (k == "w" && num) W = Math.Max(820, Math.Min(8000, n)); else if (k == "h" && num) H = Math.Max(560, Math.Min(8000, n)); else if (k == "max") Max = v == "1"; else if (k == "text" && (v == "brand" || v == "reading")) TextFont = v; else if (k == "lang" && L.Languages.Any(x => x[0] == v)) Lang = v;
+                        if (k == "zoom" && num) Zoom = Math.Max(80, Math.Min(175, n)); else if (k == "theme" && num && n >= -1 && n < 6) Theme = n; else if (k == "w" && num) W = Math.Max(820, Math.Min(8000, n)); else if (k == "h" && num) H = Math.Max(560, Math.Min(8000, n)); else if (k == "max") Max = v == "1"; else if (k == "corner") Corner = v == "1"; else if (k == "cornerx" && num) CornerX = n; else if (k == "cornery" && num) CornerY = n; else if (k == "text" && (v == "brand" || v == "reading")) TextFont = v; else if (k == "lang" && L.Languages.Any(x => x[0] == v)) Lang = v;
                     }
             }
             catch (IOException e) { Program.Log("settings: " + e.Message); } catch (UnauthorizedAccessException e) { Program.Log("settings: " + e.Message); }
@@ -36,7 +36,7 @@ namespace AdeeboMeter
         }
         public static void Save()
         {
-            try { Directory.CreateDirectory(Dir); string t = File1 + ".tmp"; File.WriteAllLines(t, new[] { "zoom=" + Zoom, "theme=" + Theme, "w=" + W, "h=" + H, "max=" + (Max ? 1 : 0), "text=" + TextFont, "lang=" + Lang }); File.Move(t, File1, true); }
+            try { Directory.CreateDirectory(Dir); string t = File1 + ".tmp"; File.WriteAllLines(t, new[] { "zoom=" + Zoom, "theme=" + Theme, "w=" + W, "h=" + H, "max=" + (Max ? 1 : 0), "corner=" + (Corner ? 1 : 0), "cornerx=" + CornerX.ToString(CultureInfo.InvariantCulture), "cornery=" + CornerY.ToString(CultureInfo.InvariantCulture), "text=" + TextFont, "lang=" + Lang }); File.Move(t, File1, true); }
             catch (IOException e) { Program.Log("settings: " + e.Message); } catch (UnauthorizedAccessException e) { Program.Log("settings: " + e.Message); }
         }
     }

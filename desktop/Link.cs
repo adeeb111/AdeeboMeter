@@ -43,6 +43,8 @@ namespace AdeeboMeter
             string why, a = Ask("window", out why); var was = Now; if (a == null) return new Now { All = was.All, At = was.At, Trouble = why };
             var d = Json.Parse(a) as Dictionary<string, object>; return d != null && d.ContainsKey("status") ? new Now { All = d, At = DateTime.UtcNow, Trouble = "" } : new Now { Trouble = "old" };
         }
+        // one day, minute by minute (yyyy-MM-dd); null: no answer
+        public static Dictionary<string, object> Day(string day) { string why, a = Ask("day " + day, out why, "day"); return a == null ? null : Json.Parse(a) as Dictionary<string, object>; }
         // one tool's answer, or null
         public static Dictionary<string, object> Tool(string name, Dictionary<string, object> args)
         {

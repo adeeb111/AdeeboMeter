@@ -274,6 +274,18 @@ namespace AdeeboMeter
         static readonly CultureInfo C = CultureInfo.InvariantCulture; static readonly Book book = new Book("minutes", () => Path.Combine(Cfg.DataDir, "history"), 10080, false);
         static string N(double v) { return double.IsNaN(v) ? "" : v.ToString("0.#", C); }
         public static void Minute(double up, double[] v, string net, string link, string why) { if (Cfg.History) book.Add((Runs.Me == null ? 0 : Runs.Me.N).ToString(C) + "," + up.ToString("0", C) + "," + Clocks.Utc().ToString("yyyy-MM-ddTHH:mm:ssZ", C) + "," + (Clocks.Set ? "1" : "0") + "," + string.Join(",", v.Select(N)) + "," + net.Replace(',', ' ') + "," + link + "," + why); }
+        internal sealed class M { public DateTime Utc; public bool Sure; public double[] V; public string Net = "", Link = ""; }   /* V: level, cpu, memory, download, router, internet, wifi, upload, slowest router, slowest internet, loss, MB down, MB up */
+        internal static M Of(string s)
+        {
+            var c = s.Split(','); int run; double up; DateTime w; if (c.Length < 20 || !int.TryParse(c[0], NumberStyles.None, C, out run) || !double.TryParse(c[1], NumberStyles.Float, C, out up) || !DateTime.TryParseExact(c[2], "yyyy-MM-ddTHH:mm:ssZ", C, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out w)) return null;
+            var m = new M { V = new double[13], Net = c[17], Link = c[18] }; for (int i = 0; i < 13; i++) { double v; m.V[i] = double.TryParse(c[4 + i], NumberStyles.Float, C, out v) ? v : double.NaN; } if (c[3] == "1") { m.Utc = w; m.Sure = true; } else m.Utc = Runs.TimeOf(run, up, w, out m.Sure); return m;
+        }
+        // the minutes between two moments. Only the files that can hold them are read: each begins where the one before ends
+        public static List<M> Between(DateTime a, DateTime b, out DateTime first)
+        {
+            first = DateTime.MinValue; var f = book.Files(); var begins = f.Select(x => { var l = book.First(x); var m = l == null ? null : Of(l.Value.Value); return m == null ? DateTime.MinValue : m.Utc; }).ToList(); if (begins.Any(x => x != DateTime.MinValue)) first = begins.First(x => x != DateTime.MinValue);
+            var r = new List<M>(); for (int i = 0; i < f.Count; i++) { if (i + 1 < f.Count && begins[i + 1] != DateTime.MinValue && begins[i + 1] < a.AddHours(-1) || begins[i] > b.AddHours(1)) continue; foreach (var l in book.Of(f[i])) { var m = Of(l.Value); if (m != null && m.Utc >= a && m.Utc < b) r.Add(m); } } return r.OrderBy(m => m.Utc).ToList();
+        }
         // a file is a week of minutes
         public static void Tidy()
         {

@@ -12,7 +12,7 @@ using System.Text.RegularExpressions;
 
 namespace AdeeboMeter
 {
-    static class Here
+    static partial class Here
     {
         public static string Root = "", Home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);   /* Root: another tree, for the self-test */
         static readonly CultureInfo C = CultureInfo.InvariantCulture;
@@ -167,7 +167,7 @@ namespace AdeeboMeter
         public static List<string[]> Apps(string lang)
         {
             string home = Root == "" ? Home : "/home"; var r = new List<string[]>(); var seen = new HashSet<string>(); foreach (var p in new[] { new[] { home + "/.local/share/applications", "yours" }, new[] { "/usr/local/share/applications", "by hand" }, new[] { "/var/lib/flatpak/exports/share/applications", "Flatpak" }, new[] { home + "/.local/share/flatpak/exports/share/applications", "Flatpak" }, new[] { "/var/lib/snapd/desktop/applications", "Snap" }, new[] { "/usr/share/applications", "system" } })
-                foreach (var f in In(p[0]).Where(x => x.EndsWith(".desktop", StringComparison.Ordinal))) { if (!seen.Add(f)) continue; var d = Entry(Read(p[0] + "/" + f)); if (At(d, "Type") != "Application" || At(d, "NoDisplay") == "true" || At(d, "Hidden") == "true") continue; string n = At(d, "Name[" + lang + "]"), c = At(d, "Comment[" + lang + "]"); if (n == "") n = At(d, "Name"); if (c == "") c = At(d, "Comment"); if (n != "") r.Add(new[] { n, c, p[1] }); } return r.OrderBy(a => a[0], StringComparer.CurrentCultureIgnoreCase).ToList();
+                foreach (var f in In(p[0]).Where(x => x.EndsWith(".desktop", StringComparison.Ordinal))) { if (!seen.Add(f)) continue; var d = Entry(Read(p[0] + "/" + f)); if (At(d, "Type") != "Application" || At(d, "NoDisplay") == "true" || At(d, "Hidden") == "true") continue; string n = At(d, "Name[" + lang + "]"), c = At(d, "Comment[" + lang + "]"); if (n == "") n = At(d, "Name"); if (c == "") c = At(d, "Comment"); if (n != "") r.Add(new[] { n, c, p[1], f }); } return r.OrderBy(a => a[0], StringComparer.CurrentCultureIgnoreCase).ToList();
         }
         public static int Packages() { int n = Regex.Matches(Read("/var/lib/dpkg/status"), @"^Status: \S+ ok installed", RegexOptions.Multiline).Count; return n > 0 ? n : In("/var/lib/pacman/local").Count(x => x != "ALPM_DB_VERSION"); }
         // what was put in, renewed or taken out lately (Debian, Ubuntu and their kin)

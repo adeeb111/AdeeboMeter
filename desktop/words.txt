@@ -38,7 +38,6 @@ Running for	En marche depuis	En marcha desde hace	يعمل منذ	চলছে	�
 Services and updates	Services et mises à jour	Servicios y actualizaciones	الخدمات والتحديثات	সার্ভিস ও আপডেট	服务与更新
 Services can't be read here.	Les services ne peuvent pas être lus ici.	Aquí no se pueden leer los servicios.	لا يمكن قراءة الخدمات هنا.	এখানে সার্ভিস পড়া যায় না।	这里无法读取服务。
 Something blocked it; your router was fine	Quelque chose l'a bloqué ; votre routeur allait bien	Algo lo bloqueó; su router estaba bien	شيء ما حجبه؛ الموجّه كان سليمًا	কিছু একটা আটকেছিল; আপনার রাউটার ঠিক ছিল	被什么拦住了；路由器正常
-That works where apt is used: Debian, Ubuntu, Raspberry Pi OS.	Cela marche là où apt est utilisé : Debian, Ubuntu, Raspberry Pi OS.	Funciona donde se usa apt: Debian, Ubuntu, Raspberry Pi OS.	يعمل هذا حيث يُستخدم apt: ‏Debian وUbuntu وRaspberry Pi OS.	যেখানে apt আছে সেখানে চলে: Debian, Ubuntu, Raspberry Pi OS।	适用于使用 apt 的系统：Debian、Ubuntu、Raspberry Pi OS。
 The cause isn't known	La cause n'est pas connue	No se conoce la causa	السبب غير معروف	কারণ জানা নেই	原因不明
 The clock of this PC isn't set by a time server yet, so times can be off.	L'horloge de ce PC n'est pas encore réglée par un serveur de temps : les heures peuvent être fausses.	El reloj de este PC aún no lo ha ajustado un servidor de hora: las horas pueden no ser exactas.	لم يضبط خادم الوقت ساعة هذا الحاسوب بعد، لذا قد تكون الأوقات غير دقيقة.	এই পিসির ঘড়ি এখনো টাইম সার্ভার ঠিক করেনি, তাই সময় ভুল হতে পারে।	这台电脑的时钟还没有与时间服务器同步，时间可能不准。
 The drives haven't been read yet: that takes a minute after the start.	Les disques n'ont pas encore été lus : il faut une minute après le démarrage.	Aún no se han leído los discos: tarda un minuto tras el arranque.	لم تُقرأ الأقراص بعد: يستغرق ذلك دقيقة بعد التشغيل.	ড্রাইভগুলো এখনো পড়া হয়নি: চালু হওয়ার পর এক মিনিট লাগে।	还没有读取磁盘：启动后需要一分钟。
@@ -250,3 +249,83 @@ Open this file yourself.	Ouvrez ce fichier vous-même.	Abre este archivo tú mis
 It is open in your browser	C'est ouvert dans votre navigateur	Está abierto en tu navegador	إنه مفتوح في متصفحك	আপনার ব্রাউজারে খোলা হয়েছে	已在浏览器中打开
 Drawings you make stay in that browser.	Vos dessins restent dans ce navigateur.	Tus dibujos quedan en ese navegador.	تبقى رسوماتك في ذلك المتصفح.	আপনার আঁকাগুলো ওই ব্রাউজারেই থাকে।	您画的图保存在该浏览器中。
 Not visible to the engine, read by this window	Invisible pour le moteur, lu par cette fenêtre	El motor no lo ve; lo lee esta ventana	لا يراه المحرك، تقرؤه هذه النافذة	ইঞ্জিন দেখতে পায় না, এই উইন্ডো পড়েছে	引擎看不到，由此窗口读取
+Adding up the folders...	Calcul de la taille des dossiers...	Sumando las carpetas...	جارٍ جمع أحجام المجلدات...	ফোল্ডারগুলোর হিসাব হচ্ছে...	正在统计文件夹大小...
+Looking for the biggest files...	Recherche des plus gros fichiers...	Buscando los archivos más grandes...	جارٍ البحث عن أكبر الملفات...	সবচেয়ে বড় ফাইল খোঁজা হচ্ছে...	正在查找最大的文件...
+Looking at what usually can go...	Recherche de ce qui peut souvent partir...	Mirando lo que suele poder borrarse...	جارٍ النظر فيما يمكن حذفه عادةً...	সাধারণত কী সরানো যায় দেখা হচ্ছে...	正在查看通常可以清理的内容...
+What fills it	Ce qui le remplit	Qué lo llena	ما الذي يملؤه	কী দিয়ে ভরা	占用空间的内容
+Your own folder	Votre dossier	Su carpeta	مجلدك الخاص	আপনার নিজের ফোল্ডার	您的个人文件夹
+The whole system	Tout le système	Todo el sistema	النظام كله	পুরো সিস্টেম	整个系统
+Pick one: its folders are added up. That can take a minute or two; nothing is changed.	Choisissez : la taille de ses dossiers est calculée. Cela peut prendre une minute ou deux ; rien n'est modifié.	Elija uno: se suman sus carpetas. Puede tardar uno o dos minutos; no se cambia nada.	اختر واحدًا: تُجمع أحجام مجلداته. قد يستغرق ذلك دقيقة أو دقيقتين ولا يتغير شيء.	একটা বেছে নিন: তার ফোল্ডারগুলোর হিসাব হবে। এক-দুই মিনিট লাগতে পারে; কিছুই বদলানো হয় না।	选一个：会统计其中各文件夹的大小。可能需要一两分钟，不会更改任何内容。
+One folder up	Dossier parent	Una carpeta arriba	المجلد الأعلى	এক ফোল্ডার উপরে	上一级文件夹
+This folder takes too long to read.	La lecture de ce dossier prend trop de temps.	Leer esta carpeta tarda demasiado.	قراءة هذا المجلد تستغرق وقتًا طويلًا.	এই ফোল্ডার পড়তে খুব বেশি সময় লাগছে।	读取此文件夹耗时过长。
+Some folders are closed to you, so their size is missing here.	Certains dossiers vous sont fermés : leur taille manque ici.	Algunas carpetas están cerradas para usted, así que falta su tamaño.	بعض المجلدات مغلقة أمامك، لذلك لا يظهر حجمها هنا.	কিছু ফোল্ডার আপনার জন্য বন্ধ, তাই তাদের মাপ এখানে নেই।	有些文件夹您无权打开，因此这里缺少它们的大小。
+Biggest files	Plus gros fichiers	Archivos más grandes	أكبر الملفات	সবচেয়ে বড় ফাইল	最大的文件
+What usually can go	Ce qui peut souvent partir	Lo que suele poder borrarse	ما يمكن حذفه عادةً	সাধারণত যা সরানো যায়	通常可以清理的内容
+AdeeboMeter deletes nothing itself.	AdeeboMeter ne supprime rien lui-même.	AdeeboMeter no borra nada por sí mismo.	لا يحذف AdeeboMeter شيئًا بنفسه.	AdeeboMeter নিজে কিছুই মোছে না।	AdeeboMeter 自己不会删除任何内容。
+About this app	À propos de cette appli	Acerca de esta aplicación	عن هذا التطبيق	এই অ্যাপ সম্পর্কে	关于此应用
+It isn't running any more.	Il ne tourne plus.	Ya no está en marcha.	لم يعد يعمل.	এটা আর চলছে না।	它已不在运行。
+Talks to	Communique avec	Habla con	يتصل بـ	যাদের সঙ্গে কথা বলে	正在连接
+That works with apt, dnf and pacman.	Cela marche avec apt, dnf et pacman.	Funciona con apt, dnf y pacman.	يعمل ذلك مع apt و dnf و pacman.	এটা apt, dnf ও pacman-এ চলে।	支持 apt、dnf 和 pacman。
+Packages	Paquets	Paquetes	الحزم	প্যাকেজ	软件包
+Pick what you see	Choisissez ce que vous voyez	Elija lo que ve	اختر ما تراه	যা দেখছেন তা বেছে নিন	选择您遇到的情况
+Known right now	Ce que l'on sait maintenant	Lo que se sabe ahora	المعروف الآن	এখন যা জানা আছে	目前已知
+Most likely this:	Très probablement :	Lo más probable:	الأرجح أنه:	সবচেয়ে সম্ভাব্য কারণ:	最可能的原因：
+Worth a look first:	À regarder d'abord :	Conviene mirar primero:	يستحق النظر أولًا:	আগে এটা দেখুন:	建议先看：
+Nothing wrong found.	Aucun problème trouvé.	No se encontró ningún problema.	لم يُعثر على أي مشكلة.	কোনো সমস্যা পাওয়া যায়নি।	未发现问题。
+Nothing wrong found in what could be checked.	Aucun problème dans ce qui a pu être vérifié.	Ningún problema en lo que se pudo comprobar.	لا مشكلة فيما أمكن فحصه.	যা দেখা গেছে তাতে কোনো সমস্যা নেই।	在能检查的部分中未发现问题。
+security, updates, drives, battery	sécurité, mises à jour, disques, batterie	seguridad, actualizaciones, discos, batería	الأمان، التحديثات، الأقراص، البطارية	নিরাপত্তা, আপডেট, ড্রাইভ, ব্যাটারি	安全、更新、硬盘、电池
+jitter, Wi-Fi, VPN, this PC	gigue, Wi-Fi, VPN, ce PC	fluctuación, Wi-Fi, VPN, este PC	التذبذب، Wi-Fi، VPN، هذا الحاسوب	জিটার, Wi-Fi, VPN, এই পিসি	抖动、Wi-Fi、VPN、本机
+what changed, services, the log	ce qui a changé, services, journal	lo que cambió, servicios, registro	ما تغيّر، الخدمات، السجل	কী বদলেছে, সার্ভিস, লগ	变更、服务、日志
+Replay a day	Revoir une journée	Repasar un día	إعادة عرض يوم	একটা দিন আবার দেখুন	回放某一天
+Previous day	Jour précédent	Día anterior	اليوم السابق	আগের দিন	前一天
+Next day	Jour suivant	Día siguiente	اليوم التالي	পরের দিন	后一天
+History is off in the engine's settings, so no day is kept.	L'historique est désactivé dans les réglages du moteur : aucun jour n'est gardé.	El historial está desactivado en los ajustes del motor, así que no se guarda ningún día.	السجل متوقف في إعدادات المحرك، لذلك لا يُحفظ أي يوم.	ইঞ্জিনের সেটিংসে ইতিহাস বন্ধ, তাই কোনো দিন রাখা হয় না।	引擎设置中已关闭历史记录，因此没有保存任何一天。
+A part of the history couldn't be read.	Une partie de l'historique n'a pas pu être lue.	No se pudo leer una parte del historial.	تعذرت قراءة جزء من السجل.	ইতিহাসের কিছু অংশ পড়া যায়নি।	部分历史记录无法读取。
+Nothing was watched on this day	Rien n'a été surveillé ce jour-là	No se vigiló nada ese día	لم يُراقَب شيء في هذا اليوم	এই দিনে কিছু নজরে রাখা হয়নি	这一天没有监测
+The history begins on {0}.	L'historique commence le {0}.	El historial empieza el {0}.	يبدأ السجل في {0}.	ইতিহাস শুরু {0} থেকে।	历史记录从 {0} 开始。
+All was well	Tout allait bien	Todo iba bien	كان كل شيء بخير	সব ঠিক ছিল	一切正常
+Something was slow	Quelque chose était lent	Algo iba lento	كان شيء ما بطيئًا	কিছু একটা ধীর ছিল	有些缓慢
+Something was broken	Quelque chose était en panne	Algo estaba roto	كان شيء ما معطلًا	কিছু একটা বিকল ছিল	出现故障
+Not watched	Non surveillé	No vigilado	لم يُراقَب	নজরে ছিল না	未监测
+The whole day	Toute la journée	El día completo	اليوم كله	পুরো দিন	全天
+Watched	Surveillé	Vigilado	المراقَب	নজরে ছিল	监测时长
+Broken	En panne	Roto	معطل	বিকল	故障
+Downloaded	Téléchargé	Descargado	تم تنزيله	ডাউনলোড হয়েছে	已下载
+Uploaded	Envoyé	Subido	تم رفعه	আপলোড হয়েছে	已上传
+Reading the history...	Lecture de l'historique...	Leyendo el historial...	جارٍ قراءة السجل...	ইতিহাস পড়া হচ্ছে...	正在读取历史记录...
+What a provider's help desk asks for: when it was out, that your own router was fine, and the way there. Written in English; nothing is sent by AdeeboMeter.	Ce que demande l'assistance d'un fournisseur : quand c'était coupé, que votre routeur allait bien, et le trajet. Rédigé en anglais ; AdeeboMeter n'envoie rien.	Lo que pide el soporte de un proveedor: cuándo se cortó, que su router estaba bien y el camino. Está en inglés; AdeeboMeter no envía nada.	ما يطلبه الدعم لدى مزود الخدمة: متى انقطع الاتصال، وأن الموجّه لديك كان سليمًا، والمسار. مكتوب بالإنجليزية؛ ولا يرسل AdeeboMeter شيئًا.	প্রোভাইডারের হেল্প ডেস্ক যা চায়: কখন বন্ধ ছিল, আপনার রাউটার ঠিক ছিল, আর যাওয়ার পথ। ইংরেজিতে লেখা; AdeeboMeter কিছুই পাঠায় না।	运营商客服会问的内容：何时中断、您的路由器正常、以及线路路径。以英文撰写；AdeeboMeter 不会发送任何内容。
+Write it	Rédiger	Escribirlo	اكتبه	লিখুন	生成报告
+This PC has none.	Ce PC n'en a pas.	Este PC no tiene.	لا يوجد في هذا الحاسوب.	এই পিসিতে নেই।	本机没有。
+Can't be told here.	Impossible à dire ici.	Aquí no se puede saber.	لا يمكن معرفته هنا.	এখানে বলা যাচ্ছে না।	此处无法判断。
+a program (its name isn't told)	un programme (son nom n'est pas donné)	un programa (no se dice cuál)	برنامج (لا يُذكر اسمه)	একটা প্রোগ্রাম (নাম জানা যায় না)	某个程序（名称未知）
+a program asked for it lately	un programme l'a demandée récemment	un programa la pidió hace poco	طلبه برنامج مؤخرًا	সম্প্রতি একটা প্রোগ্রাম চেয়েছে	最近有程序请求过
+The program pactl would tell it (package pulseaudio-utils).	Le programme pactl le dirait (paquet pulseaudio-utils).	El programa pactl lo diría (paquete pulseaudio-utils).	يمكن لبرنامج pactl أن يخبر بذلك (الحزمة pulseaudio-utils).	pactl প্রোগ্রাম তা বলতে পারত (প্যাকেজ pulseaudio-utils)।	程序 pactl 可以查看（软件包 pulseaudio-utils）。
+Seen from your own account. Linux keeps no list of who used them before, so only now is shown.	Vu depuis votre compte. Linux ne garde pas de liste des usages passés : seul l'instant présent est montré.	Visto desde su cuenta. Linux no guarda quién los usó antes, así que solo se muestra el momento actual.	كما يُرى من حسابك. لا يحتفظ Linux بقائمة بمن استخدمها سابقًا، لذلك يظهر الآن فقط.	আপনার অ্যাকাউন্ট থেকে দেখা। আগে কে ব্যবহার করেছে Linux তা রাখে না, তাই শুধু এখনকারটা দেখানো হয়।	从您的账户看到的情况。Linux 不保存以往的使用记录，因此只显示当前。
+Look once	Regarder une fois	Mirar una vez	انظر مرة واحدة	একবার দেখুন	查看一次
+Two public lists from adeebometer.com. Nothing about this PC is sent.	Deux listes publiques d'adeebometer.com. Rien sur ce PC n'est envoyé.	Dos listas públicas de adeebometer.com. No se envía nada sobre este PC.	قائمتان عامتان من adeebometer.com. لا يُرسل شيء عن هذا الحاسوب.	adeebometer.com-এর দুটি প্রকাশ্য তালিকা। এই পিসির কিছুই পাঠানো হয় না।	来自 adeebometer.com 的两份公开列表。不会发送本机的任何信息。
+As of {0}	État au {0}	A fecha de {0}	حتى {0}	{0} পর্যন্ত	截至 {0}
+The list couldn't be read right now.	La liste n'a pas pu être lue pour l'instant.	La lista no se pudo leer ahora.	تعذرت قراءة القائمة الآن.	তালিকাটা এখন পড়া যায়নি।	目前无法读取列表。
+The tools aren't installed.	Les outils ne sont pas installés.	Las herramientas no están instaladas.	الأدوات غير مثبتة.	টুলগুলো ইনস্টল করা নেই।	工具未安装。
+Pick your game: every region is asked, and the quickest from here comes first.	Choisissez votre jeu : chaque région est interrogée, la plus rapide d'ici vient en premier.	Elija su juego: se pregunta a cada región y la más rápida desde aquí sale primero.	اختر لعبتك: تُسأل كل منطقة، والأسرع من هنا تظهر أولًا.	আপনার গেম বাছুন: প্রতিটি অঞ্চলকে জিজ্ঞেস করা হয়, এখান থেকে দ্রুততমটা আগে আসে।	选择您的游戏：逐一测试各地区，最快的排在最前。
+What plays on your line	Ce que votre ligne permet de lire	Qué se reproduce con su línea	ما الذي يعمل على خطك	আপনার লাইনে কী চলে	您的线路能播放什么
+Speed test (up to 500 MB)	Test de débit (jusqu'à 500 Mo)	Prueba de velocidad (hasta 500 MB)	اختبار السرعة (حتى 500 ميغابايت)	গতি পরীক্ষা (৫০০ MB পর্যন্ত)	测速（最多 500 MB）
+Do the services answer?	Les services répondent-ils ?	¿Responden los servicios?	هل تستجيب الخدمات؟	সার্ভিসগুলো সাড়া দেয়?	各服务有响应吗？
+Do the markets answer?	Les marchés répondent-ils ?	¿Responden los mercados?	هل تستجيب الأسواق؟	মার্কেটগুলো সাড়া দেয়?	各市场有响应吗？
+Your line and the numbers, never advice: what to buy or sell is yours alone.	Votre ligne et les chiffres, jamais de conseil : acheter ou vendre ne dépend que de vous.	Su línea y los números, nunca consejos: qué comprar o vender lo decide usted.	خطك والأرقام، لا نصيحة أبدًا: ما تشتريه أو تبيعه قرارك وحدك.	আপনার লাইন আর সংখ্যা, কখনো পরামর্শ নয়: কী কিনবেন বা বেচবেন তা শুধু আপনার সিদ্ধান্ত।	只看线路和数字，绝不提供建议：买卖由您自己决定。
+Trading tools	Outils de trading	Herramientas de trading	أدوات التداول	ট্রেডিং টুল	交易工具
+Your models	Vos modèles	Sus modelos	نماذجك	আপনার মডেল	您的模型
+No model server answers on this PC. Ollama, LM Studio, llama.cpp, vLLM and Jan are found by themselves when they run.	Aucun serveur de modèles ne répond sur ce PC. Ollama, LM Studio, llama.cpp, vLLM et Jan sont trouvés tout seuls quand ils tournent.	Ningún servidor de modelos responde en este PC. Ollama, LM Studio, llama.cpp, vLLM y Jan se encuentran solos cuando están en marcha.	لا يستجيب أي خادم نماذج على هذا الحاسوب. يُعثر على Ollama و LM Studio و llama.cpp و vLLM و Jan تلقائيًا عند تشغيلها.	এই পিসিতে কোনো মডেল সার্ভার সাড়া দেয় না। Ollama, LM Studio, llama.cpp, vLLM ও Jan চললে নিজে থেকেই পাওয়া যায়।	本机没有模型服务器响应。Ollama、LM Studio、llama.cpp、vLLM 和 Jan 运行时会自动被发现。
+Let an assistant ask AdeeboMeter	Laisser un assistant interroger AdeeboMeter	Dejar que un asistente pregunte a AdeeboMeter	دع مساعدًا يسأل AdeeboMeter	কোনো অ্যাসিস্ট্যান্টকে AdeeboMeter-কে জিজ্ঞেস করতে দিন	让助手向 AdeeboMeter 提问
+An assistant that speaks MCP can ask what the engine knows and use its tools. It can look and measure, never change anything. Put this in its settings:	Un assistant qui parle MCP peut demander ce que sait le moteur et utiliser ses outils. Il peut regarder et mesurer, jamais rien changer. Mettez ceci dans ses réglages :	Un asistente que hable MCP puede preguntar lo que sabe el motor y usar sus herramientas. Puede mirar y medir, nunca cambiar nada. Ponga esto en sus ajustes:	يمكن لمساعد يدعم MCP أن يسأل عما يعرفه المحرك ويستخدم أدواته. يمكنه النظر والقياس فقط، ولا يغيّر شيئًا. ضع هذا في إعداداته:	MCP জানা অ্যাসিস্ট্যান্ট ইঞ্জিন যা জানে তা জিজ্ঞেস করতে ও তার টুল ব্যবহার করতে পারে। দেখতে ও মাপতে পারে, কিছু বদলাতে পারে না। তার সেটিংসে এটা দিন:	支持 MCP 的助手可以询问引擎所知并使用其工具。它只能查看和测量，不能更改任何内容。请将此内容放入其设置：
+Read the clues, call the cause.	Lisez les indices, trouvez la cause.	Lea las pistas y diga la causa.	اقرأ الأدلة وحدد السبب.	সূত্র পড়ুন, কারণ বলুন।	阅读线索，判断原因。
+Eight rooms, from the cable to the vault.	Huit salles, du câble au coffre.	Ocho salas, del cable a la cámara acorazada.	ثماني غرف، من الكابل إلى الخزنة.	আটটি ঘর, তার থেকে ভল্ট পর্যন্ত।	八个房间，从网线到金库。
+{0} of {1} right	{0} sur {1} justes	{0} de {1} correctas	{0} من {1} صحيحة	{1}টির মধ্যে {0}টি ঠিক	{1} 题答对 {0} 题
+Won.	Gagné.	Ganado.	فزت.	জিতেছেন।	赢了。
+Not yet: one mistake is allowed.	Pas encore : une erreur est permise.	Todavía no: se permite un error.	ليس بعد: يُسمح بخطأ واحد.	এখনো নয়: একটা ভুল চলে।	还没有：允许错一题。
+Move it	Le déplacer	Moverlo	حرّكه	সরান	移动
+Done moving	Déplacement terminé	Listo, ya está	انتهى التحريك	সরানো শেষ	移动完成
+Start with this PC	Démarrer avec ce PC	Iniciar con este PC	ابدأ مع هذا الحاسوب	এই পিসির সঙ্গে চালু হোক	随本机启动
+Drag it where you want it, then press Done moving.	Glissez-le où vous voulez, puis appuyez sur Déplacement terminé.	Arrástrelo a donde quiera y pulse Listo, ya está.	اسحبه إلى حيث تريد ثم اضغط انتهى التحريك.	যেখানে চান টেনে নিন, তারপর সরানো শেষ চাপুন।	拖到您想要的位置，然后按“移动完成”。
+Clicks go through it. It stays when you close this window; Ctrl Q ends both.	Les clics passent au travers. Il reste quand vous fermez cette fenêtre ; Ctrl Q arrête les deux.	Los clics lo atraviesan. Se queda al cerrar esta ventana; Ctrl Q cierra ambos.	تمر النقرات من خلاله. يبقى عند إغلاق هذه النافذة؛ و Ctrl Q ينهي الاثنين.	ক্লিক এর ভেতর দিয়ে যায়। এই উইন্ডো বন্ধ করলেও থাকে; Ctrl Q দুটোই বন্ধ করে।	点击会穿透它。关闭此窗口后它仍保留；Ctrl Q 会同时退出两者。
+They all began in the same minute: that is the source's measuring that failed, not the countries.	Elles ont toutes commencé à la même minute : c'est la mesure de la source qui a échoué, pas les pays.	Todos empezaron en el mismo minuto: falló la medición de la fuente, no los países.	بدأت كلها في الدقيقة نفسها: القياس لدى المصدر هو الذي تعطل، لا الدول.	সবগুলো একই মিনিটে শুরু: উৎসের মাপে ত্রুটি হয়েছে, দেশগুলোতে নয়।	它们都在同一分钟开始：是数据源的测量出错，而不是这些国家中断。
+Left out	Laissés de côté	Omitidos	تُركت جانبًا	বাদ দেওয়া হয়েছে	已略去

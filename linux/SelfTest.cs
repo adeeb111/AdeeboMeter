@@ -265,6 +265,11 @@ namespace AdeeboMeter
             {
                 Data("wait"); File.WriteAllText(Path.Combine(Cfg.DataDir, "ledger"), "in the way"); Ledger.Record("inet", 2, "one"); Ledger.Record("inet", 0, "two"); Is(Ledger.Waiting + " " + Ledger.After(0).Count(), "2 2", "waiting"); File.Delete(Path.Combine(Cfg.DataDir, "ledger")); Ledger.Record("inet", 2, "three"); Is(Ledger.Waiting, 0, "written"); Boot("A"); Is(string.Join(",", Ledger.After(0).Select(e => e.Text)), "one,two,three", "all of them");
             });
+            T("a day, minute by minute: only that day's, in order, and nothing made up for a minute nobody measured", () =>
+            {
+                Data("day"); var v = new double[13]; for (int i = 0; i < 13; i++) v[i] = double.NaN; v[0] = 3; v[6] = -1; v[5] = 21.5; History.Minute(Clocks.Up(), v, "Home, sweet", "w", ""); v[0] = 2; History.Minute(Clocks.Up(), v, "Home", "w", "x"); DateTime first; var a = wall; Is(History.Between(a.AddHours(-1), a.AddHours(1), out first).Count, 2, "both"); Is(first > a.AddHours(-1), true, "the first"); Is(History.Between(a.AddDays(-2), a.AddDays(-1), out first).Count, 0, "another day");
+                var d = (Dictionary<string, object>)Json.Parse(Mcp.Answer(null, "__day", new Dictionary<string, object> { { "day", wall.ToLocalTime().ToString("yyyy-MM-dd") } }).Item2); var m = (List<object>)((List<object>)d["minutes"])[0]; Is(m[1] == null && m[2] == null && m[7] == null, true, "not measured"); Is((double)m[6], 21.5, "the delay"); Is(m[13] as string, "Home  sweet", "the network"); Is((bool)d["kept"], true, "kept");
+            });
             T("damaged run files: no crash, no run's number twice", () => { Data("runs"); Go(100); Ledger.Record("net", 3, "x"); Boot("B"); int n = Runs.Me.N; Ledger.Record("net", 3, "y"); File.WriteAllText(Path.Combine(Cfg.DataDir, "alive.txt"), "\0\0"); File.WriteAllText(Path.Combine(Cfg.DataDir, "runs.txt"), "junk\n1\t2"); Is(Boot("C") == null, true, "nothing left of it"); Is(Runs.Me.N > n, true, "a new number"); Is(Ledger.After(0).Count(), 2, "lines still read"); });
             T("hot and cool all day: a few lines, and a sensor that's gone isn't good news", () =>
             {
