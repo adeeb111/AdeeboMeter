@@ -95,3 +95,10 @@ section h2{font-size:clamp(30px,3.4vw,40px);line-height:1.08;margin:0;text-wrap:
 /* the picture stops above its Traffic row; the last line breaks between words */
 .day img{aspect-ratio:528/334;object-fit:cover;object-position:top;border-radius:20px}
 .get p{text-wrap:balance}
+
+/* one line under the top: the other systems it runs on */
+.os{border-top:1px solid var(--line)}
+.os .wrap{padding-top:22px;padding-bottom:22px}
+.os a{display:flex;align-items:center;gap:14px;text-decoration:none;font-size:18px}
+.os b{font-weight:600}.os span.b{color:var(--sub)}
+.os svg{width:24px;height:24px;color:var(--blue)}.os svg.go{width:20px;height:20px;margin-inline-start:auto}

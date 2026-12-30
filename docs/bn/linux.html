@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="bn" data-language-route="/linux.html" data-language-variants="en bn fr es ar zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Linux ও Raspberry Pi-এর জন্য AdeeboMeter | নেটওয়ার্ক ও ডিভাইসের ফ্রি মনিটর</title>
+<meta name="description" content="Linux ডেস্কটপ, সার্ভার ও Raspberry Pi-এর জন্য ফ্রি। নেটওয়ার্ক বা ডিভাইসে কী সমস্যা দেখুন, আর সেন্সরের এক বছরের ইতিহাস রাখুন। অ্যাকাউন্ট লাগে না।">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://adeebometer.com/bn/linux.html">
+<meta name="author" content="Adeeb Khan">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="AdeeboMeter">
+<meta property="og:url" content="https://adeebometer.com/bn/linux.html"><meta property="og:locale" content="bn_BD">
+<meta property="og:title" content="Linux ও Raspberry Pi-এর জন্য AdeeboMeter | নেটওয়ার্ক ও ডিভাইসের ফ্রি মনিটর">
+<meta property="og:description" content="Linux ডেস্কটপ, সার্ভার ও Raspberry Pi-এর জন্য ফ্রি। নেটওয়ার্ক বা ডিভাইসে কী সমস্যা দেখুন, আর সেন্সরের এক বছরের ইতিহাস রাখুন। অ্যাকাউন্ট লাগে না।">
+<meta property="og:image" content="https://adeebometer.com/img/linux-window.webp">
+<meta property="og:image:alt" content="Linux-এ AdeeboMeter: সব শান্ত">
+<meta name="twitter:card" content="summary_large_image">
+<script>try{var t=localStorage.getItem('am-theme');document.documentElement.setAttribute('data-theme',t==='light'?'light':'dark')}catch(e){document.documentElement.setAttribute('data-theme','dark')}</script>
+<link rel="stylesheet" href="/locale.css">
+<script src="/locale-load.js"></script>
+<script src="/locale.js"></script>
+<script src="/locale-surfaces.js"></script>
+<link rel="preload" href="/fonts/barlow-semi-condensed-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/base.css"><link rel="stylesheet" href="/home.css"><link rel="stylesheet" href="/home-foot.css"><link rel="stylesheet" href="/sitebar.css">
+<!--pwa--><link rel="manifest" href="/bn/manifest.webmanifest"><meta name="theme-color" content="#1155E0"><link rel="apple-touch-icon" href="/img/app/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="AdeeboMeter"><style>.inapp nav.top{display:none}a.brandl{display:inline-flex;align-items:center;gap:8px}a.brandl img{display:block}</style><script>if("serviceWorker"in navigator)addEventListener("load",function(){navigator.serviceWorker.register("/sw.js").catch(function(){})})</script><!--/pwa-->
+<link rel="alternate" hreflang="en" href="https://adeebometer.com/linux.html">
+<link rel="alternate" hreflang="bn" href="https://adeebometer.com/bn/linux.html">
+<link rel="alternate" hreflang="fr" href="https://adeebometer.com/fr/linux.html">
+<link rel="alternate" hreflang="fr-CA" href="https://adeebometer.com/fr/linux.html">
+<link rel="alternate" hreflang="es" href="https://adeebometer.com/es/linux.html">
+<link rel="alternate" hreflang="ar" href="https://adeebometer.com/ar/linux.html">
+<link rel="alternate" hreflang="zh-Hans" href="https://adeebometer.com/zh/linux.html">
+<link rel="alternate" hreflang="x-default" href="https://adeebometer.com/linux.html">
+<link rel="stylesheet" href="/linux.css">
+</head>
+<body>
+<!--sitebar--><nav class="sitebar" id="sitebar" aria-label="Site"><a class="sb-brand" href="/bn/"><img src="/img/logo.svg" width="24" height="24" alt=""><span>Adeebo<b>Meter</b></span></a></nav><script src="/site.js"></script><!--/sitebar-->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="mark" viewbox="0 0 64 64">
+    <rect x="4" y="4" width="56" height="56" rx="14" fill="#1155E0"></rect><g fill="none" stroke-width="5" stroke-linecap="round"><path d="M16.04 32.48A16 16 0 0 1 21.29 21.71" stroke="#5EF2B0"></path><path d="M26.01 18.77A16 16 0 0 1 37.99 18.77" stroke="#FCD34D"></path><path d="M42.71 21.71A16 16 0 0 1 47.96 32.48" stroke="#FF7A6B"></path></g><line x1="32" y1="33.6" x2="40.52" y2="21.87" stroke="#fff" stroke-width="1.6" stroke-linecap="round"></line><circle cx="32" cy="33.6" r="2.6" fill="#fff"></circle><line x1="18.8" y1="42.6" x2="45.2" y2="42.6" stroke="#fff" stroke-width="0.9"></line><g fill="#A8F5D4"><circle cx="18.8" cy="42.6" r="2.3"></circle><circle cx="32" cy="42.6" r="2.3"></circle><circle cx="45.2" cy="42.6" r="2.3"></circle></g>
+  </symbol>
+<symbol id="tick" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+<symbol id="go" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+<symbol id="mon" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="12" rx="2.5"/><path d="M9 20h6M12 16.5V20"/></symbol>
+<symbol id="board" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M6.5 8.2h7"/><rect x="8" y="11" width="5" height="5" rx="1"/><path d="M17 9.5h4M17 14.5h4"/></symbol>
+<symbol id="therm" viewBox="0 0 24 24"><path d="M10 13.6V5.5a2 2 0 0 1 4 0v8.1a4 4 0 1 1-4 0z"/><path d="M12 9v7"/></symbol>
+<symbol id="hist" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.2 2"/></symbol>
+<symbol id="drop" viewBox="0 0 24 24"><path d="M12 3.5c3.4 4 5.6 6.8 5.6 10a5.6 5.6 0 0 1-11.2 0c0-3.2 2.2-6 5.6-10z"/></symbol>
+<symbol id="gauge" viewBox="0 0 24 24"><path d="M4 17a8.5 8.5 0 1 1 16 0"/><path d="M12 14l4-4.5"/></symbol></svg>
+<main data-i18n-direction>
+<section class="hero"><div class="wrap">
+ <div>
+  <p class="tag"><span data-i18n="Beta">বিটা</span></p>
+  <h1><span data-i18n="Now on Linux and Raspberry Pi.">এখন Linux ও Raspberry Pi-তেও।</span></h1>
+  <p class="lead"><span data-i18n="The same window as on Windows. It measures your computer and your network, then says what is wrong in one sentence.">Windows-এর মতোই একই উইন্ডো। আপনার কম্পিউটার ও নেটওয়ার্ক মেপে এক বাক্যে বলে কী সমস্যা।</span></p>
+  <div class="ctas"><a class="btn big" href="#get"><span data-i18n="Get the beta">বিটা নিন</span></a><a class="btn line big" href="#pi"><span data-i18n="For Raspberry Pi">Raspberry Pi-এর জন্য</span></a></div>
+  <ul class="facts"><li><svg class="i" aria-hidden="true"><use href="#tick"/></svg><span data-i18n="64-bit Intel, AMD, ARM">৬৪-বিট Intel, AMD, ARM</span></li><li><svg class="i" aria-hidden="true"><use href="#tick"/></svg><span data-i18n="Runs without root">root ছাড়াই চলে</span></li><li><svg class="i" aria-hidden="true"><use href="#tick"/></svg><span data-i18n="No account">অ্যাকাউন্ট লাগে না</span></li><li><svg class="i" aria-hidden="true"><use href="#tick"/></svg><span data-i18n="No tracking">ট্র্যাকিং নেই</span></li></ul>
+ </div>
+ <div><img class="lx" src="/img/linux-window.webp" width="1028" height="749" alt="Linux-এ AdeeboMeter: সব শান্ত"></div>
+</div></section>
+<section class="pi" id="pi"><div class="wrap">
+ <div class="room">
+  <div class="sbar"><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#mark"/></svg><b>Raspberry Pi</b><span><span data-i18n="Example">উদাহরণ</span></span></div>
+  <p class="now-is"><b dir="ltr">21.4 °C</b><span data-i18n="Living room, last 24 hours">বসার ঘর, গত ২৪ ঘণ্টা</span></p>
+  <svg class="curve" viewBox="0 0 440 100" fill="none" aria-hidden="true"><path d="M0 92H440" stroke="#fff" stroke-opacity=".25"/><polyline points="0,81.9 9,81.8 18,81.5 26,81.2 35,81.0 44,80.9 53,80.9 62,80.9 70,80.7 79,80.3 88,79.3 97,77.8 106,75.6 114,72.7 123,69.4 132,65.6 141,61.7 150,57.8 158,54.2 167,51.0 176,48.4 185,46.5 194,45.2 202,44.4 211,44.0 220,43.7 229,43.6 238,43.3 246,43.0 255,42.5 264,42.0 273,41.6 282,41.4 290,41.6 299,42.5 308,43.9 317,46.1 326,49.0 334,52.4 343,56.2 352,60.1 361,63.9 370,67.4 378,70.4 387,72.9 396,74.8 405,76.2 414,77.2 422,77.9 431,78.5 440,79.1" stroke="#5EF2B0" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg>
+  <div class="rows"><div><svg class="i" aria-hidden="true"><use href="#drop"/></svg><span data-i18n="Humidity · 45%">আর্দ্রতা · 45%</span><i><u style="width:45%"></u></i></div><div><svg class="i" aria-hidden="true"><use href="#gauge"/></svg><span data-i18n="Air pressure · falling">বায়ুচাপ · কমছে</span><i><u style="width:38%"></u></i></div><div><svg class="i" aria-hidden="true"><use href="#board"/></svg><span data-i18n="Processor · 51 °C">প্রসেসর · 51 °C</span><i><u style="width:55%"></u></i></div></div>
+ </div>
+ <div>
+  <h2><span data-i18n="Your Pi remembers.">আপনার Pi মনে রাখে।</span></h2>
+  <p class="lead"><span data-i18n="Leave it running in a corner. Ask it later what happened.">এক কোণে চলতে দিন। পরে জিজ্ঞেস করুন কী হয়েছিল।</span></p>
+  <ul class="three"><li><svg class="i" aria-hidden="true"><use href="#therm"/></svg><div><b><span data-i18n="Finds your sensors">আপনার সেন্সর খুঁজে নেয়</span></b><span data-i18n="Temperature, humidity, air pressure, CO2. It knows the common ones by itself.">তাপমাত্রা, আর্দ্রতা, বায়ুচাপ, CO2। প্রচলিতগুলো নিজেই চিনে নেয়।</span></div></li><li><svg class="i" aria-hidden="true"><use href="#hist"/></svg><div><b><span data-i18n="Keeps a year">এক বছর রাখে</span></b><span data-i18n="“Why was it slow at 14:10?” gets an answer.">“১৪:১০-এ কেন ধীর ছিল?” প্রশ্নের উত্তর মেলে।</span></div></li><li><svg class="i" aria-hidden="true"><use href="#mon"/></svg><div><b><span data-i18n="Needs no screen">স্ক্রিন লাগে না</span></b><span data-i18n="It runs in the background. Ask from the terminal, or let your AI ask.">এটি পেছনে চলে। টার্মিনাল থেকে জিজ্ঞেস করুন, বা আপনার AI-কে জিজ্ঞেস করতে দিন।</span></div></li></ul>
+ </div>
+</div></section>
+<section class="two" id="get"><div class="wrap">
+ <h2><span data-i18n="Which one do you need?">কোনটা আপনার দরকার?</span></h2>
+ <div class="pick"><a href="https://github.com/adeeb111/AdeeboMeter/releases"><svg class="i" aria-hidden="true"><use href="#mon"/></svg><div><b><span data-i18n="Linux desktop">Linux ডেস্কটপ</span></b><span data-i18n="The full window, the corner widget and the engine">পুরো উইন্ডো, কোণের উইজেট আর ইঞ্জিন</span></div><svg class="i go" aria-hidden="true"><use href="#go"/></svg></a><a href="https://github.com/adeeb111/AdeeboMeter/releases"><svg class="i" aria-hidden="true"><use href="#board"/></svg><div><b><span data-i18n="Raspberry Pi or server">Raspberry Pi বা সার্ভার</span></b><span data-i18n="Only the engine, asked from the terminal">শুধু ইঞ্জিন, টার্মিনাল থেকে জিজ্ঞেস করা যায়</span></div><svg class="i go" aria-hidden="true"><use href="#go"/></svg></a></div>
+</div></section>
+</main>
+<footer class="hf" data-i18n-direction><div class="wrap">
+ <a href="/bn/how-it-works.html"><span data-i18n="How it works">কীভাবে কাজ করে</span></a><a href="/bn/wifi-scanner.html"><span data-i18n="Wi-Fi scanner">Wi-Fi স্ক্যানার</span></a><a href="/bn/check.html"><span data-i18n="Check my connection">আমার কানেকশন দেখুন</span></a><a href="/bn/files.html"><span data-i18n="Files">ফাইল</span></a><a href="/bn/live.html"><span data-i18n="Live">লাইভ</span></a><a href="/bn/blog/"><span data-i18n="Blog">ব্লগ</span></a><a href="/agents.html"><span data-i18n="For AI agents">AI এজেন্টের জন্য</span></a><a href="/bn/streaming.html"><span data-i18n="Streaming">স্ট্রিমিং</span></a><a href="/bn/trading.html"><span data-i18n="Trading">ট্রেডিং</span></a><a href="/bn/gaming.html"><span data-i18n="Gaming">গেমিং</span></a><a href="/bn/hall-of-fame.html"><span data-i18n="Hall of Fame">অবদানের স্বীকৃতি</span></a><a href="/bn/feedback.html"><span data-i18n="Send feedback">মতামত পাঠান</span></a><a href="/bn/feedback.html#donate"><span data-i18n="Donate">দান করুন</span></a><a href="/bn/privacy.html"><span data-i18n="Privacy">গোপনীয়তা</span></a><a href="/bn/how-it-works.html#policy"><span data-i18n="Code signing policy">কোড সাইনিং নীতি</span></a>
+ <span class="own"><span data-i18n="Created by Adeeb Khan">তৈরি করেছেন Adeeb Khan</span> · <a href="https://github.com/adeeb111/AdeeboMeter/blob/main/LICENSE"><span data-i18n="GNU GPL v3 License">GNU GPL v3 লাইসেন্স</span></a></span>
+</div></footer>
+</body>
+</html>

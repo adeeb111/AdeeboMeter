@@ -39,6 +39,8 @@ Every new setting goes in `Cfg.Known`; every new tool needs a `knowledge/example
   `tools/site_cache.py` is safe. Edit pages directly; check them with `python3 -m http.server 8765` in `docs/`.
 - Sources that generate pages: `tools/shell/*` -> `docs/shell.html`, `tools/lab/lab.src.html` -> `docs/lab.html`.
 - Publishing = copying only the changed `docs/` files to main, when Adeeb says so. Dev is merged into main only at a release.
+- **Ready but not for main yet (30 Dec): the Linux and Raspberry Pi page** - `linux.html` in six languages, `linux.css`, `img/linux-window.webp`, the `class="os"` line on the six home pages, its sitemap lines. It goes live the day the Linux beta can be
+  downloaded, and its two download cards then get their real files. Publishing anything else from these files before: leave that line out.
 - Same design in every language; icons are 2D vector, never emoji; no GitHub mentions except legal/about text.
 
 ## How to work
