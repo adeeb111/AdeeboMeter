@@ -23,9 +23,28 @@ namespace AdeeboMeter
             catch (EntryPointNotFoundException) { return false; } catch (IOException) { return false; }
         }
         static bool StorageLink(string link, string existing) { try { return CreateHardLinkW(link, existing, IntPtr.Zero); } catch (EntryPointNotFoundException) { return false; } }
+        // the corner on a company PC: no ping to the router, the disk unread
+        static Snap SampleWork()
+        {
+            var rnd = new Random(3); var s = new Snap { Level = 0, Waiting = false, Headline = L.T("All quiet."), Chip = "OK", Cpu = 16, CpuSteady = 16, Mem = 67, MemText = "21.4 / 32 GB", Down = 0.0032, Up = 0.0034, Ping = 2, GwMs = double.NaN, DnsMs = 44, LossPct = 0, Jitter = 1, Path = new[] { 0, 0, 0, 0, 0 }, PathLabel = new[] { "PC", "Wi-Fi", "ISP", "DNS", "Internet" } };
+            s.DownHist = Enumerable.Range(0, 60).Select(i => 5 + 10 * Math.Abs(Math.Sin(i / 6.0)) + rnd.NextDouble() * 3).ToArray(); s.UpHist = s.DownHist.Select(v => v / 5).ToArray(); s.NetHist = Enumerable.Range(0, 60).Select(i => 2 + rnd.NextDouble() + (i == 41 ? 9 : 0)).ToArray();
+            s.TopCpu = new List<AppStat> { new AppStat { Name = "svchost", Cpu = 11, Count = 105 }, new AppStat { Name = "Teams", Cpu = 4 }, new AppStat { Name = "Chrome", Cpu = 1 } }; s.TopMem = new List<AppStat> { new AppStat { Name = "Edge", Mem = 3900000000 }, new AppStat { Name = "Teams", Mem = 1700000000 }, new AppStat { Name = "Outlook", Mem = 640000000 } };
+            s.Recent = new List<Timeline.Ev> { new Timeline.Ev { T = new DateTime(2026, 12, 30, 16, 0, 0), Text = "Teams call ended" }, new Timeline.Ev { T = new DateTime(2026, 12, 30, 15, 51, 0), Text = "Back to normal." } };
+            var m = new Monitor(); m.PanelPath(s.Path); m.Panels(s, "Wi-Fi", "2.4 Gb/s", "161 GB free of 476 GB", double.NaN, double.NaN, false, "10.0.0.1"); return s;
+        }
         static partial void LabWidgetTests(Action<string, Action> T, StringBuilder sb, Monitor M)
         {
             // 1.1.8 My internet (plan L): router names to cities, the speed-of-light check, satellites, the country lists
+            T("a PC whose disk counters are off: judged all the same, asked another way, and never 'Checking' for good", () =>
+            {
+                var bad = new List<string>(); var x = new Situation.In { Cpu = 16, Mem = 67 }; var r = Situation.Judge(x); if (r.NoPc || !r.NoDisk) bad.Add("the disk alone unread: NoPc " + r.NoPc + ", NoDisk " + r.NoDisk); r = Situation.Judge(new Situation.In { Cpu = double.NaN, Mem = 67, Disk = 3 }); if (!r.NoPc) bad.Add("no processor reading isn't noticed");
+                var a = new byte[DiskIo.Size]; var c = new byte[DiskIo.Size]; Action<int, long> put = (at, v) => BitConverter.GetBytes(v).CopyTo(c, at); put(0, 5 * 1048576L); put(8, 2 * 1048576L); put(16, 600000); put(24, 200000); put(32, 7500000); BitConverter.GetBytes(30u).CopyTo(c, 40); BitConverter.GetBytes(10u).CopyTo(c, 44); put(56, 10000000);
+                var d = new DiskIo(); DiskIo.Between(a, c, d); if (Math.Abs(d.Busy - 25) > 0.01 || Math.Abs(d.ReadMBs - 5) > 0.01 || Math.Abs(d.WriteMBs - 2) > 0.01 || Math.Abs(d.Ms - 2) > 0.01) bad.Add("a second of the drive's count read as " + d.Busy + "% " + d.ReadMBs + " " + d.WriteMBs + " " + d.Ms + " ms"); d = new DiskIo(); DiskIo.Between(c, a, d); if (!double.IsNaN(d.Busy)) bad.Add("counted anew: a number all the same");
+                if (Environment.OSVersion.Platform == PlatformID.Win32NT && Type.GetType("Mono.Runtime") == null) using (var real = new DiskIo()) { real.Read(); System.Threading.Thread.Sleep(400); real.Read(); if (!(real.Busy >= 0 && real.Busy <= 100) || !(real.ReadMBs >= 0)) bad.Add("this Windows drive gave no answer: " + real.Busy); }
+                if (new Snap { Limited = true }.WaitWord == new Snap().WaitWord) bad.Add("something that can't be measured still says it is being checked");
+                var s = SampleWork(); foreach (var key in new[] { "cpu", "ram", "disk", "net", "inet", "path", "call" }) { Detail p; if (!s.Details.TryGetValue(key, out p)) { bad.Add("no panel for " + key); continue; } if (p.Lines.Count > 5 || p.Top.Count > 3 || p.Note != "") bad.Add(key + ": too much on it"); using (var bmp = Draw.DetailCard(p)) if (bmp.Height > 260 * Draw.S) bad.Add(key + ": " + bmp.Height + " high"); }
+                if (s.Details["path"].Lines[1][1] != L.T("Doesn't answer pings")) bad.Add("a silent router: " + s.Details["path"].Lines[1][1]); if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
+            });
             T("Is this PC secure?: CISA list, Patch Tuesday, app versions, settings verdicts (plan S)", () =>
             {
                 var bad = new List<string>();

@@ -157,6 +157,7 @@ namespace AdeeboMeter
         public void Nudge() { wake.Set(); }
 
         // ---------- sampler: every second
+        DiskIo diskIo; internal double DiskOwnMs = double.NaN;   /* the drive's own answer, only used while the counters give none */
         void SamplerLoop()
         {
             // the disk counters can take seconds to open (a damaged counter registry): opened beside the sampler, which runs
@@ -206,7 +207,7 @@ namespace AdeeboMeter
                 if (wait > 0) stopping.WaitOne(wait);   /* Stop wakes it at once */
             }
             foreach (var pc in new[] { pcIdle, pcRead, pcWrite }) if (pc != null) try { pc.Dispose(); } catch { }
-            var pq = pdh; pdh = null; if (pq != null) pq.Dispose();
+            var pq = pdh; pdh = null; if (pq != null) pq.Dispose(); if (diskIo != null) { diskIo.Dispose(); diskIo = null; }
             var cq2 = cpuPdh; cpuPdh = null; if (cq2 != null) cq2.Dispose();
         }
 
@@ -232,14 +233,22 @@ namespace AdeeboMeter
                 CommitLimitGB = ms.ullTotalPageFile / 1073741824.0; CommitUsedGB = (ms.ullTotalPageFile - ms.ullAvailPageFile) / 1073741824.0;
                 Mem.Add(ms.dwMemoryLoad); Commit.Add(CommitLimitGB > 0 ? CommitUsedGB * 100 / CommitLimitGB : double.NaN);
             }
+            double diskNow = double.NaN; DiskOwnMs = double.NaN;
             try
             {
                 var pq = pdh; double pIdleV, pRd, pWr;
-                if (pq != null) { if (pq.Read(out pIdleV, out pRd, out pWr)) { double all = Clamp(100 - pIdleV); Disk.Add(double.IsNaN(pq.Win) ? all : pq.Win); DiskTopName = pq.TopName; DiskTop = double.IsNaN(pq.Top) ? all : Math.Max(pq.Top, 0); DiskReadMBs = pRd / 1048576.0; DiskWriteMBs = pWr / 1048576.0; } else Disk.Add(double.NaN); }
-                else if (pcIdle != null) { Disk.Add(Clamp(100 - pcIdle.NextValue())); DiskReadMBs = pcRead.NextValue() / 1048576.0; DiskWriteMBs = pcWrite.NextValue() / 1048576.0; }
-                else Disk.Add(double.NaN);
+                if (pq != null) { if (pq.Read(out pIdleV, out pRd, out pWr)) { double all = Clamp(100 - pIdleV); diskNow = double.IsNaN(pq.Win) ? all : pq.Win; DiskTopName = pq.TopName; DiskTop = double.IsNaN(pq.Top) ? all : Math.Max(pq.Top, 0); DiskReadMBs = pRd / 1048576.0; DiskWriteMBs = pWr / 1048576.0; } }
+                else if (pcIdle != null) { diskNow = Clamp(100 - pcIdle.NextValue()); DiskReadMBs = pcRead.NextValue() / 1048576.0; DiskWriteMBs = pcWrite.NextValue() / 1048576.0; }
             }
-            catch { Disk.Add(double.NaN); }
+            catch (Exception e) { if (e is OutOfMemoryException) throw; diskNow = double.NaN; }
+            // 30 Dec (Adeeb's work PC): Windows' counters can be switched off or damaged - then the drive is asked itself, which needs no rights
+            if (double.IsNaN(diskNow))
+            {
+                if (diskIo == null) diskIo = new DiskIo(); diskIo.Read(); diskNow = diskIo.Busy; DiskTop = double.NaN; DiskTopName = ""; DiskOwnMs = diskIo.Ms;
+                if (!double.IsNaN(diskNow)) { DiskReadMBs = diskIo.ReadMBs; DiskWriteMBs = diskIo.WriteMBs; }
+            }
+            else if (diskIo != null) { diskIo.Dispose(); diskIo = null; }
+            Disk.Add(diskNow);
             NetworkInterface ni; lock (L) ni = Primary;
             try
             {
@@ -1026,7 +1035,7 @@ namespace AdeeboMeter
             string t1 = top.Count > 0 ? Culprit.English(top[0].Name) + " (" + Draw.MemStr(top[0].Mem) + ")" : "your apps", t2 = top.Count > 1 ? Culprit.English(top[1].Name) : "";
             string hogs = t1 + (t2 != "" ? " and " + t2 : ""), hogsT = two(top);   /* hogs: the buddy's English line; hogsT: the plain one, in your language */
             string linkName = hasWifi ? "Wi-Fi" : AdeeboMeter.L.T("local network");   /* 24 Nov: the status sentences are templates, so they translate */
-            waiting = false;
+            waiting = limited = false;
             if (joining) Set(0, Voice.P("Just woke up - waiting for Windows to join the network.", "Starting - waiting for Windows to join the network."));
             else if (f != null && f.Lv == 2 || f != null && !(call && jit > 30)) Set(f.Lv, HeadFor(f, x, sit, apipaNow, linkName, mem, cpu, busiest, hogs, hogsT) + SituationNow.Also(sit.Second));
             else if (call && jit > 30) Set(1, string.Format(Voice.P("Call getting wobbly (jitter {0}). If faces freeze, turn video off - audio will survive.", "Your call may stutter: the line is unsteady (the delay varies by {0}). If it does, turn video off."), Draw.Fmt(jit, "0", " ms")));
@@ -1035,9 +1044,10 @@ namespace AdeeboMeter
             else if (SayLater(sit, f, noV4, apipaNow)) { }   /* half connected, or not enough measured to call it quiet */
             else if (sit.Has(Situation.Kind.Space)) Set(0, SituationNow.Room(sit.Get(Situation.Kind.Space)));
             else if (memCalm) Set(0, AdeeboMeter.L.F("Memory use is high ({0}%), as usual on this PC, and it isn't causing trouble now. Closing {1} would free the most.", mem.ToString("0", CultureInfo.CurrentCulture), two(topShut)));   /* 19 Dec (T1-7): the reading now, not minutes the state doesn't really count */
-            else if (sit.NoPc && PcRecord.Mine(this).Count >= 3) { Set(0, AdeeboMeter.L.T("Your connection looks fine. This PC's own numbers can't be read, so nothing is said about the PC.")); waiting = true; }
+            else if (sit.NoPc && PcRecord.Mine(this).Count >= 3) { Set(0, AdeeboMeter.L.T("Your connection looks fine. This PC's own numbers can't be read, so nothing is said about the PC.")); waiting = limited = true; }
             else if (netEver && x.NetSent >= 5 && x.NetLost >= 2 && x.NetLostLately >= 2) { Set(0, SituationNow.Thin(new Situation.Finding { Lost = Math.Min(10, x.NetLostLately), Sent = Math.Min(10, x.NetSent) })); waiting = true; }   /* 22 Dec (outside test): "All quiet" beside its own 20% loss - too few for a verdict, but said */
             else if (cpu >= 70) Set(0, AdeeboMeter.L.F("Nothing is wrong, but the processor is {0}% busy.", cpu.ToString("0", CultureInfo.CurrentCulture)));   /* 22 Dec (outside test): "go get coffee" at 76% */
+            else if (sit.NoDisk && PcRecord.Mine(this).Count >= 3) Set(0, AdeeboMeter.L.T("Nothing looks wrong. How busy the disk is can't be read on this PC."));
             else Set(0, Voice.P("All quiet. Nothing to fix - go get coffee.", "All quiet."));
             // the Investigate check that fits the headline's cause: a red PC first, then a lost or weak link (drops) vs a slow gateway (slow), then DNS, then a call in progress
             flow = level == 0 ? "" : f == null ? "calls" : f.P == Situation.Part.Pc ? "pc" : offline || has(Situation.Kind.Near) || has(Situation.Kind.WifiWeak) || has(Situation.Kind.LinkLoss) || has(Situation.Kind.LinkSwing) ? "drops" : f.P == Situation.Part.Names ? "site" : f.P == Situation.Part.Web || Situation.IsDead(f.K) ? "whats" : call ? "calls" : "slow";
@@ -1102,8 +1112,8 @@ namespace AdeeboMeter
         internal Snap BuildSnap()
         {
             var s = new Snap { Level = level, Headline = headline ?? AdeeboMeter.L.T("Waking up... give me ten seconds, boss."), Flow = flow, Countdown = countdown, Path = path, Hint = hint, Recent = Events.Recent(3) };
-            s.Waiting = waiting && level == 0; s.Offline = offlineNow; s.Sit = situation;
-            s.Chip = level == 2 ? Voice.ByLevel(2, "Needs you", "Problem") /* hunters13 display L-3: a real problem is named plainly */ : level == 1 ? AdeeboMeter.L.T("Busy") : s.Waiting ? AdeeboMeter.L.T("Checking") : Voice.P("All quiet", "OK");
+            s.Waiting = waiting && level == 0; s.Limited = limited; s.Offline = offlineNow; s.Sit = situation;
+            s.Chip = level == 2 ? Voice.ByLevel(2, "Needs you", "Problem") /* hunters13 display L-3: a real problem is named plainly */ : level == 1 ? AdeeboMeter.L.T("Busy") : s.Waiting ? s.WaitWord : Voice.P("All quiet", "OK");
             if (level == 0 && !s.Waiting) { string eve = Trading.EveningLine() ?? Views.ChipLine(); if (eve != null) s.Chip = eve; }   /* 17 Dec: never over "Checking" */
             var rm = Remote.Now; if (rm != null && rm.Active) s.Chip = AdeeboMeter.L.T("Phone linked") + " · " + s.Chip;   /* hunters12 display ML-2: words, not an emoji the font can't draw */   /* the widget shows a phone is connected, the whole time   // opt-in: the day's close, 17:30-19:00 - a problem always wins */
             s.Cpu = Cpu.Last; s.Mem = Mem.Last; s.DiskWin = Disk.Last; s.Disk = double.IsNaN(DiskTop) || DiskTop < s.DiskWin ? s.DiskWin : DiskTop; s.DiskName = DiskTopName; { var sit = Sit; s.OwnTraffic = sit != null && (sit.Has(Situation.Kind.Download) || sit.Has(Situation.Kind.Upload)); } s.Down = Down.Last; s.Up = Up.Last;
@@ -1153,23 +1163,43 @@ namespace AdeeboMeter
             }
             lastFullSnap = Clock.Mono;
             s.TopMem = TopApps(false, 6, false); s.TopCpu = TopApps(true, 6, false);
-            Func<List<AppStat>, bool, List<string[]>> rows = delegate(List<AppStat> l, bool c) { return l.Take(3).Select(a => new[] { a.Name + (a.Count > 1 ? " (" + a.Count + ")" : ""), c ? a.CpuText("0") : Draw.MemStr(a.Mem) }).ToList(); };
-            s.Details["cpu"] = new Detail { Title = "CPU", TopTitle = "TOP BY CPU", Top = rows(s.TopCpu, true), Note = Voice.P("Above 88% for 10 s and I start nagging.", "Above 88% for 10 s turns AdeeboMeter red."),
-                Lines = new List<string[]> { new[] { "Now", Draw.Fmt(s.Cpu, "0", "%") }, new[] { "10 s average", Draw.Fmt(Cpu.Avg(10), "0", "%") }, new[] { "10 s peak", Draw.Fmt(Cpu.Max(10), "0", "%") }, new[] { "Logical cores", Cores.ToString(CultureInfo.CurrentCulture) } } };
-            s.Details["ram"] = new Detail { Title = "Memory", TopTitle = "TOP BY MEMORY", Top = rows(s.TopMem, false), Note = "Commit is the real \"can I open another app\" number.",
-                Lines = new List<string[]> { new[] { "In use", UsedGB.ToString("0.0", CultureInfo.CurrentCulture) + " of " + TotalGB.ToString("0.0", CultureInfo.CurrentCulture) + " GB" }, new[] { "Commit", CommitUsedGB.ToString("0.0", CultureInfo.CurrentCulture) + " of " + CommitLimitGB.ToString("0.0", CultureInfo.CurrentCulture) + " GB" }, new[] { "Available", (TotalGB - UsedGB).ToString("0.0", CultureInfo.CurrentCulture) + " GB" }, new[] { "10 s peak", Draw.Fmt(Mem.Max(10), "0", "%") } } };
-            s.Details["disk"] = new Detail { Title = "Disk", Note = "A busy disk often explains slow app launches.",
-                Lines = new List<string[]> { new[] { "Active time", Draw.Fmt(s.Disk, "0", "%") }, new[] { "Read / write", Draw.Fmt(readMB, "0.0", "") + " / " + Draw.Fmt(writeMB, "0.0", " MB/s") }, new[] { "C:", cfree } } };
-            s.Details["net"] = new Detail { Title = "Traffic", Note = "Who's talking to whom: click the tray icon.",
-                Lines = new List<string[]> { new[] { "Adapter", Draw.Trunc(adapter, 24) }, new[] { "Link speed", speed == "" ? "-" : speed }, new[] { "Down / up now", Draw.Pair(s.Down, s.Up) }, new[] { "Since start", Draw.MemStr((long)downTot) + " down" } } };
-            var pd = new Detail { Title = "Is it me or the network?", Note = "Gateway fast but internet slow = past your PC and " + (hasWifi ? "Wi-Fi" : "LAN") + ". Gateway slow = Wi-Fi or cable." };
-            for (int i = 0; i < 5; i++) pd.Lines.Add(new[] { s.PathLabel[i], s.PathMain[i], path[i].ToString(CultureInfo.CurrentCulture) });
-            pd.TopTitle = "WHAT CHANGED"; foreach (var e in s.Recent) pd.Top.Add(new[] { e.Text, e.T.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) });
-            s.Details["path"] = pd;
-            s.Details["call"] = new Detail { Title = "Meeting mode", Note = "On only while Teams has call media sockets open (UDP 50000-50059).",
-                Lines = new List<string[]> { new[] { "Upload", Draw.Rate(s.Up, true) }, new[] { "Jitter", Draw.Fmt(jit, "0", " ms") }, new[] { "Loss", Draw.Fmt(loss, "0", "%") } } };
+            Panels(s, adapter, speed, cfree, readMB, writeMB, vpn, gwS);
             AddAllHealth(s);
             return s;
+        }
+        // 30 Dec (Adeeb: "enhance and simplify the side panels"): what rests beside the corner card. One big number and a word, its bar or last
+        // minute, then who is behind it - no peaks, thread counts or tips. In your language, like the card
+        internal void PanelPath(int[] p) { path = p; }   /* self-test */
+        internal void Panels(Snap s, string adapter, string speed, string cfree, double readMB, double writeMB, bool vpn, string router)
+        {
+            Func<string, string> t = AdeeboMeter.L.T; string none = t("Can't be read on this PC");
+            Func<int, string> word = lv => lv == 0 ? t("Fine") : lv == 1 ? t("Busy") : lv == 2 ? t("Problem") : t("Not known");
+            Action<Detail, List<AppStat>, bool> who = (d, apps, cpu) =>
+            {
+                var l = apps.Where(a => a.Name != "Idle" && !(cpu && (a.NoCpu || a.Cpu < 0.5))).Take(3).ToList(); double top = l.Count == 0 ? 1 : Math.Max(1e-9, l.Max(a => cpu ? a.Cpu : a.Mem)); d.TopTitle = t("Using the most");
+                foreach (var a in l) { d.Top.Add(new[] { Culprit.Said(a.Name), cpu ? a.CpuText("0") : Draw.MemStr(a.Mem) }); d.Share.Add((cpu ? a.Cpu : a.Mem) / top); }
+            };
+            bool full = memHigh; var room = System.Text.RegularExpressions.Regex.Match(cfree, @"^(\S+) GB free of (\S+) GB$");
+            int cLv = double.IsNaN(s.CpuSteady) ? 3 : s.CpuSteady > 88 ? 2 : s.CpuSteady > 80 ? 1 : 0, mLv = double.IsNaN(s.Mem) ? 3 : MemLevel(Mem.Avg(10), Commit.Avg(10), Disk.Avg(10), ref full), dLv = double.IsNaN(s.Disk) ? 3 : Disk.Avg(10) > 90 ? 1 : 0;
+            var cd = new Detail { Title = t("Processor"), Big = Draw.Fmt(s.Cpu, "0", "%"), Word = word(cLv), Lv = cLv, Pct = s.Cpu }; who(cd, s.TopCpu, true); s.Details["cpu"] = cd;
+            var md = new Detail { Title = t("Memory"), Big = Draw.Fmt(s.Mem, "0", "%"), Sub = s.MemText, Word = word(mLv), Lv = mLv, Pct = s.Mem }; who(md, s.TopMem, false); s.Details["ram"] = md;
+            var dd = new Detail { Title = t("Disk"), Big = Draw.Fmt(s.Disk, "0", "%"), Sub = double.IsNaN(s.Disk) ? none : "", Word = word(dLv), Lv = dLv, Pct = s.Disk };
+            if (!double.IsNaN(readMB) && !double.IsNaN(s.Disk)) dd.Lines.Add(new[] { t("Read / write"), Draw.Fmt(readMB, "0.0", "") + " / " + Draw.Fmt(writeMB, "0.0", " MB/s") }); if (cfree != "") dd.Lines.Add(new[] { "C:", room.Success ? AdeeboMeter.L.F("{0} GB free of {1} GB", room.Groups[1].Value, room.Groups[2].Value) : cfree }); s.Details["disk"] = dd;
+            var nd = new Detail { Title = t("Traffic"), Big = "\u2193 " + Draw.Rate(s.Down, true), Sub = "\u2191 " + Draw.Rate(s.Up, true), Hist = s.DownHist, Hist2 = s.UpHist }; nd.Lines.Add(new[] { Draw.Trunc(adapter == "" ? t("Connection") : adapter, 22), speed == "" ? "-" : speed }); s.Details["net"] = nd;
+            // the internet: how long an answer takes, and what gets lost
+            int iLv = path[4]; var id = new Detail { Title = t("Internet"), Big = Draw.Fmt(s.Ping, "0", " ms"), Word = iLv == 1 ? t("Slow") : word(iLv), Lv = iLv, Hist = s.NetHist };
+            if (!double.IsNaN(s.LossPct)) id.Lines.Add(new[] { t("Packet loss"), Draw.Fmt(s.LossPct, "0", "%"), s.LossPct > 5 ? "2" : s.LossPct > 2 ? "1" : "0" }); if (!double.IsNaN(s.Jitter)) id.Lines.Add(new[] { t("Jitter"), Draw.Fmt(s.Jitter, "0", " ms"), s.Jitter > 30 ? "1" : "0" }); s.Details["inet"] = id;
+            // the way out, step by step: a word for each, and its delay where there is one
+            var pd = new Detail { Title = t("Is it me or the network?"), Dots = true }; double[] ms = { double.NaN, s.GwMs, double.NaN, s.DnsMs, s.Ping };
+            for (int i = 0; i < 5; i++)
+            {
+                int lv = path[i]; string say = lv == 2 ? t("Problem") : lv == 1 ? i == 0 ? t("Busy") : t("Slow") : lv == 0 ? t("Fine") : t("Not known");
+                if (i == 1 && router != "" && lv == 0 && double.IsNaN(ms[1])) say = t("Doesn't answer pings"); else if (!double.IsNaN(ms[i])) say = (lv == 0 ? "" : say + " \u00b7 ") + Draw.Fmt(ms[i], "0", " ms");
+                pd.Lines.Add(new[] { i == 0 ? t("This PC") : i == 1 ? t("Router") : i == 2 && !vpn ? t("Provider") : t(s.PathLabel[i]), say, lv.ToString(CultureInfo.InvariantCulture) });
+            }
+            foreach (var e in s.Recent.Take(2)) { if (pd.TopTitle == "") pd.TopTitle = t("What changed"); pd.Top.Add(new[] { e.Text, e.T.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) }); } s.Details["path"] = pd;
+            bool rough = s.Jitter > 30 || s.LossPct > 2; var ld = new Detail { Title = t("Meeting mode"), Big = Draw.Fmt(s.Jitter, "0", " ms"), Sub = t("Jitter"), Word = rough ? t("Unsteady") : t("Steady"), Lv = rough ? 1 : 0 };
+            ld.Lines.Add(new[] { t("Upload"), Draw.Rate(s.Up, true) }); ld.Lines.Add(new[] { t("Packet loss"), Draw.Fmt(s.LossPct, "0", "%") }); s.Details["call"] = ld;
         }
         void AddAllHealth(Snap s)
         {

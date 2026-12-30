@@ -316,7 +316,7 @@ namespace AdeeboMeter
             int w = winNet(); return w == 0 || (w < 0 && secOnNet < 60);
         }
         protected void Set(int l, string h) { level = l; headline = h; }
-        protected bool waiting = true; protected volatile bool offlineNow, tcpOnlyNow, proxiedNow;
+        protected bool waiting = true, limited; /* limited: some of it can't be measured on this PC or is off - waiting won't change that */ protected volatile bool offlineNow, tcpOnlyNow, proxiedNow;
         DateTime netAt;
         public volatile int GwSecNow = 2, NetSecNow = 5;
         public DateTime GwAt; public DateTime NetAt { get { return netAt; } }   /* steady-clock time of the newest router / internet sample (old after sleep) */
@@ -388,7 +388,7 @@ namespace AdeeboMeter
         {
             if (sit.Has(Situation.Kind.Unconfirmed) && (Clock.Mono - netJoinedAt).TotalSeconds < 45) { Set(0, AdeeboMeter.L.T("Checking your connection...")); waiting = true; }   /* 22 Dec: the first checks aren't back yet - no sign-in page is meant */
             else if (sit.Has(Situation.Kind.Unconfirmed)) { Set(0, AdeeboMeter.L.T("Connected, but the internet isn't confirmed yet. Open your browser: a sign-in page may be waiting.")); waiting = true; }
-            else if (sit.Has(Situation.Kind.Proxy)) { Set(0, AdeeboMeter.L.T("Web pages go through a proxy on this network, so the internet can't be checked directly. No fault seen.")); waiting = true; }
+            else if (sit.Has(Situation.Kind.Proxy)) { Set(0, AdeeboMeter.L.T("Web pages go through a proxy on this network, so the internet can't be checked directly. No fault seen.")); waiting = limited = true; }
             else return false;
             return true;
         }
@@ -397,9 +397,9 @@ namespace AdeeboMeter
             if (noV4 && apipaNow != "") Set(1, AdeeboMeter.L.F("{0} is only half connected: the router gave it no IPv4 address, so some sites and apps may fail. Reconnect; if that doesn't help, restart the router.", apipaNow));
             // review 1.1.6 D1 #1: nothing past this PC measured yet (or every check is off) - say so, never a green "all quiet" from no data
             else if (sit.Few) { Set(0, AdeeboMeter.L.T("Checking your connection...")); waiting = true; }   /* the first seconds on a network: too early for "all quiet" */
-            else if (sit.NoNet && (sit.NoRouter || sit.RouterQuiet) && sit.NoNames) { Set(0, Cfg.NetSec == 0 && Cfg.GwSec == 0 ? AdeeboMeter.L.T("Nothing measured - the router and internet checks are off in Settings.") : Cfg.NetSec == 0 && sit.RouterQuiet ? AdeeboMeter.L.T("Your router never answers checks and the internet check is off in Settings, so nothing is said about the connection.") : AdeeboMeter.L.T("Checking your connection...")); waiting = true; }
+            else if (sit.NoNet && (sit.NoRouter || sit.RouterQuiet) && sit.NoNames) { Set(0, Cfg.NetSec == 0 && Cfg.GwSec == 0 ? AdeeboMeter.L.T("Nothing measured - the router and internet checks are off in Settings.") : Cfg.NetSec == 0 && sit.RouterQuiet ? AdeeboMeter.L.T("Your router never answers checks and the internet check is off in Settings, so nothing is said about the connection.") : AdeeboMeter.L.T("Checking your connection...")); waiting = true; limited = Cfg.NetSec == 0; }
             // hunt 19 T15-1: the internet leg not measured (its check off or stale) - never "All quiet" over it
-            else if (sit.NoNet) { Set(0, Cfg.NetSec == 0 ? AdeeboMeter.L.T("Your router answers - the internet check is off in Settings, so the internet isn't judged.") : AdeeboMeter.L.T("Your router answers - the internet hasn't been checked lately.")); waiting = true; }
+            else if (sit.NoNet) { Set(0, Cfg.NetSec == 0 ? AdeeboMeter.L.T("Your router answers - the internet check is off in Settings, so the internet isn't judged.") : AdeeboMeter.L.T("Your router answers - the internet hasn't been checked lately.")); waiting = true; limited = Cfg.NetSec == 0; }
             else if (sit.Doubt && f == null) { Set(0, SituationNow.DoubtText(sit)); waiting = true; }
             else if (sit.Has(Situation.Kind.Thin)) { Set(0, SituationNow.Thin(sit.Get(Situation.Kind.Thin))); waiting = true; }   /* never "All quiet" beside its own loss */
             else return false;

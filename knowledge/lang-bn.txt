@@ -9581,3 +9581,11 @@ Copy selection	নির্বাচিত অংশ কপি করুন
 Save log	লগ সংরক্ষণ করুন
 {0} countries left out	{0}টি দেশ বাদ দেওয়া হয়েছে
 same minute for all: the source's fault	সবগুলো একই মিনিটে: উৎসের ত্রুটি
+No fault seen	দোষ দেখা যায়নি
+Nothing looks wrong. How busy the disk is can't be read on this PC.	কোনো সমস্যা দেখা যাচ্ছে না। এই পিসিতে ডিস্ক কতটা ব্যস্ত তা পড়া যায় না।
+Can't be read on this PC	এই পিসিতে পড়া যায় না
+Doesn't answer pings	পিং-এ সাড়া দেয় না
+Using the most	সবচেয়ে বেশি ব্যবহার করছে
+Read / write	পড়া / লেখা
+Meeting mode	মিটিং মোড
+{0} GB free of {1} GB	{1} GB-এর মধ্যে {0} GB খালি

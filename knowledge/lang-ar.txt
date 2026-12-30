@@ -9581,3 +9581,11 @@ Copy selection	نسخ التحديد
 Save log	حفظ السجل
 {0} countries left out	{0} دولة تُركت جانبًا
 same minute for all: the source's fault	الدقيقة نفسها للجميع: خلل في المصدر
+No fault seen	لا خلل ظاهر
+Nothing looks wrong. How busy the disk is can't be read on this PC.	لا يبدو أن هناك خللًا. لا يمكن قراءة نشاط القرص على هذا الحاسوب.
+Can't be read on this PC	لا يمكن قراءته على هذا الحاسوب
+Doesn't answer pings	لا يرد على ping
+Using the most	الأكثر استخدامًا
+Read / write	القراءة / الكتابة
+Meeting mode	وضع الاجتماع
+{0} GB free of {1} GB	{0} غيغابايت خالية من {1}

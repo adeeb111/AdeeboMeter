@@ -30,7 +30,7 @@ namespace AdeeboMeter
         internal sealed class Result
         {
             public readonly List<Finding> Found = new List<Finding>();   /* the one that explains the most first; level 0 = worth knowing, no fault */
-            public bool NoPc, NoRouter, NoNet, NoNames;   /* not measured (off, not started, unreadable) */
+            public bool NoPc, NoDisk, NoRouter, NoNet, NoNames;   /* not measured (off, not started, unreadable) */
             public bool RouterQuiet;                      /* the router never answers ping: not a fault, and not a measurement */
             public bool Few;                              /* just joined: too few answers to say anything yet */
             public bool Vpn; public double UsualGw = double.NaN, UsualNet = double.NaN;   /* what it was judged against */
@@ -200,7 +200,7 @@ namespace AdeeboMeter
 
         static void Pc(In x, Result r)
         {
-            r.NoPc = double.IsNaN(x.Cpu) || double.IsNaN(x.Mem) || double.IsNaN(x.Disk) && double.IsNaN(x.DiskShare);
+            r.NoPc = double.IsNaN(x.Cpu) || double.IsNaN(x.Mem); r.NoDisk = double.IsNaN(x.Disk) && double.IsNaN(x.DiskShare);   /* 30 Dec (Adeeb, his work PC): the disk alone unread is said, but the processor and the memory are still judged - it held the whole verdict at "Checking" for good */
             if (x.Cpu > 80) Add(r, Kind.Cpu, Part.Pc, x.Cpu > 88 ? 2 : 1, Sure.Confirmed).Pct = x.Cpu;
             if (x.MemLv > 0) Add(r, Kind.Memory, Part.Pc, x.MemLv, Sure.Confirmed).Pct = x.Mem;
             Room(x, r); Shared(r, Kind.Disk, x.DiskShare, x.Disk, x.DiskMs); Shared(r, Kind.Driver, x.DriverShare, x.Driver, double.NaN);

@@ -34,7 +34,7 @@ namespace AdeeboMeter
             // PC-006: a network reading counts once - at the sample after its probe - not again at every PC tick until the next probe
             DateTime nat = m.NetAt, gat = m.GwAt; bool freshNet = nat != lastNetAt, freshGw = gat != lastGwAt; lastGwAt = gat;
             p.Net = freshNet ? m.NetPing.Last : double.NaN; p.Gw = freshGw ? m.GwPing.Last : double.NaN;
-            double v; p.DiskMs = pv.TryGetValue("diskms", out v) ? v : double.NaN; p.Faults = pv.TryGetValue("faults", out v) ? v : double.NaN; p.Perf = pv.TryGetValue("perf", out v) ? v : double.NaN;
+            double v; p.DiskMs = pv.TryGetValue("diskms", out v) ? v : double.NaN; if (double.IsNaN(p.DiskMs)) p.DiskMs = m.DiskOwnMs; p.Faults = pv.TryGetValue("faults", out v) ? v : double.NaN; p.Perf = pv.TryGetValue("perf", out v) ? v : double.NaN;
             double i1, i2; p.Dpc = pv.TryGetValue("dpc", out i1) && pv.TryGetValue("intr", out i2) && !double.IsNaN(i1) && !double.IsNaN(i2) ? i1 + i2 : double.NaN;
             p.Busy = pv.TryGetValue("idle", out v) && !double.IsNaN(v) ? Math.Max(0, Math.Min(100, 100 - v)) : double.NaN; double wd = m.Disk.Avg(5); if (!double.IsNaN(wd)) p.Busy = wd;   /* 22 Dec: the Windows disk alone, not the average of all of them */
             if (pv.TryGetValue("dbytes", out v) && !double.IsNaN(v)) p.DiskMBs = v / 1048576;

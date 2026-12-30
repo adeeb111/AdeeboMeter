@@ -555,7 +555,7 @@ namespace AdeeboMeter
                 Theme.Logo(g, new RectangleF(pad, y, 18 * S, 18 * S), false);
                 g.DrawString(L.T("AdeeboMeter"), fName, ink, pad + 24 * S, y + 1 * S);
                 float nw = Measure(L.T("AdeeboMeter"), fName, 0).Width;
-                Theme.Pill(g, s.Waiting ? L.T("Checking") : L.T(Word(s.Level)), fPill, pad + 24 * S + nw + 2 * S, y + 2 * S, s.Waiting ? 3 : s.Level, S);   /* review 1.1.6 U4 #3, D1 #10 */
+                Theme.Pill(g, s.Waiting ? s.WaitWord : L.T(Word(s.Level)), fPill, pad + 24 * S + nw + 2 * S, y + 2 * S, s.Waiting ? 3 : s.Level, S);   /* review 1.1.6 U4 #3, D1 #10 */
                 if (Cfg.Buddy) Buddy(g, new RectangleF(W - pad - 24 * S, y, 24 * S, 24 * S), s, false);   /* the buddy, awake, in the corner of the card */
                 else if (CardHovered) { string cd = s.Countdown + "s"; var cs = Measure(cd, fSmall, 0); g.DrawString(cd, fSmall, muted, W - pad - cs.Width, y + 2 * S); }   /* the countdown only while you look: unhovered, the card isn't redrawn each second */
                 y += 24 * S;
@@ -660,43 +660,39 @@ namespace AdeeboMeter
             }
         }
 
+        // the panel beside the corner card: title, one big number with its word, a bar or the last minute, at most a few lines, and who is behind it
         public static Bitmap DetailCard(Detail d)
         {
-            int W = (int)(280 * S); float pad = 14 * S, inner = W - 2 * pad;
-            float noteH = string.IsNullOrEmpty(d.Note) ? 0 : Measure(d.Note, fSmall, (int)inner).Height;
-            float h = pad + 22 * S + d.Lines.Count * 18 * S + (d.Top.Count > 0 ? 19 * S + d.Top.Count * 20 * S : 0) + (noteH > 0 ? noteH + 6 * S : 0) + pad;
-            int H = (int)Math.Ceiling(h);
+            int W = (int)(264 * S); float pad = 14 * S, inner = W - 2 * pad, big = d.Big == "" ? 0 : 34 * S, bar = double.IsNaN(d.Pct) ? 0 : 14 * S, hist = d.Hist == null ? 0 : 44 * S, note = string.IsNullOrEmpty(d.Note) ? 0 : Measure(d.Note, fSmall, (int)inner).Height + 6 * S;
+            int H = (int)Math.Ceiling(pad + 24 * S + big + bar + hist + d.Lines.Count * 21 * S + (d.Top.Count > 0 ? 24 * S + d.Top.Count * 21 * S : 0) + note + pad - 6 * S);
             var bmp = new Bitmap(W, H, PixelFormat.Format32bppArgb);
-            using (var g = Prep(bmp))
-            using (var ink = new SolidBrush(Theme.Ink))
-            using (var muted = new SolidBrush(Theme.Muted))
+            using (var g = Prep(bmp)) using (var ink = new SolidBrush(Theme.Ink)) using (var sub = new SolidBrush(Theme.Sub)) using (var cut = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
             {
-                var cr = new RectangleF(0.5f, 0.5f, W - 1, H - 1);
-                Theme.Fill(g, cr, 16 * S, Theme.Card); Theme.Stroke(g, cr, 16 * S, Theme.Line, 1);
-                float y = pad;
-                g.DrawString(d.Title, fName, ink, pad, y); y += 22 * S;
+                var cr = new RectangleF(0.5f, 0.5f, W - 1, H - 1); Theme.Fill(g, cr, 16 * S, Theme.Card); Theme.Stroke(g, cr, 16 * S, Theme.Line, 1);
+                float y = pad; float ww = d.Word == "" ? 0 : Measure(d.Word, fPill, 0).Width + 8 * S; g.DrawString(d.Title, fName, ink, new RectangleF(pad, y - 2 * S, inner - ww - 4 * S, 20 * S), cut);
+                if (d.Word != "") Theme.Pill(g, d.Word, fPill, W - pad - ww, y - 1 * S, d.Lv, S); y += 24 * S;
+                if (big > 0) { var bs = Measure(d.Big, fBig, 0); g.DrawString(d.Big, fBig, ink, pad - 2 * S, y - 2 * S); if (d.Sub != "") { var ss = Measure(d.Sub, fSmall, 0); g.DrawString(d.Sub, fSmall, sub, new RectangleF(pad + bs.Width + 4 * S, y - 2 * S + bs.Height - ss.Height - 4 * S, Math.Max(10, inner - bs.Width - 4 * S), ss.Height + 2), cut); } y += big; }
+                if (bar > 0) { var r = new RectangleF(pad, y, inner, 6 * S); Theme.Fill(g, r, 3 * S, Theme.Track); Theme.Fill(g, new RectangleF(r.X, r.Y, Math.Max(6 * S, r.Width * (float)Math.Max(0, Math.Min(100, d.Pct)) / 100f), r.Height), 3 * S, d.Lv == 1 || d.Lv == 2 ? Theme.Lv(d.Lv) : Theme.BlueLine); y += bar; }
+                if (hist > 0)
+                {
+                    var r = new RectangleF(pad, y, inner, 34 * S); Theme.Fill(g, r, 9 * S, Theme.Soft); double cap = 1; foreach (var h in new[] { d.Hist, d.Hist2 }) if (h != null) foreach (var v in h) if (!double.IsNaN(v) && v > cap) cap = v;
+                    Theme.Spark(g, RightAlign(d.Hist, 60), r, Theme.BlueLine, cap * 1.15, true); if (d.Hist2 != null) Theme.Spark(g, RightAlign(d.Hist2, 60), r, Theme.Orange, cap * 1.15, false); y += hist;
+                }
                 foreach (var l in d.Lines)
                 {
-                    g.DrawString(l[0], fBody, muted, pad, y);
-                    string v = Trunc(l[1], 30); var vs = Measure(v, fMono, 0);
-                    using (var vb = new SolidBrush(l.Length > 2 ? Theme.LvText(int.Parse(l[2], CultureInfo.InvariantCulture)) : Theme.Ink)) g.DrawString(v, fMono, vb, W - pad - vs.Width, y);
-                    y += 18 * S;
+                    int lv = l.Length > 2 ? int.Parse(l[2], CultureInfo.InvariantCulture) : 3; float x = pad; if (d.Dots) { Draw.LvDot(g, lv, pad + 1 * S, y + 6 * S, 7 * S, 7 * S); x += 14 * S; }
+                    var vs = Measure(l[1], fSmall, 0); g.DrawString(l[0], fSmall, sub, new RectangleF(x, y, Math.Max(10, W - pad - vs.Width - 6 * S - x), 19 * S), cut); using (var vb = new SolidBrush(lv == 1 || lv == 2 ? Theme.LvText(lv) : Theme.Ink)) g.DrawString(l[1], fSmall, vb, W - pad - vs.Width, y); y += 21 * S;
                 }
                 if (d.Top.Count > 0)
                 {
-                    y += 4 * S; g.DrawString(d.TopTitle, fTiny, muted, pad, y); y += 15 * S;
-                    using (var lp = new Pen(Theme.Line2))
-                        foreach (var t in d.Top)
-                        {
-                            g.DrawLine(lp, pad, y, W - pad, y);
-                            var vs = Measure(t[1], fMono, 0);
-                            using (var sf = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
-                                g.DrawString(t[0], fBody, ink, new RectangleF(pad, y + 3 * S, inner - vs.Width - 8 * S, 18 * S), sf);
-                            g.DrawString(t[1], fMono, ink, W - pad - vs.Width, y + 3 * S);
-                            y += 20 * S;
-                        }
+                    y += 4 * S; g.DrawString(d.TopTitle, fTiny, sub, pad, y); y += 20 * S; float vw = d.Top.Max(z => Measure(z[1], fSmall, 0).Width);
+                    for (int i = 0; i < d.Top.Count; i++)
+                    {
+                        var z = d.Top[i]; float right = W - pad - vw - 8 * S; if (i < d.Share.Count) { var r = new RectangleF(right - 48 * S, y + 6 * S, 48 * S, 5 * S); Theme.Fill(g, r, 2.5f * S, Theme.Track); Theme.Fill(g, new RectangleF(r.X, r.Y, Math.Max(5 * S, r.Width * (float)Math.Max(0, Math.Min(1, d.Share[i]))), r.Height), 2.5f * S, Theme.BlueLine); right = r.X - 6 * S; }
+                        g.DrawString(z[0], fSmall, ink, new RectangleF(pad, y, Math.Max(10, right - pad), 19 * S), cut); g.DrawString(z[1], fSmall, sub, W - pad - Measure(z[1], fSmall, 0).Width, y); y += 21 * S;
+                    }
                 }
-                if (noteH > 0) { y += 6 * S; g.DrawString(d.Note, fSmall, muted, new RectangleF(pad, y, inner, noteH + 2)); }
+                if (note > 0) g.DrawString(d.Note, fSmall, sub, new RectangleF(pad, y + 6 * S, inner, note + 2));
             }
             return bmp;
         }

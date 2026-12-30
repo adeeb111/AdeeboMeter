@@ -39,6 +39,9 @@ namespace AdeeboMeter
     {
         public string Title = "", Note = "", TopTitle = "";
         public List<string[]> Lines = new List<string[]>(), Top = new List<string[]>();
+        // 30 Dec (Adeeb: "enhance and simplify the side panels"): one big number, a word for it, a bar or the last minute, and who is behind it
+        public string Big = "", Sub = "", Word = ""; public int Lv = 3; public double Pct = double.NaN; public double[] Hist, Hist2; public bool Dots;   /* Dots: each line starts with its level */
+        public List<double> Share = new List<double>();   /* how full each Top line's bar is, 0-1 */
     }
 
     // what else happens with a new line in the timeline (the Linux engine has its own)
@@ -58,7 +61,7 @@ namespace AdeeboMeter
         public string Hint = "";
         public List<Timeline.Ev> Recent = new List<Timeline.Ev>();
         // review 1.1.6 D1 #1/#10: a snapshot starts as "checking" - no green verdict, no 0 ms, until something was measured
-        public int Level; public string Headline = AdeeboMeter.L.T("Checking your connection..."), Chip = "Checking", Flow = ""; public int Countdown; public bool Waiting = true, Offline;   /* Offline: no network at all (review 1.1.6 P1 #2 - the buddy reads this, not the translated headline) */
+        public int Level; public string Headline = AdeeboMeter.L.T("Checking your connection..."), Chip = "Checking", Flow = ""; public int Countdown; public bool Waiting = true, Limited, Offline; public string WaitWord { get { return AdeeboMeter.L.T(Limited ? "No fault seen" : "Checking"); } }   /* 30 Dec: "Checking" only while something is */   /* Offline: no network at all (review 1.1.6 P1 #2 - the buddy reads this, not the translated headline) */
         // 17 Dec (the "waiting shown as fine" family): the level to SHOW - unknown (grey) while it's still checking, never green.
         // Every dot, pill, ring and colour reads this; Level stays what the checks found (0 also while nothing is known yet).
         public int Shown { get { return Waiting && Level == 0 ? Levels.Unknown : Level; } }

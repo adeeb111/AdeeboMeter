@@ -9592,3 +9592,11 @@ Copy selection	Copier la sélection
 Save log	Enregistrer le journal
 {0} countries left out	{0} pays laissés de côté
 same minute for all: the source's fault	même minute pour tous : erreur de la source
+No fault seen	Aucun défaut vu
+Nothing looks wrong. How busy the disk is can't be read on this PC.	Rien d'anormal. L'activité du disque est illisible sur ce PC.
+Can't be read on this PC	Illisible sur ce PC
+Doesn't answer pings	Ne répond pas aux pings
+Using the most	Les plus gourmands
+Read / write	Lecture / écriture
+Meeting mode	Mode réunion
+{0} GB free of {1} GB	{0} Go libres sur {1} Go

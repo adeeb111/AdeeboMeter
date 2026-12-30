@@ -9581,3 +9581,11 @@ Copy selection	Copiar la selección
 Save log	Guardar el registro
 {0} countries left out	{0} países omitidos
 same minute for all: the source's fault	mismo minuto en todos: fallo de la fuente
+No fault seen	Sin fallos
+Nothing looks wrong. How busy the disk is can't be read on this PC.	Nada parece ir mal. En este PC no se puede leer la actividad del disco.
+Can't be read on this PC	No se puede leer en este PC
+Doesn't answer pings	No responde a pings
+Using the most	Los que más usan
+Read / write	Lectura / escritura
+Meeting mode	Modo reunión
+{0} GB free of {1} GB	{0} GB libres de {1} GB

@@ -666,14 +666,14 @@ namespace AdeeboMeter
                     snap.PathMain = new[] { "CPU 43% · RAM 93%", "signal 91% · gw 2 ms", "+12 ms past router", "118 ms", "14 ms · loss 0%" };
                     snap.PathSub = new[] { "Problem here · 16 threads · 16 GB", "OK · Adeeb ch 157 · 10.0.0.1", "OK · no VPN · MTU 1500", "Slow · 64.71.255.204", "OK · probe 1.1.1.1" };
                     var rnd = new Random(3); snap.DownHist = Enumerable.Range(0, 60).Select(i => 5 + 10 * Math.Abs(Math.Sin(i / 6.0)) + rnd.NextDouble() * 3).ToArray(); snap.UpHist = snap.DownHist.Select(v => v / 5).ToArray();
-                    var det = new Detail { Title = "Memory", TopTitle = "TOP BY MEMORY", Note = "Commit is the real \"can I open another app\" number." };
-                    det.Lines.Add(new[] { "In use", "14.9 of 16.0 GB" }); det.Lines.Add(new[] { "Commit", "21.2 of 24.0 GB", "2" }); det.Top.Add(new[] { "Edge (31)", "3.7 GB" }); det.Top.Add(new[] { "Teams (6)", "1.6 GB" });
+                    var work = SampleWork();
                     foreach (var dark in new[] { false, true })
                     {
                         Theme.Apply(dark); string tag = dark ? "dark" : "light";
                         using (var b = Draw.Chip(snap, 0.6)) b.Save(Path.Combine(Program.WriteDir, "sample_chip_" + tag + ".png"));
                         using (var b = Draw.Card(snap, new Dictionary<string, RectangleF>())) b.Save(Path.Combine(Program.WriteDir, "sample_card_" + tag + ".png"));
-                        using (var b = Draw.DetailCard(det)) b.Save(Path.Combine(Program.WriteDir, "sample_detail_" + tag + ".png"));
+                        foreach (var key in new[] { "cpu", "path", "inet", "net", "ram", "disk", "call" }) using (var b = Draw.DetailCard(work.Details[key])) b.Save(Path.Combine(Program.WriteDir, "sample_panel_" + key + "_" + tag + ".png"));
+                        using (var b = Draw.Card(work, new Dictionary<string, RectangleF>())) b.Save(Path.Combine(Program.WriteDir, "sample_work_" + tag + ".png"));
                     }
                     Theme.Apply(false);
                 });
