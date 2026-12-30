@@ -28,7 +28,7 @@ namespace AdeeboMeter
                 if (File.Exists(File1)) foreach (var l in File.ReadAllLines(File1))
                     {
                         int i = l.IndexOf('='), n; if (i < 0) continue; string k = l.Substring(0, i), v = l.Substring(i + 1); bool num = int.TryParse(v, NumberStyles.Integer, CultureInfo.InvariantCulture, out n);
-                        if (k == "zoom" && num) Zoom = Math.Max(80, Math.Min(175, n)); else if (k == "theme" && num && n >= -1 && n < 6) Theme = n; else if (k == "w" && num) W = Math.Max(820, Math.Min(8000, n)); else if (k == "h" && num) H = Math.Max(560, Math.Min(8000, n)); else if (k == "max") Max = v == "1"; else if (k == "corner") Corner = v == "1"; else if (k == "cornerx" && num) CornerX = n; else if (k == "cornery" && num) CornerY = n; else if (k == "text" && (v == "brand" || v == "reading")) TextFont = v; else if (k == "lang" && L.Languages.Any(x => x[0] == v)) Lang = v;
+                        if (k == "zoom" && num) Zoom = Math.Max(80, Math.Min(175, n)); else if (k == "theme" && num && n >= -1 && n < 6) Theme = n; else if (k == "w" && num) W = Math.Max(760, Math.Min(8000, n)); else if (k == "h" && num) H = Math.Max(480, Math.Min(8000, n)); else if (k == "max") Max = v == "1"; else if (k == "corner") Corner = v == "1"; else if (k == "cornerx" && num) CornerX = n; else if (k == "cornery" && num) CornerY = n; else if (k == "text" && (v == "brand" || v == "reading")) TextFont = v; else if (k == "lang" && L.Languages.Any(x => x[0] == v)) Lang = v;
                     }
             }
             catch (IOException e) { Program.Log("settings: " + e.Message); } catch (UnauthorizedAccessException e) { Program.Log("settings: " + e.Message); }

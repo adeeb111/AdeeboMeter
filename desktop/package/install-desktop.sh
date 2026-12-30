@@ -30,7 +30,8 @@ fi
 
 sh "$here/install.sh" "$here/adeebometer"
 
-work=$(mktemp -d); trap 'rm -rf "$work"; rm -f "$bin.new"' EXIT
+# not in /tmp: a hardened system lets nothing run from there, and the window unpacks its libraries first
+work=$(mktemp -d /usr/local/lib/.adeebometer.XXXXXX); trap 'rm -rf "$work"; rm -f "$bin.new"' EXIT
 install -m 0755 "$new" "$bin.new"
 # it paints its icon and one page before it replaces anything
 HOME=$work XDG_CONFIG_HOME=$work timeout 120 "$bin.new" --icon "$work/icon.png" >/dev/null && [ -s "$work/icon.png" ] || fail "the window doesn't run on this machine; the engine is in and watching"

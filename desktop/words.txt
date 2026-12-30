@@ -329,3 +329,28 @@ Drag it where you want it, then press Done moving.	Glissez-le où vous voulez, p
 Clicks go through it. It stays when you close this window; Ctrl Q ends both.	Les clics passent au travers. Il reste quand vous fermez cette fenêtre ; Ctrl Q arrête les deux.	Los clics lo atraviesan. Se queda al cerrar esta ventana; Ctrl Q cierra ambos.	تمر النقرات من خلاله. يبقى عند إغلاق هذه النافذة؛ و Ctrl Q ينهي الاثنين.	ক্লিক এর ভেতর দিয়ে যায়। এই উইন্ডো বন্ধ করলেও থাকে; Ctrl Q দুটোই বন্ধ করে।	点击会穿透它。关闭此窗口后它仍保留；Ctrl Q 会同时退出两者。
 They all began in the same minute: that is the source's measuring that failed, not the countries.	Elles ont toutes commencé à la même minute : c'est la mesure de la source qui a échoué, pas les pays.	Todos empezaron en el mismo minuto: falló la medición de la fuente, no los países.	بدأت كلها في الدقيقة نفسها: القياس لدى المصدر هو الذي تعطل، لا الدول.	সবগুলো একই মিনিটে শুরু: উৎসের মাপে ত্রুটি হয়েছে, দেশগুলোতে নয়।	它们都在同一分钟开始：是数据源的测量出错，而不是这些国家中断。
 Left out	Laissés de côté	Omitidos	تُركت جانبًا	বাদ দেওয়া হয়েছে	已略去
+This folder isn't there any more.	Ce dossier n'existe plus.	Esta carpeta ya no existe.	لم يعد هذا المجلد موجودًا.	এই ফোল্ডার আর নেই।	此文件夹已不存在。
+Not counted here, because they are drives of their own:	Non comptés ici, car ce sont des disques à part :	No se cuentan aquí porque son unidades aparte:	غير محسوبة هنا لأنها أقراص مستقلة:	এখানে ধরা হয়নি, কারণ এগুলো আলাদা ড্রাইভ:	此处未计入，因为它们是独立的驱动器：
+Which of them are for security isn't known.	On ne sait pas lesquelles concernent la sécurité.	No se sabe cuáles son de seguridad.	لا يُعرف أيها للأمان.	এর মধ্যে কোনগুলো নিরাপত্তার তা জানা নেই।	无法得知其中哪些是安全更新。
+Buffer race	La course au tampon	Carrera del búfer	سباق التخزين المؤقت	বাফার দৌড়	缓冲竞赛
+Six streams, six speeds: keep the picture moving.	Six flux, six débits : gardez l'image en mouvement.	Seis transmisiones, seis velocidades: que la imagen no pare.	ستة بثوث وست سرعات: أبقِ الصورة تتحرك.	ছয়টি স্ট্রিম, ছয়টি গতি: ছবি চালু রাখুন।	六路视频、六种速度：让画面不停。
+Whose fault?	À qui la faute ?	¿De quién es la culpa?	من المسؤول؟	দোষ কার?	是谁的问题？
+Read the evidence for each dip and blame the right hop.	Lisez les indices de chaque baisse et trouvez le bon responsable.	Lea las pistas de cada bajón y culpe al tramo correcto.	اقرأ أدلة كل هبوط وحدد الجزء المسؤول.	প্রতিটি পতনের প্রমাণ পড়ে ঠিক অংশটিকে দায়ী করুন।	阅读每次下降的线索，找出真正的环节。
+4K or not?	4K ou pas ?	¿4K o no?	4K أم لا؟	4K না কি নয়?	是 4K 吗？
+Six homes, six lines: what quality will really play?	Six foyers, six lignes : quelle qualité passera vraiment ?	Seis casas, seis líneas: ¿qué calidad se verá de verdad?	ستة منازل وستة خطوط: أي جودة ستعمل فعلًا؟	ছয়টি বাড়ি, ছয়টি লাইন: আসলে কোন মান চলবে?	六个家庭、六条线路：真正能播放哪种画质？
+Spot the scam	Repérez l'arnaque	Detecte la estafa	اكتشف الاحتيال	প্রতারণা ধরুন	识破骗局
+Six messages about money. Which ones are traps?	Six messages sur l'argent. Lesquels sont des pièges ?	Seis mensajes sobre dinero. ¿Cuáles son trampas?	ست رسائل عن المال. أيها فخ؟	টাকা নিয়ে ছয়টি বার্তা। কোনগুলো ফাঁদ?	六条关于钱的信息，哪些是陷阱？
+The penny-stock trap	Le piège des actions à deux sous	La trampa de las acciones de centavos	فخ الأسهم الرخيصة	সস্তা শেয়ারের ফাঁদ	低价股陷阱
+Why +300% lists are full of tiny, risky companies.	Pourquoi les listes « +300 % » sont pleines de petites sociétés risquées.	Por qué las listas de +300 % están llenas de empresas pequeñas y arriesgadas.	لماذا تمتلئ قوائم +300% بشركات صغيرة ومحفوفة بالمخاطر.	+৩০০% তালিকা কেন ছোট, ঝুঁকিপূর্ণ কোম্পানিতে ভরা।	为什么“+300%”榜单里都是高风险的小公司。
+Delayed or live?	Différé ou en direct ?	¿Con retraso o en vivo?	متأخر أم مباشر؟	দেরিতে না সরাসরি?	延迟还是实时？
+Which clock is each price on?	À quelle heure date chaque prix ?	¿De qué hora es cada precio?	إلى أي وقت يعود كل سعر؟	প্রতিটি দাম কোন সময়ের?	每个价格是什么时间的？
+Currency trip	Voyage des devises	Viaje de divisas	رحلة العملات	মুদ্রার যাত্রা	货币之旅
+A US stock bought in Canadian dollars - follow the money.	Une action américaine achetée en dollars canadiens : suivez l'argent.	Una acción de EE. UU. comprada en dólares canadienses: siga el dinero.	سهم أمريكي مشترى بالدولار الكندي: تتبّع المال.	কানাডীয় ডলারে কেনা মার্কিন শেয়ার: টাকার পথ দেখুন।	用加元购买美股：跟着钱走。
+Lag lab	Labo de la latence	Laboratorio del retardo	مختبر التأخير	ল্যাগ ল্যাব	延迟实验室
+Your connection, your broker and what a slow moment really changes.	Votre connexion, votre courtier et ce qu'un ralentissement change vraiment.	Su conexión, su bróker y lo que de verdad cambia un momento lento.	اتصالك ووسيطك وما الذي تغيّره لحظة بطء فعلًا.	আপনার সংযোগ, ব্রোকার আর ধীর মুহূর্ত আসলে কী বদলায়।	您的连接、您的券商，以及一瞬的缓慢究竟改变什么。
+Bull or bear?	Haussier ou baissier ?	¿Alcista o bajista?	صاعد أم هابط؟	বুল না বেয়ার?	牛市还是熊市？
+Six made-up headlines and charts: bull, bear, dip or recession?	Six titres et courbes inventés : hausse, baisse, creux ou récession ?	Seis titulares y gráficos inventados: ¿alza, baja, bajón o recesión?	ستة عناوين ورسوم مختلقة: صعود أم هبوط أم تراجع أم ركود؟	ছয়টি বানানো শিরোনাম ও চার্ট: বুল, বেয়ার, পতন না মন্দা?	六条虚构的标题和图表：牛市、熊市、回调还是衰退？
+The way in	L'accès	La entrada	طريق الدخول	ঢোকার পথ	入口
+If someone takes it	Si quelqu'un le prend	Si alguien se lo lleva	إذا أخذه أحد	কেউ নিয়ে গেলে	如果被人拿走
+Inside	À l'intérieur	Por dentro	في الداخل	ভেতরে	内部
+{0} minutes are left out: the clock wasn't set yet when they were written.	{0} minutes sont laissées de côté : l'horloge n'était pas encore réglée quand elles ont été écrites.	Se omiten {0} minutos: el reloj aún no estaba en hora cuando se escribieron.	تُركت {0} دقيقة جانبًا: لم تكن الساعة مضبوطة بعد عند كتابتها.	{0} মিনিট বাদ: লেখার সময় ঘড়ি তখনো ঠিক করা হয়নি।	已略去 {0} 分钟：写入时时钟尚未校准。

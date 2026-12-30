@@ -267,8 +267,16 @@ namespace AdeeboMeter
             });
             T("a day, minute by minute: only that day's, in order, and nothing made up for a minute nobody measured", () =>
             {
-                Data("day"); var v = new double[13]; for (int i = 0; i < 13; i++) v[i] = double.NaN; v[0] = 3; v[6] = -1; v[5] = 21.5; History.Minute(Clocks.Up(), v, "Home, sweet", "w", ""); v[0] = 2; History.Minute(Clocks.Up(), v, "Home", "w", "x"); DateTime first; var a = wall; Is(History.Between(a.AddHours(-1), a.AddHours(1), out first).Count, 2, "both"); Is(first > a.AddHours(-1), true, "the first"); Is(History.Between(a.AddDays(-2), a.AddDays(-1), out first).Count, 0, "another day");
+                Data("day"); var v = new double[13]; for (int i = 0; i < 13; i++) v[i] = double.NaN; v[0] = 3; v[6] = -1; v[5] = 21.5; History.Minute(Clocks.Up(), v, "Home, sweet", "w", ""); v[0] = 2; History.Minute(Clocks.Up(), v, "Home", "w", "x"); DateTime first; int no, bad; var a = wall; Is(History.Between(a.AddHours(-1), a.AddHours(1), out first, out no, out bad).Count, 2, "both"); Is(first > a.AddHours(-1), true, "the first"); Is(History.Between(a.AddDays(-2), a.AddDays(-1), out first, out no, out bad).Count, 0, "another day");
                 var d = (Dictionary<string, object>)Json.Parse(Mcp.Answer(null, "__day", new Dictionary<string, object> { { "day", wall.ToLocalTime().ToString("yyyy-MM-dd") } }).Item2); var m = (List<object>)((List<object>)d["minutes"])[0]; Is(m[1] == null && m[2] == null && m[7] == null, true, "not measured"); Is((double)m[6], 21.5, "the delay"); Is(m[13] as string, "Home  sweet", "the network"); Is((bool)d["kept"], true, "kept");
+            });
+            T("a clock set right by hand where only a battery vouched for it: what is written after it has the right time", () =>
+            {
+                Data("byhand"); synced = false; Clocks.Battery = () => true; Clocks.ResetForTest(); wall = wall.AddHours(5); Boot("H"); Clocks.Look(); Runs.Save(true); up += 120; wall = wall.AddSeconds(120).AddHours(-5); Clocks.Look(); up += 60; wall = wall.AddSeconds(60); Clocks.Look(); bool sure; var t0 = Runs.TimeOf(Runs.Me.N, up, wall, out sure); Is(Math.Abs((t0 - wall).TotalSeconds) < 2, true, "it says " + t0 + ", it is " + wall); synced = true; Clocks.Battery = () => false; Clocks.ResetForTest();
+            });
+            T("history that was overwritten isn't told as a day nobody watched", () =>
+            {
+                Data("zeros"); Directory.CreateDirectory(Path.Combine(Cfg.DataDir, "history")); File.WriteAllBytes(Path.Combine(Cfg.DataDir, "history", "minutes-000000000001.csv"), new byte[5000]); DateTime first; int no, bad; Is(History.Between(wall.AddHours(-1), wall.AddHours(1), out first, out no, out bad).Count, 0, "lines"); Is(bad > 0, true, "it is said");
             });
             T("damaged run files: no crash, no run's number twice", () => { Data("runs"); Go(100); Ledger.Record("net", 3, "x"); Boot("B"); int n = Runs.Me.N; Ledger.Record("net", 3, "y"); File.WriteAllText(Path.Combine(Cfg.DataDir, "alive.txt"), "\0\0"); File.WriteAllText(Path.Combine(Cfg.DataDir, "runs.txt"), "junk\n1\t2"); Is(Boot("C") == null, true, "nothing left of it"); Is(Runs.Me.N > n, true, "a new number"); Is(Ledger.After(0).Count(), 2, "lines still read"); });
             T("hot and cool all day: a few lines, and a sensor that's gone isn't good news", () =>

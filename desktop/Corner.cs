@@ -19,7 +19,7 @@ namespace AdeeboMeter
         [DllImport("libX11.so.6")] static extern int XFlush(IntPtr d);
         [DllImport("libXext.so.6")] static extern void XShapeCombineRectangles(IntPtr d, IntPtr w, int kind, int x, int y, IntPtr rects, int n, int op, int order);
         [DllImport("libXext.so.6")] static extern void XShapeCombineMask(IntPtr d, IntPtr w, int kind, int x, int y, IntPtr mask, int op);
-        static IntPtr display; static Window at; static Face face; public static bool Moving; static string was = "";
+        static IntPtr display; static Window at; static Face face; public static bool Moving; public static Action Gone = delegate { }; static string was = "";
         public static bool Shown { get { return at != null; } }
         // the shape clicks can hit: nothing, or (while it is moved) all of it
         static void Through(bool on)
@@ -28,8 +28,8 @@ namespace AdeeboMeter
         }
         public static void Set(bool on)
         {
-            if (!on) { Moving = false; if (at != null) { at.Close(); at = null; face = null; } return; } if (at != null) return; double k = Cfg.Zoom / 100.0; face = new Face(); at = new Window { Title = "AdeeboMeter corner", Width = 168 * k, Height = 30 * k, CanResize = false, WindowDecorations = WindowDecorations.None, ShowInTaskbar = false, ShowActivated = false, Topmost = true, Focusable = false, Opacity = 0.82, Content = face, WindowStartupLocation = WindowStartupLocation.Manual, TransparencyLevelHint = new[] { WindowTransparencyLevel.Transparent }, Background = Brushes.Transparent };
-            at.Position = Spot(); at.Opened += delegate { at.Position = Spot(); Through(!Moving); }; at.PositionChanged += (o, e) => { if (Moving) { Cfg.CornerX = e.Point.X; Cfg.CornerY = e.Point.Y; } }; at.Show();
+            if (!on) { Moving = false; var old = at; at = null; face = null; if (old != null) old.Close(); return; } if (at != null) return; double k = Cfg.Zoom / 100.0; face = new Face(); at = new Window { Title = "AdeeboMeter corner", Width = 168 * k, Height = 30 * k, CanResize = false, WindowDecorations = WindowDecorations.None, ShowInTaskbar = false, ShowActivated = false, Topmost = true, Focusable = false, Opacity = 0.82, Content = face, WindowStartupLocation = WindowStartupLocation.Manual, TransparencyLevelHint = new[] { WindowTransparencyLevel.Transparent }, Background = Brushes.Transparent };
+            at.Position = Spot(); var self = at; at.Closed += delegate { if (at != self) return; at = null; face = null; Moving = false; Gone(); };   /* somebody else closed it */ at.Opened += delegate { if (at != self) return; at.Position = Spot(); Through(!Moving); }; at.PositionChanged += (o, e) => { if (Moving) { Cfg.CornerX = e.Point.X; Cfg.CornerY = e.Point.Y; } }; at.Show();
         }
         // where it was put, if that is still on a screen; else the lower right corner
         static PixelPoint Spot()
@@ -57,7 +57,7 @@ namespace AdeeboMeter
         public static bool AtStart
         {
             get { return File.Exists(Auto); }
-            set { try { if (value) { Directory.CreateDirectory(Path.GetDirectoryName(Auto)); File.WriteAllText(Auto, "[Desktop Entry]\nType=Application\nName=AdeeboMeter corner widget\nExec=\"" + (Environment.ProcessPath ?? "adeebometer-window") + "\" --corner\nIcon=adeebometer\nTerminal=false\n"); } else File.Delete(Auto); } catch (IOException e) { Program.Log("autostart: " + e.Message); } catch (UnauthorizedAccessException e) { Program.Log("autostart: " + e.Message); } }
+            set { try { if (value) { Directory.CreateDirectory(Path.GetDirectoryName(Auto)); File.WriteAllText(Auto, "[Desktop Entry]\nType=Application\nName=AdeeboMeter corner widget\nTryExec=" + (Environment.ProcessPath ?? "adeebometer-window") + "\nExec=\"" + (Environment.ProcessPath ?? "adeebometer-window") + "\" --corner\nIcon=adeebometer\nTerminal=false\n"); } else File.Delete(Auto); } catch (IOException e) { Program.Log("autostart: " + e.Message); } catch (UnauthorizedAccessException e) { Program.Log("autostart: " + e.Message); } }
         }
     }
 }

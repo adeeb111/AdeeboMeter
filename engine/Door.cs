@@ -113,7 +113,7 @@ namespace AdeeboMeter
                     byte[] b; int got = lines.Next(30000, out b); if (got == 0) continue;   /* nothing yet: it may be silent as long as nobody waits for its place */
                     if (got == -2) { Send(c.S, Error(-32600, "Invalid request: a message can be 64 KB at most"), WriteMs); return; }
                     if (got < 0) return; if (Blank(b)) continue; lock (k) c.Asking = true; string answer;
-                    try { string said = Text(b); answer = said == "window" ? ask("__window", null).Item2 : said.StartsWith("day ", StringComparison.Ordinal) ? ask("__day", new Dictionary<string, object> { { "day", said.Substring(4).Trim() } }).Item2 : Mcp.Handle(said, ask); }   /* the desktop window asks with one plain word */ catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("door: " + e); answer = Error(-32603, "AdeeboMeter couldn't answer that"); }
+                    try { string said = Text(b); answer = said == "window" ? ask("__window", null).Item2 : said != null && said.StartsWith("day ", StringComparison.Ordinal) ? ask("__day", new Dictionary<string, object> { { "day", said.Substring(4).Trim() } }).Item2 : Mcp.Handle(said, ask); }   /* the desktop window asks with one plain word */ catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("door: " + e); answer = Error(-32603, "AdeeboMeter couldn't answer that"); }
                     bool ok = answer == null || Send(c.S, answer, WriteMs); lock (k) { c.Asking = false; c.Last = Clock.Mono; } if (!ok) return;
                 }
             }
@@ -233,6 +233,7 @@ namespace AdeeboMeter
             if (Blank(b)) return; string s = Text(b); if (s != null) s = s.TrimEnd('\r');
             string here = Mcp.Handle(s, (t, a) => Tuple.Create(false, "")); if (s == null) { Tell(o, here); return; }
             if (here == null) { l.Tell(s); return; }   /* a notification: nobody waits for an answer */
+            if (s.TrimStart().Length == 0 || s.TrimStart()[0] != '{' && s.TrimStart()[0] != '[') { Tell(o, here); return; }   /* the window's own plain words are no question of an assistant */
             string answer = l.Ask(s); if (answer == null) { string why = l.Why; answer = Mcp.Handle(s, (t, a) => Tuple.Create(false, why)); }   /* the engine isn't there: who we are and what can be asked is still said */
             Tell(o, answer);
         }

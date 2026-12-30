@@ -24,7 +24,7 @@ namespace AdeeboMeter
         static string Seal(string s) { return s + "#" + Sum(s).ToString("x8", C); }
         static string Open(string l) { int i = l.Length - 9; uint h; return i > 0 && l[i] == '#' && uint.TryParse(l.Substring(i + 1), NumberStyles.HexNumber, C, out h) && h == Sum(l.Substring(0, i)) ? l.Substring(0, i) : null; }
         long FirstOf(string f) { long n; return long.TryParse(Path.GetFileNameWithoutExtension(f).Substring(name.Length + 1), NumberStyles.None, C, out n) ? n : -1; }
-        public List<string> Files() { try { return Directory.Exists(dir()) ? Directory.GetFiles(dir(), name + "-*.csv").Where(f => FirstOf(f) >= 0).OrderBy(FirstOf).ToList() : new List<string>(); } catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { ReadErrors++; Program.Log("history: " + e.Message); return new List<string>(); } }
+        public List<string> Files() { try { return Directory.GetFiles(dir(), name + "-*.csv").Where(f => FirstOf(f) >= 0).OrderBy(FirstOf).ToList(); } catch (DirectoryNotFoundException) { return new List<string>(); }   /* not there yet; closed to us is something else */ catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { ReadErrors++; Program.Log("history: " + e.Message); return new List<string>(); } }
         // atLeast: the highest number known from elsewhere, so a damaged last file never gives one out again
         public void Start(long atLeast)
         {
@@ -81,7 +81,7 @@ namespace AdeeboMeter
             {
                 var sb = new StringBuilder(); var b = new char[8192]; while (true)
                 {
-                    int n; try { n = r.Read(b, 0, b.Length); } catch (IOException e) { ReadErrors++; Program.Log("history read: " + e.Message); yield break; } if (n <= 0) yield break;
+                    int n; try { n = r.Read(b, 0, b.Length); } catch (IOException e) { ReadErrors++; Program.Log("history read: " + e.Message); yield break; } if (n <= 0) { if (sb.Length > 0 && bad != null) bad(); yield break; }
                     for (int i = 0; i < n; i++) { if (b[i] != '\n') { if (sb.Length < 2000) sb.Append(b[i]); continue; } string t = Open(sb.ToString()); sb.Clear(); int c = t == null ? -1 : t.IndexOf(','); long id; if (c > 0 && long.TryParse(t.Substring(0, c), NumberStyles.None, C, out id)) yield return new KeyValuePair<long, string>(id, t.Substring(c + 1)); else if (bad != null) bad(); }
                 }
             }
@@ -93,7 +93,7 @@ namespace AdeeboMeter
             for (int i = from; i < f.Count; i++) foreach (var l in Lines(f[i])) if (l.Key > top) { top = l.Key; yield return l; }
             foreach (var h in wait) if (h.Key > top) { string t = Open(h.Value); yield return new KeyValuePair<long, string>(h.Key, t.Substring(t.IndexOf(',') + 1)); }
         }
-        public IEnumerable<KeyValuePair<long, string>> Of(string file) { return Lines(file); }
+        public IEnumerable<KeyValuePair<long, string>> Of(string file, Action bad = null) { return Lines(file, bad); }
         public KeyValuePair<long, string>? First(string file) { foreach (var l in Lines(file)) return l; return null; }
         public static long Number(string file) { long n; return long.TryParse(Path.GetFileNameWithoutExtension(file).Split('-').Last(), NumberStyles.None, C, out n) ? n : 0; }
         // the oldest files go: past so many, or when gone says that everything in one is old. The two newest always stay
@@ -116,6 +116,7 @@ namespace AdeeboMeter
         {
             double now = Offset; if (first) { first = false; offset = now; Set = Runs.TrustThisBoot == 2 || Synced(); Known = Set || Runs.TrustThisBoot == 1 || Battery(); if (!Known) Program.Log("clock: no time server has set it yet - what is written now gets its right time when one does"); return TimeSpan.Zero; }
             double by = now - offset; offset = now; bool jumped = Math.Abs(by) >= 2; if (jumped) Program.Log("clock: it moved by " + Math.Round(by).ToString(CultureInfo.InvariantCulture) + " s");
+            if (jumped && Known && !Set) Runs.Corrected();   /* only a clock battery vouched for it: whoever set the clock now knows better */
             if (jumped && Set && !Synced()) { Set = Known = false; Program.Log("clock: it was changed by something else than a time server - it isn't trusted until one sets it"); }   /* lines written now get their time from what the time server said before */
             if (!Set && Synced()) { Set = Known = true; Runs.Save(true); Program.Log("clock: set by a time server"); } return jumped ? TimeSpan.FromSeconds(by) : TimeSpan.Zero;
         }
@@ -144,6 +145,7 @@ namespace AdeeboMeter
         public static Run Me { get { return me; } }
         public static int TrustThisBoot { get { lock (k) { int t; return me != null && trust.TryGetValue(me.Boot, out t) ? t : 0; } } }
         static void Know(string boot, double off, int t) { int had; if (trust.TryGetValue(boot, out had) && had >= t) return; trust[boot] = t; known[boot] = off; }
+        internal static void Corrected() { lock (k) { int t; if (me == null || !trust.TryGetValue(me.Boot, out t) || t != 1) return; known[me.Boot] = me.Off = Clocks.Offset; Save(true); } }
         // the run before this one (null: the first ever); this one begins
         public static Run Begin()
         {
@@ -281,10 +283,11 @@ namespace AdeeboMeter
             var m = new M { V = new double[13], Net = c[17], Link = c[18] }; for (int i = 0; i < 13; i++) { double v; m.V[i] = double.TryParse(c[4 + i], NumberStyles.Float, C, out v) ? v : double.NaN; } if (c[3] == "1") { m.Utc = w; m.Sure = true; } else m.Utc = Runs.TimeOf(run, up, w, out m.Sure); return m;
         }
         // the minutes between two moments. Only the files that can hold them are read: each begins where the one before ends
-        public static List<M> Between(DateTime a, DateTime b, out DateTime first)
+        public static List<M> Between(DateTime a, DateTime b, out DateTime first, out int unsure, out int broken)
         {
-            first = DateTime.MinValue; var f = book.Files(); var begins = f.Select(x => { var l = book.First(x); var m = l == null ? null : Of(l.Value.Value); return m == null ? DateTime.MinValue : m.Utc; }).ToList(); if (begins.Any(x => x != DateTime.MinValue)) first = begins.First(x => x != DateTime.MinValue);
-            var r = new List<M>(); for (int i = 0; i < f.Count; i++) { if (i + 1 < f.Count && begins[i + 1] != DateTime.MinValue && begins[i + 1] < a.AddHours(-1) || begins[i] > b.AddHours(1)) continue; foreach (var l in book.Of(f[i])) { var m = Of(l.Value); if (m != null && m.Utc >= a && m.Utc < b) r.Add(m); } } return r.OrderBy(m => m.Utc).ToList();
+            // a file whose first line has no certain time is never passed over; a minute without one belongs to no day
+            first = DateTime.MinValue; int no = 0, bad = 0; var f = book.Files(); var begins = f.Select(x => { var l = book.First(x); var m = l == null ? null : Of(l.Value.Value); return m == null || !m.Sure ? DateTime.MinValue : m.Utc; }).ToList(); if (begins.Any(x => x != DateTime.MinValue)) first = begins.First(x => x != DateTime.MinValue);
+            var r = new List<M>(); for (int i = 0; i < f.Count; i++) { if (i + 1 < f.Count && begins[i + 1] != DateTime.MinValue && begins[i + 1] < a.AddHours(-1) || begins[i] > b.AddHours(1)) continue; foreach (var l in book.Of(f[i], () => bad++)) { var m = Of(l.Value); if (m == null || m.Utc < a || m.Utc >= b) continue; if (m.Sure) r.Add(m); else no++; } } unsure = no; broken = bad; return r.OrderBy(m => m.Utc).ToList();
         }
         // a file is a week of minutes
         public static void Tidy()

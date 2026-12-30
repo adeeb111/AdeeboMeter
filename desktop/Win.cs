@@ -15,7 +15,8 @@ namespace AdeeboMeter
 
     static partial class Win
     {
-        sealed class Hit { public RectangleF R, Full; public Action Go; public string Name; public Field F; }
+        sealed class Hit { public RectangleF R, Full; public Action Go; public string Name, Said; public Field F; }
+        static string part = ""; static readonly Dictionary<string, int> twin = new Dictionary<string, int>();   /* two buttons may read the same: each has a name of its own for the keyboard - its part of the window, and which one it is */
         static float S { get { return Draw.S; } }
         public static string Tab = "today"; static readonly Dictionary<string, float> scroll = new Dictionary<string, float>(), need = new Dictionary<string, float>();
         static List<Hit> hits = new List<Hit>(); static PointF mouse = new PointF(-1, -1); static string focus = ""; static Field field; static float ox, oy; static RectangleF view, bar; static float W, H, grab = float.NaN; static bool finding; static readonly Field find = new Field { Name = "find" }; static int findAt; static List<Tuple<string, string, string, Action>> found = new List<Tuple<string, string, string, Action>>();
@@ -38,14 +39,14 @@ namespace AdeeboMeter
         // ---------- what the pages paint with
         static bool Hot(RectangleF r) { var p = new PointF(mouse.X - ox, mouse.Y - oy); return r.Contains(p) && view.Contains(mouse); }
         static void Act(RectangleF r, string name, Action go) { Put(r, new Hit { Go = go, Name = name }); }
-        static void Put(RectangleF r, Hit h) { r.Offset(ox, oy); if (!r.IntersectsWith(view) && view.Width > 0) { if (Tab == "") return; } h.Full = r; h.R = view.Width > 0 ? RectangleF.Intersect(r, view) : r;   /* a click takes only what is seen: what is scrolled under the top line isn't there */ hits.Add(h); }
+        static void Put(RectangleF r, Hit h) { r.Offset(ox, oy); if (!r.IntersectsWith(view) && view.Width > 0) { if (Tab == "") return; } h.Said = h.Name; if (h.F == null && h.Name != "") { string k0 = part + h.Name; int nth; twin.TryGetValue(k0, out nth); twin[k0] = nth + 1; h.Name = nth == 0 ? k0 : k0 + "\u0001" + nth; } h.Full = r; h.R = view.Width > 0 ? RectangleF.Intersect(r, view) : r;   /* a click takes only what is seen: what is scrolled under the top line isn't there */ hits.Add(h); }
         static StringFormat Nw(StringAlignment a = StringAlignment.Near) { return new StringFormat { FormatFlags = StringFormatFlags.NoWrap | (L.IsRtl ? StringFormatFlags.DirectionRightToLeft : 0), Trimming = StringTrimming.EllipsisCharacter, Alignment = a }; }
         static StringFormat Wrap() { return new StringFormat { FormatFlags = L.IsRtl ? StringFormatFlags.DirectionRightToLeft : 0, Trimming = StringTrimming.EllipsisWord }; }
         static void T(Graphics g, string s, Font f, Color c, float x, float y, float w, StringAlignment a = StringAlignment.Near) { using (var b = new SolidBrush(c)) Draw.Str(g, s, f, b, new RectangleF(x, y, Math.Max(1, w), f.GetHeight() + 2), Nw(a)); }
         static float Tw(Graphics g, string s, Font f, Color c, float x, float y, float w) { float h = Draw.Measure(s, f, (int)w).Height; using (var b = new SolidBrush(c)) Draw.Str(g, s, f, b, new RectangleF(x, y, w, h + 4), Wrap()); return h; }
         static float Mw(string s, Font f) { return Draw.Measure(s, f, 0).Width; }
         static RectangleF Mir(RectangleF r, float x, float w) { return L.IsRtl ? new RectangleF(2 * x + w - r.Right, r.Y, r.Width, r.Height) : r; }   /* in Arabic a row stands the other way round */
-        static void Ring(Graphics g, RectangleF r, string name, float rad) { if (focus == name) Theme.Stroke(g, RectangleF.Inflate(r, 2 * S, 2 * S), rad + 2 * S, Theme.BlueLine, 2 * S); }
+        static void Ring(Graphics g, RectangleF r, string name, float rad) { if (focus == "") return; var mine = hits.LastOrDefault(z => z.Said == name); if (mine != null && mine.Name == focus) Theme.Stroke(g, RectangleF.Inflate(r, 2 * S, 2 * S), rad + 2 * S, Theme.BlueLine, 2 * S); }
         static RectangleF Btn(Graphics g, string text, float x, float y, bool main, Action go, float min = 0)
         {
             var r = new RectangleF(x, y, Math.Max(min, Mw(text, Draw.fBtn) + 28 * S), 34 * S); var c = Kit.Btn(g, r, main); if (Hot(r)) Theme.Fill(g, r, Kit.RBtn * S, Color.FromArgb(main ? 40 : 14, main ? Color.Black : Theme.Ink));
@@ -75,8 +76,8 @@ namespace AdeeboMeter
         public static void Look() { Theme.Apply(Program.WantDark()); }
         public static void Paint(Graphics g, float w, float h)
         {
-            Draw.Use(Draw.ViewScale); W = w; H = h; hits = new List<Hit>(); g.Clear(Theme.Page); ox = oy = 0; view = new RectangleF(0, 0, w, h); float nav = 214 * S, foot = 30 * S, top = 62 * S; bool rtl = L.IsRtl; float cx = rtl ? 0 : nav, cw = w - nav;
-            Side(g, new RectangleF(rtl ? w - nav : 0, 0, nav, h)); var sec = SecOf(Tab); var pages = (string[])sec[3];
+            Draw.Use(Math.Max(0.8f, Math.Min(Draw.ViewScale, (float)Math.Floor(Math.Min(w / 620, h / 430) * 20) / 20)));   /* a small window: the letters grow only as far as there is room for the menu and a page */ W = w; H = h; twin.Clear(); part = ""; hits = new List<Hit>(); g.Clear(Theme.Page); ox = oy = 0; view = new RectangleF(0, 0, w, h); float nav = 214 * S, foot = 30 * S, top = 62 * S; bool rtl = L.IsRtl; float cx = rtl ? 0 : nav, cw = w - nav;
+            part = "side:"; Side(g, new RectangleF(rtl ? w - nav : 0, 0, nav, h)); part = "top:"; var sec = SecOf(Tab); var pages = (string[])sec[3];
             // the top line: where you are, and the search
             string t = L.T((string)sec[1]); float sw = Math.Min(238 * S, cw * 0.4f); T(g, t, Draw.fHero, Theme.Ink, rtl ? cx + sw + 30 * S : cx + 18 * S, (top - Draw.fHero.GetHeight()) / 2, cw - sw - 50 * S);
             var sr = new RectangleF(rtl ? cx + 20 * S : w - 20 * S - sw, 13 * S, sw, 35 * S); Theme.Fill(g, sr, Kit.RBtn * S, Hot(sr) ? Kit.Mix(Theme.Card, Theme.Ink, 0.05f) : Theme.Card); Theme.Stroke(g, sr, Kit.RBtn * S, Theme.Line, 1); float kw = Mw("Ctrl K", Draw.fTiny); Kit.Icon(g, "search", Mir(new RectangleF(sr.X + 12 * S, sr.Y + 9.5f * S, 16 * S, 16 * S), sr.X, sr.Width), Kit.Accent("home"));
@@ -93,6 +94,7 @@ namespace AdeeboMeter
                 y += 48 * S;
             }
             // the page itself, in its own scrolled view
+            part = "";
             view = new RectangleF(cx, y, cw, h - foot - y); float at; scroll.TryGetValue(Tab, out at); float had; if (need.TryGetValue(Tab, out had)) at = Math.Max(0, Math.Min(at, had - view.Height)); scroll[Tab] = at; var clip = g.Save(); g.IntersectClip(view); g.TranslateTransform(cx, y - at); ox = cx; oy = y - at;
             float used = Page(g, 24 * S, 4 * S, cw - 48 * S) + 18 * S; g.Restore(clip); ox = oy = 0; need[Tab] = used; if (at > Math.Max(0, used - view.Height)) { scroll[Tab] = Math.Max(0, used - view.Height); ThreadPool.QueueUserWorkItem(delegate { Repaint(); }); }
             bar = RectangleF.Empty; if (used > view.Height + 1) { float bh = Math.Max(30 * S, view.Height * view.Height / used), by = view.Y + (view.Height - bh) * at / (used - view.Height); bar = new RectangleF(rtl ? view.X + 3 * S : view.Right - 9 * S, by, 6 * S, bh); Theme.Fill(g, bar, 3 * S, !float.IsNaN(grab) || RectangleF.Inflate(bar, 5 * S, 0).Contains(mouse) ? Theme.Rail : Theme.Track); }
@@ -121,14 +123,15 @@ namespace AdeeboMeter
         static int PcLevel() { int a = D.Lv("health.level"), b = D.Lv("device.level"); return a == 2 || b == 2 ? 2 : a == 1 || b == 1 ? 1 : a == 0 || b == 0 ? 0 : 3; }
 
         // ---------- Ctrl K
-        static void Search(bool on) { finding = on; if (on) { find.Text = ""; find.At = 0; findAt = 0; find.Hint = L.T("Search tools, pages, problems"); find.Enter = () => { if (findAt < found.Count) { var go = found[findAt].Item4; finding = false; field = null; go(); Repaint(); } }; field = find; focus = "box:find"; } else { field = null; focus = ""; } Repaint(); }
+        static bool moved;   /* the mouse counts in the list only once it moves: resting there it never beats what is typed */
+        static void Search(bool on) { finding = on; moved = false; if (on) { find.Text = ""; find.At = 0; findAt = 0; find.Hint = L.T("Search tools, pages, problems"); find.Enter = () => { if (findAt < found.Count) { var go = found[findAt].Item4; finding = false; field = null; go(); Repaint(); } }; field = find; focus = "box:find"; } else { field = null; focus = ""; } Repaint(); }
         static void Finder(Graphics g, float w, float h)
         {
             using (var b = new SolidBrush(Color.FromArgb(120, 0, 0, 0))) g.FillRectangle(b, 0, 0, w, h); hits.Clear(); Act(new RectangleF(0, 0, w, h), "", () => Search(false)); float bw = Math.Min(560 * S, w - 60 * S), x = (w - bw) / 2, y = 80 * S; var all = new List<Tuple<string, string, string, Action>>();
             foreach (var s in Secs) { var p = (string[])s[3]; for (int i = 0; i < p.Length; i += 2) { string id = p[i]; all.Add(Tuple.Create(L.T(p[i + 1]), p.Length > 2 ? L.T((string)s[1]) : "", (string)s[2], (Action)(() => Go(id)))); } } foreach (var t in Tools.All) { var q = t; all.Add(Tuple.Create(L.T(t.Name), L.T(t.In == "" ? "Toolbox" : t.In), t.Icon, (Action)(() => { Go("toolbox"); Pick(q); }))); } foreach (var t in Lessons.All) { var q = t; all.Add(Tuple.Create(L.T(t["title"]), L.T("Learn"), "learn", (Action)(() => OpenLesson(q.Id)))); }
             string f = find.Text.Trim(); found = all.Where(a => f == "" || (a.Item1 + " " + a.Item2).IndexOf(f, StringComparison.CurrentCultureIgnoreCase) >= 0).Concat(f == "" ? all.Take(0) : Tools.All.Where(t => t.Words.IndexOf(f, StringComparison.OrdinalIgnoreCase) >= 0).Select(t => all.First(a => a.Item1 == L.T(t.Name)))).Distinct().Take(9).ToList(); findAt = Math.Max(0, Math.Min(findAt, found.Count - 1));
             float rh = 42 * S, bh = 68 * S + Math.Max(1, found.Count) * rh + 8 * S; var box = new RectangleF(x, y, bw, bh); Kit.Shadow(g, box, 16 * S); Theme.Fill(g, box, 16 * S, Theme.Card); Act(box, "", () => { }); Box(g, find, new RectangleF(x + 14 * S, y + 14 * S, bw - 28 * S, 40 * S)); y += 66 * S; if (found.Count == 0) T(g, L.T("Nothing matches - try another word."), Draw.fBody, Theme.Muted, x + 24 * S, y + 10 * S, bw - 48 * S);
-            for (int i = 0; i < found.Count; i++) { var a = found[i]; var r = new RectangleF(x + 8 * S, y, bw - 16 * S, rh - 2 * S); if (Hot(r)) findAt = i; if (i == findAt) Theme.Fill(g, r, 9 * S, Theme.RowSel); Ico(g, a.Item3, Mir(new RectangleF(r.X + 14 * S, y + 11 * S, 18 * S, 18 * S), r.X, r.Width), Kit.Accent("home")); var q = Mir(new RectangleF(r.X + 44 * S, 0, r.Width - 200 * S, 1), r.X, r.Width); T(g, a.Item1, Draw.fBodyB, Theme.Ink, q.X, y + (rh - Draw.fBodyB.GetHeight()) / 2, q.Width); q = Mir(new RectangleF(r.Right - 150 * S, 0, 140 * S, 1), r.X, r.Width); T(g, a.Item2, Draw.fSmall, Theme.Muted, q.X, y + (rh - Draw.fSmall.GetHeight()) / 2, q.Width, StringAlignment.Far); var go = a.Item4; Act(r, a.Item1, () => { finding = false; field = null; go(); }); y += rh; }
+            for (int i = 0; i < found.Count; i++) { var a = found[i]; var r = new RectangleF(x + 8 * S, y, bw - 16 * S, rh - 2 * S); if (moved && Hot(r)) findAt = i; if (i == findAt) Theme.Fill(g, r, 9 * S, Theme.RowSel); Ico(g, a.Item3, Mir(new RectangleF(r.X + 14 * S, y + 11 * S, 18 * S, 18 * S), r.X, r.Width), Kit.Accent("home")); var q = Mir(new RectangleF(r.X + 44 * S, 0, r.Width - 200 * S, 1), r.X, r.Width); T(g, a.Item1, Draw.fBodyB, Theme.Ink, q.X, y + (rh - Draw.fBodyB.GetHeight()) / 2, q.Width); q = Mir(new RectangleF(r.Right - 150 * S, 0, 140 * S, 1), r.X, r.Width); T(g, a.Item2, Draw.fSmall, Theme.Muted, q.X, y + (rh - Draw.fSmall.GetHeight()) / 2, q.Width, StringAlignment.Far); var go = a.Item4; Act(r, a.Item1, () => { finding = false; field = null; go(); }); y += rh; }
         }
         static void Ico(Graphics g, string n, RectangleF r, Color c) { if (n.StartsWith("g:", StringComparison.Ordinal)) Glyphs.Draw(g, n.Substring(2), r, c); else Kit.Icon(g, n, r, c); }
 
@@ -138,7 +141,7 @@ namespace AdeeboMeter
         public static bool Hand { get { int i = At(mouse); return i >= 0 && hits[i].F == null && hits[i].Name != ""; } } public static bool Beam { get { int i = At(mouse); return i >= 0 && hits[i].F != null; } }
         public static bool Move(float x, float y)
         {
-            mouse = new PointF(x, y); if (TermMove(x, y)) return true; if (!float.IsNaN(grab)) { float used = need[Tab]; scroll[Tab] = Math.Max(0, Math.Min(used - view.Height, (y - grab - view.Y) * (used - view.Height) / Math.Max(1, view.Height - bar.Height))); return true; }
+            moved = moved || Math.Abs(mouse.X - x) + Math.Abs(mouse.Y - y) > 0.5f; mouse = new PointF(x, y); if (TermMove(x, y)) return true; if (!float.IsNaN(grab)) { float used = need[Tab]; scroll[Tab] = Math.Max(0, Math.Min(used - view.Height, (y - grab - view.Y) * (used - view.Height) / Math.Max(1, view.Height - bar.Height))); return true; }
             int i = At(mouse) * 2 + (RectangleF.Inflate(bar, 5, 0).Contains(mouse) ? 1 : 0); if (i == hotAt) return false; hotAt = i; return true;
         }
         public static void Down(float x, float y) { mouse = new PointF(x, y); if (!bar.IsEmpty && RectangleF.Inflate(bar, 5, 0).Contains(mouse) && !finding) { grab = y - bar.Y; return; } if (TermDown(x, y)) return; int i = At(mouse); var f = i < 0 ? null : hits[i].F; if (f == null && !finding) { field = null; focus = ""; } if (i >= 0) { var h = hits[i]; if (f != null) { Into(f); if (f.Text != "") f.All = true; } else h.Go(); } Repaint(); }
@@ -147,13 +150,13 @@ namespace AdeeboMeter
         static void Scroll(float d) { float used, at; if (!need.TryGetValue(Tab, out used)) return; scroll.TryGetValue(Tab, out at); float to = Math.Max(0, Math.Min(Math.Max(0, used - view.Height), at + d)); if (to == at) return; scroll[Tab] = to; Repaint(); }
         public static void Type(string s)
         {
-            if (field == null || string.IsNullOrEmpty(s)) return; s = new string(s.Where(c => !char.IsControl(c)).ToArray()); var f = field; if (f.All) { f.Text = ""; f.At = 0; f.All = false; } if (f.Text.Length + s.Length > 300) return; f.Text = f.Text.Insert(f.At, s); f.At += s.Length; Repaint();
+            if (field == null || string.IsNullOrEmpty(s)) return; moved = false; s = new string(s.Where(c => !char.IsControl(c)).ToArray()); var f = field; if (f.All) { f.Text = ""; f.At = 0; f.All = false; } if (f.Text.Length + s.Length > 300) return; f.Text = f.Text.Insert(f.At, s); f.At += s.Length; Repaint();
         }
-        static void Zoom(int to) { Cfg.Zoom = Math.Max(80, Math.Min(175, to)); Cfg.Save(); Draw.ClearMeasured(); Repaint(); }
+        static void Zoom(int to) { Cfg.Zoom = Math.Max(80, Math.Min(175, to)); Cfg.Save(); Draw.ClearMeasured(); if (Corner.Shown) { Corner.Set(false); Corner.Set(true); } Repaint(); }
         public static void Press(Key k)
         {
-            switch (k) { case Key.Search: Search(!finding); return; case Key.ZoomIn: Zoom(Cfg.Zoom + 10); return; case Key.ZoomOut: Zoom(Cfg.Zoom - 10); return; case Key.ZoomBase: Zoom(100); return; case Key.Esc: if (finding) Search(false); else if (field != null) { field = null; focus = ""; } else if (Tab == "toolbox") Back(); else LearnBack(); Repaint(); return; }
-            if (finding && (k == Key.Up || k == Key.Down || k == Key.Tab || k == Key.BackTab)) { findAt += k == Key.Up || k == Key.BackTab ? -1 : 1; mouse = new PointF(-1, -1); Repaint(); return; }
+            switch (k) { case Key.Search: Search(!finding); return; case Key.ZoomIn: Zoom(Cfg.Zoom + 10); return; case Key.ZoomOut: Zoom(Cfg.Zoom - 10); return; case Key.ZoomBase: Zoom(100); return; case Key.Esc: if (finding) Search(false); else if (field != null) { field = null; focus = ""; } else if (Tab == "toolbox") Back(); else if (Tab == "wrong" && plan != null || Tab == "apps" && oneApp != null || Tab == "procs" && oneProg != "" || Tab == "games" && play != "") Go(Tab); else LearnBack(); Repaint(); return; }
+            if (finding && (k == Key.Up || k == Key.Down || k == Key.Tab || k == Key.BackTab)) { findAt += k == Key.Up || k == Key.BackTab ? -1 : 1; moved = false; Repaint(); return; }
             if (k == Key.Tab || k == Key.BackTab)
             {
                 var l = hits.Where(h => h.Name != "").ToList(); if (l.Count == 0) return; int i = l.FindIndex(h => h.Name == focus); i = i < 0 ? k == Key.Tab ? 0 : l.Count - 1 : (i + (k == Key.Tab ? 1 : l.Count - 1)) % l.Count; focus = l[i].Name; field = l[i].F; if (field != null) field.At = field.Text.Length; var r = l[i].Full;

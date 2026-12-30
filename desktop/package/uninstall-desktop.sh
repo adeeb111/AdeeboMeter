@@ -11,8 +11,9 @@ case "${1:-}" in ""|--all|--purge) ;; *) echo "usage: sudo ./uninstall-desktop.s
 share=/usr/local/share
 rm -rf /usr/local/lib/adeebometer; rm -f /usr/local/bin/adeebometer-window "$share/applications/adeebometer.desktop" "$share/icons/hicolor/256x256/apps/adeebometer.png"
 if command -v update-desktop-database >/dev/null 2>&1; then update-desktop-database -q "$share/applications" 2>/dev/null || true; fi
+if command -v gtk-update-icon-cache >/dev/null 2>&1 && [ -d "$share/icons/hicolor" ]; then gtk-update-icon-cache -q -t -f "$share/icons/hicolor" 2>/dev/null || true; fi
 case "${1:-}" in
     --all) sh "$here/uninstall.sh" ;;
     --purge) sh "$here/uninstall.sh" --purge ;;
-    *) echo "The window is removed. Each user's own choices stay in ~/.config/adeebometer, a few libraries in ~/.net/adeebometer-*. The engine keeps watching (sudo ./uninstall-desktop.sh --all removes it too)." ;;
+    *) echo "The window is removed. Each user's own choices stay in ~/.config/adeebometer, a few libraries in ~/.net/adeebometer-*, and, if the corner widget was to start by itself, ~/.config/autostart/adeebometer-corner.desktop (it does nothing now). The engine keeps watching (sudo ./uninstall-desktop.sh --all removes it too)." ;;
 esac

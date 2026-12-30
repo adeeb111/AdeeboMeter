@@ -69,7 +69,7 @@ namespace AdeeboMeter
         internal static Tuple<bool, string> Answer(Engine m, string tool, Dictionary<string, object> args)
         {
             if (tool == "__window") return Tuple.Create(true, Json.Write(Window(m)));
-            if (tool == "__day") { if (!Monitor.TryEnter(reading, 10000)) return No("busy"); try { return Tuple.Create(true, Json.Write(Day(args["day"] as string))); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("day: " + e); return No("the day can't be read"); } finally { Monitor.Exit(reading); } }
+            if (tool == "__day") { if (!Monitor.TryEnter(reading, 10000)) return Tuple.Create(true, "{\"error\":\"busy\"}"); try { return Tuple.Create(true, Json.Write(Day(args["day"] as string))); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("day: " + e); return No("the day can't be read"); } finally { Monitor.Exit(reading); } }
             if (tool == "__allowed") return Tuple.Create(true, string.Join(",", Tools.Select(t => t[0]).Where(t => Cfg.Tools || !Measures.Contains(t))));
             try
             {
@@ -93,8 +93,8 @@ namespace AdeeboMeter
         // one day, minute by minute, for the window's Replay: the minute of the day first, then what was measured in it
         static Dictionary<string, object> Day(string day)
         {
-            DateTime d; if (!DateTime.TryParseExact(day ?? "", "yyyy-MM-dd", C, DateTimeStyles.None, out d) || d.Year < 2000 || d.Year > 9000) d = DateTime.Today; Func<DateTime, DateTime> utc = t => TimeZoneInfo.Local.IsInvalidTime(t) ? t.AddHours(1).ToUniversalTime() : t.ToUniversalTime(); int errs = Book.ReadErrors; DateTime first; var l = History.Between(utc(d), utc(d.AddDays(1)), out first); Func<History.M, int, double, object> n = (m, i, none) => double.IsNaN(m.V[i]) || m.V[i] == none ? null : (object)Math.Round(m.V[i], 1);
-            return new Dictionary<string, object> { { "day", d.ToString("yyyy-MM-dd", C) }, { "kept", Cfg.History }, { "read", Book.ReadErrors == errs }, { "first", first == DateTime.MinValue ? "" : first.ToLocalTime().ToString("yyyy-MM-dd", C) },
+            DateTime d; if (!DateTime.TryParseExact(day ?? "", "yyyy-MM-dd", C, DateTimeStyles.None, out d) || d.Year < 2000 || d.Year > 9000) d = DateTime.Today; Func<DateTime, DateTime> utc = t => TimeZoneInfo.Local.IsInvalidTime(t) ? t.AddHours(1).ToUniversalTime() : TimeZoneInfo.Local.IsAmbiguousTime(t) ? DateTime.SpecifyKind(t - TimeZoneInfo.Local.GetAmbiguousTimeOffsets(t).Max(), DateTimeKind.Utc) : t.ToUniversalTime(); int errs = Book.ReadErrors; DateTime first; int unsure, broken; var l = History.Between(utc(d), utc(d.AddDays(1)), out first, out unsure, out broken); Func<History.M, int, double, object> n = (m, i, none) => double.IsNaN(m.V[i]) || m.V[i] == none ? null : (object)Math.Round(m.V[i], 1);
+            return new Dictionary<string, object> { { "day", d.ToString("yyyy-MM-dd", C) }, { "kept", Cfg.History }, { "read", Book.ReadErrors == errs && broken == 0 }, { "time_unknown", (double)unsure }, { "first", first == DateTime.MinValue ? "" : first.ToLocalTime().ToString("yyyy-MM-dd", C) },
                 { "minutes", l.Select(m => { var t = m.Utc.ToLocalTime(); return (object)new List<object> { (double)(t.Hour * 60 + t.Minute), n(m, 0, 3), n(m, 1, -9), n(m, 2, -9), n(m, 3, -9), n(m, 4, -9), n(m, 5, -9), n(m, 6, -1), n(m, 7, -9), n(m, 9, -9), n(m, 10, -9), n(m, 11, -9), n(m, 12, -9), m.Net, m.Link }; }).ToList() } };
         }
         // everything the desktop window shows, in one answer: the three below and the numbers its charts draw. Not a tool - no assistant sees it

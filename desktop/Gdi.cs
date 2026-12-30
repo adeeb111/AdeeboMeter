@@ -286,6 +286,7 @@ namespace System.Drawing
             }
         }
         static bool Right(int c) { return c >= 0x590 && c <= 0x8FF || c >= 0xFB1D && c <= 0xFDFF || c >= 0xFE70 && c <= 0xFEFF; }
+        static bool Mark(char c) { var k = char.GetUnicodeCategory(c); return k == System.Globalization.UnicodeCategory.NonSpacingMark || k == System.Globalization.UnicodeCategory.SpacingCombiningMark; }   /* the signs of a Bengali letter belong to it */
         static bool Silent(int c) { return c == 0x200E || c == 0x200F || c == 0xFE0F || c >= 0x2066 && c <= 0x2069; }
         static bool Join(int c) { return c == 0x200D || c == 0x200C; }
         static Run[] Of(string s, Font f, bool rtl)
@@ -299,10 +300,10 @@ namespace System.Drawing
         static Run[] Make(string s, Font f, bool rtl)
         {
             var cps = new List<int>(); for (int i = 0; i < s.Length; i++) { int c = char.IsHighSurrogate(s[i]) && i + 1 < s.Length && char.IsLowSurrogate(s[i + 1]) ? char.ConvertToUtf32(s[i], s[++i]) : s[i]; if (!Silent(c) && c >= 32) cps.Add(c); else if (c == '\t') cps.Add(' '); }
-            int n = cps.Count; if (n == 0) return new Run[0]; bool any = rtl || cps.Any(Right); var dir = new bool[n];
+            int n = cps.Count; if (n == 0) return new Run[0]; bool any = cps.Any(Right); if (!any) rtl = false;   /* nothing in it is read from the right: a path or a line of settings stays as it is, only its place is on the right */ var dir = new bool[n];
             if (any)
             {
-                var strong = cps.Select(c => Right(c) ? 1 : c < 0x250 && (char.IsLetterOrDigit((char)c) || c == '%') || c >= 0x250 && c < 0x10000 && char.IsLetter((char)c) ? 0 : 2).ToArray();
+                var strong = cps.Select(c => Right(c) || rtl && c == 0xB7 ? 1 : c >= 0x300 && c < 0x10000 && Mark((char)c) ? 0 : c < 0x250 && (char.IsLetterOrDigit((char)c) || c == '%') || c >= 0x250 && c < 0x10000 && char.IsLetter((char)c) ? 0 : 2).ToArray();
                 for (int i = 0; i < n; i++) { if (strong[i] != 2) { dir[i] = strong[i] == 1; continue; } int a = i - 1, b = i + 1; while (a >= 0 && strong[a] == 2) a--; while (b < n && strong[b] == 2) b++; int l = a >= 0 ? strong[a] : rtl ? 1 : 0, r = b < n ? strong[b] : rtl ? 1 : 0; dir[i] = l == r ? l == 1 : rtl; }
             }
             var main = f.FontFamily.Face(f.Style); bool fake = f.FontFamily.Fake(f.Style); var outp = new List<Run>(); int at = 0;

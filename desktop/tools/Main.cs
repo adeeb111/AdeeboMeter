@@ -65,7 +65,7 @@ namespace AdeeboMeter
     static class ToolsProgram
     {
         // the texts were written for Windows. What they say about the thing measured holds here too; where to click in Windows doesn't, so that advice is left out
-        static readonly string[][] Say = { new[] { "Windows' trusted roots", "this system's trusted roots" }, new[] { "Windows' own stores", "this system's own store" }, new[] { "a root Windows trusts", "a root this system trusts" }, new[] { "a chain Windows trusts", "a chain this system trusts" }, new[] { "trusted by Windows", "trusted by this system" }, new[] { "Trusted by Windows", "Trusted by this system" }, new[] { "(as Windows built the chain)", "(as this system built the chain)" }, new[] { "msftconnecttest.com (as Windows does)", "msftconnecttest.com" }, new[] { "Windows error", "error" }, new[] { "Windows trusts it", "This system trusts it" }, new[] { " (Settings › Privacy & online lookups)", "" }, new[] { " as Windows shows it", "" }, new[] { "Windows itself", "the system itself" } };
+        static readonly string[][] Say = { new[] { "C:\\certs\\server.cer", "/home/you/server.pem" }, new[] { "C:\\Downloads\\setup.exe", "~/Downloads/file.iso" }, new[] { "Tip: Shift + right-click the file in Explorer › Copy as path.", "In a terminal: am, the tool, then the file's name." }, new[] { "Shift + right-click the file in Explorer › Copy as path.", "In a terminal: am, the tool, then the file's name." }, new[] { "Windows' trusted roots", "this system's trusted roots" }, new[] { "Windows' own stores", "this system's own store" }, new[] { "a root Windows trusts", "a root this system trusts" }, new[] { "a chain Windows trusts", "a chain this system trusts" }, new[] { "trusted by Windows", "trusted by this system" }, new[] { "Trusted by Windows", "Trusted by this system" }, new[] { "(as Windows built the chain)", "(as this system built the chain)" }, new[] { "msftconnecttest.com (as Windows does)", "msftconnecttest.com" }, new[] { "Windows error", "error" }, new[] { "Windows trusts it", "This system trusts it" }, new[] { " (Settings › Privacy & online lookups)", "" }, new[] { " as Windows shows it", "" }, new[] { "Windows itself", "the system itself" } };
         internal static string[] Linux(string[] r)
         {
             var x = r.Concat(new[] { "", "", "", "" }).Take(4).ToArray(); for (int i = 1; i < 4; i++) { x[i] = x[i] ?? ""; foreach (var s in Say) x[i] = x[i].Replace(s[0], s[1]); }
@@ -100,7 +100,8 @@ namespace AdeeboMeter
             return Do(a[1], q, Out, s => { lock (k) if (!done) { Console.Out.WriteLine(Json.Write(new Dictionary<string, object> { { "status", s } })); Console.Out.Flush(); } });
         }
         // how long a tool may take, in seconds: as long as was asked for, and 4 minutes for the rest
-        static double Room(string id, string[] q) { Func<int, double> n = i => { double v; return i < q.Length && double.TryParse(q[i], NumberStyles.Float, CultureInfo.InvariantCulture, out v) && v > 0 ? v : 0; }; return 240 + (id == "mtr" ? Math.Min(60, n(1)) * 60 : id == "ping" ? Math.Min(2000, n(1)) * Math.Min(5000, Math.Max(200, n(2))) / 1000 : id == "icmpb" ? Math.Min(1000, n(1)) * 2 : 0); }
+        static double Bytes(string[] q) { try { return q.Length > 0 && File.Exists(q[0]) ? new FileInfo(q[0]).Length : 0; } catch (IOException) { return 0; } catch (UnauthorizedAccessException) { return 0; } }
+        static double Room(string id, string[] q) { Func<int, double> n = i => { double v; return i < q.Length && double.TryParse(q[i], NumberStyles.Float, CultureInfo.InvariantCulture, out v) && v > 0 ? v : 0; }; return 240 + (id == "mtr" ? Math.Min(60, n(1)) * 60 : id == "ping" ? Math.Min(2000, n(1)) * Math.Min(5000, Math.Max(200, n(2))) / 1000 : id == "icmpb" ? Math.Min(1000, n(1)) * 2 : id == "hashf" ? Math.Min(4 * 3600, Bytes(q) / 20e6) : 0); }
         // one tool: each row to put, what it is doing to say
         internal static int Do(string id, string[] q, Action<int, string, string, string> put, Action<string> say)
         {
@@ -111,10 +112,10 @@ namespace AdeeboMeter
                 try
                 {
                     FullView.M = new Monitor(); Nix.Fill(FullView.M); var rows = FullView.Go(id, q, run) ?? new List<string[]>(); if (rows.Count == 0) put(3, run.Stop ? "Stopped" : "Nothing to show", "", "");
-                    foreach (var r in rows) { var x = Linux(r); int lv; if (x == null || !int.TryParse(x[0], NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out lv)) continue; if ((lv == 6 || lv == 7) && x[1] == "") put(5, x[2], "", x[3]); else if (lv == 8) put(8, x[1], x[2], x[3]); else put(lv > 3 ? -1 : lv, x[1], x[2], x[3]); }   /* 6, 7: a line in letters of one width; 8: only for Copy */
+                    foreach (var r in rows) { var x = Linux(r); int lv; if (x != null && DateTime.UtcNow > run.Deadline) x[2] = x[2].Replace("stopped by you", "it took too long"); if (x == null || !int.TryParse(x[0], NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out lv)) continue; if ((lv == 6 || lv == 7) && x[1] == "") put(5, x[2], "", x[3]); else if (lv == 8) put(8, x[1], x[2], x[3]); else put(lv > 3 ? -1 : lv, x[1], x[2], x[3]); }   /* 6, 7: a line in letters of one width; 8: only for Copy */
                 }
                 catch (Exception e) { while (e.InnerException != null && (e is AggregateException || e is TypeInitializationException)) e = e.InnerException; put(2, "It didn't work", e is DllNotFoundException || e is PlatformNotSupportedException ? "this isn't possible on Linux yet" : e.Message, ""); if (Environment.GetEnvironmentVariable("AB_TRACE") == "1") Console.Error.WriteLine(e); }
-                End(0); return 0;
+                End(Am.Bad ? 1 : 0); return 0;
             }
         }
     }

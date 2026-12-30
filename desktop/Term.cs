@@ -108,21 +108,22 @@ namespace AdeeboMeter
     // the shell behind it, in a terminal of its own as any other terminal gives one
     sealed class Pty : IDisposable
     {
-        [DllImport("libc", SetLastError = true)] static extern int posix_openpt(int flags); [DllImport("libc")] static extern int grantpt(int fd); [DllImport("libc")] static extern int unlockpt(int fd); [DllImport("libc")] static extern int ptsname_r(int fd, byte[] b, nint n); [DllImport("libc")] static extern int ioctl(int fd, nuint what, ref Win size); [StructLayout(LayoutKind.Sequential)] struct Win { public ushort R, C, X, Y; }
-        readonly SafeFileHandle fd; readonly FileStream io; Process p; public volatile bool Ended;
+        [DllImport("libc", SetLastError = true)] static extern int posix_openpt(int flags); [DllImport("libc")] static extern int grantpt(int fd); [DllImport("libc")] static extern int unlockpt(int fd); [DllImport("libc")] static extern int kill(int pid, int signal); [DllImport("libc")] static extern int ptsname_r(int fd, byte[] b, nint n); [DllImport("libc")] static extern int ioctl(int fd, nuint what, ref Win size); [StructLayout(LayoutKind.Sequential)] struct Win { public ushort R, C, X, Y; }
+        readonly SafeFileHandle fd; readonly FileStream io; Process p; readonly int leader; public volatile bool Ended;
         public Pty(string shell, int c, int r, Action<byte[], int> got, Action end)
         {
             int f = posix_openpt(2 | 0x100 | 0x80000); if (f < 0) throw new IOException("no terminal to be had"); fd = new SafeFileHandle((IntPtr)f, true); var n = new byte[128]; if (grantpt(f) != 0 || unlockpt(f) != 0 || ptsname_r(f, n, n.Length) != 0) { fd.Dispose(); throw new IOException("no terminal to be had"); } Size(c, r); string name = Encoding.ASCII.GetString(n, 0, Array.IndexOf(n, (byte)0));
             // setsid -c: a session of its own, with this terminal as its own - Ctrl+C and job control work, and closing the window ends it
             var i = new ProcessStartInfo("/bin/sh") { UseShellExecute = false, WorkingDirectory = Directory.Exists(Here.Home) ? Here.Home : "/" }; foreach (var a in new[] { "-c", "exec setsid -c -w \"$1\" <\"$0\" >\"$0\" 2>&1", name, shell }) i.ArgumentList.Add(a); i.Environment["TERM"] = "xterm-256color"; i.Environment["COLORTERM"] = "truecolor"; i.Environment["TERM_PROGRAM"] = "AdeeboMeter"; i.Environment.Remove("AB_SG"); string bin = Path.GetDirectoryName(Tools.More), path = Environment.GetEnvironmentVariable("PATH") ?? "/usr/local/bin:/usr/bin:/bin"; if (!path.Split(':').Contains(bin)) i.Environment["PATH"] = path + ":" + bin;
-            try { p = Process.Start(i); } catch (System.ComponentModel.Win32Exception e) { fd.Dispose(); throw new IOException(e.Message, e); } io = new FileStream(fd, FileAccess.ReadWrite, 0); new Thread(() => { var b = new byte[16384]; try { while (true) { int k = io.Read(b, 0, b.Length); if (k <= 0) break; got(b, k); } } catch (Exception e) when (e is IOException || e is ObjectDisposedException || e is UnauthorizedAccessException) { } Ended = true; keys.CompleteAdding(); try { p.WaitForExit(1000); p.Dispose(); } catch (InvalidOperationException) { } end(); }) { IsBackground = true, Name = "terminal" }.Start(); new Thread(Write) { IsBackground = true, Name = "keys" }.Start();
+            try { p = Process.Start(i); } catch (System.ComponentModel.Win32Exception e) { fd.Dispose(); throw new IOException(e.Message, e); } leader = p.Id; io = new FileStream(fd, FileAccess.ReadWrite, 0); new Thread(() => { var b = new byte[16384]; try { while (true) { int k = io.Read(b, 0, b.Length); if (k <= 0) break; got(b, k); } } catch (Exception e) when (e is IOException || e is ObjectDisposedException || e is UnauthorizedAccessException) { } Ended = true; keys.CompleteAdding(); try { p.WaitForExit(1000); p.Dispose(); } catch (InvalidOperationException) { } end(); }) { IsBackground = true, Name = "terminal" }.Start(); new Thread(Write) { IsBackground = true, Name = "keys" }.Start();
         }
         // the keys go out in the order they came, by a thread of their own: a program that doesn't read would hold the window otherwise
         readonly System.Collections.Concurrent.BlockingCollection<byte[]> keys = new System.Collections.Concurrent.BlockingCollection<byte[]>(4096);
         void Write() { try { foreach (var b in keys.GetConsumingEnumerable()) io.Write(b, 0, b.Length); } catch (Exception e) when (e is IOException || e is ObjectDisposedException) { } }
         public void Send(string s) { if (Ended || s == "") return; try { keys.TryAdd(Encoding.UTF8.GetBytes(s)); } catch (InvalidOperationException) { } }
         public void Size(int c, int r) { var s = new Win { R = (ushort)r, C = (ushort)c }; if (!fd.IsClosed) ioctl((int)fd.DangerousGetHandle(), 0x5414, ref s); }
-        public void Dispose() { Ended = true; keys.CompleteAdding(); fd.Dispose(); }
+        // the reader still waits inside the terminal, so closing it alone says nothing to the shell: it is told as any terminal tells it, and ends what it started
+        public void Dispose() { bool on = !Ended; Ended = true; keys.CompleteAdding(); if (on && leader > 1) { kill(-leader, 1); kill(leader, 1); kill(-leader, 18); } fd.Dispose(); }
     }
 
     static partial class Win
@@ -136,7 +137,7 @@ namespace AdeeboMeter
             termBad = ""; var v = vt = new Vt(c, r); back = 0; marked = false; try { Pty mine = null; mine = pty = new Pty(Shell, c, r, (b, n) => { lock (vl) v.Write(b, n); Soon(); }, () => { Soon(); }); v.Answer = s => mine.Send(s); focus = "terminal"; } catch (IOException e) { termBad = e.Message; }
         }
         static void Soon() { if (Interlocked.Exchange(ref drawn, 1) == 0) new Timer(o => { ((Timer)o).Dispose(); Interlocked.Exchange(ref drawn, 0); if (Tab == "shell") Repaint(); }).Change(33, Timeout.Infinite); }   /* a flood of text is drawn 30 times a second, not once a line */
-        public static void EndTerm() { if (pty != null) pty.Dispose(); }
+        public static void EndTerm() { var p = pty; pty = null; vt = null; if (p != null) p.Dispose(); }
         static void TermSend(string s) { back = 0; marked = false; pty.Send(s); }
         static float Terminal(Graphics g, float x, float y, float w)
         {
