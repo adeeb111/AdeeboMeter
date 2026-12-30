@@ -9589,3 +9589,4 @@ Using the most	الأكثر استخدامًا
 Read / write	القراءة / الكتابة
 Meeting mode	وضع الاجتماع
 {0} GB free of {1} GB	{0} غيغابايت خالية من {1}
+Windows services	خدمات Windows

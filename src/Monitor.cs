@@ -1177,7 +1177,7 @@ namespace AdeeboMeter
             Action<Detail, List<AppStat>, bool> who = (d, apps, cpu) =>
             {
                 var l = apps.Where(a => a.Name != "Idle" && !(cpu && (a.NoCpu || a.Cpu < 0.5))).Take(3).ToList(); double top = l.Count == 0 ? 1 : Math.Max(1e-9, l.Max(a => cpu ? a.Cpu : a.Mem)); d.TopTitle = t("Using the most");
-                foreach (var a in l) { d.Top.Add(new[] { Culprit.Said(a.Name), cpu ? a.CpuText("0") : Draw.MemStr(a.Mem) }); d.Share.Add((cpu ? a.Cpu : a.Mem) / top); }
+                foreach (var a in l) { d.Top.Add(new[] { a.Name == "svchost" ? t("Windows services") : a.Name == "System" ? "Windows" : a.Name, cpu ? a.CpuText("0") : Draw.MemStr(a.Mem) }); d.Share.Add((cpu ? a.Cpu : a.Mem) / top); }
             };
             bool full = memHigh; var room = System.Text.RegularExpressions.Regex.Match(cfree, @"^(\S+) GB free of (\S+) GB$");
             int cLv = double.IsNaN(s.CpuSteady) ? 3 : s.CpuSteady > 88 ? 2 : s.CpuSteady > 80 ? 1 : 0, mLv = double.IsNaN(s.Mem) ? 3 : MemLevel(Mem.Avg(10), Commit.Avg(10), Disk.Avg(10), ref full), dLv = double.IsNaN(s.Disk) ? 3 : Disk.Avg(10) > 90 ? 1 : 0;

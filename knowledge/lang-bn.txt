@@ -9589,3 +9589,4 @@ Using the most	সবচেয়ে বেশি ব্যবহার কর�
 Read / write	পড়া / লেখা
 Meeting mode	মিটিং মোড
 {0} GB free of {1} GB	{1} GB-এর মধ্যে {0} GB খালি
+Windows services	Windows সার্ভিস

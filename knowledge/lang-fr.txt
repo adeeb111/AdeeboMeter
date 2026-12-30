@@ -9600,3 +9600,4 @@ Using the most	Les plus gourmands
 Read / write	Lecture / écriture
 Meeting mode	Mode réunion
 {0} GB free of {1} GB	{0} Go libres sur {1} Go
+Windows services	Services Windows

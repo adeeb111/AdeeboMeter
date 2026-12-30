@@ -43,7 +43,7 @@ namespace AdeeboMeter
                 if (Environment.OSVersion.Platform == PlatformID.Win32NT && Type.GetType("Mono.Runtime") == null) using (var real = new DiskIo()) { real.Read(); System.Threading.Thread.Sleep(400); real.Read(); if (!(real.Busy >= 0 && real.Busy <= 100) || !(real.ReadMBs >= 0)) bad.Add("this Windows drive gave no answer: " + real.Busy); }
                 if (new Snap { Limited = true }.WaitWord == new Snap().WaitWord) bad.Add("something that can't be measured still says it is being checked");
                 var s = SampleWork(); foreach (var key in new[] { "cpu", "ram", "disk", "net", "inet", "path", "call" }) { Detail p; if (!s.Details.TryGetValue(key, out p)) { bad.Add("no panel for " + key); continue; } if (p.Lines.Count > 5 || p.Top.Count > 3 || p.Note != "") bad.Add(key + ": too much on it"); using (var bmp = Draw.DetailCard(p)) if (bmp.Height > 260 * Draw.S) bad.Add(key + ": " + bmp.Height + " high"); }
-                if (s.Details["path"].Lines[1][1] != L.T("Doesn't answer pings")) bad.Add("a silent router: " + s.Details["path"].Lines[1][1]); if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
+                if (s.Details["cpu"].Top[0][0] != L.T("Windows services")) bad.Add("svchost is called " + s.Details["cpu"].Top[0][0]); if (s.Details["path"].Lines[1][1] != L.T("Doesn't answer pings")) bad.Add("a silent router: " + s.Details["path"].Lines[1][1]); if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
             });
             T("Is this PC secure?: CISA list, Patch Tuesday, app versions, settings verdicts (plan S)", () =>
             {
