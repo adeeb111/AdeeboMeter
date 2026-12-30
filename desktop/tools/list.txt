@@ -1,0 +1,43 @@
+# The Windows app's tools whose answers hold on Linux, in the order the window shows them: # comment, = section (icon | name | what), + group, then ids.
+# A tool gets in here only after its answer was checked on Linux. Not in: what reads Windows itself, and what needs weeks of history or the phone.
+= g:internet | Network | The path, reachability, names and time - from this PC to anywhere.
++ Path & routing
+mtr route gateway ping6 ip46 v6routers overlap udpmtu owners asexplore
++ Is it reachable?
+port manyports allips tcpping http httptime httpreq rdpcheck ldapcheck ssh mail stun teams
++ Names & time
+dig dnsrace dnscmp dnsrules doh hosts ntp clock
++ Speed & quality
+ping cloud dscp
++ Compare
+board srvchange certcal twopc
+= g:switch | Devices | Switches and routers over SNMP, and what else is on your network.
++ Switches & routers (SNMP)
+snmp snmpif snmptraffic snmpcpu snmplldp snmpsens snmpsnap snmpmac snmpvlan snmppoe snmplag snmpprn snmpups snmpwalk mibs
++ On your network
+inventory arp nbname sweep hairpin wol
+= g:cert | Certificates & files | Look at a certificate, a chain or a key, lock a file, check a download.
++ Certificates & HTTPS
+https certfile chain csr pfx certconv certmatch certlive
++ Files
+hashf b64 encrypt decrypt
+= g:lab | Engineer | Captures replayed, RADIUS, mail paths, and test traffic you build yourself.
++ Replay a capture
+dhcpreplay eapreplay rareplay icmpexplain samplelab
++ Trust & mail
+certcmp smtppath radius radiuslab tacacs
++ Build a packet
+icmpb udpsend tcpsend
++ Test a collector
+syslog trap netflow
+= g:calc | Calculators | Nothing is sent and nothing is read: just the sums.
++ Network maths
+subnet vlsm wildcard v6split stack bdp binhex units bandwidth
++ Wireless maths
+cellular wifirate linkbudget
++ Servers & IT maths
+raid backup ups sla growth
++ Streaming & home maths
+stream datause plan jitterbuf tdm tickrate
++ Money & markets maths
+pnl possize avgcost compound pctback tradelat comunits futures perunit

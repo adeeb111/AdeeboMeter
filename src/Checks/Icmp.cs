@@ -30,6 +30,9 @@ namespace AdeeboMeter
         {
             var r = new Res();
             if (dest == null || dest.AddressFamily != System.Net.Sockets.AddressFamily.InterNetwork) return r;
+#if LINUX
+            return Nix.Echo(dest, size, ttl, df, timeoutMs, tos);
+#endif
             IntPtr h = IcmpCreateFile(); if (h == IntPtr.Zero || h == new IntPtr(-1)) return r;
             IntPtr opts = IntPtr.Zero, buf = IntPtr.Zero;
             try
@@ -76,6 +79,9 @@ namespace AdeeboMeter
         {
             var r = new Res();
             if (dest == null || dest.AddressFamily != System.Net.Sockets.AddressFamily.InterNetworkV6) return r;
+#if LINUX
+            return Nix.Echo(dest, size, ttl, false, timeoutMs, 0);
+#endif
             IntPtr h = Icmp6CreateFile(); if (h == IntPtr.Zero || h == new IntPtr(-1)) return r;
             IntPtr buf = IntPtr.Zero;
             try

@@ -37,6 +37,9 @@ namespace AdeeboMeter
         {
             if (cloudManaged >= 0 && (DateTime.UtcNow - cloudAt).TotalHours < 24) return cloudManaged == 1;   /* looked at again once a day: a PC can be enrolled later */
             cloudAt = DateTime.UtcNow;
+#if LINUX
+            cloudManaged = Nix.Company() ? 1 : 0; return cloudManaged == 1;
+#endif
             bool yes = false;
             try
             {

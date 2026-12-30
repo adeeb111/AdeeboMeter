@@ -29,6 +29,14 @@ namespace AdeeboMeter
         public static List<R> Read()
         {
             LastCapped = false; var list = new List<R>(); int size = 0; var nics = Nics();
+#if LINUX
+            foreach (var w in Nix.Ways())
+            {
+                Func<uint, uint> N = v => (uint)IPAddress.NetworkToHostOrder((int)v); var x = new R { Dest = N(w.Dest), Mask = N(w.Mask), IfIndex = Nix.Index(w.Iface), Metric = w.Metric, Iface = w.Iface, OnLink = w.Gate == 0, Gateway = w.Gate == 0 ? "on this network" : Ip(N(w.Gate)) };
+                uint q = x.Mask; while ((q & 0x80000000) != 0) { x.Prefix++; q <<= 1; } NetworkInterface on; if (nics.TryGetValue(x.IfIndex, out on)) x.Vpn = Monitor.IsVpn(on); list.Add(x);
+            }
+            return list;
+#endif
             if (GetIpForwardTable(IntPtr.Zero, ref size, true) != 122 || size <= 0) return list;
             size += 4096; IntPtr buf = Marshal.AllocHGlobal(size);
             try

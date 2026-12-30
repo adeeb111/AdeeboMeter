@@ -11,7 +11,7 @@ using System.Threading;
 namespace AdeeboMeter
 {
     enum Key { None, Tab, BackTab, Enter, Esc, Up, Down, Left, Right, PageUp, PageDown, Home, End, Back, Delete, SelectAll, Copy, Paste, Search, ZoomIn, ZoomOut, ZoomBase }
-    sealed class Field { public string Name, Text = "", Hint = ""; public int At; public bool All; public Action Enter = delegate { }; }
+    sealed class Field { public string Name, Text = "", Hint = ""; public int At; public bool All, Secret; public Action Enter = delegate { }; }
 
     static partial class Win
     {
@@ -30,7 +30,7 @@ namespace AdeeboMeter
             new object[] { "time", "History", "time", new[] { "history", "What's happened" } }, new object[] { "settings", "Settings", "settings", new[] { "settings", "Settings" } } };
         static object[] SecOf(string tab) { return Secs.First(s => Array.IndexOf((string[])s[3], tab) >= 0); }
         static readonly Dictionary<string, string> lastIn = new Dictionary<string, string>();
-        public static void Go(string tab) { lastIn[(string)SecOf(tab)[0]] = tab; if (tab == "toolbox" && Tab == "toolbox") tool = null; Tab = tab; field = null; focus = ""; finding = false; Repaint(); }
+        public static void Go(string tab) { lastIn[(string)SecOf(tab)[0]] = tab; if (tab == "toolbox" && Tab == "toolbox") { tool = null; shelf = ""; } Tab = tab; field = null; focus = ""; finding = false; Repaint(); }
 
         // ---------- what the pages paint with
         static bool Hot(RectangleF r) { var p = new PointF(mouse.X - ox, mouse.Y - oy); return r.Contains(p) && view.Contains(mouse); }
@@ -57,12 +57,13 @@ namespace AdeeboMeter
         static void Box(Graphics g, Field f, RectangleF r)
         {
             bool on = field == f; Theme.Fill(g, r, Kit.RBtn * S, Theme.Dark ? Theme.Soft : Theme.Card); Theme.Stroke(g, r, Kit.RBtn * S, on ? Theme.BlueLine : Theme.Line, on ? 2 : 1); float tx = r.X + 10 * S, ty = r.Y + (r.Height - Draw.fInput.GetHeight()) / 2; var st = g.Save(); g.IntersectClip(RectangleF.Inflate(r, -8 * S, 0));
+            string real = f.Text; if (f.Secret) f.Text = new string('\u2022', real.Length);   /* a password: dots, here and nowhere else */
             float cw = f.At == 0 ? 0 : g.MeasureString(f.Text.Substring(0, f.At), Draw.fInput, PointF.Empty, StringFormat.GenericTypographic).Width, over = Math.Max(0, cw - (r.Width - 26 * S)), pad = Draw.fInput.Size / 6;
             if (f.Text == "" && f.Hint != "") T(g, f.Hint, Draw.fInput, Theme.Muted, tx, ty, r.Width - 20 * S); if (on && f.All && f.Text != "") using (var sb = new SolidBrush(Theme.RowSel)) g.FillRectangle(sb, tx + pad - over, ty, g.MeasureString(f.Text, Draw.fInput, PointF.Empty, StringFormat.GenericTypographic).Width, Draw.fInput.GetHeight());
             using (var b = new SolidBrush(Theme.Ink)) g.DrawString(f.Text, Draw.fInput, b, tx - over, ty); if (on) using (var p = new Pen(Theme.Ink, Math.Max(1, 1.2f * S))) g.DrawLine(p, tx + pad + cw - over, ty + 1 * S, tx + pad + cw - over, ty + Draw.fInput.GetHeight() - 1 * S);
-            g.Restore(st); Put(r, new Hit { F = f, Name = "box:" + f.Name, Go = () => Into(f) });
+            f.Text = real; g.Restore(st); Put(r, new Hit { F = f, Name = "box:" + f.Name, Go = () => Into(f) });
         }
-        static void Into(Field f) { field = f; f.At = f.Text.Length; focus = "box:" + f.Name; Repaint(); }
+        static void Into(Field f) { field = f; f.At = f.Text.Length; f.All = f.Text != "";   /* typing replaces what stood there; an arrow key keeps it */ focus = "box:" + f.Name; Repaint(); }
 
         // ---------- the whole window
         static readonly Color navText = Theme.C("#C9CED6"), aqua = Theme.C("#7FA6F8");
@@ -120,7 +121,7 @@ namespace AdeeboMeter
         static void Finder(Graphics g, float w, float h)
         {
             using (var b = new SolidBrush(Color.FromArgb(120, 0, 0, 0))) g.FillRectangle(b, 0, 0, w, h); hits.Clear(); Act(new RectangleF(0, 0, w, h), "", () => Search(false)); float bw = Math.Min(560 * S, w - 60 * S), x = (w - bw) / 2, y = 80 * S; var all = new List<Tuple<string, string, string, Action>>();
-            foreach (var s in Secs) { var p = (string[])s[3]; for (int i = 0; i < p.Length; i += 2) { string id = p[i]; all.Add(Tuple.Create(L.T(p[i + 1]), p.Length > 2 ? L.T((string)s[1]) : "", (string)s[2], (Action)(() => Go(id)))); } } foreach (var t in Tools.All) { var q = t; all.Add(Tuple.Create(L.T(t.Name), L.T("Toolbox"), t.Icon, (Action)(() => { Go("toolbox"); Pick(q); }))); }
+            foreach (var s in Secs) { var p = (string[])s[3]; for (int i = 0; i < p.Length; i += 2) { string id = p[i]; all.Add(Tuple.Create(L.T(p[i + 1]), p.Length > 2 ? L.T((string)s[1]) : "", (string)s[2], (Action)(() => Go(id)))); } } foreach (var t in Tools.All) { var q = t; all.Add(Tuple.Create(L.T(t.Name), L.T(t.In == "" ? "Toolbox" : t.In), t.Icon, (Action)(() => { Go("toolbox"); Pick(q); }))); }
             string f = find.Text.Trim(); found = all.Where(a => f == "" || (a.Item1 + " " + a.Item2).IndexOf(f, StringComparison.CurrentCultureIgnoreCase) >= 0).Concat(f == "" ? all.Take(0) : Tools.All.Where(t => t.Words.IndexOf(f, StringComparison.OrdinalIgnoreCase) >= 0).Select(t => all.First(a => a.Item1 == L.T(t.Name)))).Distinct().Take(9).ToList(); findAt = Math.Max(0, Math.Min(findAt, found.Count - 1));
             float rh = 42 * S, bh = 68 * S + Math.Max(1, found.Count) * rh + 8 * S; var box = new RectangleF(x, y, bw, bh); Kit.Shadow(g, box, 16 * S); Theme.Fill(g, box, 16 * S, Theme.Card); Act(box, "", () => { }); Box(g, find, new RectangleF(x + 14 * S, y + 14 * S, bw - 28 * S, 40 * S)); y += 66 * S; if (found.Count == 0) T(g, L.T("Nothing matches - try another word."), Draw.fBody, Theme.Muted, x + 24 * S, y + 10 * S, bw - 48 * S);
             for (int i = 0; i < found.Count; i++) { var a = found[i]; var r = new RectangleF(x + 8 * S, y, bw - 16 * S, rh - 2 * S); if (Hot(r)) findAt = i; if (i == findAt) Theme.Fill(g, r, 9 * S, Theme.RowSel); Ico(g, a.Item3, Mir(new RectangleF(r.X + 14 * S, y + 11 * S, 18 * S, 18 * S), r.X, r.Width), Kit.Accent("home")); var q = Mir(new RectangleF(r.X + 44 * S, 0, r.Width - 200 * S, 1), r.X, r.Width); T(g, a.Item1, Draw.fBodyB, Theme.Ink, q.X, y + (rh - Draw.fBodyB.GetHeight()) / 2, q.Width); q = Mir(new RectangleF(r.Right - 150 * S, 0, 140 * S, 1), r.X, r.Width); T(g, a.Item2, Draw.fSmall, Theme.Muted, q.X, y + (rh - Draw.fSmall.GetHeight()) / 2, q.Width, StringAlignment.Far); var go = a.Item4; Act(r, a.Item1, () => { finding = false; field = null; go(); }); y += rh; }
@@ -147,7 +148,7 @@ namespace AdeeboMeter
         static void Zoom(int to) { Cfg.Zoom = Math.Max(80, Math.Min(175, to)); Cfg.Save(); Draw.ClearMeasured(); Repaint(); }
         public static void Press(Key k)
         {
-            switch (k) { case Key.Search: Search(!finding); return; case Key.ZoomIn: Zoom(Cfg.Zoom + 10); return; case Key.ZoomOut: Zoom(Cfg.Zoom - 10); return; case Key.ZoomBase: Zoom(100); return; case Key.Esc: if (finding) Search(false); else if (field != null) { field = null; focus = ""; } else if (Tab == "toolbox" && tool != null) tool = null; Repaint(); return; }
+            switch (k) { case Key.Search: Search(!finding); return; case Key.ZoomIn: Zoom(Cfg.Zoom + 10); return; case Key.ZoomOut: Zoom(Cfg.Zoom - 10); return; case Key.ZoomBase: Zoom(100); return; case Key.Esc: if (finding) Search(false); else if (field != null) { field = null; focus = ""; } else if (Tab == "toolbox") Back(); Repaint(); return; }
             if (finding && (k == Key.Up || k == Key.Down)) { findAt += k == Key.Up ? -1 : 1; mouse = new PointF(-1, -1); Repaint(); return; }
             if (k == Key.Tab || k == Key.BackTab)
             {

@@ -719,6 +719,9 @@ namespace AdeeboMeter
         // Windows' TLS 1.3 client arrived with Windows 11 / Server 2022 (build 20348+); older builds get TLS 1.2 only.
         internal static bool Tls13Client()
         {
+#if LINUX
+            return true;
+#endif
             try
             {
                 using (var k = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Windows NT\CurrentVersion"))

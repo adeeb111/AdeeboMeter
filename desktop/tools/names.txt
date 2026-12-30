@@ -1,0 +1,119 @@
+udpmtu	MTU over UDP (QUIC / DNS)	Target - a website (port 443) or a DNS server (port 53)|Port - 443 or 53	00
+mtr	MTR - loss per hop over time	Destination|Minutes (1-60) - longer runs are a recording: a graph and a file you can keep	00
+route	Which route does this take?	Destination - e.g. 10.20.30.40 or a name	0
+gateway	Your gateway and failover		
+v6routers	IPv6 routers on this network		
+ping6	IPv6 ping and trace	Destination - e.g. www.google.com	0
+ip46	IPv6 vs IPv4	Site - e.g. www.google.com	0
+overlap	Overlapping networks (home vs VPN)		
+owners	Who carries my traffic (BGP)	Destination	0
+asexplore	Explore a network (AS)	Network (AS13335), address or website	0
+port	Port test	host:port - e.g. smtp.office365.com:587	0
+tcpping	TCP ping	host:port - e.g. cloudflare.com:443|How many (1-500)	00
+http	HTTP and TLS inspector	URL - e.g. cloudflare.com or https://203.0.113.5|Name to ask for (optional, SNI) - e.g. www.example.com	00
+httptime	HTTP timing, repeated	URL - e.g. outlook.office.com|How many (1-50)	00
+httpreq	HTTP request builder	URL - e.g. https://example.com/api/health|Method - GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS|Headers (optional) - Name: value; Name: value|Body (optional)	0000
+stun	STUN - my public address and port	STUN server - e.g. stun.example.com:3478	0
+manyports	Many ports for one service	Host - e.g. dc01 or mail.example.com|Service - web, mail, ad, sql, rdp, ssh, voip, print, smb, vpn, dns - or ports 80,443	00
+allips	Every IP behind a name	name:port - e.g. outlook.office.com:443	0
+rdpcheck	Remote Desktop reachable?	PC - host or host:port (3389)	0
+ldapcheck	Active Directory / LDAP reachable?	Domain controller or domain (empty = your domain)	0
+teams	Teams UDP test (and NAT type)		
+ssh	SSH banner	host or host:port	0
+mail	Mail server (SMTP / IMAP / POP)	host:port - 25 / 587 / 465 SMTP, 143 / 993 IMAP, 110 / 995 POP	0
+radius	RADIUS - is the server alive?	Server - host or host:port (1812)|Shared secret	01
+tacacs	TACACS+ - is the server there?	Server - host or host:port (49)	0
+ping	Sustained ping	Target|How many (10-2000)|Every ms (20-5000)	000
+cloud	Nearest cloud		
+twopc	Compare two saved results (two PCs)	First saved result (.txt)|Second saved result (.txt)	00
+board	Service board - my hosts and ports	Hosts and ports - e.g. nas.local:445, mail.example.com:587 (empty = your pinned sites)	00
+srvchange	What changed on my server?	Server - e.g. mail.example.com	0
+certcal	Certificate calendar	Sites - e.g. mail.example.com, vpn.example.com (empty = the ones you watch)	0
+radiuslab	RADIUS client lab (test account)	Test account and server - e.g. labtest@10.0.0.5 or labtest@radius.lab:1812|Shared secret|Password - the test account's (never your own)	011
+dhcpreplay	DHCP lease replay (from a capture)	Capture file - path of a .pcap or .pcapng	0
+eapreplay	802.1X replay (from a capture)	Capture file - path of a .pcap or .pcapng	0
+rareplay	IPv6 RA replay (from a capture)	Capture file - path of a .pcap or .pcapng	0
+icmpexplain	ICMP error translator	Capture file, or a type/code - e.g. 3/4, or v6 2/0	0
+samplelab	Sample captures - good and broken	Which sample - empty for the list	0
+certcmp	Certificate chain compare	Site - e.g. outlook.office.com|Name this run - e.g. VPN off	00
+smtppath	SMTP delivery path (MX, STARTTLS)	Mail domain - e.g. example.com	0
+dig	dig - any DNS record	Name - e.g. cloudflare.com or an IP|Type - A, AAAA, MX, TXT, NS, SRV, CAA, PTR, HTTPS, DS, DNSKEY, TLSA, SSHFP or TRACE|Server (optional) - 1.1.1.1 or https://cloudflare-dns.com/dns-query	000
+dnsrace	DNS race - which server is fastest here	Extra servers to race (optional) - e.g. 208.67.222.222	0
+dnscmp	DNS answer compare	Name - e.g. outlook.office.com|Other DNS - e.g. 1.1.1.1 or a DoH address (default 1.1.1.1)	00
+doh	Encrypted DNS (DoH / DoT)		
+hosts	Hosts file	Name to look for (optional)	0
+dnsrules	DNS hijack and VPN name rules		
+ntp	NTP - ask a time server	Server - e.g. time.windows.com or pool.ntp.org	0
+clock	Clock check		
+snmp	SNMP - what is this device?	Device - e.g. 10.0.0.1 or host:161|Community - or v3:user[:authpass[:privpass]]	01
+snmpif	SNMP - interfaces (status, errors)	Device - e.g. 10.0.0.1 or host:161|Community - or v3:user[:authpass[:privpass]]	01
+snmptraffic	SNMP - traffic per port	Device - e.g. 10.0.0.1 or host:161|Community - or v3:user[:authpass[:privpass]]	01
+snmpcpu	SNMP - CPU and memory	Device - e.g. 10.0.0.1 or host:161|Community - or v3:user[:authpass[:privpass]]	01
+snmplldp	SNMP - neighbours (LLDP)	Device - e.g. 10.0.0.1 or host:161|Community - or v3:user[:authpass[:privpass]]	01
+snmpsens	SNMP - sensors (temperature, optics)	Device - e.g. 10.0.0.1 or host:161|Community - or v3:user[:authpass[:privpass]]	01
+snmpsnap	SNMP - device snapshot (everything at once)	Device - e.g. 10.0.0.1 or host:161|Community - or v3:user[:authpass[:privpass]]	01
+snmpmac	SNMP - find a MAC on a switch	Device - e.g. 10.0.0.1 or host:161|Community - or v3:user[:authpass[:privpass]]|MAC or IP to find - empty lists the whole table	010
+snmpvlan	SNMP - VLANs and their ports	Device - e.g. 10.0.0.1 or host:161|Community - or v3:user[:authpass[:privpass]]	01
+snmppoe	SNMP - PoE power per port	Device - e.g. 10.0.0.1 or host:161|Community - or v3:user[:authpass[:privpass]]	01
+snmplag	SNMP - link aggregation (LACP)	Device - e.g. 10.0.0.1 or host:161|Community - or v3:user[:authpass[:privpass]]	01
+snmpprn	SNMP - printer status and toner	Device - e.g. 10.0.0.1 or host:161|Community - or v3:user[:authpass[:privpass]]	01
+snmpups	SNMP - UPS battery and runtime	Device - e.g. 10.0.0.1 or host:161|Community - or v3:user[:authpass[:privpass]]	01
+snmpwalk	SNMP - walk any OID or name	Device - e.g. 10.0.0.1 or host:161|Community - or v3:user[:authpass[:privpass]]|OID or MIB name - e.g. ifTable	010
+mibs	MIB folder and search	Search your MIBs - e.g. temperature, optic, fan	0
+inventory	Devices on this network	Label one (optional) - e.g. aa:bb:cc:dd:ee:ff = Living room TV|Watch one (optional) - its address or label, pinged every minute; -name stops	00
+arp	Neighbours (ARP table)		
+nbname	Name of a device (NetBIOS, LLMNR, mDNS)	IP - e.g. 192.168.1.23	0
+sweep	Ping sweep		
+hairpin	Your own router (hairpin)		
+subnet	Subnet calculator	Address - e.g. 10.1.2.3/22, 10.1.2.3 255.255.252.0 or 2001:db8::1/64 (empty = this PC's)|Gateway (optional) - may carry its own mask, e.g. 10.1.0.1/22|Is this IP inside? (optional)	000
+vlsm	VLSM planner	Block - e.g. 10.0.0.0/22|Hosts each subnet needs - e.g. 200, 60, 12, 2	00
+wildcard	Wildcard mask	Mask - 255.255.252.0, /22 or a wildcard 0.0.3.255	0
+v6split	IPv6 prefix split	Prefix - e.g. 2001:db8:abcd::/48|Split into - e.g. /56, /64 or a count like 4	00
+stack	Packet stack and MTU	Layers, top to bottom - e.g. tcp ipv4 wireguard pppoe ethernet, or a preset: web, game, call, dsl, vpn, office vpn|Link MTU - empty = 1500|Data size in bytes (optional) - does it fit in one packet?	000
+bdp	BDP and TCP window	Link speed - e.g. 1 Gbps|Round trip - e.g. 80 ms|TCP window (optional) - e.g. 64 KB	000
+binhex	Decimal, hex and binary	Number - 200, 0xC8, 0b11001000, an IPv4 address or a MAC	0
+units	Bits, bytes and units	Value - e.g. 100 Mbps, 12 MB/s, 1 GiB or 90 min	0
+cellular	LTE and 5G throughput	Technology - LTE or NR|Bandwidth - e.g. 20 MHz or 100 MHz|MIMO and modulation - e.g. 4x4 256QAM|NR subcarrier spacing (kHz) - 15, 30 or 60	0000
+wifirate	Wi-Fi speed by channel width	Wi-Fi generation - 4, 5, 6 or 7|Channel width (MHz) - 20, 40, 80, 160 or 320|Streams - 1, 2, 3 or 4	000
+linkbudget	Link budget (Wi-Fi, microwave)	Transmit power - e.g. 20 dBm|Antenna gains - TX and RX, e.g. 23 and 23 dBi|Distance and frequency - e.g. 5 km at 5.8 GHz|Receiver sensitivity (optional) - e.g. -80 dBm	0000
+raid	RAID capacity	RAID level - 0, 1, 5, 6 or 10|Disks - e.g. 6|Disk size - e.g. 4 TB	000
+backup	Backup and restore time	Data - e.g. 2 TB|Link - e.g. 1 Gbps|Changes each day (optional) - e.g. 5% or 100 GB	000
+ups	UPS runtime	Battery - e.g. 2 x 12 V 9 Ah, or 216 Wh|Load - e.g. 300 W|Inverter efficiency (optional) - e.g. 85%	000
+sla	Uptime and downtime (SLA)	Uptime - e.g. 99.9%, or a downtime like 4 h a year	0
+growth	When does storage fill up?	Storage now - e.g. 10 TB|Growth - e.g. 3% a month or 2 TB a year|Capacity (optional) - e.g. 40 TB	000
+bandwidth	Bandwidth and transfer time	Size - e.g. 4.7 GB (optional)|Speed - e.g. 100 Mbps or 12 MB/s|Time - e.g. 10 min (optional) - any two give the third	000
+stream	Streaming bitrate and upload	Resolution and frame rate - e.g. 1080p60|Codec - H264, HEVC or AV1|Your upload (optional) - e.g. 10 Mbps	010
+datause	Monthly data use	Video hours a day - e.g. 3 h HD (or SD, 4K)|Video call hours a day - e.g. 1|Gaming hours a day - e.g. 2	000
+plan	Is my plan fast enough?	Plan download - e.g. 300 Mbps|Plan upload (optional) - e.g. 20 Mbps|Busy at once - e.g. 2 4k, 1 call, 1 game	000
+jitterbuf	Jitter buffer size	Delay variation - e.g. 30 ms, or the range 20-70 ms|Packet time (ms) - 10, 20 or 30|Codec (optional) - G711, G729 or Opus	001
+tdm	E1 and T1 timeslots	Line - E1 or T1|Timeslots (optional) - 1 to 31	00
+pnl	Profit, loss and break-even	Buy price|Sell price|Shares|Fees	0000
+possize	Position size from risk	Account|Risk per trade|Entry price|Stop price	0000
+avgcost	Average cost of buying in steps	Prices|Shares	00
+compound	Compound growth	Start with|Add each month|Growth a year|Years	0000
+pctback	A fall and the rise to get back	Change	0
+tradelat	Is my connection fast enough to trade?	Ping|Price|Daily move	000
+comunits	Commodity units	Amount|Unit|Crop	000
+futures	Futures contract value	Contract|Price|Contracts|Move	0000
+perunit	Commodity price per unit	Price|Per|Show per|Currency	0000
+tickrate	Ticks behind in a game	Tick rate|Ping|Smoothing	000
+icmpb	ICMP builder (size, DF, TTL)	Target - IPv4 or IPv6|How many (1-1000)|Options - e.g. size 1472 df ttl 5 every 200 dscp ef compare	000
+udpsend	UDP sender	host:port - e.g. 10.0.0.5:5060|Payload - text, or hex:0a0b0c|How many (1-1000)	000
+tcpsend	TCP sender (send, see the reply)	host:port - e.g. 10.0.0.5:8080|Payload - text with \r\n, or hex:0a0b0c	00
+wol	Wake-on-LAN	MAC - e.g. 3C:84:6A:12:34:56|Password (optional) - SecureOn, 6 bytes like a MAC	01
+syslog	Syslog - send a test message	Collector - host or host:port (UDP 514)|Text (optional)|Level (optional) - e.g. local7.warning	000
+trap	SNMP test trap (send only)	Trap receiver - host or host:port (UDP 162)|Community (default public)	01
+netflow	NetFlow test record	Collector - host or host:port (UDP 2055)	0
+dscp	DSCP-marked ping	Target|DSCP - EF, AF41, CS6 or 0-63|How many (2-200)	000
+encrypt	Encrypt a file	File - path of the file|For - code (share with a code) or recipient names, e.g. Munif, Lab team|Also for me? - yes (default) or no	000
+decrypt	Open an encrypted file	File - a .adeebo or .p7m|Code - for files shared with a code, or a key backup's passphrase	01
+certmatch	Check certificate and key	Certificate - the file your CA sent back, or paste it|Put them together? type yes	00
+certlive	Compare file vs live server	Certificate - the file you meant to deploy|Server - e.g. vpn.example.com or 10.0.0.5:8443	00
+https	HTTPS check	Site - e.g. example.com or vpn.example.com:8443	0
+certfile	Inspect a certificate file	File path, or paste the PEM text	0
+chain	Chain check (the ladder of trust)	Certificate - file path or pasted PEM|Its intermediate / root files (optional, separate with ;) - empty uses Windows' own stores	00
+pfx	Check a PFX / P12	File path|Password - used once, never kept	01
+csr	Decode a CSR	File path, or paste the PEM text	0
+certconv	Convert a certificate (PEM / DER)	File path - the new file goes next to it	0
+hashf	Hash a file and compare	File path|Expected hash (optional) - SHA-256, SHA-1 or MD5	00
+b64	Decode Base64 or a JWT	Paste the text	0

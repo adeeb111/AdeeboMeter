@@ -6,7 +6,7 @@ EXE=$(realpath "$1"); HERE=$(cd "$(dirname "$0")" && pwd); WORK=${AB_WORK:-/tmp/
 if ! modprobe mac80211_hwsim radios=2 2>"$WORK/mod.txt"; then echo "::notice::wifi test skipped: no pretend radios here ($(uname -r), $(head -c 100 "$WORK/mod.txt"))"; exit 0; fi
 BAD=0; say() { if [ "$1" = 0 ]; then echo "PASS  $2"; else BAD=$((BAD + 1)); echo "FAIL  $2 - ${3:-}" | cut -c1-1200; echo "::error::$2 - $(head -c 400 <<<"${3:-}" | tr '\n' ' ')"; fi; }
 clean() { "$HERE/../service/uninstall.sh" --purge >/dev/null 2>&1; [ -z "${AP:-}" ] || kill "$AP" 2>/dev/null; modprobe -r mac80211_hwsim 2>/dev/null; }; trap clean EXIT
-sleep 2; set -- $(iw dev | awk '/Interface/{print $2}' | sort); A=$1; B=$2; rfkill unblock wifi 2>/dev/null
+sleep 2; set -- $(iw dev | awk '/Interface/{print $2}' | sort) - -; A=$1; B=$2; [ "$B" != - ] || { say 1 "two pretend radios" "$(iw dev 2>&1; ip -br link)"; exit 1; }; rfkill unblock wifi 2>/dev/null
 command -v nmcli >/dev/null && nmcli device set "$A" managed no 2>/dev/null
 printf 'interface=%s\ndriver=nl80211\nssid=Pretend Home\nhw_mode=g\nchannel=6\nwpa=2\nwpa_key_mgmt=WPA-PSK\nrsn_pairwise=CCMP\nwpa_passphrase=not-a-secret\n' "$A" > "$WORK/ap.conf"
 hostapd "$WORK/ap.conf" > "$WORK/ap.txt" 2>&1 & AP=$!; sleep 3; ip link set "$B" up

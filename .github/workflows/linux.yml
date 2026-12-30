@@ -100,16 +100,19 @@ jobs:
         if: ${{ !cancelled() }}
         timeout-minutes: 8
         run: |
-          sudo apt-get install -y -q --no-install-recommends "linux-modules-extra-$(uname -r)" hostapd iw network-manager wpasupplicant polkitd || true
+          sudo apt-get install -y -q --no-install-recommends hostapd iw network-manager wpasupplicant polkitd
+          sudo modprobe -n mac80211_hwsim 2>/dev/null || sudo apt-get install -y -q --no-install-recommends "linux-modules-extra-$(uname -r)" || true
           sudo AB_WORK="$PWD/logs/wifi" linux/test/wifi.sh out/${{ matrix.rid }}/adeebometer
-      - name: The window (dev-2.1 on) - build, self-test, install, a real window on a screen, uninstall
+      - name: The window and its tools (dev-2.1 on) - build, self-test, install, a real window on a screen, uninstall
         if: ${{ !cancelled() && hashFiles('desktop/adeebometer-window.csproj') != '' }}
-        timeout-minutes: 15
+        timeout-minutes: 20
         run: |
           sudo apt-get install -y -q --no-install-recommends xvfb desktop-file-utils libfontconfig1 libx11-6 libxext6 libxi6 libxrandr2 libxcursor1 libxfixes3 libice6 libsm6
           dotnet publish desktop/adeebometer-window.csproj -c Release -r ${{ matrix.rid }} -o out/window
           ls -l out/window; out/window/adeebometer-window --selftest
-          sudo AB_WORK="$PWD/logs/window" linux/test/desktop.sh out/${{ matrix.rid }}/adeebometer out/window/adeebometer-window
+          dotnet publish desktop/tools/adeebometer-tools.csproj -c Release -r ${{ matrix.rid }} -o out/tools
+          ls -l out/tools; out/tools/adeebometer-tools list | diff - desktop/tools/names.txt   # the window shows what the program has
+          sudo AB_WORK="$PWD/logs/window" linux/test/desktop.sh out/${{ matrix.rid }}/adeebometer out/window/adeebometer-window out/tools/adeebometer-tools
       - name: The same verdicts as Windows
         if: ${{ !cancelled() && matrix.rid == 'linux-x64' }}
         timeout-minutes: 25

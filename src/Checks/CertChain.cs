@@ -36,6 +36,9 @@ namespace AdeeboMeter
         // does the issuer's public key really check the subject's signature? (CryptoAPI, offline)
         internal static bool SignedBy(X509Certificate2 subject, X509Certificate2 issuer)
         {
+#if LINUX
+            return Nix.SignedBy(subject, issuer);
+#endif
             try { return CryptVerifyCertificateSignatureEx(IntPtr.Zero, 1 /*X509_ASN_ENCODING*/, 2 /*CERT_CONTEXT*/, subject.Handle, 2 /*CERT_CONTEXT*/, issuer.Handle, 0, IntPtr.Zero); }
             catch (Exception e) { if (!(e is DllNotFoundException || e is EntryPointNotFoundException || e is CryptographicException)) throw; return false; }
         }

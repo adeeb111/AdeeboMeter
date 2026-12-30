@@ -41,6 +41,9 @@ namespace AdeeboMeter
         static byte[] ctl; static DateTime ctlAt; static readonly object ctlLock = new object();   /* T66-1: an empty read is tried again after 10 min */
         static bool InWindowsList(X509Certificate2 root)
         {
+#if LINUX
+            return Nix.PublicRoot(root);
+#endif
             byte[] tp; try { tp = root.GetCertHash(); } catch (System.Security.Cryptography.CryptographicException) { return false; }
             lock (ctlLock)
             {

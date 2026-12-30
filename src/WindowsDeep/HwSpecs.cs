@@ -51,7 +51,7 @@ namespace AdeeboMeter
             try
             {
                 var bz = Busy.Asking(); try {
-                using (var s = new ManagementObjectSearcher(new ManagementScope(scope, new ConnectionOptions { Timeout = TimeSpan.FromSeconds(8) }), new ObjectQuery(q), new EnumerationOptions { Timeout = TimeSpan.FromSeconds(8), ReturnImmediately = true, Rewindable = false }))
+                using (var s = new ManagementObjectSearcher(new ManagementScope(scope, new ConnectionOptions { Timeout = TimeSpan.FromSeconds(8) }), new ObjectQuery(q), new System.Management.EnumerationOptions { Timeout = TimeSpan.FromSeconds(8), ReturnImmediately = true, Rewindable = false }))
                     using (var wmiSet1 = s.Get()) foreach (ManagementBaseObject o in wmiSet1) using (o) each(o);
                 } finally { bz.End(); }
             }

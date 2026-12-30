@@ -448,12 +448,16 @@ namespace AdeeboMeter
         }
         static NamedPipeServerStream MakePipe()
         {
+#if LINUX
+            return new NamedPipeServerStream(PipeName, PipeDirection.InOut, 4, PipeTransmissionMode.Byte, PipeOptions.Asynchronous);
+#else
             try
             {
                 var sec = PipeRules();
                 return new NamedPipeServerStream(PipeName, PipeDirection.InOut, 4, PipeTransmissionMode.Byte, PipeOptions.Asynchronous, 65536, 65536, sec);
             }
             catch (Exception e) { if (!(e is NotImplementedException || e is PlatformNotSupportedException)) throw; return new NamedPipeServerStream(PipeName, PipeDirection.InOut, 4, PipeTransmissionMode.Byte, PipeOptions.Asynchronous); }   /* Mono (the self-test on Linux) has no pipe security */
+#endif
         }
 
         // one tool, run here in the app. Every one only reads or measures.

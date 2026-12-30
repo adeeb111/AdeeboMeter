@@ -150,7 +150,7 @@ namespace System.Drawing
         public void Dispose() { }
     }
     abstract class Brush : IDisposable { internal abstract void On(SKPaint p); public virtual void Dispose() { } }
-    sealed class SolidBrush : Brush { public Color Color; public SolidBrush(Color c) { Color = c; } internal override void On(SKPaint p) { p.Color = Graphics.C(Color); } }
+    class SolidBrush : Brush { public Color Color; public SolidBrush(Color c) { Color = c; } internal override void On(SKPaint p) { p.Color = Graphics.C(Color); } }
     sealed class Pen : IDisposable
     {
         public Color Color; public float Width; public LineCap StartCap, EndCap; public LineJoin LineJoin; public DashStyle DashStyle; public float[] DashPattern;
@@ -169,6 +169,8 @@ namespace System.Drawing
     {
         internal readonly SKBitmap B; public int Width { get { return B.Width; } } public int Height { get { return B.Height; } }
         public Bitmap(int w, int h) { B = new SKBitmap(w, h); }
+        public Bitmap(int w, int h, System.Drawing.Imaging.PixelFormat f) : this(w, h) { }
+        public void Save(string f, System.Drawing.Imaging.ImageFormat i) { System.IO.File.WriteAllBytes(f, Png()); } public void Save(System.IO.Stream s, System.Drawing.Imaging.ImageFormat i) { var b = Png(); s.Write(b, 0, b.Length); }
         public byte[] Png() { using (var i = SKImage.FromBitmap(B)) using (var d = i.Encode(SKEncodedImageFormat.Png, 100)) return d.ToArray(); }
         public void Dispose() { B.Dispose(); }
     }
@@ -364,3 +366,4 @@ namespace System.Drawing
         }
     }
 }
+namespace System.Drawing.Imaging { enum PixelFormat { Format32bppArgb, Format32bppPArgb, Format24bppRgb } sealed class ImageFormat { public static readonly ImageFormat Png = new ImageFormat(), Jpeg = Png, Bmp = Png, Icon = Png; } }

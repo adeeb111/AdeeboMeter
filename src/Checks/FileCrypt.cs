@@ -223,11 +223,15 @@ namespace AdeeboMeter
             tmp = Path.Combine(dir, "." + Guid.NewGuid().ToString("N") + ".part");
             if (!Track(tmp, true)) throw new IOException("couldn't note the temporary file in AdeeboMeter's data folder - nothing was written");   /* written down first: if AdeeboMeter is killed mid-way, the next start removes it */
             // only your account can read it while it's in progress (AM-CG-231); once kept, it takes the folder's normal permissions
+#if LINUX
+            return new FileStream(tmp, new FileStreamOptions { Mode = FileMode.CreateNew, Access = FileAccess.ReadWrite, Share = FileShare.None, UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite });
+#else
             var fsec = new System.Security.AccessControl.FileSecurity(); fsec.SetAccessRuleProtection(true, false);
             using (var me = System.Security.Principal.WindowsIdentity.GetCurrent()) fsec.AddAccessRule(new System.Security.AccessControl.FileSystemAccessRule(me.User, System.Security.AccessControl.FileSystemRights.FullControl, System.Security.AccessControl.AccessControlType.Allow));
             var f = new FileStream(tmp, FileMode.CreateNew, System.Security.AccessControl.FileSystemRights.Write | System.Security.AccessControl.FileSystemRights.Read | System.Security.AccessControl.FileSystemRights.Delete, FileShare.None, 4096, FileOptions.None, fsec);
             try { File.SetAttributes(tmp, FileAttributes.Hidden | FileAttributes.NotContentIndexed); } catch (IOException) { } catch (UnauthorizedAccessException) { }
             return f;
+#endif
         }
         static void Drop(string tmp) { try { if (tmp != null && File.Exists(tmp)) { File.SetAttributes(tmp, FileAttributes.Normal); File.Delete(tmp); } if (tmp != null && !File.Exists(tmp)) Track(tmp, false); } catch (IOException) { } catch (UnauthorizedAccessException) { } }
         // bytes that are already in memory, written the same safe way: a temp file first, renamed when complete
@@ -240,6 +244,7 @@ namespace AdeeboMeter
         static void Keep(string tmp, string dest)
         {
             File.SetAttributes(tmp, FileAttributes.Normal); File.Move(tmp, dest); Track(tmp, false);
+#if !LINUX
             try
             {
                 var s = File.GetAccessControl(dest); s.SetAccessRuleProtection(false, false);
@@ -247,6 +252,7 @@ namespace AdeeboMeter
                 File.SetAccessControl(dest, s);
             }   /* back to the folder's own permissions */
             catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException || e is InvalidOperationException || e is PlatformNotSupportedException || e is System.Security.AccessControl.PrivilegeNotHeldException)) throw; Program.Log("keep permissions: " + e.Message); }
+#endif
         }
         // AM-CG-232: a file that came from the internet (it carries Windows' "downloaded" mark) passes the mark on to what's
         // opened from it, so Windows still warns before a program or a macro inside runs

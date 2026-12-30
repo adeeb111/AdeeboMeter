@@ -150,3 +150,32 @@ Every network around, how strong, and which channels are full.	Chaque réseau au
 That is no address	Ce n'est pas une adresse	Eso no es una dirección	هذا ليس عنوانًا	এটি কোনো ঠিকানা নয়	这不是地址
 The engine isn't installed	Le moteur n'est pas installé	El motor no está instalado	المحرك غير مثبّت	ইঞ্জিন ইনস্টল করা নেই	引擎没有安装
 The engine is older than this window	Le moteur est plus ancien que cette fenêtre	El motor es más antiguo que esta ventana	المحرك أقدم من هذه النافذة	ইঞ্জিন এই জানালার চেয়ে পুরোনো	引擎比这个窗口旧
+More tools	Plus d'outils	Más herramientas	أدوات أخرى	আরও টুল	更多工具
+This tool isn't installed	Cet outil n'est pas installé	Esta herramienta no está instalada	هذه الأداة غير مثبّتة	এই টুল ইনস্টল করা নেই	此工具没有安装
+The path, reachability, names and time - from this PC to anywhere.	Le chemin, l'accès, les noms et l'heure - de ce PC à partout.	El camino, el acceso, los nombres y la hora: de este PC a cualquier sitio.	المسار والوصول والأسماء والوقت - من هذا الحاسوب إلى أي مكان.	পথ, পৌঁছানো, নাম আর সময় - এই পিসি থেকে যেকোনো জায়গায়।	路径、可达性、域名和时间 - 从这台电脑到任何地方。
+Path & routing	Chemin et routage	Camino y rutas	المسار والتوجيه	পথ ও রাউটিং	路径与路由
+Is it reachable?	Est-ce joignable ?	¿Se puede llegar?	هل يمكن الوصول إليه؟	পৌঁছানো যায় কি?	能连上吗？
+Names & time	Noms et heure	Nombres y hora	الأسماء والوقت	নাম ও সময়	域名与时间
+Compare	Comparer	Comparar	مقارنة	তুলনা	比较
+Switches and routers over SNMP, and what else is on your network.	Commutateurs et routeurs par SNMP, et ce qu'il y a d'autre sur votre réseau.	Switches y routers por SNMP, y qué más hay en su red.	المبدّلات والموجّهات عبر SNMP، وما على شبكتك أيضًا.	SNMP দিয়ে সুইচ ও রাউটার, আর আপনার নেটওয়ার্কে আর কী আছে।	通过 SNMP 查看交换机和路由器，以及网络上的其他设备。
+Switches & routers (SNMP)	Commutateurs et routeurs (SNMP)	Switches y routers (SNMP)	المبدّلات والموجّهات (SNMP)	সুইচ ও রাউটার (SNMP)	交换机与路由器 (SNMP)
+On your network	Sur votre réseau	En su red	على شبكتك	আপনার নেটওয়ার্কে	在你的网络上
+Certificates & files	Certificats et fichiers	Certificados y archivos	الشهادات والملفات	সার্টিফিকেট ও ফাইল	证书与文件
+Look at a certificate, a chain or a key, lock a file, check a download.	Examiner un certificat, une chaîne ou une clé, verrouiller un fichier, vérifier un téléchargement.	Ver un certificado, una cadena o una clave, cifrar un archivo, comprobar una descarga.	افحص شهادة أو سلسلة أو مفتاحًا، أو أقفل ملفًا، أو تحقق من تنزيل.	সার্টিফিকেট, চেইন বা কী দেখুন, ফাইল লক করুন, ডাউনলোড যাচাই করুন।	查看证书、证书链或密钥，加密文件，校验下载。
+Certificates & HTTPS	Certificats et HTTPS	Certificados y HTTPS	الشهادات و HTTPS	সার্টিফিকেট ও HTTPS	证书与 HTTPS
+Files	Fichiers	Archivos	الملفات	ফাইল	文件
+Captures replayed, RADIUS, mail paths, and test traffic you build yourself.	Captures rejouées, RADIUS, chemins de courrier, et trafic de test que vous composez.	Capturas reproducidas, RADIUS, rutas de correo y tráfico de prueba que usted crea.	إعادة تشغيل الالتقاطات و RADIUS ومسارات البريد وحركة اختبار تبنيها بنفسك.	ক্যাপচার আবার চালানো, RADIUS, মেইলের পথ, আর নিজের তৈরি টেস্ট ট্রাফিক।	回放抓包、RADIUS、邮件路径，以及自己构造的测试流量。
+Replay a capture	Rejouer une capture	Reproducir una captura	إعادة تشغيل التقاط	ক্যাপচার আবার চালান	回放抓包
+Trust & mail	Confiance et courrier	Confianza y correo	الثقة والبريد	বিশ্বাস ও মেইল	信任与邮件
+Build a packet	Construire un paquet	Construir un paquete	بناء حزمة	প্যাকেট তৈরি	构造数据包
+Test a collector	Tester un collecteur	Probar un colector	اختبار مُجمِّع	কালেক্টর পরীক্ষা	测试采集器
+Nothing is sent and nothing is read: just the sums.	Rien n'est envoyé ni lu : juste les calculs.	No se envía ni se lee nada: solo las cuentas.	لا يُرسل شيء ولا يُقرأ شيء: الحسابات فقط.	কিছু পাঠানো বা পড়া হয় না: শুধু হিসাব।	不发送也不读取任何内容：只做计算。
+Network maths	Calculs réseau	Cálculos de red	حسابات الشبكة	নেটওয়ার্কের হিসাব	网络计算
+Wireless maths	Calculs sans fil	Cálculos inalámbricos	حسابات اللاسلكي	ওয়্যারলেসের হিসাব	无线计算
+Servers & IT maths	Calculs serveurs et informatique	Cálculos de servidores y TI	حسابات الخوادم وتقنية المعلومات	সার্ভার ও আইটির হিসাব	服务器与 IT 计算
+Streaming & home maths	Calculs streaming et maison	Cálculos de streaming y hogar	حسابات البث والمنزل	স্ট্রিমিং ও বাড়ির হিসাব	流媒体与家庭计算
+Money & markets maths	Calculs argent et marchés	Cálculos de dinero y mercados	حسابات المال والأسواق	টাকা ও বাজারের হিসাব	金钱与市场计算
+Community	Communauté	Comunidad	المجموعة (community)	কমিউনিটি	团体名
+Device	Appareil	Dispositivo	الجهاز	ডিভাইস	设备
+MAC or IP to find	MAC ou IP à trouver	MAC o IP a buscar	عنوان MAC أو IP للبحث عنه	যে MAC বা IP খুঁজবেন	要查找的 MAC 或 IP
+OID or MIB name	OID ou nom MIB	OID o nombre MIB	اسم OID أو MIB	OID বা MIB নাম	OID 或 MIB 名称

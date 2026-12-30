@@ -1,0 +1,51 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The Windows app's own tools on Linux, for the desktop package (never the Pi's engine): the same source files, no window. dotnet publish -c Release -r linux-x64 -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>adeebometer-tools</AssemblyName>
+    <RootNamespace>AdeeboMeter</RootNamespace>
+    <StartupObject>AdeeboMeter.ToolsProgram</StartupObject>
+    <LangVersion>12</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <DefineConstants>$(DefineConstants);LINUX</DefineConstants>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <GenerateTargetFrameworkAttribute>false</GenerateTargetFrameworkAttribute>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+    <TieredPGO>false</TieredPGO>
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <PublishTrimmed>true</PublishTrimmed>
+    <TrimMode>partial</TrimMode>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <DebugType>none</DebugType>
+    <NoWarn>$(NoWarn);CS0169;CS0414;CS0649;CS0162;CS0618;CS0168;CS0219;CS0067;SYSLIB0014;SYSLIB0057;SYSLIB0021;SYSLIB0006;SYSLIB0045;SYSLIB0058;IL2050;SYSLIB0039;CA1416;IL2026;IL2075;IL2104;IL2070;IL2072;IL3000</NoWarn>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="SkiaSharp" Version="3.119.4" />
+    <PackageReference Include="SkiaSharp.NativeAssets.Linux" Version="3.119.4" />
+    <PackageReference Include="HarfBuzzSharp" Version="8.3.1.5" />
+    <PackageReference Include="HarfBuzzSharp.NativeAssets.Linux" Version="8.3.1.5" />
+    <!-- only so that the shared code compiles: on Linux they answer "not supported", and no tool in list.txt asks them -->
+    <PackageReference Include="System.Management" Version="10.0.0" />
+    <PackageReference Include="System.Diagnostics.EventLog" Version="10.0.0" />
+    <PackageReference Include="System.Diagnostics.PerformanceCounter" Version="10.0.0" />
+    <PackageReference Include="System.ServiceProcess.ServiceController" Version="10.0.0" />
+    <PackageReference Include="Microsoft.Win32.SystemEvents" Version="10.0.0" />
+    <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.16" />
+    <Compile Include="*.cs;../Gdi.cs" />
+    <Compile Include="../../src/**/*.cs" Exclude="../../src/SelfTest*.cs;../../src/Ui/**;../../src/Setup.cs;../../src/Ask/AskWindow.cs;../../src/HallOfFame.cs;../../src/AppCtx.cs" LinkBase="Shared" />
+    <Compile Include="../../src/Ui/Evidence.cs" LinkBase="Shared" />
+    <EmbeddedResource Include="list.txt" LogicalName="list.txt" />
+  </ItemGroup>
+  <Target Name="PickFromTheWindow" BeforeTargets="BeforeBuild;CoreCompile">
+    <MakeDir Directories="$(IntermediateOutputPath)pick" />
+    <Exec Command="python3 pick.py &quot;$(IntermediateOutputPath)pick&quot;" />
+    <ItemGroup><Compile Include="$(IntermediateOutputPath)pick/Picked.cs" /></ItemGroup>
+  </Target>
+</Project>

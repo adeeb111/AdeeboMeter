@@ -86,6 +86,11 @@ namespace AdeeboMeter
         internal static bool ConnectWithin(Socket s, IPAddress a, int port, int ms) { return ConnectWithin(s, a, port, ms, null); }
         internal static bool ConnectWithin(Socket s, IPAddress a, int port, int ms, Func<bool> stop)   /* stop: given up within a tenth of a second */
         {
+#if LINUX
+            // .NET 10 can take the wait handle below back while it is being waited for, when the answer is there at once
+            var on = s.ConnectAsync(a, port); var t0 = Stopwatch.StartNew(); while (!on.IsCompleted && t0.ElapsedMilliseconds < ms && (stop == null || !stop())) System.Threading.Tasks.Task.WaitAny(new System.Threading.Tasks.Task[] { on }, (int)Math.Max(1, Math.Min(stop == null ? ms : 100, ms - t0.ElapsedMilliseconds)));
+            if (on.IsCompleted) { on.GetAwaiter().GetResult(); return true; } s.Dispose(); on.ContinueWith(x => { var seen = x.Exception; }); return false;
+#else
             var ar = s.BeginConnect(a, port, null, null); var wh = ar.AsyncWaitHandle; bool done = false;
             try
             {
@@ -96,6 +101,7 @@ namespace AdeeboMeter
                 return false;
             }
             finally { if (done || !OnMono) wh.Close(); }
+#endif
         }
         /* Mono's connect callback can still fire after a timed-out attempt and sets the handle - closing it then kills the
            process there (seen in the Linux self-test). Windows ends the attempt with EndConnect, so it is closed there as before. */

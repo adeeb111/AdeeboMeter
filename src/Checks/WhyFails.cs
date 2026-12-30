@@ -67,6 +67,9 @@ namespace AdeeboMeter
             try
             {
                 string f = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "drivers", "etc", "hosts");
+#if LINUX
+                f = Nix.Hosts;
+#endif
                 return File.ReadLines(f).Take(500000).Select(l => l.Split('#')[0].Split((char[])null, StringSplitOptions.RemoveEmptyEntries)).Any(w => { IPAddress x; return w.Length > 1 && IPAddress.TryParse(w[0], out x) && x.Equals(a) && w.Skip(1).Any(n => string.Equals(n.TrimEnd('.'), name.TrimEnd('.'), StringComparison.OrdinalIgnoreCase)); });
             }
             catch (IOException) { return false; } catch (UnauthorizedAccessException) { return false; }
@@ -75,6 +78,9 @@ namespace AdeeboMeter
         public static List<string[]> Hosts(string name)
         {
             var rows = new List<string[]>(); string f = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "drivers", "etc", "hosts");
+#if LINUX
+            f = Nix.Hosts;
+#endif
             try
             {
                 var lines = File.ReadLines(f).Take(500000).Select(   /* bug-hunt ML-26: an ad-block hosts file is big, but never more than this */l => { int c = l.IndexOf('#'); return (c >= 0 ? l.Substring(0, c) : l).Trim(); }).Where(l => l != "").ToList();

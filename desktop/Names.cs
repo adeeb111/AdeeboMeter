@@ -10,7 +10,6 @@ using System.Text;
 using System.Text.RegularExpressions;
 
 namespace System.Windows.Forms { static class SystemInformation { public static bool HighContrast; } }
-namespace System.Drawing.Imaging { enum PixelFormat { Format32bppArgb } }
 namespace System.Management { }
 namespace Microsoft.Win32 { }
 
@@ -52,6 +51,8 @@ namespace AdeeboMeter
     static partial class Draw { public static TextRenderingHint WindowText { get { return TextRenderingHint.AntiAlias; } } public static TextRenderingHint ImageText { get { return TextRenderingHint.AntiAlias; } } public const int Contrast = 0; }
     static class Knowledge
     {
+        // tools/list.txt and tools/names.txt, as they are
+        public static string File(string name) { using (var r = new StreamReader(typeof(Knowledge).Assembly.GetManifestResourceStream("AdeeboMeter." + name + ".txt"))) return r.ReadToEnd(); }
         // the app's own table, then this window's few extra texts (words.txt: English, then fr es ar bn zh, one tab between)
         public static string RawText(string name)
         {

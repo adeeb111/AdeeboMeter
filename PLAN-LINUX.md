@@ -38,7 +38,8 @@ Two packages, one engine:
   Spanish, Arabic, Bengali, Chinese, from the same `knowledge/lang-*.txt`); tool output stays English there too.
 - **Branches:** since 28 Dec 2026 the engine lives in `engine/` and `linux/` on `dev-2.1`; the window is built there too. `linux` is the state the
   hunters saw and the test build was made from: a fix goes into `dev-2.1`.
-- Left out on Linux: the corner widget, Gamer, Streaming, Markets, moods, the Windows checks.
+- 29 Dec 2026 (Adeeb): the desktop gets the full power of the Windows app, the Pi stays small. First step done: 119 of its tools run on Linux from the same source
+  (`desktop/tools/`). Next: the PC tools (parts, disks, startup, drivers), history and reports, then Gamer, Streaming, Markets and the rest of the pages.
 - A Linux release must never be marked "latest" on GitHub: the Windows app's update check and the website's download buttons use that.
 
 Order: (1) `device` in the engine: services, drives, updates, why it started again. (2) try it on a real Pi. (3) the window.

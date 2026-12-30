@@ -116,7 +116,11 @@ namespace AdeeboMeter
             var rows = new List<string[]>(); var dst = Icmp.Resolve4(target);
             if (dst == null) { rows.Add(R(2, "Destination", "couldn't find an IPv4 address for " + target, "", "u")); return rows; }
             var b = dst.GetAddressBytes(); uint be = (uint)(b[0] << 24 | b[1] << 16 | b[2] << 8 | b[3]);
+#if LINUX
+            var way = Nix.Best(BitConverter.ToUInt32(b, 0)); var best = new FwdRow(); int rc = way == null ? 1 : 0; if (way != null) { best.IfIndex = (uint)Nix.Index(way.Iface); best.NextHop = way.Gate; }
+#else
             FwdRow best; int rc = GetBestRoute(BitConverter.ToUInt32(b, 0), 0, out best);
+#endif
             string ifName = ""; bool vpn = false;
             if (rc == 0)
                 foreach (var n in AdeeboMeter.Nics.All())

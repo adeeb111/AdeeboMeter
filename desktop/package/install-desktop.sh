@@ -7,13 +7,15 @@ here=$(cd "$(dirname "$0")" && pwd)
 new=$here/adeebometer-window
 bin=/usr/local/bin/adeebometer-window
 share=/usr/local/share
+tools=/usr/local/lib/adeebometer
 
 fail() { echo "install-desktop: $*" >&2; exit 1; }
 
 [ $# = 0 ] || fail "it takes no options: sudo ./install-desktop.sh"
 [ "$(id -u)" = 0 ] || fail "run it as root: sudo ./install-desktop.sh"
-for f in adeebometer-window adeebometer.desktop adeebometer install.sh; do [ -f "$here/$f" ] || fail "$f is missing beside install-desktop.sh"; done
-[ "$(od -An -tx1 -N20 "$new" | tr -d ' \n' | cut -c1-12,37-40)" = "$(od -An -tx1 -N20 "$here/adeebometer" | tr -d ' \n' | cut -c1-12,37-40)" ] || fail "the window and the engine aren't for the same kind of machine"
+for f in adeebometer-window adeebometer-tools adeebometer.desktop adeebometer install.sh; do [ -f "$here/$f" ] || fail "$f is missing beside install-desktop.sh"; done
+kind() { od -An -tx1 -N20 "$1" | tr -d ' \n' | cut -c1-12,37-40; }
+for f in adeebometer-window adeebometer-tools; do [ "$(kind "$here/$f")" = "$(kind "$here/adeebometer")" ] || fail "$f and the engine aren't for the same kind of machine"; done
 
 # what the window draws and shows with; every desktop has it, a small system may not
 lost=
@@ -32,6 +34,8 @@ install -m 0755 "$new" "$bin.new"
 # it paints its icon and one page before it replaces anything
 HOME=$work XDG_CONFIG_HOME=$work timeout 120 "$bin.new" --icon "$work/icon.png" >/dev/null && [ -s "$work/icon.png" ] || fail "the window doesn't run on this machine; the engine is in and watching"
 mv -f "$bin.new" "$bin"
+# the many tools of its Toolbox: only the window starts them
+mkdir -p "$tools"; install -m 0755 "$here/adeebometer-tools" "$tools/adeebometer-tools.new"; mv -f "$tools/adeebometer-tools.new" "$tools/adeebometer-tools"
 mkdir -p "$share/applications" "$share/icons/hicolor/256x256/apps"
 install -m 0644 "$here/adeebometer.desktop" "$share/applications/adeebometer.desktop"
 install -m 0644 "$work/icon.png" "$share/icons/hicolor/256x256/apps/adeebometer.png"

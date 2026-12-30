@@ -416,6 +416,9 @@ namespace AdeeboMeter
         public static List<Entry> Table(out bool failed)
         {
             var list = new List<Entry>(); int size = 0; failed = false; LastCapped = false;
+#if LINUX
+            return Nix.Neighbours(out failed);
+#endif
             int rc0 = GetIpNetTable(IntPtr.Zero, ref size, true);
             if (rc0 == 232) return list;
             if (rc0 != 122 && rc0 != 0) { failed = true; return list; }

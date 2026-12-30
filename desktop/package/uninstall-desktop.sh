@@ -8,7 +8,7 @@ here=$(cd "$(dirname "$0")" && pwd)
 case "${1:-}" in ""|--all|--purge) ;; *) echo "usage: sudo ./uninstall-desktop.sh [--all | --purge]" >&2; exit 2 ;; esac
 [ "$(id -u)" = 0 ] || { echo "uninstall-desktop: run it as root: sudo ./uninstall-desktop.sh" >&2; exit 1; }
 share=/usr/local/share
-rm -f /usr/local/bin/adeebometer-window "$share/applications/adeebometer.desktop" "$share/icons/hicolor/256x256/apps/adeebometer.png"
+rm -rf /usr/local/lib/adeebometer; rm -f /usr/local/bin/adeebometer-window "$share/applications/adeebometer.desktop" "$share/icons/hicolor/256x256/apps/adeebometer.png"
 if command -v update-desktop-database >/dev/null 2>&1; then update-desktop-database -q "$share/applications" 2>/dev/null || true; fi
 case "${1:-}" in
     --all) sh "$here/uninstall.sh" ;;

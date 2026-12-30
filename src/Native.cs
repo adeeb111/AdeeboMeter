@@ -239,6 +239,9 @@ namespace AdeeboMeter
         // the DNS client gives up, on its own pool thread)
         public static string PtrName(string ip)
         {
+#if LINUX
+            return Nix.NameOf(ip);
+#endif
             var t = System.Threading.Tasks.Task.Factory.StartNew(() => PtrNameNow(ip));
             try { return t.Wait(5000) ? t.Result : ""; } catch (AggregateException ae) { throw ae.InnerException ?? ae; }
         }
