@@ -17,6 +17,9 @@ namespace AdeeboMeter
 
         public static Info Read(Socket s)
         {
+#if LINUX
+            return null;   /* Linux keeps them in another shape: left out, not guessed */
+#endif
             if (s == null) return null;
             try
             {
