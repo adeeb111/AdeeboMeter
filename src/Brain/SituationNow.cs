@@ -14,8 +14,9 @@ namespace AdeeboMeter
             var rm = m.Room; if (rm != null) { x.WinDrive = rm.Win; x.WinFreeGb = rm.WinFree; x.WinSizeGb = rm.WinSize; x.OtherDrive = rm.Other; x.OtherFreeGb = rm.OtherFree; x.OtherSizeGb = rm.OtherSize; }
             double com = m.Commit.Avg(10); x.Cpu = m.Cpu.Avg(10); x.Mem = m.Mem.Avg(10); x.Disk = m.Disk.Avg(10); bool high = m.MemHigh; int lv = Monitor.MemLevel(x.Mem, com, x.Disk, ref high);
             x.MemLv = lv == 2 ? 2 : lv == 1 && high && !m.MemCalmed ? 1 : 0;   /* memory well used isn't short of it */
-            var pts = PcRecord.Mine(m); if (pts.Count >= 3) PcRecord.Into(x, pts);
-            else { var d = m.Disk.Values(20).Where(v => !double.IsNaN(v)).ToArray(); if (d.Length >= 10) x.DiskShare = (double)d.Count(v => v > 90) / d.Length; }
+            var hot = m.Cpu.Values(120); x.CpuHot = hot.Count(v => v > 88) / 120.0; x.CpuBusy = hot.Count(v => v > 80) / 120.0;   /* of two whole minutes, also just after the start */
+            try { x.OnBattery = System.Windows.Forms.SystemInformation.PowerStatus.PowerLineStatus == System.Windows.Forms.PowerLineStatus.Offline || HwSpecs.BatterySaver(); } catch (Exception e) { if (e is OutOfMemoryException) throw; }
+            var pts = PcRecord.Mine(m); if (pts.Count >= 3) PcRecord.Into(x, pts);   /* before that nothing is said about the disk: a PC that just started is always busy reading */
             return x;
         }
         // for a check someone started: a second look at another address first, when this one looks wrong and nobody asked it lately

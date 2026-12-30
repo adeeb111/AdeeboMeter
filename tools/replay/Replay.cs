@@ -16,7 +16,7 @@ namespace AdeeboMeter
     {
         // a generator of its own: the same numbers on every runtime
         sealed class Dice { ulong s; public Dice(int seed) { s = (ulong)seed * 2654435761UL + 88172645463325252UL; } public double D() { s ^= s << 13; s ^= s >> 7; s ^= s << 17; return (s % 1000000007UL) / 1000000007.0; } public bool P(double p) { return D() < p; } public int I(int n) { return (int)(D() * n); } public double Near(double m, double w) { return Math.Max(1, m + (D() - 0.5) * 2 * w); } }
-        static readonly string[] PcFields = { "Cpu", "Mem", "Disk", "MemLv", "DiskShare", "DiskMs", "DriverShare", "Driver", "HeldShare", "Held", "GraphicsShare", "Graphics", "WinFreeGb", "WinSizeGb", "OtherFreeGb", "OtherSizeGb", "WinDrive", "OtherDrive" };
+        static readonly string[] PcFields = { "Cpu", "CpuHot", "CpuBusy", "OnBattery", "Mem", "Disk", "MemLv", "DiskShare", "DiskMs", "DriverShare", "Driver", "HeldShare", "Held", "GraphicsShare", "Graphics", "WinFreeGb", "WinSizeGb", "OtherFreeGb", "OtherSizeGb", "WinDrive", "OtherDrive" };
         static string V(object o)
         {
             if (o == null) return "null"; if (o is double) { double d = (double)o; return double.IsNaN(d) ? "nan" : Math.Round(d, 3).ToString("0.###", CultureInfo.InvariantCulture); }

@@ -212,7 +212,7 @@ namespace AdeeboMeter
             if (kind == "Wi-Fi") items.Add(new object[] { "wifi", "Wi-Fi " + (sig >= 0 ? sig + "%" : L.T("on")), sig < 0 ? Levels.Unknown : sig < 40 ? 1 : 0 });   /* T14-5: a signal Windows hides isn't green */
             else if (string.IsNullOrEmpty(kind)) items.Add(new object[] { "switch", L.T("not yet"), Levels.Unknown });   /* 17 Dec: no adapter known isn't a green "Cable" */
             else items.Add(new object[] { "switch", L.T("Cable"), 0 });
-            items.Add(new object[] { "pc", L.T("PC busy") + " " + (double.IsNaN(cpu) ? "-" : cpu.ToString("0", CultureInfo.CurrentCulture) + "%"), double.IsNaN(cpu) ? 3 : cpu > 90 ? 2 : cpu > 75 ? 1 : 0 });
+            items.Add(new object[] { "pc", L.T("PC busy") + " " + (double.IsNaN(cpu) ? "-" : cpu.ToString("0", CultureInfo.CurrentCulture) + "%"), double.IsNaN(cpu) ? 3 : M.Latest.PcLv });
             var bar = new RectangleF(x, y, w, 40 * S); Theme.Fill(g, bar, 12 * S, Theme.Card);
             // kept live on its own by NowTick, the page around it isn't redrawn - and it draws itself (perf hunt M1: a narrow Invalidate
             // still ran the whole page, Markets' fetches and Line Check included, whenever these numbers moved)

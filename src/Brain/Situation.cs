@@ -99,6 +99,8 @@ namespace AdeeboMeter
             // this PC now, and the share of the last two minutes each part was in trouble (NaN = not read)
             public double Cpu = double.NaN, Mem = double.NaN, Disk = double.NaN; public int MemLv;
             public double DiskShare = double.NaN, DiskMs = double.NaN, DriverShare = double.NaN, Driver = double.NaN, HeldShare = double.NaN, Held = double.NaN, GraphicsShare = double.NaN, Graphics = double.NaN;
+            // 30 Dec (complaints: "Problem" over nothing): the share of the last two minutes the processor was flat out (over 88%) and busy (over 80%); on the battery it is meant to run slower
+            public double CpuHot = double.NaN, CpuBusy = double.NaN; public bool OnBattery;
         }
 
         // how many misses it takes, and how many clean answers of the second address clear the line (a 5% chance of being luck)
@@ -201,11 +203,19 @@ namespace AdeeboMeter
         static void Pc(In x, Result r)
         {
             r.NoPc = double.IsNaN(x.Cpu) || double.IsNaN(x.Mem); r.NoDisk = double.IsNaN(x.Disk) && double.IsNaN(x.DiskShare);   /* 30 Dec (Adeeb, his work PC): the disk alone unread is said, but the processor and the memory are still judged - it held the whole verdict at "Checking" for good */
-            if (x.Cpu > 80) Add(r, Kind.Cpu, Part.Pc, x.Cpu > 88 ? 2 : 1, Sure.Confirmed).Pct = x.Cpu;
+            int cpu = CpuLv(x); if (cpu > 0) Add(r, Kind.Cpu, Part.Pc, cpu, Sure.Confirmed).Pct = x.Cpu;
             if (x.MemLv > 0) Add(r, Kind.Memory, Part.Pc, x.MemLv, Sure.Confirmed).Pct = x.Mem;
             Room(x, r); Shared(r, Kind.Disk, x.DiskShare, x.Disk, x.DiskMs); Shared(r, Kind.Driver, x.DriverShare, x.Driver, double.NaN);
-            Shared(r, Kind.Held, x.HeldShare, x.Held, double.NaN); Shared(r, Kind.Graphics, x.GraphicsShare, x.Graphics, double.NaN);
+            Shared(r, Kind.Held, x.HeldShare, x.Held, double.NaN, HeldMost(x)); Shared(r, Kind.Graphics, x.GraphicsShare, x.Graphics, double.NaN, 1);   /* full graphics memory may stutter: worth a look, never the problem by itself */
         }
+        // the same line as every other part: a quarter of two minutes is worth a look, half of them the problem - and it still goes on now. Opening a big
+        // program keeps a processor flat out for ten seconds, and that was red. Without the two minutes (a single picture of a moment): the number alone
+        internal static int CpuLv(In x)
+        {
+            if (double.IsNaN(x.CpuHot)) return x.Cpu > 88 ? 2 : x.Cpu > 80 ? 1 : 0; if (!(x.Cpu > (Was(x, Kind.Cpu) != null ? 70 : 80))) return 0; return x.CpuHot >= 0.5 ? 2 : x.CpuBusy >= 0.25 ? 1 : 0;
+        }
+        // a few percent under full speed is felt by nobody, and on the battery a slower processor is how it's meant
+        static int HeldMost(In x) { return double.IsNaN(x.Held) ? 2 : x.Held < 60 ? x.OnBattery ? 1 : 2 : x.Held < 80 && !x.OnBattery ? 1 : 0; }
         // almost no room: under 1 GB on the Windows drive programs can't save and the page file can't grow; under 2 GB it's close. A share alone
         // (17% free) is no fault. Another drive only stops what is saved there, so it's said and never raises the level
         internal static int RoomLv(double freeGb, double sizeGb) { return double.IsNaN(freeGb) ? 0 : freeGb < 1 ? 2 : freeGb < 2 || freeGb < 5 && freeGb < sizeGb * 0.03 ? 1 : 0; }
@@ -216,10 +226,10 @@ namespace AdeeboMeter
             else if (RoomGone(x.OtherFreeGb, x.OtherSizeGb)) { var f = Add(r, Kind.Space, Part.Pc, 0, Sure.Confirmed); f.Ms = x.OtherFreeGb; f.Who = x.OtherDrive; }
         }
         // the line It felt slow draws: a quarter of the two minutes is worth a look, half of them is the problem
-        static void Shared(Result r, Kind k, double share, double pct, double ms)
+        static void Shared(Result r, Kind k, double share, double pct, double ms, int most = 2)
         {
-            if (!(share >= 0.25)) return;
-            var f = Add(r, k, Part.Pc, share >= 0.5 ? 2 : 1, Sure.Confirmed); f.Pct = pct; f.Ms = ms;
+            if (!(share >= 0.25) || most == 0) return;
+            var f = Add(r, k, Part.Pc, Math.Min(most, share >= 0.5 ? 2 : 1), Sure.Confirmed); f.Pct = pct; f.Ms = ms;
         }
 
         static void Net(In x, Result r)
@@ -293,7 +303,7 @@ namespace AdeeboMeter
             if (lv > 0 && netKnown && (x.NetMs < gwThen * 0.8 || burst && x.NetMs < x.GwMs * 0.8)) { if (!ownPings) Add(r, Kind.RouterPing, Part.Link, 0, Sure.Confirmed).Ms = x.GwMs; lv = 0; }
             else if (lv == 2 && !netKnown) lv = 1;   /* nothing to compare it with */
             if (lv == 0 && !loss && !swing) return false;
-            if (loss) lv = Math.Max(lv, netKnown && (nl > 0 || x.GwTogether > 0) && ((double)gl / gs >= (wasL != null && wasL.Lv == 2 ? 0.07 : 0.1) || LossSeen(nl, ns)) ? 2 : 1); else if (lv == 0) lv = x.GwSwing >= 0.4 && netKnown ? 2 : 1;
+            if (loss) lv = Math.Max(lv, netKnown && (nl > 0 || x.GwTogether > 0) && ((double)gl / gs >= (wasL != null && wasL.Lv == 2 ? 0.07 : 0.1) || LossSeen(nl, ns)) ? 2 : 1); else if (lv == 0) lv = x.GwSwing >= 0.4 && netKnown && !(x.Wifi && x.DownMbps + x.UpMbps < 0.3) ? 2 : 1;   /* Wi-Fi with nothing to do naps between answers to save power: its answers jump, and nobody feels it */
             var f = Add(r, weak ? Kind.WifiWeak : loss ? Kind.LinkLoss : swing ? Kind.LinkSwing : Kind.LinkSlow, Part.Link, lv, netKnown ? Sure.Likely : Sure.Possible);
             Say(f, loss ? gl : 0, loss ? gs : 0, f.K == Kind.LinkSwing ? x.GwHigh : x.GwMs); if (weak) f.Pct = x.Signal;
             // what this hop loses or adds is there further out too; more than that starts past it

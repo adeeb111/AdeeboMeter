@@ -61,7 +61,7 @@ namespace AdeeboMeter
         public string Hint = "";
         public List<Timeline.Ev> Recent = new List<Timeline.Ev>();
         // review 1.1.6 D1 #1/#10: a snapshot starts as "checking" - no green verdict, no 0 ms, until something was measured
-        public int Level; public string Headline = AdeeboMeter.L.T("Checking your connection..."), Chip = "Checking", Flow = ""; public int Countdown; public bool Waiting = true, Limited, Offline; public string WaitWord { get { return AdeeboMeter.L.T(Limited ? "No fault seen" : "Checking"); } }   /* 30 Dec: "Checking" only while something is */   /* Offline: no network at all (review 1.1.6 P1 #2 - the buddy reads this, not the translated headline) */
+        public int Level; public string Headline = AdeeboMeter.L.T("Checking your connection..."), Chip = "Checking", Flow = ""; public int Countdown; public bool Waiting = true, Limited, Offline; public int PcLv { get { return Path != null && Path.Length > 0 ? Path[0] : 3; } }   /* what the verdict says about this PC: every page shows this one */ public string WaitWord { get { return AdeeboMeter.L.T(Limited ? "No fault seen" : "Checking"); } }   /* 30 Dec: "Checking" only while something is */   /* Offline: no network at all (review 1.1.6 P1 #2 - the buddy reads this, not the translated headline) */
         // 17 Dec (the "waiting shown as fine" family): the level to SHOW - unknown (grey) while it's still checking, never green.
         // Every dot, pill, ring and colour reads this; Level stays what the checks found (0 also while nothing is known yet).
         public int Shown { get { return Waiting && Level == 0 ? Levels.Unknown : Level; } }

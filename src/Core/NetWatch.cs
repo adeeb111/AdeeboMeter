@@ -379,7 +379,7 @@ namespace AdeeboMeter
             if (joining) link = 3; int inet = joining || isp == 3 || sit.NoNet ? 3 : Math.Max(isp, web == 3 ? 0 : web); if (inet < 2 && tcpOnly) inet = 3; if (sit.NoNet && isp == 0) isp = 3; if (joining) { isp = 3; dn = 3; }
             if (inet < 1 && (sit.Page < 0 || sit.Out)) inet = 3; if (dn == 0 && sit.NamesLately) dn = 3;   /* not plain green: see Doubt */
             if (sit.RouterQuiet && link == 0 && !hasWifi) link = 3;   /* a router that never answers ping: not a fault, not a measurement */
-            path = new[] { pc == 3 ? 0 : pc, link, isp, dn, inet };
+            path = new[] { pc, link, isp, dn, inet };
             proxiedNow = proxied && !netEver && inet == 3;
             return f;
         }

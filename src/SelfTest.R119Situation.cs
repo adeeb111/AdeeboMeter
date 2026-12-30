@@ -20,7 +20,7 @@ namespace AdeeboMeter
             "S1|offline=1 gw=- net=- dns=-|2|Offline", "S2|offline=1 noaddr=1 gw=- net=- dns=-|2|NoAddress", "S3|gw=X net=X other=X dns=fail|2|Near", "S4|wifi=85 gw=X net=X other=X dns=fail|2|Near",
             "S5|wifi=22 gw=80 net=100|2|WifiWeak", "S6|wifi=85 gw=120 net=140|2|LinkSlow", "S7|gw=90 net=110|2|LinkSlow", "S8|net=X other=X dns=fail|2|Down", "S9|net=320 other=310|2|Slow", "S10|lost=9 other=18 olost=3 osent=9|2|Loss",
             "S11|dns=fail|2|NamesDown", "S12|dns=600|1|NamesSlow", "S13|wifi=80 net=X netever=0 other=X sign=1|2|SignIn", "S14|wifi=80 net=20 unconf=1|3|", "S15|wifi=80 net=20 sign=1|2|SignIn",
-            "S16|cpu=99|2|Cpu", "S17|mem=97 memlv=2 disk=0.2|2|Memory", "S18|disk=1|2|Disk", "S19|driver=1 cpu=45|2|Driver", "S20|held=1 cpu=70|2|Held", "S21|gfx=1|2|Graphics", "S22|up=18 adds=220 net=140|1|Upload",
+            "S16|cpu=99|2|Cpu", "S17|mem=97 memlv=2 disk=0.2|2|Memory", "S18|disk=1|2|Disk", "S19|driver=1 cpu=45|2|Driver", "S20|held=1 cpu=70|2|Held", "S21|gfx=1|1|Graphics", "S22|up=18 adds=220 net=140|1|Upload",
             "S23|vpn=1 net=260 gw=3 other=255|2|Slow", "S24||0|", "S25|net=400 unet=20 cpu=78 other=390|2|Slow",
             "T1|cpu=99 net=X other=X dns=fail|2|Down,Cpu", "T2|memlv=2 net=320 other=300|2|Memory,Slow", "T3|cpu=99 gw=X net=X other=X dns=fail|2|Near,Cpu", "T4|wifi=25 gw=12 net=X other=X dns=fail|2|Down,WifiLow", "T5|cpu=99 dns=fail|2|NamesDown,Cpu",
             "T6|vpn=1 net=60 memlv=2|2|Memory", "T7|cpu=99 net=20 sign=1|2|SignIn,Cpu", "T8|memlv=2 lost=9 other=18 olost=3 osent=9|2|Memory,Loss", "T9|dns=600 disk=1|2|Disk,NamesSlow", "T10|wifi=30 gw=70 net=420 other=400|2|WifiWeak,Slow", "T11|wifi=25 gw=5 dns=fail|2|NamesDown,WifiLow"
@@ -262,7 +262,7 @@ namespace AdeeboMeter
                 same("names down", Situation.Kind.NamesDown, m => { lock (m.L) { m.DnsFailedLast = true; m.Dns.Add(X); } });
                 same("slow line", Situation.Kind.Slow, m => { for (int i = 0; i < 6; i++) { m.NetSample(320, "1.1.1.1", -1); m.OtherForTest(310); } });
                 same("loss", Situation.Kind.Loss, m => { for (int i = 0; i < 27; i++) m.NetSample(i % 3 == 0 ? X : 18, "1.1.1.1", -1); for (int i = 0; i < 9; i++) m.OtherForTest(i % 3 == 0 ? X : 18); });
-                same("busy PC", Situation.Kind.Cpu, m => { for (int i = 0; i < 10; i++) m.Cpu.Add(99); });
+                same("busy PC", Situation.Kind.Cpu, m => { for (int i = 0; i < 70; i++) m.Cpu.Add(99); });
                 foreach (var one in new Action<Monitor>[] { m => { }, m => m.NetSample(X, "1.1.1.1", -1), m => { m.NetSample(X, "1.1.1.1", -1); m.NetSample(18, "1.1.1.1", -1); }, m => m.Dns.Add(900) })
                 { var m = mon(one); int lv = m.JudgeForTest(out head); var s = m.BuildSnap(); m.Latest = s; var a = Ask.Answer("slow", s, X, X, 0); var g = new GuideRun(); Investigate.Slow(m, g, X, new PcRecord.Capture { Who = "app", Lv = 1 }); if (lv != 0 || a.Lv != 0 || g.Lv != 0) bad.Add("a healthy line, or one lost reply: " + lv + " " + head + " / " + a.Lv + " " + a.Title + " / " + g.Lv + " " + g.Finding); }
                 /* the measuring address dead, another one answering: no outage is logged */

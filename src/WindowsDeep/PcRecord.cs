@@ -17,7 +17,7 @@ namespace AdeeboMeter
         internal sealed class Pt
         {
             public DateTime T; public long Mono; public double DiskMBs = double.NaN, Commit = double.NaN, Cpu, Busy, DiskMs, Faults, Perf, Dpc, Net, Gw, Down, Up, Mem; public bool Lost; public string TopCpu = "", TopIo = ""; public double TopCpuPct;
-            public double GpuMem = double.NaN, GpuBusy = double.NaN, Limit = double.NaN; public string TopGpu = "";   /* 21 Dec (diagnosis): the graphics card (GpuNow's last read, when under 70 s old) and the firmware limit */
+            public double GpuSpill = double.NaN; public double GpuMem = double.NaN, GpuBusy = double.NaN, Limit = double.NaN; public string TopGpu = "";   /* 21 Dec (diagnosis): the graphics card (GpuNow's last read, when under 70 s old) and the firmware limit */
         }
         internal sealed class Capture { public DateTime T; public string Who = "", Text = "", Cause = "", Culprit = "", Fix = ""; public int Lv; public bool PcBlind;   /* T80-1: the PC's counters weren't readable - never cleared */ public List<Pt> Pts = new List<Pt>(); }
         static readonly List<Pt> ring = new List<Pt>(); static readonly object k = new object();
@@ -43,7 +43,7 @@ namespace AdeeboMeter
             lock (m.L) { var top = m.Apps.Where(a => a.Name != "AdeeboMeter" && a.Name != "Idle" && a.Name != "_Total" && !a.NoCpu).OrderByDescending(a => a.Cpu).FirstOrDefault(); if (top != null) { p.TopCpu = top.Name; p.TopCpuPct = top.Cpu; } }
             p.TopIo = PcHealth.TopIo();
             p.Limit = pv.TryGetValue("plimit", out v) ? v : double.NaN;
-            var gs = GpuNow.Last; if (gs != null && gs.Real && !gs.Integrated && Clock.Age(gs.At).TotalSeconds <= 70) { p.GpuMem = gs.MemPct(); p.GpuBusy = gs.Busy; var ga = gs.Apps.FirstOrDefault(); if (ga != null && ga.DedMb >= 1024) p.TopGpu = ga.Name; }
+            var gs = GpuNow.Last; if (gs != null && gs.Real && !gs.Integrated && Clock.Age(gs.At).TotalSeconds <= 70) { p.GpuMem = gs.MemPct(); p.GpuSpill = gs.SharedUsedMb; p.GpuBusy = gs.Busy; var ga = gs.Apps.FirstOrDefault(); if (ga != null && ga.DedMb >= 1024) p.TopGpu = ga.Name; }
             lock (k) { ring.Add(p); while (ring.Count > 0 && MonoSecs(ring[0].Mono, p.Mono) > 15 * 60) ring.RemoveAt(0); }
         }
         // the last two minutes for the monitor that records them ([] for any other one); read again only when a new point came in
@@ -61,13 +61,16 @@ namespace AdeeboMeter
             x.DiskShare = s(p => !double.IsNaN(p.Busy) || !double.IsNaN(p.DiskMs), DiskBusy); x.Disk = Avg(pts, p => p.Busy); x.DiskMs = Peak(pts, p => p.DiskMs);
             x.DriverShare = s(p => !double.IsNaN(p.Dpc), p => p.Dpc > Limits.DriverRed); x.Driver = Avg(pts, p => p.Dpc);
             x.HeldShare = s(p => !double.IsNaN(p.Perf) || !double.IsNaN(p.Limit), p => !double.IsNaN(HeldTo(p)) && p.Cpu > 50); x.Held = Avg(pts, HeldTo);
-            x.GraphicsShare = s(p => !double.IsNaN(p.GpuMem), p => p.GpuMem >= Limits.GpuMemFull); x.Graphics = Peak(pts, p => p.GpuMem);
+            x.GraphicsShare = s(p => !double.IsNaN(p.GpuMem), GpuShort); x.Graphics = Peak(pts, p => p.GpuMem);
             double mem = s(p => !double.IsNaN(p.Mem) || !double.IsNaN(p.Commit), p => Limits.Short(p.Mem, p.Commit, p.Faults)); if (mem >= 0.5) x.MemLv = 2; else if (mem >= 0.25 && x.MemLv == 0) x.MemLv = 1;   /* the commit or the pages read back, never "well used" alone */
         }
         // the internet's delay while this PC moved little, over the last 15 minutes: the middle of at least five answers, else not known
         internal static double QuietNet(Monitor m) { return owner != m ? double.NaN : QuietOf(Last(900)); }
         internal static double QuietOf(List<Pt> pts) { var v = pts.Where(p => !double.IsNaN(p.Net) && p.Down < 2 && p.Up < 1).Select(p => p.Net).ToArray(); return v.Length >= 5 ? Ring.Middle(v) : double.NaN; }
-        static bool DiskBusy(Pt p) { return p.Busy > 90 || p.DiskMs > 50; }
+        // 30 Dec: "can't keep up" needs both - a fast drive is 95% busy and still answers at once, and one that slept takes 60 ms for a single request
+        internal static bool DiskBusy(Pt p) { return p.Busy > 90 && !(p.DiskMs <= Limits.DiskMsAmber) || p.DiskMs > Limits.DiskMsRed && !(p.Busy < 20); }
+        // a game fills the graphics card's memory on purpose. It's short when it is full and programs had to move into the PC's own memory
+        internal static bool GpuShort(Pt p) { return p.GpuMem >= Limits.GpuMemFull && !(p.GpuSpill < 1024); }
         internal static Pt Newest() { lock (k) return ring.Count == 0 ? null : ring[ring.Count - 1]; }
         internal static List<Pt> Last(double seconds) { long now = MonoNow(); lock (k) return ring.Where(p => p.Mono == 0 ? (DateTime.Now - p.T).TotalSeconds <= seconds : MonoSecs(p.Mono, now) <= seconds).ToList(); }
 
@@ -122,8 +125,8 @@ namespace AdeeboMeter
             string cpuWho = CpuWho(pts);
             if (cpuS > 0) pc.Add(Tuple.Create(cpuS, string.Format(L.T("the processor was maxed out ({0}%)"), HwSpecs.Fmt(Peak(pts, p => p.Cpu))), cpuWho == "" ? "" : Culprit.Said(cpuWho), cpuWho == "" ? L.T("What's running shows who - no single program stood out") : Culprit.CanClose(cpuWho) ? L.T("close or pause that program") : L.T("let it finish - it isn't one to close"), 0.0));
             if (heldS > 0) pc.Add(Tuple.Create(heldS, string.Format(L.T("the processor was held back to {0}% of its speed ({1})"), HwSpecs.Fmt(Avg(pts.Where(p => !double.IsNaN(HeldTo(p)) && p.Cpu > 50).ToList(), HeldTo)), L.T(HwLive.HeldWhyNow(Avg(pts, p => p.Limit)))), "", L.T("plug in, clear the vents, and pick Best performance in Settings > Power"), 0.0));
-            double gpuS = Share(pts, p => !double.IsNaN(p.GpuMem), p => p.GpuMem >= Limits.GpuMemFull);   /* 21 Dec: the graphics card's memory full - games, video and the desktop stutter */
-            if (gpuS > 0) pc.Add(Tuple.Create(gpuS, string.Format(L.T("the graphics card's memory was {0}% full"), HwSpecs.Fmt(Peak(pts, p => p.GpuMem))), Most(pts.Where(p => p.GpuMem >= Limits.GpuMemFull).Select(p => p.TopGpu)), L.T("close or pause the program holding the graphics card (My PC › Hardware shows who)"), 0.05));
+            double gpuS = Share(pts, p => !double.IsNaN(p.GpuMem), GpuShort);   /* 21 Dec: the graphics card's memory full - games, video and the desktop stutter */
+            if (gpuS > 0) pc.Add(Tuple.Create(gpuS, string.Format(L.T("the graphics card's memory was {0}% full"), HwSpecs.Fmt(Peak(pts, p => p.GpuMem))), Most(pts.Where(GpuShort).Select(p => p.TopGpu)), L.T("close or pause the program holding the graphics card (My PC › Hardware shows who)"), 0.05));
             if (dpcS > 0) pc.Add(Tuple.Create(dpcS, string.Format(L.T("a driver kept the processor busy ({0}% on interrupts) - stutter, crackling sound, mouse lag"), HwSpecs.Fmt(Peak(pts, p => p.Dpc))), "", L.T("update the Wi-Fi, audio and graphics drivers"), 0.0));
             // the line first, then the order: a nudge can't lift a part over the line (PC-003)
             var best = pc.Where(t => t.Item1 >= 0.25).OrderByDescending(t => t.Item1 + t.Item5).FirstOrDefault(); bool pcBad = best != null;

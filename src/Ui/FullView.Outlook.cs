@@ -224,7 +224,7 @@ namespace AdeeboMeter
             // this PC
             var cr = new RectangleF(nx + cw + 16 * S, y, cw, ch); Kit.Box(g, cr); float cx = cr.X;
             double cpu, mem; lock (M.L) { cpu = M.Cpu.Avg(10); mem = M.Mem.Last; } var snap = M.Latest;
-            int clv = double.IsNaN(cpu) ? 3 : cpu > 85 || mem > 92 ? 2 : cpu > 60 || mem > 85 || M.Latest.Path.Length > 0 && (M.Latest.Path[0] == 1 || M.Latest.Path[0] == 2) ? 1 : double.IsNaN(mem) ? 3 : 0;   /* Fine needs memory read too */
+            int clv = double.IsNaN(cpu) || double.IsNaN(mem) ? 3 : snap.PcLv;   /* Fine needs memory read too */
             OlText(g, L.T("This PC"), Draw.fName, Theme.Ink, cx + 20 * S, y + 16 * S); OlChip(g, clv == 0 ? L.T("Fine") : clv == 1 ? L.T("Busy") : clv == 2 ? L.T("Struggling") : L.T("Checking"), cr.Right - 20 * S, y + 16 * S, clv);
             float cy = y + 58 * S;
             foreach (var bar in new[] { new object[] { "CPU", cpu }, new object[] { L.T("Memory"), mem } })

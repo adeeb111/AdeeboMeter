@@ -1179,8 +1179,8 @@ namespace AdeeboMeter
                 var l = apps.Where(a => a.Name != "Idle" && !(cpu && (a.NoCpu || a.Cpu < 0.5))).Take(3).ToList(); double top = l.Count == 0 ? 1 : Math.Max(1e-9, l.Max(a => cpu ? a.Cpu : a.Mem)); d.TopTitle = t("Using the most");
                 foreach (var a in l) { d.Top.Add(new[] { a.Name == "svchost" ? t("Windows services") : a.Name == "System" ? "Windows" : a.Name, cpu ? a.CpuText("0") : Draw.MemStr(a.Mem) }); d.Share.Add((cpu ? a.Cpu : a.Mem) / top); }
             };
-            bool full = memHigh; var room = System.Text.RegularExpressions.Regex.Match(cfree, @"^(\S+) GB free of (\S+) GB$");
-            int cLv = double.IsNaN(s.CpuSteady) ? 3 : s.CpuSteady > 88 ? 2 : s.CpuSteady > 80 ? 1 : 0, mLv = double.IsNaN(s.Mem) ? 3 : MemLevel(Mem.Avg(10), Commit.Avg(10), Disk.Avg(10), ref full), dLv = double.IsNaN(s.Disk) ? 3 : Disk.Avg(10) > 90 ? 1 : 0;
+            var room = System.Text.RegularExpressions.Regex.Match(cfree, @"^(\S+) GB free of (\S+) GB$"); Func<double, Situation.Kind, int> of = (v, k) => { if (double.IsNaN(v)) return 3; var f = s.Sit == null ? null : s.Sit.Get(k); return f == null ? 0 : f.Lv; };   /* the verdict's own levels, never a second opinion */
+            int cLv = of(s.Cpu, Situation.Kind.Cpu), mLv = of(s.Mem, Situation.Kind.Memory), dLv = of(s.Disk, Situation.Kind.Disk);
             var cd = new Detail { Title = t("Processor"), Big = Draw.Fmt(s.Cpu, "0", "%"), Word = word(cLv), Lv = cLv, Pct = s.Cpu }; who(cd, s.TopCpu, true); s.Details["cpu"] = cd;
             var md = new Detail { Title = t("Memory"), Big = Draw.Fmt(s.Mem, "0", "%"), Sub = s.MemText, Word = word(mLv), Lv = mLv, Pct = s.Mem }; who(md, s.TopMem, false); s.Details["ram"] = md;
             var dd = new Detail { Title = t("Disk"), Big = Draw.Fmt(s.Disk, "0", "%"), Sub = double.IsNaN(s.Disk) ? none : "", Word = word(dLv), Lv = dLv, Pct = s.Disk };
