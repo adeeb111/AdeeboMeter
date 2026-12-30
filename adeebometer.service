@@ -58,6 +58,8 @@ SystemCallArchitectures=native
 DevicePolicy=closed
 DeviceAllow=/dev/vcio rw
 DeviceAllow=/dev/vcio_gencmd rw
+# sensors on a Raspberry Pi's pins
+DeviceAllow=char-i2c rw
 
 [Install]
 WantedBy=multi-user.target
