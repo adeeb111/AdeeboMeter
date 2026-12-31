@@ -120,6 +120,8 @@ def generate(f):
 <p>Released version <strong>{e(version)}</strong> · Facts reviewed <time datetime="{f['reviewed']}">{f['reviewed']}</time></p>
 <p><a href="{download}">Download for Windows</a> · <a href="{schema['installUrl']}">Microsoft Store</a></p>
 <h2>What you can do</h2><ul>{features}</ul>
+<h2 id="raspberry-pi">Can I run AdeeboMeter on a Raspberry Pi?</h2>
+<p>The 2.0.0 desktop download requires Windows x64. The <a href="https://github.com/adeeb111/AdeeboMeter/blob/linux/PLAN-LINUX.md">separate Linux engine project</a> targets ARM64 without the desktop widget. Check <a href="https://github.com/adeeb111/AdeeboMeter/releases">published releases</a> for a Linux ARM64 package before installing on Raspberry Pi OS.</p>
 <h2>Requirements and installation</h2><p>{e(f['requirements'])}</p>
 <p>Download the Windows ZIP, extract it and open AdeeboMeter.exe. Choose Install for a per-user installation, or Just run it from here for portable use. To update, run the new executable and choose Update. Remove through Windows Settings &gt; Apps or the tray menu.</p>
 <h2>Know the limits</h2><ul>{limits}</ul>
