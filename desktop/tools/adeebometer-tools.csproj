@@ -39,7 +39,7 @@
     <PackageReference Include="Microsoft.Win32.SystemEvents" Version="10.0.0" />
     <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.16" />
     <Compile Include="*.cs;../Gdi.cs;../Sweep.cs" />
-    <Compile Include="../../src/**/*.cs" Exclude="../../src/SelfTest*.cs;../../src/Ui/**;../../src/Setup.cs;../../src/Ask/AskWindow.cs;../../src/HallOfFame.cs;../../src/AppCtx.cs" LinkBase="Shared" />
+    <Compile Include="../../src/**/*.cs" Exclude="../../src/SelfTest*.cs;../../src/Ui/**;../../src/Setup.cs;../../src/Ask/AskWindow.cs;../../src/HallOfFame.cs;../../src/AppCtx.cs;../../src/WindowsDeep/MyMachine.cs" LinkBase="Shared" />
     <Compile Include="../../src/Ui/Evidence.cs" LinkBase="Shared" />
     <EmbeddedResource Include="list.txt" LogicalName="list.txt" />
   </ItemGroup>
