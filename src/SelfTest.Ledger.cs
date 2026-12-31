@@ -580,7 +580,7 @@ namespace AdeeboMeter
                 var sf = new Dictionary<string, string>(); Dx.Sequence(sf, le);
                 if (!sf.ContainsKey("wifi_after_driver") || !sf["wifi_after_driver"].Contains("AX201")) bad.Add("sequence: wifi after the driver");
                 if (!sf.ContainsKey("vpn_after_wifi")) bad.Add("sequence: vpn after wifi");
-                var sf2 = new Dictionary<string, string>(); Dx.Sequence(sf2, le.Where(e => e.Kind != "hardware" && e.Kind != "wifi").ToList()); if (sf2.Count != 0) bad.Add("sequence: facts with nothing before them");
+                var sf2 = new Dictionary<string, string>(); Dx.Sequence(sf2, le.Where(e => e.Kind != "hardware" && e.Kind != "wifi").ToList()); if (sf2.Count != 0) bad.Add("sequence: facts with nothing before them"); sf2.Clear(); Dx.Sequence(sf2, new List<Ledger.E> { new Ledger.E { T = now.AddHours(-1), Kind = "net", Lv = 1, Text = "Gateway changed" }, new Ledger.E { T = now.AddHours(-1).AddSeconds(30), Kind = "vpn", Lv = 1, Text = "VPN dropped" } }); if (sf2.Count != 0) bad.Add("sequence: a wired PC's VPN blamed on the Wi-Fi");
                 // the rules: new facts lead their families
                 var gf = new Dictionary<string, string> { { "gpu_mem_full", "7.6 GB of 8 GB" }, { "gpu_holder", "ollama 3.1 GB" } };
                 if (!Decide.Rules().Any(r => r.Id == "gpu-holder-game" && Decide.Matches(r, "game", gf)) || Decide.Rules().Any(r => r.Id == "gpu-full" && Decide.Matches(r, "game", gf))) bad.Add("rules: the GPU holder in a game");

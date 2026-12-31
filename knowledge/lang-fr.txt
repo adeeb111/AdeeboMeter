@@ -9710,9 +9710,7 @@ Should always be on, but nothing comes.	Devrait toujours être allumée, mais ri
 Always on: silent is a trouble, not just away.	Toujours allumée : son silence est un problème, pas une absence.
 Always on	Toujours allumée
 The internet was out for the whole home.	Internet était coupé pour toute la maison.
-The internet was slow for the whole home.	Internet était lent pour toute la maison.
 Your router was the trouble: no machine got through to it well.	Le problème venait de votre routeur : aucune machine ne le joignait bien.
-{0} used most of the line, and the whole home got slow.	{0} utilisait presque toute la ligne, et toute la maison a ralenti.
 The connection between {0} and the router was bad. Your internet was fine: {1} had no trouble.	La connexion entre {0} et le routeur était mauvaise. Votre internet allait bien : aucun problème pour {1}.
 Only {0} had trouble. At the same time {1} had none, so it wasn't your internet.	Seule {0} avait un problème. Au même moment, aucun pour {1} : ce n'était donc pas votre internet.
 {0} had trouble while {1} had none, so it wasn't your internet.	Problème pour {0}, mais aucun pour {1} : ce n'était donc pas votre internet.
@@ -9746,3 +9744,8 @@ full in about {0} days	plein dans environ {0} jours
 out	coupé
 Compare	Comparer
 Cores	Cœurs
+The internet was slow or cut out briefly for the whole home.	Internet était lent ou a coupé un court instant pour toute la maison.
+The whole home got slow while {0} was downloading a lot. That can fill the line.	Toute la maison a ralenti pendant que {0} téléchargeait beaucoup. Cela peut remplir la ligne.
+The whole home had trouble. No machine could check the router, so it was the router or your provider.	Toute la maison avait un problème. Aucune machine ne pouvait vérifier le routeur : c'était donc lui ou votre fournisseur.
+your router, or the way to it, didn't answer ({0} lost replies)	votre routeur, ou le chemin vers lui, n'a pas répondu ({0} réponses perdues)
+Goes through	Passe par

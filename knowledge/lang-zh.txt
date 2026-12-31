@@ -9690,9 +9690,7 @@ Should always be on, but nothing comes.	应该一直开着，但没有数据。
 Always on: silent is a trouble, not just away.	始终开启：没有消息就是问题，而不只是不在。
 Always on	始终开启
 The internet was out for the whole home.	全家的互联网都中断了。
-The internet was slow for the whole home.	全家的互联网都很慢。
 Your router was the trouble: no machine got through to it well.	问题在路由器：没有机器能顺利连到它。
-{0} used most of the line, and the whole home got slow.	{0} 占用了大部分带宽，全家都变慢了。
 The connection between {0} and the router was bad. Your internet was fine: {1} had no trouble.	{0} 与路由器之间的连接不好。互联网没问题：{1} 一切正常。
 Only {0} had trouble. At the same time {1} had none, so it wasn't your internet.	只有 {0} 出了问题。同一时间 {1} 正常，所以不是互联网的问题。
 {0} had trouble while {1} had none, so it wasn't your internet.	{0} 出了问题而 {1} 正常，所以不是互联网的问题。
@@ -9726,3 +9724,8 @@ full in about {0} days	约 {0} 天后满
 out	断网
 Compare	比较
 Cores	核心
+The internet was slow or cut out briefly for the whole home.	全家的互联网变慢或短暂中断。
+The whole home got slow while {0} was downloading a lot. That can fill the line.	{0} 大量下载时，全家都变慢了。这可能会占满带宽。
+The whole home had trouble. No machine could check the router, so it was the router or your provider.	全家都出了问题。没有机器能检查路由器，所以是路由器或运营商的问题。
+your router, or the way to it, didn't answer ({0} lost replies)	您的路由器或通往它的线路没有响应（丢失 {0} 个回复）
+Goes through	经由

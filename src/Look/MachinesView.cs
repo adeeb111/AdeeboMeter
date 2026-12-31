@@ -84,7 +84,7 @@ namespace AdeeboMeter
             {
                 string s = Together.Signs(m, "net", from, n); T(g, Name(m), Draw.fSmall, Theme.Sub, Mir(new RectangleF(px, y + 2 * S, nw, 1), px, pw)); float cw = bw / cells; for (int i = 0; i < cells; )
                 {
-                    char c = Worst(s, i * per, per); int j = i + 1; while (j < cells && Worst(s, j * per, per) == c) j++; var r = Mir(new RectangleF(px + nw + 8 * S + i * cw, y, (j - i) * cw, 18 * S), px, pw); using (var b = new SolidBrush(c == '0' ? Kit.Mix(Theme.Card, Theme.Lv(0), 0.62f) : c == '1' ? Theme.Lv(1) : c == '2' ? Theme.Lv(2) : Theme.Track)) g.FillRectangle(b, r.X, r.Y, Math.Max(c == '1' || c == '2' ? 2.5f * S : 0.5f, r.Width), r.Height); i = j;
+                    char c = Worst(s, i * per, per); int j = i + 1; while (j < cells && Worst(s, j * per, per) == c) j++; var r = Mir(new RectangleF(px + nw + 8 * S + i * cw, y, (j - i) * cw, 18 * S), px, pw); using (var b = new SolidBrush(c == '0' || c == '/' ? Kit.Mix(Theme.Card, Theme.Lv(0), 0.62f) : c == '1' ? Theme.Lv(1) : c == '2' ? Theme.Lv(2) : Theme.Track)) g.FillRectangle(b, r.X, r.Y, Math.Max(c == '1' || c == '2' ? 2.5f * S : 0.5f, r.Width), r.Height); i = j;
                 }
                 y += rh;
             }

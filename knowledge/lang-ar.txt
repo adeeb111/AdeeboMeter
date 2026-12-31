@@ -9699,9 +9699,7 @@ Should always be on, but nothing comes.	يجب أن يبقى يعمل دائمً
 Always on: silent is a trouble, not just away.	يعمل دائمًا: صمته مشكلة وليس غيابًا.
 Always on	يعمل دائمًا
 The internet was out for the whole home.	انقطع الإنترنت عن المنزل كله.
-The internet was slow for the whole home.	كان الإنترنت بطيئًا في المنزل كله.
 Your router was the trouble: no machine got through to it well.	المشكلة كانت في جهاز التوجيه: لم يصل إليه أي جهاز جيدًا.
-{0} used most of the line, and the whole home got slow.	استخدم {0} معظم الخط، فأصبح المنزل كله بطيئًا.
 The connection between {0} and the router was bad. Your internet was fine: {1} had no trouble.	كان الاتصال بين {0} وجهاز التوجيه سيئًا. الإنترنت لديك كان سليمًا: لا مشكلة لدى {1}.
 Only {0} had trouble. At the same time {1} had none, so it wasn't your internet.	{0} وحده واجه مشكلة. في الوقت نفسه لم تكن هناك مشكلة لدى {1}، فلم يكن السبب الإنترنت.
 {0} had trouble while {1} had none, so it wasn't your internet.	واجه {0} مشكلة ولم يواجهها {1}، فلم يكن السبب الإنترنت.
@@ -9735,3 +9733,8 @@ full in about {0} days	يمتلئ خلال نحو {0} يومًا
 out	منقطع
 Compare	مقارنة
 Cores	الأنوية
+The internet was slow or cut out briefly for the whole home.	كان الإنترنت بطيئًا أو انقطع لفترة قصيرة في المنزل كله.
+The whole home got slow while {0} was downloading a lot. That can fill the line.	أصبح المنزل كله بطيئًا بينما كان {0} ينزّل كثيرًا. قد يملأ ذلك الخط.
+The whole home had trouble. No machine could check the router, so it was the router or your provider.	واجه المنزل كله مشكلة. لم يتمكن أي جهاز من فحص جهاز التوجيه، فالسبب هو أو مزوّد الخدمة.
+your router, or the way to it, didn't answer ({0} lost replies)	لم يستجب جهاز التوجيه أو الطريق إليه ({0} ردود مفقودة)
+Goes through	يمر عبر

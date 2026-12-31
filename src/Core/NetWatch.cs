@@ -65,7 +65,7 @@ namespace AdeeboMeter
             return ok.Count == 0 ? double.NaN : ok[(ok.Count - 1) / 2];
         }
         public const string V6Target = "2606:4700:4700::1111";   /* 1.1.1.1's IPv6 address: the internet check on an IPv6-only network */
-        protected volatile int netGen; protected DateTime netJoinedAt = Clock.Mono; bool gwNoted; public volatile bool NetProxied;   /* netGen: goes up with each new network; netJoinedAt: when this one was joined */   /* web traffic from this PC goes through a proxy (asked only while the internet hasn't answered) */
+        protected volatile int netGen; protected DateTime netJoinedAt = Clock.Mono; bool gwNoted; DateTime gwOkAt = DateTime.MinValue, namesOkAt = DateTime.MinValue; public volatile bool NetProxied;   /* netGen: goes up with each new network; netJoinedAt: when this one was joined */   /* web traffic from this PC goes through a proxy (asked only while the internet hasn't answered) */
         // ---------- 1.1.8 network rules, out of the probe loop so the self-test can drive them with made-up samples
         DateTime movedAt = DateTime.MinValue; protected bool woke;
         internal volatile int VpnWay = -1; protected volatile List<int> vpnIdx = new List<int>();   /* does the internet go through the VPN? 1 yes, 0 no (a split VPN: company traffic only), -1 not known */
@@ -75,7 +75,7 @@ namespace AdeeboMeter
         {
             lock (L)
             {
-                GwPing.Add(g); if (GwEverReplied || !double.IsNaN(g)) { GwLong.Add(g); GwHist.Add(g); GwSeq++; } GwAt = Clock.Mono; if (!double.IsNaN(g)) GwEverReplied = true; GwAnswering = !double.IsNaN(g);
+                GwPing.Add(g); if (GwEverReplied || !double.IsNaN(g)) { GwLong.Add(g); GwHist.Add(g); GwSeq++; } GwAt = Clock.Mono; if (!double.IsNaN(g)) { GwEverReplied = true; gwOkAt = GwAt; } GwAnswering = !double.IsNaN(g);
                 if (!double.IsNaN(g)) RouterCame();   /* Windows: how long a cable took to work */
             }
         }
@@ -109,8 +109,8 @@ namespace AdeeboMeter
             if (double.IsNaN(n) && netDown >= 1 && OtherAnswers()) { if (Surer) BackSaid(); netDown = 0; NamesOurs(); }   /* 22 Dec: only the measuring address is quiet - another one answers, so it's no outage */
             else if (double.IsNaN(n))
             {
-                if (netDown == 0) missAt = Clock.Mono; NamesMiss(); if (++netDown > 3 && netDown <= 12 && !gwNoted && RouterSilentNow()) { gwNoted = true; Events.Add(2, "gw", AdeeboMeter.L.T("Your router isn't answering either.")); }   /* review r3: a slower router check catches up within the next misses */
-                if (netDown == 3) { netDownMono = Surer ? missAt : Clock.Mono; netDownSince = Surer ? DateTime.Now - (Clock.Mono - missAt) : DateTime.Now; gwNoted = false; if (RouterSilentNow()) { gwNoted = true; Events.Add(2, "gw", AdeeboMeter.L.T("Your router isn't answering either.")); }   /* Outages.CauseOf: level 2 "gw" at the start = the router, not the provider */ Events.Add(2, "inet", Voice.P("The internet went quiet - no replies from " + tgt + ".", "Internet unreachable (no reply from " + tgt + ").")); }
+                if (netDown == 0) missAt = Clock.Mono; NamesMiss(); if (++netDown > 3 && netDown <= 12 && !gwNoted && RouterFirst()) { gwNoted = true; Events.Add(2, "gw", AdeeboMeter.L.T("Your router isn't answering either.")); }   /* review r3: a slower router check catches up within the next misses */
+                if (netDown == 3) { netDownMono = Surer ? missAt : Clock.Mono; netDownSince = Surer ? DateTime.Now - (Clock.Mono - missAt) : DateTime.Now; gwNoted = false; if (RouterFirst()) { gwNoted = true; Events.Add(2, "gw", AdeeboMeter.L.T("Your router isn't answering either.")); }   /* Outages.CauseOf: level 2 "gw" at the start = the router, not the provider */ Events.Add(2, "inet", Voice.P("The internet went quiet - no replies from " + tgt + ".", "Internet unreachable (no reply from " + tgt + ").")); }
             }
             else { BackSaid(); NamesBack(netDown >= 3); netDown = 0; }
         }
@@ -191,6 +191,10 @@ namespace AdeeboMeter
         internal void AddressEventForTest() { netChanged = true; }
         protected abstract void Judge();
         internal int JudgeForTest(out string head) { Judge(); head = headline; return level; }
+        // was the router the start of this silence? One that still answered after the internet had stopped is healthy: restarted a minute later, it doesn't become the cause
+        bool RouterFirst() { return gwOkAt <= missAt && RouterSilentNow(); }
+        // the lookups kept are from before the internet stopped: they say nothing about now
+        internal bool NamesOld { get { lock (L) return netDown >= Situation.DeadAfter && namesOkAt < missAt; } }
         // the router answered on this network before and its newest ping (a recent one) didn't
         // review r2: 3 misses in a row (one lost ping isn't a dead router), and only a home router - a private address. A first hop on
         // the provider's side (a bridge-mode modem or fibre box, Starlink bypass on 100.64.x, a public gateway) going quiet is the provider's outage
@@ -242,7 +246,7 @@ namespace AdeeboMeter
         {
             lock (L)
             {
-                if (!failed) { NamesFailAt = DateTime.MinValue; NamesStrip(); namesOpen = false; }
+                if (!failed) { namesOkAt = Clock.Mono; NamesFailAt = DateTime.MinValue; NamesStrip(); namesOpen = false; }
                 else
                 {
                     if (!DnsFailedLast) NamesFailAt = Clock.Mono;

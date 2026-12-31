@@ -116,7 +116,7 @@ namespace AdeeboMeter
         }
         static void Reset() { lock (pcLock) { diskMs = faults = 0; diskN = faultN = 0; } n = 0; worst = 0; minuteWhy = ""; knownS = 0; cpu = mem = down = up = gw = net = wifi = rx = gwMax = netMax = mbDown = mbUp = 0; gwN = netN = wifiN = rxN = lossN = lossBad = cpuN = memN = downN = upN = 0; }
         // 1.1.8 Compare my connections: how this minute reached the router (w Wi-Fi, e cable) and whether a VPN was up (v)
-        internal static string LinkCode(Monitor m) { string k; bool v; lock (m.L) { k = m.AdapterKind; v = m.VpnUp; } return (k == "Wi-Fi" ? "w" : "e") + (v ? "v" : ""); }
+        internal static string LinkCode(Monitor m) { string k; bool v; lock (m.L) { k = m.AdapterKind; v = m.VpnUp && m.VpnWay != 0; }   /* a split VPN carries company traffic only: these minutes are the line's own */ return (k == "Wi-Fi" ? "w" : "e") + (v ? "v" : ""); }
         // what the judge named, with its figure: "Held:75"
         internal static string WhyCode(Situation.Result r) { var f = r == null ? null : r.Top; return f == null ? "" : f.K + (double.IsNaN(f.Pct) ? "" : ":" + Math.Round(f.Pct).ToString(CultureInfo.InvariantCulture)); }
         static void Flush(Monitor m, DateTime t)

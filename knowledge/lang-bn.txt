@@ -9699,9 +9699,7 @@ Should always be on, but nothing comes.	সবসময় চালু থা�
 Always on: silent is a trouble, not just away.	সবসময় চালু: চুপ থাকলে সেটা সমস্যা, শুধু অনুপস্থিতি নয়।
 Always on	সবসময় চালু
 The internet was out for the whole home.	পুরো বাড়িতে ইন্টারনেট বন্ধ ছিল।
-The internet was slow for the whole home.	পুরো বাড়িতে ইন্টারনেট ধীর ছিল।
 Your router was the trouble: no machine got through to it well.	সমস্যা ছিল আপনার রাউটারে: কোনো মেশিন সেখানে ঠিকমতো পৌঁছায়নি।
-{0} used most of the line, and the whole home got slow.	{0} লাইনের বেশিরভাগ ব্যবহার করেছে, তাই পুরো বাড়ি ধীর হয়ে গেছে।
 The connection between {0} and the router was bad. Your internet was fine: {1} had no trouble.	{0} আর রাউটারের সংযোগ খারাপ ছিল। আপনার ইন্টারনেট ঠিক ছিল: {1}-এ কোনো সমস্যা হয়নি।
 Only {0} had trouble. At the same time {1} had none, so it wasn't your internet.	শুধু {0}-এ সমস্যা হয়েছে। একই সময়ে {1}-এ কিছু হয়নি, তাই দোষ আপনার ইন্টারনেটের নয়।
 {0} had trouble while {1} had none, so it wasn't your internet.	{0}-এ সমস্যা হয়েছে কিন্তু {1}-এ হয়নি, তাই দোষ আপনার ইন্টারনেটের নয়।
@@ -9735,3 +9733,8 @@ full in about {0} days	প্রায় {0} দিনে ভরে যাব�
 out	বিচ্ছিন্ন
 Compare	তুলনা
 Cores	কোর
+The internet was slow or cut out briefly for the whole home.	পুরো বাড়িতে ইন্টারনেট ধীর ছিল বা অল্প সময়ের জন্য কেটে গিয়েছিল।
+The whole home got slow while {0} was downloading a lot. That can fill the line.	{0} অনেক কিছু ডাউনলোড করার সময় পুরো বাড়ি ধীর হয়ে গেছে। এতে লাইন ভরে যেতে পারে।
+The whole home had trouble. No machine could check the router, so it was the router or your provider.	পুরো বাড়িতে সমস্যা হয়েছে। কোনো মেশিন রাউটার পরীক্ষা করতে পারেনি, তাই কারণ রাউটার বা আপনার প্রোভাইডার।
+your router, or the way to it, didn't answer ({0} lost replies)	আপনার রাউটার, বা সেখানে যাওয়ার পথ, সাড়া দেয়নি ({0}টি উত্তর হারিয়েছে)
+Goes through	যায়

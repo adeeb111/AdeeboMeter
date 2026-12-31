@@ -291,7 +291,7 @@ namespace AdeeboMeter
         void Flush()
         {
             double ga = gwN > 0 ? gwSum / gwN : double.NaN, na = netN > 0 ? netSum / netN : double.NaN, lo = asked > 0 ? 100.0 * lost / asked : double.NaN;
-            History.Minute(minute * 60.0, new[] { known > 0 ? worst : 3, cpuN > 0 ? cpuSum / cpuN : double.NaN, Body.MemPct, Down.Avg(60), ga, na, wifiN > 0 ? wifiSum / wifiN : -1, Up.Avg(60), gwN > 0 ? gwMax : double.NaN, netN > 0 ? netMax : double.NaN, lo, mbDown, mbUp }, minuteKey, (HasWifi ? "w" : "e") + (VpnUp ? "v" : ""), why);
+            History.Minute(minute * 60.0, new[] { known > 0 ? worst : 3, cpuN > 0 ? cpuSum / cpuN : double.NaN, Body.MemPct, Down.Avg(60), ga, na, wifiN > 0 ? wifiSum / wifiN : -1, Up.Avg(60), gwN > 0 ? gwMax : double.NaN, netN > 0 ? netMax : double.NaN, lo, mbDown, mbUp }, minuteKey, (HasWifi ? "w" : "e") + (VpnUp && VpnWay != 0 ? "v" : ""), why);
             if (!mixed) Baseline.Minute(this, minuteKey, minuteLabel, ga, na, lo);
         }
 

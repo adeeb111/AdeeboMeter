@@ -44,7 +44,8 @@ namespace AdeeboMeter
             Try(() =>
             {
                 var g = GpuNow.Within(120); if (g == null || !g.Real) return;
-                if (!g.Integrated && g.MemPct() >= Limits.GpuMemFull) f["gpu_mem_full"] = GpuNow.Gb(g.DedUsedMb) + " of " + GpuNow.Gb(g.DedTotalMb);
+                if (!g.Integrated && g.MemPct() >= Limits.GpuMemFull && !(g.SharedUsedMb < 1024))   /* games and AI models fill it on purpose: it's short when programs had to move into the PC's own memory (as PcRecord.GpuShort) */
+                    f["gpu_mem_full"] = GpuNow.Gb(g.DedUsedMb) + " of " + GpuNow.Gb(g.DedTotalMb);
                 string front = GameFinder.Front(); var big = g.Apps.FirstOrDefault(a => a.DedMb >= 1024 && !IsGame(a.Name) && !IsRunner(a.Name) && !string.Equals(a.Name, front, StringComparison.OrdinalIgnoreCase)); if (big != null) f["gpu_holder"] = big.Name + " " + GpuNow.Gb(big.DedMb);
                 if (g.Hot()) f["gpu_hot"] = double.IsNaN(g.TempC) ? "held back by heat" : Math.Round(g.TempC).ToString(CultureInfo.InvariantCulture) + "°C";
                 if (g.Busy >= 97) f["gpu_maxed"] = Math.Round(g.Busy).ToString(CultureInfo.InvariantCulture) + "%";
@@ -87,7 +88,7 @@ namespace AdeeboMeter
                 if (after >= 3 && after / daysAfter >= 2 * Math.Max(0.3, before / daysBefore)) f["wifi_after_driver"] = drv.Text.Substring("Driver updated:".Length).Trim() + " (" + drv.T.ToString(Draw.Loc("d MMM"), CultureInfo.CurrentCulture) + ") - " + after + " Wi-Fi drops since";
             }
             var vd = ev.Where(e => e.Kind == "vpn" && (e.Lv == 1 || e.Lv == 2) && (DateTime.Now - e.T).TotalHours <= 24).ToList();
-            int follow = vd.Count(v => ev.Any(w => (w.Kind == "wifi" || w.Kind == "net") && (w.Lv == 1 || w.Lv == 2) && w.T <= v.T && (v.T - w.T).TotalSeconds <= 90));
+            int follow = vd.Count(v => ev.Any(w => drop(w) && w.T <= v.T && (v.T - w.T).TotalSeconds <= 90));
             if (vd.Count > 0 && follow * 2 >= vd.Count) f["vpn_after_wifi"] = follow + " of " + vd.Count;
         }
         // the model runner is what the AI checkup is about and the game is what the game checkup is about - neither "holds" the card from them

@@ -43,6 +43,11 @@ namespace AdeeboMeter
                 }
                 finally { L.Use(lang); } end(bad);
             });
+            T("It felt slow: a router that was silent and is back is named, not the provider", () =>
+            {
+                Func<bool, List<PcRecord.Pt>> mk = router => Enumerable.Range(0, 24).Select(i => { bool off = i >= 13 && i < 21; return new PcRecord.Pt { T = DateTime.Now.AddSeconds(5 * (i - 24)), Cpu = 5, Mem = 40, Busy = 3, DiskMs = 1, Faults = 0, Perf = 100, Dpc = 0, Net = off ? double.NaN : 14, Lost = off, Gw = off && router ? double.NaN : 2, GwLost = off && router }; }).ToList();
+                var a = PcRecord.Judge(mk(true), DateTime.Now); var b = PcRecord.Judge(mk(false), DateTime.Now); var bad = new List<string>(); if (a.Fix.Contains("provider") || !a.Text.Contains("router, or the way to it")) bad.Add(a.Text + " " + a.Fix); if (!b.Fix.Contains("provider") || b.Text.Contains("way to it")) bad.Add("the line itself: " + b.Text + " " + b.Fix); end(bad);
+            });
             T("my machines: the comparison is worked out the same here as on the machine that collects, and a red health check is never called fine", () =>
             {
                 var bad = new List<string>(); var now = new DateTime(2026, 12, 30, 12, 0, 0, DateTimeKind.Utc); Func<string, string, string, object> m = (n, net, gw) => Report1.Map("name", n, "strip", Report1.Map("from", Report1.At(Together.From(now, 48)), "net", net.PadLeft(192, '0'), "gw", gw.PadLeft(192, '0'), "load", new string('0', 192))); var l = Together.Look(new List<object> { m("a", "0020000", "0000000"), m("b", "0020000", "0000000") }, now, 24); if (l.Count != 1 || l[0].Kind != "home" || l[0].Lv != 2) bad.Add("both out isn't the internet"); l = Together.Look(new List<object> { m("a", "0020000", "0020000"), m("b", "0000000", "0000000") }, now, 24); if (l.Count != 1 || l[0].Kind != "link" || l[0].Who != "a") bad.Add("one out is blamed on the home");

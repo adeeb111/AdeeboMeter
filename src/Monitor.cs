@@ -577,6 +577,8 @@ namespace AdeeboMeter
             // carry-over D1-A2: one failure is asked again (another name, 2 s later) before the headline turns red - a single lost
             // UDP packet isn't "DNS lost the phone book"
             if (failed) { System.Threading.Thread.Sleep(2000); double ms2; int rc2 = DnsTimeBounded("www.cloudflare.com", out ms2); /* -1 (the first is still waiting after 7 s) is a failure too */ if (resumes != r0) return; if (!(rc2 != 0 && rc2 != 9003 && rc2 != 9501)) { failed = false; ms = ms2; } }
+            // the internet doesn't answer: a router or a Pi-hole still knows these two names by heart. A name nobody has asked before shows whether lookups get out of the house
+            if (!failed && netDown > 0) { double ms3; Func<string, bool> gets = d => { int c = DnsTimeBounded("a" + Guid.NewGuid().ToString("N").Substring(0, 12) + "." + d, out ms3); return c == 0 || c == 9003 || c == 9501; }; if (!gets("microsoft.com") && !gets("cloudflare.com")) failed = true; if (resumes != r0) return; }
             NamesSample(failed, ms);
         }
         // 21 Dec (a timeout everywhere): the lookup on its own thread, 5 s at most - DnsQuery waits for Windows' own retries (10-30 s)
@@ -1060,11 +1062,11 @@ namespace AdeeboMeter
             {
                 if (hasWifi && sig >= 0 && (sig < 50 || sigDropped)) h = "TCP retransmits (" + retx.ToString("0", CultureInfo.CurrentCulture) + "/s) started when Wi-Fi signal fell to " + sig + "%.";
                 else if (roamed) h = "TCP retransmits (" + retx.ToString("0", CultureInfo.CurrentCulture) + "/s) right after a Wi-Fi roam - should settle in a few seconds.";
-                else if (!double.IsNaN(gw) && gw > 30) h = "TCP retransmits with a slow gateway (" + gw.ToString("0", CultureInfo.CurrentCulture) + " ms): the local link is struggling, not the internet.";
+                else if (!double.IsNaN(gw) && gw > 30 && !has(Situation.Kind.RouterPing)) h = "TCP retransmits with a slow gateway (" + gw.ToString("0", CultureInfo.CurrentCulture) + " ms): the local link is struggling, not the internet.";
                 else if (cpu > 88) h = "TCP retransmits while the CPU is pegged: the PC may be too busy to keep up.";
                 else if (!double.IsNaN(gw) && gw < 15) h = "TCP retransmits (" + retx.ToString("0", CultureInfo.CurrentCulture) + "/s) with a healthy local link: the loss is further out (ISP, VPN or the server).";
             }
-            else if (dn >= 1 && vpn) h = "DNS goes through the VPN - the slow lookups are on the VPN side.";
+            else if (dn >= 1 && vpn && VpnWay == 1) h = "DNS goes through the VPN - the slow lookups are on the VPN side.";
             else if (inet >= 1 && roamed) h = "Packet loss right after a Wi-Fi roam - should settle in a few seconds.";
             else if (call && hasWifi && sig >= 0 && sig < 50) h = "Teams call on weak Wi-Fi (" + sig + "%): a cable or moving closer helps the most.";
             if (h != "" && h != hint) Once("hint|" + h.Substring(0, Math.Min(30, h.Length)), 600, 1, "hint", h);
