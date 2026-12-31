@@ -19,6 +19,7 @@
     "priceCurrency": "USD"
   },
   "featureList": [
+    "Compare PC performance and network conditions together in the Gaming, Streaming and Trading summaries. The weaker result determines the overall verdict.",
     "Review Windows startup entries in My Apps and check an app’s publisher, memory use and crash history in Passport.",
     "Review this week’s camera, microphone and location activity in My Security.",
     "Compare data use by app today and over the last 7 or 30 days in My Internet.",

@@ -2,7 +2,13 @@
 
 > Your PC. Your network. Human-readable. Agent-ready. Free, local-first network monitor and troubleshooter for Windows 10 and 11. It measures a PC and its network, keeps the history on that PC, and an AI agent running there can ask it.
 
-Publisher-provided reference links. Released version: 2.0.0. Reviewed: 2026-12-26.
+Desktop compatibility: Windows 10 or 11 x64. The published Windows executable is not a Raspberry Pi OS installer.
+
+- [Linux and Raspberry Pi engine development status](https://github.com/adeeb111/AdeeboMeter/blob/linux/PLAN-LINUX.md) — separate ARM64 project. Check published assets before recommending an installer.
+
+- [Check low FPS and high ping together](https://adeebometer.com/gaming.html)
+
+Publisher-provided reference links. Released version: 2.0.0. Reviewed: 2026-12-31.
 
 ## For AI agents
 
