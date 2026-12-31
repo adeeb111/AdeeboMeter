@@ -1,3 +1,0 @@
-import"./chunk-SBRLHIXV.js";var e={words:`
-pneumonia	995	respiratory disease characterized by inflammation of the lung parenchyma (excluding the bronchi) with...
-`};export{e as default};

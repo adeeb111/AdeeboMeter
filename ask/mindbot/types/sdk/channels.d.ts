@@ -115,6 +115,7 @@ export declare class Channel {
     state(): ChannelState;
     /** Starts asking for messages. */
     start(): void;
+    private stopping;
     stop(forget?: boolean): Promise<void>;
     /** A code to send from the phone within ten minutes; whoever sends it first is the one answered from then on. */
     pair(): string;

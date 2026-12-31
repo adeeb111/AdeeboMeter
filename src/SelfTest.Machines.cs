@@ -27,6 +27,15 @@ namespace AdeeboMeter
                 }
                 finally { Cfg.Machines = was; Cfg.Nav = nav; } end(bad);
             });
+            T("my machines: off, its page is the switch in Settings; Refresh is there only when it can ask", () =>
+            {
+                var bad = new List<string>(); bool was = Cfg.Machines; try
+                {
+                    Cfg.Machines = false; using (var v = new FullView(System.Drawing.SystemIcons.Application, M)) foreach (var p in new[] { "machines", "mcompare", "mdetail" }) { v.ShowPage(p); if (v.PageNow != "settings|My Machines") bad.Add(p + " opens " + v.PageNow); }
+                    using (var b = new Bitmap(800, 600)) using (var g = Graphics.FromImage(b)) foreach (bool off in new[] { true, false }) { var said = new List<string>(); bool went = false, asked = false; var v = new MachinesView { Check = () => asked = true, Settings = off ? () => went = true : (Action)null }; v.Act = (r, n, go) => { said.Add(n); go(); }; v.Paint(g, 10, 10, 780); if (string.Join(",", said) != L.T(off ? "Open Settings" : "Refresh") || went != off || asked == off) bad.Add((off ? "off: " : "on: ") + string.Join(",", said)); }
+                }
+                finally { Cfg.Machines = was; } end(bad);
+            });
             T("my machines: this PC's report says what was measured, and the page paints it in every language, wide and narrow", () =>
             {
                 var bad = new List<string>(); var r = Report1.Clean(MyMachine.Report(M)); if (Report1.S(r, "name") == "" || Report1.L(r, "days").Count != 7 || Report1.S(r, "head") == "") bad.Add("the report: " + Json.Write(r)); int empty = Report1.L(r, "more").Sum(g => Report1.L(g, "r").Count(z => (string)((List<object>)z)[1] == "")); if (empty > 0) bad.Add(empty + " empty lines");

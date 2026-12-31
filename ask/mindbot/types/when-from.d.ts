@@ -1,4 +1,5 @@
 import { type Span } from './when';
+export declare const DUE: RegExp;
 /** True when a file is from that time: what it covers or when it was issued, in its first pages, falls in it (when it is due, for a question about that), or (with no date written) it
  *  last changed then. */
 type FileLike = {
@@ -20,6 +21,8 @@ export declare function datesOf(d: FileLike): {
 export declare function whenFrom(d: FileLike, now?: number): number | undefined;
 /** The record dates itself only after today (a ticket "dated" 2028): a copy or a mistake, not a record of what was. */
 export declare function ahead(d: FileLike, now?: number): boolean;
+/** Whether a line of a file is from that time though the file is not: the month stands in a table's row, in full or by its name alone. */
+export declare const inRows: <T extends FileLike>(span: Span, ds: readonly T[]) => T[];
 /** A record's time as a person says it: "Feb 2026". */
 export declare const whenLabel: (n: number) => string;
 export declare function fromThen(span: Span, d: FileLike, /** the time asked is when it is due */ byDue?: boolean): boolean;

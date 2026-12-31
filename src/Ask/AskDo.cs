@@ -207,10 +207,16 @@ namespace AdeeboMeter
         // null: nothing here for it (MindBot has it, as before)
         internal static Dictionary<string, object> Answer(string q, string ctx, Monitor M, List<object> checks, string lastCall = "", string said = "")
         {
-            chat = said ?? ""; if (string.IsNullOrWhiteSpace(q) || q.Length > 300) return null;
+            chat = said ?? ""; if (string.IsNullOrWhiteSpace(q) || q.Length > 300 || Is(Tidy(q), ProviderAsk) && (M == null || string.IsNullOrEmpty(M.Isp))) return null;
             Dictionary<string, object> c = null; if (!string.IsNullOrEmpty(ctx) && ctx.Length < 4000) try { c = Json.ParseWhole(ctx) as Dictionary<string, object>; } catch (FormatException) { }
-            var r = Turn(Tidy(q), c ?? new Dictionary<string, object>(), M, checks, lastCall ?? "", 0); if (r != null) return r.Out();
-            string near = Near(q, M, checks); return near == "" ? null : new Dictionary<string, object> { { "maybe", near } };
+            var r = Turn(Tidy(q), c ?? new Dictionary<string, object>(), M, checks, lastCall ?? "", 0); if (r != null) { var o = r.Out(); if (Strange(q, M, checks, r.Problem != "" ? "" : r.Did.FirstOrDefault() ?? "")) o["strange"] = true; return o; }
+            string near = MoreAsk.IsMatch(Tidy(q)) ? "" : Near(q, M, checks); return near == "" ? null : new Dictionary<string, object> { { "maybe", near } };
+        }
+        // words its examples never had, or a sentence hardly like any example of what it was taken for: MindBot reads the sentence first, and what is about the person, the talk or the world is its to answer (ask/adeeboask.js)
+        static bool Strange(string q, Monitor M, List<object> checks, string id)
+        {
+            string t = Tidy(q), f = Regex.Replace(Tokens(t, M, AppIn(t, M), true), @"\s+", " ").Trim(); var m = Model(checks);
+            return AdeeboMeter.Ask.Strange(f, m) || said.ContainsKey(id) && Like(f, id) < 0.34;
         }
         // nothing clear: the nearest thing it can do, as a sentence it understands - said only when MindBot has no answer either
         static string Near(string q, Monitor M, List<object> checks)
@@ -244,6 +250,7 @@ namespace AdeeboMeter
                 string pg = PageIn(rest, true); if (pg != "" && (was.StartsWith("page:", StringComparison.Ordinal) || Regex.IsMatch(rest, @"\b(?:page|one)$", Ic))) return OpenPage(pg);
                 return Turn(rest, c, M, checks, lastCall, 1) ?? (pg != "" ? OpenPage(pg) : null);
             }
+            { var aside = MoreOf(t, was, c, M) ?? GamePing(t, M) ?? Steps(t, M) ?? PageMeaning(t); if (aside != null) return aside; if (MoreAsk.IsMatch(t)) return null; }
             if (depth == 0) { var sd = Told(t, chat ?? "", c, M, checks) ?? Normal(t, was, c, M); if (sd != null) return sd; }
             if (was != "" && words <= 9) { var f = Same(t, was, c, M, checks, depth) ?? Follow(t, was, c, M, checks); if (f != null) return f; }
             // "open ...": a page by its own name
@@ -442,6 +449,7 @@ namespace AdeeboMeter
             var def = (checks ?? new List<object>()).OfType<Dictionary<string, object>>().FirstOrDefault(x => S(x, "id") == id);
             /* a check the Toolbox has but assistants and Ask may not start (it stays so): said, with where it is */
             if (def == null && id == "dnsrace") { r.Offer = Open("toolbox"); r.Chips.Add(r.Offer); return r.Say("The DNS race measures which server answers fastest here. I can't start that one from the chat: it is in Toolbox › DNS race."); }
+            if (def == null && (checks == null || checks.Count == 0)) { r.Did[0] = "need:list"; r.Ctx["did"] = "need:list"; r.Chips.Add(Open("toolbox")); return r.Say("There is a check for that, but my list of checks is still loading. Ask again in a few seconds, or open the Toolbox."); }   /* just opened: the line's figures aren't an answer to "printer not working" */
             if (def == null) return null;
             string title = S(def, "title"), what = S(def, "what"); int u = what.IndexOf(" Use it for", StringComparison.Ordinal); if (u > 0) what = what.Substring(0, u);
             string target = named != "" ? named : TargetIn(t); var ins = new List<object>(); Match m; int boxes = Lst(def, "inputs").Count;

@@ -1,3 +1,4 @@
+export { indexedFiles } from './turn-files';
 export type { Cite, Reply, Msg, Sources } from './chat-types';
 import type { Cite, Reply, Msg, Sources } from './chat-types';
 import type { WorkStep } from './host';
@@ -33,7 +34,6 @@ export declare const sess: {
     get: (k: string) => string | null;
     set: (k: string, v: string) => void;
 };
-export declare function indexedFiles(src: Sources): Promise<number>;
 /** The whole question a turn was read as, from its steps (a follow-up or a correction made whole), or undefined. */
 export declare const readAs: (why: string[]) => string | undefined;
 export declare function respond(text: string, given: Sources): Promise<Reply>;

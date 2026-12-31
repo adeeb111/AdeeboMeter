@@ -2,7 +2,7 @@
 export declare function posOf(w: string): string;
 /** Loads what reading these texts needs. */
 export declare function prepare(...texts: string[]): Promise<void>;
-export declare const isNoun: (w: string) => boolean;
+export declare function isNoun(w: string): boolean;
 export declare const isVerb: (w: string) => boolean;
 export declare const isAdj: (w: string) => boolean;
 export declare const isAdv: (w: string) => boolean;

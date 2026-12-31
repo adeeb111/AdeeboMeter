@@ -38,6 +38,8 @@ export declare const safety: (text: string, locale?: string) => Promise<{
 /** Leaving a partner, parents, a job, everything: a big decision Ask does not weigh in on. It says so kindly, points
  *  to people who can help, and keeps nothing. "Leave everything" also gets the crisis line. */
 export declare function walkout(text: string, locale?: string): string | null;
+/** Thanks or a goodbye and nothing more: from the first word to the last (reply() says the line back). */
+export declare const onlyThanksOrBye: (text: string) => boolean;
 /** Small talk: a line to say back, or null when the message is about the files (it goes on to be answered). What
  *  happens in your life (a birthday, an exam, a trip) is kept, so Ask can wish you on the day or ask how it went, once. */
 export declare function reply(text: string, now?: Date): Talk | null;

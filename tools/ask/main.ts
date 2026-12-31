@@ -96,8 +96,6 @@ const ready = (async () => {
   const reg = await call('registry', {}, 30000);
   const registry: Msg = reg.ok ? reg.data : { pages: [], checks: [], calls: [], personas: [], moods: [] };
   appColours(registry.colors);
-  const who = (registry.personas || []).find((p: Msg) => p.id === registry.persona);
-  $('who').textContent = who ? who.name : '';
   const ab = askBot({ mindbot, registry, bridge });
   const q = $<HTMLTextAreaElement>('q');
   const hooks = chatHooks(() => shell, q);

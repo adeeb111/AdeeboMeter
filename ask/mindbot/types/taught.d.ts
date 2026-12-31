@@ -35,7 +35,7 @@ export declare const sameRoles: (a: string, b: string) => boolean;
  *  is a no of), the same numbers and names, the same words in the same order, and no word of a state that the other
  *  lacks ("is John allowed" is not "is John not allowed", "does sam manage omar" is not "does omar manage sam", "when
  *  the red light is on" is not "...is off"). */
-export declare function sameQuestion(a: string, b: string): boolean;
+export declare function sameQuestion(typedA: string, typedB: string): boolean;
 /** "When I ask that, say PDFBrick" (that: the question before), "if I ask "who made this", say Adeeb". */
 export declare function answerTeaching(text: string, prev?: string): {
     q: string;

@@ -533,6 +533,7 @@ namespace AdeeboMeter
         void ShowTab0()
         {
             if (tab == "flows") { tab = "shell"; flowWant = true; }   /* My checks is the Terminal's Flow */
+            if (OnMachines(tab) && !Cfg.Machines) { tab = "settings"; setSec = "My Machines"; if (settingsSearch != null) settingsSearch.Box.Text = ""; }   /* off: the page has nothing to show, its switch does */
             HidePopups(); if (tab != "overview") homeWrong = false;   /* Home always opens on its answer */
             if (linePages.Count > 0 && pathPanel != null) SayHost.Invalidate();   /* the strip's line depends on whether the new page speaks (25 Nov) */
             if (tab == "toolbox" && animTimer != null && !animTimer.Enabled) animTimer.Start();   /* review 1.1.6 U1 #13: the picture animation stopped itself off the Toolbox */

@@ -1,4 +1,5 @@
 import { type Doc, type Corpus, type Passage } from './find.js';
+export declare const FACTS_VERSION = 3;
 import { type KeptStore } from './space.js';
 import { type Admit } from './lifecycle.js';
 export { idbPages } from './developmental/browser-store.js';
@@ -137,7 +138,7 @@ export declare class FolderIndex {
     knows(words: string[]): Promise<string[]>;
     /** Works out what each file is about for files indexed before that was kept, from the text the index holds: no file is
      *  read again. At most `most` a call; how many it did, 0 when none is left (or the model can't be read). */
-    catchUp(most?: number): Promise<number>;
+    catchUp(most?: number, /** asked after each file, the thread given back: false ends it there (a message came) */ on?: () => Promise<boolean>): Promise<number>;
     private caughtUp;
     /** The files nearest to a question in meaning (evidence/signature.ts), whichever words they use: a short file whole, a
      *  long one only its opening and the part that is near. Files indexed before signatures were kept have none, and are

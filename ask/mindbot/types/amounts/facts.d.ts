@@ -46,8 +46,8 @@ export interface State {
 }
 /** The thing these words name: all of its words, or all of theirs; null when two fit as well. */
 export declare function thing(s: State, words: readonly string[], ok?: (t: Thing) => boolean): Thing | null;
-/** Keeps the sentences of a message that measure, count or time something. Which ones. */
-export declare function tellAmounts(text: string, at?: number): string[];
+/** The sentences of a message that measure, count or time something, which stay beyond this talk. */
+export declare function tellAmounts(text: string, at?: number): Promise<string[]>;
 /** What holds after everything told, in order. */
 export declare function state(said?: readonly string[]): State;
 /** The state a set of lines says, read and dropped: a file's own sentences (reason-bridge.ts). */

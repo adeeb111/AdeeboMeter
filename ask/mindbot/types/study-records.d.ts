@@ -4,6 +4,8 @@ export type StudyLine = {
     text: string;
     n?: number;
 };
+/** A line of a record: a field, a heading or a row (not a sentence), or a sentence that holds a number (also kept as
+ *  taught). */
 export declare function recordLine(line: string): boolean;
 /** A sentence that says something: three words or more, ending as a sentence, not a "label: value". */
 export declare function sentence(t: string): boolean;

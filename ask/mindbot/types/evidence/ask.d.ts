@@ -31,5 +31,5 @@ export declare const LABEL_ASKED: RegExp;
 /** The question as the evidence path reads it. */
 export declare function readAsk(text: string, now: Date): Ask;
 /** What an amount asked for is paid for, the word right before the cost: "water" in "the water bill". A bill that never speaks of it is
- *  another one's. No other question has one: "who sent the invoice" is told by a line that need not say "sent". */
+ *  another one's; and what a day is asked of, "the work" in "when does the work end". No other question has one: "who sent the invoice" is told by a line that need not say "sent". */
 export declare const whose: (a: Ask) => Term[];

@@ -1,13 +1,12 @@
 export type Move = {
     key: 'react_awe' | 'handoff' | 'nudge' | 'laugh' | 'insulted' | 'vent' | 'listen' | 'loss' | 'receiving' | 'recall_none';
 } | {
-    key: 'good_news' | 'setback' | 'plan' | 'listen_echo' | 'recall' | 'kept';
+    key: 'good_news' | 'setback' | 'plan' | 'listen_echo' | 'recall';
     v: string;
-    keep?: string;
 };
 /** "I got the job" said back as "you got the job": the person's words, turned to face them. */
 export declare function turned(s: string): string;
-export declare const keepPeople: () => 'ask' | 'always' | 'never';
+export declare const keepPeople: () => 'ask' | 'always' | 'never' | undefined;
 export declare const setKeepPeople: (v: 'ask' | 'always' | 'never') => void;
 export declare const askToKeep: (text: string) => void;
 /** What Ask asked to remember in the last 5 minutes, waiting for yes or no. */

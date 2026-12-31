@@ -117,7 +117,10 @@ export declare class Team {
     turn(text: string, o?: {
         origin?: Origin;
         signal?: AbortSignal; /** it may only look, and nothing is offered (a routine, with nobody there to say yes) */
-        looks?: boolean; /** the bot the person has open: asked as if named, and when it has nothing for it MindBot answers */
+        looks?: boolean; /** the bot itself, whatever its name reads like (a routine's) */
+        bot?: BotProfile; /** the person chose Do or Connect: what is said is an order for an app, however it is put */
+        asked?: boolean; /** the files here, by path, for an order that names one */
+        files?: readonly string[]; /** the bot the person has open: asked as if named, and when it has nothing for it MindBot answers */
         to?: string;
     }): Promise<TeamSays | null>;
     private who;

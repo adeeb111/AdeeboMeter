@@ -38,7 +38,9 @@ export declare function askResult(r: Reply): {
 };
 /** An app's sources kept to some folders, for an agent's question: the files listed, the workbooks and what may be
  *  read are only those inside them (by inFolders: any way of writing a path). An item with no path is not a file
- *  and cannot be shown to be inside, so it is left out. The rest of the sources as they are. */
+ *  and cannot be shown to be inside, so it is left out. The rest of the sources as they are; and the turn only looks
+ *  (Sources.looks): nothing an agent says is kept, changed or forgotten. With no folders set every file is there, and
+ *  the turn still only looks. */
 export declare function keptToFolders<S extends {
     docs?: () => Promise<{
         path?: string;
@@ -47,7 +49,7 @@ export declare function keptToFolders<S extends {
         path?: string;
     }[]>;
     read?: (path: string) => Promise<Uint8Array>;
-}>(src: S, folders: readonly string[]): S;
+}>(src: S, folders?: readonly string[]): S;
 /** A command's name as an AppDoor id: lower case, letters, digits, _ and -, starting with a letter. */
 export declare const abilityId: (name: string) => string;
 export interface AbilitiesOptions {
@@ -95,7 +97,8 @@ export interface AgentCallsOptions {
     title?: string;
     /** The app's shell: its commands run here as lines, and investigate plans over them. */
     shell?: Shell;
-    /** Asks the app's MindBot, with the app's own sources kept to `folders` when given (keptToFolders). */
+    /** Asks the app's MindBot. Its sources always go through `keptToFolders(sources, scope.folders)`, folders set or not:
+     *  that is what makes the turn only look. */
     ask?: (question: string, signal: AbortSignal, scope: {
         folders?: string[];
     }) => Promise<Reply>;

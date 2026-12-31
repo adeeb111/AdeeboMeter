@@ -1,15 +1,39 @@
-/** Forgets everything said of order in which every one of these words is. How many things went. */
-export declare const forgetOrderOf: (want: readonly string[]) => number;
-/** What is kept of order, each as it was said, with how to forget it (forget-told.ts). */
-export declare const orderSaid: () => {
-    said: string;
-    undo: () => boolean;
-}[];
-/** Keeps what a sentence puts in order. How many things it said. */
-export declare function tell(text: string): Promise<number>;
-export interface Said {
-    text: string;
-    why: string;
+import type { ReadModel } from './mind/read-model';
+export interface Slot {
+    name: string;
+    what?: string;
+    type: 'text' | 'time' | 'file' | 'files' | 'pages' | 'other';
+    required?: boolean; /** a password or key: never taken from a message */
+    secret?: boolean;
 }
-/** Answers a question of order from what was told; null when it is none, or what was told does not say. */
-export declare function ask(question: string): Promise<Said | null>;
+export interface Doable {
+    name: string;
+    what: string;
+    slots: Slot[];
+}
+export interface OrderRead {
+    at: number;
+    score: number; /** how far it is ahead of the next one */
+    ahead: number;
+    values: Record<string, string>;
+    missing: string[]; /** the next one, when it is about as near: then the person chooses */
+    or?: Omit<OrderRead, 'or'>;
+}
+/** Under this nothing is meant; told as an order it takes less than in a talk. */
+export declare const MEANT = 0.3, SURELY = 0.42;
+/** The files an order names, by whole name, by the name as words or by a long word of it that no other file has. */
+export declare function filesNamed(text: string, files: readonly string[]): {
+    file: string;
+    as: string;
+}[];
+/** How near two texts lie in meaning, by their numbers. */
+export declare const closeness: (a: Int8Array, b: Int8Array) => number;
+/** The command an order means, with what it is to be given; null when none is near enough. `likely`: the commands the words alone
+ *  point at. */
+export declare function readOrder(text: string, can: readonly Doable[], m: ReadModel, o?: {
+    files?: readonly string[];
+    likely?: readonly number[];
+    least?: number;
+}): OrderRead | null;
+/** A file or a list of files, in the words of the order, for an app that finds them itself. */
+export declare function fileSaid(text: string, s: Slot, m: ReadModel): string[];

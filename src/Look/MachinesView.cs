@@ -14,7 +14,7 @@ namespace AdeeboMeter
         static readonly CultureInfo C = CultureInfo.InvariantCulture; static float S { get { return Draw.S; } }
         public Dictionary<string, object> All; public DateTime At = DateTime.MinValue; public string Me = "", Picked, Trouble = ""; public bool Busy;   /* Me: this machine's id in the list; At: when the list was fetched (UTC) */
         public int Page; public Action<int> Open = delegate { }; string metric = "net"; int hours = 24;   /* Page: 0 Summary, 1 Compare, 2 Details */
-        public Action<RectangleF, string, Action> Act = delegate { }; public Action Check = delegate { }, Repaint = delegate { }; public Func<string, string> Say = s => L.T(s);
+        public Action<RectangleF, string, Action> Act = delegate { }; public Action Check = delegate { }, Repaint = delegate { }; public Action Settings;   /* set while it is off here: that button takes the place of Refresh */ public Func<string, string> Say = s => L.T(s);
         List<object> Machines { get { return All == null ? new List<object>() : Report1.L(All, "machines"); } }
         static bool Late(object m) { return Report1.Get(m, "late") as bool? == true; }
         static int Lv(object m) { double v = Report1.N(m, "lv"); return Together.Silent(m) ? 2 : Late(m) || !(v >= 0 && v <= 2) ? 3 : (int)v; }
@@ -46,7 +46,7 @@ namespace AdeeboMeter
         public float Paint(Graphics g, float x, float y, float w)
         {
             // when, and look again
-            string b = L.T(Busy ? "Asking..." : "Refresh"), up = At == DateTime.MinValue ? "" : L.F("Collected {0}", When(Machines.Select(m => Report1.Time(Report1.S(m, "seen"))).Where(t => t != DateTime.MinValue && t < At.AddMinutes(-1)).DefaultIfEmpty(At).Max())); float bw = W(b, Draw.fBtn) + 32 * S; var br = Mir(new RectangleF(x + w - bw, y, bw, 34 * S), x, w); Button(g, br, b, false, Check);
+            bool off = Settings != null && Machines.Count == 0; string b = L.T(off ? "Open Settings" : Busy ? "Asking..." : "Refresh"), up = At == DateTime.MinValue ? "" : L.F("Collected {0}", When(Machines.Select(m => Report1.Time(Report1.S(m, "seen"))).Where(t => t != DateTime.MinValue && t < At.AddMinutes(-1)).DefaultIfEmpty(At).Max())); float bw = W(b, Draw.fBtn) + 32 * S; var br = Mir(new RectangleF(x + w - bw, y, bw, 34 * S), x, w); Button(g, br, b, off, off ? Settings : Check);
             var ur = Mir(new RectangleF(x + 2 * S, y + (34 * S - Draw.fBody.GetHeight()) / 2, w - bw - 18 * S, 1), x, w); T(g, Machines.Count > 0 && Trouble != "" ? L.T(Trouble) + (up == "" ? "" : "  \u00b7  " + up) : up, Draw.fBody, Machines.Count > 0 && Trouble != "" ? Theme.LvText(1) : Theme.Sub, ur); y += 46 * S;
             if (Machines.Count == 0) return Plate(g, x, y, w); return Page == 1 ? Compare(g, x, y, w) : Page == 2 ? Details(g, x, y, w) : Summary(g, x, y, w);
         }

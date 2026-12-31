@@ -129,6 +129,22 @@ namespace AdeeboMeter
 
             // ---------- round 3: the plain facts, what words mean, the app itself, the answer before
             Func<Dictionary<string, object>, string> says = d => d.ContainsKey("text") ? (string)d["text"] : "";
+            T("ask 30 Dec: what is about the person, the chat or the world goes to MindBot first; a page, a word, the Wi-Fi's steps and a game's ping are answered", () =>
+            {
+                var bad = new List<string>();
+                foreach (var q in new[] { "my name is Sam", "call me Sam", "i feel sad", "i am so stressed", "what did i tell you", "what do you know about me", "what is the capital of canada", "my wife left", "explain more", "tell me more" }) { var d = ask(q, ""); if (d.Count > 0 && !d.ContainsKey("maybe") && !d.ContainsKey("strange")) bad.Add("MindBot isn't asked first: " + q + " -> " + did(d)); }
+                foreach (var q in new[] { "my internet is slow", "what is using my cpu", "run a speed test", "how much memory is free", "how was my ping yesterday" }) if (ask(q, "").ContainsKey("strange")) bad.Add("taken for strange: " + q);
+                foreach (var w in new[] { "what does the network lab do|about:page|watch what a packet does", "what is the network lab|about:page|build a network", "what does the toolbox do|about:page|every check", "what does my storage do|about:page|fills a drive", "what is wifi 6|def:wifi 6|802.11ax", "what is wi-fi 7|def:wifi 7|802.11be", "what is throttling|def:throttling|on purpose", "what is thermal throttling|def:throttling|too hot", "what is fibre|def:fiber|light",
+                    "good ping for gaming|fact:rule|under 30 ms", "what is a good ping for gaming|fact:rule|under 30 ms", "what is a good ping|fact:rule|under 50 ms", "how do i fix my wifi|steps:wifi|1. Unplug the router", "how can i make my wifi faster|steps:wifi|5 GHz", "how do i make my internet faster|steps:internet|speed test", "is my cpu throttling|fact:throttling|processor", "speed up my computer|no:boost|can't speed" })
+                { var p = w.Split('|'); var d = ask(p[0], ""); string got = did(d); if (got != p[1]) bad.Add("\"" + p[0] + "\" -> " + got + ", wanted " + p[1]); else if (says(d).IndexOf(p[2], StringComparison.Ordinal) < 0) bad.Add(p[0] + ": " + Draw.Trunc(says(d), 140)); }
+                foreach (var q in new[] { "i am tired of my slow internet", "my son is lagging in his game", "calls are bad" }) if (!did(ask(q, "")).StartsWith("problem:", StringComparison.Ordinal)) bad.Add("a problem taken for small talk: " + q + " -> " + did(ask(q, "")));
+                var df = ask("what is bufferbloat", ""); var mo = ask("explain more", ctxOf(df)); if (did(mo) != "more" || says(mo).Length < 20) bad.Add("explain more, after a word: " + did(mo) + " " + says(mo));
+                string sl = did(ask("explain more", "{\"did\":\"problem:slow\",\"q\":\"my internet is slow\"}")); if (sl != "why") bad.Add("explain more, after a problem: " + sl);
+                var am = AskDo.Answer("explain more", "", M, checks, "", "Ottawa is the capital of Canada."); if (am == null || did(am) != "more") bad.Add("explain more, after an answer of MindBot's: " + (am == null ? "nothing" : did(am))); if (says(ask("what is wifi 6", "")).IndexOf("As a rule", StringComparison.Ordinal) >= 0) bad.Add("a signal rule under wifi 6");
+                string isp = M.Isp; try { M.Isp = ""; if (ask("who is my isp", "").Count > 0) bad.Add("a provider that isn't known: " + did(ask("who is my isp", ""))); M.Isp = "Testnet"; if (says(ask("who is my isp", "")).IndexOf("It looks like Testnet", StringComparison.Ordinal) != 0) bad.Add("a provider that is known"); } finally { M.Isp = isp; }
+                var pr = AskDo.Answer("printer not working", "", M, null); if (pr == null || did(pr) != "need:list") bad.Add("a printer before the list is there: " + (pr == null ? "nothing" : did(pr)));
+                done("10 to MindBot first, 5 not, 17 answered, 3 problems stay problems, 2 ways on, and the list still loading", bad);
+            });
             T("r119 ask: a plain question gets the fact its page shows, a word its meaning, a question about the app the true answer", () =>
             {
                 var bad = new List<string>();

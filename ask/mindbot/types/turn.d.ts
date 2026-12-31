@@ -48,6 +48,8 @@ export declare function teaches(text: string): boolean;
 /** A problem said as a statement ("teams calls keep freezing", "my disk is full", "no internet but wifi says
  *  connected"): a request for help, never something to keep as a fact or a lesson. A sentence that teaches is not one. */
 export declare function problem(text: string): boolean;
+/** Words of trouble that may only say what something is like ("the timer on the oven is loud"): help is offered first, and with none to give it was told. */
+export declare const mayDescribe: (text: string) => boolean;
 export declare function askedToDo(text: string): boolean;
 /** The reading of an order by its form (imperative.ts, with the dictionary and the app's doing words), given before
  *  a turn is read: order-ready.ts. The turn reader loads none of them itself, to stay small. */

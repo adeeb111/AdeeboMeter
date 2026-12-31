@@ -1,6 +1,6 @@
 export declare const DETERMINERS: Set<string>;
 export declare const DET_ONE: Set<string>;
-export declare const POSSESSIVES: Set<string>;
+export declare const POSSESSIVES: Map<string, 1 | 2 | 3>;
 export declare const PRONOUNS: Map<string, [1 | 2 | 3, boolean, "b" | "o" | "s"]>;
 export declare const PREPOSITIONS: Set<string>;
 export declare const COORDINATORS: Set<string>;

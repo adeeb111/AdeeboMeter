@@ -1,1 +1,0 @@
-import"./chunk-SBRLHIXV.js";var a={khaki:["fabric cloth material textile","","","","","","","chromatic"],khan:["ruler hostel inn lodge"],khartoum:["","sudan"],khmer:["cambodian"],khz:["rate","mhz"]};export{a as default};

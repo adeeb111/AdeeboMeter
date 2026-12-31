@@ -197,6 +197,8 @@ namespace AdeeboMeter
             g.Intent = top[0].Key; g.Score = top[0].Value; g.Second = top.Count > 1 ? top[1].Value : 0; g.Next = top.Count > 1 ? top[1].Key : "";
             return g;
         }
+        // a sentence with a word none of the examples has ("sam", "capital", "wife"), or with none that says what it is about ("what did i tell you")
+        internal static bool Strange(string text, Model m) { var ws = Words(text, m.Syn); return ws.Count == 0 || ws.Any(w => !m.Vocab.Contains(w)); }
         // hunt 19 H1-7: "my internet is not slow", "wifi isn't dropping any more", "who is on my network", "which apps use the internet" -
         // a negation right before a symptom (but "not working", "won't load" are the problem itself), or a who/which/list question
         // (the same reading is MindBot issue #4, so AdeeboAsk and the other apps get it from the shared engine; this stays until Ctrl+K moves onto MindBot)

@@ -1,5 +1,6 @@
 import type { Doc } from '../find';
 import { type Why } from '../who-is-who';
+import { type Paper } from './papers';
 import { type Rec, type Line } from './file';
 import { type Ev, type Columns } from './events';
 /** An entity of the book: one company or person, by every name the files give it. */
@@ -14,7 +15,7 @@ export interface Ent {
     codes: string[];
 }
 export interface Book {
-    v: 4;
+    v: 5;
     fp: string;
     recs: Rec[];
     lines: Line[];
@@ -38,7 +39,11 @@ export declare const boilerOf: (lines: Line[]) => Set<string>;
 /** A statement line's merchant token: its first three words that name a payee (boilerOf left out). */
 export declare const keyOf: (p: Line, boiler?: Set<string>) => string;
 export declare function fingerprint(docs: Doc[]): string;
-export declare function build(docs: Doc[]): Book;
+export declare function recOf(d: Paper): Rec;
+/** Reads what the book of these files is made of, a file at a time with the thread given back between: many files read in one go froze the window, and
+ *  neither a stop nor the time limit of the turn could end it. What was read is kept (recOf), so the book itself is then put together quickly. */
+export declare function ready(files: Doc[]): Promise<void>;
+export declare function build(files: Doc[]): Book;
 /** The book's events, as objects, made once per book from its columns. */
 export declare function eventsOf(b: Book): Ev[];
 /** The book of these files: the one held, else the one kept in the store when the files are the same, else built now

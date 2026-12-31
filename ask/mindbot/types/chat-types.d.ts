@@ -9,7 +9,8 @@ import type { Doc, Corpus } from './find';
 export interface Cite {
     path: string;
     name: string;
-    where: string; /** the file's opening lines (its title, number, sender): what each of its lines is about, for the checks on the reply */
+    where: string; /** the number of the paper it is from, where the file holds several: what the judge holds against the number asked (brain/judge.ts) */
+    no?: string; /** the file's opening lines (its title, number, sender): what each of its lines is about, for the checks on the reply */
     head?: string; /** the part of the file the line is in (its first 600 characters): what the answer rests on holds the names it holds, though the line itself doesn't name them */
     part?: string;
     page?: number; /** the file's version when it was cited */
@@ -78,7 +79,8 @@ export type Reply = ({
     kind: 'calc';
     formula: string;
     result: string; /** the money it is in, shown before the result ("$") */
-    unit?: string; /** what the result rests on that is not exact */
+    unit?: string; /** the unit it is in, shown after the result ("km") */
+    in?: string; /** what the result rests on that is not exact */
     note?: string;
 } | BookReply | {
     kind: 'sum'; /** said as a suspicion: what was billed, shown for what was paid */
@@ -152,7 +154,8 @@ export type Reply = ({
     kind: 'say';
     text: string; /** what you told Ask, to take back with Undo: the card, and what it was before */
     undo?: {
-        q: string;
+        q: string; /** the chat it was said in */
+        chat?: string;
         prev?: {
             a: string;
             year?: number;
@@ -160,6 +163,10 @@ export type Reply = ({
         at?: number | null;
     }; /** where it came from, when it is MindBot's built-in knowledge (a pack): shown with it */
     from?: string;
+    /** looked up in the library: the articles gone through, the answer's own last, and how likely the answer is right (0 to 1) */ looked?: {
+        articles: string[];
+        sure: number;
+    };
     /** read from this computer by the app just now (Host.measure): its private details are held like those of your
      *  files, said only when asked for that kind (or a kind the app says is not private, Host.notPrivate) */ measured?: true;
 } | {
@@ -213,7 +220,10 @@ export type Reply = ({
     }[];
 }) & {
     language?: string;
-    /** a short line before the reply: a greeting back, or a kind word when the question sounds frustrated */ lead?: string; /** up to three short messages to send next with one tap (style.ts: nextSteps) */
+    /** a short line before the reply: a greeting back, or a kind word when the question sounds frustrated */ lead?: string; /** the words asked about that none of the files has */
+    lacks?: string[]; /** found, and not sure of it: the nearest line, said as a guess */
+    guess?: true; /** two lines each say it, and not the same: both are shown */
+    tied?: true; /** up to three short messages to send next with one tap (style.ts: nextSteps) */
     next?: string[]; /** the folder where Ask's words wait to be translated (shown with a button to open it) */
     langDir?: string; /** something the app can run next (Host.measure's offer): a button; the app runs it, and only when it is pressed */
     offer?: Offer;
@@ -246,18 +256,27 @@ export interface Msg {
     };
 }
 export interface Sources {
+    /** This message as it was meant, read once where its turn starts (typing.ts). */
+    meant?: import('./typing').Meant;
+    /** The problem this message tells of, for every step of its turn (measure-turn.ts): whether the app was asked to measure it, once. */
+    trouble?: {
+        asked?: true; /** nothing is known of it: said so, and never that it was taken in */
+        unknown?: true;
+    };
     /** Which conversation the message is in, for an app with several over one memory (a chat with each bot, a group): what one waits for or was last
      *  about never reaches another. None: the one conversation. */
     chat?: string;
     /** the sentences of this message an amount was kept from (src/amounts/), set by lanes/taught.ts */
     amounts?: string[];
-    /** The research engine, asked in the pipeline's "learned" stage (index.ts sets it when the app runs one). */
-    research?: {
-        ask(text: string): Promise<Reply | null>;
-    };
     /** Whether a source is forgotten (or its forget is still under way) in the MindBot's ledger: nothing learned from it
      *  answers, whichever store still holds it (index.ts sets it for each turn). */
     refused?(path: string): boolean;
+    /** Questions about bills in words no rule reads are read by what practice taught (learned-reader.ts). Off unless true. */
+    learnedReader?: boolean;
+    /** The question pointed at the open file ("in this lease"): it is asked of that file and nothing else (in-view.ts). */
+    pointedAt?: string;
+    /** The open file, by name, when the others are asked for ("another lease with this tenant"). */
+    apart?: string;
     /** The indexed files (Your files ▸ Folders). */
     docs(): Promise<Doc[]>;
     /** Every file, for what is asked about all of them (is there any file, which names the files hold, what was learned
@@ -359,8 +378,12 @@ export interface Sources {
     };
     /** Where the steps of working out the reply are written, to show as "how I got this". */
     why?: string[];
+    /** What the reading model pointed at in the files this turn, also where it was not sure enough to say it: a second reader that comes to the same makes it sure (brain/turn.ts). */
+    pointed?: string[];
     /** false: answer the text as one question (a part of a longer one). */
     whole?: boolean;
+    /** The turn only looks: nothing it says is kept, changed or forgotten (a question from an AI agent). */
+    looks?: boolean;
     /** Said as an order to do (the screen's Do mode, or @Do): read as one whatever its form, and nothing of it is kept. */
     doing?: boolean;
     /** the answer already read for a question that names one file (names-turn.ts) */

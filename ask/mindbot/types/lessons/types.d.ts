@@ -161,6 +161,12 @@ export interface Answer {
     why: string;
     /** the files it rests on, when only files taught it */
     files?: string[];
+    /** how it stands beside what another reader makes of the same telling (brain/judge.ts). "worked": it follows from a rule; "hedged": only
+     *  probably, possibly, or on a condition; "open": what was told speaks of it and decides neither (two that disagree, what someone
+     *  believes). Absent: said back as told, or nothing was found */
+    as?: 'worked' | 'hedged' | 'open';
+    /** the sentences it rests on, as they were told */
+    rests?: string[];
 }
 export interface Study {
     asked: string[];

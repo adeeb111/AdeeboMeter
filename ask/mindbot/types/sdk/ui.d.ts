@@ -127,8 +127,7 @@ export interface MindBotUIOptions {
     fine?: string;
     /** The name it goes by on the Academy ("Ask is resting"); without it, the bot's own name. */
     name?: string;
-    /** false: the app has no lessons of its own, so the Academy shows only what was learned from the person's files, not
-     *  MindBot's built-in course (an English lesson in a network app). */
+    /** false: the Academy shows only what was learned from the person's files, not the facts MindBot comes with. */
     lessons?: boolean;
 }
 export interface MindBotUITheme {

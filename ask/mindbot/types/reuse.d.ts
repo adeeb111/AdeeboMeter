@@ -1,4 +1,6 @@
 import type { Reply, Sources } from './chat-types';
+/** Lets every answer kept for reuse go: a forget leaves none that says what was forgotten. */
+export declare const dropAnswers: () => void;
 /** Whether a question may be answered again from what it got before */
 export declare function reusable(text: string, src: Sources): boolean;
 /** The answer given before to this same question, when nothing it rests on changed */

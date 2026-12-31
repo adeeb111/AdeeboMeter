@@ -11,11 +11,13 @@ export interface Pick {
     limit?: true;
 }
 export interface Picked {
+    tied?: Pick[];
     exact?: Pick;
     lines: Ranked[]; /** words of the question nothing near says */
     missing: string[]; /** held-to words (a name, a number, a date) the file doesn't have */
     keysMissing: string[]; /** no value of the kind asked in any line shown */
-    noKind: boolean;
+    noKind: boolean; /** what an amount that was found is called, when that is not what was asked */
+    other?: string;
     all: {
         text: string;
         s: number;

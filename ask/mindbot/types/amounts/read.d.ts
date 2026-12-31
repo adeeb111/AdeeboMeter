@@ -51,6 +51,8 @@ export declare const unitSaid: (u: string, v: Num) => string;
 export declare const numSaid: (v: Num) => string;
 export declare const moneySaid: (v: Num, sign: string) => string;
 export declare const clockSaid: (min: number) => string;
+/** A clock time so many minutes on, round noon and midnight, said the way it was told: "11:30 pm" and an hour is "12:30 am". */
+export declare function clockOn(said: string, more: number): string | undefined;
 export declare const monthName: (mo: number) => string;
 export declare const daySaid: (d: Day) => string;
 export declare const amountSaid: (a: Amount) => string;

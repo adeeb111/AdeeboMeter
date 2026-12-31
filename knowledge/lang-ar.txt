@@ -9619,6 +9619,7 @@ This is how it was then.	هكذا كان حينها.
 Last {0} days	آخر {0} أيام
 Everything is fine.	كل شيء بخير.
 It has only just started.	بدأ للتو.
+Open Settings	افتح الإعدادات
 My Machines is off. Switch it on in Settings.	«أجهزتي كلها» متوقفة. شغّلها من الإعدادات.
 Once a day	مرة في اليوم
 Every 12 hours	كل 12 ساعة

@@ -1,6 +1,9 @@
 import { type Reply, type Sources } from '../chat';
 /** A message told or asked, before the other readers (lanes/taught.ts): they keep the sentence in their own way too. */
 export declare function amountsFirst(text: string, src: Sources, ask: boolean): Promise<Reply | null>;
+/** What was told, worked out exactly, where the memory of the talk would only say a sentence of it back: "I have $10, a pizza costs $12: enough?",
+ *  "it is delayed by 2 hours". Only what no sentence says (a figure of its own, or a yes or no), and never from what was changed since. */
+export declare function workedOut(text: string, src: Sources): Promise<Reply | null>;
 /** Two numbers compared, days between dates and percents, worked out (moved from lanes/steps.ts, in the same order). */
 export declare function numbersTurn(t: string, lo: string, src: Sources, note: (s: string) => void): Promise<Reply | null>;
 /** Units, times, the calendar and plain numbers, asked on their own (lanes/steps.ts). */

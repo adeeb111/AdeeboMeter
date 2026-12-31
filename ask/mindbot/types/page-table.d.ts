@@ -1,6 +1,6 @@
 import { type Item } from './contracts';
 import type { Kept } from './space';
-export type Engine = 'v1' | 'v2';
+export type Engine = 'v1';
 export declare const INDEX = "facts.index", PAGE = "facts.page.", DAMAGED = "facts.damaged.", JOURNAL = "facts.journal";
 interface Index {
     v: 1;
@@ -9,7 +9,7 @@ interface Index {
     pages: Record<string, number>;
     derived?: Record<string, 1>;
 }
-/** The parts of the table besides the two engines: what you told, by kind (developmental/paged-store.ts), and what
+/** The parts of the table besides the facts of files ('v1'): what you told, by kind (developmental/paged-store.ts), and what
  *  study read in files (stages/scholar-learned.ts). */
 export declare const TOLD_KINDS: readonly ['said', 'answers', 'life', 'glossary', 'pins', 'entities', 'lessons'];
 export type Part = Engine | typeof TOLD_KINDS[number] | 'study';

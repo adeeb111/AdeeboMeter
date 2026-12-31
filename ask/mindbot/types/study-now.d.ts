@@ -1,5 +1,5 @@
 export interface StudyStep {
-    what: 'file' | 'lesson' | 'review'; /** a file's path, a lesson's id */
+    what: 'file' | 'article'; /** a file's path, an article's title */
     id: string;
     name: string;
     at: number;

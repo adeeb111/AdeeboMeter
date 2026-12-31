@@ -19,7 +19,7 @@ export interface Query {
     num?: string;
     span?: Span | null;
     /** the date a bill is read by: what it covers (none said), the day it is dated, the end of what it covers */
-    basis?: 'issue' | 'end';
+    basis?: 'issue' | 'end' | 'due';
     /** the newest one only */
     last?: boolean;
     /** the word the question calls the amount by ("fee", "premium", "rent") */
@@ -90,6 +90,8 @@ export interface Query {
 }
 /** One record asked by itself, "the invoice", "my last bill": its own total, never a sum of several. */
 export declare const ONE_ASKED: RegExp;
+export declare const WHICH_IS_MORE: RegExp;
+export declare const picksLeast: (q: string) => boolean;
 export declare const PAYCHEQUE: RegExp;
 export declare function plainAsk(text: string): string;
 export type Want = 'days' | 'date' | 'count' | 'who' | 'yes' | 'money' | 'use';

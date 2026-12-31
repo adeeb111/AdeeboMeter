@@ -45,6 +45,12 @@ export type IndexEntry = {
     remote?: boolean;
     /** Why the lister judged it not local, when it did. */
     why?: SkipReason;
+    /** Set by `take`: what it read the file as, each piece with its place, for study to learn from the same. */
+    units?: {
+        where: string;
+        text: string;
+        page?: number;
+    }[];
 };
 export type IndexContent = Uint8Array | string;
 export type IndexJob = {
@@ -68,6 +74,8 @@ export type IndexJob = {
     distinct?: boolean;
     /** True when list() leaves out what is already kept: a listing cut at maxEntries starts again from its top, which is by then the next part. */
     fresh?: boolean;
+    /** What is read, in the host's own words (its folders, kinds and room): when it differs from last time, the pass looks at once and starts over. */
+    what?: string;
     /** The folders list() walks, when it gives every file under them (not only new or changed ones): a file kept from
      *  under them that a whole listing no longer has is gone. */
     roots?: readonly string[];
@@ -115,6 +123,8 @@ export type IndexInfo = {
 };
 type State = {
     v: 1;
+    /** what was read last (IndexJob.what) */
+    what?: string;
     lastFull: number | null;
     /** The last path finished in the pass under way; null when no pass is under way. */
     cursor: string | null;

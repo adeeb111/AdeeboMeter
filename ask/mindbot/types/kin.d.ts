@@ -13,6 +13,13 @@ export interface Kin {
 }
 /** Everyone who is `x`'s <word> (keys): `sure` follows from what you said; `maybe` might be, and says why not sure. */
 export declare function kinOf(g: Graph, x: string, word: string): Kin;
+/** Everyone the steps from one to the next make `x`'s <word> (kinpath.ts), a guess where that rests on the usual family. */
+export declare const kinSteps: (g: Graph, x: string, word: string) => {
+    who: string;
+    guess: boolean;
+}[];
+/** The people it goes through from `x` to `y`, both ends too, where the family told joins them. */
+export declare const kinVia: (g: Graph, x: string, y: string) => string[];
 /** An answer about family from what you told, or null when the question is not about family. */
 export declare function kinAnswer(question: string, told: string[]): {
     text: string;
@@ -26,3 +33,5 @@ export declare function keepFamily(text: string, Sd: typeof import('./said'), pr
 export declare function toldSentences(): Promise<string[]>;
 /** Whether a question may be about family (cheap, before the stores are read). */
 export declare const kinAsked: (q: string) => boolean;
+/** Who is right above somebody at work, from what you told (keys as in the family graph). */
+export declare function bossesTold(told: string[], x: string): string[];

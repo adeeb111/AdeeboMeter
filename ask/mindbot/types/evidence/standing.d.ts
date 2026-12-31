@@ -7,6 +7,7 @@ export declare const needsAll: (a: Ask) => boolean;
 /** How a reply made before stands: it answers ("good"), it gave up, or it says something of another kind than was asked. */
 export type Standing = 'good' | 'gave up' | 'unfit';
 export declare function standing(r: Reply, a: Ask): Standing;
-/** Whether a reply needs no second look, told without reading a file: it is sure and was worked out or read from a record, or it
- *  quotes a line that has the question's own words, of the kind asked, outside a file of messages. */
-export declare function settled(text: string, r: Reply, now: Date): boolean;
+/** Every line with a name in it, where one thing was asked ("which river is it on"): no answer yet. */
+export declare const onlyLists: (r: Reply, a: Ask) => boolean;
+/** A passage of several sentences given whole, where one value was asked for: the sentence that says it is still to be picked out. */
+export declare const wholePassage: (r: Reply, a: Ask) => boolean;

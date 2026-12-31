@@ -44,12 +44,18 @@ if (!existsSync(join(mb, 'site', 'chat-view.ts'))) throw new Error('Not a MindBo
 if (git('status', '--porcelain')) throw new Error('The MindBot checkout has changes: commit or stash them, so the pin is exactly one commit.');
 const commit = git('rev-parse', 'HEAD'), branch = git('rev-parse', '--abbrev-ref', 'HEAD');
 
+/* the lines Ask knows MindBot's own subjects by (ITS_OWN in ask/adeeboask.js) must still be said by MindBot */
+const its = /ITS_OWN = \[([^\]]*)\]/.exec(readFileSync(join(ask, 'adeeboask.js'), 'utf8')), said = execFileSync('git', ['-C', mb, 'grep', '-hE', 'Read as s|From what you told me', '--', 'src'], { encoding: 'utf8' });
+for (const [, line] of (its ? its[1] : '').matchAll(/'([^']+)'/g)) if (!said.includes(line)) throw new Error('MindBot no longer says "' + line + '": see ITS_OWN in ask/adeeboask.js');
+
 if (pageOnly) {
   const pinned = (/^commit ([0-9a-f]{40})$/m.exec(readFileSync(join(ask, 'MINDBOT-PIN.txt'), 'utf8')) || [])[1];
   if (commit !== pinned) throw new Error(`--page needs the pinned commit ${pinned}; the checkout is at ${commit}.`);
 } else {
-  /* 1. MindBot's package, as MindBot builds it */
-  execFileSync(process.execPath, [join(mb, 'scripts', 'build-lib.mjs')], { cwd: mb, stdio: 'inherit' });
+  /* 1. MindBot's package, as MindBot builds it: the small one (dist/mindbot), without the 27 MB reading model that
+     mindbot-plus has, and without the 4 MB voice worker, which Ask has no use for */
+  execFileSync(process.execPath, [join(mb, 'scripts', 'build-lib.mjs')], { cwd: mb, stdio: 'inherit', env: { ...process.env, MINDBOT_MODEL: '0', MINDBOT_VOICE: '0' } });
+  if (readdirSync(join(mb, 'dist', 'mindbot', 'c')).includes('mindbot-model.bin')) throw new Error('dist/mindbot has the reading model in it: Ask takes the small package');
   rmSync(join(ask, 'mindbot'), { recursive: true, force: true });
   cpSync(join(mb, 'dist', 'mindbot'), join(ask, 'mindbot'), { recursive: true });
 }
@@ -67,11 +73,11 @@ function swap(text, pairs, what) {
 }
 const SWAPS = {
   'src/sdk/screens/memory-pane.ts': [
-    ["const l = await some(bot.learned && (() => bot.learned())), c = await some(bot.curriculum && (() => bot.curriculum()));", 'const l = null, c = null;'],
+    ["const l = await some(bot.learned && (() => bot.learned()));", 'const l = null;'],
     [", ['files', 'From your files']", ''],
     ["const v = view ?? 'told';", "const v = view === 'journal' ? 'journal' : 'told';"],
     ["v === 'files' ? filesHtml() : journalHtml()", 'journalHtml()'],
-    ['Nothing yet. What you tell me, each file I learn and each lesson shows here, by day.', 'Nothing yet. What you tell me shows here, by day.'],
+    ['Nothing yet. What you tell me, and each file I learn, shows here, by day.', 'Nothing yet. What you tell me shows here, by day.'],
   ],
   'src/sdk/ui-model.ts': [
     ["hint: 'Only what I know and your files', placeholder: 'Ask what I know or your files say'", "hint: 'Only what I know', placeholder: 'Ask what I know'"],
@@ -106,6 +112,10 @@ const asAsk = {
       const text = readFileSync(a.path, 'utf8').replace(/\r\n/g, '\n');
       return { loader: 'ts', contents: swap(key.endsWith('memory-pane.ts') ? withoutFiles(text) : text, SWAPS[key], key) };
     });
+    /* 30 Dec: MindBot's Do mode loads its whole brain a second time (6 MB of the 6.2 MB page) for an app with a shell. Ask has none,
+       so that branch never runs here: it is left out, and says so if it ever does */
+    b.onResolve({ filter: /^\.\.\/investigate$/ }, a => a.kind === 'dynamic-import' && /[\\/]sdk[\\/]ui-model\.ts$/.test(a.importer) ? { path: 'no-shell', namespace: 'as-ask' } : undefined);
+    b.onLoad({ filter: /^no-shell$/, namespace: 'as-ask' }, () => ({ contents: "export const investigate = () => { throw new Error('Ask has no shell'); }, investigationReply = investigate;", loader: 'js' }));
     b.onEnd(() => { const lost = Object.keys(SWAPS).filter(k => !done.has(k)); if (!screen || lost.length) throw new Error('Moved in MindBot (see asAsk in tools/ask/build.mjs): ' + (lost.join(', ') || 'academy-pane.ts')); });
   },
 };
@@ -128,6 +138,7 @@ await build({
   outfile: join(ask, 'app.js'), alias: { 'mindbot-site': join(mb, 'site') }, external: ['./mindbot/index.js'], plugins: [asAsk], logLevel: 'warning',
   banner: { js: `/* Ask page, built by tools/ask/build.mjs from tools/ask/main.ts and MindBot ${commit.slice(0, 7)} site/ (MIT). Don't edit. */` },
 });
+{ const big = statSync(join(ask, 'app.js')).size; if (big > 600000) throw new Error('ask/app.js is ' + big + ' bytes: a second copy of MindBot is in it again'); }
 /* 21 Dec PC bench: the Memory map drew black circles with unreadable names - since MindBot 31449b9 the Memory and Academy
    styles live with those screens in its SDK, and MindBot's own site build puts them into style.css at its @screens mark
    (scripts/screen-styles.mjs). Done the same way here; a MindBot from before that has them in style.css already */
@@ -143,7 +154,7 @@ writeFileSync(join(ask, 'MINDBOT-PIN.txt'), [
   `commit ${commit}`,
   `MindBot pinned for Ask (branch ${branch} when built).`,
   `repo     github.com/adeeb111/MindBot`,
-  `version  ${version} (dist/mindbot/package.json)`,
+  `version  ${version}, the small package: dist/mindbot, no reading model (MINDBOT_MODEL=0)`,
   `built    node tools/ask/build.mjs <checkout>: npm run build:lib -> ask/mindbot (${count} files); site/chat-view, mind-view,`,
   `         mind-map + tools/ask/main.ts -> ask/app.js; site/style.css + the screens' styles -> ask/mindbot.css`,
   `tree     sha256 of every file's sha256, sorted by path: ${tree}`,

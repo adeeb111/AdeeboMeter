@@ -1,1 +1,0 @@
-import"./chunk-SBRLHIXV.js";var a={kudos:["approval"],kurdish:["iranian"],kurdistan:["rug carpet carpeting","turkey iraq iran persia syria"],kuwait:["","mideast asia"],kuwaiti:["asian","kuwait"]};export{a as default};

@@ -1,8 +1,11 @@
-import type { Amount } from '../ontology';
+import { type Amount } from '../ontology';
 import { type Doc } from '../find';
 import { type Order } from './values';
 export type Money = Amount;
 export interface Parts {
+    fees?: (Money & {
+        words: string;
+    })[];
     net?: Money;
     own?: Money;
     newc?: Money;
@@ -31,13 +34,22 @@ export interface Parts {
 }
 /** A file, as the book keeps it. */
 export interface Rec {
+    /** the number it calls itself by (never a customer's, an order's or an account's) */
+    nos?: string[];
+    /** every number in it that is a paper's: a receipt names the bill it paid */
+    refs?: string[];
+    /** its lines (ontology.ts saidLines) */
+    said?: string[];
     path: string;
-    name: string;
+    name: string; /** its number, when it is one of several papers in the file (papers.ts) */
+    no?: string;
     /** a statement of an account, a lease, or any other record */
     kind: 'statement' | 'lease' | 'record';
     /** what the file says it is (invoice, receipt, statement...) */
     says: string;
     day?: number;
+    /** no date is printed: its day is only the first of the time it covers, never said as its date */
+    dayless?: true;
     span?: [number, number];
     /** what it covers, apart from the day it is dated: a bill's service or reading period, a policy's or a lease's term */
     svc?: [number, number];

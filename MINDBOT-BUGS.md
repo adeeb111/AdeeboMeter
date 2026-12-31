@@ -1,7 +1,8 @@
 # MindBot bugs found by the Ask pilot
 
-Ask is pinned to MindBot main **9614ea6** (21 Dec 2026). B23 is still open there (+34 MB a 100 turns); B24 looks fixed; B25 and
-B26 were found on it and filed. Before: main **31472da** (13 Dec 2026), which has B1-B22; B23 and B24 were found on it.
+Ask is pinned to MindBot main **567380a** (30 Dec 2026), the small package without the reading model: B27-B46 and the slowness
+list at the end were found on it. Before: **9614ea6** (21 Dec 2026), with B1-B26. MindBot's history was rewritten since, so the older
+commit names below no longer exist there.
 MindBot commit for B1-B11: **8ec10b4**. The pin moved to **3e65c9a** (branch `claude/neutral-examples`, 8ec10b4 plus
 B12 and B13 below, no change to how it answers); B1-B11 are unchanged there (Windows bench, 12 Dec 2026).
 See `ask/MINDBOT-PIN.txt`.
@@ -68,3 +69,65 @@ Scored on the real reply, in headless Chromium:
 With the TEMP route (AdeeboMeter's existing `Ask.Understand`), 18 of 20 are recognised. Only "my disk is full" and
 "packet loss in games" fall below its bar (checked under Mono). Whether those answers are right depends on the live
 numbers, so they are scored by the Windows bench.
+
+## 30 Dec 2026: MindBot 567380a in Ask
+
+72 questions in the real Ask window (old and new MindBot), plus 269 in Node with MindBot alone. **New** = the old version did not
+do it. "Alone" = AdeeboMeter answers first in Ask, so people there normally don't see it. No crash, no stuck question, no blocked request.
+
+### In MindBot (fix there, then move the pin)
+
+| # | Question | What it does | What it should do | Severity |
+|---|---|---|---|---|
+| B27 | "i am so stressed about money", "my back hurts", "i hate my boss", "good ping for gaming" | **New.** Kept in Memory without being asked, with no undo. | Keep only what the person asks to keep, or say it was kept, with Undo. | High (privacy) |
+| B28 | "my internt is slw", "pc is freezin", "battery drains fast" | **New.** The problem is also kept as a fact. | A problem is never kept. | High |
+| B29 | "my name is Sam" | **New.** Kept twice: "Calls you Sam" and "my name is Sam". | Once. | Low |
+| B30 | "interent not working", "router not working", "printer not working", "netflix not loading" (alone) | **New.** "OK, changed: ... not working." Nothing was changed. | Take it as a problem. | High in other apps |
+| B31 | "what is throttling", "what is a driver" (alone) | **New.** Suffocating someone; a person who drives a car. | The PC meaning. | Medium |
+| B32 | "what is fiber" | Yarn (old too). **New:** its name and source line are gone. | Fibre internet, with the source. | Medium |
+| B33 | "what did i tell you" (alone) | **New.** Leaves out "Mia lives in Toronto" after keeping it. | List all that is kept. | Medium |
+| B34 | "who is my wife", "who is my isp", the speed of light, the telephone (alone) | **New.** Clumsy: "You haven't told me your wife yet", "Your isp is Bell", "A speed of light is about...", "...Bell and who got the patent." | Plain sentences. | Low |
+| B35 | "laptop wont wake up" (alone; in Ask too before its checks list has loaded) | Medical advice: call 911. Old too. | A PC problem. | High |
+| B36 | "download is 5 mbps" | "Got it: Download is 5 mbps.", and kept. Old too. | A speed problem. | Medium |
+| B37 | "hi my wifi isnt workng" (alone) | A quote from Epictetus. Old too. | A problem. | Medium |
+| B38 | "wifi down", "no sound", "vpn slow", "why do i lag", updating drivers, wpa3, mesh, dsl, upnp, 5g (alone) | No answer. Old too. | A short answer. | Medium |
+| B39 | "convert 5 miles to km"; "bye"; "yes" with nothing waiting (alone) | "8.04672" with no unit; "Night. See you tomorrow."; "Sure. What next?" Old too. | "5 miles is 8.05 km"; "Bye."; ask what the yes is for. | Low |
+
+### In AdeeboMeter's own answers (fix here: `src/Ask/AskDo.cs`, `src/Ask/AskWindow.cs`, `ask/adeeboask.js`)
+
+All of these were there with the old MindBot too.
+
+| # | Question | What it does | What it should do | Severity |
+|---|---|---|---|---|
+| B40 **Fixed 30 Dec**: left to MindBot | "my name is Sam", "i feel sad", "who is my isp" | Router, DNS and processor numbers. | Leave these to MindBot, which answers them. | High |
+| B41 **Fixed 30 Dec**: left to MindBot, which lists what it was told | "what did i tell you" | Explains how to make a Flow. | What Memory holds. | High |
+| B42 **Fixed 30 Dec**: left to MindBot; "explain more" stays on the last answer | "what is the capital of canada"; "explain more" | Opens World outages; opens Lessons. | Ottawa; more about the last answer. | Medium |
+| B43 **Fixed 30 Dec**: the app says it itself | "what does the network lab do"; "what is wifi 6"; "good ping for gaming" | A list of used networks; today's drops; the processor's state. | Say what it is; give the number. | Medium |
+| B44 **Fixed 30 Dec**: steps for Wi-Fi and for the line | "how do i fix my wifi", "how can i make my wifi faster" | "I can't speed things up by myself ... ask what is using my cpu". | Wi-Fi steps. | Medium |
+| B45 **Fixed 30 Dec**: says the list is still loading | "printer not working" before the checks list has loaded | Internet numbers and an offer to watch for dropouts. | The printer answer, as when the list is loaded. | Low |
+| B46 **Fixed 30 Dec**: the meaning at once; "is my cpu throttling" reads only the processor | "what is throttling" | 4.6 to 23.7 s: it reads all the hardware first. | The meaning at once, the reading after. | Medium |
+
+### Slowness
+
+The PC was busy with other work, so single times jump around: compare the columns, not the milliseconds.
+
+| Real Ask window | Old MindBot | New, as first built | New, after the page fix |
+|---|---|---|---|
+| Page file | 2.8 MB | 6.2 MB | 0.11 MB |
+| Page ready, reopened | 0.16-0.57 s | 0.54-1.42 s | 0.24-0.34 s |
+| Typical answer (72 questions, one run each) | 49 ms | 89 ms | 53 ms |
+| Slowest 1 in 10 | 344 ms | 589 ms | 186 ms |
+| First question of a visit | 1.8-4.3 s | 2.3-10.7 s | 2.3-3.5 s |
+| Browser memory, just opened | 68-72 MB | 79-86 MB | 69-73 MB |
+| Browser memory, after 76 questions | 120 MB | 148 MB | 140 MB |
+
+- **S1, fixed here.** The page held a second full copy of MindBot (its Do mode for apps with a shell, which Ask doesn't have).
+  `tools/ask/build.mjs` leaves it out and stops the build if it comes back.
+- **S2, open, MindBot.** The first question takes seconds, while its word lists load; right after an install even "hi" took 7 s. One step held the page 2.5 s in Node.
+- **S3, open, MindBot.** Alone in Node a typical answer takes 110-150 ms, before 41-74 ms, and it uses 50-75 MB more memory.
+- **S4, open, MindBot.** Memory still grows with the chat (B23): about 67 MB over 76 questions.
+- **S5, open, MindBot or the adapter.** One problem question asks AdeeboMeter for its numbers 2 to 4 times. Old too.
+
+### Fixed on the way
+
+- The chosen voice's name wrapped into five lines beside the logo. Ask no longer shows it.

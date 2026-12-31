@@ -9610,6 +9610,7 @@ This is how it was then.	这是当时的状态。
 Last {0} days	最近 {0} 天
 Everything is fine.	一切正常。
 It has only just started.	刚刚启动。
+Open Settings	打开设置
 My Machines is off. Switch it on in Settings.	“我的设备”已关闭。请在设置中打开。
 Once a day	每天一次
 Every 12 hours	每 12 小时

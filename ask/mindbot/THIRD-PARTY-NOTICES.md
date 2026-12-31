@@ -28,8 +28,14 @@ adjectives or adverbs, words sharing one of a noun's, verb's or adjective's two 
 WordNet links as derived from one another, from WordNet 3.0 (https://wordnet.princeton.edu/), via the npm package
 wordnet-db. Changed: only those words and fields kept.
 
+`src/wordnet/words.bin` (built by `scripts/build-wordnet.mjs`): the words, meanings, kinds and opposites of WordNet 3.1, from the same package,
+packed. Changed: no definitions.
+
 `src/ideas.json` (built by `scripts/build-ideas.mjs`): which of those words name a part of the body, an illness, a harm or
 a person, from the same WordNet data.
+
+`src/definitions/*.json` (built by `scripts/build-definitions.mjs`): short definitions of adverbs and of the commoner verbs
+and adjectives, from the same package's WordNet files. Changed: the first senses only, no examples, long ones cut.
 
 `src/reference/*.json` (built by `scripts/build-reference.mjs`) comes from the same WordNet data: what each of those
 words is a kind of, is a part of, and its opposites. Changed: only links between those words kept, no definitions.
@@ -38,8 +44,8 @@ words is a kind of, is a part of, and its opposites. Changed: only links between
 words can be, the most used first, by WordNet's tagged sense counts, from the same WordNet data. Changed: only the
 words and the order of their parts of speech kept.
 
-`src/nouns/*.json` (built by `scripts/build-world.mjs`): what 9,071 everyday nouns are, in one short line, and what they are a kind of, from the
-same WordNet data. Changed: only common words kept, definitions cut short, offensive ones left out.
+`src/nouns/*.json` (built by `scripts/build-world.mjs`): what 44,248 nouns are, in one short line, and what they are a kind of, from the
+same WordNet data. Changed: names of people, places and species left out, definitions cut short, offensive ones left out.
 
 `src/effects.json` (built by `scripts/build-effects.mjs`): what 700 verbs leave behind (who is where, who has what), from
 VerbNet 3 (University of Colorado Boulder, https://verbs.colorado.edu/verbnet/; the copy in nltk_data). Changed: only the
@@ -64,9 +70,13 @@ Kipper, Anna Korhonen, Neville Ryant, Martha Palmer, A Large-scale Classificatio
 and Evaluation Journal, 42(1), pp. 21-40, Springer Netherland, 2008. and/or Karin Kipper Schuler, Anna Korhonen, Susan
 W. Brown, VerbNet overview, extensions, mappings and apps, Tutorial, NAACL-HLT 2009, Boulder, Colorado.
 
-`src/relations.json` (built by `scripts/build-relations.mjs`) comes from the same WordNet 3.0 data: adjectives and
-their direct opposites, and the person nouns WordNet defines as a role of another ("the mother of your father or
+`src/relations.json` (built by `scripts/build-relations.mjs`) comes from the same WordNet 3.0 data: the person nouns WordNet defines as a role of another ("the mother of your father or
 mother"). Changed: only those words, read from the definitions.
+
+`src/nouns/*.json`, `src/world/noun-kinds.json` and part of `src/world/than.json` (built by `scripts/build-world.mjs` and
+`scripts/build-than.mjs`) come from WordNet 3.1, under the same notice. The lines of `src/world/than.json` marked P are
+sentences of Simple English Wikipedia (https://simple.wikipedia.org/, 1 December 2026), by its contributors, CC BY-SA 4.0,
+cut short; an answer that uses one names it.
 
 WordNet Release 3.0. This software and database is being provided to you, the LICENSEE, by Princeton University under
 the following license. By obtaining, using and/or copying this software and database, you agree that you have read,
@@ -101,3 +111,37 @@ the window's PDF reader (`desktop/ui/pdf.ts`). It is not part of the MindBot pac
 
 A table of word-piece vectors by MinishLab, https://huggingface.co/minishlab/potion-base-4M, MIT License. Changed for MindBot: kept in
 8 bits with one scale a row, and pieces not written in Latin letters left out (`scripts/build-meaning.mjs`).
+
+## The reading model (mindbot-model.bin)
+
+One file with two models in 4-bit numbers (`scripts/reader/README.md`). Changed for MindBot: rare word pieces cut, numbers held in 4 bits,
+and the reader taught further.
+- Reader: DeBERTa-v3-xsmall, https://huggingface.co/microsoft/deberta-v3-xsmall, Copyright (c) Microsoft Corporation, MIT License (text below);
+  started from nlpconnect/deberta-v3-xsmall-squad2 and cross-encoder/nli-deberta-v3-xsmall, both Apache License 2.0.
+- Finder: all-MiniLM-L6-v2, https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2, Apache License 2.0
+  (https://www.apache.org/licenses/LICENSE-2.0).
+
+The reader was taught on lessons made from these open sets, with their texts cut, reworded and mixed. None of their texts are in the file.
+The licences are the ones noted when the lessons were made:
+- CC BY-SA 4.0: SQuAD 2.0 (Rajpurkar and others), HotpotQA (Yang and others), SNLI (Bowman and others).
+- CC BY-SA 3.0: BoolQ (Clark and others), ShARC (Saeidi and others).
+- CC BY 4.0: DROP (Dua and others), Quoref (Dasigi and others), TAT-QA (Zhu and others), MuSiQue (Trivedi and others), ProofWriter
+  (Tafjord and others) and its rules reworded by people, ROPES (Lin and others), WANLI (Liu and others), ContractNLI (Koreeda and Manning, 2021).
+- CC BY 3.0: bAbI (Weston and others).
+- Apache License 2.0: 2WikiMultihopQA (Ho and others). MIT: SVAMP (Patel and others), StrategyQA (Geva and others).
+- MultiNLI (Williams and others): mixed, by the source of each text; see its page.
+- Lessons written by Gemma 4 12B (Google, Apache License 2.0).
+
+MIT License: Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files
+(the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish,
+distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the
+following conditions: The above copyright notice and this permission notice shall be included in all copies or substantial portions of the
+Software. THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
+SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+## What a message asks for (src/learned/meant.json)
+
+A small layer taught on invented wordings and on requests of real people from MASSIVE 1.1 (Amazon, CC BY 4.0,
+https://github.com/alexa/massive) and CLINC150 (Larson and others, CC BY 3.0, https://github.com/clinc/oos-eval). It holds numbers, none of their texts.

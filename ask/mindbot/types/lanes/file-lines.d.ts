@@ -1,5 +1,4 @@
 import { type Doc, type Passage } from '../find';
-import type { Here } from '../here';
 import type { Cite, Reply } from '../chat';
 export declare function whoField(text: string, docs: Doc[]): {
     reply: Reply;
@@ -12,8 +11,6 @@ export declare function hiddenIn(ps: Passage[], read?: (path: string) => Promise
     name: string;
     bytes: Uint8Array;
 }[]): Promise<Map<Passage, Cite['hidden']>>;
-/** The open file as a document to search: its pages, to the first 600. */
-export declare function openDoc(h: Here): Promise<Doc>;
 /** The invoices whose lines do not add up: a line whose quantity × price is not its amount, or lines whose sum is not the
  *  subtotal. Checked in code, from the file's own numbers. */
 export declare function linesOff(docs: Doc[]): Promise<(Cite & {

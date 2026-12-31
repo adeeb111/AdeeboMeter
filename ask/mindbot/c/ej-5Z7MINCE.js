@@ -1,1 +1,0 @@
-import"./chunk-SBRLHIXV.js";var e={ejaculation:["exclamation discharge emission","","","","","","ejaculate"],ejection:["propulsion","","","","","","eject"],eject:["","","","","8 9 11 20 21","","ejection ejector"]};export{e as default};

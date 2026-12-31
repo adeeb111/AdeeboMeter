@@ -31,8 +31,8 @@ export declare const letGo: () => void;
 interface Kept {
     getItem(k: string): string | null;
     setItem(k: string, v: string): void;
-    removeItem(k: string): void;
-    keys(): string[];
+    removeItem(k: string): void; /** all of them, or those that begin so: a store finds these without going through the rest */
+    keys(prefix?: string): string[];
     clear(): void;
 }
 /** Where an app keeps what MindBot keeps until forgotten, instead of the browser's localStorage: for a Node host, a
@@ -56,12 +56,25 @@ export declare const readFailed: () => boolean;
 export declare const clearReadFailed: () => void;
 /** Notes a read that failed (memory.ts, reading a part around another check). */
 export declare const markReadFailed: () => void;
+/** Holds a turn to looking, or ends that: what it was. */
+export declare const looksOnly: (on: boolean) => boolean;
+/** Lets nothing of this turn into what is kept beyond its talk, or ends that: what it was. */
+export declare const forTalkOnly: (on: boolean) => boolean;
 /** Holds the turn's writes (1), or ends the hold (0): what it was (0 none, 1 held, 2 a write let go). */
 export declare const hold: (h?: number) => number;
 /** Kept until forgotten (the store the app gave, or the browser's localStorage, under this namespace). */
 export declare const local: Kept;
 export declare const setTalk: (name: string) => void;
+/** Which conversation is open: this memory's, and the chat in it. */
+export declare const conversation: () => string;
 export declare const session: Kept;
+/** Every conversation of this memory, not only the one open now, key by key as it is kept: for a forget that reaches them all (forget-told.ts). */
+export declare const everyTalk: {
+    keys: () => string[];
+    getItem: (k: string) => string | null;
+    setItem: (k: string, v: string) => void;
+    removeItem: (k: string) => void;
+};
 /** Kept until forgotten, always under one named namespace, whichever namespace is current. For work that runs
  *  between turns (indexing in the background), when another MindBot may have set its own namespace meanwhile.
  *  `store`: that MindBot's own store, when its app gave one. */

@@ -2,9 +2,9 @@
  *  teach): each stage opens it while it works and closes it after, so time spent on other documents in between is
  *  never counted. Over once it has run `ms`. */
 export declare class Budget {
-    readonly ms: number;
     private used;
     private since;
+    readonly ms: number;
     constructor(ms?: number);
     open(): this;
     close(): this;

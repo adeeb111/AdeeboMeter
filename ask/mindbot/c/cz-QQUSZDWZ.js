@@ -1,1 +1,0 @@
-import"./chunk-SBRLHIXV.js";var a={czar:["sovereign monarch tyrant","","","","","","czaristic"],czech:["european","czechoslovakia"],czechoslovakia:["","europe","","","","","czechoslovakian"]};export{a as default};

@@ -14,15 +14,16 @@ namespace AdeeboMeter
         Panel BuildMachinesPage()
         {
             machinesPage = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Page, Visible = false }; machinesCanvas = new DB { Name = "machinesCanvas", Dock = DockStyle.Fill, BackColor = Theme.Page, AutoScroll = true };
-            machines.Open = p => GoTab(p == 1 ? "mcompare" : p == 2 ? "mdetail" : "machines"); machines.Repaint = delegate { machinesCanvas.Invalidate(); }; machines.Check = delegate { MateDo(() => { Mate.Fresh(() => MyMachine.Report(M)); return ""; }); };
+            machines.Open = p => GoTab(p == 1 ? "mcompare" : p == 2 ? "mdetail" : "machines"); machines.Repaint = delegate { machinesCanvas.Invalidate(); }; machines.Check = delegate { if (MyMachine.On) MateDo(() => { Mate.Fresh(() => MyMachine.Report(M)); return ""; }); };
             machinesCanvas.Paint += delegate(object s, PaintEventArgs e)
             {
                 var g = e.Graphics; Prep(g); g.TranslateTransform(0, machinesCanvas.AutoScrollPosition.Y); Begin(machinesCanvas); float x = 24 * S, y = 18 * S, w = machinesCanvas.ClientSize.Width - 48 * S; MachinesTake(); machines.Act = (r, n, go) => ActNamed(machinesCanvas, r, go, n); y = machines.Paint(g, x, y, w); Need(machinesCanvas, y);
             };
             Wire(machinesCanvas); machinesPage.Controls.Add(machinesCanvas); return machinesPage;
         }
+        internal string PageNow { get { return tab + "|" + (tab == "settings" ? setSec : ""); } }   /* self-test */
         string machinesShown = ""; static bool OnMachines(string page) { return page == "machines" || page == "mcompare" || page == "mdetail"; }
-        void MachinesTake() { if (MyMachine.On) { DateTime at; machines.All = Mate.Last(out at); machines.At = at; } else machines.All = null; machines.Me = Mate.Id; machines.Trouble = MyMachine.On ? Mate.Trouble : "My Machines is off. Switch it on in Settings."; machines.Busy = mateBusy || Mate.Busy; }
+        void MachinesTake() { if (MyMachine.On) { DateTime at; machines.All = Mate.Last(out at); machines.At = at; } else machines.All = null; machines.Settings = MyMachine.On ? null : (Action)delegate { OpenSettingsAt("My Machines"); }; machines.Me = Mate.Id; machines.Trouble = MyMachine.On ? Mate.Trouble : "My Machines is off. Switch it on in Settings."; machines.Busy = mateBusy || Mate.Busy; }
         void MachinesShow()
         {
             if (machinesPage == null) return; bool on = OnMachines(tab); machinesPage.Visible = on; if (on && machinesShown != tab) { machinesShown = tab; machinesCanvas.AutoScrollPosition = Point.Empty; } machines.Page = tab == "mcompare" ? 1 : tab == "mdetail" ? 2 : 0; if (!on || !MyMachine.On) return;

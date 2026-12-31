@@ -190,10 +190,18 @@ export function askBot({ mindbot, registry, bridge, store }) {
     }
     /* everything AdeeboMeter can do itself, first: its readings, checks, pages, settings and what it can't do (AskDo). It
        answers only when it is sure; a problem ("my internet is slow") is named and goes on to MindBot, as before */
-    let problem = '', near = '';
+    let problem = '', near = '', reply = null;
+    const why = s && Array.isArray(s.why) ? s.why : [], ask = () => { measured = null; return bot.respond(text, { ...(s || {}), why, docs: async () => [], attached: [], model: false, app: async () => knows, tools }); };
     if (bridge) {
       const a = await bridge.call('askapp', { text, ctx, said: told });
-      const d = (a && a.ok && a.data) || {};
+      let d = (a && a.ok && a.data) || {};
+      /* words AdeeboMeter's examples never had ("my name is Sam", "the capital of Canada"): MindBot reads the sentence first,
+         and what is about the person, the talk or the world stays its answer. So does what AdeeboMeter took for a problem
+         and MindBot didn't ("i feel sad", "my wife left"). No list of such sentences is kept here */
+      if (d.problem || d.strange && (typeof d.text === 'string' && d.text)) {
+        const n = why.length; reply = await ask();
+        if (!measured && isItsOwn(reply, why.slice(n))) d = {}; else if (!d.problem) why.splice(n);
+      }
       if (typeof d.text === 'string' && d.text) {
         const chips = Array.isArray(d.chips) ? d.chips : [];
         let say = d.text;
@@ -210,8 +218,7 @@ export function askBot({ mindbot, registry, bridge, store }) {
       if (typeof d.problem === 'string') problem = d.problem;
       if (typeof d.maybe === 'string') near = d.maybe;
     }
-    measured = null;
-    const reply = await bot.respond(text, { ...(s || {}), docs: async () => [], attached: [], model: false, app: async () => knows, tools });
+    if (!reply) reply = await ask();
     let out = ownWords(reply);
     if (s) ownWhy(s.why);
     if (problem && !measured && out.kind !== 'plan' && out.kind !== 'tools') {
@@ -237,6 +244,12 @@ export function askBot({ mindbot, registry, bridge, store }) {
   const wrapped = new Proxy(bot, { get: (b, k) => (k === 'respond' ? respond : typeof b[k] === 'function' ? b[k].bind(b) : b[k]) });
   return { bot: wrapped, info: r => infos.get(r) || null };
 }
+
+/** What MindBot says of its own reading when a sentence is about the person, the talk or the world (its "How I got this"
+ *  lines; tools/ask/build.mjs stops when a new pin no longer has them). It kept or recalled something, talked, or found
+ *  the answer in what it knows. Anything else ("I don't know that yet") is not its. */
+export const ITS_OWN = ['Read as something you told me', 'Read as small talk', 'From what you told me'];
+export const isItsOwn = (r, why) => !!r && r.kind !== 'none' && (!!r.undo || (r.kind === 'answer' && (r.cites || []).length > 0) || (why || []).some(w => ITS_OWN.some(x => String(w).includes(x))));
 
 /** One conversation. mindbot: the imported package. Returns turn(text) -> { lines, kind, card?, ms, by }. */
 export async function startAsk({ mindbot, registry, bridge, store }) {

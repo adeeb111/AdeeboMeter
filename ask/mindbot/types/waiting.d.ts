@@ -1,6 +1,11 @@
 import { type Turn } from './turn';
 export declare const WAITING_KEYS: Partial<Record<NonNullable<Turn['waiting']>, string>>;
 export declare const WHICH_ASKED = "ask.whichpending";
+export declare const remindSet: (q: string[]) => void;
+export declare const remindNow: () => string[];
+export declare const askCut: (q: string[]) => void;
+/** Those the message before asked about, once. */
+export declare const cutNow: () => string[];
 export declare function waitingOn(): Turn['waiting'];
 export declare function turnNo(): number;
 export declare function nextTurnNo(): number;

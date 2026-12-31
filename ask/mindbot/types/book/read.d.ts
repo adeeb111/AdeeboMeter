@@ -1,7 +1,7 @@
 import { type Val, type Order } from './values';
 import { type Role } from '../domains/book-words';
 /** The version of this reader: a page the book kept from another version is read again (build.ts recOf). */
-export declare const READER = "r5";
+export declare const READER = "r7";
 export interface Obs {
     role: Role | 'unknown'; /** how much of its label named the role: its head noun 2, the words around it 1 */
     sure: number;
@@ -78,3 +78,8 @@ export declare function pricedLines(obs: Obs[]): {
     items: Set<Obs>;
     prices: Set<Obs>;
 };
+/** What a paper bills: its priced lines, each by its words and without its amounts, down to the first line that adds up. The line itself is beside each. */
+export declare function billed(R: Read): {
+    what: string;
+    line: string;
+}[];

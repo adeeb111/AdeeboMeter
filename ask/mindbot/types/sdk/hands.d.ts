@@ -33,7 +33,8 @@ export interface HandsSide {
         all: boolean;
     }>;
     show(path: string, window: number, id: string): Promise<void>; /** asks the person outside this window; false when they said no */
-    start(path: string): Promise<boolean>;
+    start(path: string): Promise<boolean>; /** opens the allowed app, after a yes outside this window; false when they said no */
+    launch?(path: string): Promise<boolean>;
     stop(): void | Promise<void>;
     act(a: {
         path: string;
@@ -80,8 +81,12 @@ export declare class Hands {
     about(): string | null;
     private guess;
     private which;
+    private shows;
     private window;
     private find;
+    private alike;
+    private meant;
+    private search;
     private offer;
     /** What these hands make of a message: null when it is not for an allowed app's window. */
     turn(text: string, o?: {

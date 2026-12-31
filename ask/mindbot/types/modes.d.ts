@@ -55,12 +55,8 @@ export declare class ModeState {
     /** Counted again (MindBot.turnOn after turnOff) */
     open(): void;
 }
-/** Where the shared state is now (read-only). */
-export declare const modeInfo: () => ModeInfo;
 /** A turn starts (shared state). */
 export declare function beginTurn(): void;
-/** Whether learning may start now: no turn running or waiting, and the host not busy. */
-export declare const mayLearn: (turns: number, busy: boolean) => boolean;
 /** Starts learning on the shared state (see ModeState.beginLearning). */
 export declare function beginLearning(deep: boolean, turns: number, busy: boolean): (() => void) | null;
 /** Tests: back to dormant, without releasing anything. */

@@ -5,6 +5,8 @@ export declare const PAGES: Record<Kind, number>;
 /** Pages kept in memory at once. */
 export declare const RESIDENT_PAGES = 8;
 /** Moves whenever items of the kind changed, or everything was let go (a new namespace, a forget). */
+/** Every kind's, as one mark. */
+export declare const allEpochs: () => string;
 export declare const epoch: (kind: Kind) => string;
 /** The first word of a relation: "car" and "car colour" share a page, so "forget my car" finds both. */
 export declare const relHead: (rel: string) => string;

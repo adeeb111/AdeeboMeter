@@ -65,7 +65,7 @@ export declare const SAID: {
     pluralWord: RegExp;
     giveSynonymsWords: RegExp;
     oppositeAntonym: RegExp;
-    seasonJanuaryFebruary: RegExp;
+    seasonAsked: RegExp;
     australiaNewZealand: RegExp;
     canadaUnitedStates: RegExp;
     southKoreaAsia: RegExp;
@@ -79,4 +79,8 @@ export declare const SAID: {
     hasBoil: RegExp;
     hasFreeze: RegExp;
     hasRise: RegExp;
+    whoIs: RegExp;
+    namesOwn: RegExp;
 };
+/** The kinds of thing people have their own of: "the rent", "the doctor" is a certain one, not what the word means. */
+export declare const ONES_OWN: Set<string>;

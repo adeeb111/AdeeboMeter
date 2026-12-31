@@ -2,6 +2,9 @@ import { type Meaning } from './meaning';
 import { sentencesOf } from './sentences';
 export { sentencesOf };
 export interface Doc {
+    aimed?: string[]; /** what the folder index saved of the file when it read it (ontology Facts), and the version and
+       length of the text it was worked out from: a file given this way has no units, and a question about every file is
+       answered from these without reading the file (PDFBrick pilot MB-15) */
     facts?: import('./ontology').Facts;
     version?: string;
     chars?: number;
@@ -18,7 +21,12 @@ export interface Doc {
     }[];
 }
 export interface Passage {
-    path: string;
+    path: string; /** the line under it, when it holds only words of the question (a heading) */
+    under?: {
+        text: string;
+        where: string;
+        page?: number;
+    };
     name: string; /** the file's version (when it last changed), so an answer can tell when its source has changed since */
     modified?: number;
     where: string;

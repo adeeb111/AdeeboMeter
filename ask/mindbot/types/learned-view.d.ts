@@ -26,9 +26,11 @@ export interface Learned {
     files: LearnedFile[];
     names: LearnedName[];
     /** every file studied and every name found, when the lists were cut */
+    /** `articles`: how many of the library it read by itself (library/learned.ts) */
     total: {
         files: number;
         names: number;
+        articles: number;
     };
     /** files read but not studied yet */
     waiting: number;

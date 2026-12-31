@@ -7,3 +7,4 @@ export declare const STATE_ASKED: RegExp;
 /** Plain words of a complaint, beyond how a thing fails (trouble.ts): "internet sucks rn", "text is too small", "my plan
  *  is 500 mbps but i get 90", "the wifi is garbage". */
 export declare const COMPLAINED: RegExp;
+export declare const HOW_IT_IS: RegExp;

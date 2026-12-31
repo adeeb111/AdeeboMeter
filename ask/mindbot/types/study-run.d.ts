@@ -1,17 +1,17 @@
 import { type ResourceSample } from "./developmental/resources.js";
-import type { SliceReport } from "./developmental/curriculum.js";
-import type { MindBotV2 } from "./developmental/v2.js";
-import type { Teacher } from "./developmental/mentor.js";
-import type { Host } from "./host.js";
-import type { Kept, KeptStore } from "./space.js";
 import type { Governor, ModeState } from "./modes.js";
-import type { Doc } from "./find.js";
-import type { Ledger } from "./ledger.js";
+/** What one step of study did. */
+export interface SliceReport {
+    /** whether it learned or read anything */
+    ran: boolean;
+    /** why nothing ran: busy, memory, paused, aborted, resources:<reason>, failed, or done (nothing waits and nothing is left to read) */
+    waited?: string;
+    /** how many of the waiting files it learned */
+    files?: number;
+    /** the article of the library it read, by its title */
+    article?: string;
+}
 export interface StudyRunnerDeps {
-    space: string;
-    host: Host;
-    kept: Kept;
-    store?: KeptStore;
     modes: ModeState;
     gov: Governor;
     turns: () => number;
@@ -19,28 +19,10 @@ export interface StudyRunnerDeps {
     idle: () => boolean;
     short: () => "ok" | "tight" | "critical";
     onLine: <T>(fn: () => Promise<T>) => Promise<T>;
-    withMind: <T>(fn: (mind: MindBotV2) => Promise<T>) => Promise<T>;
-    queued: Doc[];
-    taking: Map<string, number>;
-    /** what waits on disk to be learned, with what waits in memory (study-queue.ts) */
-    onDisk: () => string[];
+    /** how many files wait to be learned, in memory and on disk (study-queue.ts) */
+    waiting: () => number;
     /** learns what waits, a share of it, in this pass */
     learnFirst: () => Promise<void>;
-    ledgerOf: () => Promise<Ledger>;
-    hasResearch: boolean;
-    isolate?: boolean | {
-        limits?: {
-            maxOldGenerationSizeMb?: number;
-            maxYoungGenerationSizeMb?: number;
-            codeRangeSizeMb?: number;
-            stackSizeMb?: number;
-        };
-    };
-    mentor?: {
-        teachers?: Teacher[];
-        allowRemote?: boolean;
-        agreement?: number;
-    };
 }
 export interface StudyCallOptions {
     slices?: number;

@@ -1,1 +1,0 @@
-import"./chunk-SBRLHIXV.js";var i={iodine:["element halogen","","","","","","iodinate iodize iodise"],ion:["particle","","","","","","ionic ionate ionize ionise"],ionic:["","","","","","","ion"],ionization:["action activity","","","","","","ionize"],iota:["letter"],iowa:["sioux","america us midwest"]};export{i as default};

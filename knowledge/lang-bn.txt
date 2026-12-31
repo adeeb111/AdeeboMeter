@@ -9619,6 +9619,7 @@ This is how it was then.	তখন এমন ছিল।
 Last {0} days	শেষ {0} দিন
 Everything is fine.	সব ঠিক আছে।
 It has only just started.	এইমাত্র চালু হয়েছে।
+Open Settings	সেটিংস খুলুন
 My Machines is off. Switch it on in Settings.	«আমার সব মেশিন» বন্ধ আছে। সেটিংসে চালু করুন।
 Once a day	দিনে একবার
 Every 12 hours	প্রতি ১২ ঘণ্টায়

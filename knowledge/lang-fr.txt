@@ -9630,6 +9630,7 @@ This is how it was then.	Voici son état à ce moment-là.
 Last {0} days	{0} derniers jours
 Everything is fine.	Tout va bien.
 It has only just started.	Elle vient de démarrer.
+Open Settings	Ouvrir les réglages
 My Machines is off. Switch it on in Settings.	Mes machines est désactivé. Activez-le dans Réglages.
 Once a day	Une fois par jour
 Every 12 hours	Toutes les 12 heures

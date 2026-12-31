@@ -29,6 +29,8 @@ interface Schema {
         enum?: unknown[];
         description?: string;
         default?: unknown;
+        format?: string;
+        writeOnly?: boolean;
     }>;
     required?: string[];
 }
@@ -50,7 +52,8 @@ export interface Choice {
     ability: Ability;
     args: Record<string, unknown>; /** what it needs and the message does not say */
     missing: string[];
-    score: number;
+    score: number; /** another tool about as near to what was said */
+    or?: Choice;
 }
 export declare class AppFailed extends Error {
     constructor(message: string);
@@ -64,6 +67,8 @@ export declare function inputsFor(text: string, a: Ability, now?: Date): {
     args: Record<string, unknown>;
     missing: string[];
 };
+/** Whether an input is a password or a key: it is never taken from a message. */
+export declare const isSecret: (a: Ability, name: string) => boolean;
 export declare function rowsOf(x: unknown, max?: number): Row[];
 export declare class ConnectedApps {
     private clients;
@@ -87,13 +92,15 @@ export declare class ConnectedApps {
     pick(text: string, o?: {
         apps?: readonly string[];
         now?: Date;
-        least?: number; /** what the bot asked looks after: a tool may fit that instead of the words */
+        least?: number; /** the files the person has here, by path: a tool that takes a file is given the one named */
+        files?: readonly string[]; /** what the bot asked looks after: a tool may fit that instead of the words */
         about?: string;
     }): Promise<{
         choices: Choice[];
         down: string[]; /** what would fit best of all, were it allowed */
         closed?: Ability;
     }>;
+    private meant;
     private named;
     /** The connected apps a message names. */
     mentioned(text: string): string[];

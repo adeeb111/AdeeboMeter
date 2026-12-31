@@ -1,1 +1,0 @@
-import"./chunk-SBRLHIXV.js";var i={xxi:["","","","","","","","cardinal"],xxii:["","","","","","","","cardinal"],xxiii:["","","","","","","","cardinal"],xxx:["","","","genetics","","","","cardinal"]};export{i as default};

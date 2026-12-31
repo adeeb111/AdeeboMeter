@@ -192,6 +192,9 @@ export interface Teacher {
     ask(req: TeachRequest, signal: AbortSignal): Promise<string>;
 }
 export interface Host {
+    /** A library to look things up in (scripts/library builds one from an encyclopedia), read a piece at a time from where
+     *  the app keeps it; asked only when nothing told, in the files or built in answers. Without it nothing is looked up. */
+    library?: () => import('./library/ask').Given | null | Promise<import('./library/ask').Given | null>;
     /** The app's own name ("PDFBrick"): "can PDFBrick …", "how does Ask PDFBrick work" are then read as about the app,
      *  as "this app" and "the app" always are. MindBot names no app of its own. */
     name?: string;
@@ -228,14 +231,6 @@ export interface Host {
     }): void;
     /** Stop reading a folder ("forget Downloads"): the app removes it from the folders it reads. */
     dropFolder?(folder: string): void | Promise<void>;
-    /** Heavy work run by the app in a process it can end, with the operating system's limits (docs/ARCHITECTURE.md F):
-     *  a study pass now, big indexing later. The app starts a process that calls MindBot's `runJob(job)` (index.ts) on
-     *  the same store and resolves with what it returns; ending the process gives every byte back. Without it, MindBot
-     *  runs the job in a worker it ends after the pass, watched by its governor. */
-    runHeavy?(job: HeavyJob, limits: {
-        heapMb: number;
-        ms: number;
-    }): Promise<unknown>;
     /** The app's own shell, the one engine for its features: runs one command line ("dns check", "compress --files a.pdf")
      *  and answers with its exit code, its text and its structured result. Do, @Do, Auto's offers and the planner
      *  (investigate.ts) turn an order or a question into the app's commands and run them here; an act runs only after the
@@ -343,6 +338,9 @@ export interface Host {
     /** The app's procedures, for "how do I …?" and "what are the steps to …?" (planned to the goal and told, never
      *  run from chat). */
     procedures?(): HowTo[];
+    /** What the app explains of its own subject (SceneBrick: its evidence chain and black-out copies), or null when the
+     *  question is not about that. Asked beside MindBot's built-in packs, in their order. */
+    explains?(question: string): string | null | Promise<string | null>;
     /** Lets indexing run in the background (still gently and rarely). Off unless true: without it, MindBot indexes
      *  only when the app asks for a manual pass. */
     backgroundIndexing?: boolean;
@@ -457,14 +455,6 @@ export interface AppFeature {
     words?: string[];
     /** one plain line on what it does */
     what?: string;
-}
-/** A heavy job MindBot hands to the app (Host.runHeavy) */
-export interface HeavyJob {
-    kind: 'study';
-    space: string;
-    slices: number;
-    deep: boolean;
-    now?: number;
 }
 /** A data file, parsed: from the app's folder when it ships this engine's and the file is as built (data-check.ts),
  *  else the bundled copy. */

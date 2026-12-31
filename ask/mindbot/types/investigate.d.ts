@@ -29,7 +29,9 @@ export interface Step {
     tool: ShellTool;
     command: string;
     args: Record<string, string | string[]>; /** required inputs nothing gave */
-    missing: string[];
+    missing: string[]; /** chosen by meaning alone, and it makes traffic or takes long: it waits for a yes as an act does */
+    ask?: true; /** another command about as near to what was said: the person chooses */
+    or?: Step;
 }
 export interface Evidence {
     tool: string;
@@ -67,6 +69,10 @@ export interface Investigation {
  *  positional input is left out, the ones after it are written `--name value`: a bare word would take the empty one's place.
  *  Each value is one word (quote above); one that starts with - is written after its `--name`, never bare. */
 export declare function commandLine(t: ShellTool, args: Record<string, string | string[]>): string;
+/** The commands an order may choose from. One that takes something away or ends it ("cancel the 7 pm alarm") never chooses the
+ *  command that sets such a thing, nor the very doing it wants ended ("stop the restart"), nor a look: only one that takes away
+ *  too, or changes a setting. A part said after it that names a command by its own doing word ("... and add numbers") may. */
+export declare function mayChoose(goal: string, tools: ShellTool[], sharing?: boolean): ShellTool[];
 /** The commands for a goal, in the order it says them, with their inputs; none when nothing in the catalog says it. */
 export declare function planTools(g: Goal, catalog: ShellTool[], meaning?: Meaning | null): Step[];
 /** When no command is sure to answer a goal (its words are shared by many, "dns" in a catalog of hundreds): the commands
@@ -77,6 +83,7 @@ export declare function runSteps(steps0: Step[], shell: Pick<Shell, 'run' | 'nee
     yes?: (s: Step) => Promise<boolean> | boolean;
     signal?: AbortSignal;
     onlyLooks?: boolean;
+    once?: boolean;
 }): Promise<Omit<Investigation, 'planned'>>;
 /** A goal investigated with the app's shell: planned from its catalog, run, and put together. `yes`: the person's yes
  *  for one act, by its exact command line; without it every act waits (Investigation.waiting). */
@@ -87,7 +94,8 @@ export declare function investigate(g: Goal, shell: Shell, o?: {
     signal?: AbortSignal;
     meaning?: Meaning | null;
     catalogMs?: number; /** only looks run here: traffic waits as an act does (Step in `waiting`) */
-    onlyLooks?: boolean;
+    onlyLooks?: boolean; /** a look already asked for this message is not run again: what it gave is used */
+    once?: boolean;
 }): Promise<Investigation>;
 /** An investigation in words, for a reply or an agent: the verdict, each command's figures, what ran, what is next. */
 export declare function investigationText(v: Investigation): string;

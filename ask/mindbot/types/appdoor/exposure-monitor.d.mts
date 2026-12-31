@@ -1,5 +1,6 @@
 /**
- * F34: Real OS-level runtime exposure measurement (Linux /proc inspection; zero shell calls).
+ * F34: Real OS-level runtime exposure measurement (Linux /proc, Windows netstat.exe; zero shell calls).
+ * What a system does not let it see is null and named in not_measured, never an empty list.
  * Independently observes actual listening sockets, active outbound TCP/UDP connections,
  * open filesystem handles, live child processes, memory footprint, and package dependency surface.
  */
@@ -12,11 +13,12 @@ export declare function measureRuntimeExposure({ pid, packageJsonPath, allowedFo
     platform: NodeJS.Platform;
     pid: number;
     os_probe_supported: boolean;
-    listening_ports: any[];
-    outbound_connections: any[];
-    child_processes: any[];
-    open_file_count: number;
-    open_files_outside_declared_roots: number;
+    not_measured: string[];
+    listening_ports: any[] | null;
+    outbound_connections: any[] | null;
+    child_processes: any[] | null;
+    open_file_count: number | null;
+    open_files_outside_declared_roots: number | null;
     dependencies: {
         package_name: any;
         runtime_dependency_count: number;
@@ -99,11 +101,12 @@ export declare function inspectExposure({ policy, jobEngine, askBridge, includeR
         platform: NodeJS.Platform;
         pid: number;
         os_probe_supported: boolean;
-        listening_ports: any[];
-        outbound_connections: any[];
-        child_processes: any[];
-        open_file_count: number;
-        open_files_outside_declared_roots: number;
+        not_measured: string[];
+        listening_ports: any[] | null;
+        outbound_connections: any[] | null;
+        child_processes: any[] | null;
+        open_file_count: number | null;
+        open_files_outside_declared_roots: number | null;
         dependencies: {
             package_name: any;
             runtime_dependency_count: number;

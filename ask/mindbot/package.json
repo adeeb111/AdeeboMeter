@@ -2,7 +2,7 @@
   "name": "mindbot",
   "version": "1.1.0",
   "type": "module",
-  "license": "MIT",
+  "license": "MIT AND Apache-2.0",
   "exports": {
     ".": {
       "types": "./index.d.ts",
@@ -11,10 +11,6 @@
     "./node": {
       "types": "./node.d.ts",
       "default": "./node.js"
-    },
-    "./sdk": {
-      "types": "./sdk.d.ts",
-      "default": "./sdk.js"
     },
     "./folder": {
       "types": "./folder.d.ts",
@@ -32,9 +28,21 @@
       "types": "./voice.d.ts",
       "default": "./voice.js"
     },
-    "./packs": {
-      "types": "./packs.d.ts",
-      "default": "./packs.js"
+    "./games": {
+      "types": "./games.d.ts",
+      "default": "./games.js"
+    },
+    "./guides": {
+      "types": "./guides.d.ts",
+      "default": "./guides.js"
+    },
+    "./encyclopedia": {
+      "types": "./encyclopedia.d.ts",
+      "default": "./encyclopedia.js"
+    },
+    "./buddy": {
+      "types": "./buddy.d.ts",
+      "default": "./buddy.js"
     },
     "./integrations": {
       "types": "./integrations.d.ts",

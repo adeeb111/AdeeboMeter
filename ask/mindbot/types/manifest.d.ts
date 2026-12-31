@@ -9,8 +9,9 @@ export interface Stamp {
     lessons: string | null;
     said: string;
     told: string;
+    mind: string;
 }
-export declare function stamp(): Promise<Stamp>;
+export declare const stamp: () => Promise<Stamp>;
 /** Which stores changed between two stamps */
 export declare function changedSince(was: Stamp): Promise<{
     said: boolean;

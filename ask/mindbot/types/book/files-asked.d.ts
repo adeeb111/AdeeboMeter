@@ -4,3 +4,4 @@ export declare const NUM: RegExp;
 export declare const FILES_ASKED: RegExp;
 /** The question is a file's own: by its number, or for files. */
 export declare const filesOwn: (q: string) => boolean;
+export declare const FIND: RegExp;

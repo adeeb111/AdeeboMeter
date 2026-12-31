@@ -1,1 +1,0 @@
-import"./chunk-SBRLHIXV.js";var o={otolaryngology:["medicine","","","","","","otolaryngologist"],ottawa:["algonquin","canada"],otter:["fur"],ottoman:["turk dynasty"],other:["","","same","","","","","different another new opposite otherwise past"],otherwise:["","","","","","","","other"]};export{o as default};

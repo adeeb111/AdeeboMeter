@@ -80,14 +80,20 @@ export declare function taughtShapes(): {
 /** Forgets what was taught whose shape is one of these, with what it replaced; how many went. */
 export declare function forgetShapes(shapes: Set<string>): number;
 export declare function forgetWords(want: string[]): Promise<number>;
-/** Keeps what a statement says as situations with its roles (for a statement another store kept, such as a fact
- *  about someone named): nothing else of it is read or kept here. Returns how many were kept. */
-/** The situations kept from the words a fact about a named thing was told in (keepRel): taken away when that fact is
- *  corrected or forgotten in Memory, so the two copies never disagree. */
-export declare function dropRelsSaidIn(said: string): number;
-export declare function keepRel(text: string, now?: number): Promise<number>;
-/** A question asked of the situations kept, by their roles; null when none answers it. */
-export declare function askRel(question: string): Promise<Answer | null>;
+/** A question the memory of the talk answered is no longer one nobody could answer. */
+export declare function gapMet(q: string): void;
+/** What the person's own sentences say to a question asked of a situation by its roles, whichever verb either side used: who or what plays the
+ *  role asked for, or whether it is so. Read from the sentences when asked and never kept beside them; what they come to is the brain's to weigh
+ *  (brain/told.ts). `is`: the clause with the answer in its place. */
+export declare function askRel<T extends {
+    t: string;
+}>(questions: readonly string[], told: readonly T[]): Promise<{
+    from: T;
+    value?: string;
+    line: string;
+    no: boolean;
+    after: boolean;
+}[]>;
 export declare function answer(question: string): Promise<Answer | null>;
 /** An answer named by the files it rests on, when files taught anything ("your file team.txt says", never "you told me"). */
 export declare const fileNamed: <T extends {
