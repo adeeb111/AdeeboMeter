@@ -257,15 +257,16 @@ namespace AdeeboMeter
                     string t = ""; float f = 0;
                     try
                     {
-                        foreach (var d in Storage.Drives())
+                        int top = -1; foreach (var d in Storage.Drives())   /* the one in most need, then the fullest - not the first letter */
                         {
                             if (Storage.CloudDrive(d)) continue;
                             long tot = d.TotalSize, free = d.TotalFreeSpace; if (tot <= 0) continue;
                             double used = (tot - free) / (double)tot; var fill = DriveCheck.FillsUp(DriveCheck.HistoryOf(d.Name));
                             if (used <= 1 - Limits.DriveAmber && (fill == null || fill.Weeks > 13)) continue;
+                            int need = Limits.Drive(free, tot); if (need < top || need == top && used <= f) continue; top = need;
                             string fc = fill != null ? HomeDiskForecast(fill.Weeks) : "";
                             t = string.Format(L.T("{0} {1}% full"), d.Name.TrimEnd('\\'), ((int)Math.Round(used * 100)).ToString(CultureInfo.CurrentCulture)) + (fc != "" ? " · " + fc : "");
-                            f = (float)used; break;
+                            f = (float)used;
                         }
                     }
                     catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("home disk: " + e.Message); }

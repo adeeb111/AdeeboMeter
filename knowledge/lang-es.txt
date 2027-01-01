@@ -5504,7 +5504,7 @@ Crash	Fallo
 Doctor	Doctor
 History is off, so there's nothing to compare changes with. Turn it on in Settings › History & data.	El historial está desactivado y no hay nada con qué comparar los cambios. Actívalo en Ajustes › Historial y datos.
 No change lines up with a worse network - nothing to suspect.	Ningún cambio coincide con una red peor - nada que sospechar.
-Things went wrong, but no change came just before it - this looks like the line or the provider, not this PC.	Algo falló, pero no hubo cambios justo antes: parece la línea o el proveedor, no este PC.
+Things went wrong, but no change came just before it. This can't tell the Wi-Fi, the router and the line apart.	Algo falló, pero no hubo cambios justo antes. Esto no distingue entre el Wi-Fi, el router y la línea.
 # 28 Nov 2026: Flow
 Add:	Añadir:
 New	Nuevo
@@ -9049,7 +9049,7 @@ Internet used	Internet usado
 It came back.	Volvió.
 It is down now.	Ahora está caído.
 It last restarted {0} days ago.	Se reinició por última vez hace {0} días.
-It stayed up.	No se cayó.
+None seen while AdeeboMeter was running.	Ninguna vista mientras AdeeboMeter estaba abierto.
 It's barely working.	Apenas trabaja.
 Its size, what it does and who made it.	Su tamaño, qué hace y quién la hizo.
 Last checked {0}.	Última comprobación: {0}.
@@ -9288,7 +9288,7 @@ Plug in before you start.	Enchúfalo antes de empezar.
 Plug in, or turn it off.	Enchúfalo o desactívalo.
 Restart now, so it can't pick a bad moment.	Reinicia ahora, para que no elija un mal momento.
 See which one, and what to do.	Mira cuál y qué hacer.
-Something is reading or writing a lot.	Algo está leyendo o escribiendo mucho.
+Programs are waiting for it.	Hay programas esperándola.
 Something is using your graphics card.	Algo está usando tu tarjeta gráfica.
 {0} is on it now.	{0} la usa ahora.
 The graphics card is at its limit.	La tarjeta gráfica está al límite.
@@ -9871,3 +9871,11 @@ Came back	Volvió
 How it's judged	Cómo se juzga
 Now we know	Ahora sabemos
 Known so far	Lo que ya se sabe
+It runs at {0}% of its speed.	Funciona al {0} % de su velocidad.
+Your processor is held back.	Tu procesador está limitado.
+A driver is keeping your processor busy.	Un controlador mantiene ocupado tu procesador.
+It can cause stutter and crackling sound.	Puede causar tirones y sonido entrecortado.
+Your graphics card's memory is full.	La memoria de tu tarjeta gráfica está llena.
+Games, video and windows may stutter.	Los juegos, el vídeo y las ventanas pueden ir a tirones.
+Plugged in	Enchufado
+My router doesn't answer these tests, so I can't tell yet which side it starts on.	Mi router no responde a estas pruebas, así que aún no sé en qué lado empieza.

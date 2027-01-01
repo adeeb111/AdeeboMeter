@@ -66,6 +66,8 @@ namespace AdeeboMeter
         static void Clamp(Dictionary<string, double> v) { double x; if (v.TryGetValue("idle", out x) && !double.IsNaN(x)) v["idle"] = Math.Max(0, Math.Min(100, x)); }
         public static void Release() { lock (k) { if (hp != null) { hp.Dispose(); hp = null; } hpBrokenAt = DateTime.MinValue; if (pc != null) foreach (var c in pc.Values) c.Dispose(); pc = null; pcBrokenAt = DateTime.MinValue; } }
 
+        // 1 Jan 2027: a processor with nothing to do slows down on purpose - "held back" only when it is asked to work
+        internal static int SpeedLv(double perf, double cpu) { return double.IsNaN(perf) ? 3 : perf >= Limits.PerfLow ? 0 : cpu > 50 ? 1 : 3; }
         public static List<string[]> Pressure(Monitor m)
         {
             var rows = new List<string[]>(); var v = Sample(); Thread.Sleep(1000); v = Sample();
@@ -74,7 +76,7 @@ namespace AdeeboMeter
             rows.Add(double.IsNaN(f) ? R(3, "Memory pressure", "Windows didn't give this counter", "", "u") : R(!(f > Limits.PagesAmber) || !tight ? 0 : f > Limits.PagesRed ? 2 : 1, "Memory read back from disk", f.ToString("0", CultureInfo.CurrentCulture) + " pages/s", f > Limits.PagesAmber && !tight ? "Memory isn't full, so these are mostly files and programs being opened - not a shortage." : f > Limits.PagesAmber ? "Memory is full, so Windows keeps reading parts of programs back from the disk - that's what feels slow. Close a heavy app (What's running shows who)." : "Memory isn't under pressure.", "w"));
             if (!double.IsNaN(cm) && !double.IsNaN(lim) && lim > 0) rows.Add(R(cm / lim > Limits.CommitRed ? 2 : cm / lim > Limits.CommitAmber ? 1 : 0, "Committed memory", Gb(cm) + " of " + Gb(lim) + " (" + (100 * cm / lim).ToString("0", CultureInfo.CurrentCulture) + "%)", cm / lim > 0.9 ? "Near the limit: programs may fail to start or crash. Close apps, or let Windows grow the page file." : "", "w"));
             rows.Add(double.IsNaN(dms) ? R(3, "Disk latency", "not available", "", "u") : R(dms > Limits.DiskMsRed && !(q < 0.5) ? 2 : /* 22 Dec: one slow request with nothing waiting is not a slow disk (443 ms at queue 0 led over a full line) */ dms > Limits.DiskMsRed || dms > Limits.DiskMsAmber && !(q < 0.5) ? 1 : 0, "Disk latency", dms.ToString("0.0", CultureInfo.CurrentCulture) + " ms per request" + (double.IsNaN(q) ? "" : " · queue " + q.ToString("0", CultureInfo.CurrentCulture)), dms > 15 ? "Normal is under 10 ms (SSD under 2). Slow disk = slow everything. See 'Disk' for who's using it and the disk's health." : "", "w"));
-            rows.Add(double.IsNaN(perf) ? R(3, "Processor speed", "not available", "", "u") : R(perf < Limits.PerfLow ? 1 : 0, "Processor speed", perf.ToString("0", CultureInfo.CurrentCulture) + "% of its rated speed", perf < 60 ? "It's being held back (" + HwLive.HeldWhyNow() + "). Plug in, check vents, Settings > Power > Best performance." : "", "w"));
+            rows.Add(double.IsNaN(perf) ? R(3, "Processor speed", "not available", "", "u") : R(SpeedLv(perf, m == null ? double.NaN : m.Cpu.Avg(3)), "Processor speed", perf.ToString("0", CultureInfo.CurrentCulture) + "% of its rated speed", SpeedLv(perf, m == null ? double.NaN : m.Cpu.Avg(3)) == 3 ? "It has little to do right now, so it runs slowly to save power. Not judged." : perf < Limits.PerfLow ? "It's being held back (" + HwLive.HeldWhyNow() + "). Plug in, check vents, Settings > Power > Best performance." : "", "w"));
             if (!double.IsNaN(intr) && !double.IsNaN(dpc)) rows.Add(R(intr + dpc > Limits.DriverRed ? 2 : intr + dpc > Limits.DriverAmber ? 1 : 0, "Driver interrupts", (intr + dpc).ToString("0.0", CultureInfo.CurrentCulture) + "% of the processor", intr + dpc > 6 ? "A driver is keeping the processor busy - the usual cause of crackling audio and stuttering mice. Update Wi-Fi, audio and graphics drivers." : "", "w"));
             var ps = System.Windows.Forms.SystemInformation.PowerStatus;
             // a desktop or VM says "unknown" (255): no battery talk then
@@ -156,8 +158,14 @@ namespace AdeeboMeter
         }
         public static List<string[]> Leaks()
         {
-            var rows = new List<string[]>(); List<Tuple<DateTime, Dictionary<string, long[]>>> s; lock (snaps) s = snaps.ToList();
-            if (s.Count < 3) { rows.Add(R(3, "Slow leaks", "still watching - needs about 15 minutes (" + s.Count + " of 3 samples)", "AdeeboMeter checks every program's memory every 5 minutes while it runs.", "u")); return rows; }
+            List<Tuple<DateTime, Dictionary<string, long[]>>> s; lock (snaps) s = snaps.ToList(); return LeaksOf(s);
+        }
+        // 1 Jan 2027: 15 minutes of growth is a program starting up. It takes an hour of looks, growing in most of them - memory and handles alike
+        internal const int LeakLooks = 12;
+        internal static List<string[]> LeaksOf(List<Tuple<DateTime, Dictionary<string, long[]>>> s)
+        {
+            var rows = new List<string[]>(); bool sure = s.Count >= LeakLooks;
+            if (s.Count < 3) { rows.Add(R(3, "Slow leaks", "still watching - needs about an hour (" + s.Count + " of " + LeakLooks + " looks)", "AdeeboMeter checks every program's memory every 5 minutes while it runs.", "u")); return rows; }
             var a = s.First(); var b = s.Last(); double hrs = Math.Max(0.1, (b.Item1 - a.Item1).TotalHours);
             foreach (var kv in b.Item2)
             {
@@ -166,10 +174,10 @@ namespace AdeeboMeter
                 var counts = s.Select(x => { long[] y; return x.Item2.TryGetValue(kv.Key, out y) && y.Length > 2 ? y[2] : -1; }).ToList();
                 if (counts.Distinct().Count() > 1) { long dm2 = kv.Value[0] - o[0]; if (dm2 > 300L << 20) rows.Add(R(3, kv.Key, "+" + Gb(dm2) + " in " + hrs.ToString("0.#", CultureInfo.CurrentCulture) + " h, but it went from " + counts.First() + " to " + counts.Last() + " running copies - more windows or tabs, not a leak", "", "w")); continue; }
                 long dm = kv.Value[0] - o[0], dh = kv.Value[1] - o[1];
-                bool steady = s.Select(x => { long[] y; return x.Item2.TryGetValue(kv.Key, out y) ? y[0] : 0; }).Zip(s.Skip(1).Select(x => { long[] y; return x.Item2.TryGetValue(kv.Key, out y) ? y[0] : 0; }), (p, q) => q >= p).Count(t => t) >= (s.Count - 1) * 0.8;
-                if ((dm > 300L << 20 && steady) || dh > 3000) rows.Add(R(dm > 1L << 30 ? 2 : 1, kv.Key, (dm > 0 ? "+" + Gb(dm) : "") + (dh > 3000 ? (dm > 0 ? " · " : "") + "+" + dh + " handles" : "") + " in " + hrs.ToString("0.#", CultureInfo.CurrentCulture) + " h", "It keeps growing and never gives it back - restarting it frees the memory. If it happens every day, update the app.", "w"));
+                Func<int, bool> steady = at => { var v = s.Select(x => { long[] y; return x.Item2.TryGetValue(kv.Key, out y) ? y[at] : 0; }).ToList(); return v.Zip(v.Skip(1), (p, q) => q >= p).Count(t => t) >= (s.Count - 1) * 0.8 && v[v.Count - 1] > v[v.Count / 2]; };   /* and still growing in the second half */
+                bool memUp = dm > 300L << 20 && steady(0); if (memUp || dh > 3000 && steady(1)) rows.Add(R(!sure ? 3 : memUp && dm > 1L << 30 ? 2 : 1, kv.Key, (dm > 0 ? "+" + Gb(dm) : "") + (dh > 3000 ? (dm > 0 ? " · " : "") + "+" + dh + " handles" : "") + " in " + hrs.ToString("0.#", CultureInfo.CurrentCulture) + " h", sure ? "It has kept growing all this time. Restarting it frees the memory. If it happens every day, update the app." : "It has grown so far. Still watching: an hour tells whether it stops.", "w"));
             }
-            if (rows.Count == 0) rows.Add(R(0, "Slow leaks", "no program has kept growing over the last " + hrs.ToString("0.#", CultureInfo.CurrentCulture) + " h", "", "w"));
+            if (rows.Count == 0) rows.Add(R(sure ? 0 : 3, "Slow leaks", "no program has kept growing over the last " + hrs.ToString("0.#", CultureInfo.CurrentCulture) + " h", "", "w"));
             return rows;
         }
 
@@ -358,7 +366,7 @@ namespace AdeeboMeter
                         using (d)
                         {
                             int hs = Convert.ToInt32(d["HealthStatus"] ?? 5, CultureInfo.InvariantCulture), mt = Convert.ToInt32(d["MediaType"] ?? 0, CultureInfo.InvariantCulture);
-                            rows.Add(R(hs == 0 ? 0 : hs == 1 ? 1 : hs == 2 ? 2 : 3, Convert.ToString(d["FriendlyName"], CultureInfo.InvariantCulture), (mt == 4 ? "SSD" : mt == 3 ? "hard disk" : "disk") + " · " + Math.Round(Convert.ToDouble(d["Size"] ?? 0, CultureInfo.InvariantCulture) / 1073741824.0).ToString("#,0", CultureInfo.CurrentCulture) + " GB · Windows says: " + HwSpecs.HealthWord(hs), hs == 1 || hs == 2 ? "Back up now - Windows sees the disk failing." : "", "w"));
+                            rows.Add(R(hs == 0 ? 0 : hs == 1 ? 1 : hs == 2 ? 2 : 3, Convert.ToString(d["FriendlyName"], CultureInfo.InvariantCulture), (mt == 4 ? "SSD" : mt == 3 ? "hard disk" : "disk") + " · " + Math.Round(Convert.ToDouble(d["Size"] ?? 0, CultureInfo.InvariantCulture) / 1073741824.0).ToString("#,0", CultureInfo.CurrentCulture) + " GB · Windows says: " + HwSpecs.HealthWord(hs), hs == 2 ? "Back up now - Windows sees the disk failing." : hs == 1 ? "Windows has a warning about this disk. It isn't failing yet, but make sure you have a backup." : "", "w"));
                         }
             }
             catch (Exception e) { bool denied = e is UnauthorizedAccessException || (e is System.Management.ManagementException && ((System.Management.ManagementException)e).ErrorCode == System.Management.ManagementStatus.AccessDenied);   /* PC-066 */

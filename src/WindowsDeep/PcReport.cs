@@ -158,19 +158,20 @@ namespace AdeeboMeter
         }
 
         // the answer first: how it is, the biggest thing, and where to go - then everything else
-        static List<string[]> Done(List<string[]> rows, List<Tuple<int, string, string>> issues, bool stopped)
+        internal static List<string[]> Done(List<string[]> rows, List<Tuple<int, string, string>> issues, bool stopped)
         {
             var worst = issues.OrderByDescending(i => i.Item1).ToList();
             /* review: a part that couldn't be read ("u") means "good shape" can't be said */
             var unread = rows.Where(x => x.Length > 4 && x[0] == "3" && x[4] == "u").Select(x => x[1].ToLowerInvariant()).Distinct().ToList();
-            string verdict = worst.Count == 0 && unread.Count > 0 ? "Nothing wrong found - but some parts couldn't be read: " + string.Join(", ", unread.Take(3)) + (unread.Count > 3 ? " +" + (unread.Count - 3) + " more" : "")
+            string verdict = worst.Count == 0 && stopped ? "Stopped early - nothing wrong in the parts that were checked."
+                : worst.Count == 0 && unread.Count > 0 ? "Nothing wrong found - but some parts couldn't be read: " + string.Join(", ", unread.Take(3)) + (unread.Count > 3 ? " +" + (unread.Count - 3) + " more" : "")
                 : worst.Count == 0 ? "No problem found: nothing is holding this PC back, and Windows looks stable."   /* hunt 19 T4-3: no claim about parts that weren't judged (a desktop has no battery) */
                 : worst[0].Item1 == 2 ? worst.Count + (worst.Count == 1 ? " thing needs" : " things need") + " attention - the most important: " + worst[0].Item2
                 : worst.Count + (worst.Count == 1 ? " small thing" : " small things") + " to look at - first: " + worst[0].Item2;
             if (worst.Count > 0 && unread.Count > 0) verdict += " · not read: " + string.Join(", ", unread.Take(3)) + (unread.Count > 3 ? " +" + (unread.Count - 3) + " more" : "");   /* T97-5: the unread parts are said with a finding too */
             var top = new List<string[]>();
             if (stopped) top.Add(R(3, "Stopped", "the check was stopped before it finished - the rows below are what it had", "", "i", ""));
-            top.Add(R(worst.Count == 0 ? (unread.Count > 0 ? 3 : 0) : worst[0].Item1, "Verdict", verdict, worst.Count > 0 && worst[0].Item3 != "" ? "Click a row to open the tool that digs deeper." : "", "i", worst.Count > 0 ? worst[0].Item3 : ""));
+            top.Add(R(worst.Count == 0 ? (stopped || unread.Count > 0 ? 3 : 0) : worst[0].Item1, "Verdict", verdict, worst.Count > 0 && worst[0].Item3 != "" ? "Click a row to open the tool that digs deeper." : "", "i", worst.Count > 0 ? worst[0].Item3 : ""));
             top.AddRange(rows); return top;
         }
     }

@@ -5504,7 +5504,7 @@ Crash	ক্র্যাশ
 Doctor	ডাক্তার
 History is off, so there's nothing to compare changes with. Turn it on in Settings › History & data.	ইতিহাস বন্ধ, তাই পরিবর্তনের সঙ্গে তুলনা করার কিছু নেই। সেটিংস › ইতিহাস ও ডেটা থেকে চালু করুন।
 No change lines up with a worse network - nothing to suspect.	কোনো পরিবর্তন খারাপ নেটওয়ার্কের সাথে মেলে না - সন্দেহ করার কিছু নেই।
-Things went wrong, but no change came just before it - this looks like the line or the provider, not this PC.	সমস্যা হয়েছে, কিন্তু ঠিক আগে কিছু বদলায়নি - এটি লাইন বা প্রোভাইডারের মনে হচ্ছে, এই পিসির নয়।
+Things went wrong, but no change came just before it. This can't tell the Wi-Fi, the router and the line apart.	সমস্যা হয়েছে, কিন্তু ঠিক আগে কিছু বদলায়নি। এটি ওয়াই-ফাই, রাউটার না লাইন, তা এখান থেকে বলা যায় না।
 # 28 Nov 2026: Flow
 Add:	যোগ করুন:
 New	নতুন
@@ -9049,7 +9049,7 @@ Internet used	ব্যবহৃত ইন্টারনেট
 It came back.	আবার চালু হয়েছে।
 It is down now.	এখন বন্ধ আছে।
 It last restarted {0} days ago.	শেষবার রিস্টার্ট হয়েছে {0} দিন আগে।
-It stayed up.	একবারও বন্ধ হয়নি।
+None seen while AdeeboMeter was running.	AdeeboMeter চলার সময় কোনোটি দেখা যায়নি।
 It's barely working.	প্রায় কোনো চাপ নেই।
 Its size, what it does and who made it.	এর আকার, কাজ আর নির্মাতা।
 Last checked {0}.	শেষ দেখা হয়েছে: {0}।
@@ -9288,7 +9288,7 @@ Plug in before you start.	শুরুর আগে চার্জে দিন
 Plug in, or turn it off.	চার্জে দিন, বা এটি বন্ধ করুন।
 Restart now, so it can't pick a bad moment.	এখনই রিস্টার্ট করুন, যাতে খারাপ সময়ে না হয়।
 See which one, and what to do.	কোনটি এবং কী করবেন দেখুন।
-Something is reading or writing a lot.	কিছু একটা অনেক পড়ছে বা লিখছে।
+Programs are waiting for it.	প্রোগ্রামগুলো এর জন্য অপেক্ষা করছে।
 Something is using your graphics card.	কিছু একটা আপনার গ্রাফিক্স কার্ড ব্যবহার করছে।
 {0} is on it now.	{0} এখন এটি ব্যবহার করছে।
 The graphics card is at its limit.	গ্রাফিক্স কার্ড সীমায় পৌঁছেছে।
@@ -9871,3 +9871,11 @@ Came back	ফিরে এসেছে
 How it's judged	কীভাবে বিচার হয়
 Now we know	এখন জানি
 Known so far	এ পর্যন্ত জানা
+It runs at {0}% of its speed.	এটি নিজের গতির {0}%-এ চলছে।
+Your processor is held back.	আপনার প্রসেসরের গতি আটকে আছে।
+A driver is keeping your processor busy.	একটি ড্রাইভার আপনার প্রসেসরকে ব্যস্ত রাখছে।
+It can cause stutter and crackling sound.	এতে আটকে আটকে চলা ও খসখসে শব্দ হতে পারে।
+Your graphics card's memory is full.	আপনার গ্রাফিক্স কার্ডের মেমরি ভরে গেছে।
+Games, video and windows may stutter.	গেম, ভিডিও ও উইন্ডো আটকে আটকে চলতে পারে।
+Plugged in	বিদ্যুতে লাগানো
+My router doesn't answer these tests, so I can't tell yet which side it starts on.	আমার রাউটার এই পরীক্ষার উত্তর দেয় না, তাই কোন দিক থেকে শুরু হচ্ছে তা এখনও বলতে পারছি না।

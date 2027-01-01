@@ -1359,11 +1359,12 @@ namespace AdeeboMeter
                     try { Directory.Delete(box, true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
                     try { File.Delete(part); } catch (IOException) { } catch (UnauthorizedAccessException) { }
                 }
-                // when it fills up: 476 GB, three weekly checks growing 3.4 GB a week from 106.8 GB used -> about 108 weeks
-                long gb = 1L << 30; var h = new DriveCheck.History(); var t = DateTime.UtcNow.AddDays(-14).Ticks;
+                // when it fills up: 476 GB, four weekly checks growing 3.4 GB a week to 110.2 GB used -> about 108 weeks
+                long gb = 1L << 30; var h = new DriveCheck.History(); var t = DateTime.UtcNow.AddDays(-21).Ticks;
                 h.Checks.Add(new[] { t, 100 * gb, 476 * gb }); h.Checks.Add(new[] { t + 7 * TimeSpan.TicksPerDay, (long)(103.4 * gb), 476 * gb }); h.Checks.Add(new[] { t + 14 * TimeSpan.TicksPerDay, (long)(106.8 * gb), 476 * gb });
+                if (DriveCheck.FillsUp(h) != null) bad.Add("two weeks already named a date"); h.Checks.Add(new[] { t + 21 * TimeSpan.TicksPerDay, (long)(110.2 * gb), 476 * gb });
                 var f = DriveCheck.FillsUp(h);
-                if (f == null || Math.Abs(f.Weeks - 108.6) > 1 || f.Checks != 3) bad.Add("fills up: " + (f == null ? "nothing" : f.Weeks.ToString("0.0", CultureInfo.InvariantCulture) + " weeks"));
+                if (f == null || Math.Abs(f.Weeks - 107.6) > 1 || f.Checks != 4) bad.Add("fills up: " + (f == null ? "nothing" : f.Weeks.ToString("0.0", CultureInfo.InvariantCulture) + " weeks"));
                 var shrink = new DriveCheck.History(); shrink.Checks.Add(new[] { t, 100 * gb, 476 * gb }); shrink.Checks.Add(new[] { t + 7 * TimeSpan.TicksPerDay, 90 * gb, 476 * gb });
                 if (DriveCheck.FillsUp(shrink) != null) bad.Add("a shrinking drive got a date to fill up");
                 // what grew: a folder whose growth is one folder inside it gives way to that one

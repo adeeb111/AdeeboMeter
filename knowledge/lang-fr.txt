@@ -5512,7 +5512,7 @@ Crash	Plantage
 Doctor	Docteur
 History is off, so there's nothing to compare changes with. Turn it on in Settings › History & data.	L'historique est désactivé : il n'y a rien à comparer aux changements. Activez-le dans Paramètres › Historique et données.
 No change lines up with a worse network - nothing to suspect.	Aucun changement ne coïncide avec un réseau dégradé - rien à soupçonner.
-Things went wrong, but no change came just before it - this looks like the line or the provider, not this PC.	Ça s'est dégradé, mais aucun changement juste avant - cela ressemble à la ligne ou au fournisseur, pas à ce PC.
+Things went wrong, but no change came just before it. This can't tell the Wi-Fi, the router and the line apart.	Ça s'est dégradé, mais aucun changement juste avant. Impossible de dire si c'est le Wi-Fi, le routeur ou la ligne.
 # 28 Nov 2026: Flow
 Add:	Ajouter :
 New	Nouveau
@@ -9056,7 +9056,7 @@ Internet used	Internet utilisé
 It came back.	Elle est revenue.
 It is down now.	Elle est coupée en ce moment.
 It last restarted {0} days ago.	Dernier redémarrage il y a {0} jours.
-It stayed up.	Elle a tenu.
+None seen while AdeeboMeter was running.	Aucune vue pendant qu'AdeeboMeter tournait.
 It's barely working.	Il travaille à peine.
 Its size, what it does and who made it.	Sa taille, ce qu'elle fait et qui l'a faite.
 Last checked {0}.	Dernière vérification : {0}.
@@ -9295,7 +9295,7 @@ Plug in before you start.	Branchez-le avant de commencer.
 Plug in, or turn it off.	Branchez-le, ou désactivez-le.
 Restart now, so it can't pick a bad moment.	Redémarrez maintenant, avant qu'il choisisse un mauvais moment.
 See which one, and what to do.	Voyez laquelle, et quoi faire.
-Something is reading or writing a lot.	Quelque chose lit ou écrit beaucoup.
+Programs are waiting for it.	Des programmes l'attendent.
 Something is using your graphics card.	Quelque chose utilise votre carte graphique.
 {0} is on it now.	{0} l'utilise en ce moment.
 The graphics card is at its limit.	La carte graphique est à sa limite.
@@ -9878,3 +9878,11 @@ Came back	Reçu en retour
 How it's judged	Comment c'est jugé
 Now we know	On sait maintenant
 Known so far	Déjà connu
+It runs at {0}% of its speed.	Il tourne à {0} % de sa vitesse.
+Your processor is held back.	Votre processeur est bridé.
+A driver is keeping your processor busy.	Un pilote occupe votre processeur.
+It can cause stutter and crackling sound.	Cela peut causer des saccades et un son qui grésille.
+Your graphics card's memory is full.	La mémoire de votre carte graphique est pleine.
+Games, video and windows may stutter.	Les jeux, la vidéo et les fenêtres peuvent saccader.
+Plugged in	Branché
+My router doesn't answer these tests, so I can't tell yet which side it starts on.	Mon routeur ne répond pas à ces tests, je ne sais donc pas encore de quel côté ça commence.

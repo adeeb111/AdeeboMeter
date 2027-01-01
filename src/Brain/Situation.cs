@@ -334,6 +334,12 @@ namespace AdeeboMeter
             double quiet = double.IsNaN(x.QuietMs) ? x.UsualNet : x.QuietMs; if (double.IsNaN(quiet) || double.IsNaN(x.NetMs) || !(x.DownMbps > 5)) return false;
             return x.NetMs > quiet + 40 && x.NetMs > quiet * 2.5 && !(x.LineMbps > 0 && x.DownMbps < x.LineMbps * 0.5);
         }
+        // this PC's own upload fills the line: it sends, the router is known to queue then, and the delay is up now - not just always that high here
+        internal static bool Queues(In x)
+        {
+            double quiet = double.IsNaN(x.QuietMs) ? x.UsualNet : x.QuietMs;
+            return x.UpMbps > 2 && x.RouterAdds > 80 && x.NetMs > 80 && !(x.NetMs <= quiet + 40);
+        }
         static void Line(In x, Result r)
         {
             bool tested = x.OtherSent > 0; double ms = x.NetMs; int ol = x.OtherNoPing ? 0 : x.OtherLost, os = x.OtherNoPing ? 0 : x.OtherSent;
@@ -357,7 +363,7 @@ namespace AdeeboMeter
             Func<double, int> slowAt = v => NetSlow(x, v); int lv = Hold(Was(x, Kind.Slow), slowAt(ms), slowAt, ms); if (lv == 0 && Crept(ms, x.NetMsLong, x.UsualNet, 40, Was(x, Kind.Slow) != null)) lv = 1;
             if (lv > 0 && tested && x.OtherMs < Math.Min(ms / 2, x.Vpn ? NetAmberVpn : NetAmber)) { if (!r.Has(Kind.OneAddress)) Add(r, Kind.OneAddress, Part.Line, 0, Sure.Confirmed).Ms = x.OtherMs; return; }
             // this PC fills the line itself: it sends now, the router is known to queue then, and without that queue the line is quick
-            if (x.UpMbps > 2 && x.RouterAdds > 80 && ms > 80 && ms - x.RouterAdds < NetAmber) { Add(r, Kind.Upload, Part.Line, 1, Sure.Likely).Ms = x.RouterAdds; return; }
+            if (Queues(x) && ms - x.RouterAdds < NetAmber) { Add(r, Kind.Upload, Part.Line, 1, Sure.Likely).Ms = x.RouterAdds; return; }
             if (full) { var d = Add(r, Kind.Download, Part.Line, 1, Sure.Likely); d.Ms = ms; d.Pct = double.IsNaN(x.QuietMs) ? x.UsualNet : x.QuietMs; return; }   /* Pct: the delay while it's quiet */
             if (lv > 0) { var f = Add(r, Kind.Slow, Part.Line, lv, tested ? Sure.Likely : Sure.Possible); f.Ms = ms; f.VpnToo = x.Vpn; }
         }

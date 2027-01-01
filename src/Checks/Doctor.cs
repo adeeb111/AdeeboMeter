@@ -213,7 +213,7 @@ namespace AdeeboMeter
             if (Cfg.History && dataDays < 4) r.WhyT = fewDays;
             r.Why = !Cfg.History ? "History is off, so there's nothing to compare changes with. Turn it on in Settings › History & data."
                   : dataDays < 4 ? fewDays.Replace("{0}", dataDays.ToString(CultureInfo.InvariantCulture))
-                  : r.Suspect == null ? (r.Days.Skip(Math.Max(0, r.Days.Count - 3)).Any(d => d.Drops > 0) ? "Things went wrong, but no change came just before it - this looks like the line or the provider, not this PC." : "No change lines up with a worse network - nothing to suspect.")
+                  : r.Suspect == null ? (r.Days.Skip(Math.Max(0, r.Days.Count - 3)).Any(d => d.Drops > 0) ? "Things went wrong, but no change came just before it. This can't tell the Wi-Fi, the router and the line apart." : "No change lines up with a worse network - nothing to suspect.")
                   : "";
             return r;
         }

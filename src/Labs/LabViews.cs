@@ -288,8 +288,8 @@ namespace AdeeboMeter
             }
             else if (v.FullTunnel)
             {
-                d.Note = "Full tunnel: every site goes to the company first and out from there - the direct path is unused. Sites feel as far away as the company's internet exit.";
-                d.Links.Add(new Ln { A = "net", B = "vg", Kind = "cable", Label = "tunnel - everything" }); d.Links.Add(new Ln { A = "vg", B = "web", Kind = "cable", Label = "out from the company" });
+                d.Note = "Full tunnel: every site goes to the VPN's server first and out from there - the direct path is unused. Sites feel as far away as that server.";
+                d.Links.Add(new Ln { A = "net", B = "vg", Kind = "cable", Label = "tunnel - everything" }); d.Links.Add(new Ln { A = "vg", B = "web", Kind = "cable", Label = "out from the VPN" });
             }
             else
             {

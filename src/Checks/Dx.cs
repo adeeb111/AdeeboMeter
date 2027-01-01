@@ -70,7 +70,7 @@ namespace AdeeboMeter
             });
             Try(() => { var hf = HwLive.FactsNow; if (hf == null) return; var sc = hf.Screens.FirstOrDefault(z => z.Hz > 0 && z.MaxHz > z.Hz + 5); if (sc != null) f["screen_slow"] = sc.Name + " at " + sc.Hz + " of " + sc.MaxHz + " Hz"; });
             Try(() => { var g = AppTrack.Grower(); if (g != null) f["mem_grower"] = g; });
-            Try(() => { string u = Uploader(m); if (u != "") f["uploader"] = u; double up = m.Up.Avg(10); if (up > 2) f["uploading_now"] = up.ToString("0.0", CultureInfo.CurrentCulture) + " Mbps"; });   /* 22 Dec: a sync app that is only connected isn't filling the line */
+            Try(() => { string u = Uploader(m); if (u != "") f["uploader"] = u; double up = m.Up.Avg(10); if (Situation.Queues(SituationNow.Of(m)) /* 1 Jan 2027: sending 2.5 Mbps in a call isn't a full line - the delay has to be up now */) f["uploading_now"] = up.ToString("0.0", CultureInfo.CurrentCulture) + " Mbps"; });   /* 22 Dec: a sync app that is only connected isn't filling the line */
             Try(() => { if (Cfg.AiLook) { double oc = AgentLab.OnCpu(); if (!double.IsNaN(oc) && oc >= 20) f["ai_on_cpu"] = Math.Round(oc).ToString(CultureInfo.InvariantCulture) + "%"; } });
             Try(() => { string s = AgentLab.Slower(); if (s != "") f["ai_slower"] = s; });
             Try(() => Sequence(f, Ledger.Events(DateTime.Now.AddDays(-7))));

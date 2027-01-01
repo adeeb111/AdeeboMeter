@@ -314,14 +314,15 @@ namespace AdeeboMeter
         }
 
         // ---------- what the history says
-        // when the drive fills up: bytes a week over the checks of the last 3 months (2 or more, at least 5 days apart).
+        // when the drive fills up: bytes a week over the checks of the last 3 months (4 or more over three weeks, growing in most of them: one big download isn't a trend).
         // null when it isn't growing or there isn't enough to say
         public sealed class Fill { public double Weeks; public long PerWeek; public int Checks; public List<long[]> Points = new List<long[]>(); }
         public static Fill FillsUp(History h)
         {
             var pts = h.Checks.Where(c => new DateTime(c[0], DateTimeKind.Utc) > DateTime.UtcNow.AddDays(-92)).OrderBy(c => c[0]).ToList();
-            if (pts.Count < 2) return null;
-            double span = (pts[pts.Count - 1][0] - pts[0][0]) / (double)TimeSpan.TicksPerDay; if (span < 5) return null;
+            if (pts.Count < 4) return null;
+            double span = (pts[pts.Count - 1][0] - pts[0][0]) / (double)TimeSpan.TicksPerDay; if (span < 20.5) return null;
+            int up = 0; for (int i = 1; i < pts.Count; i++) if (pts[i][1] > pts[i - 1][1]) up++; if (up * 3 < (pts.Count - 1) * 2) return null;
             /* least squares: used bytes over days */
             double mx = pts.Average(c => c[0] / (double)TimeSpan.TicksPerDay), my = pts.Average(c => (double)c[1]), sxy = 0, sxx = 0;
             foreach (var c in pts) { double dx = c[0] / (double)TimeSpan.TicksPerDay - mx; sxy += dx * (c[1] - my); sxx += dx * dx; }

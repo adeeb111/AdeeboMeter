@@ -77,8 +77,9 @@ namespace AdeeboMeter
                 // H4-5: "no such name" for a name that exists is not an answer
                 var srvs = DnsServers(dns); string answered = "";
                 foreach (var srv in srvs) { string err; var a = DnsAsk.Ask("www.microsoft.com", srv, 3000, out err); if (DnsAsk.Answered(a)) { ok = true; answered = srv; break; } }
-                if (srvs.Count > 0) { if (answered != "") dns = answered; }
-                else try { var t = Task.Factory.StartNew(() => Dns.GetHostAddresses("www.microsoft.com")); ok = t.Wait(3000) && t.Result.Length > 0; } catch (AggregateException) { ok = false; }
+                if (answered != "") dns = answered;
+                else try   /* 1 Jan 2027: Windows itself has the last word - with encrypted or a VPN's DNS the servers stay silent while every site opens */ { var t = Task.Factory.StartNew(() => Dns.GetHostAddresses("www.microsoft.com")); ok = t.Wait(3000) && t.Result.Length > 0; } catch (AggregateException) { ok = false; }
+                if (ok && answered == "") dns = "";   /* not that server's answer */
                 set(3, ok ? 0 : 2, ok ? sw.ElapsedMilliseconds.ToString(CultureInfo.InvariantCulture) + " ms" + (dns != "" ? " · " + dns : "") : "no answer" + (dns != "" ? " from " + dns : ""));
             }
 
@@ -157,7 +158,7 @@ namespace AdeeboMeter
             else if (l[1] == 2) Say(r, 1, 2, L.T("Break at: your router"), L.T("This PC hasn't found a router on this network. Reconnect to the Wi-Fi or plug the cable in again."));
             else if (l[1] == 1 && l[2] != 0) Say(r, 1, 2, L.T("Break at: your router or the line behind it"), L.T(r.Others ? "Neither your router nor anything past it answers. Check the Wi-Fi or cable, then tell whoever runs this network." : "Neither your router nor anything past it answers. Check the Wi-Fi or cable, then restart the router."));
             else if (l[2] != 0 && vpn) Say(r, 2, 2, L.T("Break inside the VPN"), L.T("Your router answers, but nothing past it gets through the VPN. Reconnect the VPN, or ask your IT team."));
-            else if ((l[2] != 0 && l[3] == 0) || l[2] == 3) Say(r, 2, 2, L.T("Break past your router"), L.T("Website addresses are found, but connections don't get out. A firewall on this network may block them, or it's your provider."));
+            else if (l[2] != 0 && l[3] == 0) Say(r, 2, 2, L.T("Break past your router"), L.T("Website addresses are found, but connections don't get out. A firewall on this network may block them, or it's your provider."));
             else if (l[2] != 0) Say(r, 2, 2, L.T("Break past your router: the modem, the line or your provider"), L.T(r.Others ? "Your router answers, but nothing past it does. Tell whoever runs this network." : "Your router answers, but nothing past it does. Restart the modem and check its lights. If that doesn't help, call your provider."));
             else Say(r, 4, 2, L.T("Break past your provider"), L.T("Your provider's first router answers, but the internet beyond it doesn't - their network, or a firewall here."));
             Confidence(r, vpn);

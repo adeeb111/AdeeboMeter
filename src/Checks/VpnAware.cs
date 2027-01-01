@@ -50,21 +50,20 @@ namespace AdeeboMeter
             foreach (var n in AdeeboMeter.Nics.All())
             {
                 if (n.OperationalStatus != OperationalStatus.Up || !Monitor.IsVpn(n)) continue;
-                i.AdapterUp = true; i.Adapter = n.Description;
-                var ip = n.GetIPProperties();
-                i.FullTunnel = ip.GatewayAddresses.Any(g => g.Address.AddressFamily == AddressFamily.InterNetwork && !g.Address.Equals(IPAddress.Any));
+                var ip = n.GetIPProperties(); bool had = i.AdapterUp, full = ip.GatewayAddresses.Any(g => g.Address.AddressFamily == AddressFamily.InterNetwork && !g.Address.Equals(IPAddress.Any));
                 // WireGuard and OpenVPN full tunnels often have no adapter gateway: a default route (0/0, or 0/1 + 128/1) through it says it
-                if (!i.FullTunnel)
+                if (!full)
                     try
                     {
                         var v4 = ip.GetIPv4Properties(); int idx = v4 != null ? v4.Index : -1;
                         var rt = Routes.Read(); if (rt.Count == 0) i.RoutesUnread = true;   /* 19 Dec (T132-1): an empty route table is a failed read - the tunnel's reach is then unknown */
-                        if (idx >= 0) i.FullTunnel = rt.Any(r => r.IfIndex == idx && (r.Prefix == 0 || (r.Prefix == 1 && (r.Dest == 0 || r.Dest == 0x80000000u))));
+                        if (idx >= 0) full = rt.Any(r => r.IfIndex == idx && (r.Prefix == 0 || (r.Prefix == 1 && (r.Dest == 0 || r.Dest == 0x80000000u))));
                     }
                     catch (NetworkInformationException) { }
-                i.FarIsDns = ip.DnsAddresses.Any(d => d.AddressFamily == AddressFamily.InterNetwork);   /* 19 Dec (T12-7): the row names what it timed */
+                if (had && !full) continue;   /* two VPNs up: the one that carries everything is the one to tell about (1 Jan 2027: the first one listed won) */
+                i.AdapterUp = true; i.Adapter = n.Description; i.FullTunnel = full; i.FarIsDns = ip.DnsAddresses.Any(d => d.AddressFamily == AddressFamily.InterNetwork);   /* 19 Dec (T12-7): the row names what it timed */
                 i.FarSide = ip.DnsAddresses.FirstOrDefault(d => d.AddressFamily == AddressFamily.InterNetwork) ?? ip.GatewayAddresses.Select(g => g.Address).FirstOrDefault(g => g.AddressFamily == AddressFamily.InterNetwork && !g.Equals(IPAddress.Any));
-                break;
+                if (full) break;
             }
             try
             {
@@ -96,7 +95,7 @@ namespace AdeeboMeter
             if (i.Products.Count > 0) rows.Add(R(3, "Client running", string.Join(", ", i.Products) + " · " + i.Kind, i.Zero ? "Zero-trust clients send your traffic through the company's cloud security service - every site goes the long way round, by design." : "", "w"));
             rows.Add(R(3, "Tunnel adapter", i.AdapterUp ? i.Adapter : "none up" + (i.Zero ? " (normal for zero-trust clients - they capture traffic without a classic tunnel)" : " - the VPN isn't connected right now"), "", "w"));
             if (i.AdapterUp && !i.FullTunnel && i.RoutesUnread) rows.Add(R(3, "What goes through it", "couldn't tell - the route table couldn't be read", "", "u"));   /* T132-1 */
-            else if (i.AdapterUp) rows.Add(R(3, "What goes through it", i.FullTunnel ? "everything (full tunnel)" : "company traffic only (split tunnel)", i.FullTunnel ? "Your internet goes to the company first and out from there - YouTube and games included. That adds distance to everything." : "Internet sites go direct; only company addresses use the tunnel.", "w"));
+            else if (i.AdapterUp) rows.Add(R(3, "What goes through it", i.FullTunnel ? "everything (full tunnel)" : "only some addresses (split tunnel)", i.FullTunnel ? "Your internet goes to the VPN's server first and out from there - YouTube and games included. That adds distance to everything." : "Internet sites go direct; only the VPN's own addresses use the tunnel.", "w"));
             if (i.Proxy != "") rows.Add(R(3, "Proxy", i.Proxy, "Web traffic goes to this proxy first.", "w"));
             if (i.Pac != "") rows.Add(R(3, "PAC script", i.Pac, "A script picks a proxy per site.", "w"));
             // the tunnel as its own layer
@@ -124,8 +123,8 @@ namespace AdeeboMeter
         {
             if (double.IsNaN(far) || double.IsNaN(gw)) return "";   /* bug-hunt L-268: without the router's time the LAN can't be taken out - say nothing rather than blame the tunnel */
             double tunnel = Math.Max(0, far - gw);
-            if (tunnel >= 40 && (double.IsNaN(net) || tunnel >= net * 0.5)) return "Your VPN is the slow part: " + Math.Round(tunnel) + " ms just to reach its far side" + (full ? " - and with a full tunnel every site pays it." : ".") + " Try a nearer VPN gateway if your client offers a choice, or ask IT about split tunnelling for internet sites.";
-            if (tunnel < 20) return "The tunnel itself is quick (" + Math.Round(tunnel) + " ms) - if things are slow, the delay is past the VPN, at the company's internet exit or the site.";
+            if (tunnel >= 40 && (double.IsNaN(net) || tunnel >= net * 0.5)) return "Your VPN is the slow part: " + Math.Round(tunnel) + " ms just to reach its far side" + (full ? " - and with a full tunnel every site pays it. Try a nearer VPN server if your client offers a choice, or a split tunnel for internet sites." : ". Only the VPN's own addresses pay it; your other sites go direct. Try a nearer VPN server if your client offers a choice.");
+            if (tunnel < 20) return "The tunnel itself is quick (" + Math.Round(tunnel) + " ms) - " + (full ? "if things are slow, the delay is past the VPN, at its internet exit or the site." : "and only the VPN's own addresses use it. If other sites are slow, it isn't the VPN.");
             return "The tunnel adds about " + Math.Round(tunnel) + " ms - noticeable on calls, not the main problem.";
         }
     }

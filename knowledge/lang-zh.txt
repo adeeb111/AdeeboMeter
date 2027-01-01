@@ -5505,7 +5505,7 @@ Crash	崩溃
 Doctor	医生
 History is off, so there's nothing to compare changes with. Turn it on in Settings › History & data.	历史记录已关闭，没有可用来对照变化的数据。请在“设置 › 历史与数据”中开启。
 No change lines up with a worse network - nothing to suspect.	没有任何更改与网络变差同时发生 - 没有可疑项。
-Things went wrong, but no change came just before it - this looks like the line or the provider, not this PC.	出了问题，但之前没有任何变化——更像是线路或运营商的问题，而不是这台电脑。
+Things went wrong, but no change came just before it. This can't tell the Wi-Fi, the router and the line apart.	出了问题，但之前没有任何变化。这里无法区分是 Wi-Fi、路由器还是线路。
 # 28 Nov 2026: Flow
 Add:	添加：
 New	新建
@@ -9048,7 +9048,7 @@ Internet used	已用流量
 It came back.	已恢复。
 It is down now.	现在断线。
 It last restarted {0} days ago.	上次重启是 {0} 天前。
-It stayed up.	一直在线。
+None seen while AdeeboMeter was running.	AdeeboMeter 运行期间没有发现。
 It's barely working.	几乎没有负担。
 Its size, what it does and who made it.	大小、用途和开发者。
 Last checked {0}.	上次检查：{0}。
@@ -9287,7 +9287,7 @@ Plug in before you start.	开始前先接上电源。
 Plug in, or turn it off.	接上电源，或关闭它。
 Restart now, so it can't pick a bad moment.	现在就重启，免得它挑个坏时机。
 See which one, and what to do.	看看是哪一个，以及怎么办。
-Something is reading or writing a lot.	有程序在大量读写。
+Programs are waiting for it.	有程序在等它响应。
 Something is using your graphics card.	有程序正在使用你的显卡。
 {0} is on it now.	{0} 正在使用它。
 The graphics card is at its limit.	显卡已到极限。
@@ -9870,3 +9870,11 @@ Came back	收到的回应
 How it's judged	判断标准
 Now we know	现在知道
 Known so far	目前已知
+It runs at {0}% of its speed.	它以 {0}% 的速度运行。
+Your processor is held back.	你的处理器被限速了。
+A driver is keeping your processor busy.	有驱动程序让处理器一直忙碌。
+It can cause stutter and crackling sound.	这可能导致卡顿和爆音。
+Your graphics card's memory is full.	你的显卡内存已满。
+Games, video and windows may stutter.	游戏、视频和窗口可能会卡顿。
+Plugged in	已接通电源
+My router doesn't answer these tests, so I can't tell yet which side it starts on.	我的路由器不回应这些测试，所以还无法判断问题从哪一侧开始。

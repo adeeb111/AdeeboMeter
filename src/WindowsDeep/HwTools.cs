@@ -143,7 +143,7 @@ namespace AdeeboMeter
                 Tuple<double, double, double, Dictionary<string, double>> u; use.TryGetValue(g.Luid, out u);
                 rows.Add(R(-1, (g.Integrated ? "BUILT-IN: " : "GRAPHICS CARD: ") + g.Name, "", "", ""));
                 rows.Add(R(3, "Memory", g.Integrated ? (g.DedicatedMb >= 64 ? Gb(g.DedicatedMb / 1024) + " set aside for it" : "none of its own") + " · borrows up to " + Gb(g.SharedMb / 1024) + " of the PC's memory" : Gb(g.DedicatedMb / 1024) + " of its own" + (g.SharedMb > 0 ? " · can borrow " + Gb(g.SharedMb / 1024) + " more" : ""), "", "w"));
-                if (u != null) rows.Add(R(u.Item2 >= g.DedicatedMb * Limits.GpuMemFull / 100 && !g.Integrated ? 1 : 0, "In use now", F(u.Item1) + "% busy · " + (g.Integrated ? F(u.Item3) + " MB borrowed" : F(u.Item2) + " MB of its memory" + (u.Item3 > 300 ? " + " + F(u.Item3) + " MB borrowed (overflow - stutter)" : "")), "", "m"));
+                if (u != null) rows.Add(R(u.Item2 >= g.DedicatedMb * Limits.GpuMemFull / 100 && !g.Integrated ? 1 : 0, "In use now", F(u.Item1) + "% busy · " + (g.Integrated ? F(u.Item3) + " MB borrowed" : F(u.Item2) + " MB of its memory" + (u.Item3 > 300 ? " + " + F(u.Item3) + " MB borrowed" + (u.Item2 >= g.DedicatedMb * Limits.GpuMemFull / 100 && u.Item3 >= 1024 ? " (overflow - stutter)" : "") : "")), "", "m"));
                 if (g.MaxWidth > 0)
                 {
                     bool low = g.LinkWidth < g.MaxWidth || g.LinkGen < g.MaxGen; bool busy = u != null && u.Item1 > 30;
@@ -236,9 +236,9 @@ namespace AdeeboMeter
             var rows = new List<string[]>(); var s = HwSpecs.Get();
             var spd = SpeedTest.Last; double plan = spd != null && !double.IsNaN(spd.Down) ? spd.Down : double.NaN; int rate; lock (m.L) rate = m.RxRate;
             rows.Add(R(3, "Internet (last speed test)", double.IsNaN(plan) ? "no speed test yet this session - Toolbox > Speed test" : F(plan) + " Mbps = " + F(plan / 8) + " MB/s", "", double.IsNaN(plan) ? "u" : "m"));
-            if (!double.IsNaN(s.NicMbps)) rows.Add(R(!double.IsNaN(plan) && s.NicMbps < plan * 1.1 ? 2 : s.NicMbps <= 100 && s.NicKind == "Cable" ? 1 : 0, "This PC's link", s.NicKind + " · " + F(s.NicMbps) + " Mbps" + (s.Nic != "" ? " (" + Cutl(s.Nic, 40) + ")" : ""),
-                s.NicKind == "Cable" && s.NicMbps <= 100 ? "A cable link at 100 Mbps: a damaged cable (one of 4 pairs broken), an old cable, or a 100 Mbps port. Most PCs and routers do 1,000." : !double.IsNaN(plan) && s.NicMbps < plan * 1.1 ? "Your link can't carry your plan - it's the cap, not your ISP." : "", "w"));
-            if (rate > 0) rows.Add(R(!double.IsNaN(plan) && rate * 0.6 < plan * 1.1 ? 1 : 0, "Wi-Fi link rate",   /* bug-hunt ML-164: judged by the verdict's own 60% rule */ rate + " Mbps (real throughput is about 60% of this)", !double.IsNaN(plan) && rate * 0.6 < plan * 1.1 ? "Wi-Fi delivers about 60% of its link rate, so this Wi-Fi can't reach your plan - closer to the router, 5 GHz, or a cable." : "", "w"));
+            if (!double.IsNaN(s.NicMbps)) rows.Add(R(LinkFull(s, plan) ? 0 : !double.IsNaN(plan) && s.NicMbps < plan * 1.1 ? 2 : s.NicMbps <= 100 && s.NicKind == "Cable" ? 1 : 0, "This PC's link", s.NicKind + " · " + F(s.NicMbps) + " Mbps" + (s.Nic != "" ? " (" + Cutl(s.Nic, 40) + ")" : ""),
+                s.NicKind == "Cable" && s.NicMbps <= 100 ? "A cable link at 100 Mbps: a damaged cable (one of 4 pairs broken), an old cable, or a 100 Mbps port. Most PCs and routers do 1,000." : LinkFull(s, plan) ? "The speed test filled this link. That is all a link like this carries, not a fault." : !double.IsNaN(plan) && s.NicMbps < plan * 1.1 ? "The speed test filled this link, so the link is the limit, not your provider." : "", "w"));
+            if (rate > 0) rows.Add(R(!double.IsNaN(plan) && rate * 0.6 < plan * 1.1 ? 1 : 0, "Wi-Fi link rate",   /* bug-hunt ML-164: judged by the verdict's own 60% rule */ rate + " Mbps (real throughput is about 60% of this)", !double.IsNaN(plan) && rate * 0.6 < plan * 1.1 ? "Wi-Fi delivers about 60% of its link rate, so this Wi-Fi is the limit in the last speed test - closer to the router, 5 GHz, or a cable." : "", "w"));
             if (Regex.IsMatch(s.Nic, @"USB 2|USB2", RegexOptions.IgnoreCase)) rows.Add(R(1, "USB adapter", "a USB 2 network adapter tops out near 300 Mbps", "Plug it into a blue USB 3 port, or use a USB 3 adapter.", "w"));
             // the disk can be the slowest part of a download: 1 Gbps internet = 125 MB/s. No speed test yet: no disk work either (PC-030)
             if (double.IsNaN(plan)) { rows.Insert(0, R(3, "Verdict", "Run a speed test first (Toolbox > Speed test); then this compares your plan with every part on the way to your files.", "", "u")); rows.Add(R(3, "How the link works", Explain("net", s), "", "i")); return rows; }
@@ -249,6 +249,7 @@ namespace AdeeboMeter
             double link = Math.Min(double.IsNaN(s.NicMbps) ? double.MaxValue : s.NicMbps, rate > 0 ? rate * 0.6 : double.MaxValue);
             if (double.IsNaN(plan)) { lv = 3; v = "Run a speed test first (Toolbox > Speed test); then this compares your plan with every part on the way to your files."; }
             else if (!double.IsNaN(wr) && wr * 8 < plan && wr * 8 < link) { lv = 2; v = "Your internet does " + F(plan) + " Mbps, but your disk can only take " + F(wr) + " MB/s (" + F(wr * 8) + " Mbps). Big downloads are limited by the disk, not your ISP."; }
+            else if (LinkFull(s, plan) && !(rate > 0)) v = "Your internet fills your " + F(s.NicMbps) + " Mbps link: " + F(plan) + " Mbps is all a link like this carries. Nothing is wrong. Only a faster port and cable could show more.";
             else if (link < plan * 1.1) { lv = 2; v = "Your " + (rate > 0 ? "Wi-Fi" : "network link") + " (" + F(link) + " Mbps usable) is narrower than your internet (" + F(plan) + " Mbps) - that's the cap you see, not your provider."; }
             else if (link == double.MaxValue || double.IsNaN(wr)) { lv = 3; v = "Nothing found capping your internet in what could be read - " + (link == double.MaxValue ? "Windows didn't say the link speed" : "") + (link == double.MaxValue && double.IsNaN(wr) ? ", and " : "") + (double.IsNaN(wr) ? "the disk wasn't measured" : "") + ".";   /* 19 Dec (T25-2): unmeasured parts are said, never "nothing caps it" */ }
             else v = "Nothing on this PC caps your internet: link " + (double.IsNaN(s.NicMbps) ? "?" : F(s.NicMbps)) + " Mbps, disk " + F(wr * 8) + " Mbps, internet " + F(plan) + " Mbps.";
@@ -547,8 +548,10 @@ namespace AdeeboMeter
         {
             var spd = SpeedTest.Last; double plan = spd != null ? spd.Down : double.NaN;
             if (s.NicKind == "Cable" && s.NicMbps > 0 && s.NicMbps <= 100) return R(1, "Cable link", F(s.NicMbps) + " Mbps", "A 100 Mbps cable link: a damaged or old cable, or a 100 Mbps port - most do 1,000.", "w");
-            if (!double.IsNaN(plan) && !double.IsNaN(s.NicMbps) && s.NicMbps < plan * 1.1) return R(2, "Network link vs plan", F(s.NicMbps) + " Mbps link, " + F(plan) + " Mbps plan", "The PC's own link caps the internet - not the ISP.", "w");
+            if (!LinkFull(s, plan) && !double.IsNaN(plan) && !double.IsNaN(s.NicMbps) && s.NicMbps < plan * 1.1) return R(1, "Network link vs last speed test", F(s.NicMbps) + " Mbps link, " + F(plan) + " Mbps measured", "The speed test filled this PC's own link, so the link is the limit, not your provider.", "w");
             return null;
         }
+        // 1 Jan 2027: 940 Mbps over a gigabit cable is that cable used to the full - healthy, and it was red
+        internal static bool LinkFull(HwSpecs.Specs s, double test) { return s.NicKind == "Cable" && s.NicMbps >= 1000 && !double.IsNaN(test) && s.NicMbps < test * 1.1; }
     }
 }

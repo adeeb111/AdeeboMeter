@@ -152,7 +152,7 @@ namespace AdeeboMeter
         {
             return busy ? L.T("Checking your PC...") : cnt[2] > 0 ? Count1(cnt[2], "One thing on your PC needs fixing.", "{0} things on your PC need fixing.") : cnt[3] == all ? L.T("Your PC hasn't been checked yet.")
                 : cnt[3] > 0 ? L.T("Fine so far") + (cnt[1] > 0 ? " · " + string.Format(L.T("{0} worth a look"), cnt[1]) : "") + " · " + string.Format(L.T("{0} not checked"), cnt[3])   /* 26 Dec: "fine" stood for areas nobody had looked at */
-                : cnt[1] > 0 ? Count1(cnt[1], "Your PC is fine. One thing is worth a look.", "Your PC is fine. {0} things are worth a look.") : L.T("Your PC is fine.");
+                : cnt[1] > 0 ? Count1(cnt[1], "Your PC is fine. One thing is worth a look.", "Your PC is fine. {0} things are worth a look.") : cnt[0] == 0 && cnt[4] > 0 ? L.T("Checked") /* only information came back: nothing was judged */ : L.T("Your PC is fine.");
         }
         // PC Care's areas from its kept answers, worked out again only when an answer changed (or the minute, for free space)
         List<SectionSay.Tile> sumTiles; string sumTilesKey = "";
@@ -169,7 +169,11 @@ namespace AdeeboMeter
             int lv = s.Path.Length > 0 ? s.Path[0] : 3; var pf = s.Sit == null ? null : s.Sit.Worst(Situation.Part.Pc); if (lv != 1 && lv != 2 || pf == null || pf.K == Situation.Kind.Space) return null;
             bool mem, held, disk; PcReading(lv, pf, s, out mem, out held, out disk); string top = s.TopMem.Count > 0 ? s.TopMem[0].Name : "", busy = s.Busiest != null && s.Busiest.Named ? s.Busiest.Name : "";
             if (mem) return new SayRow { Lv = lv, Head = L.T(s.Mem >= 90 ? "Your PC's memory is nearly full." : "Your PC's memory is getting full."), Line = top != "" ? L.F("{0} holds the most.", top) : L.T("Close what you don't need.") };
-            if (disk) return new SayRow { Lv = lv, Head = L.T("Your drive is slow right now."), Line = L.T("Something is reading or writing a lot.") };
+            if (disk) return new SayRow { Lv = lv, Head = L.T("Your drive is slow right now."), Line = L.T("Programs are waiting for it.") };
+            /* 1 Jan 2027: each cause has its own sentence - a held processor or a full graphics card was told as "busy", with an innocent program named */
+            if (pf.K == Situation.Kind.Held) return new SayRow { Lv = lv, Head = L.T("Your processor is held back."), Line = L.F("It runs at {0}% of its speed.", double.IsNaN(pf.Pct) ? "?" : pf.Pct.ToString("0", CultureInfo.CurrentCulture)) };
+            if (pf.K == Situation.Kind.Driver) return new SayRow { Lv = lv, Head = L.T("A driver is keeping your processor busy."), Line = L.T("It can cause stutter and crackling sound.") };
+            if (pf.K == Situation.Kind.Graphics) return new SayRow { Lv = lv, Head = L.T("Your graphics card's memory is full."), Line = L.T("Games, video and windows may stutter.") };
             return new SayRow { Lv = lv, Head = L.T("Your PC is busy right now."), Line = busy != "" ? L.F("{0} is working the most.", busy) : L.T("Close what you don't need.") };
         }
         // home: the headline over it already names what the PC struggles with now, so its row says what the kept checks found - unless they found nothing
@@ -177,7 +181,7 @@ namespace AdeeboMeter
         {
             var ts = SumTiles(); var cnt = SectionSay.Count(ts); bool busy = careBusy;
             var now = PcNow(snap); if (now != null && !busy && !(cnt[2] > 0 && now.Lv < 2) && !(home && cnt[1] + cnt[2] > 0)) { now.Btn = L.T("Show me"); now.Go = delegate { GoTab("procs"); }; return now; }
-            int lv = busy || cnt[3] == ts.Count ? 3 : cnt[2] > 0 ? 2 : cnt[1] > 0 ? 1 : 0;
+            int lv = busy || cnt[3] == ts.Count || cnt[0] + cnt[1] + cnt[2] == 0 ? 3 : cnt[2] > 0 ? 2 : cnt[1] > 0 ? 1 : 0;
             var h = new SayRow { Lv = lv, Head = CarePlain(cnt, ts.Count, busy) }; if (busy) return h;
             if (cnt[3] == ts.Count) { h.Btn = L.T("Check my PC"); h.Go = delegate { GoTab("care"); CareCheck(); }; return h; }
             var worst = ts.FirstOrDefault(t => t.Known && !t.Failed && !t.Info && t.Lv == lv && lv > 0);
@@ -190,14 +194,15 @@ namespace AdeeboMeter
         List<SayCard> CardsPc()
         {
             var s = snap; int lv = s.Path.Length > 0 ? s.Path[0] : 3; var pf = s.Sit == null ? null : s.Sit.Worst(Situation.Part.Pc); bool mem, held, disk; PcReading(lv, pf, s, out mem, out held, out disk);
-            bool bad = (lv == 1 || lv == 2) && pf != null, cpuBad = bad && !mem && !disk && pf.K != Situation.Kind.Space; var l = new List<SayCard>();
+            bool bad = (lv == 1 || lv == 2) && pf != null, cpuBad = bad && !mem && !disk && pf.K != Situation.Kind.Space && pf.K != Situation.Kind.Graphics; var l = new List<SayCard>();
             string busy = s.Busiest != null && s.Busiest.Named ? s.Busiest.Name : "", top = s.TopMem.Count > 0 ? s.TopMem[0].Name : ""; bool nc = double.IsNaN(s.Cpu), nm = double.IsNaN(s.Mem);
             l.Add(new SayCard { Icon = "cpu", Name = L.T("Processor"), Word = L.T(nc ? "Not measured yet" : s.Cpu > 88 ? "Very busy" : s.Cpu >= 70 ? "Busy" : cpuBad ? (held ? "A bit slow" : "Busy") : "Plenty of room"), Line = !nc && s.Cpu >= 40 && busy != "" ? L.F("{0} is working the most.", busy) : nc || s.Cpu >= 40 || cpuBad ? "" : L.T("It's barely working."), Num = Draw.Fmt(s.Cpu, "0", "%"), Bar = s.Cpu / 100, Lv = nc ? 3 : cpuBad ? lv : 0, Go = delegate { GoTab("procs"); } });
-            l.Add(new SayCard { Icon = "chart", Name = L.T("Memory"), Word = L.T(nm ? "Not measured yet" : s.Mem >= 90 ? "Nearly full" : s.Mem >= 80 ? "Getting full" : s.Mem >= 70 ? "Fine for now" : "Plenty free"), Line = top != "" ? L.F("{0} holds the most.", top) : "", Num = Draw.Fmt(s.Mem, "0", "%"), Bar = s.Mem / 100, Lv = nm ? 3 : s.Mem >= 90 ? 2 : bad && mem ? lv : 0, Go = delegate { GoTab("procs"); } });
-            double room; lock (careRes) if (!careBar.TryGetValue("disk", out room)) room = double.NaN; bool nr = double.IsNaN(room); var stt = SumTiles().FirstOrDefault(z => z.Id == "storage"); int rl = nr ? 3 : stt != null && stt.Known && !stt.Info && stt.Lv >= 1 ? stt.Lv : room >= 0.9 ? 2 : 0;   /* PC Care's own verdict on Storage: never "getting full" over a line that says it is fine */
-            l.Add(new SayCard { Icon = "database", Name = L.T("Space"), Word = L.T(nr ? "Not measured yet" : room >= 0.9 ? "Nearly full" : rl > 0 && room >= 0.7 ? "Getting full" : rl > 0 ? "Worth a look" : "Fine for now"), Line = L.T("The drive Windows is on."), Num = nr ? "" : Draw.Fmt(room * 100, "0", "%"), Bar = room, Lv = rl, Go = delegate { GoTab("storage"); } });
+            l.Add(new SayCard { Icon = "chart", Name = L.T("Memory"), Word = L.T(nm ? "Not measured yet" : s.Mem >= 90 ? "Nearly full" : s.Mem >= 80 ? "Getting full" : s.Mem >= 70 ? "Fine for now" : "Plenty free"), Line = top != "" ? L.F("{0} holds the most.", top) : "", Num = Draw.Fmt(s.Mem, "0", "%"), Bar = s.Mem / 100, Lv = nm ? 3 : bad && mem ? lv : s.Mem >= 90 ? 1 : 0, /* red is the judge's word, never a number's */ Go = delegate { GoTab("procs"); } });
+            double room; lock (careRes) if (!careBar.TryGetValue("disk", out room)) room = double.NaN; bool nr = double.IsNaN(room); var stt = SumTiles().FirstOrDefault(z => z.Id == "storage"); var rm = M.Room; bool win = rm != null && rm.WinSize > 0 && !double.IsNaN(rm.WinFree); if (win) { room = 1 - rm.WinFree / rm.WinSize; nr = false; }
+            int rl = nr ? 3 : win ? Limits.Drive(rm.WinFree * 1073741824.0, rm.WinSize * 1073741824.0) /* this drive's own room - the whole storage area coloured it */ : stt != null && stt.Known && !stt.Info && stt.Lv >= 1 ? stt.Lv : room >= 0.9 ? 2 : 0;   /* PC Care's own verdict on Storage: never "getting full" over a line that says it is fine */
+            l.Add(new SayCard { Icon = "database", Name = L.T("Space"), Word = L.T(nr ? "Not measured yet" : rl == 2 || !win && room >= 0.9 ? "Nearly full" : rl > 0 && room >= 0.7 ? "Getting full" : rl > 0 ? "Worth a look" : "Fine for now"), Line = L.T("The drive Windows is on."), Num = nr ? "" : Draw.Fmt(room * 100, "0", "%"), Bar = room, Lv = rl, Go = delegate { GoTab("storage"); } });
             var ps = SystemInformation.PowerStatus; double bat = ps.BatteryLifePercent; bool has = bat >= 0 && bat <= 1 && (ps.BatteryChargeStatus & BatteryChargeStatus.NoSystemBattery) == 0 && ps.BatteryChargeStatus != BatteryChargeStatus.Unknown, plug = ps.PowerLineStatus == PowerLineStatus.Online;
-            if (has) l.Add(new SayCard { Icon = "bolt", Name = L.T("Battery"), Word = L.T(plug && bat < 0.98 ? "Charging" : plug ? "Full" : bat < 0.2 ? "Running low" : "Good charge"), Num = Draw.Fmt(bat * 100, "0", "%"), Bar = bat, Lv = !plug && bat < 0.2 ? 1 : 0, Go = delegate { FixGo("tool:battery"); } });
+            if (has) l.Add(new SayCard { Icon = "bolt", Name = L.T("Battery"), Word = L.T(plug && (ps.BatteryChargeStatus & BatteryChargeStatus.Charging) != 0 && bat < 0.98 ? "Charging" : plug && bat >= 0.98 ? "Full" : plug ? "Plugged in" : bat < 0.2 ? "Running low" : "Good charge"), Num = Draw.Fmt(bat * 100, "0", "%"), Bar = bat, Lv = !plug && bat < 0.2 ? 1 : 0, Go = delegate { FixGo("tool:battery"); } });
             return l;
         }
         List<SayRow> RowsPc()
@@ -402,7 +407,7 @@ namespace AdeeboMeter
             var day = SumNotes().Where(n => n.T >= DateTime.Today).ToList(); int bad = day.Count(n => n.Lv == 2), look = day.Count(n => n.Lv == 1); Action go = delegate { GoTab("changes"); }; string none = L.T("None today"), young = FirstHour(); int ok = young == "" ? 0 : 3;
             var outs = Outages.Last(M, 1).Where(o => o.Ongoing || o.To >= DateTime.Today).ToList(); bool rec = Cfg.History, down = snap.Offline || outs.Any(o => o.Ongoing), blip = day.Any(n => n.Lv == 2 && n.Kind == "inet");   /* blip: it went quiet, too short or too unsure to count as a drop - then never "it stayed up" */
             return new List<SayCard> {
-                new SayCard { Icon = "internet", Name = L.T("Internet drops"), Word = !rec ? L.T("Not recorded") : outs.Count == 0 && !down ? none : Count1(Math.Max(1, outs.Count), "One drop", "{0} drops"), Line = !rec ? "" : (outs.Count == 0 && blip && !down ? "" : L.T(down ? "It is down now." : outs.Count == 0 ? "It stayed up." : "It came back.") + (young != "" && !down && outs.Count == 0 ? " " + L.F("Watching {0}.", young) : "")), Lv = !rec ? 3 : down ? 2 : outs.Count > 0 ? 1 : ok, Go = go },
+                new SayCard { Icon = "internet", Name = L.T("Internet drops"), Word = !rec ? L.T("Not recorded") : outs.Count == 0 && !down ? none : Count1(Math.Max(1, outs.Count), "One drop", "{0} drops"), Line = !rec ? "" : (outs.Count == 0 && blip && !down ? "" : L.T(down ? "It is down now." : outs.Count == 0 ? "None seen while AdeeboMeter was running." : "It came back.") + (young != "" && !down && outs.Count == 0 ? " " + L.F("Watching {0}.", young) : "")), Lv = !rec ? 3 : down ? 2 : outs.Count > 0 ? 1 : ok, Go = go },
                 new SayCard { Icon = "warn", Name = L.T("Problems"), Word = bad == 0 ? none : bad.ToString(CultureInfo.CurrentCulture), Lv = bad > 0 ? 2 : ok, Go = go },
                 new SayCard { Icon = "bulb", Name = L.T("Worth a look"), Word = look == 0 ? none : look.ToString(CultureInfo.CurrentCulture), Lv = look > 0 ? 1 : ok, Go = go },
                 new SayCard { Icon = "traffic", Name = L.T("Internet used"), Word = Usage.Mb(Usage.Today(Brain.NetKey)), Line = L.T("Today, on this network."), Lv = 0, Go = delegate { GoTab("mynet"); } } };

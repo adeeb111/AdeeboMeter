@@ -27,7 +27,7 @@ namespace AdeeboMeter
             double look = game ? 60 : 75, bad = game ? 85 : 92;
             if (x.Playing ? x.Cpu >= 95 : x.Cpu >= look) add("cpu", "cpu", !x.Playing && x.Cpu >= bad ? 2 : 1, x.Playing ? "The processor is at its limit." : "Your PC is busy right now.", x.CpuTop != "" ? "{0} is working the most." : "Close what you don't need.", x.CpuTop, "procs");
             if (x.Mem >= 85) add("mem", "ram", x.Mem >= 90 ? 2 : 1, x.Mem >= 90 ? "Your PC's memory is nearly full." : "Your PC's memory is getting full.", x.MemTop != "" ? "{0} holds the most." : "Close what you don't need.", x.MemTop, "procs");
-            if (x.DiskSlow) add("disk", "database", 1, "Your drive is slow right now.", "Something is reading or writing a lot.", "", "procs");
+            if (x.DiskSlow) add("disk", "database", 1, "Your drive is slow right now.", "Programs are waiting for it.", "", "procs");
             if (!trade)
             {
                 if (x.GpuHot) add("heat", "gpu", 1, "Your graphics card is too hot.", "It slows down to cool off. Give it air.", "", "gpu");

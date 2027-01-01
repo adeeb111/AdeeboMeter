@@ -112,9 +112,10 @@ namespace AdeeboMeter
             // QA data ML-3: with a VPN on and a private first hop past the router, that hop is the tunnel's - the provider's own
             // network carries the tunnel and can't be seen, so loss from there on is never put on the provider
             IPAddress fa; bool viaTunnel = firstIsp >= 0 && vpnOn && IPAddress.TryParse(main.Hops[firstIsp].Ip, out fa) && Private(fa);
-            string place = LossPlace(start, firstIsp, gwIdx, vpnOn, viaTunnel);
+            string place = LossPlace(start, firstIsp, gwIdx, vpnOn, viaTunnel, router != null);
             string finding; int flv = 2;
             if (place == "tunnel") finding = "Loss starts at hop " + main.Hops[start].N + " (" + nm(main.Hops[start].Ip) + ") - inside the VPN tunnel or at its server. Try once with the VPN off: if the loss goes away, it's the VPN's side.";
+            else if (place == "unknown") finding = "Loss shows from the first hop that answers, hop " + main.Hops[start].N + " (" + nm(main.Hops[start].Ip) + "). The home router doesn't answer these tests, so the home side wasn't measured: it can be the Wi-Fi, the router or the provider.";
             else if (place == "provider") finding = "Loss starts at hop " + main.Hops[start].N + " (" + nm(main.Hops[start].Ip) + "), inside or past the provider's network, and carries through to the destination. The home network was clean.";
             else if (start >= 0) finding = "Loss starts at hop " + main.Hops[start].N + " - before the provider (" + (wifi ? "Wi-Fi or the router" : "the home network") + "). Fix the home side first.";
             else finding = Quiet(main.Hops, min, out flv);
@@ -163,12 +164,12 @@ namespace AdeeboMeter
 
             // 7 days by hour of day
             rows.Add(R(-1, "LOSS BY HOUR OF DAY · LAST 7 DAYS", game != null ? game.Name + " history" : "internet check history", "", "h"));
-            var heat = Heat(game, routes[0]);
+            Dictionary<int, int> badDays; var heat = Heat(game, routes[0], out badDays); var usual = Usual(heat, badDays);
             if (heat.Count == 0) rows.Add(R(3, "Pattern", "no history yet - it builds up while AdeeboMeter runs (History must be on)", "", "h"));
             else
             {
-                var bad = heat.Where(kv => kv.Value >= 1).Select(kv => kv.Key).OrderBy(k => k).ToList();
-                rows.Add(R(bad.Count > 0 ? 1 : 0, "Hours with loss of 1% or more", bad.Count == 0 ? "none" : string.Join(", ", bad.Select(hr => hr.ToString("00", CultureInfo.InvariantCulture) + ":00")), bad.Count > 0 && bad.All(hr => hr >= 17 && hr <= 23) ? "Evenings only - the classic sign of a busy (congested) link at peak time." : "", "h"));
+                var bad = usual.Where(kv => kv.Value >= 1).Select(kv => kv.Key).OrderBy(k => k).ToList(); int once = heat.Count(kv => kv.Value >= 1) - bad.Count;
+                rows.Add(R(bad.Count > 0 ? 1 : 0, "Hours with loss of 1% or more", bad.Count == 0 ? "none" : string.Join(", ", bad.Select(hr => hr.ToString("00", CultureInfo.InvariantCulture) + ":00")), bad.Count > 0 && bad.All(hr => hr >= 17 && hr <= 23) ? "Evenings only - the classic sign of a busy (congested) link at peak time." : once > 0 ? once + (once == 1 ? " other hour" : " other hours") + " lost some on one day only - not a pattern." : "", "h"));
                 for (int hr = 0; hr < 24; hr += 6) rows.Add(R(-2, hr.ToString("00", CultureInfo.InvariantCulture) + "-" + (hr + 5).ToString("00", CultureInfo.InvariantCulture), string.Join("  ", Enumerable.Range(hr, 6).Select(x => { double v; return x.ToString("00", CultureInfo.InvariantCulture) + ":" + (heat.TryGetValue(x, out v) ? v.ToString("0.0", CultureInfo.InvariantCulture) + "%" : "-"); })), "", "h"));
             }
 
@@ -233,10 +234,10 @@ namespace AdeeboMeter
             foreach (var r in ruled) rows.Add(R(0, "Checked", r, "", "m"));
 
             // the message to paste, and the report file
-            string full = GameSession.Redact(Message(finding, routes, main, start, firstIsp, wifi, cable, nm, heat, place, flv, end == null ? 0 : end.Lost, end == null ? 0 : end.Sent, min), ssid);   /* pasted into a support chat: no home addresses, no Wi-Fi name */
+            string full = GameSession.Redact(Message(finding, routes, main, start, firstIsp, wifi, cable, nm, usual, place, flv, end == null ? 0 : end.Lost, end == null ? 0 : end.Sent, min), ssid);   /* pasted into a support chat: no home addresses, no Wi-Fi name */
             // 28 Nov (Adeeb): the message people actually send is a few words, in their own language; the detailed one stays for a network team
             // QA data ML-2: "my PC and router were checked" only when both were - a DNS or Wi-Fi line isn't the router
-            string msg = Short(heat, place == "provider", ruled.Any(z => z.StartsWith("the home network", StringComparison.Ordinal)) && ruled.Any(z => z.StartsWith("this PC", StringComparison.Ordinal)), wifi, place == "tunnel", place, flv, end == null ? 0 : end.Lost, end == null ? 0 : end.Sent, min);
+            string msg = Short(usual, place == "provider", ruled.Any(z => z.StartsWith("the home network", StringComparison.Ordinal)) && ruled.Any(z => z.StartsWith("this PC", StringComparison.Ordinal)), wifi, place == "tunnel", place, flv, end == null ? 0 : end.Lost, end == null ? 0 : end.Sent, min);
             rows.Add(R(-1, "MESSAGE FOR YOUR PROVIDER'S SUPPORT CHAT", "click to copy", "", "i"));
             rows.Add(new[] { "3", "Message", msg, "", "i", "copy:" + msg });
             rows.Add(new[] { "3", "For their network team", full, "", "i", "copy:" + full });
@@ -321,13 +322,18 @@ namespace AdeeboMeter
             return outHop == null ? "" : nm(outHop.Ip);
         }
         static bool IsIp(string n) { IPAddress a; return IPAddress.TryParse(n, out a); }
+        // a History minute on this network and outside a VPN ("" = the network isn't known: every one counts)
+        internal static bool OnLine(History.Day d, int i, string key) { return (key == "" || i >= d.Net.Count || d.Net[i] == key) && !(i < d.Link.Count && (d.Link[i] ?? "").Contains("v")); }
         // hour of day -> average loss % over 7 days
-        static Dictionary<int, double> Heat(Game game, Route main)
+        // 1 Jan 2027: one bad evening isn't "in the evenings" - an hour is named when it lost 1% or more on two days at least
+        internal static Dictionary<int, double> Usual(Dictionary<int, double> heat, Dictionary<int, int> badDays) { return heat.Where(kv => { int n; return kv.Value < 1 || badDays.TryGetValue(kv.Key, out n) && n >= 2; }).ToDictionary(kv => kv.Key, kv => kv.Value); }
+        static Dictionary<int, double> Heat(Game game, Route main, out Dictionary<int, int> badDays)
         {
+            badDays = new Dictionary<int, int>(); string key = Brain.NetKey;   /* this line only: loss at the office, on a hotspot or inside a VPN isn't this provider's */
             var sum = new Dictionary<int, List<double>>();
             for (int d = 0; d < 7; d++)
             {
-                var day = DateTime.Today.AddDays(-d);
+                var day = DateTime.Today.AddDays(-d); var was = sum.ToDictionary(kv => kv.Key, kv => kv.Value.Count);
                 if (game != null)
                 {
                     var srv = game.Servers.FirstOrDefault(z => z.Host == main.Host);
@@ -337,8 +343,9 @@ namespace AdeeboMeter
                 else if (Cfg.History)
                 {
                     var hd = History.Load(day);
-                    foreach (var row in hd.M) if (row.Length > 11 && !double.IsNaN(row[11])) { int hr = (int)(row[0] / 3600); List<double> l; if (!sum.TryGetValue(hr, out l)) sum[hr] = l = new List<double>(); l.Add(row[11]); }
+                    foreach (var row in hd.M.Where((z, i) => OnLine(hd, i, key))) if (row.Length > 11 && !double.IsNaN(row[11])) { int hr = (int)(row[0] / 3600); List<double> l; if (!sum.TryGetValue(hr, out l)) sum[hr] = l = new List<double>(); l.Add(row[11]); }
                 }
+                foreach (var kv in sum) { int w0; was.TryGetValue(kv.Key, out w0); if (kv.Value.Count > w0 && kv.Value.Skip(w0).Average() >= 1) { int n; badDays.TryGetValue(kv.Key, out n); badDays[kv.Key] = n + 1; } }
             }
             return sum.ToDictionary(kv => kv.Key, kv => kv.Value.Average());
         }
@@ -388,12 +395,12 @@ namespace AdeeboMeter
             return string.Join(", ", parts);
         }
         // where the loss starts, for the finding and both messages: "tunnel" (a VPN's, past the router - the provider can't be
-        // seen), "provider", "home", or "" (no loss that carries on)
-        internal static string LossPlace(int start, int firstIsp, int gwIdx, bool vpnOn, bool viaTunnel)
+        // seen), "provider", "home", "unknown" (the home side never answered), or "" (no loss that carries on)
+        internal static string LossPlace(int start, int firstIsp, int gwIdx, bool vpnOn, bool viaTunnel, bool homeSeen = true)
         {
             if (start < 0) return "";
             if (viaTunnel && start >= firstIsp) return "tunnel";
-            if (firstIsp >= 0 && start >= firstIsp) return "provider";
+            if (firstIsp >= 0 && start >= firstIsp) return homeSeen || start > firstIsp ? "provider" : "unknown";   /* 1 Jan 2027: nothing before it answered - a lossy Wi-Fi looks the same. A clean first hop clears the home side too */
             if (vpnOn && gwIdx < 0) return "tunnel";
             return "home";
         }
@@ -410,6 +417,7 @@ namespace AdeeboMeter
             if (place == "home") return s + " " + L.T("The loss starts on my side, at my Wi-Fi or router, so I'll fix that first.");
             if (inTheirs) s += " " + L.T("The trouble starts past my router, inside your network.");
             else if (vpn) s += " " + L.T("I use a VPN, and the loss starts inside it - I'll test again with the VPN off.");
+            else if (place == "unknown") s += " " + L.T("My router doesn't answer these tests, so I can't tell yet which side it starts on.");
             else if (!now) s += " " + L.T("My test just now ran clean, so please look at those hours.");
             else if (homeChecked && !wifi) s += " " + L.T("I checked my PC and router and found no problem there.");
             return s + " " + L.T("Could you check my line? I have a full report if you need it.");
@@ -432,6 +440,7 @@ namespace AdeeboMeter
             if (now) { if (lostEnd > 0 && sentEnd > 0) sb.Append("At the far end " + lostEnd + " of " + sentEnd + " probes got no reply in a " + min + "-minute test. "); }
             else sb.Append("The " + min + "-minute test just now ran clean. ");
             if (place == "home") { sb.Append("The loss starts on my side of the line, so I'll fix that first and test again."); return sb.ToString(); }
+            if (place == "unknown") sb.Append("My router doesn't answer these tests, so I can't rule out my own side yet. ");
             sb.Append(place == "provider" ? "Could your network team check that link, or route this traffic another way? " : "Could you check my line? ");
             sb.Append("I have the full report and raw data if you'd like them.");
             return sb.ToString();

@@ -177,8 +177,8 @@ namespace AdeeboMeter
             if (!plugged) rows.Add(R(3, "Right now", "on battery - plug in and run this again", "", "i"));
             else if (rates.Count < 3) rows.Add(R(3, "Right now", "the battery's meter didn't answer", "", "u"));
             else rows.Add(draining ? R(1, "Right now", "plugged in, yet losing " + F(rates.Average(), "0.#") + " W at " + pct + "%", "", "m") : R(0, "Right now", "plugged in, and the battery isn't draining", "", "m"));
-            bool weak = past || draining;
-            rows.Insert(0, weak ? R(1, "Verdict", "the charger or its cable can't keep up", ChargerHelp, "i") : !plugged || rates.Count < 3 ? R(3, "Verdict", "no sign of a weak charger so far", "AdeeboMeter also notices it while you work.", "i") : R(0, "Verdict", "the charger keeps up", "", "i"));
+            bool weak = draining || past && (!plugged || rates.Count < 3);
+            rows.Insert(0, past && !weak ? R(1, "Verdict", "keeping up now, but it couldn't once in the last 30 days", "If it happens again: " + ChargerHelp, "i") : weak ? R(1, "Verdict", "the charger or its cable can't keep up", ChargerHelp, "i") : !plugged || rates.Count < 3 ? R(3, "Verdict", "no sign of a weak charger so far", "AdeeboMeter also notices it while you work.", "i") : R(0, "Verdict", "the charger keeps up", "", "i"));
             return rows;
         }
         static double Drain()

@@ -155,7 +155,7 @@ namespace AdeeboMeter
             if (found.Count == rams.Count) found = rams.Select((r, i) => Regex.Match(r.Slot, @"Controller\s*(\d)", RegexOptions.IgnoreCase).Groups[1].Value + found[i]).ToList();
             int ch = found.Distinct().Count();
             bool lp = rams.Any(r => r.Type == 27 || r.Type == 28 || r.Type == 29 || r.Type == 30 || r.Type == 35);
-            if (lp) return rams.Count >= 2 ? 2 : 1;   /* soldered LPDDR is wide even when Windows lists it as many small chips */
+            if (lp) return rams.Count >= 2 ? 2 : 0;   /* one entry says nothing about the wiring (1 Jan 2027) - soldered LPDDR is wide even when Windows lists it as many small chips */
             if (found.Count == rams.Count) return Math.Min(ch, 8);   /* PC-037: every stick names its channel - A1 and A2 are one channel; bug-hunt ML-155: workstations have 6 or 8 (A-H) */
             return ch >= 2 ? Math.Min(ch, 8) : Math.Min(rams.Count, 2);
         }

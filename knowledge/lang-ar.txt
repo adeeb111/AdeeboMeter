@@ -5504,7 +5504,7 @@ Crash	تعطّل
 Doctor	الطبيب
 History is off, so there's nothing to compare changes with. Turn it on in Settings › History & data.	السجل متوقف، لذلك لا يوجد ما تُقارن به التغييرات. شغّله من الإعدادات › السجل والبيانات.
 No change lines up with a worse network - nothing to suspect.	لا يتزامن أي تغيير مع تراجع الشبكة - لا شيء مشتبه به.
-Things went wrong, but no change came just before it - this looks like the line or the provider, not this PC.	ساء الوضع، لكن لم يسبقه تغيير مباشرة - يبدو أنها الخط أو المزوّد، لا هذا الجهاز.
+Things went wrong, but no change came just before it. This can't tell the Wi-Fi, the router and the line apart.	ساء الوضع، لكن لم يسبقه تغيير مباشرة. لا يمكن هنا التمييز بين الواي فاي والراوتر والخط.
 # 28 Nov 2026: Flow
 Add:	أضف:
 New	جديد
@@ -9049,7 +9049,7 @@ Internet used	الإنترنت المستهلك
 It came back.	عاد الاتصال.
 It is down now.	الاتصال مقطوع الآن.
 It last restarted {0} days ago.	آخر إعادة تشغيل قبل {0} يومًا.
-It stayed up.	بقي متصلاً.
+None seen while AdeeboMeter was running.	لم يُرصد أي انقطاع أثناء عمل AdeeboMeter.
 It's barely working.	بالكاد يعمل.
 Its size, what it does and who made it.	حجمه وما يفعله ومن صنعه.
 Last checked {0}.	آخر فحص: {0}.
@@ -9288,7 +9288,7 @@ Plug in before you start.	وصّل الشاحن قبل أن تبدأ.
 Plug in, or turn it off.	وصّل الشاحن أو أوقفه.
 Restart now, so it can't pick a bad moment.	أعد التشغيل الآن كي لا يختار وقتًا سيئًا.
 See which one, and what to do.	اعرف أيها وما العمل.
-Something is reading or writing a lot.	هناك ما يقرأ أو يكتب كثيرًا.
+Programs are waiting for it.	البرامج تنتظره.
 Something is using your graphics card.	هناك ما يستخدم بطاقة الرسومات.
 {0} is on it now.	{0} يستخدمها الآن.
 The graphics card is at its limit.	بطاقة الرسومات عند حدها.
@@ -9871,3 +9871,11 @@ Came back	ما عاد
 How it's judged	كيف يُحكم عليه
 Now we know	نعرف الآن
 Known so far	المعروف حتى الآن
+It runs at {0}% of its speed.	يعمل بنسبة {0}% من سرعته.
+Your processor is held back.	معالجك مقيَّد السرعة.
+A driver is keeping your processor busy.	برنامج تشغيل يشغل معالجك.
+It can cause stutter and crackling sound.	قد يسبب ذلك تقطعًا وصوتًا مشوشًا.
+Your graphics card's memory is full.	ذاكرة بطاقة الرسوميات ممتلئة.
+Games, video and windows may stutter.	قد تتقطع الألعاب والفيديو والنوافذ.
+Plugged in	موصول بالكهرباء
+My router doesn't answer these tests, so I can't tell yet which side it starts on.	الراوتر لدي لا يرد على هذه الاختبارات، لذا لا أعرف بعد من أي جهة يبدأ الفقد.

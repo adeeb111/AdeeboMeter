@@ -76,20 +76,22 @@ namespace AdeeboMeter
                 return outs.Count(o => o.From.Date == d);
             }
         }
+        static string dayNet = "";
         static DayStat Kept(DateTime d)
         {
-            lock (k) { DayStat c; if (d < DateTime.Today && dayCache.TryGetValue(d, out c)) return c; }
+            string key = Brain.NetKey;   /* 1 Jan 2027: only this network, outside a VPN - days at a cottage or on a hotspot looked like an update's damage */
+            lock (k) { if (key != dayNet) { dayCache.Clear(); dayNet = key; } DayStat c; if (d < DateTime.Today && dayCache.TryGetValue(d, out c)) return c; }
             var s = new DayStat { D = d };
             try
             {
                 var day = History.Load(d);
-                var net = day.M.Where(r => r.Length > 6 && !double.IsNaN(r[6])).Select(r => r[6]).ToList(); var gw = day.M.Where(r => r.Length > 5 && !double.IsNaN(r[5])).Select(r => r[5]).ToList();
+                var here = day.M.Where((r, i) => IspReport.OnLine(day, i, key)).ToList(); var net = here.Where(r => r.Length > 6 && !double.IsNaN(r[6])).Select(r => r[6]).ToList(); var gw = here.Where(r => r.Length > 5 && !double.IsNaN(r[5])).Select(r => r[5]).ToList();
                 s.Minutes = day.M.Count; if (net.Count >= 30) s.Ping = Journey.Median(net); if (gw.Count >= 30) s.Gw = Journey.Median(gw);
                 var cpu = day.M.Where(r => r.Length > 2 && !double.IsNaN(r[2])).Select(r => r[2]).ToList(); if (cpu.Count >= 30) s.Cpu = Journey.Median(cpu);
                 var dm = day.Pc.Where(r => r.Length > 0 && !double.IsNaN(r[0])).Select(r => r[0]).ToList(); if (dm.Count >= 30) s.DiskMs = Journey.Median(dm);
             }
             catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("update break day: " + e.Message); }
-            lock (k) { if (d < DateTime.Today && s.Minutes > 0) dayCache[d] = s; }
+            lock (k) { if (d < DateTime.Today && s.Minutes > 0 && key == dayNet) dayCache[d] = s; }
             return s;
         }
         // the three days before a change against the three days after it (the day itself is mixed, so it's left out)

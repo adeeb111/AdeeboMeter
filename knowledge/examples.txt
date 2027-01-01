@@ -803,7 +803,7 @@ in: C:\Results\laptop.txt|C:\Results\desktop.txt
 3|Hangs|none||w
 
 == leaks
-2|Example Chat|+1.2 GB in 9 h|It keeps growing and never gives it back - restarting it frees the memory. If it happens every day, update the app.|w
+2|Example Chat|+1.2 GB in 9 h|It has kept growing all this time. Restarting it frees the memory. If it happens every day, update the app.|w
 
 == gpu
 3|Example Game|62% GPU · 3.1 GB video memory||m

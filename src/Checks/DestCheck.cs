@@ -289,7 +289,7 @@ namespace AdeeboMeter
             int ok = 0, sent = 0; double sum = 0;
             for (int i = 0; i < 4 && DateTime.UtcNow < deadline; i++) { sent++; double t = Monitor.PingMs(target.ToString()); if (!double.IsNaN(t)) { ok++; sum += t; } }
             bool icmp = ok > 0;
-            step(2, icmp ? (ok < sent ? 1 : 0) : 3, icmp ? (sum / ok).ToString("0", CultureInfo.CurrentCulture) + " ms · " + ((sent - ok) * 100 / sent) + "%" : "no reply");
+            step(2, icmp ? (ok < sent - 1 ? 1 : 0) /* one lost reply is luck, as everywhere else */ : 3, icmp ? (sum / ok).ToString("0", CultureInfo.CurrentCulture) + " ms · " + ((sent - ok) * 100 / sent) + "%" : "no reply");
 
             // 4. TCP connect
             r.Port = port; Socket sock = null; string tcpErr = ""; double tcpMs = 0, tcpFailMs = 0; Stopwatch tcpSw = null;
@@ -313,7 +313,8 @@ namespace AdeeboMeter
                     Story(r, target, fh, fl, localIp, viaVpn, 0, tcpErr, 0, tcpFailMs, icmp ? sum / ok : double.NaN, port);
                     r.Note = null;
                 }
-                Finish(r, 2, tcpErr == "refused"
+                Finish(r, 2, r.Lv[1] == 2 || tcpErr == "NetworkUnreachable" || tcpErr == "HostUnreachable" || tcpErr == "NetworkDown" ? "This PC has no way to reach that address right now. Check its own connection, or the VPN, first."
+                    : tcpErr == "refused"
                     ? Voice.Red("The server is there but slammed the door on port " + port + " (connection refused). Wrong port, or the service isn't running.", "Connection refused on port " + port + ". Wrong port or service not running.")
                     : Voice.Red("Address found, but nobody answers on port " + port + ". A firewall is quietly eating the packets, or the service is down.", "No answer on port " + port + " (timeout). Likely a firewall or the service is down."));
                 Who(r, m, addrs); changed(); return;
@@ -455,8 +456,8 @@ namespace AdeeboMeter
                     else mtu = -1;   /* no don't-fragment ping passed at any size: unknown, not 576 */
                 }
                 int lmtu; lock (m.L) lmtu = viaVpn && m.VpnMtu > 0 ? m.VpnMtu : m.PrimaryMtu;
-                step(6, mtu < 0 ? 3 : mtu < 1500 && tlsStalled ? 2 : mtu < 1492 ? 1 : 0,   /* 1492 is PPPoE's normal size, not a finding */ mtu < 0 ? "unknown - no don't-fragment ping got an answer (blocked on the way)" : mtu.ToString(CultureInfo.CurrentCulture));
-                r.AddCard("PATH MTU", new List<string[]> { new[] { "Largest that passes", mtu < 0 ? "unknown (don't-fragment pings blocked)" : mtu + " bytes" + (mtu == 1492 ? " (PPPoE - normal)" : ""), mtu < 0 ? "3" : mtu < 1492 ? "1" : "0" }, new[] { "Your adapter sends", lmtu > 0 ? lmtu + " bytes" : "?" }, MtuMethod });
+                step(6, mtu < 0 ? 3 : mtu < 1500 && tlsStalled ? 2 : mtu < 1280 ? 1 : 0,   /* 1492 (PPPoE) and about 1420 (VPN, mobile) are normal sizes, not a finding, as long as big packets get through */ mtu < 0 ? "unknown - no don't-fragment ping got an answer (blocked on the way)" : mtu.ToString(CultureInfo.CurrentCulture));
+                r.AddCard("PATH MTU", new List<string[]> { new[] { "Largest that passes", mtu < 0 ? "unknown (don't-fragment pings blocked)" : mtu + " bytes" + (mtu == 1492 ? " (PPPoE - normal)" : ""), mtu < 0 ? "3" : mtu < 1280 || mtu < 1500 && tlsStalled ? "1" : "0" }, new[] { "Your adapter sends", lmtu > 0 ? lmtu + " bytes" : "?" }, MtuMethod });
             }
             else step(6, 3, target.AddressFamily == AddressFamily.InterNetworkV6 ? "IPv6" : icmp ? "skipped" : "ICMP blocked");
 
@@ -681,7 +682,7 @@ namespace AdeeboMeter
             else if (localPrivate && !viaVpn) find.Add(new[] { "NAT: your router swaps your private address (" + localIp + ") for its public one on the way out. Normal for home and office networks.", "0" });
             if (sawCgnat) find.Add(Row("Carrier-grade NAT: your provider shares one public address between many customers (100.64.x.x hops). Outgoing traffic is fine; nobody can reach you directly.", "1"));
             if (mtu > 0 && mtu < 1500)
-                find.Add(new[] { mtu == 1492 ? "Packet size 1492: a PPPoE link (typical for DSL / fibre logins) - 8 bytes of wrapping." : mtu >= 1400 ? "Packet size " + mtu + ": something on the path wraps your traffic (VPN, tunnel or LTE / satellite link)." : "Packet size " + mtu + ": several layers of tunnels on the path - big packets get split or dropped.", mtu == 1492 ? "-1" : "1" });
+                find.Add(new[] { mtu == 1492 ? "Packet size 1492: a PPPoE link (typical for DSL / fibre logins) - 8 bytes of wrapping." : mtu >= 1400 ? "Packet size " + mtu + ": something on the path wraps your traffic (VPN, tunnel or LTE / satellite link)." : "Packet size " + mtu + ": several layers of tunnels on the path - big packets get split or dropped.", mtu >= 1280 ? "-1" : "1" });
             if (multi != null && multi.Count > 0)
             {
                 var hs = multi.Where(h => h <= upto + 1).OrderBy(h => h).ToList();
@@ -693,7 +694,7 @@ namespace AdeeboMeter
             // firewalls
             if (tcpErr == "refused" && !double.IsNaN(pingAvg) && tcpFailMs > 0 && tcpFailMs < pingAvg * 0.5)
                 find.Add(new[] { "The 'no' came back in " + ms(tcpFailMs) + ", but the server is " + ms(pingAvg) + " away. Something closer than the server rejected port " + port + " - most likely a firewall or proxy on the way.", "2" });
-            else if (tcpErr == "refused" && !double.IsNaN(pingAvg) && tcpFailMs > 0) find.Add(new[] { "The 'no' took about as long as the trip to the server - the server itself answered 'nothing listens on port " + port + "'.", "1" });
+            else if (tcpErr == "refused" && !double.IsNaN(pingAvg) && tcpFailMs > 0) find.Add(new[] { "Port " + port + " was refused: nothing listens there, or a firewall on the way turned it down. Windows takes too long to report a refusal for the timing to tell which.", "1" });
             else if (tcpErr == "refused") find.Add(new[] { "Port " + port + " was refused - by the server, or by a firewall that rejects instead of dropping (ping is blocked, so the timing can't tell which).", "1" });
             else if (tcpErr == "timeout" && last >= 0) find.Add(new[] { "The server answers ping, but port " + port + " gets silence - a firewall is quietly dropping that port.", "2" });
             else if (tcpErr == "timeout") find.Add(new[] { "Silence on port " + port + " and the trace never reached the server - it's down, or a firewall hides it completely.", "2" });

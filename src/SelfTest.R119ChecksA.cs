@@ -140,7 +140,8 @@ namespace AdeeboMeter
                     var g = go(cable, 24, new[] { E("inet", 2, 0, "Internet stopped"), E("inet", 0, 2, "back"), E("inet", 2, 60, "Internet stopped") }); if (g.Lv != 2 || !g.Finding.Contains("own link stayed up") || g.Finding.Contains("Wi-Fi")) bad.Add("internet outages on a cable: " + g.Finding);
                     g = go(wifi, 24, new[] { E("wifi", 1, 0, "Wi-Fi signal fell from 80% to 20%"), E("wifi", 2, 1, "Wi-Fi dropped") }); if (g.Lv != 1 /* one drop, over by now: worth a look, not red */ || !g.Finding.Contains("right after the signal fell")) bad.Add("a drop after a weak signal: " + g.Finding);
                     g = go(wifi, 24, new[] { E("wifi", 1, 0, "Wi-Fi signal fell from 80% to 20%"), E("wifi", 2, 30, "Wi-Fi dropped") }); if (g.Lv != 1 || !g.Finding.Contains("even with a good signal")) bad.Add("a drop with a good signal: " + g.Finding);
-                    g = go(wifi, 24, new[] { E("vpn", 1, 0, "VPN dropped") }); if (g.Lv != 1 || !g.Finding.Contains("the VPN is what drops")) bad.Add("only the VPN: " + g.Finding);
+                    g = go(wifi, 24, new[] { E("vpn", 1, 0, "VPN dropped"), E("vpn", 0, 1, "VPN connected") }); if (g.Lv != 1 || !g.Finding.Contains("the VPN is what drops")) bad.Add("only the VPN: " + g.Finding);
+                    g = go(wifi, 24, new[] { E("vpn", 1, 0, "VPN disconnected") }); if (g.Lv != 3 || !g.Finding.Contains("once, and this can't tell")) bad.Add("a VPN closed for the day: " + g.Lv + " " + g.Finding);
                     g = go(wifi, 24, new Timeline.Ev[0]); if (g.Lv != 0) bad.Add("a clean day: " + g.Lv + " " + g.Finding);
                     g = go(wifi, 5, new Timeline.Ev[0]); if (g.Lv != 3) bad.Add("5 hours watched: " + g.Lv);
                     g = go(wifi, double.NaN, new Timeline.Ev[0]); if (g.Lv != 3) bad.Add("history not read: " + g.Lv);

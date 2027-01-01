@@ -39,7 +39,7 @@ namespace AdeeboMeter
             {
                 double days = Native.GetTickCount64() / 86400000.0;
                 add(days > 7 ? 1 : 0, "Uptime", days < 1 ? (days * 24).ToString("0", CultureInfo.CurrentCulture) + " hours" : days.ToString("0", CultureInfo.CurrentCulture) + " days",
-                    days > 7 ? Voice.P(days.ToString("0", CultureInfo.CurrentCulture) + " days without a nap. A restart clears leaked memory and finishes pending updates.", "Consider a restart: it clears leaked memory and finishes updates.") : Voice.P("Fresh enough.", "Recently restarted."));
+                    days > 7 ? Voice.P(days.ToString("0", CultureInfo.CurrentCulture) + " days without a nap. A restart clears leaked memory and finishes pending updates.", "Consider a restart: it clears leaked memory and finishes updates.") : days < 1 ? Voice.P("Fresh enough.", "Recently restarted.") : "No restart needed yet.");
             }
             catch { }
             // hunt 19 T3-3: a key Windows wouldn't let it read is "couldn't read", not "no"
@@ -104,7 +104,7 @@ namespace AdeeboMeter
             }
             string proxy = DestCheck.ProxyInfo();
             add(proxy.StartsWith("none", StringComparison.Ordinal) ? 0 : 3, "Proxy", proxy, proxy.StartsWith("none", StringComparison.Ordinal) ? "Browsers go direct." : "Browsers go through this. If a site passes AdeeboMeter's check but fails in the browser, the proxy is the suspect.");
-            add(0, "VPN", vpn ? Draw.Trunc(vpnName, 30) + (vmtu > 0 ? " · MTU " + vmtu : "") : "not connected", vpn ? "Company traffic goes through the tunnel (MTU " + (vmtu > 0 ? vmtu.ToString(CultureInfo.CurrentCulture) : "?") + " vs " + pmtu + " on the adapter)." : "Direct to the internet.");
+            add(0, "VPN", vpn ? Draw.Trunc(vpnName, 30) + (vmtu > 0 ? " · MTU " + vmtu : "") : "not connected", vpn ? "Traffic can go through the VPN (MTU " + (vmtu > 0 ? vmtu.ToString(CultureInfo.CurrentCulture) : "?") + " vs " + pmtu + " on the adapter)." : "Direct to the internet.");
             add(dns == "" ? 2 : 0, "DNS server", dns == "" ? "none" : dns,   /* hunt 19 T3-3: no DNS server means no names at all */ "The server your PC asks for names" + (vpn ? " (via VPN)." : "."));
             var top = m.TopApps(false, 2, true);
             double com = m.Commit.Avg(5);

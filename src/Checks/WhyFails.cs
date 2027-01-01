@@ -92,7 +92,7 @@ namespace AdeeboMeter
                 foreach (var l in show)
                 {
                     bool hit = pins(l);
-                    rows.Add(R(hit ? 2 : 3, hit ? "Pins your site" : "Entry", l, hit ? "This line overrides DNS for " + name + " - if the address is old, the site breaks only on this PC. Remove the line (needs admin, or ask IT)." : "", "w"));
+                    rows.Add(R(hit ? 1 : 3, hit ? "Pins your site" : "Entry", l, hit ? "This line overrides DNS for " + name + " - if the address is old, the site breaks only on this PC. Remove the line (needs admin, or ask IT)." : "", "w"));
                 }
             }
             catch (Exception e) { rows.Add(R(1, "Hosts file", "couldn't read: " + e.Message, "", "u")); }

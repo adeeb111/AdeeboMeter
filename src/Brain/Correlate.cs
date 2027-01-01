@@ -82,7 +82,7 @@ namespace AdeeboMeter
             var events = Ledger.Events(inc.Start.AddMinutes(-10)).Where(e => e.T <= inc.Last.AddMinutes(2) && e.Inc != inc.Id).OrderBy(e => e.T).Take(15).Select(e => (object)(e.T.ToString("HH:mm:ss", CultureInfo.InvariantCulture) + " " + e.Text)).ToList();
             var ranked = measures.Where(x => x.Item4 > 0).OrderByDescending(x => x.Item4).ToList();
             string cant = routerGone ? "" : CantTell(before.Count, during.Count, measures.Count(x => !double.IsNaN(x.Item2) && !double.IsNaN(x.Item3)));
-            string probable = cant != "" ? cant : ranked.Count == 0 && !routerGone ? "Nothing measured moved clearly." : Probable(ranked.Select(x => x.Item1).ToList(), measures.ToDictionary(x => x.Item1, x => x), routerGone);
+            string probable = cant != "" ? cant : ranked.Count == 0 && !routerGone ? "Nothing measured moved clearly." : Probable(ranked.Select(x => x.Item1).ToList(), measures.ToDictionary(x => x.Item1, x => x), routerGone, SpeedTest.Last == null ? double.NaN : SpeedTest.Last.Down, SpeedTest.Last == null ? double.NaN : SpeedTest.Last.Up);
             return new Dictionary<string, object> { { "incident", (double)inc.Id }, { "title", inc.Title }, { "start", inc.Start.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture) },
                 { "measures", measures.Select(x => (object)new Dictionary<string, object> { { "measure", x.Item1 }, { "before", R(x.Item2, 1) }, { "during", R(x.Item3, 1) }, { "result", routerGone && x.Item1 == "router_ms" ? "stopped answering" : double.IsNaN(x.Item2) || double.IsNaN(x.Item3) ? "not measured" : x.Item4 > 0 ? "moved" : "stable" } }).ToList() },
                 { "moved_most", ranked.Take(3).Select(x => (object)x.Item1).ToList() }, { "probable", probable }, { "programs_busiest_then", apps }, { "sessions_then", sessions }, { "agents_then", agents }, { "events_around", events },
@@ -123,12 +123,20 @@ namespace AdeeboMeter
             return silent(before) <= 0.2 && silent(during) >= 0.5;
         }
         // the plain-words reading of what moved: the network layer it points at
-        internal static string Probable(List<string> moved, Dictionary<string, Tuple<string, double, double, double>> m, bool routerGone = false)
+        internal static string Probable(List<string> moved, Dictionary<string, Tuple<string, double, double, double>> m, bool routerGone = false, double lineDown = double.NaN, double lineUp = double.NaN)
         {
             Func<string, bool> Up = k => moved.Contains(k) && m[k].Item3 > m[k].Item2; Func<string, bool> Down = k => moved.Contains(k) && m[k].Item3 < m[k].Item2;
             if (routerGone) return "Inside your home: the router stopped answering too" + (Down("wifi_signal_pct") ? ", and the Wi-Fi signal dropped" : "") + " - the router, or the cable or Wi-Fi to it, not your provider.";
             if (Up("router_ms") || Down("wifi_signal_pct") || Down("link_mbps")) return "Inside your home: the router or Wi-Fi got slower together with everything else (" + string.Join(", ", new[] { Up("router_ms") ? "router time up" : "", Down("wifi_signal_pct") ? "signal down" : "", Down("link_mbps") ? "link speed down" : "" }.Where(x => x != "")) + ").";
-            if ((Up("internet_ms") || Up("internet_lost_pct")) && (Up("up_mbps") || Up("down_mbps"))) return "Your own traffic: internet time rose while this PC was " + (Up("up_mbps") ? "uploading" : "downloading") + " much more - a full line, not a provider fault.";
+            if ((Up("internet_ms") || Up("internet_lost_pct")) && (Up("up_mbps") || Up("down_mbps")))
+            {
+                // 1 Jan 2027: 3 Mbps more on a 500 Mbps line fills nothing - a full line is half of what the speed test measured, or it is only a maybe
+                Func<string, double, int> fills = (k, line) => !Up(k) ? 0 : !(line > 0) ? 1 : m[k].Item3 >= line * 0.5 ? 2 : 0;
+                int u = fills("up_mbps", lineUp), d = fills("down_mbps", lineDown); string doing = u >= d ? "uploading" : "downloading";
+                if (Math.Max(u, d) == 2) return "Your own traffic: internet time rose while this PC was " + doing + " much more - a full line, not a provider fault.";
+                if (Math.Max(u, d) == 1) return "Maybe your own traffic: internet time rose while this PC was " + doing + " more. Without a speed test this can't tell whether that filled the line or the provider slowed down.";
+            }
+            Tuple<string, double, double, double> rt; if ((Up("internet_ms") || Up("internet_lost_pct")) && m.TryGetValue("router_ms", out rt) && (double.IsNaN(rt.Item2) || double.IsNaN(rt.Item3))) return "The internet got slower or lost checks. The router wasn't measured then, so it can be your home side or your provider.";
             if (Up("internet_ms") || Up("internet_lost_pct")) return "Beyond your router: the internet got slower or lost checks while the router stayed fine - your provider or further out.";
             if (Up("driver_pct")) return "This PC itself: a driver kept the processor busy (interrupt time up) - stutter and drops that look like the network.";
             if (Up("gpu_memory_pct") || Up("gpu_busy_pct")) return "This PC itself: the graphics card filled up or got much busier at that time.";
