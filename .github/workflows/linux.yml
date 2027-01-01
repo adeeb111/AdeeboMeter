@@ -143,10 +143,10 @@ jobs:
             tar --owner=0 --group=0 --numeric-owner -C pack -czf "pack/$1.tar.gz" "$1"; rm -rf "pack/$1"
           }
           E=adeebometer-engine-$V-$A; mkdir -p "pack/$E"; cp out/${{ matrix.rid }}/adeebometer linux/service/* LICENSE "pack/$E/"; pack "$E"
-          D=adeebometer-desktop-$V-$A; mkdir -p "pack/$D"; cp out/${{ matrix.rid }}/adeebometer linux/service/* out/window/adeebometer-window out/tools/adeebometer-tools desktop/tools/am desktop/package/* LICENSE "pack/$D/"
+          D=adeebometer-desktop-$V-$A; mkdir -p "pack/$D"; cp out/${{ matrix.rid }}/adeebometer linux/service/* out/window/adeebometer-window out/tools/adeebometer-tools desktop/tools/am LICENSE "pack/$D/"; cp desktop/package/* "pack/$D/"   # its own README goes over the engine's
           chmod 0755 "pack/$D"/adeebometer-window "pack/$D"/adeebometer-tools "pack/$D"/am; chmod 0644 "pack/$D"/adeebometer.desktop; pack "$D"
           for f in "$E" "$D"; do tar -xzf "pack/$f.tar.gz" -C "$RUNNER_TEMP"; (cd "$RUNNER_TEMP/$f" && sha256sum -c SHA256SUMS); done
-          sudo "$RUNNER_TEMP/$E/install.sh"; adeebometer status; sudo "$RUNNER_TEMP/$E/uninstall.sh" --purge   # the very files people get
+          sudo "$RUNNER_TEMP/$E/install.sh"; sudo adeebometer status; sudo "$RUNNER_TEMP/$E/uninstall.sh" --purge   # the very files people get
           sudo "$RUNNER_TEMP/$D/install-desktop.sh"; sudo "$RUNNER_TEMP/$D/uninstall-desktop.sh" --purge
           (cd pack && sha256sum *.tar.gz)
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9   # v7.0.2

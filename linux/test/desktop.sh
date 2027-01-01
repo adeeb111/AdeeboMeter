@@ -8,7 +8,7 @@ U=abdesk; P=$(mktemp -d); chmod 755 "$P"; ok=0; bad=0; XV=
 say() { if [ "$1" = 0 ]; then ok=$((ok + 1)); echo "ok    $2"; else bad=$((bad + 1)); echo "FAIL  $2 - ${3:-}"; fi; }
 clean() { pkill -u $U 2>/dev/null; [ -z "$XV" ] || kill "$XV" 2>/dev/null; "$P/uninstall-desktop.sh" --purge >/dev/null 2>&1; userdel -r $U >/dev/null 2>&1; rm -rf "$P"; }
 trap clean EXIT
-cp "$ENG" "$P/adeebometer"; cp "$WIN" "$P/adeebometer-window"; cp "$TOOLS" "$P/adeebometer-tools"; cp "$HERE/desktop/tools/am" "$P/"; cp "$HERE"/linux/service/* "$HERE"/desktop/package/* "$P/"; useradd -m $U
+cp "$ENG" "$P/adeebometer"; cp "$WIN" "$P/adeebometer-window"; cp "$TOOLS" "$P/adeebometer-tools"; cp "$HERE/desktop/tools/am" "$P/"; cp "$HERE"/linux/service/* "$P/"; cp "$HERE"/desktop/package/* "$P/"; useradd -m $U
 desktop-file-validate "$P/adeebometer.desktop" > "$WORK/entry.txt" 2>&1; say $? "the menu entry is valid" "$(cat "$WORK/entry.txt")"
 SUDO_USER=$U "$P/install-desktop.sh" > "$WORK/install.txt" 2>&1; say $? "install-desktop.sh" "$(tail -5 "$WORK/install.txt")"
 # a window that doesn't run here: the engine isn't touched either, and nothing half-done is left
