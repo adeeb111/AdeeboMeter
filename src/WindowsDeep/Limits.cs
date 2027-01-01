@@ -32,6 +32,10 @@ namespace AdeeboMeter
             double life = System.Math.Max(1, (to - from).TotalDays), left = (to - now).TotalDays;
             return left < 0 || left < System.Math.Min(3, life * 0.04) ? 2 : left < System.Math.Min(14, life * 0.15) ? 1 : 0;
         }
+        // 1 Jan 2027, one number each (two tools had two): programs that start with Windows, a drive's rated writes used up, blue screens in 30 days
+        public const int StartApps = 15; public const double WearAmber = 50, WearRed = 80;
+        internal static int Wear(double used) { return double.IsNaN(used) ? 3 : used > WearRed ? 2 : used > WearAmber ? 1 : 0; }
+        internal static int BlueScreens(int n) { return n < 0 ? 3 : n >= 2 ? 2 : n; }
         internal static bool Short(double mem, double commit, double pages) { return commit > 92 || pages > PagesRed && (mem > MemShort || commit > MemShort); }
     }
 }

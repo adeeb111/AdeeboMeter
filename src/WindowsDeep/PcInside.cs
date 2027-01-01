@@ -76,6 +76,13 @@ namespace AdeeboMeter
             { try { if (d.Trim() == "") continue; string f = Path.Combine(Environment.ExpandEnvironmentVariables(d.Trim()), p); if (File.Exists(f)) return f; } catch (ArgumentException) { } }
             return null;
         }
+        // the Visual C++ 2005 and 2008 runtimes live in Windows' side by side store, not beside the program: null when it isn't there
+        internal static string SideBySide(string dll, bool is64, string store)
+        {
+            var m = System.Text.RegularExpressions.Regex.Match(dll ?? "", @"^(?:msvc[rpm]|mfcm?|atl|vcomp)(80|90)", System.Text.RegularExpressions.RegexOptions.IgnoreCase); if (!m.Success) return null;
+            try { foreach (var s in Directory.GetDirectories(store, (is64 ? "amd64" : "x86") + "_microsoft.vc" + m.Groups[1].Value + ".*")) if (File.Exists(Path.Combine(s, dll))) return "in Windows (WinSxS: Visual C++ " + (m.Groups[1].Value == "80" ? "2005" : "2008") + ")"; }
+            catch (IOException) { } catch (UnauthorizedAccessException) { } catch (ArgumentException) { } return null;
+        }
         public static List<string[]> Dlls(string input)
         {
             var rows = new List<string[]>(); string path = FindProgram(input);
@@ -95,6 +102,7 @@ namespace AdeeboMeter
                     else if (File.Exists(Path.Combine(dir, d))) where = "next to the program";
                     else if (File.Exists(Path.Combine(sys, d))) where = "in Windows (" + Path.GetFileName(sys) + ")";
                     else foreach (var pd in pathDirs) { try { if (File.Exists(Path.Combine(Environment.ExpandEnvironmentVariables(pd), d))) { where = "found through PATH: " + pd; break; } } catch (ArgumentException) { } }
+                    if (where == null) where = SideBySide(d, pe.Is64, Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "WinSxS"));
                     if (where == null) { if (grp.Item2) later++; else missing++; }
                     rows.Add(R(where == null ? (grp.Item2 ? 1 : 2) : 0, (grp.Item2 ? "later: " : "") + d, where ?? (grp.Item2 ? "not found - only matters when the program reaches the feature that uses it" : "not found - the program won't start without it"), "", "w"));
                 }
@@ -188,14 +196,14 @@ namespace AdeeboMeter
                     // its configuration descriptor: bMaxPower (2 mA units, 8 mA on USB 3) and whether it brings its own power
                     var req = new byte[12 + 9]; BitConverter.GetBytes(p).CopyTo(req, 0); req[4] = 0x80; req[5] = 6; req[6] = 0; req[7] = 2; req[10] = 9;
                     if (DeviceIoControl(h, GetDescriptor, req, req.Length, req, req.Length, out got, IntPtr.Zero) && got >= 21 && req[13] == 2) { u.Self = (req[12 + 7] & 0x40) != 0; u.Ma = req[12 + 8] * (u.Speed >= 3 ? 8 : 2); }
-                    int budget = root || !bus ? (u.Speed >= 3 ? 900 : 500) : 100, ma = u.Self ? 0 : u.Ma;
+                    int budget = root || !bus ? (u.Speed >= 3 ? 900 : 500) : HubMa(u.Speed), ma = u.Self ? 0 : u.Ma;
                     bool hot = ma > budget; if (hot) over++;
                     string val = (u.Speed < SpeedName.Length ? SpeedName[u.Speed] : "USB") + (u.Ma < 0 ? " · power not reported" : u.Self ? " · brings its own power" : " · asks for up to " + u.Ma + " mA of the port's " + budget + " mA");
                     bool slow = !u.Hub && u.Speed < 3 && CouldBeFaster(h, p); if (slow) val += " · " + SlowPort;
                     rows.Add(R(hot ? 2 : slow ? 1 : 3, new string(' ', depth * 2 + 2) + "Port " + p + ": " + u.Name, val, slow && !hot ? "Use a blue or SS-marked port, plugged straight into the PC, with the device's own cable." : hot ? "More than this port can give - plug it straight into the PC or use a hub with its own power supply." : "", "w"));
                     if (u.Hub) { string child = NameIoctl(h, GetConnName, p, 8); if (child != null) Hub(child, depth + 2, names, rows, false, ref over, guard + 1); }
                 }
-                if (!root) rows.Add(R(bus ? 1 : 3, new string(' ', depth * 2 + 2) + "This hub", bus ? "takes its power from the USB cable - 100 mA per port, 500 mA for all of them" : "has its own power supply - 500 mA per port (900 on USB 3)", "", "w"));
+                if (!root) rows.Add(R(bus ? 1 : 3, new string(' ', depth * 2 + 2) + "This hub", bus ? "takes its power from the USB cable - 100 mA per port and 500 mA for all of them (150 and 900 on USB 3)" : "has its own power supply - 500 mA per port (900 on USB 3)", "", "w"));
             }
         }
         public static List<string[]> Usb()
@@ -347,10 +355,12 @@ namespace AdeeboMeter
             catch (TimeoutException e) { rows.Add(R(3, "This PC's links", e.Message, "", "u")); }
             return rows;
         }
-        static string[] LinkRow(string name, int gen, int w, int mg, int mw, bool gpu)
+        internal static int HubMa(int speed) { return speed >= 3 ? 150 : 100; }   /* a port of a hub powered by its cable: one unit load, 150 mA on USB 3 */
+        // amber only for a drive on fewer lanes. A card lowers its link by itself when it rests, and an older slot is how the PC was built
+        internal static string[] LinkRow(string name, int gen, int w, int mg, int mw, bool gpu)
         {
             bool low = gen > 0 && w > 0 && (w < mw || gen < mg);
-            return R(low ? 1 : 0, name, "PCIe " + gen + ".0 x" + w + " (" + F(LaneGBs(gen) * w, "0.#") + " GB/s) now · up to PCIe " + mg + ".0 x" + mw + " (" + F(LaneGBs(mg) * mw, "0.#") + " GB/s)",
+            return R(!low ? 0 : !gpu && w < mw ? 1 : 3, name, "PCIe " + gen + ".0 x" + w + " (" + F(LaneGBs(gen) * w, "0.#") + " GB/s) now · up to PCIe " + mg + ".0 x" + mw + " (" + F(LaneGBs(mg) * mw, "0.#") + " GB/s)",
                 !low ? "" : gpu ? "Graphics cards drop to a slower link when idle to save power - check again during a game. Still narrow under load: it may sit in a slot with fewer lanes." : w < mw ? "Fewer lanes than it supports: it may be in a slot wired for fewer lanes, or sharing lanes with another slot (the motherboard manual has the table)." : "A slower generation than it supports: the slot or the CPU's lanes are older.", "w");
         }
 
@@ -375,7 +385,7 @@ namespace AdeeboMeter
             if (!double.IsNaN(gbDay)) rows.Add(R(gbDay > 100 && days >= 1 ? 1 : 3, "Written lately", days < 1 ? F(gbDay * days, "0.#") + " GB since the restart " + F(days * 24, "0") + " hours ago (all drives) - too soon for a daily figure" : F(gbDay, "0.#") + " GB a day on average (all drives, since the restart " + (days < 1 ? F(days * 24, "0") + " hours ago)" : F(days, "0.#") + " days ago)"), gbDay > 100 && days >= 1 ? "A lot for a home PC - a game library update, video work or a busy swap file can do it." : "", "m"));
             if (wear != null && (wear[0] > 0 || (wear.Length > 4 && wear[4] > 0)))   /* QA data L-3: a new drive's 0% is a reading, not "unreadable" */
             {
-                double used = wear[0], poh = wear[1]; rows.Add(R(used > 80 ? 2 : used > 50 ? 1 : 0, "Life used", F(used, "0") + "% of its rated writes, by the drive's own count", "", "w"));
+                double used = wear[0], poh = wear[1]; rows.Add(R(Limits.Wear(used), "Life used", F(used, "0") + "% of its rated writes, by the drive's own count", "", "w"));
                 if (poh > 0 && used > 0 && used < 100) { double hoursLeft = poh * (100 - used) / used; rows.Add(R(3, "At this pace", "about " + F(hoursLeft / 24 / 365, "0.#") + " more years of power-on time (" + N((long)poh) + " hours so far)", "An estimate: it assumes you keep writing the way you have so far. Most drives are replaced for other reasons first.", "i")); }
             }
             else rows.Add(R(3, "Life used", "the drive's own wear counter isn't readable here (Windows shows it only to admins, or the drive doesn't report it)", "", "u"));
@@ -388,6 +398,9 @@ namespace AdeeboMeter
         static DateTime Booted() { try { using (var u = new PerformanceCounter("System", "System Up Time")) { u.NextValue(); return DateTime.Now.AddSeconds(-u.NextValue()); } } catch (Exception e) { if (e is OutOfMemoryException) throw; return DateTime.Now.AddMilliseconds(-(uint)Environment.TickCount); } }
 
         // ---------------------------------------------------------------- disk latency per disk, with stalls pinned
+        // one second over 100 ms is a disk waking up as often as a fault: amber. Twice in half a minute is a problem
+        internal static int StallLv(int seconds) { return seconds >= 2 ? 2 : seconds; }
+        internal static int WaitLv(double p95, int slowSeconds) { return p95 > 100 ? StallLv(Math.Max(1, slowSeconds)) : p95 > 25 ? 1 : 0; }
         public static List<string[]> DiskLatency(Toolkit.Run run)
         {
             var rows = new List<string[]>(); var cs = new List<PerformanceCounter[]>(); var names = new List<string>();
@@ -398,7 +411,7 @@ namespace AdeeboMeter
             }
             catch (Exception e) { if (e is OutOfMemoryException) throw; rows.Add(R(3, "Disks", "Windows' disk counters aren't readable here: " + Draw.Trunc(e.Message, 60), "", "u")); return rows; }
             if (cs.Count == 0) { rows.Add(R(3, "Disks", "no disks reported", "", "u")); return rows; }
-            var rd = cs.Select(_ => new List<double>()).ToList(); var wr = cs.Select(_ => new List<double>()).ToList(); var qu = cs.Select(_ => new List<double>()).ToList(); var stalls = new List<string>();
+            var rd = cs.Select(_ => new List<double>()).ToList(); var wr = cs.Select(_ => new List<double>()).ToList(); var qu = cs.Select(_ => new List<double>()).ToList(); var stalls = new List<string>(); int stallSecs = 0;
             try
             {
                 foreach (var c in cs) foreach (var k in c) k.NextValue();
@@ -411,7 +424,7 @@ namespace AdeeboMeter
                         double r = cs[i][0].NextValue() * 1000, w = cs[i][1].NextValue() * 1000, q = cs[i][2].NextValue(); rd[i].Add(r); wr[i].Add(w); qu[i].Add(q); worst = Math.Max(worst, Math.Max(r, w));
                         if (Math.Max(r, w) > 100) stalls.Add(DateTime.Now.ToString(AdeeboMeter.Draw.Loc("HH:mm:ss"), CultureInfo.CurrentCulture) + " " + names[i] + " " + F(Math.Max(r, w), "0") + " ms");
                     }
-                    run.Add(worst);
+                    if (worst > 100) stallSecs++; run.Add(worst);
                 }
             }
             finally { foreach (var c in cs) foreach (var k in c) k.Dispose(); }
@@ -421,10 +434,11 @@ namespace AdeeboMeter
             {
                 Func<List<double>, double> p95 = l => { var o = l.Where(x => x > 0).OrderBy(x => x).ToList(); return o.Count == 0 ? 0 : o[(int)Math.Min(o.Count - 1, Math.Ceiling(o.Count * .95) - 1)]; };
                 double r = p95(rd[i]), w = p95(wr[i]), q = qu[i].Count > 0 ? qu[i].Max() : 0, worst = Math.Max(r, w);
-                rows.Add(R(worst > 100 ? 2 : worst > 25 ? 1 : 0, "Disk " + names[i], "reads " + F(r, "0.#") + " ms · writes " + F(w, "0.#") + " ms (95% of requests faster) · longest queue " + F(q, "0"),
-                    worst > 100 ? "Requests waited over a tenth of a second - that's a freeze you feel. A hard disk under load, a failing drive or a full SSD do this." : worst > 25 ? "Busy: SSDs answer in under 5 ms, hard disks in 10-20 ms." : "", "m"));
+                int slow = Enumerable.Range(0, rd[i].Count).Count(s => Math.Max(rd[i][s], wr[i][s]) > 100);
+                rows.Add(R(WaitLv(worst, slow), "Disk " + names[i], "reads " + F(r, "0.#") + " ms · writes " + F(w, "0.#") + " ms (95% of the seconds faster) · longest queue " + F(q, "0"),
+                    worst > 100 && slow < 2 ? "One second over a tenth of a second: a disk that slept and had to start does this too. Run it again." : worst > 100 ? "Requests waited over a tenth of a second - that's a freeze you feel. A hard disk under load, a failing drive or a full SSD do this." : worst > 25 ? "Busy: SSDs answer in under 5 ms, hard disks in 10-20 ms." : "", "m"));
             }
-            rows.Insert(0, R(stalls.Count > 0 ? 2 : 0, "Stalls over 100 ms", stalls.Count == 0 ? "none in " + secs + " s" : stalls.Count + " · " + string.Join(" · ", stalls.Take(4)), "", "m"));
+            rows.Insert(0, R(StallLv(stallSecs), "Stalls over 100 ms", stalls.Count == 0 ? "none in " + secs + " s" : stalls.Count + " · " + string.Join(" · ", stalls.Take(4)), "", "m"));
             return rows;
         }
 

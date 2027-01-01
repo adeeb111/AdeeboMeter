@@ -67,11 +67,11 @@ namespace AdeeboMeter
         public static void Release() { lock (k) { if (hp != null) { hp.Dispose(); hp = null; } hpBrokenAt = DateTime.MinValue; if (pc != null) foreach (var c in pc.Values) c.Dispose(); pc = null; pcBrokenAt = DateTime.MinValue; } }
 
         // 1 Jan 2027: a processor with nothing to do slows down on purpose - "held back" only when it is asked to work
-        internal static int SpeedLv(double perf, double cpu) { return double.IsNaN(perf) ? 3 : perf >= Limits.PerfLow ? 0 : cpu > 50 ? 1 : 3; }
+        internal static int SpeedLv(double perf, double cpu) { return double.IsNaN(perf) || perf <= 0 ? 3 : perf >= Limits.PerfLow ? 0 : cpu > 50 ? 1 : 3; }
         public static List<string[]> Pressure(Monitor m)
         {
             var rows = new List<string[]>(); var v = Sample(); Thread.Sleep(1000); v = Sample();
-            double f = v["faults"], cm = v["commit"], lim = v["limit"], dms = v["diskms"], q = v["queue"], perf = v["perf"], intr = v["intr"], dpc = v["dpc"];
+            double f = v["faults"], cm = v["commit"], lim = v["limit"], dms = v["diskms"], q = v["queue"], perf = v["perf"], intr = v["intr"], dpc = v["dpc"]; if (perf <= 0) perf = double.NaN;   /* 0%: not reported (some virtual machines) */
             double mUse = m == null ? double.NaN : m.Mem.Avg(3), cUse = lim > 0 ? 100 * cm / lim : double.NaN; bool tight = double.IsNaN(mUse) && double.IsNaN(cUse) || mUse > Limits.MemShort || cUse > Limits.MemShort;   /* 22 Dec: pages alone don't mean memory is full */
             rows.Add(double.IsNaN(f) ? R(3, "Memory pressure", "Windows didn't give this counter", "", "u") : R(!(f > Limits.PagesAmber) || !tight ? 0 : f > Limits.PagesRed ? 2 : 1, "Memory read back from disk", f.ToString("0", CultureInfo.CurrentCulture) + " pages/s", f > Limits.PagesAmber && !tight ? "Memory isn't full, so these are mostly files and programs being opened - not a shortage." : f > Limits.PagesAmber ? "Memory is full, so Windows keeps reading parts of programs back from the disk - that's what feels slow. Close a heavy app (What's running shows who)." : "Memory isn't under pressure.", "w"));
             if (!double.IsNaN(cm) && !double.IsNaN(lim) && lim > 0) rows.Add(R(cm / lim > Limits.CommitRed ? 2 : cm / lim > Limits.CommitAmber ? 1 : 0, "Committed memory", Gb(cm) + " of " + Gb(lim) + " (" + (100 * cm / lim).ToString("0", CultureInfo.CurrentCulture) + "%)", cm / lim > 0.9 ? "Near the limit: programs may fail to start or crash. Close apps, or let Windows grow the page file." : "", "w"));
@@ -96,6 +96,11 @@ namespace AdeeboMeter
             GpuNow.Snap s = null; try { s = GpuNow.Get(2); } catch (Exception e) { if (e is OutOfMemoryException) throw; rows.Add(R(3, "Graphics card", "Windows didn't give GPU counters here (" + Draw.Trunc(e.Message, 50) + ")", "", "u")); return rows; }
             if (s == null || !s.Real) { rows.Add(R(3, "Graphics card", "Windows gave no graphics counters here - can't tell what uses it", "", "u")); return rows; }
             var by = new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase);
+            return GpuRows(s, by);
+        }
+        internal static List<string[]> GpuRows(GpuNow.Snap s, Dictionary<string, double> by)
+        {
+            var rows = new List<string[]>(); if (s.PidBusy.Count == 0 && double.IsNaN(s.Busy)) { rows.Add(R(3, "Graphics card", "Windows didn't report how busy it is", "", "u")); return rows; }
             foreach (var kv in s.PidBusy) { string n = GpuNow.NameOf(kv.Key); double o; by.TryGetValue(n, out o); by[n] = Math.Min(100, o + kv.Value); }
             foreach (var kv in by.Where(x => x.Value >= 0.5).OrderByDescending(x => x.Value).Take(8)) rows.Add(R(kv.Value > 60 ? 1 : 0, kv.Key, kv.Value.ToString("0", CultureInfo.CurrentCulture) + "% of the graphics card", "", "w"));
             if (rows.Count == 0) rows.Add(R(0, "Graphics card", "nothing is using it noticeably right now", "", "w"));
@@ -389,6 +394,13 @@ namespace AdeeboMeter
             }
             return rows;
         }
+        // how a drive's space counts in History: the Windows drive by the shared limits, another one only when next to nothing is left on it
+        internal static int SpaceLv(DriveInfo d)
+        {
+            bool win = string.Equals(d.Name.TrimEnd('\\'), (Path.GetPathRoot(Environment.SystemDirectory) ?? "C:\\").TrimEnd('\\'), StringComparison.OrdinalIgnoreCase);
+            return SpaceLv(Limits.Drive(d.AvailableFreeSpace, d.TotalSize), win, !win && OtherFull(d));
+        }
+        internal static int SpaceLv(int drive, bool win, bool otherGone) { return win ? drive : otherGone ? 1 : 0; }
         // another drive with next to nothing left (a maker's recovery partition is full by design)
         internal static bool OtherFull(DriveInfo d)
         {

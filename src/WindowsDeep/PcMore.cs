@@ -86,7 +86,7 @@ namespace AdeeboMeter
         // update was "today" and one from 20 Dec still "yesterday" on 22 Dec
         internal static int DaysAgo(DateTime at, DateTime now) { return Math.Max(0, (int)Math.Round((now.Date - at.Date).TotalDays)); }
         internal static string DaysText(DateTime at, DateTime now) { int d = DaysAgo(at, now); return d == 0 ? "today" : d == 1 ? "yesterday" : d.ToString(CultureInfo.CurrentCulture) + " days ago"; }
-        internal static int StartupLevel(int on, double bootSec, int gone) { return on > 15 || (!double.IsNaN(bootSec) && bootSec > 90) || gone > 0 ? 1 : 0; }
+        internal static int StartupLevel(int on, double bootSec, int gone) { return on > Limits.StartApps || (!double.IsNaN(bootSec) && bootSec > 90) || gone > 0 ? 1 : 0; }
         internal static string StartupVerdict(int on, double bootSec, int gone)
         {
             var parts = new List<string>();
@@ -116,13 +116,13 @@ namespace AdeeboMeter
             // a 41 with a bug check code is the same blue screen seen again after the restart; only the ones with none are sudden power-offs
             var cut = evs.Where(e => e.Item2 == 41 && (Code(e.Item3) == 0)).Select(e => e.Item1).ToList();
             var same = blue.GroupBy(b => b.Item2).Where(g => g.Count() >= 2).OrderByDescending(g => g.Count()).FirstOrDefault();
-            int lv = blue.Count >= 2 ? 2 : blue.Count == 1 || cut.Count > 0 ? 1 : 0;
+            int lv = Math.Max(Limits.BlueScreens(blue.Count), cut.Count > 0 ? 1 : 0);
             string v = blue.Count == 0 && cut.Count == 0 ? "No blue screens and no sudden restarts in 30 days"
                      : (blue.Count > 0 ? blue.Count + (blue.Count == 1 ? " blue screen" : " blue screens") : "no blue screens") + (cut.Count > 0 ? " · " + cut.Count + " sudden " + (cut.Count == 1 ? "restart" : "restarts") + " (power lost or held power button)" : "") + " in 30 days"
                        + (same != null ? " - the same code " + same.Count() + " times: " + Name(same.Key) : "");
             if (capped) v = "at least " + v + " (the newest 500 hardware records were read)";   /* T96-3: the log read stops at 500 (HwErrors) */
             rows.Add(R(lv, "Verdict", v, same != null ? Hint(same.Key) : blue.Count > 0 ? Hint(blue[0].Item2) : cut.Count > 0 ? "Restarts without a blue screen: power cut, a loose cable, or a battery or power supply that gives up under load." : "", "w"));
-            foreach (var b in blue.Take(12)) rows.Add(R(2, PcKnows.Fmt(b.Item1, "ddd d MMM HH:mm"), Name(b.Item2), Hint(b.Item2), "w"));
+            foreach (var b in blue.Take(12)) rows.Add(R(Limits.BlueScreens(blue.Count), PcKnows.Fmt(b.Item1, "ddd d MMM HH:mm"), Name(b.Item2), Hint(b.Item2), "w"));
             if (blue.Count > 12) rows.Add(R(3, "Earlier blue screens", "+" + (blue.Count - 12).ToString(CultureInfo.InvariantCulture) + " more, the oldest on " + PcKnows.Fmt(blue[blue.Count - 1].Item1, "ddd d MMM"), "", "w"));   /* T95-5: the rest are said, with the first one */
             foreach (var c in cut.Take(6)) rows.Add(R(1, PcKnows.Fmt(c, "ddd d MMM HH:mm"), "restarted without shutting down", "", "w"));
             if (cut.Count > 6) rows.Add(R(3, "Earlier sudden restarts", "+" + (cut.Count - 6).ToString(CultureInfo.InvariantCulture) + " more, the oldest on " + PcKnows.Fmt(cut[cut.Count - 1], "ddd d MMM"), "", "w"));
@@ -171,12 +171,11 @@ namespace AdeeboMeter
                     using (var col = s.Get()) foreach (System.Management.ManagementObject o in col) using (o)
                         list.Add(new Prn { Name = Convert.ToString(o["Name"], CultureInfo.InvariantCulture) ?? "", Port = Convert.ToString(o["PortName"], CultureInfo.InvariantCulture) ?? "", Default = o["Default"] is bool && (bool)o["Default"],
                                            Offline = o["WorkOffline"] is bool && (bool)o["WorkOffline"], Network = o["Network"] is bool && (bool)o["Network"], Status = I(o["PrinterStatus"]), Error = I(o["DetectedErrorState"]) });
-                using (var s = Native.Searcher("SELECT Name, JobStatus, TimeSubmitted FROM Win32_PrintJob"))
+                using (var s = Native.Searcher("SELECT Name, JobStatus, StatusMask, TimeSubmitted FROM Win32_PrintJob"))
                     using (var col = s.Get()) foreach (System.Management.ManagementObject o in col) using (o)
                     {
                         string n = Convert.ToString(o["Name"], CultureInfo.InvariantCulture) ?? ""; int c = n.LastIndexOf(','); var p = list.FirstOrDefault(x => c > 0 && x.Name == n.Substring(0, c)); if (p == null) continue;
-                        p.Jobs++; string st = (Convert.ToString(o["JobStatus"], CultureInfo.InvariantCulture) ?? "").ToLowerInvariant();
-                        if (st.Contains("error") || st.Contains("paused") || st.Contains("blocked") || st.Contains("offline")) p.StuckJobs++;
+                        p.Jobs++; if (Stuck(o["StatusMask"] == null ? 0 : I(o["StatusMask"]), Convert.ToString(o["JobStatus"], CultureInfo.InvariantCulture))) p.StuckJobs++;
                     }
                 using (var s = Native.Searcher("SELECT State FROM Win32_Service WHERE Name='Spooler'"))
                     using (var col = s.Get()) foreach (System.Management.ManagementObject o in col) using (o) spooler = Convert.ToString(o["State"], CultureInfo.InvariantCulture) ?? "";
@@ -191,6 +190,11 @@ namespace AdeeboMeter
                 if (ok || all3) reach[p.Name] = ok;   /* a printer not fully tried in time isn't called unreachable */
             }
             return PrinterRows(list, spooler, reach);
+        }
+        // a job that won't print by itself. The words are in Windows' own language, so its number comes first: 1 paused, 2 error, 32 offline, 512 blocked
+        internal static bool Stuck(int mask, string words)
+        {
+            string st = (words ?? "").ToLowerInvariant(); return (mask & (1 | 2 | 32 | 512)) != 0 || st.Contains("error") || st.Contains("paused") || st.Contains("blocked") || st.Contains("offline");
         }
         static int I(object o) { try { return o == null ? 0 : Convert.ToInt32(o, CultureInfo.InvariantCulture); } catch (FormatException) { return 0; } catch (InvalidCastException) { return 0; } catch (OverflowException) { return 0; } }
         static bool Tcp(string ip, int port)

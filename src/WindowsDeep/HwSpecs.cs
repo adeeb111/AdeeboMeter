@@ -25,7 +25,7 @@ namespace AdeeboMeter
         {
             public string Cpu = "", Maker = "", Model = "", Bios = "", Nic = "", NicKind = "", Power = "", BiosVer = "", Board = "", Family = "";
             public int L2Kb, L3Kb, Virt = -1;   /* 21 Dec (duplicate reads): read once here, not again by HwLive */
-            public int Cores, Threads, BaseMhz; public double RamGb; public int RamSticks, Channels = 1; public bool Soldered;
+            public int Cores, Threads, BaseMhz; public double RamGb, MaxGb; public int RamSticks, Slots, Channels = 1; public bool Soldered;   /* Slots: 0 = not reported */
             public readonly List<Ram> Rams = new List<Ram>(); public readonly List<Disk> Disks = new List<Disk>(); public readonly List<Gpu> Gpus = new List<Gpu>();
             public double NicMbps = double.NaN; public DateTime Boot = DateTime.MinValue; public bool RestartPending; public readonly List<string> Startup = new List<string>();
             public DateTime At;
@@ -82,6 +82,11 @@ namespace AdeeboMeter
                 // named onboard / soldered - 13 is SRIMM, an old removable module
                 int ff = (int)D(o["FormFactor"]); s.Soldered |= ff == 14 || ff == 21 || ff == 22 || r.Type == 27 || r.Type == 28 || r.Type == 29 || r.Type == 30 || r.Type == 35 || Regex.IsMatch(r.Slot, "onboard|soldered|on board", RegexOptions.IgnoreCase);
                 s.Rams.Add(r);
+            });
+            Wmi(@"\\.\root\cimv2", "SELECT MaxCapacity, MaxCapacityEx, MemoryDevices FROM Win32_PhysicalMemoryArray", o =>
+            {
+                double kb = D(o["MaxCapacityEx"]); if (kb <= 0) kb = D(o["MaxCapacity"]);
+                s.MaxGb = Math.Max(s.MaxGb, kb / 1048576.0); s.Slots += (int)D(o["MemoryDevices"]);
             });
             s.RamSticks = s.Rams.Count; s.RamGb = s.Rams.Sum(r => r.Gb);
             if (s.RamGb <= 0) { var ms = new MemStatus(); ms.Length = (uint)Marshal.SizeOf(typeof(MemStatus)); if (GlobalMemoryStatusEx(ref ms)) s.RamGb = ms.Total / 1073741824.0; }
@@ -146,7 +151,8 @@ namespace AdeeboMeter
         // Strix Halo laptop can set aside 4 GB and more, and it is still the PC's memory
         internal static bool BuiltIn(string name, int vendor, double ownMb)
         {
-            if (vendor == 0x5143) return true; if (vendor == 0x8086) return ownMb < 4096 && !Regex.IsMatch(name ?? "", @"\bArc\b.*A\d{3}", RegexOptions.IgnoreCase);
+            if (vendor == 0x5143 || vendor == 0x4D4F4351 || Regex.IsMatch(name ?? "", @"\bAdreno\b", RegexOptions.IgnoreCase)) return true;   /* Qualcomm: its PCI number, or the ACPI one ("QCOM") that DXGI gives on a Snapdragon PC */
+            if (vendor == 0x8086) return ownMb < 4096 && !Regex.IsMatch(name ?? "", @"\bArc\b.*A\d{3}", RegexOptions.IgnoreCase);
             return Regex.IsMatch(name ?? "", @"Radeon(\(TM\))? ((RX )?Vega \d+ |R\d )?Graphics\b|Radeon(\(TM\))? (\d{3}M|80[4-6]0S)\b", RegexOptions.IgnoreCase);
         }
         // 21 Dec (duplicate reads): one word for MSFT_PhysicalDisk HealthStatus everywhere - 5 is "not reported", never "healthy"
@@ -171,11 +177,25 @@ namespace AdeeboMeter
             if (found.Count == rams.Count) return Math.Min(ch, 8);   /* PC-037: every stick names its channel - A1 and A2 are one channel; bug-hunt ML-155: workstations have 6 or 8 (A-H) */
             return ch >= 2 ? Math.Min(ch, 8) : Math.Min(rams.Count, 2);
         }
+        // a second stick is only advice where one can go in: not soldered, a free slot (when Windows says how many), and a real PC
+        internal static bool IsVm(Specs s) { return Regex.IsMatch(s.Maker + " " + s.Model, @"Virtual Machine|VMware|VirtualBox|innotek|QEMU|\bKVM\b|Bochs|Parallels|\bXen\b|HVM domU", RegexOptions.IgnoreCase); }
+        internal static bool StickFits(Specs s) { return !s.Soldered && s.RamSticks >= 1 && !IsVm(s) && !(s.Slots > 0 && s.Slots <= s.RamSticks); }
+        // one channel: 1 worth a look, 3 this PC was built with one slot, or its memory isn't real (a virtual machine), 0 not one channel
+        internal static int OneChannelLv(Specs s) { return s.Channels != 1 ? 0 : s.Soldered || StickFits(s) ? 1 : 3; }
         internal static string ChText(Specs s) { return s.Channels <= 0 ? "channels not reported" : s.Channels + " channel" + (s.Channels > 1 ? "s" : ""); }
 
         // ---------- ceilings: what each part can do at most, from its specs
         static readonly double[] LaneGBs = { 0, 0.25, 0.5, 0.985, 1.969, 3.938, 7.877 };   /* PCIe gen 1..6, one lane, after line coding */
         internal static double PcieMBs(int gen, int width) { return gen <= 0 || width <= 0 || gen >= LaneGBs.Length ? double.NaN : LaneGBs[gen] * width * 1000; }
+        // how a measured speed stands against the ceiling. Over PCIe the ceiling is the link's, not the drive's: a healthy low-cost SSD fills a fifth
+        // of a fast one, so there it is slow under 1,000 MB/s and a problem under 500 (or under the share, on a narrow link)
+        internal static bool LinkCeil(Disk d, double ceil) { return d != null && (d.Bus == "NVMe" || ceil > 1000); }
+        internal static int DiskLv(Disk d, double mb, double ceil, bool write, bool crowd)
+        {
+            if (double.IsNaN(mb) || double.IsNaN(ceil) || ceil <= 0) return 3; double red = ceil * (write ? 0.2 : 0.25), amber = ceil * (write ? 0.4 : 0.5);
+            if (LinkCeil(d, ceil)) { red = Math.Min(red, 500); amber = Math.Min(amber, 1000); }
+            return mb < red ? (crowd ? 1 : 2) : mb < amber ? 1 : 0;
+        }
         // the most this disk can move in one direction, MB/s; why: the sentence behind the number
         internal static double DiskCeiling(Disk d, out string why)
         {

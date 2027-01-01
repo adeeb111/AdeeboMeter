@@ -257,7 +257,7 @@ namespace AdeeboMeter
         public static double Done01(long used) { var p = Prog; if (p == null || used <= 0) return 0; return Math.Max(0, Math.Min(0.99, p.Bytes / (double)used)); }
 
         // ---------- history: one line per check, and the biggest folders of the last two
-        public sealed class History { public List<long[]> Checks = new List<long[]>(); public Dictionary<string, long> Now = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase), Before = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase); public DateTime BeforeAt; }
+        public sealed class History { public List<long[]> Checks = new List<long[]>(); public Dictionary<string, long> Now = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase), Before = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase); public DateTime BeforeAt; public bool NowLean, BeforeLean; }   /* Lean: memory ran short in that walk, so its list of folders is not complete */
         /* Checks: { ticks (UTC), used, total } oldest first */
         static readonly Dictionary<string, History> cache = new Dictionary<string, History>(StringComparer.OrdinalIgnoreCase);
         public static History HistoryOf(string drive)
@@ -278,6 +278,7 @@ namespace AdeeboMeter
                     var f = line.Split('\t'); long a, b, c;
                     if (f[0] == "check" && f.Length >= 4 && long.TryParse(f[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out a) && long.TryParse(f[2], NumberStyles.Integer, CultureInfo.InvariantCulture, out b) && long.TryParse(f[3], NumberStyles.Integer, CultureInfo.InvariantCulture, out c)) h.Checks.Add(new[] { a, b, c });
                     else if (f[0] == "f" && f.Length >= 4 && long.TryParse(f[2], NumberStyles.Integer, CultureInfo.InvariantCulture, out a)) (f[1] == "1" ? h.Now : h.Before)[f[3]] = a;
+                    else if (f[0] == "lean" && f.Length >= 2) { if (f[1] == "1") h.NowLean = true; else h.BeforeLean = true; }   /* a line of its own: an older AdeeboMeter skips it */
                     else if (f[0] == "before" && f.Length >= 2 && long.TryParse(f[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out a)) h.BeforeAt = new DateTime(a, DateTimeKind.Utc).ToLocalTime();
                 }
             }
@@ -306,6 +307,7 @@ namespace AdeeboMeter
             var b = new StringBuilder("history\t1\n");
             foreach (var c in keep) b.Append("check\t").Append(c[0].ToString(CultureInfo.InvariantCulture)).Append('\t').Append(c[1].ToString(CultureInfo.InvariantCulture)).Append('\t').Append(c[2].ToString(CultureInfo.InvariantCulture)).Append('\n');
             if (old.Now.Count > 0 && keep.Count >= 2) b.Append("before\t").Append(keep[keep.Count - 2][0].ToString(CultureInfo.InvariantCulture)).Append('\n');
+            if (old.NowLean) b.Append("lean\t0\n"); if (s.Lean) b.Append("lean\t1\n");
             foreach (var kv in old.Now) b.Append("f\t0\t").Append(kv.Value.ToString(CultureInfo.InvariantCulture)).Append('\t').Append(kv.Key.Replace('\t', ' ')).Append('\n');
             foreach (var kv in FolderSizes(s)) b.Append("f\t1\t").Append(kv.Value.ToString(CultureInfo.InvariantCulture)).Append('\t').Append(kv.Key.Replace('\t', ' ')).Append('\n');
             try { SafeFile.WriteText(Storage.HistoryFor(s.Drive), b.ToString()); }
@@ -354,7 +356,7 @@ namespace AdeeboMeter
         {
             long now, was; bool n1 = h.Now.TryGetValue(path, out now), n0 = h.Before.TryGetValue(path, out was);
             if (n1 && n0) return now - was;
-            if (!n1 && !n0) return null;
+            if (!n1 && !n0 || n1 && !n0 && h.BeforeLean || n0 && !n1 && h.NowLean) return null;   /* missing from a short list isn't missing from the drive */
             long? pd = ParentDelta(h, path); if (pd == null) return null;
             const long Listed = 10L << 20;   /* FolderSizes keeps 10 MB and up */
             if (n1) { long least = Math.Max(0, now - pd.Value); return least < Listed && now - least > 0 ? now - least : (long?)null; }   /* it was at least this much before: under 10 MB = really new */

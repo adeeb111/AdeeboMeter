@@ -21,14 +21,17 @@ namespace AdeeboMeter
             public readonly List<Tuple<DateTime, string>> When = new List<Tuple<DateTime, string>>();   /* every record: (when, kind) - the diagnosis sequences them */
             public bool Read { get { return Err == ""; } }
         }
+        // the drivers of a disk controller: Windows' own, Intel's (iaStorVD: laptops from 2021 on) and AMD's
+        static readonly string[] Ports = { "stornvme", "storahci", "iaStorAC", "iaStorA", "iaStorVD", "iaStorAVC", "iaStorV", "rcraid", "rcbottom" };
+        internal static bool AsksPort(string provider) { return Q.Contains("'" + provider + "'") && Ports.Contains(provider); }
         // the corrected-error warnings are read on their own: thousands of them must not push the blue screens and disk errors out of one cap
         const string QWarn = "Provider[@Name='Microsoft-Windows-WHEA-Logger'] and Level=3";
-        const string Q = "(Provider[@Name='Microsoft-Windows-WHEA-Logger'] and (Level=1 or Level=2))"
+        static readonly string Q = "(Provider[@Name='Microsoft-Windows-WHEA-Logger'] and (Level=1 or Level=2))"
             + " or (EventID=41 and Provider[@Name='Microsoft-Windows-Kernel-Power'])"
             + " or (EventID=1001 and (Provider[@Name='Microsoft-Windows-WER-SystemErrorReporting'] or Provider[@Name='BugCheck']))"
             + " or (EventID=4101 and Provider[@Name='Display'])"
             + " or ((Provider[@Name='disk'] or Provider[@Name='Ntfs']) and (EventID=7 or EventID=11 or EventID=55 or EventID=153))"
-            + " or ((Provider[@Name='stornvme'] or Provider[@Name='storahci'] or Provider[@Name='iaStorAC'] or Provider[@Name='iaStorA']) and (EventID=129 or EventID=11))";
+            + " or ((" + string.Join(" or ", Ports.Select(p => "Provider[@Name='" + p + "']")) + ") and (EventID=129 or EventID=11))";
         static volatile Counts last; static readonly object k = new object();
         public static Counts Get(int maxMin = 10)
         {
@@ -77,7 +80,7 @@ namespace AdeeboMeter
                 string p = e.Item4;
                 if (p == "Microsoft-Windows-WHEA-Logger") { if (e.Item3 == 3) c.WheaWarn++; else { c.Whea++; c.When.Add(Tuple.Create(e.Item1, "whea")); } }
                 else if (e.Item2 == 4101) { c.GpuResets++; c.When.Add(Tuple.Create(e.Item1, "gpureset")); }
-                else if (p == "stornvme" || p == "storahci" || p.StartsWith("iaStor", StringComparison.Ordinal)) { c.DiskResets++; c.When.Add(Tuple.Create(e.Item1, "diskreset")); }
+                else if (Ports.Contains(p) || p.StartsWith("iaStor", StringComparison.Ordinal)) { c.DiskResets++; c.When.Add(Tuple.Create(e.Item1, "diskreset")); }
                 else if (p.EndsWith(Out, StringComparison.Ordinal)) c.DiskOther++;
                 else if (p.EndsWith(Gone, StringComparison.Ordinal)) c.DiskGone++;
                 else if (p == "disk" || p == "Ntfs") { c.DiskErrors++; c.When.Add(Tuple.Create(e.Item1, "disk")); }

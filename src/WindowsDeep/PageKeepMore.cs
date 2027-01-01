@@ -44,13 +44,15 @@ namespace AdeeboMeter
 
         // ================================================================== Markets: the line to your broker, ten knocks (connect, then close)
         internal sealed class LineDay { public string Host = ""; public double Ms = -1; public int Tried, Lost, Refused; }
-        internal static LineDay ReadLine(Func<bool> stop)
+        internal static LineDay ReadLine(Func<bool> stop, Func<bool> online)
         {
-            string host = Cfg.TradeHost; if (host == "" || Policy.NoOnline) return null; var l = LineCheck.Look(host, 10, stop); if (stop()) return null; return Of(host, l);
+            string host = Cfg.TradeHost; if (host == "" || Policy.NoOnline) return null; var l = LineCheck.Look(host, 10, stop); if (stop()) return null; return Heard(Of(host, l), online);
         }
+        // no answer at all while this PC's own internet wasn't answering (or wasn't measured) says nothing about the broker: nothing is kept
+        internal static LineDay Heard(LineDay d, Func<bool> online) { return d.Ms < 0 && d.Refused == 0 && d.Tried > 0 && !online() ? null : d; }
         internal static LineDay Of(string host, List<WatchKit.Sample> l) { double ms = Ring.Middle(l.Where(s => !double.IsNaN(s.Far)).Select(s => s.Far).ToArray()); return new LineDay { Host = host, Ms = double.IsNaN(ms) ? -1 : ms, Tried = l.Count(s => !s.NoProbe || s.Refused), Lost = l.Count(s => s.FarLost && !s.NoProbe && !s.Refused), Refused = l.Count(s => s.Refused) }; }
         // 0 good, 1 slow, 2 bad, 3 couldn't be asked - LineCheck.Decide's own lines, without a word about "now"
-        internal static int LineLv(LineDay d) { return d == null || d.Tried == 0 ? 3 : d.Ms < 0 ? 2 : d.Ms > 320 || d.Lost * 100 / d.Tried >= 6 && d.Lost > 1 ? 2 : d.Ms > 120 || d.Lost > 0 ? 1 : 0; }
+        internal static int LineLv(LineDay d) { return d == null || d.Tried == 0 || d.Refused >= d.Tried /* the server is there and said no to that port */ ? 3 : d.Ms < 0 ? 2 : d.Ms > 320 || d.Lost * 100 / d.Tried >= 6 && d.Lost > 1 ? 2 : d.Ms > 120 || d.Lost > 0 ? 1 : 0; }
 
         // ================================================================== Network Doctor
         internal sealed class Doc { public Doctor.Result R; public int Suspect = -1; }

@@ -529,7 +529,7 @@ namespace AdeeboMeter
                 {
                     if (GpuNow.EngOf("pid_1_luid_0x00000000_0x0000D1A3_phys_0_eng_0_engtype_3D") != "3D" || GpuNow.EngOf("x_engtype_Compute_0") != "Compute" || GpuNow.EngOf("x_engtype_Cuda") != "Compute" || GpuNow.EngOf("x_engtype_VideoDecode") != "Decode" || GpuNow.EngOf("x_engtype_VideoEncode") != "Encode" || GpuNow.EngOf("x_engtype_Copy") != "Copy" || GpuNow.EngOf("x_engtype_Security") != "") bad.Add("engine names");
                     if (GpuNow.HeldBy("0x0000000000000004") != "power" || GpuNow.HeldBy("0x20") != "heat" || GpuNow.HeldBy("0x0000000000000001") != "idle" || GpuNow.HeldBy("0x0") != "none" || GpuNow.HeldBy("[N/A]") != "" || GpuNow.HeldBy("0x44") != "heat") bad.Add("held back by");
-                    var s = new GpuNow.Snap { At = DateTime.Now, Real = true, Name = "Test GPU", DedTotalMb = 24576, DedUsedMb = 23000, SharedUsedMb = 900, Busy = 60 };
+                    var s = new GpuNow.Snap { At = DateTime.Now, Real = true, Name = "Test GPU", DedTotalMb = 24576, DedUsedMb = 23000, SharedUsedMb = 1900, Busy = 60 };
                     s.Apps.Add(new GpuNow.App { Name = "ollama", DedMb = 18000, Busy = 50 }); s.Apps.Add(new GpuNow.App { Name = "Game-Win64", DedMb = 3000, Busy = 10 });
                     GpuNow.Parse(s, "74, 312.5, 350.00, 1785, 2100, 9751, 9751, 68, 4, 16, 4, 16, 0x0000000000000004, 566.36".Split(',').Select(z => z.Trim()).ToArray());
                     if (!s.Nv || s.TempC != 74 || s.Watts != 312.5 || s.Held != "power" || s.Driver != "566.36" || s.LinkWidth != 16 || s.Fan != 68) bad.Add("nvidia-smi line: " + s.TempC + " " + s.Held + " " + s.Driver);
@@ -543,14 +543,14 @@ namespace AdeeboMeter
                     var d = GpuNow.ToDict(s); if (!(d["programs"] is List<object>) || !d.ContainsKey("temperature_c") || !d.ContainsKey("engines_pct")) bad.Add("gpu answer");
                     var none = GpuNow.Verdict(new GpuNow.Snap(), out lv); if (lv != 3) bad.Add("no card: " + none);
                     // hardware: what holds it back
-                    var f = new HwLive.Facts { Whea = 0, BlueScreens = 1, GpuResets = 0 }; f.Sticks.Add(new HwLive.Stick { Gb = 16, Mts = 2133, Rated = 3200 }); f.Screens.Add(new HwLive.Screen { Name = "Screen 1", W = 2560, H = 1440, Hz = 60, MaxHz = 165 });
+                    var f = new HwLive.Facts { Whea = 0, BlueScreens = 2, GpuResets = 0 }; f.Sticks.Add(new HwLive.Stick { Gb = 16, Mts = 2133, Rated = 3200 }); f.Screens.Add(new HwLive.Screen { Name = "Screen 1", W = 2560, H = 1440, Hz = 60, MaxHz = 165 });
                     var l = new HwLive.Live { Busy = 20, Limit = 100, PagesIn = 900, Dpc = 0.5, CommitMb = 15000, CommitLimitMb = 16000 };   /* pages read back count only with memory pressure; Limit 100 = not held back */
                     var h = HwLive.Holding(null, f, l, null); string hs = string.Join(" | ", h.Select(z => z.Text));
                     if (!h.Any(z => z.Where == "memory" && z.Text.Contains("2,133 of 3,200")) || !h.Any(z => z.Where == "screens" && z.Text.Contains("60 of 165")) || !h.Any(z => z.Where == "errors" && z.Lv == 2) || !h.Any(z => z.Text.Contains("pages/s"))) bad.Add("holding back: " + hs);
                     int hl; if (HwLive.Headline(h, out hl).IndexOf("things are holding", StringComparison.Ordinal) < 0 || hl != 2) bad.Add("headline");
                     if (HwLive.Holding(null, new HwLive.Facts { Whea = 0, BlueScreens = 0, GpuResets = 0 }, new HwLive.Live(), null).Count != 0) bad.Add("a quiet PC holds nothing back");
                     if (!HwLive.Holding(null, null, new HwLive.Live { Limit = 77 }, null).Any(z => z.Where == "cpu") || HwLive.Holding(null, null, new HwLive.Live { Limit = 100, PagesIn = 900, CommitMb = 4000, CommitLimitMb = 16000 }, null).Count != 0) bad.Add("firmware allowing 77% isn't held back, or pages read back with free memory count as short");
-                    var hr = HwLive.Rows("", null, f, l, s); if (hr[0][1] != "Verdict" || !hr.Any(r => r[1] == "MEMORY") || !hr.Any(r => r[1] == "Blue screens" && r[2] == "1") || !hr.Any(r => r[1] == "Not read")) bad.Add("hardware rows");
+                    var hr = HwLive.Rows("", null, f, l, s); if (hr[0][1] != "Verdict" || !hr.Any(r => r[1] == "MEMORY") || !hr.Any(r => r[1] == "Blue screens" && r[2] == "2") || !hr.Any(r => r[1] == "Not read")) bad.Add("hardware rows");
                     var hd = HwLive.ToDict("", null, f, l, s); if (!(hd["holding_back"] is List<object>) || !hd.ContainsKey("hardware_errors_30_days")) bad.Add("hardware answer: " + string.Join(",", hd.Keys));
                     // the assistants and the command line ask the same; flows can start on them
                     foreach (var t in new[] { "gpu_now", "hardware_now" }) if (!Memory.Tools.Contains(t) || !Mcp.Tools.Any(z => z[0] == t && z[3] == "1")) bad.Add(t + " not wired");

@@ -19,7 +19,7 @@ namespace AdeeboMeter
     static class GpuNow
     {
         internal sealed class App { public string Name = ""; public int Pid; public double Busy, DedMb; }
-        internal sealed class Card { public long Luid; public string Name = ""; public bool Integrated; public double DedTotalMb = double.NaN, SharedTotalMb = double.NaN, DedUsedMb = double.NaN, SharedUsedMb = double.NaN, Busy = double.NaN; public readonly Dictionary<string, double> Eng = new Dictionary<string, double>(StringComparer.Ordinal); public readonly Dictionary<int, double> PidBusy = new Dictionary<int, double>(); internal readonly Dictionary<int, Dictionary<string, double>> PidEng = new Dictionary<int, Dictionary<string, double>>(); }
+        internal sealed class Card { public long Luid; public string Name = ""; public bool Integrated; public double DedTotalMb = double.NaN, SharedTotalMb = double.NaN, DedUsedMb = double.NaN, SharedUsedMb = double.NaN, Busy = double.NaN; public readonly Dictionary<string, double> Eng = new Dictionary<string, double>(StringComparer.Ordinal); public readonly Dictionary<int, double> PidBusy = new Dictionary<int, double>(), Pid3D = new Dictionary<int, double>(); internal readonly Dictionary<int, Dictionary<string, double>> PidEng = new Dictionary<int, Dictionary<string, double>>(); }
         internal sealed class Snap
         {
             public readonly List<Card> Cards = new List<Card>();   /* every card (built-in and dedicated) - the main one's numbers are also below */
@@ -37,8 +37,14 @@ namespace AdeeboMeter
             public double RoomMb() { return Integrated ? SharedTotalMb : DedTotalMb; }
             public double FreeMb() { return double.IsNaN(DedTotalMb) || double.IsNaN(DedUsedMb) ? double.NaN : Math.Max(0, DedTotalMb - DedUsedMb); }
             public double MemPct() { return double.IsNaN(DedTotalMb) || DedTotalMb <= 0 || double.IsNaN(DedUsedMb) ? double.NaN : 100 * DedUsedMb / DedTotalMb; }
+            // full AND spilled: a game or a model fills the card on purpose. Short only when 1 GB or more had to move into the PC's own memory (as PcRecord.GpuShort)
+            public bool Short() { return !Integrated && Spilled(DedUsedMb, DedTotalMb, SharedUsedMb); }
+            // on fewer lanes than it can use. The speed of a lane isn't judged: a card lowers it by itself, also at light work. On a laptop 8 lanes are by design
+            public bool Narrow(bool laptop) { return !Integrated && !laptop && LinkWidth > 0 && LinkWidth < MaxWidth && Busy >= NarrowBusy; }
             public bool Hot() { return Held == "heat" || TempC >= Limits.GpuHotC; }
         }
+        internal const double NarrowBusy = 80;
+        internal static bool Spilled(double usedMb, double totalMb, double sharedMb) { return totalMb > 0 && 100 * usedMb / totalMb >= Limits.GpuMemFull && !(sharedMb < 1024); }
         static volatile Snap last; static volatile bool busy; static DateTime touched = DateTime.MinValue; static readonly object k = new object();
         internal static bool Testing; internal static Snap TestSnap;
         public static Snap Last { get { return Testing ? TestSnap : last; } }
@@ -165,7 +171,7 @@ namespace AdeeboMeter
                         { Dictionary<string, double> pe; if (!tgt.TryGetValue(pid, out pe)) tgt[pid] = pe = new Dictionary<string, double>(); Top(pe, e, x); }
                     }
                     foreach (var he in has) { var card = CardOf(he.Item1); if (card != null && !card.Eng.ContainsKey(he.Item2)) card.Eng[he.Item2] = 0; }   /* listed and idle: 0 - not listed: not there, never 0 */
-                    foreach (var c in s.Cards) { c.Busy = has.Count == 0 ? double.NaN : c.Eng.Count == 0 ? 0 : c.Eng.Values.Max(); foreach (var kv in c.PidEng) c.PidBusy[kv.Key] = kv.Value.Values.Max(); c.PidEng.Clear(); }   /* as Task Manager: the busiest engine */
+                    foreach (var c in s.Cards) { c.Busy = has.Count == 0 ? double.NaN : c.Eng.Count == 0 ? 0 : c.Eng.Values.Max(); foreach (var kv in c.PidEng) { c.PidBusy[kv.Key] = kv.Value.Values.Max(); double d3; if (kv.Value.TryGetValue("3D", out d3)) c.Pid3D[kv.Key] = d3; } c.PidEng.Clear(); }   /* as Task Manager: the busiest engine */
                     var mc = CardOf(main.Luid); if (mc != null) { foreach (var kv in mc.Eng) s.Eng[kv.Key] = kv.Value; s.Busy = mc.Busy; }
                     foreach (var kv in byPid) s.PidBusy[kv.Key] = kv.Value.Values.Max();   /* per program, as Task Manager: its busiest engine */
                 }
@@ -474,22 +480,22 @@ namespace AdeeboMeter
             if (s == null) return "Reading the graphics card...";
             if (!s.Real) return "Windows lists no graphics card here (a remote session or a virtual machine shows none).";
             double mp = s.MemPct();
-            if (!s.Integrated && mp >= Limits.GpuMemFull) { lv = 1; return "Graphics memory is nearly full (" + Gb(s.DedUsedMb) + " of " + Gb(s.DedTotalMb) + ")" + (s.Apps.Count > 0 ? " - " + s.Apps[0].Name + " holds " + Gb(s.Apps[0].DedMb) : "") + ". A game or model starting now spills into slower shared memory."; }
+            if (s.Short()) { lv = 1; return "Graphics memory is nearly full (" + Gb(s.DedUsedMb) + " of " + Gb(s.DedTotalMb) + ")" + (s.Apps.Count > 0 ? " - " + s.Apps[0].Name + " holds " + Gb(s.Apps[0].DedMb) : "") + ". Programs already spill into slower shared memory."; }
             if (s.Hot()) { lv = 1; return "The graphics card is held back by heat" + (double.IsNaN(s.TempC) ? "" : " (" + Math.Round(s.TempC).ToString(CultureInfo.InvariantCulture) + "°C)") + " - clean the fans and give it air."; }
+            if (s.Held == "hardware") { lv = 1; return "The graphics card slows itself down (heat or power)" + (double.IsNaN(s.TempC) ? "" : ", at " + Math.Round(s.TempC).ToString(CultureInfo.InvariantCulture) + "°C") + " - check its fans and its power cables."; }
             if (s.Held == "power" && s.Busy >= 80) { lv = 0; return "Working hard (" + Math.Round(s.Busy).ToString(CultureInfo.InvariantCulture) + "%) at its power limit - normal under a full load."; }
-            if (s.MaxWidth > 0 && s.Busy >= 30 && (s.LinkWidth < s.MaxWidth || s.LinkGen < s.MaxGen)) { lv = 1; return "Busy on a narrower slot link than it can use (PCIe " + s.LinkGen + ".0 x" + s.LinkWidth + " of " + s.MaxGen + ".0 x" + s.MaxWidth + ") - check it sits in the top full-length slot."; }
+            if (s.Narrow(HwLive.HasBattery())) { lv = 1; return "Busy on fewer lanes than it can use (x" + s.LinkWidth + " of x" + s.MaxWidth + ") - check it sits in the top full-length slot."; }
             lv = double.IsNaN(s.Busy) ? 3 : 0;   /* 21 Dec: not read isn't fine */
             if (double.IsNaN(s.Busy)) return s.Name + " - Windows didn't report how busy it is.";
-            return s.Busy < 5 ? "Resting - nothing is using the graphics card much." : "Fine - " + Math.Round(s.Busy).ToString(CultureInfo.InvariantCulture) + "% busy" + (double.IsNaN(mp) || s.Integrated ? "" : ", " + Math.Round(mp).ToString(CultureInfo.InvariantCulture) + "% of its memory used") + ".";
+            return s.Busy < 5 ? "Resting - nothing is using the graphics card much." : "Fine - " + Math.Round(s.Busy).ToString(CultureInfo.InvariantCulture) + "% busy" + (double.IsNaN(mp) || s.Integrated ? "" : ", " + Math.Round(mp).ToString(CultureInfo.InvariantCulture) + "% of its memory used" + (mp >= Limits.GpuMemFull ? " (full, but nothing spills yet)" : "")) + ".";
         }
         // Gamer's question: is it the graphics card? (a game named: who else holds the card while it runs)
         public static string Blame(Snap s, string game, out int lv)
         {
             lv = 3; if (s == null || !s.Real) return "";
             var others = s.Apps.Where(a => game == null || a.Name.IndexOf(game, StringComparison.OrdinalIgnoreCase) < 0).ToList();
-            double mp = s.MemPct();
-            if (!s.Integrated && mp >= Limits.GpuMemFull) { lv = 1; var big = others.FirstOrDefault(); return "The graphics card is out of memory" + (big != null && big.DedMb >= 1024 ? " - " + big.Name + " holds " + Gb(big.DedMb) : "") + ", so the game spills into slower shared memory."; }
-            if (s.Hot()) { lv = 1; return "The graphics card is slowing down from heat."; }
+            if (s.Short()) { lv = 1; var big = others.FirstOrDefault(); return "The graphics card is out of memory" + (big != null && big.DedMb >= 1024 ? " - " + big.Name + " holds " + Gb(big.DedMb) : "") + ", so the game spills into slower shared memory."; }
+            if (s.Hot()) { lv = 1; return "The graphics card is slowing down from heat."; } if (s.Held == "hardware") { lv = 1; return "The graphics card slows itself down (heat or power)."; }
             if (s.Busy >= 97) { lv = 1; return "The graphics card is the limit right now (" + Math.Round(s.Busy).ToString(CultureInfo.InvariantCulture) + "% busy) - lower the graphics settings for more frames."; }
             if (double.IsNaN(s.Busy)) return "Can't tell - Windows didn't report how busy the graphics card is.";   /* 21 Dec: level 3, never "not the graphics card" */
             lv = 0; return "Not the graphics card - " + Math.Round(s.Busy).ToString(CultureInfo.InvariantCulture) + "% busy, not slowing.";
@@ -514,7 +520,7 @@ namespace AdeeboMeter
             r.Add(R(lv, "Verdict", v)); if (s == null || !s.Real) return r;
             r.Add(R(3, "Card", s.Name + (s.Driver != "" ? " · driver " + s.Driver : "")));
             if (!double.IsNaN(s.Busy)) r.Add(R(0, "Busy", Math.Round(s.Busy).ToString(CultureInfo.InvariantCulture) + "%" + (!s.Eng.Values.Any(v2 => v2 >= 0.5) ? "" : " (" + string.Join(", ", EngOrder.Where(e => s.Eng.ContainsKey(e) && s.Eng[e] >= 0.5).Select(e => EngName(e) + " " + Math.Round(s.Eng[e]).ToString(CultureInfo.InvariantCulture) + "%")) + ")")));
-            if (!double.IsNaN(s.DedUsedMb)) r.Add(R(s.MemPct() >= Limits.GpuMemFull && !s.Integrated ? 1 : 0, "Memory", s.Integrated ? Gb(s.SharedUsedMb) + " borrowed from the PC" : Gb(s.DedUsedMb) + " of " + Gb(s.DedTotalMb) + (s.SharedUsedMb > 300 ? " + " + Gb(s.SharedUsedMb) + " in shared memory" : "")));
+            if (!double.IsNaN(s.DedUsedMb)) r.Add(R(s.Short() ? 1 : 0, "Memory", s.Integrated ? Gb(s.SharedUsedMb) + " borrowed from the PC" : Gb(s.DedUsedMb) + " of " + Gb(s.DedTotalMb) + (s.SharedUsedMb > 300 ? " + " + Gb(s.SharedUsedMb) + " in shared memory" : "")));
             if (!double.IsNaN(s.TempC)) r.Add(R(s.Hot() ? 1 : 0, "Temperature", Math.Round(s.TempC).ToString(CultureInfo.InvariantCulture) + "°C" + (double.IsNaN(s.Fan) ? "" : " · fan " + Math.Round(s.Fan).ToString(CultureInfo.InvariantCulture) + "%")));
             if (!double.IsNaN(s.Watts)) r.Add(R(0, "Power", Math.Round(s.Watts).ToString(CultureInfo.InvariantCulture) + " W" + (double.IsNaN(s.WattLimit) ? "" : " of " + Math.Round(s.WattLimit).ToString(CultureInfo.InvariantCulture) + " W")));
             if (!double.IsNaN(s.Clk)) r.Add(R(0, "Clocks", "core " + Math.Round(s.Clk).ToString(CultureInfo.InvariantCulture) + (double.IsNaN(s.ClkMax) ? "" : " of " + Math.Round(s.ClkMax).ToString(CultureInfo.InvariantCulture)) + " MHz · memory " + Math.Round(s.MemClk).ToString(CultureInfo.InvariantCulture) + " MHz"));

@@ -39,14 +39,21 @@ namespace AdeeboMeter
             if (!run.Stop) { var w = WifiBand(); if (w != null) rows.Add(w); }
             if (!run.Stop) rows.AddRange(ScreenRows(Screens()));
             if (!run.Stop) rows.AddRange(UsbRows(PcInside.Usb()));
-            if (s != null) rows.Add(s.Channels == 1 && !s.Soldered ? R(1, SpRam, "one channel - about half the speed it could have", "A second matching stick lets the processor read both at once.", "w", "tool:ramcheck") : s.Channels <= 0 ? R(3, SpRam, "Windows doesn't say how the sticks are wired", "", "u") : R(0, SpRam, s.Channels == 1 ? "one channel, soldered - as this PC was built" : s.Channels + " channels", "", "w"));
+            if (s != null) rows.Add(s.Channels == 1 && HwSpecs.IsVm(s) ? R(3, SpRam, "a virtual machine - its memory is the host PC's", "", "i") : s.Channels == 1 && HwSpecs.StickFits(s) ? R(1, SpRam, "one channel - about half the speed it could have", "A second matching stick lets the processor read both at once.", "w", "tool:ramcheck") : s.Channels <= 0 ? R(3, SpRam, "Windows doesn't say how the sticks are wired", "", "u") : R(0, SpRam, s.Channels == 1 ? (s.Soldered ? "one channel, soldered" : "one channel, no free slot") + " - as this PC was built" : s.Channels + " channels", "", "w"));
             rows.Add(SaverOn() ? R(1, SpSaver, "on - it slows this PC down on purpose", "Plug in, or turn it off in Settings.", "w", "fix:ms-settings:batterysaver") : R(0, SpSaver, "off", "", "w"));
             /* an idle PC is always cool: heat is judged only while the processor works, and the row says so */
             double cpu = m == null ? double.NaN : m.Cpu.Avg(10);
-            if (!run.Stop && !double.IsNaN(cpu) && cpu >= 50) { var held = HwTools.Cpu(run).FirstOrDefault(r => r.Length > 2 && (r[0] == "1" || r[0] == "2")); rows.Add(held != null ? R(1, SpHeat, held[1] + " - " + held[2], held.Length > 3 ? held[3] : "", "m", "tool:cpuheld") : R(0, SpHeat, "busy now, and not held back", "", "m")); }
+            if (!run.Stop && !double.IsNaN(cpu) && cpu >= 50) rows.Add(HeatRow(HwTools.Cpu(run)));
             else rows.Add(R(3, SpHeat, "not judged - this PC is resting", "Run this again while it's busy: an idle PC is always cool.", "i", "tool:cpuheld"));
             rows.Insert(0, FullVerdict(rows, run.Stop));
             return rows;
+        }
+        // the processor test's own verdict, and heat only when it names heat: on battery or in battery saver it is slower on purpose
+        internal static string[] HeatRow(List<string[]> cpu)
+        {
+            var v = cpu.FirstOrDefault(r => r.Length > 2 && r[1] == "Verdict"); if (v == null || v[0] == "3") return R(3, SpHeat, "couldn't be measured", "", "u", "tool:cpuheld");
+            if (v[0] == "0") return R(0, SpHeat, "busy now, and not held back", "", "m");
+            return v[2].IndexOf("heat", StringComparison.OrdinalIgnoreCase) >= 0 ? R(1, SpHeat, v[2], "", "m", "tool:cpuheld") : R(3, SpHeat, "slower, but not by heat - " + v[2], "", "m", "tool:cpuheld");
         }
         internal static string[] FullVerdict(List<string[]> rows, bool stopped)
         {
@@ -77,6 +84,8 @@ namespace AdeeboMeter
             if (band == "") return R(3, SpWifi, "Windows doesn't say which band", "", "u");
             if (!band.StartsWith("2.4", StringComparison.Ordinal)) return R(0, SpWifi, band, "", "w");
             var better = now.Ssid == "" ? null : air.Where(b => b.Ssid == now.Ssid && !b.Band.StartsWith("2.4", StringComparison.Ordinal) && b.Band != "" && b.Rssi >= -67).OrderByDescending(b => b.Rssi).FirstOrDefault();
+            // your own access point missing from the list, or not one faster network in it: the look around failed, or this adapter hears 2.4 GHz only
+            if (better == null && (me == null || now.Ssid == "" || !air.Any(b => b.Band != "" && !b.Band.StartsWith("2.4", StringComparison.Ordinal)))) return R(3, SpWifi, "2.4 GHz - couldn't see the other bands", "", "u");
             return better == null ? R(0, SpWifi, "2.4 GHz - the faster bands aren't strong enough here", "", "w")
                 : R(1, SpWifi, "on 2.4 GHz, but the same network is strong on " + better.Band + " (" + better.Rssi + " dBm)", "Turn Wi-Fi off and on. If it keeps coming back to 2.4 GHz: Device Manager > your Wi-Fi adapter > Advanced > Preferred band.", "w", "link");
         }
@@ -241,16 +250,19 @@ namespace AdeeboMeter
             if (d.TryGetValue("WakeSourceText", out v)) w.Text = Program.Plain(v).Trim(); return w;
         }
         // the source in plain words: Windows' own text when it names a device or a task
-        internal static string WakeBy(Wake w) { return w.You && w.By != "" ? w.By + (w.Text != "" && !InputLike(w.Text) ? " (Windows also names " + Draw.Trunc(w.Text, 70) + ")" : "") : w.Type == 1 ? "the power button or lid" : w.Type == 6 ? "a scheduled task" + (w.Text != "" ? ": " + Draw.Trunc(w.Text, 90) : "") : w.Text != "" ? Draw.Trunc(w.Text, 90) : "Windows didn't record what"; }
+        internal static string WakeBy(Wake w) { return w.You && w.By != "" ? w.By + (w.Text != "" && !InputLike(w.Text) ? " (Windows also names " + Draw.Trunc(w.Text, 70) + ")" : "") : w.Type == 1 || w.Type != 6 && LidLike(w.Text) ? "the power button or lid" : w.Type == 6 ? "a scheduled task" + (w.Text != "" ? ": " + Draw.Trunc(w.Text, 90) : "") : w.Text != "" ? Draw.Trunc(w.Text, 90) : "Windows didn't record what"; }
         // a mouse, a keyboard, or the USB hub one is plugged into: someone may have touched it, and Windows doesn't say. Never "by itself"
         static readonly Regex inputLike = new Regex(@"mouse|keyboard|touch\s?(pad|screen)|trackpad|trackpoint|\bHID\b|fingerprint|USB.*(hub|host controller)|hub.*USB|USB (Input|Composite) Device|USB Receiver|(concentrat?eur|concentrador|集线器|হাব|موزع).*USB|USB.*(concentrat?eur|concentrador|集线器|হাব|موزع)|souris|clavier|pavé tactile|rat[oó]n|teclado|panel táctil|ماوس|لوحة (ال)?مفاتيح|মাউস|কীবোর্ড|鼠标|键盘|触摸板", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
         internal static bool InputLike(string device) { return inputLike.IsMatch(device ?? ""); }
+        // the lid, the power or the sleep button as Windows names the device ("ACPI Lid"): only a person does that
+        static readonly Regex lidLike = new Regex(@"ACPI.*(lid|button|couvercle|bouton|tapa|bot[oó]n|غطاء|زر|ঢাকনা|বোতাম|盖|按钮)|(couvercle|bouton|tapa|bot[oó]n|غطاء|زر|ঢাকনা|বোতাম|盖|按钮).*ACPI", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        internal static bool LidLike(string device) { return lidLike.IsMatch(device ?? ""); }
         static bool Night(DateTime t) { return t.Hour >= 23 || t.Hour < 6; }
         internal static List<string[]> WakeRows(List<Wake> l, bool modern)
         {
             if (l.Count == 0) return One(modern ? R(3, "Wake-ups", "no key, lid or button woke it in 14 days - this PC naps lightly (modern standby), and Windows logs little else", "In Terminal (Admin), powercfg /sleepstudy makes Windows' own report.", "i") : R(3, "Wake-ups", "none logged in 14 days", "", "w"));
             var rows = new List<string[]>(); var c = CultureInfo.CurrentCulture;
-            var odd = l.Where(w => Night(w.Woke) && w.Type != 1 && !w.You).ToList();   /* the button is someone, not a mystery */
+            var odd = l.Where(w => Night(w.Woke) && w.Type != 1 && !w.You && (w.Type == 6 || !LidLike(w.Text))).ToList();   /* the button is someone, not a mystery */
             // 22 Dec (numbers): a wake-up Windows gave no cause for may have been you - it is not "by itself", and not an alarm
             int unknown = odd.RemoveAll(w => w.Type != 6 && w.Text == ""); int touched = odd.RemoveAll(w => w.Type != 6 && InputLike(w.Text)); Func<int, string> times = n => n + (n == 1 ? " time" : " times") + " at night ";
             string also = string.Join(" · ", new[] { touched == 0 ? "" : times(touched) + "by a mouse, keyboard or USB hub", unknown == 0 ? "" : times(unknown) + "with no cause recorded" }.Where(z => z != ""));
