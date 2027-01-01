@@ -16,7 +16,7 @@ namespace AdeeboMeter
 
         // "Check my line": 20 knocks, one a second, on the broker's server (TCP only: connect, then close - nothing is sent)
         public static volatile bool Checking; public static List<WatchKit.Sample> Manual = new List<WatchKit.Sample>(); public static DateTime ManualAt;
-        public static bool Check(Action done)
+        public static bool Check(Action done, Monitor m)
         {
             if (Checking || Policy.NoOnline || Cfg.TradeHost == "") return false;
             Checking = true; string host = Cfg.TradeHost;
@@ -24,7 +24,7 @@ namespace AdeeboMeter
             {
                 var l = new List<WatchKit.Sample>();
                 try { l = Look(host, 20, () => false); }
-                finally { if (l.Count > 0) PageKeep.Keep("line", PageKeep.Of(host, l)); lock (Trading.k) { Manual = l; ManualAt = DateTime.Now; Trading.Ver++; } Checking = false; MarketData.Done(done); }
+                finally { var kept = l.Count == 0 ? null : PageKeep.Heard(PageKeep.Of(host, l), () => { var x = SituationNow.Of(m); return x.NetSent > 0 && x.NetMiss == 0 && !x.NetStale; }); if (kept != null) PageKeep.Keep("line", kept); lock (Trading.k) { Manual = l; ManualAt = DateTime.Now; Trading.Ver++; } Checking = false; MarketData.Done(done); }
             }) { IsBackground = true, Name = "linecheck" }.Start();
             return true;
         }

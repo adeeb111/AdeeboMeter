@@ -323,7 +323,7 @@ namespace AdeeboMeter
                 Draw.Str(g, (kind != "" ? kind + " · " : "") + string.Format(L.T("{0} hours"), (c.Minutes / 60).ToString(CultureInfo.CurrentCulture)), Draw.fSmall, muted, new RectangleF(r.X + 40 * S, r.Y + 36 * S, r.Width - 54 * S, 18 * S), nowrap);
                 var m = new[] {
                     Tuple.Create(L.T("Delay"), double.IsNaN(c.DelayMs) ? double.NaN : c.DelayMs / maxD, double.IsNaN(c.DelayMs) ? "-" : Math.Round(c.DelayMs) + " ms"),
-                    Tuple.Create(L.T("Steady"), c.Fine * 1.0 / Math.Max(1, c.Minutes), Math.Round(100.0 * c.Fine / Math.Max(1, c.Minutes)) + "%"),
+                    Tuple.Create(L.T("Steady"), WorldOutages.Steady(c) / 100, double.IsNaN(WorldOutages.Steady(c)) ? "-" : Math.Round(WorldOutages.Steady(c)) + "%"),
                     Tuple.Create(L.T("Loss"), double.IsNaN(c.Loss) ? double.NaN : c.Loss / maxL, double.IsNaN(c.Loss) ? "-" : c.Loss.ToString("0.#", CultureInfo.CurrentCulture) + "%"),
                     Tuple.Create(L.T("Fastest minute"), double.IsNaN(c.TopMbps) ? double.NaN : c.TopMbps / maxT, double.IsNaN(c.TopMbps) ? "-" : Math.Round(c.TopMbps) + " Mb/s"),
                     Tuple.Create(L.T("Dropouts"), c.Dropouts * 1.0 / maxO, c.Dropouts.ToString(CultureInfo.CurrentCulture)) };

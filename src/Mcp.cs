@@ -51,7 +51,7 @@ namespace AdeeboMeter
             "Offer one when the person wants proof next time: after explaining a lag spike, a flow on lag measures the next one while it happens. " +
             "It is saved OFF: nothing runs until the person reads it in Terminal › Flow and turns it on; then AdeeboMeter runs it with no assistant, and each run is kept 90 days (flow_results). " +
             "script = Terminal lines, one step per line: a Toolbox check id and its inputs (ping 1.1.1.1 10, dig example.com, lag, bg, mypc, space, gpustat who, hwinfo mem - list_checks gives the ids), " +
-            "am <question> name=value for any of these questions (am security_events hours=24), echo \"text\", and if [ $LEVEL -ge 2 ]; then ... fi to act on the last step's level (0 fine, 1 worth a look, 2 problem); $GATEWAY is the router. " +
+            "am <question> name=value for any of these questions (am security_events hours=24), echo \"text\", and if [ $LEVEL -ge 2 ]; then ... fi to act on the last step's level (0 fine, 1 worth a look, 2 problem, -1 not measured); $GATEWAY is the router. " +
             "Lines starting # are comments; # @when / @on header lines in the script are ignored - give when instead. A step that changes something runs only when the person presses Run. " +
             "when: daily 08:00, weekly mon,fri 17:00, every 60 (minutes), or an event: drop, wifidrop, router, bounce, lag, calltrouble, gpumem, gpuhot, vpn, network, game, call, app NAME, start, history KIND, idle 20, disk 10; empty = manual. " +
             "Inputs: name, script, when - or ready=<name> to save a copy of a ready-made flow (its script and when unless you give them). Ready-made: " +

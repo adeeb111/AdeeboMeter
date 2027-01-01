@@ -781,7 +781,7 @@ namespace AdeeboMeter
                 s.Radio.Add(new[] { "Band", band == "" ? "-" : band, band.StartsWith("2.4", StringComparison.Ordinal) ? "1" : "0" });
                 s.Radio.Add(new[] { "Channel", ch > 0 ? ch.ToString(CultureInfo.CurrentCulture) : "-" });
                 s.Radio.Add(new[] { "Standard", radio == "" ? "-" : radio + (Gen(radio) != "" ? " (" + Gen(radio) + ")" : "") });
-                s.Radio.Add(new[] { "Signal", sig >= 0 ? sig + "%  ·  " + rssi : "-", sig < 0 ? "3" : sig < 60 ? "1" : "0" });
+                s.Radio.Add(new[] { "Signal", sig >= 0 ? sig + "%  ·  " + rssi : "-", sig < 0 ? "3" : sig < 40 ? "1" : "0" });
                 s.Radio.Add(new[] { "Receive rate", F("Receive rate (Mbps)") == "-" ? "-" : F("Receive rate (Mbps)") + " Mb/s" });
                 s.Radio.Add(new[] { "Transmit rate", F("Transmit rate (Mbps)") == "-" ? "-" : F("Transmit rate (Mbps)") + " Mb/s" });
                 /* review 1.1.6 R5 37b: "Open" is English-only in netsh - the Wi-Fi API's BSS list says it in any language */
@@ -789,7 +789,7 @@ namespace AdeeboMeter
                 bool openNet = apiSec == "Open" || Regex.IsMatch(F("Authentication"), @"^(Open|Ouvert[e]?|Offen|Abierta|Aberta|Aperta|Open\w*|مفتوح|খোলা)$", RegexOptions.IgnoreCase);
                 s.Radio.Add(new[] { "Security", F("Authentication") + " · " + F("Cipher"), F("Authentication") == "-" || F("Authentication") == "" ? "3" : F("Authentication").IndexOf("WEP", StringComparison.OrdinalIgnoreCase) >= 0 || F("Cipher").IndexOf("WEP", StringComparison.OrdinalIgnoreCase) >= 0 || openNet ? "2" : WlanApi.Weak(apiSec) || F("Cipher").IndexOf("TKIP", StringComparison.OrdinalIgnoreCase) >= 0 ? "1" : "0" });   /* L-284: unreadable is unknown, not green */
                 if (sig >= 0 && sig < 40) { lv = Math.Max(lv, 1);   /* weak, but a line that works isn't a fault: Home says the same */ notes.Add(Voice.P("Your Wi-Fi signal is weak (" + sig + "%). Walls are winning - move closer to the access point or plug in a cable.", "Weak Wi-Fi signal (" + sig + "%).")); }
-                else if (sig >= 0 && sig < 60) { lv = Math.Max(lv, 1); notes.Add("Signal is so-so (" + sig + "%). Fine for browsing; calls may stutter."); }
+                else if (sig >= 0 && sig < 60) { notes.Add("Signal is so-so (" + sig + "%). Fine for browsing; calls may stutter."); }
 
                 s.Aps = ParseNetworks(nets);
                 if (ch > 0)

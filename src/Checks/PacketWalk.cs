@@ -377,7 +377,7 @@ namespace AdeeboMeter
                     foreach (var q in d.Head.Split('\n').Select(q => q.Trim()).TakeWhile(q => q != "").Where(q => q.IndexOf("cookie", StringComparison.OrdinalIgnoreCase) < 0).Take(7)) z.T.Rows.Add(new[] { "Got", Draw.Trunc(q, 90) });
                     z.Calc.Add("First bytes sent: 48 45 41 44, which spell HEAD");
                 }
-                z.Does.AddRange(new[] { "HEAD /: this check asks for the page's header only. A browser asks for the whole page", "Routers on the way see the addresses and the sizes" + (d.TlsProto != "" ? ", not the page" : ", and the page too: it isn't encrypted"), "TCP sends anything that gets lost again" });
+                z.Does.AddRange(new[] { d.Asked.StartsWith("GET", StringComparison.Ordinal) ? "GET /: this server refused the short question, so the check asked for the page as a browser does, and read only the top" : "HEAD /: this check asks for the page's header only. A browser asks for the whole page", "Routers on the way see the addresses and the sizes" + (d.TlsProto != "" ? ", not the page" : ", and the page too: it isn't encrypted"), "TCP sends anything that gets lost again" });
 
                 // ---- and back: how the answer is made, finds its way home, and becomes something you can see
                 bool web = d.TlsProto != ""; string back = Or(f.Ip, "this PC"), srvMac = near ? first : gwMac; Func<Layer> data = () => f.Vpn ? Lay("Inside", "", "Encrypted", "the answer from " + dst) : Lay("TCP", "", "From port", port, "To port", my, "Carries", web ? "encrypted page data" : "page data");

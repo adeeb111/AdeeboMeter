@@ -360,6 +360,13 @@ namespace AdeeboMeter
     // ================================================================== measuring: one sample = one probe
     sealed class GameStat
     {
+        // lost game replies: more than a good line loses by chance (Situation.Luck), or half of them
+        internal static bool LossReal(int lost, int sent) { return lost >= 2 && lost * 2 >= sent || lost >= Situation.LossAfter && Situation.Luck(lost, sent) <= Situation.LuckNet; }
+        internal static string GradeOf(double[] v)
+        {
+            if (v.Length == 0) return "Waiting"; int lost = v.Count(double.IsNaN); double loss = Loss(v); if (!LossReal(lost, v.Length)) loss = lost <= 1 ? 0 : Math.Min(loss, 1);
+            return Grade(Avg(v), Jitter(v), loss);
+        }
         public readonly string GameId; public readonly GameServer S;
         readonly List<double> ms = new List<double>(); readonly List<DateTime> at = new List<DateTime>();
         public string Used = "";   /* "ICMP" or "TCP 443" - how it actually answered */
@@ -610,7 +617,7 @@ namespace AdeeboMeter
         // netUsual: the internet check's own usual - a slow line that's always 90 ms isn't the provider's fault at the spike
         public static string Blame(double gwNow, double netNow, int sig, double gwUsual, bool gwEver, double netUsual)
         {
-            if (!double.IsNaN(gwNow) && gwNow > Math.Max(20, (double.IsNaN(gwUsual) ? 5 : gwUsual) * 3)) return sig >= 0 && sig < 60 ? "your Wi-Fi (weak signal)" : sig >= 0 ? "your Wi-Fi" : "your home network";
+            if (!double.IsNaN(gwNow) && gwNow > Math.Max(20, (double.IsNaN(gwUsual) ? 5 : gwUsual) * 3)) return sig >= 0 && sig < 40 ? "your Wi-Fi (weak signal)" : sig >= 0 ? "your Wi-Fi" : "your home network";
             if (double.IsNaN(gwNow) && gwEver) return "your home network (the router didn't answer)";
             if (double.IsNaN(netNow)) return "not known (no internet check at that moment)";   /* 21 Dec: an unmeasured provider is not a cleared one */
             if (netNow > Math.Max(80, double.IsNaN(netUsual) ? 0 : netUsual * 2 + 20)) return "your provider";

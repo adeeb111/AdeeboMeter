@@ -306,7 +306,7 @@ namespace AdeeboMeter
             var srv = GamePing.Me.Best(g) ?? g.Servers[0]; var v = GamePing.Me.Stat(g.Id, srv).Window(60, 3600);
             double now = v.Length > 0 ? v[v.Length - 1] : double.NaN, avg = GameStat.Avg(v), jit = GameStat.Jitter(v), loss = GameStat.Loss(v);
             sb.Append(",\"game\":{"); Str(sb, "name", g.Name, true); Str(sb, "srv", srv.Name); Str(sb, "on", id == g.Id ? "1" : "0"); Num(sb, "now", now); Num(sb, "avg", avg); Num(sb, "jit", jit); Num(sb, "loss", loss);
-            Str(sb, "grade", v.Length == 0 ? "Waiting" : GameStat.Grade(avg, jit, double.IsNaN(loss) ? 0 : loss));
+            Str(sb, "grade", GameStat.GradeOf(v));
             sb.Append(",\"hist\":[").Append(string.Join(",", v.Skip(Math.Max(0, v.Length - 60)).Select(x => double.IsNaN(x) ? "null" : Math.Round(x).ToString(CultureInfo.InvariantCulture)).ToArray())).Append("]}");
         }
         // streaming: what plays now (or nothing), its server's delay and the drops so far - and, for going live, the upload

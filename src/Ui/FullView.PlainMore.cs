@@ -202,7 +202,7 @@ namespace AdeeboMeter
         SayRow HeadTradeNet()
         {
             // 25 Dec (Adeeb: "and for market the line check"): the line to your broker first, the market's hours and prices after
-            Action page = delegate { GoTab("trline"); }, look = delegate { LineCheck.Check(null); GoTab("trline"); };
+            Action page = delegate { GoTab("trline"); }, look = delegate { LineCheck.Check(null, M); GoTab("trline"); };
             if (snap.Offline) return HeadNet();   /* before the broker: with no connection there is nothing to pick for (26 Dec) */
             if (Cfg.TradeHost == "") return new SayRow { Head = L.T("Pick your broker."), Line = L.T("Its line is then checked by itself once a day."), Btn = L.T("Pick your broker"), Go = page };
             var r = LineNow(); string b = BrokerName(Cfg.TradeHost); if (LineCheck.Checking) return new SayRow { Head = L.T("Checking your line..."), Line = b };

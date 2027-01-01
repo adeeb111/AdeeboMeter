@@ -351,7 +351,7 @@ namespace AdeeboMeter
                     y += 18 * S;
                 }
                 // in one line + copy
-                string one = s.Dips.Count == 0 ? L.T(Heard(s) ? "Your connection held up the whole time." : "Not measured - the stream's server never answered") : OneLine(s, farName);
+                string one = s.Dips.Count == 0 ? L.T(Heard(s) ? "Your connection held up the whole time." : "Not measured - the stream's server never answered") : OneLine(s, farName); if (s.Pauses.Count > 0) one += "  " + string.Format(L.T("Paused or buffered: {0}. That isn't counted as a dip."), s.Pauses.Count);
                 var or = new RectangleF(x, y, w, 44 * S); Theme.Fill(g, or, 12 * S, Kit.Soft("stream"));
                 using (var ob = new SolidBrush(Kit.Ink("stream"))) Draw.Str(g, L.T("In one line: ") + one, Draw.fBody, ob, new RectangleF(or.X + 16 * S, or.Y + 12 * S, w - 32 * S, 24 * S));
                 y = or.Bottom + 14 * S;
@@ -377,6 +377,7 @@ namespace AdeeboMeter
             var sb = new System.Text.StringBuilder(); string farName = Streams.FarName;
             sb.AppendLine((s.Via == "you said so" ? "A stream" : s.What) + " on " + s.Start.ToString(AdeeboMeter.Draw.Loc("ddd d MMM yyyy, HH:mm"), CultureInfo.CurrentCulture) + " - " + s.End.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) + " (" + Dur(s.Length) + "), measured by AdeeboMeter on my PC");
             sb.AppendLine(s.Dips.Count == 0 ? (Heard(s) ? "No dips." : "Not measured - the stream's server never answered.") : OneLine(s, farName));
+            if (s.Pauses.Count > 0) sb.AppendLine("Paused or buffered: " + s.Pauses.Count + ". That isn't counted as a dip.");
             foreach (var d in s.Dips) sb.AppendLine(d.T.ToString("HH:mm:ss", CultureInfo.InvariantCulture) + "  " + d.Secs + " s  " + WatchKit.BlameName(d.Blame, farName) + ": " + d.Evidence);
             return sb.ToString();
         }

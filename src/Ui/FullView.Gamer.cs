@@ -346,7 +346,7 @@ namespace AdeeboMeter
                 {
                     var st = GamePing.Me.Stat(gm.Id, s); var v = st.Window(60, 3600);
                     double avg = GameStat.Avg(v), p95 = GameStat.Pct(v, 0.95), jit = GameStat.Jitter(v), loss = GameStat.Loss(v), now = v.Length > 0 ? v[v.Length - 1] : double.NaN;
-                    string grade = v.Length == 0 ? "Waiting" : GameStat.Grade(avg, jit, double.IsNaN(loss) ? 0 : loss);
+                    string grade = GameStat.GradeOf(v);
                     bool isBest = best != null && best.Name == s.Name;
                     Draw.Str(g, s.Name + (isBest ? "  ★" : ""), Draw.fBodyB, ink, new RectangleF(cx, cy, 220 * S, 18 * S), nowrap);
                     string how = (s.Where ?? "") + " · " + (s.Kind == "valve" ? "Valve server" : s.Kind == "exact" ? "exact" : "region estimate") + " · " + (st.Used != "" ? st.Used : s.Method) + (st.Unreachable != "" ? " · " + st.Unreachable : "");   /* T167-3: why there are no numbers */

@@ -459,13 +459,8 @@ namespace AdeeboMeter
             double jit = JitterNow(s), loss = LossNow(s), ping = PingNow(s); if (s.Offline) return 2;
             return double.IsNaN(ping) ? 3 : (jit > 30 || loss > 3 || ping > 250) ? 2 : (jit > 15 || loss > 1 || ping > 150) ? 1 : double.IsNaN(jit) || double.IsNaN(loss) ? 3 : 0;   /* AM-CG-208: missing jitter or loss is never "clear" */
         }
-        // lost game replies: more than a good line loses by chance (Situation.Luck), or half of them
-        internal static bool LossReal(int lost, int sent) { return lost >= 2 && lost * 2 >= sent || lost >= Situation.LossAfter && Situation.Luck(lost, sent) <= Situation.LuckNet; }
-        internal static string GameGrade(double[] v)
-        {
-            if (v.Length == 0) return "Waiting"; int lost = v.Count(double.IsNaN); double loss = GameStat.Loss(v); if (!LossReal(lost, v.Length)) loss = lost <= 1 ? 0 : Math.Min(loss, 1);
-            return GameStat.Grade(GameStat.Avg(v), GameStat.Jitter(v), loss);
-        }
+        internal static bool LossReal(int lost, int sent) { return GameStat.LossReal(lost, sent); }
+        internal static string GameGrade(double[] v) { return GameStat.GradeOf(v); }
         // Calls: what a call cares about - steadiness (jitter), loss and the delay; the VPN as its own line when one is up
         public static Bitmap CallsCard(Snap s, Dictionary<string, RectangleF> hits)
         {

@@ -17,7 +17,7 @@ namespace AdeeboMeter
         static readonly Color[] Lane = { Theme.C("#1F6FEB"), Theme.C("#2DA44E"), Theme.C("#8250DF"), Theme.C("#E36209"), Theme.C("#BF3989"), Theme.C("#1B7C83"), Theme.C("#9A6700"), Theme.C("#57606A") };
         // the form as it stands for what's on screen (an Example's own inputs when one shows)
         CalcSpec VSpec() { var sp = SpecOf(tbSel); if (sp != null) FillSpec(sp, VisIn()); return sp; }
-        static double NV(CF f) { if (f == null) return double.NaN; var m = numRx.Match((f.Text ?? "").Replace(",", "")); double v; return m.Success && double.TryParse(m.Value, NumberStyles.Float, CultureInfo.InvariantCulture, out v) ? v : double.NaN; }   /* the first number: "$151.00 (+0.67%...)" -> 151 */
+        static double NV(CF f) { if (f == null) return double.NaN; var m = numRx.Match(System.Text.RegularExpressions.Regex.Replace(System.Text.RegularExpressions.Regex.Replace(f.Text ?? "", @"(?<![0-9.,])[1-9][0-9]{0,2}(,[0-9]{3})+(?![0-9,])", z => z.Value.Replace(",", "")), @"(?<=[0-9]),(?=[0-9])", ".")); double v; return m.Success && double.TryParse(m.Value, NumberStyles.Float, CultureInfo.InvariantCulture, out v) ? v : double.NaN; }   /* the first number, its comma read as Calc.Parse2 does: 1,500 a thousand and a half, 1,5 one and a half; "$151.00 (+0.67%...)" -> 151 */
         static string Opt(CF f) { return f == null || f.Opts.Length == 0 ? "" : f.Opts[Math.Max(0, Math.Min(f.Sel, f.Opts.Length - 1))]; }
         string Big(string name) { var r = VRow(name); return r == null ? "" : r[2]; }
         static void VText(Graphics g, string t, Font f, Color c, float x, float y) { using (var b = new SolidBrush(c)) Draw.Str(g, t, f, b, x, y); }
