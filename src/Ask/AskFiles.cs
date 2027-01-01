@@ -101,5 +101,26 @@ namespace AdeeboMeter
                 }
             }
         }
+        // 1 Jan 2027: a new MindBot opens what the one before it kept (what you told Ask) in its own way. The first time, a copy of that is put
+        // beside it first - one copy, gone after 14 days: what you have Ask forget shouldn't live on in it
+        internal static void KeepMemory(string data, string folder)
+        {
+            string keep = data + "-before-update", mark = Path.Combine(data, "mindbot.txt");
+            try
+            {
+                string pin = ""; foreach (var l in File.ReadAllLines(Path.Combine(folder, "MINDBOT-PIN.txt"))) if (l.StartsWith("commit ", StringComparison.Ordinal)) pin = l.Substring(7).Trim();
+                if (Directory.Exists(keep) && (DateTime.UtcNow - Directory.GetCreationTimeUtc(keep)).TotalDays > 14) Directory.Delete(keep, true);
+                if (pin == "" || File.Exists(mark) && File.ReadAllText(mark).Trim() == pin) return;
+                string db = Path.Combine(data, "EBWebView", "Default", "IndexedDB");
+                if (Directory.Exists(db))
+                {
+                    string part = keep + ".part"; if (Directory.Exists(part)) Directory.Delete(part, true);
+                    foreach (string f in Directory.GetFiles(db, "*", SearchOption.AllDirectories)) { string t = part + f.Substring(db.Length); Directory.CreateDirectory(Path.GetDirectoryName(t)); if (Path.GetFileName(f) != "LOCK") File.Copy(f, t, true); }
+                    if (Directory.Exists(keep)) Directory.Delete(keep, true); if (Directory.Exists(part)) { Directory.Move(part, keep); Program.Log("ask: what MindBot kept was copied before its update"); }
+                }
+                Directory.CreateDirectory(data); File.WriteAllText(mark, pin);
+            }
+            catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; Program.Log("ask: no copy of what MindBot kept: " + e.Message); }
+        }
     }
 }

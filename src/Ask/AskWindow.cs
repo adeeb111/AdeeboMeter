@@ -118,7 +118,7 @@ namespace AdeeboMeter
             view.Failed = why => { fail = why; Invalidate(); }; view.Retrying = () => { wait = "Still opening Ask. The last one is closing first."; Invalidate(); };
             string data = Path.Combine(Program.DataDir, "ask-webview");
             try { Directory.CreateDirectory(data); } catch (Exception x) { if (!(x is IOException || x is UnauthorizedAccessException)) throw; }
-            var sw = Stopwatch.StartNew(); view.Start(data); Program.Log("ask open: Start " + sw.ElapsedMilliseconds + " ms, window shown " + Since.ElapsedMilliseconds + " ms after it was made");
+            AskFiles.KeepMemory(data, folder); var sw = Stopwatch.StartNew(); view.Start(data); Program.Log("ask open: Start " + sw.ElapsedMilliseconds + " ms, window shown " + Since.ElapsedMilliseconds + " ms after it was made");
         }
         protected override void OnResize(EventArgs e) { base.OnResize(e); if (view != null) view.Resize(); }
         const string Opening = "Opening Ask..."; string wait = Opening;
