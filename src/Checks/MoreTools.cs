@@ -84,6 +84,12 @@ namespace AdeeboMeter
         // ================================================================== Before / after snapshot (this session, in memory)
         sealed class Snap { public string Label; public DateTime At; public Dictionary<string, string> V = new Dictionary<string, string>(); }
         static readonly List<Snap> snaps = new List<Snap>();
+        // "3 ms" and "4 ms" are the same answer: under 5 ms or a quarter apart
+        internal static bool SamePing(string a, string b)
+        {
+            double x, y; if (a == null || b == null || !a.EndsWith(" ms", StringComparison.Ordinal) || !b.EndsWith(" ms", StringComparison.Ordinal) || !double.TryParse(a.Substring(0, a.Length - 3), NumberStyles.Float, CultureInfo.CurrentCulture, out x) || !double.TryParse(b.Substring(0, b.Length - 3), NumberStyles.Float, CultureInfo.CurrentCulture, out y)) return false;
+            return Math.Abs(x - y) < Math.Max(5, Math.Max(x, y) * 0.25);
+        }
         public static List<string[]> Snapshot(Monitor m, string label)
         {
             var rows = new List<string[]>(); label = Draw.Trunc((label ?? "").Trim(), 40); if (label == "") label = "snapshot " + (snaps.Count + 1);
@@ -110,7 +116,7 @@ namespace AdeeboMeter
                 foreach (var kv in s.V) rows.Add(R(3, kv.Key, kv.Value, "", "w"));
                 return rows;
             }
-            var diff = s.V.Keys.Union(prev.V.Keys).Where(k => { string a, b; prev.V.TryGetValue(k, out a); s.V.TryGetValue(k, out b); return (a ?? "") != (b ?? ""); }).ToList();
+            var diff = s.V.Keys.Union(prev.V.Keys).Where(k => { string a, b; prev.V.TryGetValue(k, out a); s.V.TryGetValue(k, out b); return (a ?? "") != (b ?? "") && !SamePing(a, b); }).ToList();
             rows.Add(R(diff.Count == 0 ? 0 : 3, "\"" + prev.Label + "\" -> \"" + label + "\"", diff.Count == 0 ? "nothing changed" : diff.Count + " things changed", "Comparing with the snapshot taken at " + prev.At.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) + ".", "w"));
             foreach (var k in diff) { string a, b; prev.V.TryGetValue(k, out a); s.V.TryGetValue(k, out b); rows.Add(R(1, k, (a ?? "-") + "  ->  " + (b ?? "-"), "", "w")); }
             foreach (var k in s.V.Keys.Except(diff)) rows.Add(R(3, k, s.V[k] + " (same)", "", "w"));
@@ -155,6 +161,16 @@ namespace AdeeboMeter
             { "web", new[] { 80, 443, 8080, 8443 } }, { "mail", new[] { 25, 465, 587, 110, 995, 143, 993 } }, { "ad", new[] { 53, 88, 135, 389, 445, 464, 636, 3268, 3269 } },
             { "sql", new[] { 1433, 3306, 5432, 1521 } }, { "rdp", new[] { 3389 } }, { "ssh", new[] { 22 } }, { "voip", new[] { 5060, 5061, 443 } }, { "print", new[] { 9100, 631, 515, 80, 443 } },
             { "smb", new[] { 445, 139 } }, { "vpn", new[] { 443, 500, 1194, 1723 } }, { "dns", new[] { 53, 853 } } };
+        // 1 Jan 2027: which of a service's ports a healthy server must have open. null = any one will do (a mail or database server has only some)
+        internal static int[] Musts(string what, int[] ports) { return !Presets.ContainsKey(what) ? ports : what.Equals("web", StringComparison.OrdinalIgnoreCase) ? new[] { 80, 443 } : what.Equals("ad", StringComparison.OrdinalIgnoreCase) ? new[] { 88, 135, 389, 445 } : ports.Length == 1 ? ports : null; }
+        static bool Udp(int p) { return p == 500 || p == 1194 || p == 5060; }   /* IKE, OpenVPN and SIP: UDP first */
+        internal static int PortLv(int p, string st, int[] must) { return st == "open" ? 0 : Udp(p) || must == null || !must.Contains(p) ? 3 : st == "refused" ? 1 : 2; }
+        internal static int ManyLv(int[] ports, List<string> st, int[] must)
+        {
+            var l = ports.Take(st.Count).Select((p, i) => new { p, up = st[i] == "open" }).ToList(); if (l.Count == 0) return 3;
+            if (l.All(x => !x.up)) return l.All(x => Udp(x.p)) ? 3 : 2;
+            return l.Any(x => !x.up && !Udp(x.p) && must != null && must.Contains(x.p)) ? 1 : 0;
+        }
         static readonly Dictionary<int, string> PortName = new Dictionary<int, string> { { 22, "SSH" }, { 25, "SMTP" }, { 53, "DNS" }, { 80, "HTTP" }, { 88, "Kerberos" }, { 110, "POP3" }, { 135, "RPC" }, { 139, "NetBIOS" }, { 143, "IMAP" }, { 389, "LDAP" }, { 443, "HTTPS" }, { 445, "SMB" }, { 464, "Kerberos pw" }, { 465, "SMTPS" }, { 500, "IKE" }, { 515, "LPD" }, { 587, "Submission" }, { 631, "IPP" }, { 636, "LDAPS" }, { 853, "DoT" }, { 993, "IMAPS" }, { 995, "POP3S" }, { 1194, "OpenVPN" }, { 1433, "SQL Server" }, { 1521, "Oracle" }, { 1723, "PPTP" }, { 3268, "Global catalog" }, { 3269, "GC over TLS" }, { 3306, "MySQL" }, { 3389, "RDP" }, { 5060, "SIP" }, { 5061, "SIP TLS" }, { 5432, "PostgreSQL" }, { 8080, "HTTP alt" }, { 8443, "HTTPS alt" }, { 9100, "Printer" } };
         static string Knock(IPAddress a, int port, out double ms)
         {
@@ -181,15 +197,15 @@ namespace AdeeboMeter
                 ports = nums;
             }
             var a = Lab.Addr(h); if (a == null) { rows.Add(R(2, h, "couldn't find it", "", "m")); return rows; }
-            var res = new List<string[]>(); int open = 0;
+            var res = new List<string[]>(); int open = 0; var states = new List<string>(); int[] must = Musts(w, ports);
             foreach (var p in ports)
             {
                 if (run.Stop) break; run.Status = string.Format(L.T("Port {0}..."), p); double ms; string st = Knock(a, p, out ms); if (st == "open") open++;
                 string n; PortName.TryGetValue(p, out n);
-                res.Add(R(st == "open" ? 0 : st == "refused" ? 1 : 2, I(p) + (n != null ? " " + n : ""), st + (double.IsNaN(ms) ? "" : " · " + ms.ToString("0", CultureInfo.CurrentCulture) + " ms"), Door.Means(st), "m"));
+                states.Add(st); int plv = PortLv(p, st, must); res.Add(R(plv, I(p) + (n != null ? " " + n : ""), st + (double.IsNaN(ms) ? "" : " · " + ms.ToString("0", CultureInfo.CurrentCulture) + " ms"), st != "open" && Udp(p) ? "This service usually runs over UDP, which a TCP test can't see." : plv == 3 ? "Not every healthy server offers this one." : Door.Means(st), "m"));
             }
             bool stopped = res.Count < ports.Length; int tried = res.Count;
-            rows.Add(R(open == tried ? 0 : open == 0 ? 2 : 1, a + (a.ToString() != h ? " (" + h + ")" : ""), open + " of " + tried + " ports open" + (stopped ? " (" + (ports.Length - tried) + " not tried)" : ""), "One TCP connection per port, closed at once - no data sent.", "m"));
+            rows.Add(R(ManyLv(ports, states, must), a + (a.ToString() != h ? " (" + h + ")" : ""), open + " of " + tried + " ports open" + (stopped ? " (" + (ports.Length - tried) + " not tried)" : ""), "One TCP connection per port, closed at once - no data sent.", "m"));
             rows.AddRange(res); if (res.Count < ports.Length) rows.Add(R(3, "Stopped", "stopped by you - the untested ports are not counted", "", "m")); return rows;
         }
 
@@ -224,25 +240,27 @@ namespace AdeeboMeter
                 double ms = double.NaN; string st = "closed"; var a0 = a[0];   /* bug-hunt ML-33: every address of the site, until one answers */
                 foreach (var ai in a.OrderBy(x => x.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork ? 0 : 1).Take(4)) { st = Knock(ai, 443, out ms); a0 = ai; if (st == "open") break; }
                 if (st != "open") { rows.Add(R(2, h, "HTTPS port " + st, "", "m")); continue; }
-                bool early; string fault; X509Days(h, out ms, out early, out fault);
-                if (early) { rows.Add(R(2, h, "reachable · " + a0 + " · the certificate isn't valid yet - visitors get a warning today", "", "m")); continue; }   /* 19 Dec (T34-1) */
-                if (fault != "" && !(ms < 0)) { rows.Add(R(2, h, "reachable · " + a0 + " · but " + fault + " - visitors get a warning", "", "m")); continue; }   /* 22 Dec: a wrong name or an unknown signer was green with its days left */
+                bool early; string fault; int soon; X509Days(h, out ms, out early, out fault, out soon);
+                if (fault.StartsWith("?", StringComparison.Ordinal)) { rows.Add(R(3, h, "reachable · " + a0 + " · " + fault.Substring(1), "", "m")); continue; }   /* 1 Jan 2027: this PC's clock, or a sign-in page */
+                if (early) { rows.Add(R(2, h, "reachable · " + a0 + " · " + (fault != "" ? fault : "the certificate isn't valid yet"), "", "m")); continue; }   /* 19 Dec (T34-1) */
+                if (fault != "" && !(ms < 0)) { rows.Add(R(2, h, "reachable · " + a0 + " · but " + fault, "", "m")); continue; }   /* 22 Dec: a wrong name or an unknown signer was green with its days left */
                 int days = double.IsNaN(ms) ? -1 : (int)Math.Floor(ms);
                 bool expired = !double.IsNaN(ms) && ms < 0;
-                rows.Add(R(double.IsNaN(ms) ? 3 : expired ? 2 : days >= 0 && days < 14 ? 1 : 0, h, "reachable · " + a0 + (expired ? " · certificate EXPIRED " + (ms > -1 ? Math.Max(1, (int)Math.Ceiling(-ms * 24)) + " h ago" : (int)Math.Floor(-ms) + ((int)Math.Floor(-ms) == 1 ? " day ago" : " days ago")) : !double.IsNaN(ms) ? " · certificate " + (ms < 1 ? Math.Max(1, (int)Math.Ceiling(ms * 24)) + " h left" : days + " days left") : " · certificate not read")   /* L-205: under a day in hours */, expired ? "Visitors get a security warning - renew it." : "", "m"));
+                rows.Add(R(double.IsNaN(ms) ? 3 : expired ? 2 : soon, h, "reachable · " + a0 + (expired ? " · certificate EXPIRED " + (ms > -1 ? Math.Max(1, (int)Math.Ceiling(-ms * 24)) + " h ago" : (int)Math.Floor(-ms) + ((int)Math.Floor(-ms) == 1 ? " day ago" : " days ago")) : !double.IsNaN(ms) ? " · certificate " + (ms < 1 ? Math.Max(1, (int)Math.Ceiling(ms * 24)) + " h left" : days + " days left") : " · certificate not read")   /* L-205: under a day in hours */, expired ? "Visitors get a security warning - renew it." : "", "m"));
             }
             return rows;
         }
         [System.Diagnostics.CodeAnalysis.SuppressMessage("Security", "CA5359", Justification = "reads the certificate's dates only - nothing is sent")]
-        static void X509Days(string h, out double days, out bool early, out string fault)
+        static void X509Days(string h, out double days, out bool early, out string fault, out int soon)
         {
-            string bad = ""; fault = ""; days = double.NaN; early = false; System.Security.Cryptography.X509Certificates.X509Certificate2 got = null;
+            soon = 0; string bad = "", kind = ""; fault = ""; days = double.NaN; early = false; System.Security.Cryptography.X509Certificates.X509Certificate2 got = null;
             try
             {
-                using (var c = Toolkit.Open(h, 443, 4000)) { if (c == null) return; using (var ssl = new SslStream(c.GetStream(), false, (o, cert, ch, e) => { if (cert != null) got = new System.Security.Cryptography.X509Certificates.X509Certificate2(cert); bad = TlsWhy.Of(cert, ch, e, h).Say; return true; })) { var hs = System.Threading.Tasks.Task.Factory.StartNew(() => ssl.AuthenticateAsClient(h)); if (!hs.Wait(6000)) { c.Close(); try { hs.Wait(1000); } catch (AggregateException) { } } } }   /* close first: the stuck handshake ends before the stream is disposed */
+                using (var c = Toolkit.Open(h, 443, 4000)) { if (c == null) return; using (var ssl = new SslStream(c.GetStream(), false, (o, cert, ch, e) => { if (cert != null) got = new System.Security.Cryptography.X509Certificates.X509Certificate2(cert); var f0 = TlsWhy.Of(cert, ch, e, h); bad = f0.Say; kind = f0.Kind; return true; })) { var hs = System.Threading.Tasks.Task.Factory.StartNew(() => ssl.AuthenticateAsClient(h)); if (!hs.Wait(6000)) { c.Close(); try { hs.Wait(1000); } catch (AggregateException) { } } } }   /* close first: the stuck handshake ends before the stream is disposed */
             }
             catch (AggregateException) { } catch (SocketException) { } catch (IOException) { }
-            if (got != null) using (got) { days = (got.NotAfter - DateTime.Now).TotalDays;   /* T88-3: the fraction is kept - under a day is said in hours */ early = DateTime.Now < got.NotBefore; } fault = bad;
+            if (got != null) using (got) { days = (got.NotAfter - DateTime.Now).TotalDays;   /* T88-3: the fraction is kept - under a day is said in hours */ early = DateTime.Now < got.NotBefore; soon = Limits.CertLv(got.NotBefore, got.NotAfter, DateTime.Now); }
+            if (bad != "") { string ours = TlsWhy.OursNow(kind); fault = (ours == TlsWhy.SignInFirst || ours == TlsWhy.PcClock ? "?" : "") + bad + " - " + TlsWhy.WhoSees(kind, ours); }   /* "?": not the site's doing */
         }
 
         // ================================================================== Two-PC compare: two saved AdeeboMeter results, line by line
@@ -395,7 +413,7 @@ namespace AdeeboMeter
                     rows.Add(R(3, kv.Key, Draw.Trunc(v, 200), "", "m"));
                 }
             }
-            foreach (var p in new[] { 636, 3268, 88 }) { double ms; string st = Knock(a, p, out ms); string n2; PortName.TryGetValue(p, out n2); rows.Add(R(st == "open" ? 0 : 1, I(p) + " " + n2, st, "", "m")); }
+            foreach (var p in new[] { 636, 3268, 88 }) { double ms; string st = Knock(a, p, out ms); string n2; PortName.TryGetValue(p, out n2); rows.Add(R(st == "open" ? 0 : p == 88 ? 1 : 3, I(p) + " " + n2, st, st == "open" || p == 88 ? "" : p == 636 ? "Not every server offers it: it needs a certificate there." : "Only some domain controllers are a global catalog.", "m")); }
             return rows;
         }
 
@@ -431,7 +449,7 @@ namespace AdeeboMeter
             var evs = EvLog.Recent("System", "EventID=7000 or EventID=7001 or EventID=7009 or EventID=7011 or EventID=7022 or EventID=7023 or EventID=7024 or EventID=7031 or EventID=7034", 24 * 7, 500, out err);
             if (err != "") { rows.Add(R(3, "System log", err, "", "w")); return rows; }
             var by = evs.Select(e => new { e, Svc = EvLog.Field(e.Xml, e.Id == 7009 || e.Id == 7011 ? "param2" : "param1") })   /* 7009 / 7011: param1 is the timeout in ms (tool-run 22 Nov showed "120000") */.Where(x => x.Svc != "").GroupBy(x => x.Svc).OrderByDescending(g => g.Count()).ToList();
-            rows.Add(R(by.Count == 0 ? 0 : 1, "Last 7 days", by.Count == 0 ? "no service failed to start or stopped unexpectedly" : by.Count + " services had trouble" + (evs.Count >= 500 ? " (from the newest 500 events)" : ""), "From Windows' own System log (Service Control Manager).", "w"));
+            rows.Add(R(by.Count == 0 ? 0 : by.Any(g => g.Any(x => x.e.Id == 7031 || x.e.Id == 7034)) ? 2 : 1, "Last 7 days", by.Count == 0 ? "no service failed to start or stopped unexpectedly" : by.Count + " services had trouble" + (evs.Count >= 500 ? " (from the newest 500 events)" : ""), "From Windows' own System log (Service Control Manager).", "w"));
             foreach (var g in by.Take(25))
             {
                 var f = g.First(); bool crash = g.Any(x => x.e.Id == 7031 || x.e.Id == 7034);

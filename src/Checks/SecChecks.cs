@@ -143,8 +143,8 @@ namespace AdeeboMeter
             string drive = Path.GetPathRoot(Environment.SystemDirectory).TrimEnd('\\');
             // System.Volume.BitLockerProtection: 1 on, 2 off, 3 encrypting, 4 decrypting, 5 suspended, 6 on (locked), 8 waiting for activation
             if (v == 1 || v == 3 || v == 6) return One(0, "Drive encryption", "BitLocker on for " + drive + (v == 3 ? " (encrypting now)" : ""), "", null);
-            if (v == 5 || v == 8) return One(1, "Drive encryption", "BitLocker " + (v == 5 ? "SUSPENDED" : "waiting for activation") + " for " + drive, "The drive is encrypted but the key isn't protected right now - anyone with the laptop can read it. Resume protection in Control Panel › BitLocker.", "ms-settings:deviceencryption");
-            if (v == 2 || v == 4) return One(1, "Drive encryption", "BitLocker OFF for " + drive, "A lost or stolen laptop gives away everything on it. Home editions may have Device encryption instead (Settings › Privacy & security).", "ms-settings:deviceencryption");
+            if (v == 5 || v == 8) return One(1, "Drive encryption", "BitLocker " + (v == 5 ? "SUSPENDED" : "waiting for activation") + " for " + drive, "The drive is encrypted but the key isn't protected right now - anyone who has the PC can read it. Resume protection in Control Panel › BitLocker.", "ms-settings:deviceencryption");
+            if (v == 2 || v == 4) return One(1, "Drive encryption", "BitLocker OFF for " + drive, "A lost or stolen PC gives away everything on it. Home editions may have Device encryption instead (Settings › Privacy & security).", "ms-settings:deviceencryption");
             return One(3, "Drive encryption", "Windows doesn't say for " + drive, "Settings › Privacy & security › Device encryption, or BitLocker in Control Panel.", "ms-settings:deviceencryption");
         }
         static List<string[]> SecureBoot(Monitor m, List<string> s)
@@ -182,7 +182,8 @@ namespace AdeeboMeter
         internal static List<string[]> UpdatesSay(DateTime last, DateTime now, bool pending, bool late)
         {
             int days = last == DateTime.MinValue ? -1 : PcMore.DaysAgo(last, now);
-            int lv = days < 0 ? 3 : days > 60 ? 2 : days > 35 ? 1 : 0; if (pending && lv == 0) lv = 1;
+            /* 1 Jan 2027: the same rule as "Is this PC secure?" - fixes come on the second Tuesday, so 37 days since the last one can be right on time */
+            int lv = 3; if (days >= 0) { int.TryParse(PcSecure.PatchRow(now, last, new List<PcSecure.Kev>(), false)[0], out lv); if (lv == 3) lv = 0; } if (pending && lv == 0) lv = 1;
             return One(lv, "Windows Update", (days < 0 ? "last update unknown - " + NoAnswer(late, "Windows didn't say") : "last update installed " + PcMore.DaysText(last, now) + " (" + last.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + ")") + (pending ? " · RESTART NEEDED to finish updating" : ""), lv >= 1 ? "Security fixes come every month; a restart is what actually installs them." : "", "ms-settings:windowsupdate");
         }
         // end of security fixes, from Microsoft's lifecycle pages as of this release: build -> { name, Home/Pro end, Enterprise/Education end }
@@ -270,18 +271,20 @@ namespace AdeeboMeter
         static readonly string[] Interceptors = { "fiddler", "charles", "mitmproxy", "burp", "portswigger", "zscaler", "netskope", "fortinet", "fortigate", "palo alto", "blue coat", "bluecoat", "sophos", "kaspersky", "avast", "avg ", "eset", "bitdefender", "cisco umbrella", "forcepoint", "websense", "superfish" };
         static List<string[]> Roots(Monitor m, List<string> s)
         {
-            var mine = new List<X509Certificate2>(); var lm = new HashSet<string>(); var lmHits = new List<string>();
+            var mine = new List<X509Certificate2>(); var lm = new HashSet<string>(); var lmHits = new List<string>(); var lmOwn = new List<string>(); bool listRead = true;
             try   /* bug-hunt L-29: the user-store certificates are let go however this ends */
             {
                 try
                 {
-                    using (var st = new X509Store(StoreName.Root, StoreLocation.LocalMachine)) { st.Open(OpenFlags.ReadOnly); foreach (var c in st.Certificates) { lm.Add(c.Thumbprint); if (Interceptors.Any(n => c.Subject.IndexOf(n, StringComparison.OrdinalIgnoreCase) >= 0)) lmHits.Add(c.GetNameInfo(X509NameType.SimpleName, false)); c.Dispose(); } }
+                    using (var st = new X509Store(StoreName.Root, StoreLocation.LocalMachine)) { st.Open(OpenFlags.ReadOnly); foreach (var c in st.Certificates) { lm.Add(c.Thumbprint); if (Interceptors.Any(n => c.Subject.IndexOf(n, StringComparison.OrdinalIgnoreCase) >= 0)) lmHits.Add(c.GetNameInfo(X509NameType.SimpleName, false)); else if (c.NotAfter > DateTime.Now) { bool rd; if (!Inspection.PublicRoot(c, out rd)) lmOwn.Add(Draw.Trunc(c.GetNameInfo(X509NameType.SimpleName, false), 50)); listRead &= rd; } c.Dispose(); } }
                     using (var st = new X509Store(StoreName.Root, StoreLocation.CurrentUser)) { st.Open(OpenFlags.ReadOnly); foreach (var c in st.Certificates) mine.Add(c); }
                 }
                 catch (System.Security.Cryptography.CryptographicException) { return One(3, "Trusted root certificates", "couldn't read the stores", "", "certmgr.msc"); }
                 var extra = mine.Where(c => !lm.Contains(c.Thumbprint)).ToList();
                 var hits = extra.Where(c => Interceptors.Any(n => c.Subject.IndexOf(n, StringComparison.OrdinalIgnoreCase) >= 0)).ToList();
-                // a traffic-reading root in the machine store is there for every user (an antivirus, a company proxy, or something worse)
+                // 1 Jan 2027: a root for everyone that isn't on Windows' own list is named, whatever it's called (told by its fingerprint)
+            var own = extra.Count == 0 || lmOwn.Count > 0 ? RootsOwn(Lab.Company(m), lmOwn, listRead, lmHits, extra.Select(c => c.GetNameInfo(X509NameType.SimpleName, false)).ToList()) : null; if (own != null) return own;
+            // a traffic-reading root in the machine store is there for every user (an antivirus, a company proxy, or something worse)
                 if (extra.Count == 0 && lmHits.Count > 0)
                 {
                     return One(Lab.Company(m) ? 3 : 1, "Trusted root certificates", "for everyone on this PC: " + string.Join("; ", lmHits.Distinct().Take(5)), "It belongs to a tool that can read your encrypted web traffic (an antivirus web shield, a company proxy or a debugging tool). Expected if your company or your antivirus put it there; otherwise remove it in certlm.msc.", "certlm.msc");
@@ -295,22 +298,47 @@ namespace AdeeboMeter
             }
             finally { foreach (var c in mine) c.Dispose(); }
         }
+        internal static List<string[]> RootsOwn(bool company, List<string> own, bool listRead, List<string> tools, List<string> yours)
+        {
+            if (own.Count == 0) return null;
+            string more = (tools.Count > 0 ? " · and from tools that can read encrypted traffic: " + string.Join("; ", tools.Distinct().Take(3)) : "") + (yours.Count > 0 ? " · and " + yours.Count + " added just for you: " + string.Join("; ", yours.Take(3)) : "");
+            string names = string.Join("; ", own.Distinct().Take(5)) + (own.Distinct().Count() > 5 ? " ..." : "");
+            if (!listRead) return One(3, "Trusted root certificates", "couldn't compare with Windows' own list (it isn't on this PC yet) - not in AdeeboMeter's list: " + names + more, "Roots you know are fine. Remove any you don't recognise in certlm.msc.", "certlm.msc");
+            return One(company ? 3 : 1, "Trusted root certificates", "for everyone on this PC, not one of Windows' own: " + names + more, company ? "Your company's own root looks like this - expected. Ask IT if you want to be sure." : "Whoever owns such a root can make certificates this PC trusts. An antivirus, an e-signature program, a PC maker's tool, a developer tool or a company puts one there. If you don't know it, find out what installed it, or remove it in certlm.msc.", "certlm.msc");
+        }
         static readonly string[] BigSites = { "microsoft.com", "windowsupdate.com", "office.com", "office365.com", "live.com", "google.com", "googleapis.com", "apple.com", "amazon.com", "paypal.com", "facebook.com", "github.com", "bank" };
         static List<string[]> Hosts(Monitor m, List<string> s)
         {
             string f = Path.Combine(Environment.SystemDirectory, @"drivers\etc\hosts"); string[] lines;
             try { lines = File.ReadLines(f).Take(500001).ToArray(); }   /* 19 Dec (T101-1): the whole file is judged (up to 500,000 lines) - a redirect appended after a big block list counts */ catch (IOException) { return One(3, "Hosts file", "couldn't read it", "", null); } catch (UnauthorizedAccessException) { return One(3, "Hosts file", "couldn't read it", "", null); }
-            var redirect = new List<string>(); int blocked = 0;
+            return HostsSay(lines, lines.Length > 500000);
+        }
+        // names whose sign-in page is worth faking, and the ones Windows Update needs
+        static readonly string[] MoneySites = { "microsoftonline.com", "icloud.com", "outlook.com", "gmail.com", "chase.com", "td.com", "rbc.com", "cibc.com", "bmo.com", "citi.com", "hsbc.com", "wellsfargo.com", "capitalone.com", "americanexpress.com", "interac.ca" };
+        static readonly string[] UpdateSites = { "windowsupdate.com", "update.microsoft.com", "delivery.mp.microsoft.com", "windowsupdate.microsoft.com" };
+        static bool Under(string h, IEnumerable<string> sites) { return sites.Any(b => h.Equals(b, StringComparison.OrdinalIgnoreCase) || h.EndsWith("." + b, StringComparison.OrdinalIgnoreCase)); }
+        static bool BigName(string h, bool outside)
+        {
+            return Under(h, BigSites.Where(b => b != "bank")) || Under(h, MoneySites) || Regex.IsMatch(h, @"(^|\.)bank|bank\.", RegexOptions.IgnoreCase) || outside && Regex.IsMatch(h, @"^(login|signin|accounts?|auth|sso|secure|online)\.", RegexOptions.IgnoreCase);
+        }
+        // a name only a home or company network has: nas, printer.local, host.docker.internal - giving those an address is what the file is for
+        static bool OwnName(string h) { return h.IndexOf('.') < 0 || Regex.IsMatch(h, @"\.(local|localdomain|localhost|lan|home|internal|corp|intranet|private|test|example|invalid|arpa)$", RegexOptions.IgnoreCase); }
+        // 1 Jan 2027: every public name sent elsewhere is listed, not only the big ones; a blocked update name is said too
+        internal static List<string[]> HostsSay(string[] lines, bool cut)
+        {
+            var redirect = new List<string>(); var other = new List<string>(); var noUpdate = new List<string>(); int blocked = 0, own = 0;
             foreach (var l in lines)
             {
                 int hash = l.IndexOf('#'); var t = (hash >= 0 ? l.Substring(0, hash) : l).Trim(); if (t == "") continue; var p = t.Split((char[])null, StringSplitOptions.RemoveEmptyEntries); if (p.Length < 2) continue;
                 bool sink = p[0] == "0.0.0.0" || p[0].StartsWith("127.", StringComparison.Ordinal) || p[0] == "::1" || p[0] == "::";
-                foreach (var h in p.Skip(1)) { if (sink) blocked++; else if (BigSites.Any(b => b == "bank" ? Regex.IsMatch(h, @"(^|\.)bank", RegexOptions.IgnoreCase) : h.Equals(b, StringComparison.OrdinalIgnoreCase) || h.EndsWith("." + b, StringComparison.OrdinalIgnoreCase))) redirect.Add(h + " -> " + p[0]); }
+                IPAddress to; if (!IPAddress.TryParse(p[0], out to)) continue; bool outside = AdeeboMeter.Watch.IsPublic(p[0]);
+                foreach (var h in p.Skip(1)) { if (sink) { blocked++; if (Under(h, UpdateSites)) noUpdate.Add(h); } else if (BigName(h, outside)) redirect.Add(h + " -> " + p[0]); else if (OwnName(h)) own++; else other.Add(h + " -> " + p[0]); }
             }
-            bool cut = lines.Length > 500000;
-            if (redirect.Count == 0 && cut) return One(3, "Hosts file", "nothing big redirected in the first 500,000 lines - the rest wasn't read", "A hosts file this long is unusual; open it in Notepad and look at the end.", null);
+            if (redirect.Count == 0 && other.Count == 0 && noUpdate.Count == 0 && cut) return One(3, "Hosts file", "nothing big redirected in the first 500,000 lines - the rest wasn't read", "A hosts file this long is unusual; open it in Notepad and look at the end.", null);
             if (redirect.Count > 0) return One(2, "Hosts file", "sends " + string.Join(", ", redirect.Take(5)) + " elsewhere", "Malware does this to fake sign-in pages or block updates. Unless you added it for testing, remove those lines (Notepad as administrator).", null);
-            return One(0, "Hosts file", blocked > 0 ? blocked + " names blocked (pointed at nothing), nothing big redirected" : "clean", blocked > 0 ? "Blocking lists (ad blockers) do this - fine if you added it." : "", null);
+            if (noUpdate.Count > 0) return One(1, "Hosts file", "blocks Windows Update: " + string.Join(", ", noUpdate.Distinct().Take(3)) + " point" + (noUpdate.Distinct().Count() == 1 ? "s" : "") + " at nothing", "Some blocking lists do this, and so does malware. This PC may get no Windows updates until those lines are removed (Notepad as administrator).", null);
+            if (other.Count > 0) return One(1, "Hosts file", "sends " + other.Count + " name" + (other.Count == 1 ? "" : "s") + " to an address of its own: " + string.Join(", ", other.Take(5)) + (other.Count > 5 ? " ..." : ""), "Fine if you, a developer tool or your company added " + (other.Count == 1 ? "it" : "them") + ". If you don't know " + (other.Count == 1 ? "it" : "them") + ", remove those lines (Notepad as administrator).", null);
+            return One(0, "Hosts file", blocked > 0 ? blocked + " names blocked (pointed at nothing), nothing redirected" : own > 0 ? own + " name" + (own == 1 ? "" : "s") + " for your own network, nothing else redirected" : "clean", blocked > 0 ? "Blocking lists (ad blockers) do this - fine if you added it." : "", null);
         }
         static List<string[]> Proxy(Monitor m, List<string> s)
         {
@@ -340,10 +368,10 @@ namespace AdeeboMeter
                 string exe = StartExe(it.Item2); if (exe == null) continue;
                 if (string.Equals(Path.GetFileName(exe), "AdeeboMeter.exe", StringComparison.OrdinalIgnoreCase)) continue;   /* this app: unsigned, and you chose to start it */
                 string win = Environment.GetFolderPath(Environment.SpecialFolder.Windows); if (win != "" && exe.StartsWith(win.TrimEnd('\\') + "\\", StringComparison.OrdinalIgnoreCase)) { winOwn++; continue; }   /* Windows' own (catalog-signed, which this check can't read) */
-                try { using (X509Certificate.CreateFromSignedFile(exe)) { } } catch (System.Security.Cryptography.CryptographicException) { unsigned.Add(it.Item1 + " (" + Path.GetFileName(exe) + ")"); }
+                try { using (X509Certificate.CreateFromSignedFile(exe)) { } if (Signed.Name(exe) == "") unsigned.Add(it.Item1 + " (" + Path.GetFileName(exe) + ", its signature isn't valid)"); } catch (System.Security.Cryptography.CryptographicException) { unsigned.Add(it.Item1 + " (" + Path.GetFileName(exe) + ")"); }
             }
             var all = AdeeboMeter.Startup.List().Where(z => z.Name != "").ToList(); int off = all.Count(z => z.Off), on = all.Count - off;   /* QA-015: the same count as Start-up; RunOnce entries are checked above but start once, not every time */   /* R2-039: both counts from one list   // the tool run, 22 Nov: counted the ones switched off in Task Manager too (13 here, 15 there) - one count everywhere now */
-            return One(unsigned.Count == 0 ? 0 : 1, "Programs that start with Windows", on + " start automatically (Store apps too)" + (off > 0 ? " (" + off + " more switched off in Task Manager)" : "") + (unsigned.Count > 0 ? " · " + unsigned.Count + " without a publisher's signature: " + string.Join(", ", unsigned.Take(5)) : " · the .exe programs outside the Windows folder are signed" + (winOwn > 0 ? " (" + winOwn + " in the Windows folder weren't checked - Windows signs those in a way this check can't read)" : ""))   /* bug-hunt ML-106 */, unsigned.Count > 0 ? "Unsigned isn't proof of harm (small tools often aren't signed), but malware usually isn't signed either. Turn off any you don't recognise in Startup apps." : "", "ms-settings:startupapps");
+            return One(unsigned.Count == 0 ? 0 : 1, "Programs that start with Windows", on + " start automatically (Store apps too)" + (off > 0 ? " (" + off + " more switched off in Task Manager)" : "") + (unsigned.Count > 0 ? " · " + unsigned.Count + " without a valid publisher's signature: " + string.Join(", ", unsigned.Take(5)) : " · the .exe programs outside the Windows folder are signed" + (winOwn > 0 ? " (" + winOwn + " in the Windows folder weren't checked - Windows signs those in a way this check can't read)" : ""))   /* bug-hunt ML-106 */, unsigned.Count > 0 ? "Unsigned isn't proof of harm (small tools often aren't signed), but malware usually isn't signed either. Turn off any you don't recognise in Startup apps." : "", "ms-settings:startupapps");
         }
         // the program a Run / Startup entry starts: "quoted path", C:\Program Files\app.exe unquoted (the longest
         // path ending in .exe that exists), or a bare name Windows finds on the PATH. null when it isn't an .exe here.
@@ -388,7 +416,7 @@ namespace AdeeboMeter
         }
         static List<string[]> Hvci(Monitor m, List<string> s)
         {
-            int v = RegInt(LM, @"SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity", "Enabled", 0);
+            int v = RegInt(LM, @"SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity", "Enabled", -1);
             if (v == 1)
             {   /* 19 Dec (T147-1): switched on isn't running - Windows says which security services actually run (2 = memory integrity) */
                 var dg = Wmi(@"root\Microsoft\Windows\DeviceGuard", "SELECT SecurityServicesRunning FROM Win32_DeviceGuard");
@@ -401,6 +429,7 @@ namespace AdeeboMeter
                 var dg = Wmi(@"root\Microsoft\Windows\DeviceGuard", "SELECT SecurityServicesRunning FROM Win32_DeviceGuard");
                 var arr = dg != null && dg.Count > 0 ? dg[0]["SecurityServicesRunning"] as Array : null;
                 if (arr != null && arr.Cast<object>().Any(x => Convert.ToInt32(x, CultureInfo.InvariantCulture) == 2)) v = 1;
+                if (arr == null && v < 0) return One(3, "Memory integrity", "not known - Windows didn't say", "Windows Security › Device security › Core isolation shows it.", "windowsdefender://devicesecurity");   /* 1 Jan 2027: no value and no answer isn't "off" */
             }
             return One(v == 1 ? 0 : 1, "Memory integrity", v == 1 ? "on" : "off", v == 1 ? "" : "Stops malicious drivers loading. Windows Security › Device security › Core isolation; an old driver can block it - Windows lists which.", "windowsdefender://devicesecurity");
         }
@@ -515,13 +544,23 @@ namespace AdeeboMeter
         }
         static List<string[]> TlsOld(Monitor m, List<string> s)
         {
-            var on = new List<string>();
-            foreach (var v in new[] { "TLS 1.0", "TLS 1.1", "SSL 3.0" })
-            {
-                string p = @"SYSTEM\CurrentControlSet\Control\SecurityProviders\SCHANNEL\Protocols\" + v + @"\Client";
-                if (RegInt(LM, p, "Enabled", -1) > 0 || RegInt(LM, p, "DisabledByDefault", -1) == 0) on.Add(v);
-            }
-            return on.Count == 0 ? One(0, "Old encryption (TLS 1.0/1.1)", "not turned on - Windows' default", "", null)
+            return TlsOldSay(OldClient("TLS 1.0"), OldClient("TLS 1.1"), OldClient("SSL 3.0"), Build());
+        }
+        static int Build() { int b; return int.TryParse(Convert.ToString(Reg(LM, @"SOFTWARE\Microsoft\Windows NT\CurrentVersion", "CurrentBuild"), CultureInfo.InvariantCulture), out b) ? b : 0; }
+        // Windows' setting for an old protocol, as a client: 1 turned on, 0 turned off, -1 nothing set (its own default)
+        static int OldClient(string v)
+        {
+            string p = @"SYSTEM\CurrentControlSet\Control\SecurityProviders\SCHANNEL\Protocols\" + v + @"\Client"; int en = RegInt(LM, p, "Enabled", -1), off = RegInt(LM, p, "DisabledByDefault", -1);
+            return en == 0 || (en < 0 && off > 0) ? 0 : en != -1 || off == 0 ? 1 : -1;
+        }
+        // Microsoft's own table (Protocols in TLS/SSL): TLS 1.0 and 1.1 are on for clients by default up to Windows 11 24H2;
+        // later versions are to leave them off, so there only a setting is judged. SSL 3.0 is off by default everywhere this app runs.
+        internal const int LastOldTlsBuild = 26100;
+        internal static List<string[]> TlsOldSay(int t10, int t11, int s30, int build)
+        {
+            var on = new List<string>(); if (t10 == 1) on.Add("TLS 1.0"); if (t11 == 1) on.Add("TLS 1.1"); if (s30 == 1) on.Add("SSL 3.0");
+            if (on.Count == 0 && (t10 < 0 || t11 < 0) && build > 0 && build <= LastOldTlsBuild) return One(3, "Old encryption (TLS 1.0/1.1)", "still allowed for older programs - this Windows version comes that way", "Browsers refuse it on their own. Nothing to do unless your company asks for it to be off.", null);
+            return on.Count == 0 ? One(0, "Old encryption (TLS 1.0/1.1)", t10 == 0 && t11 == 0 ? "turned off" : "not turned on by any setting", "", null)
                 : One(1, "Old encryption (TLS 1.0/1.1)", string.Join(", ", on) + " turned on by a setting", "Someone switched an old, breakable protocol back on (usually for an old device). Remove it if nothing needs it.", null);
         }
         static List<string[]> Guest(Monitor m, List<string> s)
@@ -579,13 +618,13 @@ namespace AdeeboMeter
         static List<string[]> TlsIntercept(Monitor m, List<string> s)
         {
             if (!Online.On) return One(3, "Encrypted traffic inspected?", "not checked - online lookups are off", "Turn on online lookups (Settings) to check whether something on the way decrypts your https traffic.", null);
-            string root = null; byte[] leafRaw = null; var tlsErr = System.Net.Security.SslPolicyErrors.None;
+            string root = null, badKind = ""; byte[] leafRaw = null; var tlsErr = System.Net.Security.SslPolicyErrors.None;
             try
             {
                 using (var c = new TcpClient())
                 {
                     if (!c.ConnectAsync("www.microsoft.com", 443).Wait(5000)) return One(3, "Encrypted traffic inspected?", "couldn't reach www.microsoft.com", "", null);
-                    using (var ssl = new SslStream(c.GetStream(), false, (o, cert, ch, e) => { tlsErr = e; if (cert != null) leafRaw = cert.GetRawCertData(); if (ch != null && ch.ChainElements.Count > 0) root = ch.ChainElements[ch.ChainElements.Count - 1].Certificate.Subject; return true; }))
+                    using (var ssl = new SslStream(c.GetStream(), false, (o, cert, ch, e) => { tlsErr = e; badKind = TlsWhy.Of(cert, ch, e, "www.microsoft.com").Kind; if (cert != null) leafRaw = cert.GetRawCertData(); if (ch != null && ch.ChainElements.Count > 0) root = ch.ChainElements[ch.ChainElements.Count - 1].Certificate.Subject; return true; }))
                     {
                         var hs = System.Threading.Tasks.Task.Factory.StartNew(() => ssl.AuthenticateAsClient("www.microsoft.com"));
                         if (!hs.Wait(8000)) { c.Close(); try { hs.Wait(1000); } catch (AggregateException) { } return One(3, "Encrypted traffic inspected?", "no TLS answer in 8 s", "", null); }
@@ -596,6 +635,8 @@ namespace AdeeboMeter
             catch (SocketException) { return One(3, "Encrypted traffic inspected?", "couldn't reach www.microsoft.com", "", null); }
             // review 1.1.6 P3 #2: a certificate Windows doesn't trust (or for another name) is the worst case - something answered for
             // www.microsoft.com with its own key - never a green "public authority"
+            /* 1 Jan 2027: this PC's wrong clock, or a sign-in page not accepted yet, does the same - asked first */
+            if (tlsErr != System.Net.Security.SslPolicyErrors.None) { string ours = TlsWhy.OursNow(badKind); if (ours != "") { var o = Picks.HttpsOurs(ours); return One(int.Parse(o[0], CultureInfo.InvariantCulture), "Encrypted traffic inspected?", "can't tell yet - " + o[1].Replace("couldn't tell - ", ""), o[2], null); } }
             if (tlsErr != System.Net.Security.SslPolicyErrors.None) return One(2, "Encrypted traffic inspected?", "YES - something on the way answered for www.microsoft.com with a certificate Windows doesn't trust (" + tlsErr + ")", "Treat this network as unsafe: don't sign in to anything until you're on another one (or on your VPN).", null);
             if (root == null) return One(3, "Encrypted traffic inspected?", "couldn't see the chain", "", null);
             // the same thumbprint test as everywhere else - a name like "DigiCert Inc" can be borrowed by any root (round-2 hunt M9)
@@ -604,7 +645,7 @@ namespace AdeeboMeter
             bool known = by == "";
             if (!known) { var cn = Regex.Match(root, "CN=([^,]+)").Groups[1].Value; root = "CN=" + (cn != "" ? cn : by); }
             return known ? One(0, "Encrypted traffic inspected?", "no - www.microsoft.com's certificate comes from a public authority", "", null)
-                : One(Company(m) ? 3 : 1, "Encrypted traffic inspected?", "YES - signed by \"" + Regex.Match(root, "CN=([^,]+)").Groups[1].Value + "\", not a public authority", Company(m) ? Voice.P("Your company is inspecting HTTPS. Not a fault - just good to know when a site misbehaves.", "Your company's web filter decrypts HTTPS to inspect it - common and expected at work.") : "Something between you and the internet (an antivirus web shield, a proxy, or worse) decrypts your https traffic. Find out what installed that root certificate.", "certmgr.msc");
+                : One(Company(m) ? 3 : 1, "Encrypted traffic inspected?", "YES - signed by \"" + Regex.Match(root, "CN=([^,]+)").Groups[1].Value + "\", not a public authority", Company(m) ? Voice.P("Your company is inspecting HTTPS. Not a fault - just good to know when a site misbehaves.", "Your company's web filter decrypts HTTPS to inspect it - common and expected at work.") : "Something with a root certificate on this PC (an antivirus web shield, a debugging tool, or worse) opens your https traffic. Find out what installed that root.", "certmgr.msc");
         }
         static List<string[]> ArpSpoof(Monitor m, List<string> s)
         {
@@ -613,7 +654,7 @@ namespace AdeeboMeter
             var gw = Gateway(m); string gws = gw != null ? gw.ToString() : "";
             var dup = t.Where(e => e.Dynamic).GroupBy(e => e.Mac).Where(g => g.Select(x => x.Ip).Distinct().Count() > 1).ToList();
             var gwDup = dup.FirstOrDefault(g => g.Any(x => x.Ip == gws));
-            if (gwDup != null) return One(2, "ARP (who's who on the LAN)", "your router's MAC " + gwDup.Key + " is also claimed by " + string.Join(", ", gwDup.Select(x => x.Ip).Where(x => x != gws).Take(3)), "A classic sign of ARP spoofing (someone reading your traffic), or a router with several addresses. On a network you don't control, disconnect and use a VPN.", null);
+            if (gwDup != null) return One(1, "ARP (who's who on the LAN)", "your router's MAC " + gwDup.Key + " is also claimed by " + string.Join(", ", gwDup.Select(x => x.Ip).Where(x => x != gws).Take(3)), "Most often it's the same router with several addresses, or one that answers for others on a guest network. Someone pretending to be the router looks like this too: on a network you don't control, use a VPN.", null);
             if (dup.Count > 0) return One(3, "ARP (who's who on the LAN)", dup.Count + " devices answer for more than one IP", "Usually a router, a virtual machine host or a printer with two addresses.", null);
             return One(0, "ARP (who's who on the LAN)", t.Count + " neighbours, one address each" + (gws != "" ? " · router " + gws + " = " + (t.Where(x => x.Ip == gws).Select(x => x.Mac).FirstOrDefault() ?? "not in the table yet") : ""), "", null);
         }
@@ -699,7 +740,7 @@ namespace AdeeboMeter
             if (first == "") return One(3, "DNS while on VPN", "couldn't tell - no DNS server recorded for this network yet", "", null);
             if (vdns.Count == 0) return One(3, "DNS while on VPN", "the VPN didn't set its own DNS servers", "Your names are asked of " + first + " - fine if that's reached through the VPN.", "ms-settings:network-vpn");
             bool inside = vdns.Contains(first);
-            return One(inside ? 0 : 1, "DNS while on VPN", inside ? "names go to the VPN's DNS (" + first + ")" : "names go to " + first + ", not the VPN's DNS (" + string.Join(", ", vdns.Take(2)) + ")", inside ? "" : "A DNS leak: the network you're on can see which sites you visit. Split-tunnel VPNs do this on purpose for local names - check with IT.", "ms-settings:network-vpn");
+            return One(inside ? 0 : 1, "DNS while on VPN", inside ? "Windows is set to ask the VPN's DNS (" + first + ")" : "Windows is set to ask " + first + " first, not the VPN's DNS (" + string.Join(", ", vdns.Take(2)) + ")", inside ? "" : "Read from the settings, not measured. If names really go there, it's a DNS leak: the network you're on can see which sites you visit. Split-tunnel VPNs do this on purpose for local names - check with IT.", "ms-settings:network-vpn");
         }
         static List<string[]> NewDevices(Monitor m, List<string> s)
         {
@@ -751,8 +792,8 @@ namespace AdeeboMeter
             {
                 string err; System.Net.Security.SslPolicyErrors trust; var c = SiteCert(h, SslProtocols.Tls12 | (DestCheck.Tls13Client() ? (SslProtocols)12288 : 0), out err, out trust);   /* 20 Dec: TLS 1.3 only where Windows has it - asked for on Windows 10, every handshake failed */
                 if (c == null) return R(3, "Certificate · " + h, "couldn't check - " + Draw.Trunc(err, 60), "", null);
-                if (trust != System.Net.Security.SslPolicyErrors.None) { using (c) return R(2, "Certificate · " + h, SiteFault(c, trust, h) + " - visitors get a warning", TlsWhy.Read(c, null, trust, h).Do, null); }   /* review 1.1.6 P3 #9 */
-                using (c) { int d = DateTime.Now > c.NotAfter ? -1 : (int)(c.NotAfter - DateTime.Now).TotalDays; /* expired is expired, even 12 hours ago */ return R(d < 0 ? 2 : d < 14 ? 2 : d < 30 ? 1 : 0, "Certificate · " + h, d < 0 ? "EXPIRED " + c.NotAfter.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : d + (d == 1 ? " day left (" : " days left (") + c.NotAfter.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + ")", d < 30 ? "Renew it before visitors get a warning." : "", null); }
+                if (trust != System.Net.Security.SslPolicyErrors.None) { using (c) { var f = TlsWhy.Read(c, null, trust, h); string ours = TlsWhy.OursNow(f.Kind); return R(ours == TlsWhy.SignInFirst || ours == TlsWhy.PcClock ? 3 : 2, "Certificate · " + h, SiteFault(c, trust, h) + " - " + TlsWhy.WhoSees(f.Kind, ours), ours == "" || ours == TlsWhy.PcClockMaybe ? f.Do : "", null); } }   /* 1 Jan 2027: this PC's clock and a sign-in page are asked before the site is blamed */   /* review 1.1.6 P3 #9 */
+                using (c) { int d = DateTime.Now > c.NotAfter ? -1 : (int)(c.NotAfter - DateTime.Now).TotalDays; /* expired is expired, even 12 hours ago */ int soon = Limits.CertLv(c.NotBefore, c.NotAfter, DateTime.Now); return R(d < 0 ? 2 : soon, "Certificate · " + h, d < 0 ? "EXPIRED " + c.NotAfter.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : d + (d == 1 ? " day left (" : " days left (") + c.NotAfter.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + ")", d < 0 || soon > 0 ? "Renew it before visitors get a warning." : "", null); }
             });
         }
         [System.Diagnostics.CodeAnalysis.SuppressMessage("Security", "CA5397", Justification = "asking whether a site still accepts old TLS is the point of the check")]
@@ -763,7 +804,8 @@ namespace AdeeboMeter
                 string e1, e2; var a = SiteCert(h, SslProtocols.Tls, out e1); var b = SiteCert(h, (SslProtocols)768, out e2);   /* L-36: both versions are tried, so both are named */
                 bool old = a != null || b != null; if (a != null) a.Dispose(); if (b != null) b.Dispose();
                 if (!old) { string e3; var c12 = SiteCert(h, SslProtocols.Tls12, out e3); if (c12 == null) return R(3, "Old TLS · " + h, "couldn't check - the site didn't answer over TLS at all (" + Draw.Trunc(e3, 50) + ")", "", null); c12.Dispose(); }   /* unreachable isn't "refused" */
-                return R(old ? 1 : 0, "Old TLS · " + h, old ? "TLS " + (a != null && b != null ? "1.0 and 1.1" : a != null ? "1.0" : "1.1") + " still accepted" : "TLS 1.0 / 1.1 refused (or turned off on this PC)", old ? "Browsers dropped TLS 1.0 and 1.1 in 2020; servers should too." : "", null);
+                if (!old) { bool may = Build() <= LastOldTlsBuild && Build() > 0, c10 = OldClient("TLS 1.0") != 0 && (OldClient("TLS 1.0") == 1 || may), c11 = OldClient("TLS 1.1") != 0 && (OldClient("TLS 1.1") == 1 || may); if (!c10 || !c11) return R(3, "Old TLS · " + h, "can't tell from this PC - its own Windows may not use " + (!c10 && !c11 ? "TLS 1.0 or 1.1" : !c10 ? "TLS 1.0" : "TLS 1.1") + " any more, so the site can't be asked", "", null); }   /* 1 Jan 2027: this PC's refusal isn't the site's */
+                return R(old ? 1 : 0, "Old TLS · " + h, old ? "TLS " + (a != null && b != null ? "1.0 and 1.1" : a != null ? "1.0" : "1.1") + " still accepted" : "TLS 1.0 and 1.1 refused", old ? "Browsers dropped TLS 1.0 and 1.1 in 2020; servers should too." : "", null);
             });
         }
         static List<string[]> Headers(Monitor m, List<string> sites)

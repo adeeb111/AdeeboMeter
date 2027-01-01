@@ -30,7 +30,7 @@ namespace AdeeboMeter
             if (all.Count == 0) { rows.Add(R(2, "USB devices", err != "" && err != "cut" ? err : "Windows lists no USB devices", "", "u")); return rows; }
             var mine = q == "" ? all : all.Where(d => d.Name.IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0 || d.Class.IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0).ToList();
             if (q != "" && mine.Count == 0) { rows.Add(R(1, "\"" + q + "\"", "Windows has never seen a USB device by that name - try a shorter word (e.g. headset, mouse, disk), or leave it empty to check them all", "If it was never recognised at all, it may be the cable (charge-only cables carry no data) or the port.", "w")); return rows; }
-            int bad = 0, warn = 0; string next = "";
+            int bad = 0, warn = 0; string next = ""; bool dropped = false;
             // 1. problem codes on devices plugged in now
             var probs = mine.Where(d => d.Present && d.Problem != 0).ToList();
             foreach (var d in probs.Take(10)) { var p = DevInfo.Problem(d.Problem); rows.Add(R(2, Draw.Trunc(d.Name, 50), p[0] + " (Windows code " + d.Problem + ")", p[1], "w")); bad++; if (next == "") next = p[1]; }
@@ -43,7 +43,7 @@ namespace AdeeboMeter
                 bool back = d.Present && d.Arrived > d.Removed, quick = back && (d.Arrived - d.Removed).TotalSeconds < 30;
                 int lv = quick ? 1 : 3; if (lv == 1) warn++;
                 rows.Add(R(lv, Draw.Trunc(d.Name, 50), back ? (quick ? "dropped at " + DevInfo.When(d.Removed) + " and came back seconds later" : "unplugged at " + DevInfo.When(d.Removed) + ", back at " + DevInfo.When(d.Arrived)) : "unplugged or lost at " + DevInfo.When(d.Removed) + (d.Present ? "" : " - not back since"), quick ? "If you didn't unplug it then, it dropped out by itself: a loose or long cable, a worn port, or not enough power (a hub without its own power supply, or a front-panel port). Try a port on the back of the PC, straight in." : "", "w"));
-                if (quick && next == "") next = "Try another port (a back port, not a hub) and another cable.";
+                if (quick) dropped = true; if (quick && next == "") next = "Try another port (a back port, not a hub) and another cable.";
             }
             // 3. power: selective suspend, battery saver
             string ss = SelectiveSuspend();
@@ -52,7 +52,7 @@ namespace AdeeboMeter
             bool plugUnknown = System.Windows.Forms.SystemInformation.PowerStatus.PowerLineStatus == System.Windows.Forms.PowerLineStatus.Unknown;
             bool ssNow = ss == "on" || (plugUnknown && ss.StartsWith("on", StringComparison.Ordinal)) || (ss.StartsWith("on when plugged", StringComparison.Ordinal) && plugged) || (ss.StartsWith("on on battery", StringComparison.Ordinal) && !plugged);
             if (ss.StartsWith("on", StringComparison.Ordinal) && !ssNow) rows.Add(R(3, "USB power saving", ss + " - not active right now (" + (plugged ? "plugged in" : "on battery") + ")", "If the dropouts happen only " + (plugged ? "on battery" : "when plugged in") + ", this is the likely reason.", "w"));
-            else if (ss.StartsWith("on", StringComparison.Ordinal)) { rows.Add(R(1, "USB power saving", ss + " - Windows may put idle USB devices to sleep (a known cause of mice, headsets and adapters dropping out)", "Control Panel › Power Options › Change plan settings › Advanced › USB settings › USB selective suspend › Disabled (you change it; AdeeboMeter doesn't).", "w")); warn++; if (next == "") next = "Turn off USB selective suspend and see if it stops."; }
+            else if (ss.StartsWith("on", StringComparison.Ordinal)) { /* 1 Jan 2027: it's how Windows comes - a suspect only when something did drop */ rows.Add(R(dropped ? 1 : 3, "USB power saving", ss + " (how Windows comes) - Windows may put idle USB devices to sleep (a known cause of mice, headsets and adapters dropping out)", "Control Panel › Power Options › Change plan settings › Advanced › USB settings › USB selective suspend › Disabled (you change it; AdeeboMeter doesn't)." + (dropped ? "" : " Only worth it if a device drops out."), "w")); if (dropped) warn++; if (dropped && next == "") next = "Turn off USB selective suspend and see if it stops."; }
             else if (ss == "off") rows.Add(R(0, "USB power saving", "off - Windows won't put USB devices to sleep", "", "w"));
             else rows.Add(R(3, "USB power saving", "couldn't read it (powercfg didn't answer)", "Control Panel › Power Options › Change plan settings › Advanced › USB settings shows it.", "w"));   /* bug-hunt L-215: said, not left out */
             PowerStatus ps; if (GetSystemPowerStatus(out ps) && ps.SystemStatus == 1) { rows.Add(R(1, "Battery saver", "on - it cuts power to some devices", "Plug the laptop in, or turn battery saver off, and try again.", "w")); warn++; }
@@ -63,8 +63,8 @@ namespace AdeeboMeter
                 if (nic == null) { rows.Add(R(1, Draw.Trunc(d.Name, 50), "a USB network adapter Windows sees, but no network connection uses it", "Unplug and replug it; if it's a phone, turn USB tethering off and on.", "w")); warn++; continue; }
                 var ip = nic.GetIPProperties().UnicastAddresses.FirstOrDefault(u => u.Address.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork);
                 bool up = nic.OperationalStatus == OperationalStatus.Up, apipa = ip != null && ip.Address.ToString().StartsWith("169.254.", StringComparison.Ordinal);
-                int lv = !up || ip == null || apipa ? 2 : 0; if (lv == 2) bad++;
-                rows.Add(R(lv, Draw.Trunc(d.Name, 50), !up ? "network link is down" : ip == null ? "link up, but no address" : apipa ? "link up, but no address from the network (" + ip.Address + " - DHCP didn't answer)" : "working - address " + ip.Address, lv == 2 ? "For a phone: unlock it and allow the PC. For an adapter: check the cable to the router." : "", "w"));
+                bool asked = q != ""; int lv = !up && !asked ? 3 : !up || ip == null || apipa ? 2 : 0; if (lv == 2) bad++;   /* 1 Jan 2027: an adapter or a dock with no cable in it isn't the reason, unless you asked about it */
+                rows.Add(R(lv, Draw.Trunc(d.Name, 50), !up ? (asked ? "network link is down" : "not connected - no cable in it, or nothing at the other end") : ip == null ? "link up, but no address" : apipa ? "link up, but no address from the network (" + ip.Address + " - DHCP didn't answer)" : "working - address " + ip.Address, lv == 2 ? "For a phone: unlock it and allow the PC. For an adapter: check the cable to the router." : "", "w"));
             }
             // the verdict, and what we can't see
             var present = mine.Where(d => d.Present).ToList();
@@ -90,6 +90,20 @@ namespace AdeeboMeter
             catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("powercfg: " + e.Message); return ""; }
         }
 
+        internal static string LegName(string kind, NetworkInterfaceType t)
+        {
+            return "This PC → router (" + (kind == "Wi-Fi" ? "Wi-Fi" : t == NetworkInterfaceType.Wwanpp || t == NetworkInterfaceType.Wwanpp2 ? "mobile" : t == NetworkInterfaceType.Ppp || t == NetworkInterfaceType.Tunnel ? "VPN" : "cable") + ")";
+        }
+        // the router's pings look worse than the internet's over the same time: then its figures are brought down to the internet's. True when that happened.
+        internal static bool SlowPings(double[] gw, double[] net, double gwSec, double netSec, ref double avg, ref double jit, ref int lost)
+        {
+            if (gw.Length == 0 || net.Length == 0) return false;
+            int k = gwSec > 0 && netSec > 0 ? Math.Min(net.Length, Math.Max(3, (int)Math.Ceiling(gw.Length * gwSec / netSec))) : net.Length;
+            var n = net.Skip(net.Length - k).ToArray(); var ok = n.Where(v => !double.IsNaN(v)).ToArray(); if (ok.Length < 3) return false;
+            bool worse = false; double a = GameStat.Avg(n), j = GameStat.Jitter(n); int l = (int)Math.Ceiling((double)(n.Length - ok.Length) / n.Length * gw.Length);
+            if (avg > 20 && a < avg) { avg = a; worse = true; } if (!double.IsNaN(j) && jit > 10 && j < jit) { jit = j; worse = true; } if (lost >= 2 && l < lost && n.Length >= 10) { lost = l; worse = true; }
+            return worse;
+        }
         // ================================================================== Why is my game lagging?
         // The path split in four legs - this PC, the router, the provider, the game server - from the pings AdeeboMeter
         // already sends, plus what else is happening on the PC and the line. The game's own ping and frame rate can't be read.
@@ -100,7 +114,7 @@ namespace AdeeboMeter
             if (g == null && gp.Playing != null) g = games.FirstOrDefault(x => x.Id == gp.Playing);
             if (g == null) { var mon = Games.Monitored(); g = games.FirstOrDefault(x => mon.Contains(x.Id)); }
             if (q != "" && g == null) { rows.Add(R(2, "Game", "\"" + q + "\" isn't in Gaming - add it there first (it knows the game's servers)", "", "u")); return rows; }
-            string kind, ssid; int sig; lock (m.L) { kind = m.AdapterKind; ssid = m.Ssid; sig = m.WifiSignal; }
+            string kind, ssid; int sig; var pType = NetworkInterfaceType.Ethernet; lock (m.L) { kind = m.AdapterKind; ssid = m.Ssid; sig = m.WifiSignal; if (m.Primary != null) pType = m.Primary.NetworkInterfaceType; }
             var gw = m.GwPing.Values(30); var net = m.NetPing.Values(30);
             Func<double[], double> avg = GameStat.Avg; Func<double[], double> jit = GameStat.Jitter; Func<double[], double> loss = GameStat.Loss;
             double gA = avg(gw), gJ = jit(gw), gL = loss(gw), nA = avg(net), nJ = jit(net), nL = loss(net);
@@ -122,13 +136,16 @@ namespace AdeeboMeter
             bool gwEver; lock (m.L) gwEver = m.GwEverReplied;
             bool gwUnknown = gw.Length == 0 || (double.IsNaN(gA) && (!gwEver || !double.IsNaN(nA)));
             if (gwUnknown) { gLost = 0; nLost = net.Count(double.IsNaN); }
+            /* 1 Jan 2027: the home leg can't be worse than the internet reached through it - a router that answers pings late or skips
+               some (it puts them last) isn't lag. The internet's pings are compared over the same time the router's cover. */
+            bool lateRouter = false; if (!gwUnknown && !double.IsNaN(gA) && SlowPings(gw, net, Cfg.GwSec, Cfg.NetSec, ref gA, ref gJ, ref gLost)) { lateRouter = true; nLost = Math.Max(0, net.Count(double.IsNaN) - (gw.Length > 0 ? (int)Math.Floor((double)gLost / gw.Length * net.Length) : 0)); }
             int lvHome = gwUnknown ? 3 : double.IsNaN(gA) ? 2 : (gA > 50 || gJ > 30 || gLost >= 3) ? 2 : (gA > 20 || gJ > 10 || gLost == 2) ? 1 : 0;
             double ispA = double.IsNaN(nA) ? double.NaN : gwUnknown || double.IsNaN(gA) ? nA : Math.Max(0, nA - gA);
             double ispJ = gwUnknown || double.IsNaN(gJ) ? nJ : Math.Max(0, nJ - gJ);   /* the release check showed "jitter -1 ms": a share can't be negative */
             // no internet probes at all (the internet check is off by policy) is "can't tell" too
             int lvIsp = net.Length == 0 ? 3 : double.IsNaN(nA) ? 2 : (ispA > (gwUnknown ? 80 : 60) || ispJ > 20 || nLost >= 3) ? 2 : (ispA > (gwUnknown ? 45 : 30) || ispJ > 10 || nLost == 2) ? 1 : 0;
             int lvSrv = srv.Length == 0 || double.IsNaN(sA) ? 3 : (sA > 120 || sJ > 25 || (sL > 3 && sLost >= 3)) ? 2 : (sA > 70 || sJ > 12 || (sL > 1 && sLost >= 2)) ? 1 : 0;
-            rows.Add(R(lvHome, kind == "Wi-Fi" ? "This PC → router (Wi-Fi)" : "This PC → router (cable)", gwUnknown ? (gw.Length == 0 ? "not measured - the router check is off in Settings" : "your router doesn't answer pings, so this leg can't be measured on its own") + (kind == "Wi-Fi" && sig >= 0 ? " · signal " + sig + "%" : "") : ms(gA) + " · jitter " + ms(gJ) + " · lost " + gLost + " of " + gw.Length + (kind == "Wi-Fi" && sig >= 0 ? " · signal " + sig + "%" : ""), "Should be under 5 ms on a cable and under 10 ms on good Wi-Fi.", "i"));
+            rows.Add(R(lvHome, LegName(kind, pType), gwUnknown ? (gw.Length == 0 ? "not measured - the router check is off in Settings" : "your router doesn't answer pings, so this leg can't be measured on its own") + (kind == "Wi-Fi" && sig >= 0 ? " · signal " + sig + "%" : "") : ms(gA) + " · jitter " + ms(gJ) + " · lost " + gLost + " of " + gw.Length + (kind == "Wi-Fi" && sig >= 0 ? " · signal " + sig + "%" : ""), lateRouter ? "The router itself answers pings late or skips some, but the internet through it is quicker - so this leg is counted as no worse than the internet's. Routers put pings last." : "Should be under 5 ms on a cable and under 10 ms on good Wi-Fi.", "i"));
             rows.Add(R(lvIsp, gwUnknown ? "This PC → your provider → internet" : "Router → your provider → internet", net.Length == 0 ? "not measured - the internet check is off" : (gwUnknown ? "" : "+") + ms(ispA) + " · jitter " + ms(ispJ) + " · lost " + nLost + " more" + (nLost == 1 ? " (one lost probe means little)" : ""), "The part your provider is responsible for.", "i"));
             rows.Add(R(lvSrv, "→ the game's server" + (srvName != "" ? " (" + srvName + ")" : ""), srv.Length == 0 ? "not measured yet - add the game in Gaming and start it" : ms(sA) + " · jitter " + ms(sJ) + " · lost " + sLost + " of " + srv.Length, "Distance to the server sets the floor; Gaming compares regions.", "i"));
             // what else is going on

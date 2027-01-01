@@ -193,7 +193,7 @@ namespace AdeeboMeter
     // answered. Kept in memory for 24 hours; nothing pops up when one goes quiet - you look when you want to.
     static class DevWatch
     {
-        public sealed class W { public string Mac = "", Ip = "", Name = ""; public readonly Ring Ms = new Ring(1440); public DateTime Since = DateTime.Now; }
+        public sealed class W { public string Mac = "", Ip = "", Name = ""; public readonly Ring Ms = new Ring(1440); public DateTime Since = DateTime.Now; public bool Here = true; public string Net = ""; /* the network it was last seen on */ }
         static readonly Dictionary<string, W> watched = new Dictionary<string, W>(); static readonly object k = new object();
         static DateTime last = DateTime.MinValue; static volatile bool busy, loaded;
         public static void Set(string mac, string ip, string name, bool on)
@@ -213,27 +213,40 @@ namespace AdeeboMeter
                 try
                 {
                     /* 19 Dec (T61-1): every address the device has is tried - its own last-known one first - and the one that answers is kept */
-                    Dictionary<string, List<string>> ipsOf = null; try { ipsOf = Arp.Table().Where(e => e.Dynamic).GroupBy(e => e.Mac).ToDictionary(g => g.Key, g => g.Select(e => e.Ip).Distinct().ToList()); } catch (Exception e) { if (e is OutOfMemoryException) throw; }
+                    Dictionary<string, List<string>> ipsOf = null; var macOf = new Dictionary<string, string>(); string net = ""; try { var arp = Arp.Table().ToList(); foreach (var e in arp) macOf[e.Ip] = e.Mac; net = NetKey(macOf); ipsOf = arp.Where(e => e.Dynamic).GroupBy(e => e.Mac).ToDictionary(g => g.Key, g => g.Select(e => e.Ip).Distinct().ToList()); } catch (Exception e) { if (e is OutOfMemoryException) throw; }
                     Parallel.ForEach(list, new ParallelOptions { MaxDegreeOfParallelism = 8 }, w =>
                     {
                         var tryIps = new List<string> { w.Ip }; List<string> more;
                         if (ipsOf != null && ipsOf.TryGetValue(w.Mac, out more)) tryIps.AddRange(more.Where(a => a != w.Ip).Take(3));
                         double ms = double.NaN;
-                        foreach (var a in tryIps) { if (string.IsNullOrEmpty(a)) continue; ms = Monitor.PingMs(a); if (!double.IsNaN(ms)) { w.Ip = a; break; } }
-                        w.Ms.Add(ms);
+                        foreach (var a in tryIps) { string holder; if (string.IsNullOrEmpty(a) || macOf.TryGetValue(a, out holder) && !holder.Equals(w.Mac, StringComparison.OrdinalIgnoreCase) && macOf.Count > 0 && net != "") continue;   /* another device has that address here */ ms = Monitor.PingMs(a); if (!double.IsNaN(ms)) { w.Ip = a; break; } }
+                        bool here; lock (k) { w.Here = here = Counts(w, !double.IsNaN(ms), net); } if (here) w.Ms.Add(ms);
                     });
                 }
                 finally { busy = false; }
             });
         }
+        // 1 Jan 2027: a laptop taken elsewhere isn't a device at home going quiet - only the minutes on the network it was seen on count
+        internal static bool Counts(W w, bool answered, string net) { if (net == "") return false; if (answered) { w.Net = net; return true; } return w.Net == net; }
+        // this network's name here: its router's hardware address (its IP address when the table doesn't have it); "" = no router, not connected
+        static string NetKey(Dictionary<string, string> macOf)
+        {
+            try
+            {
+                foreach (var n in AdeeboMeter.Nics.All()) if (n.OperationalStatus == System.Net.NetworkInformation.OperationalStatus.Up && !Monitor.IsVpn(n))
+                    foreach (var g in n.GetIPProperties().GatewayAddresses) { string ip = g.Address.ToString(), mac; if (g.Address.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork && ip != "0.0.0.0") return macOf.TryGetValue(ip, out mac) ? mac : ip; }
+            }
+            catch (System.Net.NetworkInformation.NetworkInformationException) { }
+            return "";
+        }
         // "up 99% of 6 h · usually 4 ms" for a watched device
         public static string Summary(W w)
         {
-            var v = w.Ms.Values(1440); if (v.Length == 0) return "watching - first ping within a minute";
+            var v = w.Ms.Values(1440); if (v.Length == 0) return (DateTime.Now - w.Since).TotalMinutes < 3 ? "watching - first ping within a minute" : "watching - not seen on this network since AdeeboMeter started";
             int ok = v.Count(x => !double.IsNaN(x)); var good = v.Where(x => !double.IsNaN(x)).OrderBy(x => x).ToList();
             double hrs = v.Length / 60.0; string span = hrs >= 1 ? Math.Round(hrs, hrs < 10 ? 1 : 0).ToString(CultureInfo.InvariantCulture) + " h" : v.Length + " min";
             bool now = !double.IsNaN(v[v.Length - 1]);
-            return (now ? "answering" : "not answering right now") + " · answered " + Math.Round(100.0 * ok / v.Length).ToString(CultureInfo.InvariantCulture) + "% of the last " + span + (good.Count > 0 ? " · usually " + Math.Round(good[good.Count / 2]).ToString(CultureInfo.InvariantCulture) + " ms" : "");
+            return (!w.Here ? "not on its usual network now" : now ? "answering" : "not answering right now") + " · answered " + Math.Round(100.0 * ok / v.Length).ToString(CultureInfo.InvariantCulture) + "% of the last " + span + (good.Count > 0 ? " · usually " + Math.Round(good[good.Count / 2]).ToString(CultureInfo.InvariantCulture) + " ms" : "");
         }
     }
 }

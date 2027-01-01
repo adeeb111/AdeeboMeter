@@ -187,7 +187,7 @@ namespace AdeeboMeter
             {
                 long w = L(pow, g), u = L(use, g), st = L(mst, g);
                 int lv = st == 3 ? 2 : w > 0 && u >= 0 && u * 100 >= w * 90 ? 1 : st == 2 ? 1 : st != 1 ? 3 : 0;   /* 19 Dec (T12-14): an off supply is worth a look, an unknown state is unknown - never green */
-                rows.Add(R(lv, "Power supply" + (pow.Count > 1 ? " " + g : ""), (st == 1 ? "on" : st == 2 ? "off" : st == 3 ? "FAULTY" : "state n/a") + " · " + (u >= 0 ? I(u) : "n/a") + " of " + I(w) + " W used" + (w > 0 && u >= 0 ? " (" + I(u * 100 / w) + "%)" : ""), lv == 1 ? "Nearly out of PoE budget - a new phone or access point may not power up." : "", "m"));
+                rows.Add(R(lv, "Power supply" + (pow.Count > 1 ? " " + g : ""), (st == 1 ? "on" : st == 2 ? "off" : st == 3 ? "FAULTY" : "state n/a") + " · " + (u >= 0 ? I(u) : "n/a") + " of " + I(w) + " W used" + (w > 0 && u >= 0 ? " (" + I(u * 100 / w) + "%)" : ""), st == 3 ? "The switch says this supply has failed - phones and access points on it lose power." : st == 2 ? "This supply is off, so it gives no power to phones or access points." : lv == 1 ? "Nearly out of PoE budget - a new phone or access point may not power up." : "", "m"));
             }
             var list = det.Keys.Select(i =>
             {
@@ -333,7 +333,7 @@ namespace AdeeboMeter
             rows.Add(R(src == 5 || src == 2 ? 2 : src == 4 ? 1 : src < 0 || src == 1 || src >= srcs.Length ? 3 : 0, "Power",   /* T12-14: "other" is not "on mains" */ (src >= 1 && src < srcs.Length ? srcs[src] : "n/a") + (src == 5 && onBat > 0 ? " for " + I(onBat) + " s" : ""), src == 5 ? "The mains is out or the UPS can't use it - plan for the minutes left below." : "", "m"));
             string[] bats = { "", "unknown", "normal", "LOW", "DEPLETED / fault" };
             rows.Add(R(bat >= 3 ? 2 : bat == 2 ? 0 : 3, "Battery", (bat >= 1 && bat <= 4 ? bats[bat] : "n/a") + (chg >= 0 ? " · " + I(chg) + "% charged" : "") + (temp >= 0 ? " · " + I(temp) + " °C" : ""), bat >= 3 ? "Replace or recharge - it won't carry the load through an outage." : "", "m"));
-            rows.Add(R(mins >= 0 && mins < 10 ? 2 : mins >= 0 && mins < 20 ? 1 : mins < 0 ? 3 : 0, "Runtime left", mins >= 0 ? I(mins) + " min at the present load" : "n/a", "", "m"));
+            rows.Add(R(Calc.UpsLv(mins), "Runtime left", mins >= 0 ? I(mins) + " min at the present load" : "n/a", "", "m"));
             rows.Add(R(load > 90 ? 2 : load > 75 ? 1 : load < 0 ? 3 : 0, "Load", load >= 0 ? I(load) + "%" : "n/a", load > 75 ? "Near the UPS's limit - a busy moment can trip it, and runtime is short." : "", "m"));
             if (alarms >= 0) rows.Add(R(alarms > 0 ? 1 : 0, "Alarms", alarms == 0 ? "none" : I(alarms) + " active", alarms > 0 ? "Walk upsAlarmTable (1.3.6.1.2.1.33.1.6.2) to see them." : "", "m"));
             return rows;

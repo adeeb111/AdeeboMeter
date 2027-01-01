@@ -80,17 +80,19 @@ namespace AdeeboMeter
                 foreach (var d in g.OrderBy(d => d.T).Take(60))
                 {
                     string what = DhcpNames[d.Type] + (d.Type == 2 || d.Type == 5 ? " " + d.Your + " from " + (d.Server != "" ? d.Server : "?") : d.Type == 3 && d.Requested != "" ? " for " + d.Requested + (d.Server != "" ? " (accepting " + d.Server + "'s offer)" : "") : d.Type == 6 ? " from " + d.Server : "");
-                    rows.Add(R(d.Type == 6 || d.Type == 4 ? 2 : 3, T(d.T), what, (d.Type == 2 || d.Type == 5 ? Opts(d) : "") + (d.Relay != "" ? (d.Type == 2 || d.Type == 5 ? " · " : "") + "relayed by " + d.Relay : ""), "p"));
+                    rows.Add(R(d.Type == 4 ? 2 : d.Type == 6 ? 1 : 3, T(d.T), what, (d.Type == 2 || d.Type == 5 ? Opts(d) : "") + (d.Relay != "" ? (d.Type == 2 || d.Type == 5 ? " · " : "") + "relayed by " + d.Relay : ""), "p"));
                 }
                 // what went wrong (or right)
                 var offers = g.Where(d => d.Type == 2).ToList(); var servers = offers.Select(d => d.Server).Where(s => s != "").Distinct().ToList();
-                if (servers.Count > 1) findings.Add(R(2, "Two DHCP servers answered " + g.Key, string.Join(" and ", servers) + " both offered addresses", "One of them shouldn't be there: a second router, a hotspot or a VM host handing out addresses (a rogue DHCP server). The client takes whichever answers first - which is why it works sometimes and not others. DHCP snooping on the switch stops it.", "p"));
+                if (servers.Count > 1) if (SameOffers(offers)) findings.Add(R(1, "Two DHCP servers answered " + g.Key, string.Join(" and ", servers) + " both offered addresses, with the same router, DNS and mask", "Normal when two servers share the work (a failover pair). If you know of only one, find out what the other is.", "p")); else findings.Add(R(2, "Two DHCP servers answered " + g.Key, string.Join(" and ", servers) + " both offered addresses, with different settings", "One of them shouldn't be there: a second router, a hotspot or a VM host handing out addresses (a rogue DHCP server). The client takes whichever answers first - which is why it works sometimes and not others. DHCP snooping on the switch stops it.", "p"));
                 var acks = g.Where(d => d.Type == 5 && d.Your != "0.0.0.0").ToList();   /* 21 Dec: an ACK with no address answers an Inform (a PC that already has one) - not a lease */
                 var ask = g.FirstOrDefault(d => d.Type == 1);
                 if (ask != null && offers.Count == 0 && !acks.Any(d => d.T >= ask.T) /* rapid commit: the ACK is the whole answer */) findings.Add(R(capped ? Levels.Unknown : 2, "No offer for " + g.Key, g.Count(d => d.Type == 1) + " Discover(s), no answer" + (capped ? " in the part read (the first " + Pcap.MaxPackets.ToString("N0", CultureInfo.CurrentCulture) + " packets)" : ""), "No DHCP server heard it: the VLAN has no DHCP server, the relay (ip helper-address) is missing or wrong, the server's pool is full, or 802.1X hasn't let the port through yet.", "p"));
                 var nak = g.LastOrDefault(d => d.Type == 6); var asked = nak == null ? null : g.LastOrDefault(d => d.Type == 3 && d.T <= nak.T);   /* 21 Dec: the request it refused, not the one that worked after it */
-                if (nak != null) findings.Add(R(2, "Refused (NAK) " + g.Key, "the server said no to " + (asked != null && asked.Requested != "" ? asked.Requested : "the address asked for"), "Usually the PC asked for its old address on a different network (after moving, or a VLAN change) - it starts over with Discover, which is normal. Repeated NAKs mean two servers disagree about the same network.", "p"));
+                bool over = nak != null && acks.Any(d => d.T >= nak.T);   /* 1 Jan 2027: the lease that came after it is the outcome */
+                if (nak != null) findings.Add(R(over && g.Count(d => d.Type == 6) < 3 ? 3 : 2, "Refused (NAK) " + g.Key, "the server said no to " + (asked != null && asked.Requested != "" ? asked.Requested : "the address asked for"), "Usually the PC asked for its old address on a different network (after moving, or a VLAN change) - it starts over with Discover, which is normal. Repeated NAKs mean two servers disagree about the same network.", "p"));
                 if (offers.Count > 0 && acks.Count == 0 && !g.Any(d => d.Type == 6)) findings.Add(R(capped ? Levels.Unknown : 1, "No ACK for " + g.Key, "offered, but never confirmed" + (capped ? " in the part read" : ""), "The Request didn't reach the server, or its answer didn't come back - a relay that forwards one way only, or a firewall.", "p"));
+                if (offers.Count == 0 && ask == null && acks.Count == 0 && nak == null && g.Any(d => d.Type == 3)) findings.Add(R(capped ? Levels.Unknown : 2, "No answer to " + g.Key, g.Count(d => d.Type == 3) + " Request(s), no answer" + (capped ? " in the part read" : ""), "The PC asked to keep its address and no DHCP server answered: the server is down, the relay (ip helper-address) is missing or wrong, or it's now on another network.", "p"));
                 if (acks.Count >= 2)
                 {
                     var a = acks[acks.Count - 2]; var b = acks[acks.Count - 1];
@@ -99,15 +101,25 @@ namespace AdeeboMeter
                     if (changed.Count > 0) findings.Add(R(1, "What changed between leases", string.Join(" · ", changed.Select(k => k == -1 ? "address " + a.Your + " > " + b.Your : OptName[k] + " " + Opt(a, k) + " > " + Opt(b, k))), "Compare a good and a bad lease: a different router or DNS server is the usual reason one works and the other doesn't.", "p"));
                 }
                 if (g.Any(d => d.Opt82)) findings.Add(R(3, "Option 82", "the relay added its own information (which switch port the client is on)", "Normal on enterprise networks - the server can use it to pick the pool.", "p"));
-                if (acks.Count > 0 && servers.Count <= 1 && !g.Any(d => d.Type == 6)) { var last = acks.Last(); findings.Add(R(0, "Lease for " + g.Key, last.Your + " from " + (last.Server != "" ? last.Server : "?") + " in " + T(last.T - g.Where(d => d.Xid == last.Xid).Min(d => d.T)), "", "p")); }
+                if (acks.Count > 0 && (servers.Count <= 1 || SameOffers(offers)) && (nak == null || over)) { var last = acks.Last(); findings.Add(R(0, "Lease for " + g.Key, last.Your + " from " + (last.Server != "" ? last.Server : "?") + " in " + T(last.T - g.Where(d => d.Xid == last.Xid).Min(d => d.T)), "", "p")); }
             }
             rows.Insert(1, R(-1, "WHAT IT SHOWS", "", "", "p"));
             rows.InsertRange(2, findings);
             return rows;
         }
 
+        // two servers that hand out the same network (mask, router, DNS, domain): a pair made to share the work, not a stranger
+        static bool SameOffers(List<Dhcp> offers) { return offers.Where(o => o.Server != "").GroupBy(o => o.Server).Select(o => string.Join("|", new[] { 1, 3, 6, 15 }.Select(k => Opt(o.Last(), k)))).Distinct().Count() <= 1; }
+
         // ---------- IPv6 Router Advertisements
         public static List<string[]> RaReplay(string path) { var rows = new List<string[]>(); var l = Load(path, rows); return l == null ? rows : RaRows(l, rows); }
+        // the networks (prefixes) a router advertisement hands out, in order; "" = none in it
+        static string RaNets(byte[] p)
+        {
+            var l = new List<string>();
+            for (int o = 16; o + 8 <= p.Length;) { int len = p[o + 1] * 8; if (len == 0 || o + len > p.Length) break; if (p[o] == 3 && len >= 32) { var pre = new byte[16]; Array.Copy(p, o + 16, pre, 0, 16); l.Add(new IPAddress(pre) + "/" + p[o + 2]); } o += len; }
+            return string.Join(" ", l.OrderBy(x => x, StringComparer.Ordinal));
+        }
         public static List<string[]> RaRows(List<Pcap.Pkt> pkts, List<string[]> rows)
         {
             var ras = pkts.Where(k => k.V6 && k.Proto == 58 && k.Payload.Length >= 16 && k.Payload[0] == 134).ToList();
@@ -117,7 +129,9 @@ namespace AdeeboMeter
             try { foreach (var n in AdeeboMeter.Nics.All()) if (n.OperationalStatus == System.Net.NetworkInformation.OperationalStatus.Up) foreach (var gw in n.GetIPProperties().GatewayAddresses) if (gw.Address.AddressFamily == System.Net.Sockets.AddressFamily.InterNetworkV6) winGw.Add(gw.Address.ToString().Split('%')[0]); }
             catch (System.Net.NetworkInformation.NetworkInformationException) { }
             rows.Add(R(-1, "WHAT IT SHOWS", "", "", "p"));
-            if (routers.Count > 1) rows.Add(R(2, "More than one router", routers.Count + " routers announce themselves: " + string.Join(", ", routers.Select(r => r.Key)), "If you have one router, the others are rogue - a phone hotspot, a VM host or a misconfigured device; PCs may send IPv6 traffic to it. RA Guard on the switch stops them.", "p"));
+            var nets = routers.Select(r => RaNets(r.Last().Payload)).Where(z => z != "").Distinct().ToList();   /* 1 Jan 2027: a pair that announces the same network is made that way */
+            if (routers.Count > 1 && nets.Count <= 1) rows.Add(R(1, "More than one router", routers.Count + " routers announce themselves, for the same network: " + string.Join(", ", routers.Select(r => r.Key)), "Normal when two routers back each other up. If you have one router, find out what the other is.", "p"));
+            else if (routers.Count > 1) rows.Add(R(2, "More than one router", routers.Count + " routers announce themselves, for different networks: " + string.Join(", ", routers.Select(r => r.Key)), "If you have one router, the others are rogue - a phone hotspot, a VM host or a misconfigured device; PCs may send IPv6 traffic to it. RA Guard on the switch stops them.", "p"));
             foreach (var r in routers)
             {
                 var k = r.Last(); var p = k.Payload; int life = p[6] << 8 | p[7]; bool mFlag = (p[5] & 0x80) != 0, oFlag = (p[5] & 0x40) != 0;
@@ -210,10 +224,10 @@ namespace AdeeboMeter
         {
             var e = pkts.Where(k => k.Proto == Pcap.Eapol && k.Payload.Length >= 4).ToList();
             if (e.Count == 0) { rows.Add(R(1, "802.1X", "no EAPOL frames in this capture", "Capture on the PC's cable port while it connects (Wireshark filter  eapol ). Wi-Fi 802.1X happens inside the radio - capture it on the access point or controller.", "p")); return rows; }
-            var steps = new List<string[]>(); string method = "", identity = ""; bool success = false, failure = false, nak = false, pcAnswered = false; int idReq = 0;
+            var steps = new List<string[]>(); string method = "", identity = ""; bool success = false, failure = false, nak = false, pcAnswered = false, asked = false, keys = false; int idReq = 0;
             foreach (var k in e)
             {
-                var p = k.Payload; int type = p[1]; string what;
+                var p = k.Payload; int type = p[1]; string what; if (type == 0 || type == 1) asked = true; else if (type == 3) keys = true;
                 if (type == 1) what = "EAPOL-Start - the PC asks to sign in";
                 else if (type == 2) what = "EAPOL-Logoff";
                 else if (type == 3) what = "EAPOL-Key (Wi-Fi keys after a successful sign-in)";
@@ -237,6 +251,7 @@ namespace AdeeboMeter
             else if (failure) { verdict = "The server refused the sign-in (EAP-Failure)" + (identity != "" ? " for " + identity : "") + " - the server's log says which rule."; lv = 2; }
             else if (nak) { verdict = "The PC answered with a NAK (it wants another sign-in method) and then nothing more came - the server and the PC have no method in common, or the server stopped answering."; lv = 1; }
             else if (idReq > 0 && !pcAnswered) { verdict = "The switch asked " + idReq + " time(s) who's there and the PC never answered - 802.1X isn't turned on for this adapter (Wired AutoConfig service), or the port expects it and the PC doesn't do it."; lv = 2; }
+            else if (!asked && keys) { verdict = "Only Wi-Fi key frames (EAPOL-Key) - no 802.1X sign-in is in this capture. A Wi-Fi network with a password sends just these."; lv = Levels.Unknown; }
             else { verdict = "The exchange stops without Success or Failure - the server (RADIUS) may not be answering the switch."; lv = 1; }
             rows.Add(R(-1, "WHAT IT SHOWS", "", "", "p")); rows.Add(R(lv, "Verdict", verdict, "", "i"));
             if (lv == 2 && (method == "EAP-TLS" || method == "PEAP")) rows.Add(NextCert);

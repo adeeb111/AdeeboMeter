@@ -112,7 +112,7 @@ namespace AdeeboMeter
             {
                 if (now > l.Cert.NotAfter) l.Bad.Add("expired on " + l.Cert.NotAfter.ToString(AdeeboMeter.Draw.Loc("d MMM yyyy"), CultureInfo.CurrentCulture));
                 else if (now < l.Cert.NotBefore) l.Bad.Add("not valid until " + l.Cert.NotBefore.ToString(AdeeboMeter.Draw.Loc("d MMM yyyy"), CultureInfo.CurrentCulture) + " - or this PC's clock is behind");
-                else if ((l.Cert.NotAfter - now).TotalDays < 30) l.Warn = true;
+                else if (Limits.CertLv(l.Cert.NotBefore, l.Cert.NotAfter, now) > 0) l.Warn = true;
             }
             // bug-hunt ML-5: every store certificate not kept in the chain is let go now, not left to the finalizer
             var keep = new HashSet<X509Certificate2>(chain.Select(l => l.Cert));
@@ -121,7 +121,7 @@ namespace AdeeboMeter
         }
 
         // the ladder rows, root at the top - and one plain sentence on top of them
-        public static void Ladder(List<string[]> rows, X509Certificate2 leaf, List<X509Certificate2> given, bool fromServer, bool box = true)
+        public static void Ladder(List<string[]> rows, X509Certificate2 leaf, List<X509Certificate2> given, bool fromServer, bool box = true, bool home = false)
         {
             bool missing, trusted; string missingName;
             var chain = Walk(leaf, given, out missing, out trusted, out missingName);
@@ -134,7 +134,7 @@ namespace AdeeboMeter
             {
                 if (TlsWhy.NotServer(leaf)) chain[0].Bad.Add("not made for servers (its 'used for' list has no server authentication)");
             }
-            int at = rows.Count;
+            int at = rows.Count; bool ownPage = false;
             rows.Add(R(-1, "THE CHAIN OF TRUST, ROOT AT THE TOP", "", "", "m"));
             if (stopped) rows.Add(R(1, "…  stopped", "the chain is longer than 9 certificates - the walk stopped here", "Real chains have 2-4. A chain this long is a mistake, or a loop of cross-signs.", "m"));
             if (rootMissing) rows.Add(R(1, "?  root", "not on this PC: " + Draw.Trunc(Cn(missingName), 50), "Windows fetches a public root the first time a site needs it; a private CA's root is put there by whoever runs that CA. Servers don't need to send it.", "m"));
@@ -142,18 +142,20 @@ namespace AdeeboMeter
             for (int i = chain.Count - 1; i >= 0; i--)
             {
                 var l = chain[i]; bool root = i == chain.Count - 1 && SelfSigned(l.Cert) && !missing;
-                if (root && !trusted) l.Bad.Add("a root this PC doesn't trust (not in Windows' trusted roots)");
+                bool own = root && !trusted && home && chain.Count == 1 && l.Bad.Count == 0; if (own) ownPage = true;   /* 1 Jan 2027: a router's or a NAS's own page, at a home address */
+                if (root && !trusted && !own) l.Bad.Add("a root this PC doesn't trust (not in Windows' trusted roots)");
                 string role = i == 0 ? "your certificate" : root ? "root" : "middle (intermediate)";
-                int lv = l.Bad.Count > 0 ? 2 : l.Warn ? 1 : 0;
+                int lv = l.Bad.Count > 0 ? 2 : own || l.Warn ? 1 : 0;
                 string from = i == 0 ? "" : " · " + (fromServer && l.From == "you gave it" ? "sent by the server" : l.From);
                 rows.Add(R(lv, (lv == 2 ? "✗  " : "✓  ") + role, Draw.Trunc(l.Cert.GetNameInfo(X509NameType.SimpleName, false), 50) + " · until " + l.Cert.NotAfter.ToString(AdeeboMeter.Draw.Loc("d MMM yyyy"), CultureInfo.CurrentCulture) + from,
-                    l.Bad.Count > 0 ? string.Join("; ", l.Bad) + "." : l.Warn ? "Expires within 30 days." : i == 0 ? (missing && chain.Count == 1 ? "Signed by the one that's missing." : chain.Count == 1 ? "Signed by itself." : "Signed by the one above.") : root ? "Trusted by Windows - the top of the ladder." : "Signed by the one above, and allowed to sign the one below.", "m"));
+                    l.Bad.Count > 0 ? string.Join("; ", l.Bad) + "." : own ? "Signed by itself - normal for a router, a printer or a NAS on your own network." : l.Warn ? "Expires soon: in " + Until(l.Cert.NotAfter - DateTime.Now) + "." : i == 0 ? (missing && chain.Count == 1 ? "Signed by the one that's missing." : chain.Count == 1 ? "Signed by itself." : "Signed by the one above.") : root ? "Trusted by Windows - the top of the ladder." : "Signed by the one above, and allowed to sign the one below.", "m"));
             }
             int plv = chain.Any(l => l.Bad.Count > 0) || (missing && !rootMissing) ? 2 : rootMissing || stopped || !trusted || chain.Any(l => l.Warn) ? 1 : 0;
-            rows.Insert(at, R(plv, "In plain words", stopped ? "The chain is longer than 9 certificates, so it wasn't followed to the end - that alone is a problem worth fixing." : rootMissing && chain.All(l => l.Bad.Count == 0) ? "Every certificate here holds, but the root at the top (" + Draw.Trunc(Cn(missingName), 40) + ") isn't on this PC yet. A public root arrives by itself the first time Windows needs it. A private one is normal for a company's or a home lab's own servers, not for a public site." : Plain(chain, missing, trusted, missingName, fromServer), "", "i"));
+            if (ownPage) rows.Insert(at, R(1, "In plain words", "Self-signed - normal for a router, a printer or a NAS on your own network. Your browser warns because nobody else vouches for it.", "", "i"));
+            else rows.Insert(at, R(plv, "In plain words", stopped ? "The chain is longer than 9 certificates, so it wasn't followed to the end - that alone is a problem worth fixing." : rootMissing && chain.All(l => l.Bad.Count == 0) ? "Every certificate here holds, but the root at the top (" + Draw.Trunc(Cn(missingName), 40) + ") isn't on this PC yet. A public root arrives by itself the first time Windows needs it. A private one is normal for a company's or a home lab's own servers, not for a public site." : Plain(chain, missing, trusted, missingName, fromServer), "", "i"));
         }
         // EC under 256 bits (P-192, P-224) and DSA (no app accepts it now) - RSA is checked above with its key size
-        static string WeakKey(X509Certificate2 c)
+        internal static string WeakKey(X509Certificate2 c)
         {
             string alg = c.PublicKey.Oid != null ? c.PublicKey.Oid.Value : "";
             if (alg == "1.2.840.10040.4.1") return "weak key: DSA (apps no longer accept it)";
@@ -191,7 +193,7 @@ namespace AdeeboMeter
             if (bad != null && bad.Bad.Any(b => b.StartsWith("it isn't allowed", StringComparison.Ordinal))) return "A certificate that isn't a CA signed another one - apps refuse that chain.";
             if (!trusted && chain.Count == 1) return me + " is self-signed: it vouches for itself. Normal for a router, a printer or a test server you own - not for a public site.";
             if (!trusted) return "Every link holds, but the top is a root this PC doesn't trust. Normal for a company's or a home lab's own servers. On a public site, something in the middle may be answering.";
-            if (chain.Any(l => l.Warn)) return "Every link holds, up to a root Windows trusts - but one expires within 30 days.";
+            if (chain.Any(l => l.Warn)) return "Every link holds, up to a root Windows trusts - but one expires soon.";
             return "Every link holds: " + (fromServer ? "the site's" : "your") + " certificate, up to a root Windows trusts.";
         }
 
@@ -431,17 +433,19 @@ namespace AdeeboMeter
             var now = DateTime.Now; bool expired = cert != null && now > cert.NotAfter, early = cert != null && now < cert.NotBefore;
             List<string[]> clock = null; if (expired || early) clock = WhyFails.Clock();
             bool clockOff = clock != null && clock.Count > 0 && clock[0][0] == "2";
+            int soon = cert == null ? 0 : Limits.CertLv(cert.NotBefore, cert.NotAfter, now);
             string verdict; int vlv;
             if (legacy) { verdict = Voice.P("This server is living in 2010: it only speaks " + none.Ver + ", which Windows no longer allows.", "The server only speaks " + none.Ver + " - Windows no longer allows it."); vlv = 2; }
             else if (cert == null) { verdict = none.Bad ? Cap(none.Say) + ". " + none.Do : "The server answers, but Windows couldn't finish the handshake" + (hsErr != "" ? " (" + Draw.Trunc(hsErr, 60) + ")" : "") + "."; vlv = 2; }
             else if (clockOff) { verdict = Voice.P("Your clock is off - every certificate looks " + (early ? "'not yet valid'" : "expired") + " to your PC. Fix the clock and HTTPS comes back.", "This PC's clock is wrong, so the certificate looks " + (early ? "not yet valid" : "expired") + ". Correct the clock."); vlv = 2; }
             else if (expired) { verdict = "The site's certificate expired on " + cert.NotAfter.ToString(AdeeboMeter.Draw.Loc("d MMM yyyy"), CultureInfo.CurrentCulture) + " - the site's owner has to renew it."; vlv = 2; }
             else if (nameBad) { verdict = "The certificate isn't for " + host + " - it's for " + TlsWhy.Names(cert) + ". The wrong server, a wrong name, or something in the middle."; vlv = 2; }
+            else if (chainBad && found.Kind == "self" && ip != null && DestCheck.Kind(ip.ToString()) != "public") { verdict = "The certificate is self-signed - normal for a router, a printer or a NAS on your own network. Your browser warns because nobody else vouches for it."; vlv = 1; }
             else if (chainBad) { verdict = found.Bad ? "Windows doesn't trust this certificate: " + found.Say + ". " + found.Do : "Windows doesn't trust this certificate's chain - see the ladder below for which link breaks."; vlv = 2; }
             else if (proto == "") { verdict = "The certificate checks out, but the handshake didn't finish" + (hsErr != "" ? " (" + Draw.Trunc(hsErr, 60) + ")" : "") + " - the server may want a client certificate, or it stopped answering."; vlv = 2; }
             else if (gap != "") { verdict = "It works on this PC, but the server leaves out a certificate (" + gap + "). This PC already had it; phones, apps and other devices may refuse the site. The site's owner adds the issuer's chain file."; vlv = 1; }
-            else if (sent.Count == 0 && proto != "TLS 1.3") { verdict = "It works on this PC: " + proto + ", the right name, a chain Windows trusts. The server's own list of certificates couldn't be read this time, so one it leaves out would go unseen."; vlv = (cert.NotAfter - now).TotalDays < 30 ? 1 : 3; }   /* 22 Dec: no "good padlock" on half a look */
-            else { verdict = "A good padlock: " + proto + ", the right name, a chain Windows trusts" + ((cert.NotAfter - now).TotalDays < 30 ? " - but it expires in " + Until(cert.NotAfter - now) : "") + "."; vlv = (cert.NotAfter - now).TotalDays < 30 ? 1 : 0; }
+            else if (sent.Count == 0 && proto != "TLS 1.3") { verdict = "It works on this PC: " + proto + ", the right name, a chain Windows trusts. The server's own list of certificates couldn't be read this time, so one it leaves out would go unseen."; vlv = soon > 0 ? 1 : 3; }   /* 22 Dec: no "good padlock" on half a look */
+            else { verdict = "A good padlock: " + proto + ", the right name, a chain Windows trusts" + (soon > 0 ? " - but it expires in " + Until(cert.NotAfter - now) : "") + "."; vlv = soon > 0 ? 1 : 0; }
             rows.Add(R(vlv, host + ":" + port, verdict, "Two short handshakes, no HTTP request to the site: one by Windows (what your apps get), one TLS 1.2 hello to read the certificates as the server sends them." + (clock != null && Cfg.Portal && !Policy.NoOnline ? " The certificate's dates looked wrong, so the clock was also compared with msftconnecttest.com (Settings › Sign-in page check turns that off)." : ""), "m"));
 
             // the connection
@@ -454,9 +458,8 @@ namespace AdeeboMeter
             if (shown != null) foreach (var p in shown) rows.Add(R(int.Parse(p[3], CultureInfo.InvariantCulture) == 1 ? 1 : 3, p[0], p[1], p[2], "m"));
             if (cert != null)
             {
-                int days = (int)Math.Floor((cert.NotAfter - now).TotalDays);
                 rows.Add(R(nameBad ? 2 : 0, "Name matches", nameBad ? "no - it's for " + TlsWhy.Names(cert) : "yes - valid for " + host, "", "m"));
-                rows.Add(R(expired ? 2 : early ? 2 : days < 30 ? 1 : 0, "Expires", expired ? (ExpiredAgo(cert.NotAfter, now)) : early ? "not valid until " + cert.NotBefore.ToString(AdeeboMeter.Draw.Loc("d MMM yyyy"), CultureInfo.CurrentCulture) : "in " + Until(cert.NotAfter - now) + " (" + cert.NotAfter.ToString(AdeeboMeter.Draw.Loc("d MMM yyyy"), CultureInfo.CurrentCulture) + ")", "", "m"));
+                rows.Add(R(expired ? 2 : early ? 2 : soon, "Expires", expired ? (ExpiredAgo(cert.NotAfter, now)) : early ? "not valid until " + cert.NotBefore.ToString(AdeeboMeter.Draw.Loc("d MMM yyyy"), CultureInfo.CurrentCulture) : "in " + Until(cert.NotAfter - now) + " (" + cert.NotAfter.ToString(AdeeboMeter.Draw.Loc("d MMM yyyy"), CultureInfo.CurrentCulture) + ")", "", "m"));
                 string insp = !chainBad ? (sent.Count > 0 ? Inspection.InspectedBy(sent[0], sent.Skip(1).ToList()) : Inspection.InspectedBy(cert)) : "";
                 // a private root can be a company proxy inspecting HTTPS - or simply an intranet / home-lab CA that signs this site itself.
                 // Only a public website signed that way points at inspection (Security checkup tests that with www.microsoft.com).
@@ -466,8 +469,8 @@ namespace AdeeboMeter
             if (clock != null) rows.AddRange(clock);
 
             // the chain: as the server sends it (TLS 1.2), else as Windows built it
-            if (sent.Count > 0) { Ladder(rows, sent[0], sent.Skip(1).ToList(), true); rows.Add(R(3, "Sent by the server", sent.Count + " certificate" + (sent.Count == 1 ? "" : "s"), sent.Count == 1 ? (gap != "" ? "Only its own. The one that signed it (" + gap + ") was already on this PC - other devices may not have it." : "Only its own - enough when a root signed it directly.") : gap != "" ? "One is left out: " + gap + "." : "", "m")); if (h12.More > 0) rows.Add(R(2, "Extra certificates", h12.More + " more past the first 10 weren't read", "A chain needs 2 to 4. A server sending this many is padding its answer, which slows every visit.", "m")); }
-            else if (cert != null) { Ladder(rows, cert, new List<X509Certificate2>(), false, false); rows.Add(R(3, "Chain source", proto == "TLS 1.3" ? "Windows' stores - this server speaks only TLS 1.3, where the certificates travel encrypted" : "Windows' stores - the server's own list couldn't be read this time", "So a missing middle certificate can't be told apart from one this PC already had.", "m")); }
+            if (sent.Count > 0) { Ladder(rows, sent[0], sent.Skip(1).ToList(), true, true, ip != null && DestCheck.Kind(ip.ToString()) != "public"); rows.Add(R(3, "Sent by the server", sent.Count + " certificate" + (sent.Count == 1 ? "" : "s"), sent.Count == 1 ? (gap != "" ? "Only its own. The one that signed it (" + gap + ") was already on this PC - other devices may not have it." : "Only its own - enough when a root signed it directly.") : gap != "" ? "One is left out: " + gap + "." : "", "m")); if (h12.More > 0) rows.Add(R(2, "Extra certificates", h12.More + " more past the first 10 weren't read", "A chain needs 2 to 4. A server sending this many is padding its answer, which slows every visit.", "m")); }
+            else if (cert != null) { Ladder(rows, cert, new List<X509Certificate2>(), false, false, ip != null && DestCheck.Kind(ip.ToString()) != "public"); rows.Add(R(3, "Chain source", proto == "TLS 1.3" ? "Windows' stores - this server speaks only TLS 1.3, where the certificates travel encrypted" : "Windows' stores - the server's own list couldn't be read this time", "So a missing middle certificate can't be told apart from one this PC already had.", "m")); }
             if (cert != null && CertCfg.Revocation && !Policy.NoOnline) Revocation(rows, sent.Count > 0 ? sent[0] : cert, sent.Skip(1).ToList());
             foreach (var c in sent) c.Dispose(); if (cert != null) cert.Dispose();
             return rows;

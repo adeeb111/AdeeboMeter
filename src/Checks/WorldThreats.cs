@@ -20,7 +20,7 @@ namespace AdeeboMeter
         public const string Url = "https://adeebometer-live.orkoadeeb.workers.dev/threats";
         public sealed class Share { public string Cc = "", Name = ""; public double Pct, Prev = double.NaN; public int Rank; }
         public sealed class Snap { public DateTime At, Fetched; public bool NotSetUp; public string Why = ""; public List<Share> Target = new List<Share>(), Origin = new List<Share>(); }
-        public sealed class Flaw { public string Cve = "", Name = "", Product = "", App = ""; public DateTime Added; public int State; }   /* State: 2 on this PC and not updated since, 0 updated since, 3 not on this PC */
+        public sealed class Flaw { public string Cve = "", Name = "", Product = "", App = ""; public DateTime Added; public int State; public bool NoDate; }   /* State: 2 on this PC and not updated since, 0 updated since, 3 not on this PC */
         static string LastFile { get { return Path.Combine(Program.DataDir, "threats-last.json"); } }
         public static bool Allowed { get { return Cfg.ThreatMap && !Policy.NoOnline; } }
 
@@ -87,7 +87,7 @@ namespace AdeeboMeter
             {
                 var hit = apps.Where(a => PcSecure.Names(a, x)).OrderBy(a => a.Installed).FirstOrDefault();
                 var f = new Flaw { Cve = x.Cve, Name = x.Name, Product = (x.Vendor + " " + x.Product).Trim(), Added = x.Added, State = 3 };
-                if (hit != null) { f.App = hit.Name; f.State = hit.Installed != DateTime.MinValue && hit.Installed >= x.Added ? 0 : 2; }
+                if (hit != null) { f.App = hit.Name; f.NoDate = hit.Installed == DateTime.MinValue; f.State = !f.NoDate && hit.Installed >= x.Added ? 0 : 2; }   /* NoDate: Windows doesn't say when it was installed, so "update it" can only be "check the version" */
                 l.Add(f);
             }
             return l.OrderBy(f => f.State == 2 ? 0 : f.State == 0 ? 1 : 2).ThenByDescending(f => f.Added).ToList();

@@ -33,14 +33,14 @@ namespace AdeeboMeter
             run.SeriesUnit = "ms"; int ok = 0, sent = 0;
             for (int i = 0; i < 10 && !run.Stop; i++) { var r = Icmp.Echo6(a, 32, 128, 2000); sent++; if (r.Status == Icmp.Ok) { ok++; run.Add(r.Rtt); } else run.Add(double.NaN); run.Status = string.Format(L.T("Ping {0} / 10 to {1}"), (i + 1), a); System.Threading.Thread.Sleep(300); }
             var s = run.Copy().Where(x => !double.IsNaN(x)).OrderBy(x => x).ToList();
-            rows.Add(R(PingLevel(ok, sent), "Ping " + a, ok + " of " + sent + " answered" + (s.Count > 0 ? " · min " + s[0] + " ms · median " + s[s.Count / 2] + " ms" : ""), "", "m"));
+            rows.Add(R(ok == 0 && sent > 0 ? 3 : PingLevel(ok, sent), "Ping " + a, ok + " of " + sent + " answered" + (s.Count > 0 ? " · min " + s[0] + " ms · median " + s[s.Count / 2] + " ms" : ""), ok == 0 && sent > 0 ? "Many servers ignore pings, so this alone doesn't mean it's down. Many ports with \"web\" shows if it answers." : "", "m"));
             // IPv6 path MTU: routers never fragment IPv6 - they send "Packet Too Big" and Windows remembers the size per destination.
             // Three full-size pings make any router on the way say so; then Windows' own destination cache tells the size it learned.
             if (ok > 0 && !run.Stop)
             {
                 run.Status = L.T("IPv6 path MTU..."); int big = 0, tooBig = 0; for (int i = 0; i < 3; i++) { var st = Icmp.Echo6(a, 1452, 128, 2000).Status; if (st == Icmp.Ok) big++; else if (st == Icmp.TooBig) tooBig++; }
                 int pmtu = PathMtu6(a); bool eaten = pmtu >= 1500 && big == 0 && tooBig == 0;   /* gaps4: full-size pings all lost and no router said why - never green */
-                if (pmtu > 0) rows.Add(R(pmtu < 1280 ? 2 : pmtu < 1500 || eaten ? 1 : 0, "Path MTU (IPv6)", pmtu + " bytes" + (tooBig > 0 ? " · a router answered Packet Too Big" : big == 0 ? " · full-size pings got no answer" : ""), pmtu < 1500 ? "Something on the way (a tunnel, PPPoE or a VPN) carries less than 1500 bytes. Fine as long as Packet Too Big messages get through - if they're blocked, big downloads stall." : eaten ? "Small pings work and full-size ones vanish. Either this address ignores big pings, or Packet Too Big messages are being dropped on the way - a classic cause of stalled downloads over IPv6." : "Full-size packets pass all the way.", "m"));
+                if (pmtu > 0) rows.Add(R(pmtu < 1280 ? 2 : pmtu == 1492 && tooBig > 0 ? 0 : pmtu < 1500 || eaten ? 1 : 0, "Path MTU (IPv6)", pmtu + " bytes" + (tooBig > 0 ? " · a router answered Packet Too Big" : big == 0 ? " · full-size pings got no answer" : ""), pmtu == 1492 ? "1492 is what PPPoE lines carry (DSL and many fibre links) - normal there." : pmtu < 1500 ? "Something on the way (a tunnel, PPPoE or a VPN) carries less than 1500 bytes. Fine as long as Packet Too Big messages get through - if they're blocked, big downloads stall." : eaten ? "Small pings work and full-size ones vanish. Either this address ignores big pings, or Packet Too Big messages are being dropped on the way - a classic cause of stalled downloads over IPv6." : "Full-size packets pass all the way.", "m"));
                 else rows.Add(R(big == 3 ? 0 : 1, "Path MTU (IPv6)", big == 3 ? "full-size (1500-byte) pings pass" : big + " of 3 full-size pings answered", big < 3 ? "Windows didn't record a smaller size. If small pings work and big ones don't, Packet Too Big messages are being dropped - a classic cause of stalled downloads over IPv6." : "", "m"));
             }
             run.Status = L.T("Tracing over IPv6...");
@@ -72,8 +72,9 @@ namespace AdeeboMeter
             NetworkInterface nic = null; try { nic = AdeeboMeter.Nics.All().FirstOrDefault(n => n.Id == id); } catch (NetworkInformationException) { }
             if (nic == null) { rows.Add(R(2, "Adapter", "no active adapter", "", "w")); return rows; }
             rows.Add(R(3, "Adapter", nic.Name + " · " + nic.Description, "", "w"));
-            bool dhcp4 = false; try { var p4 = nic.GetIPProperties().GetIPv4Properties(); dhcp4 = p4 != null && p4.IsDhcpEnabled; } catch (NetworkInformationException) { }
-            if (!dhcp4) rows.Add(R(3, "IPv4", "set by hand (static) - no DHCP lease", "", "w"));
+            bool dhcp4 = false, read4 = false; try { var p4 = nic.GetIPProperties().GetIPv4Properties(); read4 = p4 != null; dhcp4 = p4 != null && p4.IsDhcpEnabled; } catch (NetworkInformationException) { }
+            string no4 = dhcp4 ? "" : NoDhcp(read4, nic.NetworkInterfaceType, AdeeboMeter.Monitor.IsVpn(nic)); if (no4 != "") rows.Add(R(3, "IPv4", no4, "", "w"));
+            else if (!dhcp4) rows.Add(R(3, "IPv4", "set by hand (static) - no DHCP lease", "", "w"));
             else
                 try
                 {
@@ -86,14 +87,14 @@ namespace AdeeboMeter
                             Func<string, DateTime> time = n => { var v = k.GetValue(n); long t = 0; bool okT = v is int ? (t = (uint)(int)v) >= 0 : v != null && long.TryParse(v.ToString(), out t); return okT && t > 0 && t < 0xFFFFFFFFL ? new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc).AddSeconds(t).ToLocalTime() : DateTime.MinValue; };
                             DateTime got = time("LeaseObtainedTime"), t1 = time("T1"), t2 = time("T2"), end = time("LeaseTerminatesTime"), now = DateTime.Now;
                             string ip = str("DhcpIPAddress");
-                            rows.Add(R(ip == "" || ip.StartsWith("169.254", StringComparison.Ordinal) ? 2 : 0, "Address", ip == "" ? "none from DHCP" : ip + " / " + str("DhcpSubnetMask"), ip.StartsWith("169.254", StringComparison.Ordinal) ? "The router didn't give this PC an address, so Windows made one up (169.254). Reconnect; if that doesn't help, restart the router." : "", "w"));
+                            rows.Add(R(ip == "" || ip == "0.0.0.0" || ip.StartsWith("169.254", StringComparison.Ordinal) ? 2 : 0, "Address", DhcpAddr(ip, str("DhcpSubnetMask")), ip.StartsWith("169.254", StringComparison.Ordinal) ? "The router didn't give this PC an address, so Windows made one up (169.254). Reconnect; if that doesn't help, restart the router." : "", "w"));
                             rows.Add(R(3, "DHCP server", str("DhcpServer"), "", "w"));
                             if (got > DateTime.MinValue) rows.Add(R(3, "Given or renewed", got.ToString(AdeeboMeter.Draw.Loc("ddd d MMM HH:mm"), CultureInfo.CurrentCulture) + " (" + Ago(now - got) + " ago)", "", "w"));
                             if (t1 > DateTime.MinValue) rows.Add(R(3, "Renews (T1)", t1.ToString(AdeeboMeter.Draw.Loc("ddd d MMM HH:mm"), CultureInfo.CurrentCulture) + (t1 > now ? " (in " + Ago(t1 - now) + ")" : " (due - renewing)"), "Halfway through the lease Windows asks the same server to extend it.", "w"));
                             if (t2 > DateTime.MinValue) rows.Add(R(3, "Rebinds (T2)", t2.ToString(AdeeboMeter.Draw.Loc("ddd d MMM HH:mm"), CultureInfo.CurrentCulture), "If renewing failed, Windows asks any DHCP server.", "w"));
                             object rawEnd = k.GetValue("LeaseTerminatesTime"); long rawE; bool infinite = rawEnd != null && long.TryParse(rawEnd.ToString(), out rawE) && (rawE == 0xFFFFFFFFL || rawE == -1);   /* carry-over (round-2 ML35): a REG_DWORD arrives as a signed int, so all ones reads -1 */   /* RFC 2132: all ones = an infinite lease */
                             if (infinite) rows.Add(R(0, "Expires", "never (an infinite lease)", "", "w"));
-                            else if (end > DateTime.MinValue) rows.Add(R(end < now ? 2 : (end - now).TotalMinutes < 10 ? 1 : 0, "Expires", end.ToString(AdeeboMeter.Draw.Loc("ddd d MMM HH:mm"), CultureInfo.CurrentCulture) + (end > now ? " (in " + Ago(end - now) + ")" : " (expired)"), got > DateTime.MinValue && (end - got).TotalMinutes < 60 ? "A short lease (under an hour) - common on guest Wi-Fi; renewals happen often." : "", "w"));
+                            else if (end > DateTime.MinValue) rows.Add(R(end < now ? 2 : LeaseLate(got, t2, end, now) ? 1 : 0, "Expires", end.ToString(AdeeboMeter.Draw.Loc("ddd d MMM HH:mm"), CultureInfo.CurrentCulture) + (end > now ? " (in " + Ago(end - now) + ")" : " (expired)"), got > DateTime.MinValue && (end - got).TotalMinutes < 60 ? "A short lease (under an hour) - common on guest Wi-Fi; renewals happen often." : "", "w"));
                             string gw = str("DhcpDefaultGateway"), dns = str("DhcpNameServer"), dom = str("DhcpDomain");
                             if (gw != "") rows.Add(R(3, "Router (option 3)", gw, "", "w"));
                             if (dns != "") rows.Add(R(3, "DNS (option 6)", dns, "", "w"));
@@ -116,6 +117,21 @@ namespace AdeeboMeter
             catch (PlatformNotSupportedException) { }
             return rows;
         }
+        // an adapter that never uses DHCP isn't one set by hand; "" = it could, so its address was typed in
+        internal static string NoDhcp(bool read, NetworkInterfaceType t, bool vpn)
+        {
+            return vpn || t == NetworkInterfaceType.Ppp || t == NetworkInterfaceType.Tunnel ? "no DHCP lease - a VPN gets its address from the VPN server" : t == NetworkInterfaceType.Wwanpp || t == NetworkInterfaceType.Wwanpp2 ? "no DHCP lease - mobile broadband gets its address from the mobile network" : !read ? "couldn't read how this adapter gets its address" : "";
+        }
+        // near its end and not renewed: past the time Windows turns to any server (T2, 7/8 of the lease). A short guest lease is always near its end.
+        internal static bool LeaseLate(DateTime got, DateTime t2, DateTime end, DateTime now)
+        {
+            if (t2 == DateTime.MinValue && got > DateTime.MinValue && end > got) t2 = got + TimeSpan.FromTicks((end - got).Ticks / 8 * 7);
+            return t2 > DateTime.MinValue ? now > t2 : (end - now).TotalMinutes < 10;
+        }
+        static bool TimeOff() { try { using (var k = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Services\W32Time")) return k != null && Convert.ToString(k.GetValue("Start"), CultureInfo.InvariantCulture) == "4"; } catch (System.Security.SecurityException) { return false; } }
+        static bool Extra(string port) { return port == "636" || port == "3268"; }
+        // the address Windows keeps from DHCP: 0.0.0.0 is how it writes "none"
+        internal static string DhcpAddr(string ip, string mask) { return string.IsNullOrEmpty(ip) || ip == "0.0.0.0" ? "none from DHCP" : ip + " / " + mask; }
         static string Life(long s) { return s <= 0 ? "0" : s >= uint.MaxValue ? "forever" : Ago(TimeSpan.FromSeconds(s)); }
         static string Ago(TimeSpan t) { if (t < TimeSpan.Zero) t = TimeSpan.Zero; return t.TotalMinutes < 1 ? (int)t.TotalSeconds + " s" : t.TotalHours < 1 ? (int)t.TotalMinutes + " min" : t.TotalDays < 2 ? t.TotalHours.ToString("0.#", CultureInfo.CurrentCulture) + " h" : t.TotalDays.ToString("0", CultureInfo.CurrentCulture) + " days"; }
         static bool HasV6() { try { return AdeeboMeter.Nics.All().Where(n => n.OperationalStatus == OperationalStatus.Up).SelectMany(n => n.GetIPProperties().UnicastAddresses).Any(u => u.Address.AddressFamily == AddressFamily.InterNetworkV6 && !u.Address.IsIPv6LinkLocal && !IPAddress.IsLoopback(u.Address) && !u.Address.ToString().StartsWith("fd", StringComparison.OrdinalIgnoreCase)); } catch { return false; } }
@@ -160,8 +176,9 @@ namespace AdeeboMeter
             foreach (var dc in dcs)
             {
                 double took; var res = ports.Select(p => new { p, st = Door.Try(dc.Item2, int.Parse(p[0], CultureInfo.InvariantCulture), Door.Least, out took), t = took }).ToList();
-                var bad = res.Where(x => x.st != "open").Select(x => x.p[1] + " " + x.p[0] + " (" + x.st + ")").ToList();
-                rows.Add(R(bad.Count == 0 ? 0 : bad.Count == res.Count ? 2 : 1, dc.Item1, bad.Count == 0 ? "all 6 ports answer · " + Math.Round(res.Min(x => x.t)) + " ms" : "not answering: " + string.Join(", ", bad), bad.Count > 0 && bad.Count < res.Count ? res.Any(x => x.st == "no answer") ? "A firewall between you and the domain controller probably drops part of what sign-in needs." : "The controller answers, but not every service sign-in needs is running on it." : "", "m"));
+                var bad = res.Where(x => x.st != "open" && !Extra(x.p[0])).Select(x => x.p[1] + " " + x.p[0] + " (" + x.st + ")").ToList();
+                var none = res.Where(x => x.st != "open" && Extra(x.p[0])).Select(x => x.p[1] + " " + x.p[0]).ToList(); int must = res.Count(x => !Extra(x.p[0]));   /* 1 Jan 2027: LDAPS needs a certificate on the server, and not every controller is a global catalog - a healthy one can do without both */
+                rows.Add(R(bad.Count == 0 ? 0 : bad.Count == must ? 2 : 1, dc.Item1, bad.Count == 0 ? (none.Count == 0 ? "all 6 ports answer · " : "the ports sign-in needs answer (not offered: " + string.Join(", ", none) + ") · ") + Math.Round(res.Min(x => x.t)) + " ms" : "not answering: " + string.Join(", ", bad), bad.Count > 0 && bad.Count < must ? res.Any(x => x.st == "no answer" && !Extra(x.p[0])) ? "A firewall between you and the domain controller probably drops part of what sign-in needs." : "The controller answers, but not every service sign-in needs is running on it." : "", "m"));
             }
             return rows;
         }
@@ -246,7 +263,7 @@ namespace AdeeboMeter
                         var ekus = c.Extensions.OfType<X509EnhancedKeyUsageExtension>().SelectMany(e => e.EnhancedKeyUsages.Cast<System.Security.Cryptography.Oid>()).ToList();
                         string use = string.Join(", ", ekus.Select(x => x.FriendlyName ?? x.Value).Take(3)); bool clientAuth = ekus.Any(x => x.Value == "1.3.6.1.5.5.7.3.2");   /* by OID: the friendly name is translated */
                         bool early = DateTime.Now < c.NotBefore;   /* 19 Dec (T34-1): not valid yet is a problem too, as CertTools says */
-                        int lv = days < 0 || early ? 2 : days < 30 ? 1 : 0;
+                        int lv = days < 0 || early ? 2 : Limits.CertLv(c.NotBefore, c.NotAfter, DateTime.Now);
                         if (lv == 0 && rows.Count > 25) continue;
                         rows.Add(R(lv, (loc == StoreLocation.CurrentUser ? "Yours · " : "This PC · ") + Draw.Trunc(name, 40), (early ? "NOT VALID until " + c.NotBefore.ToString(AdeeboMeter.Draw.Loc("d MMM yyyy"), CultureInfo.CurrentCulture) + " · expires " : days < 0 ? "EXPIRED " : "expires ") + c.NotAfter.ToString(AdeeboMeter.Draw.Loc("d MMM yyyy"), CultureInfo.CurrentCulture) + (days >= 0 ? " (" + (int)days + " days)" : "") + (use != "" ? " · " + use : "") + (c.HasPrivateKey ? "" : " · no private key"),
                             lv > 0 && clientAuth ? "Wi-Fi / VPN sign-in with a certificate stops working when it expires - your IT renews it, often by connecting to the company network." : "", "w"));
@@ -391,7 +408,9 @@ namespace AdeeboMeter
             bool w32err = src.IndexOf("0x8007", StringComparison.OrdinalIgnoreCase) >= 0 || src.IndexOf("error", StringComparison.OrdinalIgnoreCase) >= 0 || src.IndexOf("denied", StringComparison.OrdinalIgnoreCase) >= 0;
             bool denied = (src.IndexOf("0x80070005", StringComparison.OrdinalIgnoreCase) >= 0 || src.IndexOf("denied", StringComparison.OrdinalIgnoreCase) >= 0) && src.IndexOf("0x80070426", StringComparison.OrdinalIgnoreCase) < 0;   /* 19 Dec (T174-1): the code is the same in every Windows language */
             if (w32err && denied) { rows.Add(R(3, "Current source", "Windows shows this to an administrator only - the type above and the server below come from the settings", "", "w")); src = ""; }   /* the tool run, 22 Nov: not a fault, so not red */
-            if (w32err && src != "") { rows.Add(R(2, "Current source", Draw.Trunc(src.Replace("\r", " ").Replace("\n", " "), 140), src.IndexOf("0x80070426", StringComparison.OrdinalIgnoreCase) >= 0 ? "The Windows Time service isn't running, so the clock isn't being synced. It starts on its own on most PCs; on others it's started by the domain." : "", "w")); src = ""; }
+            bool asleep = src.IndexOf("0x80070426", StringComparison.OrdinalIgnoreCase) >= 0 && !TimeOff();   /* 1 Jan 2027: on a home PC Windows starts the time service when it needs it, so "not started" is how it usually is */
+            if (w32err && asleep) { rows.Add(R(type == "NoSync" ? 2 : 3, "Current source", "the Windows Time service isn't running right now", "Windows starts it when it's time to check the clock. The Clock check tool compares your clock now.", "w")); src = ""; }
+            if (w32err && src != "") { rows.Add(R(2, "Current source", Draw.Trunc(src.Replace("\r", " ").Replace("\n", " "), 140), src.IndexOf("0x80070426", StringComparison.OrdinalIgnoreCase) >= 0 ? "The Windows Time service is turned off, so the clock isn't being synced." : "", "w")); src = ""; }
             if (src != "") rows.Add(R(src.IndexOf("Local CMOS", StringComparison.OrdinalIgnoreCase) >= 0 || src.IndexOf("Free-running", StringComparison.OrdinalIgnoreCase) >= 0 ? 1 : 0, "Current source", src, src.IndexOf("Local CMOS", StringComparison.OrdinalIgnoreCase) >= 0 ? "It runs on its own clock - no server has set it recently. Windows Settings › Time & language › Date & time › Sync now." : src.IndexOf("access is denied", StringComparison.OrdinalIgnoreCase) >= 0 ? "" : "", "w"));
             if (server != "") rows.Add(R(3, "Configured server", Regex.Replace(server, @",0x[0-9a-fA-F]+", ""), "", "w"));
             rows.Add(R(3, "Check it", "Use the NTP tool on the same server to see how far off this PC is.", "", "i"));

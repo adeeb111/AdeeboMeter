@@ -45,7 +45,7 @@ namespace AdeeboMeter
             var rows = new List<string[]>(); string t = (target ?? "").Trim(); if (t.StartsWith("http://", StringComparison.OrdinalIgnoreCase) || t.StartsWith("https://", StringComparison.OrdinalIgnoreCase)) { Uri u; if (Uri.TryCreate(t, UriKind.Absolute, out u)) t = u.Host + (u.IsDefaultPort ? "" : ":" + u.Port); }
             string h; int port; if (!Lab.Split(t, 443, out h, out port) || !Games.ValidHost(h)) { rows.Add(R(2, "Site", "type a site - e.g. outlook.office.com or https://intranet.example.com", "", "")); return rows; }
             var snap = new CertSnap { Host = h + (port != 443 ? ":" + port : ""), Name = string.IsNullOrWhiteSpace(name) ? "run " + DateTime.Now.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) : Clean(name, 40), T = DateTime.Now };
-            SslPolicyErrors errs = SslPolicyErrors.None; string why = "";
+            SslPolicyErrors errs = SslPolicyErrors.None; string why = "", roots = ""; bool sureRoot = false;
             try
             {
                 using (var tc = Toolkit.Open(h, port, 6000))
@@ -54,6 +54,7 @@ namespace AdeeboMeter
                     using (var ssl = new SslStream(tc.GetStream(), false, (o, c, ch, e) =>
                     {
                         errs = e; why = TlsWhy.Of(c, ch, e, h).Say;
+                        if (e == SslPolicyErrors.None && c != null) using (var lf = new X509Certificate2(c)) roots = Inspection.InspectedBy(lf, ch == null ? new List<X509Certificate2>() : ch.ChainElements.Cast<X509ChainElement>().Skip(1).Select(x => x.Certificate).ToList(), out sureRoot);
                         if (ch != null) foreach (var el in ch.ChainElements) { var x = el.Certificate; snap.Chain.Add(new[] { x.GetNameInfo(X509NameType.SimpleName, false), x.GetNameInfo(X509NameType.SimpleName, true), Hex(Sha256(x.RawData)), x.NotAfter.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), snap.Chain.Count == 0 ? Sans(x) : "" }); }
                         if (snap.Chain.Count == 0 && c != null) using (var x = new X509Certificate2(c)) {   /* bug-hunt ML-31: let go once read */ snap.Chain.Add(new[] { x.GetNameInfo(X509NameType.SimpleName, false), x.GetNameInfo(X509NameType.SimpleName, true), Hex(Sha256(x.RawData)), x.NotAfter.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), Sans(x) }); }
                         return e == SslPolicyErrors.None;   /* an untrusted certificate is still recorded above - then the handshake stops */
@@ -64,7 +65,7 @@ namespace AdeeboMeter
                 }
             }
             catch (Exception e) { if (!(e is SocketException || e is IOException || e is AggregateException || e is TimeoutException || e is System.Security.Authentication.AuthenticationException)) throw; if (snap.Chain.Count == 0) { rows.Add(R(2, snap.Host, "TLS failed: " + Draw.Trunc(e.Message, 100), "", "m")); return rows; } }
-            snap.Trust = errs == SslPolicyErrors.None ? "trusted by Windows" : "NOT trusted: " + (why != "" ? why : errs.ToString());
+            snap.Trust = errs == SslPolicyErrors.None ? TrustWords(roots, sureRoot) : "NOT trusted: " + (why != "" ? why : errs.ToString());
             CertSnap prev;
             lock (histLock)   /* 19 Dec (T7-5): one read-modify-write at a time; read lazily (Take stops reading), written whole then renamed */
             {
@@ -84,17 +85,24 @@ namespace AdeeboMeter
             if (prev.Chain.Count != snap.Chain.Count) rows.Add(R(1, "Chain length differs", prev.Chain.Count + " certificates vs " + snap.Chain.Count, "As Windows built each chain (it can fill in an intermediate from its own store) - one path adds (or leaves out) an intermediate - a missing intermediate breaks some clients but not browsers that fetch it themselves.", "i"));
             return rows;
         }
+        // who vouches for it, kept with the run: a public authority, or a root that was added to this PC (a run saved before 1 Jan 2027 doesn't say)
+        internal static string TrustWords(string addedRoot, bool sure) { return addedRoot != "" ? AddedRoot + Clean(addedRoot, 40) : sure ? PublicRoot : "trusted by Windows"; }
+        const string PublicRoot = "trusted by Windows (a public authority)", AddedRoot = "trusted by Windows through a root added to this PC: ";
         public static string[] CertVerdict(CertSnap a, CertSnap b)
         {
             if (a.Chain.Count == 0 || b.Chain.Count == 0) return R(3, "Compared", "-", "", "i");
+            if (a.Chain[0][2] == b.Chain[0][2] && !(a.Trust ?? "").StartsWith("trusted", StringComparison.Ordinal) && (b.Trust ?? "").StartsWith("trusted", StringComparison.Ordinal)) return R(b.Trust == PublicRoot ? 0 : 1, "Same certificate - trusted now", "both runs got the same site certificate (" + a.Chain[0][0] + "). \"" + a.Name + "\" didn't trust it (" + a.Trust + "); this run does", "Nothing swapped it on the way. What was wrong the first time is gone: this PC's clock, or a root or a middle certificate it couldn't find then." + (b.Trust == PublicRoot ? "" : " If a root was added to this PC in between, check that you know who added it."), "i");
             if (a.Chain[0][2] == b.Chain[0][2] && !(a.Trust ?? "").StartsWith("trusted", StringComparison.Ordinal)) return R(2, "Same certificate - not trusted", "both runs got the same site certificate (" + a.Chain[0][0] + "), and Windows doesn't trust it: " + a.Trust, "The same on both paths, so nothing between them swaps it - the certificate itself is the problem (expired, wrong name, or an inspecting proxy on both).", "i");   /* 19 Dec (T15-5) */
             if (a.Chain[0][2] == b.Chain[0][2] && !(b.Trust ?? "").StartsWith("trusted", StringComparison.Ordinal)) return R(2, "Same certificate - not trusted now", "both runs got the same site certificate (" + a.Chain[0][0] + "), but in \"" + b.Name + "\" Windows doesn't trust it: " + b.Trust, "Nothing swapped it on the way. It expired since the first run, this PC's clock is wrong, or an intermediate or root can't be found on this path.", "i");
             if (a.Chain[0][2] == b.Chain[0][2]) return R(0, "Same certificate", "both runs got exactly the same site certificate (" + a.Chain[0][0] + ")", "Nothing in the middle changes this site's encryption on either path.", "i");
             if (a.Chain[0][1] != b.Chain[0][1])
             {
                 bool bUntrusted = !b.Trust.StartsWith("trusted", StringComparison.Ordinal), aUntrusted = !a.Trust.StartsWith("trusted", StringComparison.Ordinal);
+                string who = "\"" + a.Name + "\" got one from " + a.Chain[0][1] + ", \"" + b.Name + "\" from " + b.Chain[0][1];
+                if (!aUntrusted && !bUntrusted && a.Trust == PublicRoot && b.Trust == PublicRoot) return R(0, "Different issuer, both public", who, "Both are public authorities. Big sites renew often and change the issuer when they do, so this alone is normal.", "i");
+                if (!aUntrusted && !bUntrusted && !a.Trust.StartsWith(AddedRoot, StringComparison.Ordinal) && !b.Trust.StartsWith(AddedRoot, StringComparison.Ordinal)) return R(1, "Different issuer", who, "Windows trusts both. It may be a renewal - big sites change the issuer - or something on one path that re-signs the site with a root added to this PC. Run it once more on both paths: each new run says which kind of root it has.", "i");
                 return R(2, "Different issuer", "\"" + a.Name + "\" got one from " + a.Chain[0][1] + ", \"" + b.Name + "\" from " + b.Chain[0][1],
-                    "Something on one path re-signs the site: a company proxy doing TLS inspection (normal if IT said so), antivirus web scanning, or - on a network you don't control - an interception. " + (aUntrusted || bUntrusted ? "One of them isn't trusted by Windows - don't sign in on that path." : "Both are trusted by Windows, so the re-signing one has its root installed on this PC (usually by IT)."), "i");
+                    "Something on one path re-signs the site: a company proxy doing TLS inspection (normal if IT said so), antivirus web scanning, or - on a network you don't control - an interception. " + (aUntrusted || bUntrusted ? "One of them isn't trusted by Windows - don't sign in on that path." : "The run called \"" + (b.Trust.StartsWith(AddedRoot, StringComparison.Ordinal) ? b.Name : a.Name) + "\" is trusted only through a root added to this PC (usually by IT or an antivirus)."), "i");
             }
             return R(1, "Same issuer, different certificate", "the site uses more than one certificate (load balancers or a renewal in between)", "Usually harmless - big sites rotate certificates. It matters only if one of them is expired or not trusted.", "i");
         }
@@ -180,7 +188,7 @@ namespace AdeeboMeter
         static string Category(string t)
         {
             /* 19 Dec (T178-1): the event's own reason first, and its "Profile Name:" field never counts as a profile problem */
-            string why = Reason(t); t = (why != "" ? why : Regex.Replace(t ?? "", @"profile\s*name\s*:[^\r\n]*", "", RegexOptions.IgnoreCase)).ToLowerInvariant();
+            t = Why(t);
             if (t.Contains("certificate") || t.Contains("trust") || t.Contains("0x80092013") || t.Contains("0x800b0109")) return "cert";
             if (t.Contains("timeout") || t.Contains("timed out") || t.Contains("no response") || t.Contains("did not respond")) return "timeout";
             if (t.Contains("reject") || t.Contains("denied") || t.Contains("credential") || t.Contains("password")) return "reject";
@@ -188,11 +196,18 @@ namespace AdeeboMeter
             return "";
         }
         static string Reason(string t) { var m = Regex.Match(t ?? "", @"(Failure Reason|Reason Code|Reason|Error)\s*:\s*([^\r\n]+)", RegexOptions.IgnoreCase); return m.Success ? m.Groups[2].Value.Trim() : ""; }
-        static string Hint(string t)
+        // 1 Jan 2027: only the event's own reason is read. The rest of its text holds the network's name (one called "trust" isn't a
+        // certificate problem) and "Automatic connection with a profile" (not a profile problem). No reason in it = those lines are left out.
+        internal static string Why(string t)
+        {
+            var l = Regex.Matches(t ?? "", @"(?:Failure Reason|Reason Code|Reason Text|Reason|Root cause String|Error Code|Error)\s*:\s*([^\r\n]+)", RegexOptions.IgnoreCase).Cast<Match>().Select(x => x.Groups[1].Value.Trim()).ToList();
+            string s = (l.Count > 0 ? string.Join(" · ", l) : Regex.Replace(Regex.Replace(t ?? "", @"(?:profile\s*name|ssid|network|connection mode|interface[^:\r\n]*|network adapter|identity|user|domain)\s*:[^\r\n]*", "", RegexOptions.IgnoreCase), @"automatic connection with a profile", "", RegexOptions.IgnoreCase)).ToLowerInvariant();
+            return s.Contains("associat") && !Regex.IsMatch(s, @"eap|802\.1x|security|key|authenticat") ? "" : s;   /* the radio link didn't come up: no sign-in was tried */
+        }
+        internal static string Hint(string t)
         {
             /* 19 Dec (T180-1): the "Profile Name:" field is in every event - it's not a reason; the event's own reason comes first when it has one */
-            string why = Reason(t); string all = Regex.Replace(t ?? "", @"profile\s*name\s*:[^\r\n]*", "", RegexOptions.IgnoreCase);
-            t = (why != "" ? why + " " + all : all).ToLowerInvariant();
+            t = Why(t);
             if (t.Contains("certificate") && t.Contains("expired")) return "a certificate has expired (this PC's or the sign-in server's) - IT needs to renew it.";
             if (t.Contains("certificate") || t.Contains("trust") || t.Contains("0x80092013") || t.Contains("0x800b0109")) return "the PC doesn't trust the sign-in server's certificate, or has no valid certificate of its own - an IT setting.";
             if (t.Contains("credential") || t.Contains("password") || t.Contains("logon") || t.Contains("0x8009030c")) return "wrong or expired user name / password for the network.";
@@ -203,6 +218,10 @@ namespace AdeeboMeter
         }
 
         // ---------- 3. Why didn't this PC join the network? link > 802.1X > DHCP > DNS > internet - and where the evidence ends
+        internal static string LinkWords(NetworkInterfaceType t)
+        {
+            return t == NetworkInterfaceType.Wireless80211 ? "Wi-Fi connected" : t == NetworkInterfaceType.Wwanpp || t == NetworkInterfaceType.Wwanpp2 ? "mobile broadband connected" : t == NetworkInterfaceType.Ppp || t == NetworkInterfaceType.Tunnel ? "VPN or dial-up connected" : "cable connected";
+        }
         public static List<string[]> Join(Monitor m)
         {
             var rows = new List<string[]>(); string ifId, gw, dnsSrv; lock (m.L) { ifId = m.IfaceId; gw = m.Gateway; dnsSrv = m.DnsServer; }
@@ -212,13 +231,14 @@ namespace AdeeboMeter
             string stopAt = "";
             // 1. link
             bool link = nic != null && nic.OperationalStatus == OperationalStatus.Up;
-            rows.Add(R(link ? 0 : 2, "1. Link", link ? (nic.NetworkInterfaceType == NetworkInterfaceType.Wireless80211 ? "Wi-Fi connected" : "cable connected") + " · " + nic.Description : "no connected adapter - cable out, Wi-Fi off, or the adapter disabled", "", "w"));
+            rows.Add(R(link ? 0 : 2, "1. Link", link ? LinkWords(nic.NetworkInterfaceType) + " · " + nic.Description : "no connected adapter - cable out, Wi-Fi off, or the adapter disabled", "", "w"));
             if (!link) stopAt = "the link";
             // 2. 802.1X (only if this network uses it)
             if (stopAt == "")
             {
                 string e1; var ev = JoinSignIn(nic.NetworkInterfaceType == NetworkInterfaceType.Wireless80211 ? EvLog.Recent("Microsoft-Windows-WLAN-AutoConfig/Operational", "EventID=8001 or EventID=12012 or EventID=12013", 6, 10, out e1) : EvLog.Recent("Microsoft-Windows-Wired-AutoConfig/Operational", "EventID=15500 or EventID=15505 or EventID=15514", 6, 10, out e1));   /* this adapter's own log only */
-                if (ev == null) rows.Add(R(3, "2. Network sign-in (802.1X)", "not used here (or not in the last 6 hours)", "", "w"));
+                if (ev == null && e1 != "") rows.Add(R(3, "2. Network sign-in (802.1X)", "not known - Windows' sign-in log couldn't be read", "", "u"));
+                else if (ev == null) rows.Add(R(3, "2. Network sign-in (802.1X)", "not used here (or not in the last 6 hours)", "", "w"));
                 else { bool ok = Kind(ev) == "succeeded"; rows.Add(R(ok ? 0 : 2, "2. Network sign-in (802.1X)", (ok ? "succeeded" : "FAILED") + " at " + ev.T.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture), ok ? "" : Hint(ev.Text), "w")); if (!ok) stopAt = "the network sign-in (802.1X) - see 802.1X failure decoder"; }
             }
             // 3. DHCP
@@ -231,7 +251,7 @@ namespace AdeeboMeter
                 if (only6) rows.Add(R(0, "3. Address (DHCP)", v6 + " · router " + gw6 + " - an IPv6-only network, no IPv4 needed", "", "w"));
                 else if (v4.Count == 0) { rows.Add(R(2, "3. Address (DHCP)", "no IPv4 address", "", "w")); stopAt = "getting an address (DHCP)"; }
                 else if (apipa) { rows.Add(R(2, "3. Address (DHCP)", v4[0] + " - a self-made 169.254 address: no DHCP server answered", "Wrong VLAN, the relay (ip helper) missing, the server's pool full, or 802.1X hasn't opened the port. A capture + DHCP lease replay shows which.", "w")); stopAt = "getting an address (DHCP)"; }
-                else rows.Add(R(0, "3. Address (DHCP)", string.Join(", ", v4) + (gw != "" ? " · router " + gw : " · NO default gateway"), "", "w"));
+                else rows.Add(R(gw != "" ? 0 : 2, "3. Address (DHCP)", string.Join(", ", v4) + (gw != "" ? " · router " + gw : " · NO default gateway"), "", "w"));
                 if (stopAt == "" && gw == "" && !only6) stopAt = "the default gateway (DHCP gave an address but no router)";
             }
             // 4. router
@@ -398,6 +418,7 @@ namespace AdeeboMeter
             var fail = r.FirstOrDefault(x => x[0] == "2" && x[1].IndexOf(':') > 0 && x[1].IndexOf(' ') < 0);   /* "host:port" - the step that threw */
             var steps = new List<string> { "MX found" };
             var greet = row("greeting");
+            if (greet == null && r.Any(x => x[2].StartsWith("the port is open", StringComparison.Ordinal))) return string.Join(" > ", steps) + " > connected > NO greeting";
             if (greet == null) return string.Join(" > ", steps) + " > connection FAILED";
             steps.Add("connected"); steps.Add("greeting");
             if (row("Offers") != null) steps.Add("EHLO");
