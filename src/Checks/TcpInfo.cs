@@ -63,8 +63,8 @@ namespace AdeeboMeter
             if (i.SndWnd > 0) rows.Add(new[] { "Their receive window", Kb(i.SndWnd) + (i.SndWnd > 65535 ? " (window scaling on)" : b != null && i.SndWnd < 16384 ? " - small: slow downloads from far away" : ""), b != null && i.SndWnd < 16384 ? "1" : "0" });
             if (i.RcvWnd > 0) rows.Add(new[] { "Your receive window", Kb(i.RcvWnd) + (i.RcvBuf > 0 ? " · buffer " + Kb(i.RcvBuf) : ""), "0" });
             if (i.Cwnd > 0) rows.Add(new[] { "Congestion window", Kb(i.Cwnd), "0" });
-            int lost = i.BytesRetrans > 0 || i.Timeouts > 0 || i.FastRetrans > 0 ? 1 : 0;
-            rows.Add(new[] { "Retransmitted", lost == 0 ? "nothing" : Kb(i.BytesRetrans) + " · " + i.FastRetrans + " fast · " + i.Timeouts + " timeouts", lost.ToString(CultureInfo.InvariantCulture) });
+            bool any = i.BytesRetrans > 0 || i.Timeouts > 0 || i.FastRetrans > 0; int lost = i.Timeouts + i.FastRetrans >= 2 || i.BytesRetrans > 3000 ? 1 : 0;   /* leaf net: one packet sent again is luck */
+            rows.Add(new[] { "Retransmitted", !any ? "nothing" : Kb(i.BytesRetrans) + " · " + i.FastRetrans + " fast · " + i.Timeouts + " timeouts", lost.ToString(CultureInfo.InvariantCulture) });
             if (i.DupAcksIn > 0) rows.Add(new[] { "Duplicate ACKs in", i.DupAcksIn.ToString(CultureInfo.InvariantCulture), i.DupAcksIn > 3 ? "1" : "0" });
             rows.Add(new[] { "Timestamps", i.Timestamps ? "on" : "off" });
             if (i.BytesOut + i.BytesIn > 0) rows.Add(new[] { "Sent / received", Kb((int)Math.Min(int.MaxValue, i.BytesOut)) + " / " + Kb((int)Math.Min(int.MaxValue, i.BytesIn)) });

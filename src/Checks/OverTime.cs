@@ -30,7 +30,7 @@ namespace AdeeboMeter
         public sealed class Period
         {
             public DateTime From, To; public int Days, Minutes, BadMinutes, Known, OutageCount;   /* Known: minutes with a level 0-2 (19 Dec, T15-8) */ public double OutageMin, OutageUnrecorded, GwAvg, NetAvg, LossAvg, GBDown, GBUp, PeakDown;
-            public DateTime BestDay, WorstDay; public double BestScore = double.NaN, WorstScore = double.NaN;
+            public DateTime BestDay, WorstDay; public double BestScore = double.NaN, WorstScore = double.NaN; public bool WorstRough;   /* the worst day had trouble of its own: 1% rough minutes or a slow router */
             public int RushDow = -1, RushHour = -1; public double RushGw = double.NaN; public string Laggiest = ""; public double LaggiestMs = double.NaN; public Dictionary<DateTime, Period> Months; internal double gwSum; internal long gwCount;   /* filled in the same pass when asked (the six-month review) */ public List<string> Speeds = new List<string>();
         }
         // a rough minute: History's verdict for it was a problem (2) - 3 is unknown, neither smooth nor rough (T15-8)
@@ -57,7 +57,7 @@ namespace AdeeboMeter
                 if (known >= 60 && !double.IsNaN(dg))   /* T15-8: only a day with an hour or more measured can be the best or the worst */
                 {
                     if (double.IsNaN(p.BestScore) || score < p.BestScore) { p.BestScore = score; p.BestDay = d; }
-                    if (double.IsNaN(p.WorstScore) || score > p.WorstScore) { p.WorstScore = score; p.WorstDay = d; }
+                    if (double.IsNaN(p.WorstScore) || score > p.WorstScore) { p.WorstScore = score; p.WorstDay = d; p.WorstRough = 100.0 * bad / known >= 1 || dg > 30; }
                 }
                 foreach (var r in day.M)
                 {
@@ -126,7 +126,7 @@ namespace AdeeboMeter
             rows.Add(R(3, "Data", N1(p.GBDown) + " GB down · " + N1(p.GBUp) + " GB up", "Counted from Windows' own counters, all networks.", "w"));
             if (p.PeakDown > 0) rows.Add(R(3, "Fastest minute", N1(p.PeakDown) + " Mbps on average down", "", "m"));
             if (!double.IsNaN(p.BestScore)) rows.Add(R(0, "Best day", p.BestDay.ToString(AdeeboMeter.Draw.Loc("dddd d MMMM"), c), "", "m"));
-            if (!double.IsNaN(p.WorstScore) && p.WorstDay != p.BestDay) rows.Add(R(1, "Worst day", p.WorstDay.ToString(AdeeboMeter.Draw.Loc("dddd d MMMM"), c), "Open it in History to see what happened.", "m"));
+            if (!double.IsNaN(p.WorstScore) && p.WorstDay != p.BestDay) rows.Add(R(p.WorstRough ? 1 : 3, "Worst day", p.WorstDay.ToString(AdeeboMeter.Draw.Loc("dddd d MMMM"), c), p.WorstRough ? "Open it in History to see what happened." : "Only the least good one: nothing was wrong that day.", "m"));
             if (p.RushHour >= 0) rows.Add(R(3, "Rush hour", DayNames[p.RushDow] + "s " + p.RushHour.ToString("00", c) + ":00-" + ((p.RushHour + 1) % 24).ToString("00", c) + ":00 · router " + N1(p.RushGw) + " ms", "The slowest hour of the week on your own network.", "m"));
             if (p.Laggiest != "") rows.Add(R(3, "Laggiest game", p.Laggiest + " · " + N0(p.LaggiestMs) + " ms on average", "From Gaming's history (kept " + Cfg.GameDays + " days).", "m"));
             double waits = p.BadMinutes + p.OutageUnrecorded;   /* rough minutes, plus the outage minutes History didn't already count as rough */
@@ -278,6 +278,22 @@ namespace AdeeboMeter
             return rows;
         }
 
+        static string[] Away(int n) { return R(3, "Woke without a network", n + " wake-up" + (n == 1 ? "" : "s") + " - no router within 2 minutes, and it can't be told whether your usual network was there", "Waking up away from home looks the same, so this isn't counted as a fault.", "m"); }
+        // leaf net (1 Jan 2027): a laptop opened on a train has no router to answer. The adapter is blamed only when the network the PC slept on
+        // is the one it was back on within half an hour: then it was there, and the PC was late to it
+        internal static bool WokeAtHome(History.Day day, History.Day dayBefore, DateTime woke)
+        {
+            if (day == null) return false; double at = woke.TimeOfDay.TotalSeconds; string was = "", now = "";
+            if (dayBefore != null) for (int i = 0; i < dayBefore.M.Count; i++) if (i < dayBefore.Net.Count && OnNet(dayBefore.Net[i])) was = dayBefore.Net[i];
+            for (int i = 0; i < day.M.Count; i++)
+            {
+                if (i >= day.Net.Count || !OnNet(day.Net[i])) continue; double t = day.M[i][0];
+                if (t < at - 180) was = day.Net[i]; else if (t >= at - 60 && t <= at + 1800 && now == "") now = day.Net[i];   /* written two minutes after waking; a minute in between may still carry the old name */
+            }
+            return was != "" && was == now;
+        }
+        static bool OnNet(string key) { return !string.IsNullOrEmpty(key) && key != "offline"; }
+
         // ---------- the wake-up report: how long after waking the PC was online again (Monitor logs "wake" events)
         public static List<string[]> WakeUp(Monitor m)
         {
@@ -285,22 +301,24 @@ namespace AdeeboMeter
             if (Cfg.History) foreach (var d in History.Days(true).Where(d => d >= DateTime.Today.AddDays(-29))) evs.AddRange(History.EventsOf(d).Where(e => e.Kind == "wake"));
             foreach (var e in m.Events.Recent(300)) if (e.Kind == "wake" && !evs.Any(x => Math.Abs((x.T - e.T).TotalSeconds) < 1.5 && x.Text == e.Text)) evs.Add(e);   /* History keeps whole seconds */
             var secs = new List<Tuple<DateTime, double, double>>();   /* when, seconds to the router, seconds to DNS (NaN: DNS never answered) */
-            int failed = 0;   /* woke, and the router never answered in 2 minutes */
+            int failed = 0, away = 0;   /* woke, and the router never answered in 2 minutes: on the network it slept on / somewhere that can't be told */
             foreach (var e in evs)   /* bug-hunt L-66: at most 6 digits each side of the point - a damaged line can't overflow */
             {
                 var mm = Regex.Match(e.Text, @"router ([0-9]{1,6}(?:\.[0-9]{1,6})?) s(?:.*?DNS ([0-9]{1,6}(?:\.[0-9]{1,6})?) s)?", RegexOptions.CultureInvariant);
                 if (!mm.Success) { var dm = Regex.Match(e.Text, @"waking: DNS ([0-9]{1,6}(?:\.[0-9]{1,6})?) s", RegexOptions.CultureInvariant); if (dm.Success) { double t = double.Parse(dm.Groups[1].Value, CultureInfo.InvariantCulture); secs.Add(Tuple.Create(e.T, t, t)); continue; } }   /* a router that ignores ping: DNS answering is "back online" */
-                if (!mm.Success) { if (e.Text.IndexOf("within 2 minutes", StringComparison.Ordinal) >= 0) failed++; continue; }
+                if (!mm.Success) { if (e.Text.IndexOf("within 2 minutes", StringComparison.Ordinal) >= 0) { if (WokeAtHome(Cfg.History ? History.Load(e.T.Date) : null, Cfg.History ? History.Load(e.T.Date.AddDays(-1)) : null, e.T)) failed++; else away++; } continue; }
                 double r = double.Parse(mm.Groups[1].Value, CultureInfo.InvariantCulture), dn = mm.Groups[2].Success ? double.Parse(mm.Groups[2].Value, CultureInfo.InvariantCulture) : double.NaN;
                 secs.Add(Tuple.Create(e.T, r, dn));
             }
-            if (secs.Count == 0 && failed > 0) { rows.Add(R(2, "After waking", failed + " wake-up" + (failed == 1 ? "" : "s") + " - the router never answered within 2 minutes", "The Wi-Fi didn't come back by itself: the adapter's power saving, or a driver that doesn't resume well. Device Manager > the Wi-Fi adapter > Power Management.", "m")); return rows; }
+            if (secs.Count == 0 && failed > 0) { rows.Add(R(2, "After waking", failed + " wake-up" + (failed == 1 ? "" : "s") + " - the router never answered within 2 minutes", "The Wi-Fi didn't come back by itself: the adapter's power saving, or a driver that doesn't resume well. Device Manager > the Wi-Fi adapter > Power Management.", "m")); if (away > 0) rows.Add(Away(away)); return rows; }
+            if (secs.Count == 0 && away > 0) { rows.Add(Away(away)); return rows; }
             if (secs.Count == 0) { rows.Add(R(3, "No wake-ups yet", "the next time the PC wakes from sleep, AdeeboMeter times how long until the router and DNS answer", Cfg.History ? "" : "Turn on History to keep the times for a month.", "u")); return rows; }
             var c = CultureInfo.CurrentCulture; double avg = secs.Average(s => s.Item2), worst = secs.Max(s => s.Item2);
             rows.Add(R(avg <= 10 ? 0 : avg <= 30 ? 1 : 2, "Back online after waking", N1(avg) + " s on average · slowest " + N1(worst) + " s · " + secs.Count + (secs.Count == 1 ? " wake-up" : " wake-ups"), avg <= 10 ? "Quick." : "Slow wake-ups often come from the Wi-Fi adapter's power saving. Device Manager › the Wi-Fi adapter › Power Management shows it; a cable avoids it.", "m"));
             double dns = Avg(secs.Select(s => s.Item3)); if (!double.IsNaN(dns)) rows.Add(R(3, "DNS answered", N1(dns) + " s after waking, on average", "", "m"));
             int noDns = secs.Count(s => double.IsNaN(s.Item3)); if (noDns > 0) rows.Add(R(1, "DNS never answered", noDns + " time" + (noDns == 1 ? "" : "s") + " the router came back but DNS didn't within 2 minutes", "", "m"));
             if (failed > 0) rows.Add(R(2, "Never came back", failed + " wake-up" + (failed == 1 ? "" : "s") + " - the router didn't answer within 2 minutes", "Not in the average above.", "m"));
+            if (away > 0) rows.Add(Away(away));
             rows.Add(R(-1, "BY DAY", "", "", "m"));
             foreach (var g in secs.GroupBy(s => s.Item1.Date).OrderByDescending(g => g.Key).Take(14))
                 rows.Add(R(g.Max(s => s.Item2) > 30 ? 1 : 3, g.Key.ToString(AdeeboMeter.Draw.Loc("ddd d MMM"), c), g.Count() + (g.Count() == 1 ? " wake-up · " : " wake-ups · ") + N1(g.Average(s => s.Item2)) + " s on average · slowest " + N1(g.Max(s => s.Item2)) + " s", "", "m"));
@@ -373,6 +391,8 @@ namespace AdeeboMeter
         }
 
         // ---------- network-settings snapshot: save now, compare later (DNS, proxy, hosts, each adapter's address and router)
+        // a privacy address is a new one every day by design: kept in the snapshot, it was "1 setting changed" every time
+        static bool Changing(UnicastIPAddressInformation a) { try { return a.SuffixOrigin == SuffixOrigin.Random; } catch (PlatformNotSupportedException) { return false; } catch (NotImplementedException) { return false; } }
         static string SnapFile { get { return Path.Combine(Program.DataDir, "netsnap.txt"); } }
         [ThreadStatic] static bool readCut;   /* 19 Dec (T167-1): the last ReadSettings stopped part-way - what's missing isn't "gone" */
         public static SortedDictionary<string, string> ReadSettings()
@@ -384,7 +404,7 @@ namespace AdeeboMeter
                 {
                     var p = n.GetIPProperties(); string k = "adapter " + n.Name;
                     s[k + " · address"] = string.Join(", ", p.UnicastAddresses.Where(a => a.Address.AddressFamily == AddressFamily.InterNetwork).Select(a => a.Address + "/" + a.PrefixLength));
-                    var v6 = p.UnicastAddresses.Where(a => a.Address.AddressFamily == AddressFamily.InterNetworkV6 && !a.Address.IsIPv6LinkLocal).Select(a => a.Address.ToString()).ToList(); if (v6.Count > 0) s[k + " · IPv6"] = string.Join(", ", v6.Take(4));
+                    var v6 = p.UnicastAddresses.Where(a => a.Address.AddressFamily == AddressFamily.InterNetworkV6 && !a.Address.IsIPv6LinkLocal && !Changing(a)).Select(a => a.Address.ToString()).ToList(); if (v6.Count > 0) s[k + " · IPv6"] = string.Join(", ", v6.Take(4));
                     s[k + " · router"] = string.Join(", ", p.GatewayAddresses.Select(g => g.Address.ToString()).Where(g => g != "0.0.0.0"));
                     s[k + " · DNS servers"] = string.Join(", ", p.DnsAddresses.Select(d => d.ToString()));
                     try { { var p4 = p.GetIPv4Properties(); s[k + " · DHCP"] = p4 == null ? "no IPv4" : p4.IsDhcpEnabled ? "on" : "off (fixed address)"; } } catch (NetworkInformationException) { }
@@ -454,7 +474,7 @@ namespace AdeeboMeter
             var ups = AdeeboMeter.Nics.All().Where(n => n.OperationalStatus == OperationalStatus.Up && n.NetworkInterfaceType != NetworkInterfaceType.Loopback && n.NetworkInterfaceType != NetworkInterfaceType.Tunnel && !Monitor.IsVpn(n) && Props(n) != null).ToList();   /* a VPN's IPv6 isn't the home network's */
             var v6 = ups.SelectMany(n => P(n).UnicastAddresses).Where(a => a.Address.AddressFamily == AddressFamily.InterNetworkV6 && !a.Address.IsIPv6LinkLocal && !a.Address.IsIPv6SiteLocal && (a.Address.GetAddressBytes()[0] & 0xE0) == 0x20).ToList();
             bool addr = v6.Count > 0; if (addr) score++;
-            rows.Add(R(addr ? 0 : 2, "A public IPv6 address", addr ? v6.Count + " - e.g. " + Mask(v6[0].Address) : "none - this network doesn't hand out IPv6", addr ? "" : "This network has no IPv6. That's fine for most sites. If your provider offers it, look for IPv6 in the router's settings.", "w"));
+            rows.Add(R(addr ? 0 : 3, "A public IPv6 address", addr ? v6.Count + " - e.g. " + Mask(v6[0].Address) : "none - this network doesn't hand out IPv6", addr ? "" : "This network has no IPv6. That's fine for most sites. If your provider offers it, look for IPv6 in the router's settings.", "w"));
             bool temp = v6.Any(a => { try { return a.SuffixOrigin == SuffixOrigin.Random; } catch (PlatformNotSupportedException) { return false; } });
             if (addr) rows.Add(R(temp ? 0 : 1, "Privacy addresses", temp ? "on - outgoing connections use a changing address" : "off - one fixed address for everything", temp ? "" : "Windows normally turns these on. A fixed address makes this PC easier to follow across sites.", "w"));
             if (addr && temp) score++;
@@ -466,7 +486,7 @@ namespace AdeeboMeter
             try { run.Status = L.T("Asking your DNS server for an IPv6 address..."); dns6 = Resolve.Strict("www.google.com").Any(a => a.AddressFamily == AddressFamily.InterNetworkV6); } catch (SocketException e) { dnsErr = Resolve.Why(e); }
             if (dns6) score++;
             rows.Add(dnsErr != null ? R(3, "DNS gives IPv6 answers", "couldn't ask - " + dnsErr, "Asked your own DNS server for www.google.com.", "u")   /* 19 Dec (T3-4): not answered isn't "IPv4-only" */
-                                    : R(dns6 ? 0 : 1, "DNS gives IPv6 answers", dns6 ? "yes" : "no - names come back IPv4-only", "Asked your own DNS server for www.google.com.", "m"));
+                                    : R(dns6 ? 0 : addr ? 1 : 3, "DNS gives IPv6 answers", dns6 ? "yes" : "no - names come back IPv4-only", "Asked your own DNS server for www.google.com.", "m"));
             bool reach = false; string how = "";
             if (Policy.NoInternetCheck) how = "not tried: your IT team turned the internet check off";
             else if (gw6)
@@ -480,9 +500,15 @@ namespace AdeeboMeter
             /* 19 Dec (T88-1): a reach test IT forbade is "not tried" (grey) and is out of the score - never the red line to fix */
             bool forbidden = Policy.NoInternetCheck; int outOf = forbidden ? 4 : 5;
             rows.Add(R(reach ? 0 : forbidden ? 3 : (gw6 ? 2 : 3), "Reaches the IPv6 internet", reach ? "yes · " + how : how, "", forbidden ? "u" : "m"));
-            string verdict = score >= outOf ? "Ready" : score >= 3 ? "Half-ready" : score >= 1 ? "Barely" : "Off";
-            rows.Insert(0, R(score >= outOf ? 0 : score >= 3 ? 1 : 3, "IPv6 readiness", verdict + " · " + score + " of " + outOf, score >= outOf ? "Games, calls and apps can use IPv6 here - often a shorter path and no shared NAT." : score == 0 ? "IPv4 only. Nothing is wrong with that - but with IPv6, apps don't have to squeeze through your provider's shared NAT." : "Something is missing - the red line below is the one to fix first.", "m"));
+            rows.Insert(0, Ipv6Head(score, outOf, addr, rows));
             return rows;
+        }
+        // the first line: no IPv6 address is a network without IPv6, not a broken one, whatever DNS says about other sites
+        internal static string[] Ipv6Head(int score, int outOf, bool addr, List<string[]> rows)
+        {
+            string verdict = score >= outOf ? "Ready" : !addr ? "Off" : score >= 3 ? "Half-ready" : score >= 1 ? "Barely" : "Off";
+            string line = rows.Any(r => r[0] == "2") ? "the red line below is the one to fix first." : rows.Any(r => r[0] == "1") ? "the first amber line below is the one to look at." : "see what couldn't be tested below.";
+            return R(score >= outOf ? 0 : !addr ? 3 : score >= 3 ? 1 : 3, "IPv6 readiness", verdict + " · " + score + " of " + outOf, score >= outOf ? "Games, calls and apps can use IPv6 here - often a shorter path and no shared NAT." : !addr ? "IPv4 only. Nothing is wrong with that - but with IPv6, apps don't have to squeeze through your provider's shared NAT." : "Something is missing - " + line, "m");
         }
         // one adapter that can't answer (a driver mid-reset) mustn't sink the whole tool: it's left out
         // bug-hunt L-77/L-78: an adapter that goes away mid-check answers with a cached copy (or an error caught once, in Props) - never a throw
@@ -551,8 +577,14 @@ namespace AdeeboMeter
             else if (dnsVpn.Count > 0 && dnsVpn.Any(dnsPhys.Contains)) { unknown++; rows.Add(R(1, "DNS", "couldn't tell - the VPN sets the same DNS server as your network (" + string.Join(", ", dnsVpn.Where(dnsPhys.Contains).Take(2)) + ")", "Security > DNS leak on VPN checks which one Windows actually uses.", "w")); }
             else if (dnsVpn.Count == 0) { unknown++; rows.Add(R(1, "DNS", "couldn't tell - no DNS server is listed on either side", "", "w")); }   /* T28-1 */
             else rows.Add(R(0, "DNS", dnsVpn.Count > 0 ? "the VPN sets its own DNS server (" + string.Join(", ", dnsVpn.Take(2)) + ")" : "-", "Security > DNS leak on VPN checks which one Windows actually uses.", "w"));
-            rows.Insert(0, R(leaks > 0 ? 2 : unknown > 0 ? 1 : 0, "VPN leaks", leaks > 0 ? leaks + " found" : unknown > 0 ? "none found - but " + unknown + " check" + (unknown == 1 ? "" : "s") + " couldn't tell" : "none found", leaks == 0 && unknown == 0 ? "Your traffic, IPv6 and DNS stay inside the tunnel." : leaks == 0 ? "See the amber lines - those parts weren't checked." : "Details below - the first red line matters most.", "m"));
+            rows.Insert(0, LeakHead(leaks, unknown, rows));
             return rows;
+        }
+        // as red as the worst line under it: a DNS server outside the VPN alone is amber there, so it is here
+        internal static string[] LeakHead(int leaks, int unknown, List<string[]> rows)
+        {
+            bool red = rows.Any(r => r[0] == "2");
+            return R(leaks > 0 && red ? 2 : leaks + unknown > 0 ? 1 : 0, "VPN leaks", leaks > 0 ? leaks + " found" : unknown > 0 ? "none found - but " + unknown + " check" + (unknown == 1 ? "" : "s") + " couldn't tell" : "none found", leaks == 0 && unknown == 0 ? "Your traffic, IPv6 and DNS stay inside the tunnel." : leaks == 0 ? "See the amber lines - those parts weren't checked." : "Details below - the first " + (red ? "red" : "amber") + " line matters most.", "m");
         }
 
         // ---------- your own Bluetooth devices (paired ones only - nobody else's are listed or kept)

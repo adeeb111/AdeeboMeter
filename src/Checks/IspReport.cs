@@ -241,7 +241,7 @@ namespace AdeeboMeter
             rows.Add(R(-1, "MESSAGE FOR YOUR PROVIDER'S SUPPORT CHAT", "click to copy", "", "i"));
             rows.Add(new[] { "3", "Message", msg, "", "i", "copy:" + msg });
             rows.Add(new[] { "3", "For their network team", full, "", "i", "copy:" + full });
-            string file = Save(rows, ssid, new Visual { Main = main, Routes = routes, Start = start, FirstIsp = firstIsp, GwIdx = gwIdx, Nm = nm, Owners = owners, Heat = heat, Wifi = wifi, Tunnel = place == "tunnel", Finding = finding, Ruled = ruled, Msg = msg, Minutes = min, Game = game });
+            string file = Save(rows, ssid, new Visual { Main = main, Routes = routes, Start = start, FirstIsp = firstIsp, GwIdx = gwIdx, Nm = nm, Owners = owners, Heat = heat, Often = usual, Place = place, Wifi = wifi, Tunnel = place == "tunnel", Finding = finding, Ruled = ruled, Msg = msg, Minutes = min, Game = game });
             if (file != null) rows.Add(new[] { "0", "Report saved", Path.GetFileName(file) + " - open it in your browser and Print > Save as PDF to attach it", "", "m", "show:" + file });
             string csv = SaveCsv(routes, file);
             if (csv != null) rows.Add(new[] { "3", "Raw data", Path.GetFileName(csv) + " - every hop of every route, for a network engineer", "", "m", "show:" + csv });
@@ -350,6 +350,7 @@ namespace AdeeboMeter
             return sum.ToDictionary(kv => kv.Key, kv => kv.Value.Average());
         }
         // cable modems (DOCSIS) often show their signal page at 192.168.100.1 without a password; read it once, 3 s each, never log in
+        internal static int ModemLv(bool levels, bool fewErrors) { return !levels ? 1 : fewErrors ? 0 : 3; }
         static List<string[]> Modem()
         {
             var r = new List<string[]>();
@@ -363,8 +364,8 @@ namespace AdeeboMeter
                 // transmits) around +35 to +51 - judged apart. Uncorrectable errors are real data loss: thousands of them is a line problem.
                 var down = pwr.Where(v => v < 20).ToList(); var upP = pwr.Where(v => v >= 20).ToList(); pwr = down.Count > 0 ? down : pwr;
                 // ISP-L4: the published acceptable ranges (DOCSIS 3.0): downstream -15 to +15 dBmV, upstream 35 to 52 dBmV, SNR 30 dB or more
-                bool okSnr = snr.Count == 0 || snr.Min() >= 30, okPwr = (down.Count == 0 || (down.Min() >= -15 && down.Max() <= 15)) && (upP.Count == 0 || (upP.Min() >= 35 && upP.Max() <= 52)), okUnc = unc.Count == 0 || unc.Sum() < 10000;
-                r.Add(R(okSnr && okPwr && okUnc ? 0 : 1, "Cable modem (192.168.100.1)", "SNR " + (snr.Count > 0 ? snr.Min().ToString("0.#", CultureInfo.InvariantCulture) + " dB (lowest)" : "-") + " · power " + (pwr.Count > 0 ? pwr.Min().ToString("0.#", CultureInfo.InvariantCulture) + " to " + pwr.Max().ToString("0.#", CultureInfo.InvariantCulture) + " dBmV" : "-") + (down.Count > 0 && upP.Count > 0 ? " · upstream " + upP.Min().ToString("0.#", CultureInfo.InvariantCulture) + " to " + upP.Max().ToString("0.#", CultureInfo.InvariantCulture) + " dBmV" : "") /* QA data L-2: the upstream number too, so it can be quoted */ + " · uncorrectable " + (unc.Count > 0 ? unc.Sum().ToString("0", CultureInfo.InvariantCulture) : "-"), !okSnr || !okPwr ? "Signal levels are outside the usual range - worth telling the provider (they can see the same numbers)." : !okUnc ? "Levels are fine, but thousands of uncorrectable errors mean data was lost on the line - tell the provider." : "The line's signal is in the normal range.", "m"));
+                bool okSnr = snr.Count == 0 || snr.Min() >= 30, okPwr = (down.Count == 0 || (down.Min() >= -15 && down.Max() <= 15)) && (upP.Count == 0 || (upP.Min() >= 35 && upP.Max() <= 52)), okUnc = unc.Count == 0 || unc.Sum() < 10000;   /* counted since the modem started, a day or a year ago: said, never a fault by itself */
+                r.Add(R(ModemLv(okSnr && okPwr, okUnc), "Cable modem (192.168.100.1)", "SNR " + (snr.Count > 0 ? snr.Min().ToString("0.#", CultureInfo.InvariantCulture) + " dB (lowest)" : "-") + " · power " + (pwr.Count > 0 ? pwr.Min().ToString("0.#", CultureInfo.InvariantCulture) + " to " + pwr.Max().ToString("0.#", CultureInfo.InvariantCulture) + " dBmV" : "-") + (down.Count > 0 && upP.Count > 0 ? " · upstream " + upP.Min().ToString("0.#", CultureInfo.InvariantCulture) + " to " + upP.Max().ToString("0.#", CultureInfo.InvariantCulture) + " dBmV" : "") /* QA data L-2: the upstream number too, so it can be quoted */ + " · uncorrectable " + (unc.Count > 0 ? unc.Sum().ToString("0", CultureInfo.InvariantCulture) : "-"), !okSnr || !okPwr ? "Signal levels are outside the usual range - worth telling the provider (they can see the same numbers)." : !okUnc ? "The signal levels are fine. The uncorrectable errors are counted since the modem last started, so the number alone doesn't say when they happened. Run this again in an hour: if it grows by thousands, tell the provider." : "The line's signal is in the normal range.", "m"));
                 return r;
             }
             r.Add(R(3, "Cable modem", "not readable - fibre / DSL, a locked modem, or no modem page at 192.168.100.1", "", "m"));

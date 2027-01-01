@@ -33,7 +33,7 @@ namespace AdeeboMeter
         public string Target = "", Verdict = "", Input = ""; public volatile string Note; public volatile List<string[]> Story, Findings; public volatile int Level = -1, Running = -1; public volatile bool Done; public DateTime At = DateTime.Now;
         public string[] Val = new string[8]; public int[] Lv = { -1, -1, -1, -1, -1, -1, -1, -1 };
         // for "How it travels": the handshake timings and what the TLS step saw
-        public double DnsMs = double.NaN, TcpMs = double.NaN, TlsMs = double.NaN, TtfbMs = double.NaN; public string Ip = "", TlsProto = "", TlsIssuer = "", Inspected = "", CertWhy = ""; public int Port; public bool NoReply;   /* CertWhy: why Windows refused the certificate; NoReply: connected, but the request was never answered */
+        public double DnsMs = double.NaN, TcpMs = double.NaN, TlsMs = double.NaN, TtfbMs = double.NaN; public string Ip = "", TlsProto = "", TlsIssuer = "", Inspected = "", CertWhy = ""; public int Port, DnsRc = -1; public bool NoReply, SignIn, ClockWrong;   /* CertWhy: why Windows refused the certificate; NoReply: connected, but the request was never answered; DnsRc: Windows' answer when the name gave no address; SignIn: a sign-in page answers here; ClockWrong: this PC's clock explains the certificate's dates */
         // for "The whole journey" (PacketWalk): the network during the check, where it went, from which port, and the hops with their names
         public volatile PacketWalk.Facts Net; public volatile string Addr = ""; public volatile int LocalPort; public volatile List<Tuple<string, double, int>> Hops; public volatile Dictionary<string, string> Names; public volatile List<WorldPath.H> Placed;
         public volatile List<CertView> Certs; public volatile string[][] Suite; public volatile int Mss, Window, BackTtl; public volatile string Sni = "", Asked = "", Head = "";   /* the chain Windows built, the parts of the cipher, and the request as sent with the top of its answer */
@@ -68,7 +68,7 @@ namespace AdeeboMeter
             foreach (var l in (head ?? "").Split('\n').Skip(1)) { var t = l.TrimEnd('\r'); if (t == "") break; int c = t.IndexOf(':'); if (c > 0) { var k = t.Substring(0, c).Trim(); if (!h.ContainsKey(k)) h[k] = t.Substring(c + 1).Trim(); } }
             Func<string, string> get = k => { string v; return h.TryGetValue(k, out v) ? v : ""; };
             var m = Regex.Match(statusLine ?? "", @"^(HTTP/[0-9.]+)\s+([0-9]{3})\s*(.*)$"); int code = m.Success ? int.Parse(m.Groups[2].Value, CultureInfo.InvariantCulture) : 0;
-            var rows = new List<string[]> { new[] { "Status", m.Success ? code + (m.Groups[3].Value != "" ? " " + Draw.Trunc(m.Groups[3].Value, 24) : "") : Draw.Trunc(statusLine ?? "", 32), code >= 500 ? "2" : code >= 400 ? "1" : "0" } };
+            var rows = new List<string[]> { new[] { "Status", m.Success ? code + (m.Groups[3].Value != "" ? " " + Draw.Trunc(m.Groups[3].Value, 24) : "") : Draw.Trunc(statusLine ?? "", 32), HttpLv(code, 0).ToString(CultureInfo.InvariantCulture) } };
             rows.Add(new[] { "Time to first byte", ttfbMs.ToString("0", CultureInfo.InvariantCulture) + " ms", ttfbMs > 1500 ? "1" : "0" });
             if ((head ?? "").IndexOf("\r\n\r\n", StringComparison.Ordinal) < 0 && (head ?? "").IndexOf("\n\n", StringComparison.Ordinal) < 0) rows.Add(new[] { "Headers", "only part arrived - a header said missing below may just not have come", "3" });   /* 19 Dec (T155-1) */
             if (m.Success) rows.Add(new[] { "Protocol", m.Groups[1].Value + (tls ? " over TLS" : " (not encrypted)") });
@@ -89,6 +89,11 @@ namespace AdeeboMeter
               if (Math.Abs(off) >= 2) rows.Add(new[] { "Clock vs this server", "this PC is " + Math.Abs(off).ToString("0", CultureInfo.InvariantCulture) + " min " + (off > 0 ? "ahead of" : "behind") + " the server - a server's clock can be wrong too; the Clock check (ntp) tells which", "1" }); }   /* 19 Dec (H4-13): which way, and not blamed on this PC from one header */
             return rows;
         }
+        // what the answer's code says (1 Jan 2027, leaf net): 5xx is a server in trouble, 401 / 403 / 407 / 408 / 429 turn this request away; any other
+        // 4xx (a 404 or 405 for "/") is a server that answered - its front page isn't there, the way to it is fine
+        internal static int HttpLv(int code, double ttfb) { return code >= 500 ? 2 : code == 401 || code == 403 || code == 407 || code == 408 || code == 429 || ttfb > 2000 ? 1 : 0; }
+        // many healthy servers refuse the short question (HEAD): 405, 501, and some 503 or 404 - a real page request tells
+        internal static bool AskAgain(int code) { return code == 404 || code == 405 || code == 501 || code == 503; }
         // which delivery network answered, from the headers they add
         static string Cdn(Dictionary<string, string> h)
         {
@@ -153,11 +158,13 @@ namespace AdeeboMeter
             {
                 RunSteps(input, r, changed, m);
                 // Only when something failed: is a Wi-Fi sign-in page (captive portal) the real reason?
-                if (r.Level >= 1 && r.Target != "" && Cfg.Portal && !Policy.NoOnline) Portal(r, changed);
+                if (r.Level >= 1 && r.Target != "" && Cfg.Portal && !Policy.NoOnline && !LockOpened(r)) Portal(r, changed);
             }
             finally { r.Running = -1; r.Done = true; changed(); }
         }
 
+        // the site's own trusted certificate came through: no sign-in page stands in its way, whatever Windows' test page answers
+        internal static bool LockOpened(DestResult r) { return r.TlsProto != "" && r.TlsProto != "-" && r.Lv[4] != 2; }
         // Same plain-HTTP probe Windows itself sends to decide "No internet / sign in required" (NCSI), so no new destination
         // leaves the PC. Only the status line and the Location host are read; the redirect is never followed.
         const string NcsiHost = "www.msftconnecttest.com", NcsiBody = "Microsoft Connect Test";
@@ -204,7 +211,7 @@ namespace AdeeboMeter
             if (kind == 1)
                 r.Verdict = Voice.Red("Found the real culprit: a Wi-Fi sign-in page is holding everything hostage" + (where != "" ? " (" + where + ")" : "") + ". Open a browser, sign in or accept the terms, then check again.",
                                     "Captive portal detected" + (where != "" ? " (" + where + ")" : "") + ". Sign in through a browser, then retry.");
-            if (kind == 1) r.Level = 2;
+            if (kind == 1) { r.Level = 2; r.SignIn = true; }
             r.Note = null;
         }
 
@@ -255,14 +262,13 @@ namespace AdeeboMeter
                 if (addrs.Count == 0)
                 {
                     Walk(r, m, null, "", false, dnsSrv);
-                    step(0, 2, rc4 == 9003 ? "no such name" : rc4 == 1460 ? "timed out" : "the lookup failed (Windows error " + rc4 + ")");   /* review r2: never a bare number */
-                    r.AddCard("DNS", new List<string[]> { new[] { "Server", (dnsSrv != "" ? dnsSrv : "system default") + (vpn ? " (VPN)" : "") }, new[] { "Answer", rc4 == 9003 ? "NXDOMAIN - no such name" : "error " + rc4, "2" } });
+                    r.DnsRc = rc4; var none = NoAddress(rc4, host, dnsSrv); step(0, 2, none[0]);   /* review r2: never a bare number */
+                    r.AddCard("DNS", new List<string[]> { new[] { "Server", (dnsSrv != "" ? dnsSrv : "system default") + (vpn ? " (VPN)" : "") }, new[] { "Answer", none[1], "2" } });
                     skipRest(1);
-                    CompareDns(r, host, new List<string>(), m, rc4);
+                    CompareDns(r, host, new List<string>(), m, rc4, true);
                     bool filtered = r.Findings != null && r.Findings.Any(f => f[1] == "2");
-                    if (filtered) { Finish(r, 2, Voice.Red("Your DNS says " + host + " doesn't exist - but a public resolver finds it. A DNS filter (AdGuard, a company filter or the VPN's DNS) is blocking this name.", "Blocked by your DNS: the name resolves on a public resolver.")); changed(); return; }
-                    Finish(r, 2, rc4 == 9003 ? Voice.Red("Can't even find its address, boss - the DNS server says that name doesn't exist. Typo, or an internal name that needs the VPN?", "DNS says the name does not exist. Check the spelling, or connect the VPN for internal names.")
-                                             : Voice.Red("DNS didn't answer for " + host + ". The server (" + dnsSrv + ") is slow or unreachable.", "DNS lookup failed for " + host + " (server " + dnsSrv + ")."));
+                    if (filtered) { Finish(r, 2, Voice.Red("Your DNS says " + host + (rc4 == 9003 ? " doesn't exist" : " has no address") + " - but a public resolver finds it. A DNS filter (AdGuard, a company filter or the VPN's DNS) is blocking this name.", "Blocked by your DNS: the name resolves on a public resolver.")); changed(); return; }
+                    Finish(r, 2, Voice.Red(none[2], none[3]));
                     changed(); return;
                 }
                 step(0, ms > 300 ? 1 : 0, ms.ToString("0", CultureInfo.CurrentCulture) + " ms");
@@ -270,22 +276,12 @@ namespace AdeeboMeter
                 foreach (var a in addrs.Take(4)) dc.Add(new[] { a.AddressFamily == AddressFamily.InterNetworkV6 ? "IPv6" : "IPv4", a.ToString() });
                 r.AddCard("DNS", dc);
             }
-            var target = addrs.FirstOrDefault(a => a.AddressFamily == AddressFamily.InterNetwork) ?? addrs[0];
+            var target = Pick(addrs, PathTools.HasRoute);
             if (!IPAddress.TryParse(host, out lit)) CompareDns(r, host, addrs.Where(a => a.AddressFamily == AddressFamily.InterNetwork).Select(a => a.ToString()).ToList(), m, rc4);
 
             // 2. Route: which adapter the OS would use (a UDP "connect" sends nothing)
             string via = "?"; bool viaVpn = false; string localIp = "";
-            try
-            {
-                using (var u = new Socket(target.AddressFamily, SocketType.Dgram, ProtocolType.Udp))
-                {
-                    u.Connect(target, port); localIp = ((IPEndPoint)u.LocalEndPoint).Address.ToString();
-                    foreach (var n in AdeeboMeter.Nics.All())
-                        try { foreach (var ua in n.GetIPProperties().UnicastAddresses) if (ua.Address.ToString() == localIp) { via = n.Name; viaVpn = Monitor.IsVpn(n); } }
-                        catch (NetworkInformationException) { }   /* one adapter that can't be read never undoes a route that worked */
-                }
-                step(1, 0, viaVpn ? "VPN" : Draw.Trunc(via, 14));
-            }
+            try { Leaves(target, port, ref localIp, ref via, ref viaVpn); step(1, 0, viaVpn ? "VPN" : Draw.Trunc(via, 14)); }
             catch { step(1, 2, "no route"); }
             r.AddCard("ROUTE", new List<string[]> { new[] { "Leaves via", via + (viaVpn ? " (VPN)" : "") }, new[] { "Local address", localIp }, new[] { "Proxy (browsers)", ProxyInfo() } });
 
@@ -308,6 +304,21 @@ namespace AdeeboMeter
             }
             catch (SocketException se) { tcpFailMs = tcpSw != null ? tcpSw.Elapsed.TotalMilliseconds : 0; tcpErr = se.SocketErrorCode == SocketError.ConnectionRefused ? "refused" : se.SocketErrorCode.ToString(); if (sock != null) sock.Close(); sock = null; }
             catch (ObjectDisposedException) { tcpErr = "timeout"; sock = null; }
+            // the IPv4 address stays shut, but the name has an IPv6 one too: programs use whichever opens (1 Jan 2027, leaf net)
+            string shut4 = ""; var six6 = sock == null && target.AddressFamily == AddressFamily.InterNetwork ? addrs.FirstOrDefault(a => a.AddressFamily == AddressFamily.InterNetworkV6 && PathTools.HasRoute(a)) : null;
+            if (six6 != null && DateTime.UtcNow < deadline)
+                try
+                {
+                    var s6 = new Socket(AddressFamily.InterNetworkV6, SocketType.Stream, ProtocolType.Tcp); var sw6 = Stopwatch.StartNew(); bool up6 = false;
+                    try { up6 = Toolkit.ConnectWithin(s6, six6, port, 4000); } finally { if (!up6) s6.Close(); }
+                    if (up6)
+                    {
+                        sock = s6; target = six6; tcpMs = sw6.Elapsed.TotalMilliseconds; shut4 = tcpErr; tcpErr = ""; r.LocalPort = ((IPEndPoint)sock.LocalEndPoint).Port; r.TcpMs = tcpMs; r.Ip = r.Addr = target.ToString();
+                        try { Leaves(target, port, ref localIp, ref via, ref viaVpn); } catch (SocketException) { } Walk(r, m, target, localIp, viaVpn, dnsSrv);
+                        var f6 = r.Findings ?? new List<string[]>(); f6.Add(Row("Port " + port + " opens over IPv6, but not over IPv4 (" + shut4 + "). Browsers use the one that works; a program that only speaks IPv4 can't get there from here.", "1")); r.Findings = f6;
+                    }
+                }
+                catch (SocketException) { } catch (ObjectDisposedException) { }
             if (sock == null)
             {
                 step(3, 2, tcpErr); skipRest(4);
@@ -320,12 +331,13 @@ namespace AdeeboMeter
                     r.Note = null;
                 }
                 Finish(r, 2, r.Lv[1] == 2 || tcpErr == "NetworkUnreachable" || tcpErr == "HostUnreachable" || tcpErr == "NetworkDown" ? "This PC has no way to reach that address right now. Check its own connection, or the VPN, first."
+                    : tcpErr == "AccessDenied" ? "This PC itself blocked the connection to port " + port + " before it left: its firewall or a security program doesn't allow it. Another program, such as your browser, may still be allowed."   /* leaf net: nothing was sent, so it says nothing about the server */
                     : tcpErr == "refused"
                     ? Voice.Red("The server is there but slammed the door on port " + port + " (connection refused). Wrong port, or the service isn't running.", "Connection refused on port " + port + ". Wrong port or service not running.")
                     : Voice.Red("Address found, but nobody answers on port " + port + ". A firewall is quietly eating the packets, or the service is down.", "No answer on port " + port + " (timeout). Likely a firewall or the service is down."));
                 Who(r, m, addrs); changed(); return;
             }
-            step(3, tcpMs > 300 ? 1 : 0, tcpMs.ToString("0", CultureInfo.CurrentCulture) + " ms");
+            step(3, tcpMs > 300 || shut4 != "" ? 1 : 0, tcpMs.ToString("0", CultureInfo.CurrentCulture) + " ms" + (shut4 != "" ? " (only IPv6)" : ""));
             var tcpAt = TcpInfo.Read(sock); if (tcpAt != null) { r.Mss = tcpAt.Mss; r.Window = tcpAt.RcvWnd; }   /* the connection's own TCP numbers right after the handshake (Windows' TCP info - no admin) */
 
             // 5. TLS - TLS 1.2 / 1.3 only, and real Windows certificate validation (never TLS 1.0/1.1, never skip certificate checks).
@@ -353,16 +365,17 @@ namespace AdeeboMeter
                 {
                     string proto = tlsUntrusted ? "-" : ProtoName(ssl.SslProtocol);
                     int days = cert != null ? (int)Math.Floor((cert.NotAfter - DateTime.Now).TotalDays) : 0;   /* expired an hour ago is -1, not 0 */
+                    int near = cert != null ? Limits.CertLv(cert.NotBefore, cert.NotAfter, DateTime.Now) : 0;   /* a 6-day certificate with 4 days left isn't near its end */
                     if (tlsUntrusted) r.CertWhy = why.Say.StartsWith("it's signed", StringComparison.Ordinal) ? "the certificate is" + why.Say.Substring(4) : why.Say;   /* 22 Dec: the one reader's words (TlsWhy) */
                     r.TlsMs = sw.Elapsed.TotalMilliseconds; r.TlsProto = proto; r.TlsIssuer = cert != null ? cert.GetNameInfo(X509NameType.SimpleName, true) : "";
                     bool inspSure = false; if (cert != null && (!tlsUntrusted || byAddr)) r.Inspected = Inspection.InspectedBy(cert, out inspSure);
                     r.Sni = IPAddress.TryParse(sni, out lit) ? "" : sni; if (!tlsUntrusted) r.Suite = CertChain.PartsFrom(ssl, cert, proto);
-                    step(4, tlsUntrusted && !byAddr ? 2 : days < 14 ? 1 : 0, byAddr ? "by address" + (days < 14 ? " · expires in " + Math.Max(0, days) + " days" : "") : tlsUntrusted ? "untrusted" : proto + " · " + r.TlsMs.ToString("0", CultureInfo.CurrentCulture) + " ms");
+                    step(4, tlsUntrusted && !byAddr ? 2 : near > 0 ? 1 : 0, byAddr ? "by address" + (near > 0 ? " · expires in " + Math.Max(0, days) + " days" : "") : tlsUntrusted ? "untrusted" : proto + " · " + r.TlsMs.ToString("0", CultureInfo.CurrentCulture) + " ms");
                     if (cert != null)
                         r.AddCard("TLS CERTIFICATE", new List<string[]> {
                             new[] { "Name", Draw.Trunc(cert.GetNameInfo(X509NameType.SimpleName, false), 32) },
                             new[] { "Issuer", Draw.Trunc(cert.GetNameInfo(X509NameType.SimpleName, true), 32), tlsUntrusted && !byAddr ? "2" : "0" },
-                            new[] { "Expires", DateTime.Now > cert.NotAfter ? CertChain.ExpiredAgo(cert.NotAfter, DateTime.Now) : "in " + CertChain.Until(cert.NotAfter - DateTime.Now), DateTime.Now > cert.NotAfter ? "2" : days < 14 ? "1" : "0" },
+                            new[] { "Expires", DateTime.Now > cert.NotAfter ? CertChain.ExpiredAgo(cert.NotAfter, DateTime.Now) : "in " + CertChain.Until(cert.NotAfter - DateTime.Now), near.ToString(CultureInfo.InvariantCulture) },
                             new[] { "Version", tlsUntrusted ? "not completed" : proto },
                             new[] { "Trusted by Windows", byAddr ? "yes, but the name can't be checked: you gave an address" : tlsUntrusted ? "no - " + Draw.Trunc(why.Say, 90) : "yes", tlsUntrusted && !byAddr ? "2" : "0" },
                             new[] { "Encryption", tlsUntrusted ? "-" : string.Join(" · ", CertChain.PartsFrom(ssl, cert, proto).Select(p => p[1]).Where(p => p != "-")) },
@@ -371,7 +384,7 @@ namespace AdeeboMeter
                     if (cert != null && (DateTime.Now > cert.NotAfter || DateTime.Now < cert.NotBefore))
                     {
                         var clk = WhyFails.Clock().FirstOrDefault();
-                        if (clk != null && clk[0] == "2") { var f0 = r.Findings ?? new List<string[]>(); f0.Add(Row(Voice.P("Your clock is off (" + clk[2] + ") - every certificate looks " + (DateTime.Now < cert.NotBefore ? "'not yet valid'" : "expired") + " to your PC. Fix the clock and HTTPS comes back.", "This PC's clock is wrong (" + clk[2] + "), so certificates look " + (DateTime.Now < cert.NotBefore ? "not yet valid" : "expired") + ". Correct the clock."))); r.Findings = f0; }
+                        if (clk != null && WhyFails.ClockExplains(cert.NotBefore, cert.NotAfter, DateTime.Now, WhyFails.OffS)) { r.ClockWrong = true; var f0 = r.Findings ?? new List<string[]>(); f0.Add(Row(Voice.P("Your clock is off (" + clk[2] + ") - every certificate looks " + (DateTime.Now < cert.NotBefore ? "'not yet valid'" : "expired") + " to your PC. Fix the clock and HTTPS comes back.", "This PC's clock is wrong (" + clk[2] + "), so certificates look " + (DateTime.Now < cert.NotBefore ? "not yet valid" : "expired") + ". Correct the clock."))); r.Findings = f0; }
                     }
                     if (tlsUntrusted) { try { ssl.Dispose(); } catch { } stream = Stream.Null; }
                     else stream = ssl;
@@ -399,24 +412,19 @@ namespace AdeeboMeter
                 using (new Toolkit.Cutoff(sock, 10000, null))   /* an answer dripped inside TLS renewed the 6 s with every byte */
                 try
                 {
-                    var req = Encoding.ASCII.GetBytes("HEAD / HTTP/1.1\r\nHost: " + (host.Contains(":") ? "[" + host + "]" : host) + "\r\nUser-Agent: AdeeboMeter\r\nConnection: close\r\n\r\n");
-                    var sw = Stopwatch.StartNew(); stream.ReadTimeout = 6000; stream.Write(req, 0, req.Length);
-                    var buf = new byte[8192]; int n = stream.Read(buf, 0, buf.Length); double ttfb = sw.Elapsed.TotalMilliseconds; r.TtfbMs = ttfb;
-                    // 5 Dec: the whole header block (up to 8 KB, at most 2 s more) - the card reads the server, redirects, HSTS, HTTP/3, the CDN
-                    while (n > 0 && n < buf.Length && Encoding.ASCII.GetString(buf, 0, n).IndexOf("\r\n\r\n", StringComparison.Ordinal) < 0 && sw.Elapsed.TotalMilliseconds < ttfb + 2000 && DateTime.UtcNow < deadline)
-                    {
-                        int more; try { stream.ReadTimeout = Math.Max(100, (int)(ttfb + 2000 - sw.Elapsed.TotalMilliseconds)); more = stream.Read(buf, n, buf.Length - n); }   /* each read waits only what's left of the 2 s (review 5 Dec) */
-                        catch (IOException) { break; } catch (ObjectDisposedException) { break; }
-                        if (more <= 0) break; n += more;
-                    }
-                    string head = Encoding.ASCII.GetString(buf, 0, Math.Max(0, n));
+                    double ttfb; string asked, head = AskTop(stream, "HEAD", host, deadline, out ttfb, out asked); r.TtfbMs = ttfb;
                     var line = head.Split('\n')[0].Trim();
                     var mm = Regex.Match(line, @"^HTTP/[0-9](\.[0-9])?\s+([0-9]{3})");
                     if (mm.Success)
                     {
                         status = int.Parse(mm.Groups[2].Value, CultureInfo.InvariantCulture);
-                        step(5, status >= 500 ? 2 : status >= 400 || ttfb > 2000 ? 1 : 0, status + " · " + ttfb.ToString("0", CultureInfo.CurrentCulture) + " ms");
-                        r.Asked = Encoding.ASCII.GetString(req).Trim(); r.Head = head; r.AddCard("HTTP", HttpRows(line, head, ttfb, tls));
+                        if (AskAgain(status) && DateTime.UtcNow < deadline)   /* leaf net: a server that only refuses HEAD isn't broken - ask as a browser does, on a connection of its own */
+                        {
+                            double t2; string a2, h2 = AskPage(target, port, tls, r.Sni != "" ? r.Sni : host, host, deadline, out t2, out a2), l2 = h2.Split('\n')[0].Trim(); var m2 = Regex.Match(l2, @"^HTTP/[0-9](\.[0-9])?\s+([0-9]{3})");
+                            if (m2.Success) { status = int.Parse(m2.Groups[2].Value, CultureInfo.InvariantCulture); head = h2; line = l2; asked = a2; ttfb = r.TtfbMs = t2; }
+                        }
+                        step(5, HttpLv(status, ttfb), status + " · " + ttfb.ToString("0", CultureInfo.CurrentCulture) + " ms");
+                        r.Asked = asked.Trim(); r.Head = head; r.AddCard("HTTP", HttpRows(line, head, ttfb, tls));
                     }
                     else step(5, 3, "not HTTP");
                 }
@@ -452,19 +460,13 @@ namespace AdeeboMeter
             }
 
             // 7. Path MTU (IPv4, don't-fragment pings)
-            int mtu = 0;
+            int mtu = 0; bool told = false;   /* told: something said "too big" - silence alone is often just a server that ignores big pings */
             if (target.AddressFamily == AddressFamily.InterNetwork && icmp && DateTime.UtcNow < deadline)
             {
-                if (DfPing(target, 1472)) mtu = 1500;
-                else
-                {
-                    int lo = 1172, hi = 1471; if (!DfPing(target, lo)) { lo = 548; hi = 1171; if (!DfPing(target, lo)) lo = -1; }   /* 1172 failed: the answer is below it */
-                    if (lo > 0) { for (int i = 0; i < 11 && lo < hi; i++) { int mid = (lo + hi + 1) / 2; if (DfPing(target, mid)) lo = mid; else hi = mid - 1; } mtu = lo + 28; }
-                    else mtu = -1;   /* no don't-fragment ping passed at any size: unknown, not 576 */
-                }
+                var to = target; mtu = SizeSearch(size => DfPing(to, size), out told); bool guess = mtu > 0 && mtu < 1500 && !told;
                 int lmtu; lock (m.L) lmtu = viaVpn && m.VpnMtu > 0 ? m.VpnMtu : m.PrimaryMtu;
-                step(6, mtu < 0 ? 3 : mtu < 1500 && tlsStalled ? 2 : mtu < 1280 ? 1 : 0,   /* 1492 (PPPoE) and about 1420 (VPN, mobile) are normal sizes, not a finding, as long as big packets get through */ mtu < 0 ? "unknown - no don't-fragment ping got an answer (blocked on the way)" : mtu.ToString(CultureInfo.CurrentCulture));
-                r.AddCard("PATH MTU", new List<string[]> { new[] { "Largest that passes", mtu < 0 ? "unknown (don't-fragment pings blocked)" : mtu + " bytes" + (mtu == 1492 ? " (PPPoE - normal)" : ""), mtu < 0 ? "3" : mtu < 1280 || mtu < 1500 && tlsStalled ? "1" : "0" }, new[] { "Your adapter sends", lmtu > 0 ? lmtu + " bytes" : "?" }, MtuMethod });
+                step(6, mtu < 0 ? 3 : guess ? (tlsStalled ? 1 : 3) : mtu < 1500 && tlsStalled ? 2 : mtu < 1280 ? 1 : 0,   /* 1492 (PPPoE) and about 1420 (VPN, mobile) are normal sizes, not a finding, as long as big packets get through */ mtu < 0 ? "unknown - no don't-fragment ping got an answer (blocked on the way)" : guess ? "unknown - pings over " + mtu + " bytes get no answer, which some servers do on purpose" : mtu.ToString(CultureInfo.CurrentCulture));
+                r.AddCard("PATH MTU", new List<string[]> { new[] { "Largest that passes", mtu < 0 ? "unknown (don't-fragment pings blocked)" : guess ? "at least " + mtu + " bytes; bigger pings get no answer, and nothing said they were too big" : mtu + " bytes" + (mtu == 1492 ? " (PPPoE - normal)" : ""), mtu < 0 || guess && !tlsStalled ? "3" : mtu < 1280 || mtu < 1500 && tlsStalled ? "1" : "0" }, new[] { "Your adapter sends", lmtu > 0 ? lmtu + " bytes" : "?" }, MtuMethod });
             }
             else step(6, 3, target.AddressFamily == AddressFamily.InterNetworkV6 ? "IPv6" : icmp ? "skipped" : "ICMP blocked");
 
@@ -485,7 +487,7 @@ namespace AdeeboMeter
                 r.AddCard("PATH (3 ROUNDS PER HOP)", rows);
                 step(7, last >= 0 ? EndLossLevel(hops[last].Item3, r.Lv[3]) : 3, last >= 0 ? (last + 1) + " hops" : "not traced");
                 r.Note = Voice.P("Reading the router names along the way...", "Naming the hops..."); changed();
-                Story(r, target, hops, last, localIp, viaVpn, mtu, "", tcpMs, 0, icmp ? sum / ok : double.NaN, port, null, multi);
+                Story(r, target, hops, last, localIp, viaVpn, told || mtu >= 1500 ? mtu : 0, "", tcpMs, 0, icmp ? sum / ok : double.NaN, port, null, multi);
                 r.Note = null;
             }
             else step(7, 3, "skipped");
@@ -496,7 +498,8 @@ namespace AdeeboMeter
                 try { RirCountry.Use(); r.Cc = RirCountry.Country(target.ToString()); r.HopCcs = hopIps.Select(h => RirCountry.Country(h)).ToList(); }
                 finally { RirCountry.Release(); }
             Who(r, m, addrs);
-            if (tlsStalled && mtu > 0 && mtu < 1492) Finish(   /* 19 Dec (H4-11): 1492 is PPPoE's normal size - a stall there has another cause */r, 2, Voice.Red("Classic MTU black hole: small packets walk through, big ones vanish. Path MTU is " + mtu + " - TLS stalls at the certificate.", "Path MTU is " + mtu + "; large packets are dropped, so TLS stalls. Check MSS clamping on the path."));
+            if (tlsStalled && !told && mtu > 0 && mtu < 1492) Finish(r, 2, "TCP connects, then TLS stops, and pings over " + mtu + " bytes get no answer. Big packets may be getting lost on the way (an MTU black hole), or a proxy or firewall holds the handshake.");
+            else if (tlsStalled && mtu > 0 && mtu < 1492) Finish(   /* 19 Dec (H4-11): 1492 is PPPoE's normal size - a stall there has another cause */r, 2, Voice.Red("Classic MTU black hole: small packets walk through, big ones vanish. Path MTU is " + mtu + " - TLS stalls at the certificate.", "Path MTU is " + mtu + "; large packets are dropped, so TLS stalls. Check MSS clamping on the path."));
             else if (tlsStalled) Finish(r, 2, Voice.Red("TCP connects, then TLS just... stops. Something in the middle is holding the handshake - a proxy, a firewall, or an MTU problem.", "TLS handshake stalls after TCP connects (proxy, firewall or MTU)."));
             else if (byAddr) Finish(r, r.Inspected != "" || r.Lv.Max(x => x == 3 ? 0 : x) >= 1 ? 1 : 0, "The server answers" + (r.Lv.Max(x => x == 3 ? 0 : x) >= 1 ? ", but a step on the way is slow or odd - see the amber line above. " : ". ") + r.CertWhy.Substring(0, 1).ToUpperInvariant() + r.CertWhy.Substring(1) + " - normal when you check an address; use the name to check the whole way.");
             else if (tlsUntrusted) Finish(r, 2, Voice.Red("Gets to the door but the bouncer won't let you in: " + r.CertWhy + ".", "The connection opens, but the secure lock fails: " + r.CertWhy + "."));
@@ -504,19 +507,87 @@ namespace AdeeboMeter
             else if (tlsFailed && tlsLegacy) Finish(r, 2, Voice.Red("TCP is fine, but the secure handshake broke - an old TLS version on the server, or a proxy or filter in between cutting it.", "TLS handshake failed: an old TLS version, or something in the path broke the handshake."));
             else if (tlsFailed) Finish(r, 2, Voice.Red("TCP is fine, TLS fails" + (r.CertWhy != "" ? ": " + r.CertWhy + "." : ". The two sides can't agree on how to talk securely."), "TLS handshake failed" + (r.CertWhy != "" ? ": " + r.CertWhy : "") + "."));
             else if (status == 401 || status == 403 || status == 407) Finish(r, 1, Voice.P("The network's fine and the server answers - it just won't let you in (HTTP " + status + "). Sign in, VPN, or a proxy rule.", "Reachable, but access is refused (HTTP " + status + ")."));
+            else if (status == 429 || status == 408) Finish(r, 1, "The network is fine; the server turns this request away for now (HTTP " + status + (status == 429 ? ", too many requests)." : ", it gave up waiting)."));
             else if (status >= 500) Finish(r, 2, Voice.Red("The network's fine - the site itself is broken (HTTP " + status + "). Not you, boss.", "Network is fine; the server returns HTTP " + status + "."));
             else
             {
                 int worst = r.Lv.Max(x => x == 3 ? 0 : x);
                 string ttfbTxt = r.Lv[5] == 0 && r.Val[5] != null && r.Val[5].Contains("·") ? " - " + r.Val[5].Split('·').Last().Trim() + " to first byte" : "";
                 // bug-hunt L-207: an amber step on the way gets a plain verdict that says so - never "it isn't the network"
-                if (worst >= 1) Finish(r, 1, host + " is reachable" + ttfbTxt + ", but a step on the way is slow or odd - see the amber line above.");
-                else Finish(r, 0, host + " is reachable" + ttfbTxt + ".");
+                string front = status >= 400 ? " Its front page answers HTTP " + status + ": that comes from the site, the way there is fine." : "";
+                if (shut4 != "") Finish(r, 1, host + " opens over IPv6, but not over IPv4 (" + shut4 + "). Browsers use the one that works; a program that only speaks IPv4 can't get there from here.");
+                else if (worst >= 1) Finish(r, 1, host + " is reachable" + ttfbTxt + ", but a step on the way is slow or odd - see the amber line above.");
+                else Finish(r, 0, host + " is reachable" + ttfbTxt + "." + front);
             }
             changed();
             if (Online.On) Task.Factory.StartNew(() => { try { PacketWalk.Place(r); changed(); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("journey places: " + e.Message); } });   /* the answer never waits for it */
         }
 
+
+        // the address the check uses: IPv4 when this PC has a way to it, else an IPv6 one it can reach (an IPv6-only network was "no way to reach that address")
+        internal static IPAddress Pick(List<IPAddress> addrs, Func<IPAddress, bool> routed)
+        {
+            var v4 = addrs.FirstOrDefault(a => a.AddressFamily == AddressFamily.InterNetwork); if (v4 != null && (addrs.Count == 1 || routed(v4))) return v4;
+            return addrs.FirstOrDefault(a => a.AddressFamily == AddressFamily.InterNetworkV6 && routed(a)) ?? v4 ?? addrs[0];
+        }
+        // which adapter the OS would use for it; throws when there is no route
+        static void Leaves(IPAddress target, int port, ref string localIp, ref string via, ref bool viaVpn)
+        {
+            using (var u = new Socket(target.AddressFamily, SocketType.Dgram, ProtocolType.Udp))
+            {
+                u.Connect(target, port); localIp = ((IPEndPoint)u.LocalEndPoint).Address.ToString();
+                foreach (var n in AdeeboMeter.Nics.All())
+                    try { foreach (var ua in n.GetIPProperties().UnicastAddresses) if (ua.Address.ToString() == localIp) { via = n.Name; viaVpn = Monitor.IsVpn(n); } }
+                    catch (NetworkInformationException) { }   /* one adapter that can't be read never undoes a route that worked */
+            }
+        }
+        // a name that gave no address, by Windows' answer: { the step, the card, the verdict (Penny), the verdict }. 9501 and 9002 / 9005 are
+        // answers: the server was reached (1 Jan 2027, leaf net: a name with no address was "your DNS server didn't answer")
+        internal static string[] NoAddress(int rc, string host, string srv)
+        {
+            string by = srv != "" ? " (" + srv + ")" : "";
+            if (rc == 9003) return new[] { "no such name", "NXDOMAIN - no such name", "Can't even find its address, boss - the DNS server says that name doesn't exist. Typo, or an internal name that needs the VPN?", "DNS says the name does not exist. Check the spelling, or connect the VPN for internal names." };
+            if (rc == 9501 || rc == 0) return new[] { "the name has no address", "the name exists, but has no address", "The name " + host + " exists, but no address is set for it - so there's no server to open. Maybe it needs www. in front.", "The name exists, but it has no address, so there is nothing to connect to. Check the spelling, or try it with www. in front." };
+            if (rc == 9002 || rc == 9005) { string c = rc == 9002 ? "SERVFAIL" : "REFUSED"; return new[] { "the DNS server reported an error (" + c + ")", "error " + rc + " - " + c, "Your DNS server" + by + " answered, but with an error (" + c + ") for " + host + ". The name's own DNS may be broken, or your server refuses it.", "The DNS server" + by + " answered with an error (" + c + ") for " + host + ": the name's own DNS may be broken, or the server refuses it." }; }
+            return new[] { rc == 1460 ? "timed out" : "the lookup failed (Windows error " + rc + ")", "error " + rc, "DNS didn't answer for " + host + ". The server" + by + " is slow or unreachable.", "DNS lookup failed for " + host + " (server " + srv + ")." };
+        }
+        // one short question and the top of its answer: the whole header block, up to 8 KB, at most 2 s more after the first byte (5 Dec)
+        static string AskTop(Stream stream, string verb, string host, DateTime deadline, out double ttfb, out string asked)
+        {
+            asked = verb + " / HTTP/1.1\r\nHost: " + (host.Contains(":") ? "[" + host + "]" : host) + "\r\nUser-Agent: AdeeboMeter\r\nConnection: close\r\n\r\n"; var req = Encoding.ASCII.GetBytes(asked);
+            var sw = Stopwatch.StartNew(); stream.ReadTimeout = 6000; stream.Write(req, 0, req.Length);
+            var buf = new byte[8192]; int n = stream.Read(buf, 0, buf.Length); ttfb = sw.Elapsed.TotalMilliseconds;
+            while (n > 0 && n < buf.Length && Encoding.ASCII.GetString(buf, 0, n).IndexOf("\r\n\r\n", StringComparison.Ordinal) < 0 && sw.Elapsed.TotalMilliseconds < ttfb + 2000 && DateTime.UtcNow < deadline)
+            {
+                int more; try { stream.ReadTimeout = Math.Max(100, (int)(ttfb + 2000 - sw.Elapsed.TotalMilliseconds)); more = stream.Read(buf, n, buf.Length - n); }   /* each read waits only what's left of the 2 s (review 5 Dec) */
+                catch (IOException) { break; } catch (ObjectDisposedException) { break; }
+                if (more <= 0) break; n += more;
+            }
+            return Encoding.ASCII.GetString(buf, 0, Math.Max(0, n));
+        }
+        // the same page asked with GET on a new connection; Windows' own certificate check decides, "" = it couldn't be asked
+        static string AskPage(IPAddress ip, int port, bool tls, string sni, string host, DateTime deadline, out double ttfb, out string asked)
+        {
+            ttfb = double.NaN; asked = "";
+            try
+            {
+                var s = new Socket(ip.AddressFamily, SocketType.Stream, ProtocolType.Tcp); bool up = false; try { up = Toolkit.ConnectWithin(s, ip, port, 4000); } finally { if (!up) s.Close(); } if (!up) return "";
+                using (new Toolkit.Cutoff(s, 10000, null)) using (Stream plain = new NetworkStream(s, true))
+                {
+                    if (!tls) return AskTop(plain, "GET", host, deadline, out ttfb, out asked);
+                    using (var ssl = new SslStream(plain, false)) { ssl.ReadTimeout = ssl.WriteTimeout = 6000; ssl.AuthenticateAsClient(sni, null, SslProtocols.Tls12 | (Tls13Client() ? (SslProtocols)12288 : 0), false); return AskTop(ssl, "GET", host, deadline, out ttfb, out asked); }
+                }
+            }
+            catch (Exception e) { if (e is OutOfMemoryException) throw; return ""; }
+        }
+        // the biggest don't-fragment ping that passes, + 28: ask says 1 passed, 0 "too big", -1 silence. -1 = no size passed: unknown, not 576
+        internal static int SizeSearch(Func<int, int> ask, out bool told)
+        {
+            bool t = false; Func<int, bool> ok = size => { int a = ask(size); if (a == 0) t = true; return a == 1; }; told = false; if (ok(1472)) return 1500;
+            int lo = 1172, hi = 1471; if (!ok(lo)) { lo = 548; hi = 1171; if (!ok(lo)) { told = t; return -1; } }   /* 1172 failed: the answer is below it */
+            for (int i = 0; i < 11 && lo < hi; i++) { int mid = (lo + hi + 1) / 2; if (ok(mid)) lo = mid; else hi = mid - 1; }
+            told = t; return lo + 28;
+        }
 
         static void Walk(DestResult r, Monitor m, IPAddress target, string localIp, bool vpn, string dns)
         {
@@ -611,7 +682,7 @@ namespace AdeeboMeter
         // and the card says where the name went.
         // "your DNS blocks it" needs an answer from your DNS: a lookup that timed out or failed (1460, SERVFAIL...) blocked nothing
         internal static bool DnsSaidNo(int rc) { return rc == 0 || rc == 9003 || rc == 9501; }   /* no error, no such name, no records of this kind */
-        static void CompareDns(DestResult r, string host, List<string> mine, Monitor m, int rc)
+        static void CompareDns(DestResult r, string host, List<string> mine, Monitor m, int rc, bool none = false)
         {
             // IT turned online lookups off: the name stays inside - the second opinion is your own DNS server, asked directly
             // (past Windows' cache and the hosts file): it still shows a stale cache, a hosts-file entry or a VPN name rule
@@ -636,12 +707,18 @@ namespace AdeeboMeter
             bool missing = mine.Count == 0 && pubIps.Count > 0 && DnsSaidNo(rc), silent = mine.Count == 0 && pubIps.Count > 0 && !missing;
             bool same = mine.Intersect(pubIps).Any();
             bool v6only = mine.Count == 0 && pubIps.Count == 0 && !pubNx;   /* only IPv6 addresses (AAAA): this second opinion compares IPv4 answers */
-            string verdict = v6only ? "no IPv4 address on either side - an IPv6-only name, nothing to compare" : silent ? "your DNS didn't answer; a public resolver knows the name - it's your DNS server, not the site" : blocked || missing ? "your DNS blocks this name" : pubNx && mine.Count == 0 ? "no DNS knows this name - check the spelling" : pubNx ? "public DNS doesn't know it (internal name?) - nothing to compare" : same ? "same answer - nothing fishy" : "different answer (usually a nearby CDN server)";
+            string verdict = v6only ? (none ? "no address on either side - the name has none" : "no IPv4 address on either side - an IPv6-only name, nothing to compare") : silent ? (rc == 9002 || rc == 9005 ? "your DNS reported an error" : "your DNS didn't answer") + "; a public resolver knows the name - it's your DNS server, not the site" : blocked || missing ? "your DNS blocks this name" : pubNx && mine.Count == 0 ? "no DNS knows this name - check the spelling" : pubNx ? "public DNS doesn't know it (internal name?) - nothing to compare" : same ? "same answer - nothing fishy" : "different answer (usually a nearby CDN server)";
             r.AddCard("DNS SECOND OPINION", new List<string[]> { Row("Public resolver (1.1.1.1)", pubNx ? "no such name" : string.Join(", ", pubIps.Take(3))), Row("Verdict", verdict, v6only ? "3" : blocked || missing || (pubNx && mine.Count == 0) ? "2" : silent ? "1" : pubNx ? "3" : same ? "0" : "1") });   /* 17 Dec (T12-23): "no such name" is never green */
             var f = r.Findings ?? new List<string[]>();
-            if (blocked || missing) f.Add(Row("Your DNS answered " + (missing ? "'no such name'" : string.Join(", ", mine.Take(2))) + ", but a public resolver finds " + string.Join(", ", pubIps.Take(2)) + ". Something is filtering names - a DNS blocker (like AdGuard), a corporate filter, or the VPN's DNS.", "2"));
+            if (blocked || missing) f.Add(Row("Your DNS answered " + (missing ? rc == 9003 ? "'no such name'" : "'no address'" : string.Join(", ", mine.Take(2))) + ", but a public resolver finds " + string.Join(", ", pubIps.Take(2)) + ". Something is filtering names - a DNS blocker (like AdGuard), a corporate filter, or the VPN's DNS.", "2"));
             else if (!same && !pubNx && mine.Count > 0) f.Add(Row("Your DNS and a public resolver gave different addresses. That's normal for big sites (each DNS gets a nearby server). If the TLS check below passes, the answer is genuine - certificates can't be faked that easily.", "-1"));
             r.Findings = f;
+        }
+
+        // each hop's delay, no higher than any hop after it: a router slow to answer for itself isn't a delay on the way (PathTools.Flags' rule)
+        internal static double[] Floor(List<Tuple<string, double, int>> hops, int upto)
+        {
+            var f = new double[Math.Max(0, upto + 1)]; double low = double.MaxValue; for (int i = upto; i >= 0; i--) { if (hops[i].Item1 != null) low = Math.Min(low, hops[i].Item2); f[i] = low; } return f;
         }
 
         public static void Story(DestResult r, IPAddress target, List<Tuple<string, double, int>> hops, int last, string localIp, bool viaVpn, int mtu, string tcpErr, double tcpMs, double tcpFailMs, double pingAvg, int port, Dictionary<string, string> names = null, List<int> multi = null)
@@ -664,13 +741,14 @@ namespace AdeeboMeter
                 string sub = curCount + (curCount == 1 ? " hop" : " hops") + (curEnd > curStart + 1 ? " · +" + ms(curEnd - curStart) : "") + (curCity != null ? " · " + curCity + "?" + (curCityEnd != null && curCityEnd != curCity ? " → " + curCityEnd + "?" : "") : curCityEnd != null ? " · " + curCityEnd + "?" : "");
                 seg.Add(new[] { curKey, sub, kind, (curFirst + 1).ToString(CultureInfo.InvariantCulture) });
             };
-            double prevMs = 0; string bigFrom = null, bigTo = null; double bigJump = 0; int privateHops = 0; bool sawCgnat = false, sawPublic = false, byName = false; int silentMid = 0;
+            double prevMs = 0, prevFloor = 0; int prevAt = 0; string bigFrom = null, bigTo = null; double bigJump = 0; var homes = new List<string>(); bool mesh = Kind(target.ToString()) == "cgnat", inside = mesh || Kind(target.ToString()) != "public"; var base0 = Floor(hops, upto); bool sawCgnat = false, sawPublic = false, byName = false; int silentMid = 0;
             for (int i = 0; i <= upto; i++)
             {
                 var h = hops[i];
                 if (h.Item1 == null) { if (i < upto) silentMid++; continue; }
                 string kind = Kind(h.Item1), name = P(h.Item1), owner;
-                if (kind == "private" || kind == "linklocal") { owner = sawPublic ? "Unnamed routers" : "Your network"; if (!sawPublic) privateHops++; }
+                if (kind == "private" || kind == "linklocal") { owner = sawPublic ? "Unnamed routers" : "Your network"; if (!sawPublic) homes.Add(h.Item1); }
+                else if (kind == "cgnat" && (mesh || viaVpn)) owner = "Unnamed routers";   /* a mesh VPN (Tailscale) uses the same range: not your provider's */
                 else if (kind == "cgnat") { owner = "Carrier-grade NAT"; sawCgnat = true; }
                 else { sawPublic = true; owner = OwnerOf(name) ?? "Unnamed routers"; if (owner != "Unnamed routers") byName = true; }
                 if (i == last) owner = OwnerOf(name) ?? "Destination";
@@ -681,8 +759,8 @@ namespace AdeeboMeter
                     flush(); curKey = owner; curFirst = i; curCount = 0; curStart = prevMs; curCity = null; curCityEnd = null;
                 }
                 curCount++; curEnd = h.Item2; string cty = CityOf(name); if (curCity == null) curCity = cty; else if (cty != null) curCityEnd = cty;
-                if (prevMs > 0 && h.Item2 - prevMs > bigJump) { bigJump = h.Item2 - prevMs; bigFrom = (i) + ""; bigTo = (i + 1) + ""; }
-                prevMs = h.Item2;   /* the previous hop, not the slowest so far: each jump is measured where it happens */
+                if (prevFloor > 0 && base0[i] - prevFloor > bigJump) { bigJump = base0[i] - prevFloor; bigFrom = prevAt + ""; bigTo = (i + 1) + ""; }
+                prevMs = h.Item2; prevFloor = base0[i]; prevAt = i + 1;   /* the previous hop that answered: each jump is measured where it happens, and only what stays (Floor) */
             }
             flush();
             if (last < 0) seg.Add(Row("Destination", "didn't answer the trace", "dest", ""));
@@ -691,11 +769,16 @@ namespace AdeeboMeter
             // 2. what's in the way
             bool localPrivate = Kind(localIp) == "private";
             if (viaVpn) find.Add(Row("Tunnel: your traffic is wrapped in the VPN. The routers inside the tunnel are invisible from here; the first hops you see are on the company side.", "-1"));
-            if (localPrivate && privateHops >= 2 && !viaVpn) find.Add(new[] { "Double NAT: " + privateHops + " routers with private addresses before the internet - usually your provider's modem plus your own router. It works, but can upset VPNs, games and calls.", "1" });
+            // a target inside (a NAS, a company server) is reached without any NAT. Two home-type routers in a row are most likely two of your own; a second
+            // private router of another kind is as often the provider's or the company's own network (1 Jan 2027, leaf net)
+            string second = homes.Count > 1 ? homes[1] : ""; bool nat2 = second.StartsWith("192.168.", StringComparison.Ordinal) && homes[0].StartsWith("192.168.", StringComparison.Ordinal) && second.Substring(0, second.LastIndexOf('.')) != homes[0].Substring(0, homes[0].LastIndexOf('.'));
+            if (inside) { }
+            else if (localPrivate && nat2 && !viaVpn) find.Add(new[] { "Double NAT, most likely: two routers with home addresses (" + homes[0] + ", " + second + ") before the internet - usually your provider's modem plus your own router. It works, but can upset VPNs, games and calls.", "1" });
+            else if (localPrivate && second != "" && !viaVpn) find.Add(new[] { "Double NAT may be here: " + homes.Count + " routers with private addresses before the internet. It can be your provider's modem plus your own router, or just how the provider's or company's own network is built - the addresses can't tell.", "3" });
             else if (localPrivate && !viaVpn) find.Add(new[] { "NAT: your router swaps your private address (" + localIp + ") for its public one on the way out. Normal for home and office networks.", "0" });
             if (sawCgnat) find.Add(Row("Carrier-grade NAT: your provider shares one public address between many customers (100.64.x.x hops). Outgoing traffic is fine; nobody can reach you directly.", "1"));
             if (mtu > 0 && mtu < 1500)
-                find.Add(new[] { mtu == 1492 ? "Packet size 1492: a PPPoE link (typical for DSL / fibre logins) - 8 bytes of wrapping." : mtu >= 1400 ? "Packet size " + mtu + ": something on the path wraps your traffic (VPN, tunnel or LTE / satellite link)." : "Packet size " + mtu + ": several layers of tunnels on the path - big packets get split or dropped.", mtu >= 1280 ? "-1" : "1" });
+                find.Add(new[] { mtu == 1492 ? "Packet size 1492: a PPPoE link (typical for DSL / fibre logins) - 8 bytes of wrapping." : mtu >= 1400 ? "Packet size " + mtu + ": something on the path wraps your traffic (VPN, tunnel or LTE / satellite link)." : mtu >= 1280 ? "Packet size " + mtu + ": a tunnel on the path wraps your traffic (VPN, or several wrappings). Small, but it works." : "Packet size " + mtu + ": several layers of tunnels on the path - big packets get split or dropped.", mtu >= 1280 ? "-1" : "1" });
             if (multi != null && multi.Count > 0)
             {
                 var hs = multi.Where(h => h <= upto + 1).OrderBy(h => h).ToList();
@@ -789,13 +872,13 @@ namespace AdeeboMeter
             return 0;
         }
 
-        static bool DfPing(IPAddress ip, int payload)
+        static int DfPing(IPAddress ip, int payload)   /* 1 passed, 0 something said "too big", -1 no answer */
         {
             // hunt-5: a size counts as too big only when two tries both fail - one lost packet isn't a smaller path MTU
             for (int k = 0; k < 2; k++)
-                try { using (var p = new Ping()) { var r = p.Send(ip, 1000, new byte[payload], new PingOptions(64, true)); if (r.Status == IPStatus.Success) return true; if (r.Status == IPStatus.PacketTooBig) return false; } }
+                try { using (var p = new Ping()) { var r = p.Send(ip, 1000, new byte[payload], new PingOptions(64, true)); if (r.Status == IPStatus.Success) return 1; if (r.Status == IPStatus.PacketTooBig) return 0; } }
                 catch (Exception e) { if (e is OutOfMemoryException) throw; }
-            return false;
+            return -1;
         }
 
         // hop -> (address, avg ms, loss %)

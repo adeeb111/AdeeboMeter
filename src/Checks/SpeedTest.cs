@@ -117,19 +117,24 @@ namespace AdeeboMeter
             return worst < 5 ? "A+" : worst < 30 ? "A" : worst < 60 ? "B" : worst < 200 ? "C" : worst < 400 ? "D" : "F";   /* the same scale as Latency under load */
         }
 
+        // a speed is judged by what it can carry: under "low" a video stream or a call struggles on any plan; from "good" on everyday use is
+        // fine; in between only the plan can tell, and it isn't known here (1 Jan 2027, leaf net: 0.3 Mbps was green)
+        internal static int SpeedLv(double mbps, double low, double good) { return double.IsNaN(mbps) ? 3 : mbps < low ? 1 : mbps < good ? 3 : 0; }
+        static string SpeedSay(int lv) { return lv == 1 ? "Too slow for video or a good call, whatever your plan is. Test again on a cable, next to the router." : lv == 3 ? "Compare it with the speed your plan promises." : ""; }
+
         // ---------- Toolbox: run one test, or "list" / "check" the servers
         public static List<string[]> Run(string what, Toolkit.Run run)
         {
             var rows = new List<string[]>(); string w = (what ?? "").Trim();
-            if (Policy.NoSpeed) { rows.Add(R(1, "Speed test", "turned off by your IT team (AdeeboMeter.policy)", "Nothing was sent.", "")); return rows; }
+            if (Policy.NoSpeed) { rows.Add(R(3, "Speed test", "turned off by your IT team (AdeeboMeter.policy)", "Nothing was sent.", "")); return rows; }
             if (w.Equals("list", StringComparison.OrdinalIgnoreCase) || w.Equals("check", StringComparison.OrdinalIgnoreCase)) return Servers(w.Equals("check", StringComparison.OrdinalIgnoreCase), run);
             var srv = Pick(w == "" ? Cfg.SpeedServer : w);
             if (srv == null) { rows.Add(R(2, "Server", "no server matches \"" + w + "\"", "Type auto, a city or provider (e.g. vultr toronto), a file URL - or list to see them all.", "")); return rows; }
             var res = Measure(run, srv);
-            if (res.Error != "") { rows.Add(R(2, "Speed test", res.Error, (res.Error.StartsWith("stopped during the upload", StringComparison.Ordinal) ? "" : "Nothing else was sent. ") + "Try another server - type list to see them, check to see which answer from here. A company network may block it.", "m")); return rows; }
+            if (res.Error != "") { rows.Add(R(3   /* leaf net: a test that is already running or a host that is blocked measured nothing */, "Speed test", res.Error, (res.Error.StartsWith("stopped during the upload", StringComparison.Ordinal) ? "" : "Nothing else was sent. ") + "Try another server - type list to see them, check to see which answer from here. A company network may block it.", "m")); return rows; }
             rows.Add(R(3, "Server", res.Server + (res.Where != "" ? " · " + res.Where : ""), "", "m"));
-            rows.Add(R(0, "Download", Mbps(res.Down) + " Mbps", "", "m"));
-            rows.Add(R(res.NoUpload ? 3 : double.IsNaN(res.Up) ? 1 : 0, "Upload", res.NoUpload ? "this server only offers download - pick Cloudflare (or your own file server) for upload" : (double.IsNaN(res.Up) ? (res.UpWhy != "" ? res.UpWhy : "didn't take the upload (" + (srv.Up.Length > 0 ? new Uri(srv.Up).Host : "") + ")") : Mbps(res.Up) + " Mbps"), "", "m"));
+            rows.Add(R(SpeedLv(res.Down, 3, 25), "Download", Mbps(res.Down) + " Mbps", SpeedSay(SpeedLv(res.Down, 3, 25)), "m"));
+            rows.Add(R(res.NoUpload ? 3 : SpeedLv(res.Up, 1, 5), "Upload", res.NoUpload ? "this server only offers download - pick Cloudflare (or your own file server) for upload" : (double.IsNaN(res.Up) ? (res.UpWhy != "" ? res.UpWhy : "didn't take the upload (" + (srv.Up.Length > 0 ? new Uri(srv.Up).Host : "") + ")") : Mbps(res.Up) + " Mbps"), double.IsNaN(res.Up) ? "" : SpeedSay(SpeedLv(res.Up, 1, 5)), "m"));
             rows.Add(R(3, "Ping when idle", double.IsNaN(res.Idle) ? "-" : Math.Round(res.Idle) + " ms", "", "m"));
             rows.Add(R(3, "Ping while downloading", double.IsNaN(res.LoadDown) ? "-" : Math.Round(res.LoadDown) + " ms", "", "m"));
             if (!res.NoUpload) rows.Add(R(3, "Ping while uploading", double.IsNaN(res.LoadUp) ? "-" : Math.Round(res.LoadUp) + " ms", "", "m"));

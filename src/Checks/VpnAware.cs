@@ -125,7 +125,7 @@ namespace AdeeboMeter
             double tunnel = Math.Max(0, far - gw);
             if (tunnel >= 40 && (double.IsNaN(net) || tunnel >= net * 0.5)) return "Your VPN is the slow part: " + Math.Round(tunnel) + " ms just to reach its far side" + (full ? " - and with a full tunnel every site pays it. Try a nearer VPN server if your client offers a choice, or a split tunnel for internet sites." : ". Only the VPN's own addresses pay it; your other sites go direct. Try a nearer VPN server if your client offers a choice.");
             if (tunnel < 20) return "The tunnel itself is quick (" + Math.Round(tunnel) + " ms) - " + (full ? "if things are slow, the delay is past the VPN, at its internet exit or the site." : "and only the VPN's own addresses use it. If other sites are slow, it isn't the VPN.");
-            return "The tunnel adds about " + Math.Round(tunnel) + " ms - noticeable on calls, not the main problem.";
+            return "The tunnel adds about " + Math.Round(tunnel) + " ms - noticeable on calls" + (full && !double.IsNaN(net) && net > 0 && tunnel >= net * 0.5 ? ", and most of the " + Math.Round(net) + " ms to the internet. A nearer VPN server would help." : ", not the main problem.");
         }
     }
 }

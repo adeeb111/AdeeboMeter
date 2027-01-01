@@ -147,11 +147,13 @@ namespace AdeeboMeter
             Func<List<double>, double> jit = l => { var o = l.Where(v => !double.IsNaN(v)).ToList(); return o.Count < 3 ? double.NaN : o.Zip(o.Skip(1), (a, b) => Math.Abs(a - b)).Average(); };
             double nl = loss(n), na = avg(n), nj = jit(n), gl = loss(g), ga = avg(g);
             var r = new List<string[]>();
-            int lv = lostN >= 3 || nj > 30 || na > 250 ? 2 : lostN == 2 || nj > 15 || na > 120 || ua > 3 || (lostG >= 2 && !double.IsNaN(ga)) ? 1 : reached ? 3 : 0;   /* T18-3: a router that answers but loses some is the room's Wi-Fi - a risk for the call */
+            bool gwBad = lostG >= 2 && !double.IsNaN(ga) && (n.Count == 0 || lostN > 0);   /* leaf net: a router that skips some pings while everything through it arrives loses nothing */
+            int lv = lostN >= 3 || nj > 30 || na > 250 ? 2 : lostN == 2 || nj > 15 || na > 150 || ua > 3 || gwBad ? 1 : reached ? 3 : 0;   /* T18-3: a router that answers but loses some is the room's Wi-Fi - a risk for the call */
+            bool far = na > 150, swing = nj > 15;
             string verdict = lv == 3 ? "Can't tell: ping isn't answered on this network, so delay and loss weren't measured. Connections do go through." : lv == 0 ? "Good for a video call." : lv == 1 ? "OK for a call, with risks - see below." : "Not great for a call right now.";
-            r.Add(new[] { lv.ToString(CultureInfo.InvariantCulture), "Verdict", verdict, ua > 3 ? "Something is uploading " + ua.ToString("0.#", CultureInfo.CurrentCulture) + " Mb/s - pause OneDrive / backups before the call." : lostG >= 2 && !double.IsNaN(ga) ? "The hop to your router drops packets - on Wi-Fi move closer or use a cable; on a cable try another one." : lostN >= 2 ? (lostN == n.Count ? "Nothing past your router answers." : "Packets get lost past your router - your provider or VPN. Audio may clip.") : "" });
-            r.Add(new[] { gw == "" ? "3" : double.IsNaN(ga) ? "3" : lostG >= 2 ? "1" : "0", "Your router"   /* 20 Dec: a router that never answers ping isn't losing packets */, gw == "" ? "no router to ask" : double.IsNaN(ga) ? "no answer (many routers ignore ping)" : ga.ToString("0", CultureInfo.CurrentCulture) + " ms · loss " + gl.ToString("0", CultureInfo.CurrentCulture) + "%", "" });
-            r.Add(new[] { reached ? "3" : lostN >= 3 ? "2" : lostN == 2 ? "1" : "0", "The internet (" + tgt + ")", reached ? "ping isn't answered here, but a connection goes through - loss can't be measured this way" : double.IsNaN(na) ? "no answer" : na.ToString("0", CultureInfo.CurrentCulture) + " ms · jitter " + (double.IsNaN(nj) ? "-" : nj.ToString("0", CultureInfo.CurrentCulture)) + " ms · loss " + nl.ToString("0", CultureInfo.CurrentCulture) + "%", "Calls want under 150 ms, jitter under 30 ms and no loss." });
+            r.Add(new[] { lv.ToString(CultureInfo.InvariantCulture), "Verdict", verdict, ua > 3 ? "Something is uploading " + ua.ToString("0.#", CultureInfo.CurrentCulture) + " Mb/s - pause OneDrive / backups before the call." : gwBad ? "The hop to your router drops packets - on Wi-Fi move closer or use a cable; on a cable try another one." : lostN >= 2 ? (lostN == n.Count ? "Nothing past your router answers." : "Packets get lost past your router - your provider or VPN. Audio may clip.") : far ? "The internet answers late (" + na.ToString("0", CultureInfo.CurrentCulture) + " ms) - people will talk over each other. A VPN, a satellite line or a busy provider can do that." : swing ? "The delay jumps around (jitter " + nj.ToString("0", CultureInfo.CurrentCulture) + " ms) - voices freeze and catch up. On Wi-Fi, try a cable." : "" });
+            r.Add(new[] { gw == "" ? "3" : double.IsNaN(ga) ? "3" : gwBad ? "1" : "0", "Your router"   /* 20 Dec: a router that never answers ping isn't losing packets */, gw == "" ? "no router to ask" : double.IsNaN(ga) ? "no answer (many routers ignore ping)" : ga.ToString("0", CultureInfo.CurrentCulture) + " ms · loss " + gl.ToString("0", CultureInfo.CurrentCulture) + "%" + (lostG >= 2 && !gwBad ? " of its own pings, none of what passes through it" : ""), "" });
+            r.Add(new[] { reached ? "3" : lostN >= 3 || nj > 30 || na > 250 ? "2" : lostN == 2 || far || swing ? "1" : "0", "The internet (" + tgt + ")", reached ? "ping isn't answered here, but a connection goes through - loss can't be measured this way" : double.IsNaN(na) ? "no answer" : na.ToString("0", CultureInfo.CurrentCulture) + " ms · jitter " + (double.IsNaN(nj) ? "-" : nj.ToString("0", CultureInfo.CurrentCulture)) + " ms · loss " + nl.ToString("0", CultureInfo.CurrentCulture) + "%", "Calls want under 150 ms, jitter under 30 ms and no loss." });
             r.Add(new[] { ua > 3 ? "1" : "0", "Your upload in use", ua.ToString("0.0", CultureInfo.CurrentCulture) + " Mb/s", "A video call needs about 1.5-4 Mb/s of upload to itself." });
             r.Add(new[] { "3", "Latency under load", underLoad, "" });
             return r;
@@ -179,11 +181,19 @@ namespace AdeeboMeter
                 times.Sort();
                 res.Add(Tuple.Create(s[1], times.Count > 0 ? Ring.Middle(times.ToArray()) : double.NaN, fails));
             }
-            var r = new List<string[]>(); var best = res.Where(t => !double.IsNaN(t.Item2)).OrderBy(t => t.Item2).FirstOrDefault();
-            var me = res.FirstOrDefault();
+            return BenchRows(res, mine != "", Names.Length);
+        }
+        // res: name, typical ms (NaN = no answer at all), how many of "of" failed; yours first when there is one
+        internal static List<string[]> BenchRows(List<Tuple<string, double, int>> res, bool hasMine, int of)
+        {
+            string mine = hasMine ? "yes" : ""; var r = new List<string[]>(); var best = res.Where(t => !double.IsNaN(t.Item2)).OrderBy(t => t.Item3 * 2 >= of ? 1 : 0).ThenBy(t => t.Item2).FirstOrDefault();   /* quick on the few it answers isn't the best */
+            var me = res.FirstOrDefault(); var others = res.Skip(hasMine ? 1 : 0).ToList(); bool othersQuiet = others.All(t => double.IsNaN(t.Item2)), meAnswers = hasMine && me != null && !double.IsNaN(me.Item2);
             foreach (var t in res)
-                r.Add(new[] { double.IsNaN(t.Item2) ? "2" : t == best ? "0" : "3", t.Item1, double.IsNaN(t.Item2) ? "no answers" : t.Item2.ToString("0", CultureInfo.CurrentCulture) + " ms typical" + (t.Item3 > 0 ? " · " + t.Item3 + " failed" : ""), t == best ? "Fastest here." : "" });
-            if (me != null && best != null && me != best && mine != "" && !double.IsNaN(me.Item2) && me.Item2 - best.Item2 > 15)
+                r.Add(new[] { double.IsNaN(t.Item2) ? (t != me && meAnswers ? "3" : "2") : t.Item3 * 2 >= of ? "2" : t.Item3 >= 3 && t == me ? "1" : t == best ? "0" : "3", t.Item1, double.IsNaN(t.Item2) ? "no answers" : t.Item2.ToString("0", CultureInfo.CurrentCulture) + " ms typical" + (t.Item3 > 0 ? " · " + t.Item3 + " failed" : ""), t == best ? "Fastest here." : "" });
+            // leaf net (1 Jan 2027): lookups that fail come before the speed of those that don't, and with no public server answering there is nothing to compare
+            if (meAnswers && me.Item3 >= 3 && (othersQuiet || me.Item3 - others.Where(t => !double.IsNaN(t.Item2)).Min(t => t.Item3) >= 3)) r.Insert(0, new[] { me.Item3 * 2 >= of ? "2" : "1", "Verdict", "Your DNS server failed " + me.Item3 + " of " + of + " lookups", "Names that fail make sites look down. Restart the router, or use another DNS server in Settings → Network → your connection (on a work PC, tell IT).", "m" });
+            else if (meAnswers && othersQuiet) r.Insert(0, new[] { "3", "Verdict", "Nothing to compare with - the public DNS servers don't answer from here", "Your own DNS works. Company networks often allow only their own.", "m" });
+            else if (me != null && best != null && me != best && mine != "" && !double.IsNaN(me.Item2) && me.Item2 - best.Item2 > 15)
                 r.Insert(0, new[] { "1", "Verdict", "Switching would save about " + (me.Item2 - best.Item2).ToString("0", CultureInfo.CurrentCulture) + " ms per new website", "Change DNS in Settings → Network → your connection → DNS server assignment (on a work PC, leave it: company DNS is often required)." });
             // hunt 19 T14-2: no DNS server of yours, yours not answering, or nobody answering - never "as quick as the public ones"
             else if (mine == "") r.Insert(0, new[] { "3", "Verdict", "No DNS server of yours to compare - Windows didn't say which one this PC uses", "", "u" });
@@ -193,17 +203,22 @@ namespace AdeeboMeter
             return r;
         }
 
+        internal static string VpnSay(int v, int d, int inside)
+        {
+            return d > 0 && v > 0 ? "Your VPN is a split tunnel: company traffic goes through it, the rest (often Teams media and Office 365) goes direct - that's normal and usually faster." : v > 0 && inside == v ? "Only company addresses are open right now, through the VPN. Open a website and run this again to see which way the internet goes." : d == 0 ? "Everything goes through the VPN (full tunnel)." : "Nothing currently uses the VPN.";
+        }
         // ---------- VPN map: which current connections go through the VPN, which go around it (split tunnel)
         public static List<string[]> VpnMap(Monitor m)
         {
             Dictionary<int, string> names; lock (m.L) names = m.PidNames;
-            var conns = Tables.Tcp(false, names).Where(c => c.State == "ESTABLISHED" && Watch.IsPublic(c.RemoteIp)).ToList();
+            var conns = Tables.Tcp(false, names).Where(c => c.State == "ESTABLISHED").ToList(); int inside = 0;
             var nics = Routes.Nics(); var tally = new Dictionary<string, int[]>();
             bool anyVpn = nics.Values.Any(n => n.OperationalStatus == OperationalStatus.Up && Monitor.IsVpn(n));
             foreach (var c in conns)
             {
                 IPAddress a; if (!IPAddress.TryParse(c.RemoteIp, out a) || a.AddressFamily != System.Net.Sockets.AddressFamily.InterNetwork) continue;
                 int idx = Routes.WindowsPick(a); NetworkInterface nic; bool vpn = nics.TryGetValue(idx, out nic) && Monitor.IsVpn(nic);
+                if (!Watch.IsPublic(c.RemoteIp)) { if (!vpn) continue; inside++; }   /* leaf net: company servers (10.x) through a split tunnel are what it is for; your own network's aren't counted */
                 int[] t; if (!tally.TryGetValue(c.Proc, out t)) tally[c.Proc] = t = new int[2];
                 t[vpn ? 0 : 1]++;
             }
@@ -212,7 +227,7 @@ namespace AdeeboMeter
             int v = tally.Values.Sum(t => t[0]), d = tally.Values.Sum(t => t[1]);
             /* 19 Dec (T18-2): no connection to judge is no verdict; nothing through an up VPN is worth a look */
             if (v == 0 && d == 0) { r.Add(new[] { "3", "Verdict", "no open internet connections right now (IPv4)", "Open the app or site you care about, then run this again." }); return r; }
-            r.Add(new[] { v == 0 ? "1" : "0", "Verdict", v + " connections through the VPN · " + d + " straight out", d > 0 && v > 0 ? "Your VPN is a split tunnel: company traffic goes through it, the rest (often Teams media and Office 365) goes direct - that's normal and usually faster." : d == 0 ? "Everything goes through the VPN (full tunnel)." : "Nothing currently uses the VPN." });
+            r.Add(new[] { v == 0 ? "1" : "0", "Verdict", v + " connections through the VPN · " + d + " straight out", VpnSay(v, d, inside) });
             foreach (var kv in tally.OrderByDescending(x => x.Value[0] + x.Value[1]))
                 r.Add(new[] { "3", kv.Key, (kv.Value[0] > 0 ? kv.Value[0] + " via VPN" : "") + (kv.Value[0] > 0 && kv.Value[1] > 0 ? " · " : "") + (kv.Value[1] > 0 ? kv.Value[1] + " direct" : ""), "" });
             return r;

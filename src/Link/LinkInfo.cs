@@ -604,6 +604,21 @@ namespace AdeeboMeter
         // 19 Dec PC review: jitter is judged from 10 answered pings or more - what Home and the call verdict use (Jitter(10));
         // fewer is "still measuring", grey, and says nothing about calls
         internal const int JitterMinPings = 10;
+        // 0-2 as in Limits, 3 = it isn't loss: the router skips some of its own pings while everything through it arrives (leaf net, 1 Jan 2027)
+        internal static int RouterLossLv(int lost, int sent, int netLost, int netSent)
+        {
+            if (sent <= 0) return 3; if (lost <= 0) return 0; if (netSent >= 10 && netLost == 0) return 3;
+            return lost >= 3 && 100.0 * lost / sent >= 5 ? 2 : 1;
+        }
+        // what a link that isn't Wi-Fi is: only a real network cable is judged as one
+        internal static string WiredKind(NetworkInterfaceType t, string name)
+        {
+            string k = HwSpecs.KindOf(t, name, false); if (k != "Cable") return k == "Mobile data" ? "mobile" : k == "Bluetooth" ? "phone" : "";
+            if (new[] { "Remote NDIS", "RNDIS", "Apple Mobile Device" }.Any(w => (name ?? "").IndexOf(w, StringComparison.OrdinalIgnoreCase) >= 0)) return "phone";
+            return t == NetworkInterfaceType.Ethernet || t == NetworkInterfaceType.GigabitEthernet || t == NetworkInterfaceType.FastEthernetT || t == NetworkInterfaceType.FastEthernetFx || t == NetworkInterfaceType.Ethernet3Megabit ? "cable" : "";
+        }
+        // a counter that runs since the adapter started is judged against the packets it counted: more than one in a thousand, and not a handful
+        internal static bool Many(long n, long least, long packets) { return n > least && n * 1000.0 > packets; }
         internal static bool JitterJudged(double jit, int answered) { return !double.IsNaN(jit) && answered >= JitterMinPings; }
         // loss too: from 10 pings sent - fewer is "still measuring" (none answered at all is still said: the router row is red)
         internal static bool LossJudged(int sent, int answered) { return sent >= JitterMinPings || (sent > 0 && answered == 0); }
@@ -734,7 +749,7 @@ namespace AdeeboMeter
             var s = new LinkSnap(); string kind, gw; bool noGw; var nic = NicOf(m, out kind, out gw, out noGw);
             if (nic == null) { s.Verdict = Voice.P("No network connection at all, boss. Plug in a cable or pick a Wi-Fi network.", "Not connected."); s.Level = 2; return s; }
             s.Wifi = kind == "Wi-Fi"; s.Adapter = nic.Description;
-            int lv = 0; var notes = new List<string>(); bool unknownAir = false;
+            int lv = 0; var notes = new List<string>(); bool unknownAir = false; string wired = "";
             var a0 = air != null && air.Nic == nic.Id && air.Wifi == s.Wifi ? air : ReadAir(nic.Id, s.Wifi); s.Air = a0;
 
             // ---- radio (Wi-Fi) or cable
@@ -766,13 +781,13 @@ namespace AdeeboMeter
                 s.Radio.Add(new[] { "Band", band == "" ? "-" : band, band.StartsWith("2.4", StringComparison.Ordinal) ? "1" : "0" });
                 s.Radio.Add(new[] { "Channel", ch > 0 ? ch.ToString(CultureInfo.CurrentCulture) : "-" });
                 s.Radio.Add(new[] { "Standard", radio == "" ? "-" : radio + (Gen(radio) != "" ? " (" + Gen(radio) + ")" : "") });
-                s.Radio.Add(new[] { "Signal", sig >= 0 ? sig + "%  ·  " + rssi : "-", sig < 0 ? "0" : sig < 60 ? "1" : "0" });
+                s.Radio.Add(new[] { "Signal", sig >= 0 ? sig + "%  ·  " + rssi : "-", sig < 0 ? "3" : sig < 60 ? "1" : "0" });
                 s.Radio.Add(new[] { "Receive rate", F("Receive rate (Mbps)") == "-" ? "-" : F("Receive rate (Mbps)") + " Mb/s" });
                 s.Radio.Add(new[] { "Transmit rate", F("Transmit rate (Mbps)") == "-" ? "-" : F("Transmit rate (Mbps)") + " Mb/s" });
                 /* review 1.1.6 R5 37b: "Open" is English-only in netsh - the Wi-Fi API's BSS list says it in any language */
                 string apiSec = ""; if (bssid != "") { string werr2; var meS = WlanApi.List(false, out werr2).FirstOrDefault(b => string.Equals(b.Bssid, bssid.Replace('-', ':'), StringComparison.OrdinalIgnoreCase)); if (meS != null) apiSec = meS.Sec ?? ""; }
                 bool openNet = apiSec == "Open" || Regex.IsMatch(F("Authentication"), @"^(Open|Ouvert[e]?|Offen|Abierta|Aberta|Aperta|Open\w*|مفتوح|খোলা)$", RegexOptions.IgnoreCase);
-                s.Radio.Add(new[] { "Security", F("Authentication") + " · " + F("Cipher"), F("Authentication") == "-" || F("Authentication") == "" ? "3" : F("Authentication").IndexOf("WEP", StringComparison.OrdinalIgnoreCase) >= 0 || F("Cipher").IndexOf("WEP", StringComparison.OrdinalIgnoreCase) >= 0 || openNet ? "2" : "0" });   /* L-284: unreadable is unknown, not green */
+                s.Radio.Add(new[] { "Security", F("Authentication") + " · " + F("Cipher"), F("Authentication") == "-" || F("Authentication") == "" ? "3" : F("Authentication").IndexOf("WEP", StringComparison.OrdinalIgnoreCase) >= 0 || F("Cipher").IndexOf("WEP", StringComparison.OrdinalIgnoreCase) >= 0 || openNet ? "2" : WlanApi.Weak(apiSec) || F("Cipher").IndexOf("TKIP", StringComparison.OrdinalIgnoreCase) >= 0 ? "1" : "0" });   /* L-284: unreadable is unknown, not green */
                 if (sig >= 0 && sig < 40) { lv = Math.Max(lv, 1);   /* weak, but a line that works isn't a fault: Home says the same */ notes.Add(Voice.P("Your Wi-Fi signal is weak (" + sig + "%). Walls are winning - move closer to the access point or plug in a cable.", "Weak Wi-Fi signal (" + sig + "%).")); }
                 else if (sig >= 0 && sig < 60) { lv = Math.Max(lv, 1); notes.Add("Signal is so-so (" + sig + "%). Fine for browsing; calls may stutter."); }
 
@@ -784,10 +799,10 @@ namespace AdeeboMeter
                     foreach (var a in s.Aps) { var m2 = bss.FirstOrDefault(x => string.Equals(x.Bssid, a.Bssid, StringComparison.OrdinalIgnoreCase)); if (m2 != null) { a.Rssi = m2.Rssi; a.Width = m2.Width; a.Sec = m2.Sec; } }
                     var me = bss.FirstOrDefault(x => string.Equals(x.Bssid, bssid, StringComparison.OrdinalIgnoreCase));
                     int myW = me != null ? me.Width : 20;   /* carry-over (100-bug #26): a wide neighbour covers more than its own channel number */
-                    var same = s.Aps.Where(a => !string.Equals(a.Bssid, bssid, StringComparison.OrdinalIgnoreCase) && a.Band == band && Overlaps(a.Channel, a.Width, ch, myW, band)).ToList();
+                    var same = s.Aps.Where(a => !string.Equals(a.Bssid, bssid, StringComparison.OrdinalIgnoreCase) && !WifiAdvisor.SameNet(bssid, F("SSID"), a.Bssid, a.Ssid)   /* your own mesh or office access points are no neighbours */ && a.Band == band && Overlaps(a.Channel, a.Width, ch, myW, band)).ToList();
                     var mine = s.Aps.FirstOrDefault(a => string.Equals(a.Bssid, bssid, StringComparison.OrdinalIgnoreCase));
                     int strong = same.Count(a => a.Signal >= 50);
-                    s.Radio.Add(new[] { "Sharing your channel", !s.Aps.Any(a => !string.Equals(a.Bssid, bssid, StringComparison.OrdinalIgnoreCase)) ? "only your own network was seen in this scan" : same.Count == 0 ? "nobody - clean air" : same.Count + " other access point" + (same.Count > 1 ? "s" : "") + (strong > 0 ? " (" + strong + " strong)" : ""), strong >= 3 ? "2" : same.Count >= 3 ? "1" : "0" });
+                    s.Radio.Add(new[] { "Sharing your channel", !s.Aps.Any(a => !string.Equals(a.Bssid, bssid, StringComparison.OrdinalIgnoreCase) && !WifiAdvisor.SameNet(bssid, F("SSID"), a.Bssid, a.Ssid)) ? "only your own network was seen in this scan" : same.Count == 0 ? "nobody - clean air" : same.Count + " other access point" + (same.Count > 1 ? "s" : "") + (strong > 0 ? " (" + strong + " strong)" : ""), strong >= 3 ? "2" : same.Count >= 3 ? "1" : "0" });
                     if (mine != null && mine.Util >= 0) s.Radio.Add(new[] { "Air time used", mine.Util + "% of the channel" + (mine.Stations >= 0 ? " · " + mine.Stations + (mine.Stations == 1 ? " device on this AP" : " devices on this AP") : ""), mine.Util >= 70 ? "2" : mine.Util >= 45 ? "1" : "0" });
                     if (strong >= 3) { lv = Math.Max(lv, 1); notes.Add(Voice.P("Your channel is a crowded room: " + same.Count + " neighbours share it. Everyone takes turns, so everyone is slower.", same.Count + " access points share your channel.")); }
                     if (me != null)
@@ -804,10 +819,10 @@ namespace AdeeboMeter
             }
             else
             {
-                s.Radio.Add(Row("Connection", "Cable (Ethernet)"));
+                wired = WiredKind(nic.NetworkInterfaceType, nic.Description); s.Radio.Add(Row("Connection", wired == "cable" ? "Cable (Ethernet)" : wired == "phone" ? "A phone over USB or Bluetooth" : wired == "mobile" ? "Mobile broadband" : "Not Wi-Fi or a cable"));
                 s.Radio.Add(new[] { "Adapter", nic.Description });
-                s.Radio.Add(new[] { "Link speed", Rate(nic.Speed), nic.Speed > 0 && nic.Speed < 1000000000 ? "1" : "0" });
-                if (nic.Speed > 0 && nic.Speed <= 100000000) { lv = Math.Max(lv, 1); notes.Add(Voice.P("Your cable only negotiated " + Rate(nic.Speed) + ". A worn cable, an old switch port or a dock is holding you back - gigabit is normal.", "Link negotiated at " + Rate(nic.Speed) + " (gigabit expected).")); }
+                s.Radio.Add(new[] { "Link speed", Rate(nic.Speed), wired == "cable" && nic.Speed > 0 && nic.Speed < 1000000000 ? "1" : "0" });
+                if (wired == "cable" && nic.Speed > 0 && nic.Speed <= 100000000) { lv = Math.Max(lv, 1); notes.Add(Voice.P("Your cable only negotiated " + Rate(nic.Speed) + ". A worn cable, an old switch port or a dock is holding you back - gigabit is normal.", "Link negotiated at " + Rate(nic.Speed) + " (gigabit expected).")); }
             }
 
             // ---- addressing
@@ -837,9 +852,10 @@ namespace AdeeboMeter
                 s.Traffic.Add(new[] { "Received", Draw.MemStr(st.BytesReceived) + " · " + Count(st.UnicastPacketsReceived) + " packets" });
                 s.Traffic.Add(new[] { "Sent", Draw.MemStr(st.BytesSent) + " · " + Count(st.UnicastPacketsSent) + " packets" });
                 long err = st.IncomingPacketsWithErrors + st.OutgoingPacketsWithErrors, disc = st.IncomingPacketsDiscarded + st.OutgoingPacketsDiscarded;
-                s.Traffic.Add(new[] { "Damaged packets (errors)", Count(err), err > 100 ? "1" : "0" });
-                s.Traffic.Add(new[] { "Dropped packets (discards)", Count(disc), disc > 1000 ? "1" : "0" });
-                if (err > 100) { lv = Math.Max(lv, 1); notes.Add(s.Wifi ? "The adapter has counted " + Count(err) + " damaged packets. Interference or the driver can cause that." : "The adapter has counted " + Count(err) + " damaged packets - try another cable or dock port."); }
+                long all = st.UnicastPacketsReceived + st.UnicastPacketsSent; bool errMany = Many(err, 100, all);
+                s.Traffic.Add(new[] { "Damaged packets (errors)", Count(err), errMany ? "1" : "0" });
+                s.Traffic.Add(new[] { "Dropped packets (discards)", Count(disc), Many(disc, 1000, all) ? "1" : "0" });
+                if (errMany) { lv = Math.Max(lv, 1); notes.Add(s.Wifi ? "The adapter has counted " + Count(err) + " damaged packets. Interference or the driver can cause that." : "The adapter has counted " + Count(err) + " damaged packets - try another cable or dock port."); }
             }
             catch (Exception e) { Program.Log("link stats: " + e.Message); statsUnread = true; }
 
@@ -893,14 +909,15 @@ namespace AdeeboMeter
                 double loss = 100.0 * (pings.Length - good.Length) / pings.Length;
                 double jit = GameStat.Jitter(pings);   /* 19 Dec (T16-5): replies that really followed each other; none at all is "not measured", never 0 */
                 // 22 Dec (outside test): a router that never answers ping while the internet works was "100% lost", in red
-                bool gwEver, netUp; lock (m.L) { gwEver = m.GwEverReplied; netUp = m.NetPing.Values(6).Any(v => !double.IsNaN(v)); }
-                bool mute = good.Length == 0 && !gwEver && netUp;
+                bool netUp; double[] net; lock (m.L) { net = m.NetPing.Values(30); netUp = m.NetPing.Values(6).Any(v => !double.IsNaN(v)); }
+                bool mute = good.Length == 0 && netUp;
                 s.Quality.Add(mute ? new[] { "Router answers in", "it doesn't answer ping - many routers don't, that's normal", "3" } : new[] { "Router answers in", good.Length > 0 ? good.Min().ToString("0", CultureInfo.CurrentCulture) + " / " + good.Average().ToString("0", CultureInfo.CurrentCulture) + " / " + good.Max().ToString("0", CultureInfo.CurrentCulture) + " ms (best / typical / worst)" : "no answer", good.Length == 0 ? "2" : good.Average() > 30 ? "1" : "0" });
                 bool jitSure = JitterJudged(jit, good.Length);   /* 19 Dec PC review: "high (40 ms) - calls will feel choppy" from 3 pings just after opening, Home said 2-7 ms */
                 s.Quality.Add(new[] { "Jitter", double.IsNaN(jit) ? "not measured" : jit.ToString("0.0", CultureInfo.CurrentCulture) + " ms" + (jitSure || mute ? "" : " (still measuring)"), !jitSure ? "3" : jit > 20 ? "2" : jit > 8 ? "1" : "0" });
                 bool lossSure = !mute && LossJudged(pings.Length, good.Length);   /* 19 Dec PC review: one lost ping of 3 just after opening was "33% - in the room" */
-                s.Quality.Add(new[] { "Loss", mute ? "not measured" : loss.ToString("0", CultureInfo.CurrentCulture) + "%" + (lossSure || mute ? "" : " (still measuring)"), !lossSure ? "3" : loss >= 5 ? "2" : loss > 0 ? "1" : "0" });
-                if (lossSure && loss >= 5) { lv = 2; notes.Insert(0, Voice.P("Packets are getting lost between you and the router (" + loss.ToString("0", CultureInfo.CurrentCulture) + "%). The trouble is between this PC and the router.", "Loss to the router: " + loss.ToString("0", CultureInfo.CurrentCulture) + "%.")); }
+                int lossLv = RouterLossLv(pings.Length - good.Length, pings.Length, net.Count(double.IsNaN), net.Length);
+                s.Quality.Add(new[] { "Loss", mute ? "not measured" : loss.ToString("0", CultureInfo.CurrentCulture) + "%" + (mute ? "" : !lossSure ? " (still measuring)" : lossLv == 3 ? " of its own pings - the internet through it loses nothing" : ""), !lossSure ? "3" : lossLv.ToString(CultureInfo.InvariantCulture) });
+                if (lossSure && lossLv == 2) { lv = 2; notes.Insert(0, Voice.P("Packets are getting lost between you and the router (" + loss.ToString("0", CultureInfo.CurrentCulture) + "%). The trouble is between this PC and the router.", "Loss to the router: " + loss.ToString("0", CultureInfo.CurrentCulture) + "%.")); }
                 else if (jitSure && jit > 20) { lv = Math.Max(lv, 1); notes.Add("Jitter to the router is high (" + jit.ToString("0", CultureInfo.CurrentCulture) + " ms) - calls will feel choppy."); }
                 if (!jitSure || !lossSure) statsUnread = true;   /* not "great shape" from a handful of pings either */
             }
@@ -910,7 +927,7 @@ namespace AdeeboMeter
             s.Level = lv;
             /* 19 Dec (T15-11): "great shape" only when every row is clean and was read - an amber row or one not measured gets plainer words */
             bool amber = s.Quality.Concat(s.Traffic).Any(r => r.Length > 2 && (r[2] == "1" || r[2] == "2"));
-            s.Verdict = notes.Count > 0 ? string.Join("\n", notes.Take(3)) : amber ? L.T("No real problem - but a few readings are amber; keep an eye on them.") : statsUnread ? L.T("No problem in what could be read - some readings weren't available.") : unknownAir ? L.T("Windows didn't say the signal or channel, so the air can't be judged - only the router's answers above are measured.") : s.Wifi ? Voice.P("Your Wi-Fi is in great shape - strong signal, clean air, quick router.", "Wi-Fi link looks healthy.") : Voice.P("Cable, full speed, no errors. The steadiest link there is.", "Wired link looks healthy.");
+            s.Verdict = notes.Count > 0 ? string.Join("\n", notes.Take(3)) : amber ? L.T("No real problem - but a few readings are amber; keep an eye on them.") : statsUnread ? L.T("No problem in what could be read - some readings weren't available.") : unknownAir ? L.T("Windows didn't say the signal or channel, so the air can't be judged - only the router's answers above are measured.") : s.Wifi ? Voice.P("Your Wi-Fi is in great shape - strong signal, clean air, quick router.", "Wi-Fi link looks healthy.") : wired != "cable" ? L.T("No problem found on this connection.") : Voice.P("Cable, full speed, no errors. The steadiest link there is.", "Wired link looks healthy.");
             if (s.LocationBlocked) { s.Level = Math.Max(s.Level, 1); s.Verdict = Voice.P("Windows is hiding the Wi-Fi details until you allow location for desktop apps (Settings > Privacy & security > Location > Let desktop apps access your location). Annoying, but that's how Windows 11 protects where you are.", "Wi-Fi details need location access: Settings > Privacy & security > Location > Let desktop apps access your location.") + (notes.Count > 0 ? "\n" + notes[0] : ""); }
             return s;
         }

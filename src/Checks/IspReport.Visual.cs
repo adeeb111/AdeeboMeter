@@ -18,7 +18,7 @@ namespace AdeeboMeter
         sealed class Visual
         {
             public Route Main; public List<Route> Routes; public int Start, FirstIsp, GwIdx, Minutes; public Func<string, string> Nm; public Dictionary<string, string> Owners;
-            public Dictionary<int, double> Heat; public bool Wifi, Tunnel; public string Finding = "", Msg = ""; public List<string> Ruled; public Game Game;
+            public Dictionary<int, double> Heat, Often;   /* Often: only the hours that were bad on two days or more, for the ask */ public string Place;   /* LossPlace: who the finding puts the loss on, null = not given */ public bool Wifi, Tunnel; public string Finding = "", Msg = ""; public List<string> Ruled; public Game Game;
         }
         static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
         static string N0(double v) { return double.IsNaN(v) ? "-" : Math.Round(v).ToString(Inv); }
@@ -60,8 +60,8 @@ namespace AdeeboMeter
             // ISP-ML1: when both owners are known, owner decides - loss at the provider's 4th hop or later is still the provider's;
             // the 3-hop window is only the guess when ownership couldn't be looked up
             bool ownersKnown = from != null && isp != null && v.Owners.ContainsKey(from.Ip) && v.Owners.ContainsKey(isp.Ip);
-            bool lossInIsp = !v.Tunnel && from != null && isp != null && from.N >= isp.N && (ownersKnown ? v.Owners[from.Ip] == v.Owners[isp.Ip] : v.Main.Hops.IndexOf(from) < v.FirstIsp + 3);
-            int il = isp == null ? -1 : lossInIsp || (v.Tunnel && from != null) ? 2 : 0;   /* QA data ML-3: with a VPN, the red stop is the tunnel, not the provider */
+            bool lossInIsp = !v.Tunnel && (v.Place == null || v.Place == "provider") && from != null && isp != null && from.N >= isp.N && (ownersKnown ? v.Owners[from.Ip] == v.Owners[isp.Ip] : v.Main.Hops.IndexOf(from) < v.FirstIsp + 3);
+            bool unsure = v.Place == "unknown"; int il = isp == null || unsure ? -1 : lossInIsp || (v.Tunnel && from != null) ? 2 : 0;   /* QA data ML-3: with a VPN, the red stop is the tunnel, not the provider */
             int el = end == null ? -1 : from != null ? 2 : Loss(end) >= 1 ? 1 : 0;
             bool onCable = v.Ruled != null && v.Ruled.Any(z => z.StartsWith("Wi-Fi - measured on a cable", StringComparison.Ordinal));   /* a VPN, a phone or an unknown adapter isn't a cable */
             var stops = new List<Tuple<string, string, string, int>> {
@@ -77,8 +77,9 @@ namespace AdeeboMeter
             // what we ask the provider to look at - written for the desk, from what was found
             var ask = new List<string>();
             if (v.Tunnel) ask.Add(("This run went through a VPN and the loss starts inside its tunnel, so your network can't be seen in it - I'll repeat the test with the VPN off."));
+            else if (unsure) ask.Add(("Loss shows from the first hop that answers. My router doesn't answer these tests, so my own side wasn't measured - is there loss on your end of my line?"));
             else if (from != null && isp != null && from.N >= isp.N) ask.Add(("The link at hop") + " " + from.N + " (" + v.Nm(from.Ip) + ") " + ("and the hand-off after it - loss starts there and carries on to the destination."));
-            var badHours = v.Heat.Where(kv => kv.Value >= 1).Select(kv => kv.Key).OrderBy(k => k).ToList();
+            var badHours = (v.Often ?? v.Heat).Where(kv => kv.Value >= 1).Select(kv => kv.Key).OrderBy(k => k).ToList();
             if (badHours.Count > 0) ask.Add(("Load on the node or segment I'm on at") + " " + string.Join(", ", badHours.Select(h => h.ToString("00", Inv) + ":00")) + (badHours.All(h => h >= 17 && h <= 23) ? " - " + ("evenings only, which points to congestion") : ""));
             ask.Add(("Errors on my line and port (signal levels, uncorrectable errors, retrains) over the last 7 days."));
             if (v.Wifi) ask.Add(("(I'll repeat the test on a cable if you need it - this run was on Wi-Fi.)"));
@@ -220,12 +221,12 @@ namespace AdeeboMeter
         static string WeekSvg()
         {
             if (!Cfg.History) return "";
-            var cells = new int[7, 24]; var seen = new bool[7, 24]; bool any = false;
+            string key = Brain.NetKey;   /* this line only, as Heat does */ var cells = new int[7, 24]; var seen = new bool[7, 24]; bool any = false;
             for (int d = 0; d < 7; d++)
             {
                 History.Day day; try { day = History.Load(DateTime.Today.AddDays(-6 + d)); } catch (Exception e) { if (e is OutOfMemoryException) throw; continue; }
                 if (day == null) continue;
-                foreach (var row in day.M) { if (row.Length < 12) continue; int hr = Math.Max(0, Math.Min(23, (int)(row[0] / 3600))); if (double.IsNaN(row[11]) && double.IsNaN(row[6])) continue;   /* the internet check was off: nothing measured, not rough */ any = true; seen[d, hr] = true; if (Passport.LineBad(row)) cells[d, hr]++; }
+                for (int i = 0; i < day.M.Count; i++) { var row = day.M[i]; if (row.Length < 12 || !OnLine(day, i, key)) continue; int hr = Math.Max(0, Math.Min(23, (int)(row[0] / 3600))); if (double.IsNaN(row[11]) && double.IsNaN(row[6])) continue;   /* the internet check was off: nothing measured, not rough */ any = true; seen[d, hr] = true; if (Passport.LineBad(row)) cells[d, hr]++; }
             }
             if (!any) return "";
             int W = 860, cw = 30, ch = 22, x0 = 46, H = 7 * ch + 26; int mx = 1; foreach (var c in cells) mx = Math.Max(mx, c);

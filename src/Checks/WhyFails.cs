@@ -164,7 +164,7 @@ namespace AdeeboMeter
             var rows = new List<string[]>(); IPAddress[] relays;
             try { relays = Resolve.Strict("worldaz.relay.teams.microsoft.com").Where(x => x.AddressFamily == AddressFamily.InterNetwork).Take(2).ToList().ToArray(); }
             catch (Exception e) { rows.Add(R(2, "Teams relay", "couldn't find it: " + e.Message, "", "m")); return rows; }
-            if (relays.Length == 0) { rows.Add(R(2, "Teams relay", "no IPv4 address", "", "m")); return rows; }
+            if (relays.Length == 0) { rows.Add(R(3, "Teams relay", "no IPv4 address", "", "m")); return rows; }
             var maps = new List<IPEndPoint>(); var mapFrom = new List<IPAddress>();
             using (var u = new UdpClient(0, AddressFamily.InterNetwork))
             {
@@ -192,6 +192,7 @@ namespace AdeeboMeter
                     if (got != null && !mapFrom.Contains(r)) { maps.Add(got); mapFrom.Add(r); }   /* the NAT test needs two different servers */
                 }
             }
+            OneQuiet(rows);
             if (maps.Count < 2 && relays.Length == 1) rows.Add(R(3, "NAT type", "not tested - only one relay answered DNS, and the test needs two different servers", "", "m"));
             if (maps.Count >= 2)
             {
@@ -199,6 +200,12 @@ namespace AdeeboMeter
                 rows.Add(R(same ? 0 : 1, "NAT type", same ? "keeps the same outside port for every server (easy for calls)" : "changes the outside port per server (symmetric NAT)", same ? "" : "Calls can't go straight between PCs - they always go through Microsoft's relays. Works, a little more delay.", "i"));
             }
             return rows;
+        }
+        // one relay silent while the other answered: UDP isn't blocked here, that relay just said nothing
+        internal static void OneQuiet(List<string[]> rows)
+        {
+            if (!rows.Any(x => x[0] == "0" && x[1].StartsWith("UDP", StringComparison.Ordinal))) return;
+            foreach (var x in rows.Where(z => z[0] == "2" && z[1].StartsWith("UDP", StringComparison.Ordinal))) { x[0] = "3"; x[2] = "no answer from this one; the other relay answers, so UDP isn't blocked here"; x[3] = ""; }
         }
         static IPEndPoint Mapped(byte[] m, byte[] tid)
         {
@@ -218,12 +225,21 @@ namespace AdeeboMeter
             return null;
         }
 
+        // the last Clock() on this thread: seconds this PC is ahead (+) or behind (-), NaN = not compared
+        [ThreadStatic] internal static double OffS;
+        // a certificate outside its dates because of this PC's clock: with the right time it would be inside them. A clock 6 minutes off doesn't
+        // explain one that ended a year ago, or one Windows refuses for another reason (1 Jan 2027, leaf net)
+        internal static bool ClockExplains(DateTime from, DateTime to, DateTime now, double offS)
+        {
+            if (double.IsNaN(offS) || Math.Abs(offS) > 1e10 || now >= from && now <= to) return false; var right = now.AddSeconds(-offS); return right >= from && right <= to;
+        }
+
         // ---------- clock check against the Date of a server answer (the page Windows itself uses to test the internet)
         public static List<string[]> Clock() { return Clock(false); }
         // asked: the Clock check tool itself (you pressed it) - the policy still wins, the Sign-in page switch doesn't apply
         public static List<string[]> Clock(bool asked)
         {
-            var rows = new List<string[]>();
+            var rows = new List<string[]>(); OffS = double.NaN;
             // the clock comparison asks msftconnecttest.com for its time - the same request as the sign-in page check, so the same
             // switches turn it off (Settings › Sign-in page check, or the policy's online_lookups). Then only this PC's own time shows.
             if ((!asked && !Cfg.Portal) || Policy.NoOnline) rows.Add(R(3, "Clock", "not compared online - " + (Policy.NoOnline ? "your IT team switched online lookups off" : "the sign-in page check is off in Settings"), "", "i"));
@@ -236,13 +252,13 @@ namespace AdeeboMeter
                 using (var resp = (HttpWebResponse)req.GetResponse())
                 {
                     double half = sw.Elapsed.TotalSeconds / 2; DateTime srv;
-                    if (!DateTime.TryParse(resp.Headers["Date"], CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out srv)) { rows.Add(R(1, "Clock", "the server sent no time", "", "u")); return rows; }
-                    double off = (DateTime.UtcNow - srv).TotalSeconds - half;
+                    if (!DateTime.TryParse(resp.Headers["Date"], CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out srv)) { rows.Add(R(3, "Clock", "the server sent no time", "", "u")); return rows; }
+                    double off = (DateTime.UtcNow - srv).TotalSeconds - half; OffS = off;
                     int lv = Math.Abs(off) > 300 ? 2 : Math.Abs(off) > 60 ? 1 : 0;
                     rows.Add(R(lv, "Your clock", Math.Abs(off) < 2 ? "right (within a second or two)" : (off > 0 ? "ahead by " : "behind by ") + Dur(Math.Abs(off)), lv == 0 ? "" : "Certificates and company sign-in (Kerberos) fail when the clock is more than about 5 minutes off. Windows Settings › Time & language › Date & time › Sync now.", "m"));
                 }
             }
-            catch (Exception e) { rows.Add(R(1, "Clock", "couldn't compare: " + Draw.Trunc(e.Message, 60), "", "u")); }
+            catch (Exception e) { rows.Add(R(3, "Clock", "couldn't compare: " + Draw.Trunc(e.Message, 60), "", "u")); }
             rows.Add(R(3, "This PC's time", DateTime.Now.ToString(AdeeboMeter.Draw.Loc("ddd d MMM yyyy, HH:mm:ss"), CultureInfo.CurrentCulture) + " (" + TimeZoneInfo.Local.StandardName + ")", "Certificates have a start and an end date: a wrong clock breaks HTTPS before the network does.", "w"));
             // the time zone: a PC set to UTC with its clock moved by hand to look right shows local time, but every time it
             // stamps (logs, links, phone pages, certificates) is hours off

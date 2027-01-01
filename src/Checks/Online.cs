@@ -81,8 +81,10 @@ namespace AdeeboMeter
         public static string Rpki(string asn, string prefix)
         {
             if (asn == "" || prefix == "") return "";
-            return S(Get("https://stat.ripe.net/data/rpki-validation/data.json?resource=AS" + Uri.EscapeDataString(asn) + "&prefix=" + Uri.EscapeDataString(prefix)), "data.status");
+            return RpkiWord(S(Get("https://stat.ripe.net/data/rpki-validation/data.json?resource=AS" + Uri.EscapeDataString(asn) + "&prefix=" + Uri.EscapeDataString(prefix)), "data.status"));
         }
+        // leaf net (1 Jan 2027): RIPEstat says "invalid_asn" or "invalid_length" for a route its owner didn't sign; every reader here knows "invalid"
+        internal static string RpkiWord(string s) { s = (s ?? "").Trim().ToLowerInvariant(); return s.StartsWith("invalid", StringComparison.Ordinal) ? "invalid" : s; }
         public static int UpdatesLastHours(string prefix, int hours)
         {
             var o = Get("https://stat.ripe.net/data/bgp-updates/data.json?resource=" + Uri.EscapeDataString(prefix) + "&starttime=" + DateTime.UtcNow.AddHours(-hours).ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture));

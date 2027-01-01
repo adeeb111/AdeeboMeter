@@ -175,7 +175,7 @@ namespace AdeeboMeter
         public static string MyCountry() { return Here.Country(""); }
 
         // ================================================================== Compare my connections (from History)
-        public sealed class Conn { public string Key = "", Label = "", Link = ""; public int Minutes, Fine, Dropouts, LossN; public double DelayMs = double.NaN, Loss = double.NaN, TopMbps = double.NaN; public List<double> D = new List<double>(); }
+        public sealed class Conn { public string Key = "", Label = "", Link = ""; public int Minutes, Fine, Dropouts, LossN, Judged = -1;   /* Judged: minutes with a level 0-2; -1 = a kept list from before it was counted */ public double DelayMs = double.NaN, Loss = double.NaN, TopMbps = double.NaN; public List<double> D = new List<double>(); }
         public static List<Conn> Compare(int days)
         {
             var by = new Dictionary<string, Conn>(StringComparer.Ordinal);
@@ -186,7 +186,7 @@ namespace AdeeboMeter
                 {
                     string net = r < d.Net.Count ? d.Net[r] : "", link = r < d.Link.Count ? d.Link[r] : ""; if (net == "" || net == "offline") continue;
                     string key = net + "|" + link; Conn c; if (!by.TryGetValue(key, out c)) by[key] = c = new Conn { Key = net, Link = link };
-                    var row = d.M[r]; c.Minutes++; if (row[1] == 0) c.Fine++;
+                    var row = d.M[r]; c.Minutes++; if (c.Judged < 0) c.Judged = 0; if (row[1] >= 0 && row[1] <= 2) c.Judged++; if (row[1] == 0) c.Fine++;
                     if (!double.IsNaN(row[6])) c.D.Add(row[6]);
                     if (!double.IsNaN(row[11])) { c.Loss = double.IsNaN(c.Loss) ? row[11] : c.Loss + row[11]; c.LossN++; }   /* 19 Dec (T18-5): averaged over the minutes that measured it */
                     if (!double.IsNaN(row[13])) { double mbps = row[13] * 8 / 60; if (double.IsNaN(c.TopMbps) || mbps > c.TopMbps) c.TopMbps = mbps; }
@@ -203,13 +203,15 @@ namespace AdeeboMeter
             }
             return o.OrderByDescending(c => c.Minutes).Take(6).ToList();
         }
+        // the share of fine minutes among those judged: a minute nothing could be said about is neither fine nor rough. NaN = none judged
+        internal static double Steady(Conn c) { int n = c.Judged < 0 ? c.Minutes : c.Judged; return n <= 0 ? double.NaN : 100.0 * c.Fine / n; }
         // the short line under a connection: the best one for calls and games, what a VPN adds, or how steady it is
         public static string Verdict(Conn c, List<Conn> all)
         {
-            var best = all.Where(x => !double.IsNaN(x.DelayMs) && x.Minutes >= 60).OrderByDescending(x => x.Fine * 1.0 / Math.Max(1, x.Minutes)).ThenBy(x => x.DelayMs).FirstOrDefault();
-            if (c == best && all.Count > 1 && c.Fine * 100.0 / Math.Max(1, c.Minutes) >= 95) return "Best for calls and games";   /* T18-5: the least bad of bad connections isn't "best for calls" */
+            var best = all.Where(x => !double.IsNaN(x.DelayMs) && x.Minutes >= 60 && (x.Judged < 0 || x.Judged >= 60)).OrderByDescending(x => Steady(x)).ThenBy(x => x.DelayMs).FirstOrDefault();
+            if (c == best && all.Count > 1 && Steady(c) >= 95) return "Best for calls and games";   /* T18-5: the least bad of bad connections isn't "best for calls" */
             if (c.Link.EndsWith("v", StringComparison.Ordinal)) { var plain = all.FirstOrDefault(x => x.Key == c.Key && x.Link == c.Link.TrimEnd('v')); if (plain != null && !double.IsNaN(plain.DelayMs) && !double.IsNaN(c.DelayMs)) return string.Format(L.T("The VPN adds {0} ms"), Math.Max(0, Math.Round(c.DelayMs - plain.DelayMs))); }
-            double steady = c.Fine * 100.0 / Math.Max(1, c.Minutes);
+            double steady = Steady(c); if (double.IsNaN(steady)) return "Couldn't tell";
             return steady >= 95 ? "Steady" : steady >= 80 ? "Mostly steady" : "Often unsteady";
         }
     }

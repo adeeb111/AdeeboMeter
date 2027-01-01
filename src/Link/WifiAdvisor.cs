@@ -25,6 +25,12 @@ namespace AdeeboMeter
         static long lastErr = -1; static DateTime lastErrAt;
         static string power = ""; static DateTime powerAt = DateTime.MinValue;
 
+        // % of pings the router didn't answer; NaN when that says nothing: it ignores them while the internet through it works
+        internal static double RouterLoss(double[] gw, double[] net)
+        {
+            if (gw.Length == 0) return double.NaN; int lost = gw.Count(double.IsNaN); if (lost == gw.Length && net.Skip(Math.Max(0, net.Length - 6)).Any(v => !double.IsNaN(v))) return double.NaN;
+            return lost > 0 && LinkInfo.RouterLossLv(lost, gw.Length, net.Count(double.IsNaN), net.Length) == 3 ? double.NaN : 100.0 * lost / gw.Length;
+        }
         public static Extra Fill(LinkSnap s, Monitor m)
         {
             var x = new Extra();
@@ -37,7 +43,8 @@ namespace AdeeboMeter
             double[] gw; lock (m.L) gw = m.GwPing.Values(30);
             var ok = gw.Where(v => !double.IsNaN(v)).ToList();
             double avg = ok.Count > 0 ? ok.Average() : double.NaN, jit = ok.Count > 2 ? ok.Zip(ok.Skip(1), (a, b) => Math.Abs(a - b)).Average() : double.NaN;
-            double loss = gw.Length > 0 ? 100.0 * gw.Count(double.IsNaN) / gw.Length : double.NaN;
+            double[] net; lock (m.L) net = m.NetPing.Values(30); int drops = s.Drops.Count(d => !EvLog.ByUser(d[1]));   /* switching Wi-Fi off yourself is no drop */
+            double loss = RouterLoss(gw, net);
             long speed = 0; long errs = 0;
             try { if (nic != null) { speed = nic.Speed; var st = nic.GetIPStatistics(); errs = st.IncomingPacketsWithErrors + st.IncomingPacketsDiscarded + st.OutgoingPacketsWithErrors; } } catch { }
             double errPerMin = double.NaN;
@@ -51,7 +58,7 @@ namespace AdeeboMeter
             if (!double.IsNaN(loss) && loss > 1) score -= loss > 20 ? 60 : loss > 5 ? 30 : 15;
             if (speed > 0 && speed < 50000000) score -= speed < 6000000 ? 50 : speed < 20000000 ? 30 : 15;   /* T89-3: a crawl costs more than "a bit slow" */
             if (!double.IsNaN(errPerMin) && errPerMin > 10) score -= errPerMin > 1000 ? 50 : errPerMin > 100 ? 30 : 10;
-            if (s.Drops.Count >= 10) score -= 50; else if (s.Drops.Count >= 3) score -= 25; else if (s.Drops.Count > 0) score -= 5;
+            if (drops >= 10) score -= 50; else if (drops >= 3) score -= 25; else if (drops > 0) score -= 5;
             if (sig >= 0 && sig < 40) score -= sig < 15 ? 50 : sig < 25 ? 30 : 15;
             x.Score = Math.Max(0, score);
             // hunt 19 T12-1: nothing to subtract from because nothing was measured is not 100 - no score until the router answers
@@ -62,7 +69,7 @@ namespace AdeeboMeter
             x.Health.Add(new[] { "Lost pings to the router", double.IsNaN(loss) ? "-" : loss.ToString("0.#", CultureInfo.CurrentCulture) + " %", double.IsNaN(loss) ? "3" : loss > 5 ? "2" : loss > 1 ? "1" : "0" });
             x.Health.Add(new[] { "Link speed (falls as signal weakens)", speed > 0 ? (speed / 1e6).ToString("0", CultureInfo.CurrentCulture) + " Mb/s" : "-", speed <= 0 ? "3" : speed < 50000000 ? "1" : "0" });
             x.Health.Add(new[] { "Adapter errors", double.IsNaN(errPerMin) ? "measuring..." : errPerMin.ToString("0", CultureInfo.CurrentCulture) + " a minute", double.IsNaN(errPerMin) ? "3" : errPerMin > 10 ? "1" : "0" });
-            x.Health.Add(new[] { "Drops in the last 24 hours", s.DropsErr != "" && s.Drops.Count == 0 ? "-" /* 21 Dec: Windows' log wasn't read - not known, never "0" in green */ : s.Drops.Count >= EvLog.DropsCap ? EvLog.DropsCap.ToString(CultureInfo.CurrentCulture) + "+" : s.Drops.Count.ToString(CultureInfo.CurrentCulture), s.Drops.Count >= 3 ? "2" : s.Drops.Count > 0 ? "1" : s.DropsErr != "" ? "3" : "0" });
+            x.Health.Add(new[] { "Drops in the last 24 hours", s.DropsErr != "" && s.Drops.Count == 0 ? "-" /* 21 Dec: Windows' log wasn't read - not known, never "0" in green */ : drops >= EvLog.DropsCap ? EvLog.DropsCap.ToString(CultureInfo.CurrentCulture) + "+" : drops.ToString(CultureInfo.CurrentCulture), drops >= 3 ? "2" : drops > 0 ? "1" : s.DropsErr != "" ? "3" : "0" });
 
             // ---- Windows' Wi-Fi power saving (a classic cause of laptop drops) - powercfg is read-only and needs no admin
             if ((DateTime.UtcNow - powerAt).TotalMinutes > 10)
@@ -91,7 +98,7 @@ namespace AdeeboMeter
             {
                 if (band.StartsWith("2.4", StringComparison.Ordinal))
                 {
-                    Func<int, double> load = c => aps.Where(a => a.Band == band && a.Channel > 0 && !string.Equals(a.Bssid, s.MyBssid, StringComparison.OrdinalIgnoreCase) && LinkInfo.Overlaps(a.Channel, a.Width, c, 20, band)).Sum(a => Math.Max(5, a.Signal));
+                    Func<int, double> load = c => aps.Where(a => a.Band == band && a.Channel > 0 && !SameNet(s.MyBssid, ssid, a.Bssid, a.Ssid) && !string.Equals(a.Bssid, s.MyBssid, StringComparison.OrdinalIgnoreCase) && LinkInfo.Overlaps(a.Channel, a.Width, c, 20, band)).Sum(a => Math.Max(5, a.Signal));
                     var best = Ch24.OrderBy(load).First();
                     if (best != my && load(best) < load(my) * 0.5) x.Advice.Add(new[] { "1", string.Format(L.T("Your router is on 2.4 GHz channel {0}, which you share with busy neighbours. Channel {1} is much quieter - change it in your router's Wi-Fi settings (only 1, 6 or 11 avoid overlap)."), my, best) });
                 }
@@ -99,7 +106,7 @@ namespace AdeeboMeter
                 {
                     // the same candidates as Least crowded channel: 36-48 everywhere, upper and radar channels only when they're in use around here
                     var lc = WlanApi.LeastCrowded(aps, band, my, s.MyBssid);
-                    Func<int, double> load = c => aps.Where(a => a.Band == band && LinkInfo.Overlaps(a.Channel, a.Width, c, 20, band) && !string.Equals(a.Bssid, s.MyBssid, StringComparison.OrdinalIgnoreCase)).Sum(a => Math.Max(5, a.Signal));   /* bug-hunt M-18: neighbours on overlapping channels count too, as on 2.4 GHz */
+                    Func<int, double> load = c => aps.Where(a => a.Band == band && !SameNet(s.MyBssid, ssid, a.Bssid, a.Ssid) && LinkInfo.Overlaps(a.Channel, a.Width, c, 20, band) && !string.Equals(a.Bssid, s.MyBssid, StringComparison.OrdinalIgnoreCase)).Sum(a => Math.Max(5, a.Signal));   /* bug-hunt M-18: neighbours on overlapping channels count too, as on 2.4 GHz */
                     var best = lc != null ? lc[0] : 36;
                     if (best != my && load(my) > 60 && load(best) < load(my) * 0.4) x.Advice.Add(new[] { "1", string.Format(L.T(load(best) == 0 ? "Neighbours crowd 5 GHz channel {0}. Channel {1} is empty here - set it in your router." : "Neighbours crowd 5 GHz channel {0}. Channel {1} is much quieter here - set it in your router."), my, best) });
                 }

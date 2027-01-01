@@ -51,7 +51,8 @@ namespace AdeeboMeter
 
         public static List<string[]> Gateway(Monitor m)
         {
-            var rows = new List<string[]>(); string gw, wait; lock (m.L) { gw = m.Gateway; wait = m.LinkWait; }
+            var rows = new List<string[]>(); string gw, wait, gw6; lock (m.L) { gw = m.Gateway; gw6 = m.Gateway6; wait = m.LinkWait; }
+            if (gw == "" && !string.IsNullOrEmpty(gw6)) { rows.Add(R(3, "Your gateway", gw6 + " - this network gives only IPv6", "Redundant gateways are looked for on IPv4 only.", "m")); return rows; }
             if (gw == "") { rows.Add(R(2, "Gateway", "this PC has no default gateway right now", "", "m")); return rows; }
             try { using (var p = new Ping()) p.Send(IPAddress.Parse(gw), 300); } catch (PingException) { }   /* asking is enough to make the ARP entry fresh, answered or not. A ping, no connection: an assistant may run this one too */
             string mac = Arp.MacOf(gw), g = "", kind = Virtual(mac, out g);
