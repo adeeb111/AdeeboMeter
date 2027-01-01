@@ -83,8 +83,8 @@ namespace AdeeboMeter
             if (recent.Count > 0)
             {
                 bool bundle = recent.GroupBy(z => z.Item2.Date).Any(g => g.Count() >= 3);
-                rows.Add(R(bundle ? 1 : 3, "Installed or updated in the last two weeks", recent.Count + " · " + string.Join(", ", recent.Take(6).Select(z => z.Item1)) + (recent.Count > 6 ? ", ..." : ""),
-                    bundle ? "Several on the same day - free programs often bring others along. Uninstall the ones you didn't choose." : "Anything here you didn't choose? Uninstall it.", "ms-settings:appsfeatures"));
+                rows.Add(R(3, "Installed or updated in the last two weeks", recent.Count + " · " + string.Join(", ", recent.Take(6).Select(z => z.Item1)) + (recent.Count > 6 ? ", ..." : ""),
+                    bundle ? "Several on the same day. Apps that update themselves do this, and so do free programs that bring others along. Uninstall any you don't know." : "Anything here you didn't choose? Uninstall it.", "ms-settings:appsfeatures"));
             }
             else if (failed > 0) rows.Add(R(3, "Installed or updated in the last two weeks", "the installed-apps list couldn't be read", "", "ms-settings:appsfeatures"));   /* hunt 19 T12-3 */
             else rows.Add(R(0, "Installed or updated in the last two weeks", "nothing new" + (noDate > 0 ? " that says when (" + noDate + " apps don't record an install date - Settings › Apps sorts by date)" : ""), "", "ms-settings:appsfeatures"));

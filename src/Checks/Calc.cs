@@ -95,7 +95,9 @@ namespace AdeeboMeter
             if (st.Any(x => x.Key == "ipv6") && innerMtu < 1280) rows.Add(R(2, "IPv6 minimum", (tun + shim > 0 ? "the inner MTU is " : "an MTU of ") + innerMtu + " - IPv6 needs every link to carry 1280 bytes, so IPv6 won't work here", "RFC 8200: links below 1280 must split and rejoin packets underneath IPv6.", "i"));   /* FRESH-040 */
             if (maxData <= 0) { rows.Add(R(2, "Fits?", "the headers alone are bigger than an MTU of " + mtu, "", "i")); return rows; }
             bool tcp = st.Any(x => x.Key == "tcp");
-            rows.Add(R(0, tcp ? "Biggest segment (MSS)" : "Biggest data per packet", ap + I(maxData) + " bytes", tcp ? "What TCP should advertise so nothing splits: link MTU " + mtu + " - " + (shim + tun > 0 ? (shim + tun) + " tunnel/PPPoE - " : "") + ip + " IP - " + pay + " above." : "", "i"));
+            int mss = innerMtu - ip - 20;   /* the MSS is the MTU less IP and TCP; what rides inside TCP comes out of it */
+            rows.Add(R(0, tcp ? "Biggest segment (MSS)" : "Biggest data per packet", ap + I(tcp ? mss : maxData) + " bytes", tcp ? "What TCP should advertise so nothing splits: link MTU " + mtu + " - " + (shim + tun > 0 ? (shim + tun) + " tunnel/PPPoE - " : "") + ip + " IP - 20 TCP." : "", "i"));
+            if (tcp && mss != maxData) rows.Add(R(3, "Your data in it", ap + I(maxData) + " bytes", "The segment less " + (mss - maxData) + " bytes of headers that ride inside TCP.", "i"));
             if (tun + shim > 0) rows.Add(R(1, "Set the inner MTU to", ap + I(innerMtu), "The tunnel (or PPPoE) eats " + ap + (tun + shim) + " bytes of the " + mtu + " - set the VPN adapter's MTU to this, or big packets split or vanish.", "i"));
             if (tun + shim > 0 && tcp) rows.Add(R(3, "Router MSS clamp",   /* bug-hunt L-99: only when TCP is in the stack */ ap + I(innerMtu - ip - 20), "For TCP through it: the inner MTU less " + ip + " IP and 20 TCP - a clamp set to the MTU is " + (ip + 20) + " bytes too big.", "i"));   /* FRESH-068 */
             int wire = mtu + frame;

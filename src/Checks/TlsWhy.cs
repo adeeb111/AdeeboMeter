@@ -71,6 +71,35 @@ namespace AdeeboMeter
         }
         const string Private = "Normal for a company's or a home lab's own servers: ask whoever runs it. On a public site, something in the middle may be answering in its place - don't go on.";
 
+        // ---------- is it this PC, or a sign-in page? Asked before a site or a network is blamed for a bad certificate (1 Jan 2027)
+        // kind = Found.Kind; clockOff = compared with a time server (null: not compared). "" = neither: the certificate itself is the fault
+        internal const string PcClock = "clock", PcClockMaybe = "clock?", SignInFirst = "signin";
+        internal static string Ours(string kind, bool? clockOff, bool signIn)
+        {
+            if (string.IsNullOrEmpty(kind)) return "";
+            if (signIn) return SignInFirst;
+            if (kind != "expired" && kind != "notyet" && kind != "above") return "";   /* a wrong clock only breaks dates */
+            return clockOff == true ? PcClock : clockOff == null ? PcClockMaybe : "";
+        }
+        // the same, asked now: Windows' own test address says whether a sign-in page is in the way and what time it is (the sign-in
+        // page check's switches turn both off)
+        internal static string OursNow(string kind)
+        {
+            if (string.IsNullOrEmpty(kind)) return "";
+            bool ask = Cfg.Portal && !Policy.NoOnline, signIn = ask && BreakCheck.IsSignIn(BreakCheck.SignInPage(), false); bool? off = null;
+            if (ask && !signIn && (kind == "expired" || kind == "notyet" || kind == "above")) { var r = WhyFails.Clock().FirstOrDefault(x => x[1] == "Your clock"); if (r != null) off = r[0] == "2"; }
+            return Ours(kind, off, signIn);
+        }
+        // the end of a sentence about a site this PC doesn't trust: who it is that gets the warning
+        internal static string WhoSees(string kind, string ours)
+        {
+            return ours == SignInFirst ? "this network's sign-in page answered instead - open a browser, accept it, then check again"
+                : ours == PcClock ? "this PC's clock is wrong, so the site may be fine - set the clock, then check again"
+                : ours == PcClockMaybe ? "visitors get a warning, unless this PC's clock is wrong (it couldn't be compared)"
+                : kind == "expired" || kind == "notyet" || kind == "name" || kind == "above" || kind == "weak" || kind == "notserver" ? "visitors get a warning"
+                : "this PC doesn't trust it. Visitors may see the same, unless something on this PC or this network answers in its place - compare from another network";
+        }
+
         // A chain apps on other devices can fail on though this PC trusts it: an issuer came from Windows' own store, not from the server
         internal static string NotSent(X509Certificate2 leaf, List<X509Certificate2> others)
         {

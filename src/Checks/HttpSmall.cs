@@ -84,7 +84,7 @@ namespace AdeeboMeter
                     case WebExceptionStatus.NameResolutionFailure: return "its name didn't resolve - DNS, or blocked on this network";
                     case WebExceptionStatus.ProxyNameResolutionFailure: return "the proxy's name didn't resolve";
                     case WebExceptionStatus.Timeout: return "no answer in 10 s";
-                    case WebExceptionStatus.TrustFailure: case WebExceptionStatus.SecureChannelFailure: return "the secure connection failed - something on this network checks HTTPS (a company filter?)";
+                    case WebExceptionStatus.TrustFailure: case WebExceptionStatus.SecureChannelFailure: return "the secure connection failed - this PC's clock may be wrong, the site's certificate may be bad, or something on this PC or network opens HTTPS";
                     case WebExceptionStatus.ConnectFailure: return "the connection was refused or blocked";
                     default: return we.Status.ToString();
                 }

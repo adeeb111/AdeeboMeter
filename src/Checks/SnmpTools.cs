@@ -107,7 +107,7 @@ namespace AdeeboMeter
             {
                 string a = V(adm, i) != null ? S(adm, i, "", upd) : "n/a", o = V(op, i) != null ? S(op, i, "", upd) : "n/a"; ulong sp = V(hs, i) != null ? Snmp.Num(V(hs, i)) * 1000000UL : Snmp.Num(V(spd, i));
                 long e1 = L(ie, i), e2 = L(oe, i), d1 = L(idc, i), d2 = L(odc, i), cr = L(crc, i);
-                bool down = a == "up" && o != "up" && o != "n/a";
+                bool down = IfDown(a, o);
                 return new { i, Name = S(name, i, "", null) != "" ? S(name, i, "", null) : S(descr, i, "", null), a, o, sp, e1, e2, d1, d2, cr, Alias = S(alias, i, "", null), down, errs = Math.Max(e1, 0) + Math.Max(e2, 0) + Math.Max(cr, 0) > 0 };
             }).OrderBy(r => r.down ? 0 : r.errs ? 1 : 2).ThenBy(r => r.i, Comparer<string>.Create(IdxCmp)).ToList();
             int nDown = list.Count(r => r.down), nErr = list.Count(r => r.errs);
@@ -137,6 +137,10 @@ namespace AdeeboMeter
             More(rows, list.Count, 400, "interfaces");
             return rows;
         }
+        // the whole processor decides; one busy core is worth a look (1 Jan 2027: one of 16 at 90% was red)
+        internal static int CpuLv(List<double> cores) { double a = cores.Average(); return a > 85 ? 2 : a > 60 || cores.Max() > 85 ? 1 : 0; }
+        // RFC 2863: waiting (dormant), being tested, no module in it, or not known isn't "down"
+        internal static bool IfDown(string admin, string oper) { return admin == "up" && (oper == "down" || oper == "lowerLayerDown"); }
         static void Changes(List<string[]> rows, IfSnap old, IfSnap now)
         {
             bool reboot = now.Up > 0 && old.Up > 0 && now.Up < old.Up;
@@ -229,7 +233,7 @@ namespace AdeeboMeter
                 if (err != "" && !err.StartsWith("SNMP error", StringComparison.Ordinal)) return Fail(ep.ToString(), err, c);
                 rows.Add(R(3, ep.ToString(), "this device doesn't offer the standard CPU / memory tables (HOST-RESOURCES-MIB)", "Network vendors usually have their own: search the MIB folder for cpu or memory, then walk what it finds.", "m")); return rows;
             }
-            if (cpu.Count > 0) { var loads = cpu.Values.Select(v => (double)Snmp.Num(v)).ToList(); rows.Add(R(loads.Max() > 85 ? 2 : loads.Average() > 60 ? 1 : 0, "Processor", loads.Count + " cores · average " + loads.Average().ToString("0", CultureInfo.CurrentCulture) + "% · busiest " + loads.Max().ToString("0", CultureInfo.CurrentCulture) + "%", "Averaged over the last minute by the device itself.", "m")); }
+            if (cpu.Count > 0) { var loads = cpu.Values.Select(v => (double)Snmp.Num(v)).ToList(); rows.Add(R(CpuLv(loads), "Processor", loads.Count + " cores · average " + loads.Average().ToString("0", CultureInfo.CurrentCulture) + "% · busiest " + loads.Max().ToString("0", CultureInfo.CurrentCulture) + "%", "Averaged over the last minute by the device itself.", "m")); }
             var descr = Col(ep, c, st + "3", run, out err); var unit = Col(ep, c, st + "4", run, out err); var size = Col(ep, c, st + "5", run, out err); var used = Col(ep, c, st + "6", run, out err);
             foreach (var i in type.Keys.OrderBy(k => k, Comparer<string>.Create(IdxCmp)).Take(100))   /* r119: 20 before, so a full 21st disk was left out without a word */
             {

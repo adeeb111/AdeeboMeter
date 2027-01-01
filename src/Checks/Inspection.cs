@@ -67,6 +67,17 @@ namespace AdeeboMeter
                 return false;
             }
         }
+        // a root everyone's Windows trusts: Mozilla's list or Windows' own, by thumbprint. read = false: Windows' list wasn't there to ask
+        internal static bool PublicRoot(X509Certificate2 root, out bool read)
+        {
+            bool known = IsWellKnown(root) || InWindowsList(root);
+#if LINUX
+            read = true;
+#else
+            lock (ctlLock) read = ctl != null && ctl.Length > 0;
+#endif
+            return known;
+        }
         static bool OnPublicList(X509Certificate2 root)
         {
             bool readAny = false;   /* bug-hunt L-266: a store that can't be read doesn't count as "not there" */

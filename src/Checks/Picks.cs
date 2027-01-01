@@ -24,7 +24,7 @@ namespace AdeeboMeter
         // ================================================================== what changed when it broke
         // Everything AdeeboMeter and Windows wrote down around the moment: network events, sleep and wake, updates,
         // drivers and installs. The closest change before the break is the first suspect.
-        public sealed class Change { public DateTime T; public int Lv; public string What = "", Kind = ""; }
+        public sealed class Change { public DateTime T; public int Lv; public string What = "", Kind = ""; public bool DayOnly; /* only the day is known, T is its midnight */ }
         public static List<string[]> Timeline(Monitor m, string when)
         {
             var rows = new List<string[]>(); DateTime at; string w = (when ?? "").Trim();
@@ -38,19 +38,25 @@ namespace AdeeboMeter
             else rows.Add(R(3, "The break", Hm(at), "", "i"));
             var ch = Gather(m, at.AddHours(-48), at.AddHours(2));
             var before = ch.Where(c => c.T <= at.AddMinutes(1)).OrderByDescending(c => c.T).ToList();
-            var suspect = before.FirstOrDefault(c => c.Kind == "update" || c.Kind == "driver" || c.Kind == "install" || c.Kind == "wake" || c.Kind == "net" || c.Kind == "wifi" || c.Kind == "vpn");
-            if (suspect != null) rows.Insert(1, R(1, "First suspect", suspect.What + " - " + Ago(at - suspect.T) + " before it broke", suspect.Kind == "update" || suspect.Kind == "driver" ? "If it broke right after this, undo it: Settings › Windows Update › Update history (uninstall), or Device Manager › driver › Roll back." : suspect.Kind == "wake" ? "Right after waking, Wi-Fi and VPNs reconnect - a break then is usually the reconnect, not a fault." : "", "i"));
+            var suspect = Suspect(before, at); var sameDay = ch.Where(c => c.DayOnly && c.T.Date == at.Date).ToList();
+            if (suspect != null) rows.Insert(1, R(1, "First suspect", suspect.What + " - " + (suspect.DayOnly ? (at.Date - suspect.T.Date).TotalDays < 1.5 ? "the day before it broke" : (int)(at.Date - suspect.T.Date).TotalDays + " days before it broke" : Ago(at - suspect.T) + " before it broke"), suspect.Kind == "update" || suspect.Kind == "driver" ? "If it broke right after this, undo it: Settings › Windows Update › Update history (uninstall), or Device Manager › driver › Roll back." : suspect.Kind == "wake" ? "Right after waking, Wi-Fi and VPNs reconnect - a break then is usually the reconnect, not a fault." : "", "i"));
             else if (GatherGaps != null && GatherGaps.Count > 0) rows.Insert(1, R(3, "First suspect", "nothing found in what could be read - not read: " + string.Join(", ", GatherGaps), "", "u"));
+            else if (sameDay.Count > 0) rows.Insert(1, R(3, "First suspect", "nothing with a known time - but " + string.Join(", ", sameDay.Take(3).Select(c => c.What.Replace("Installed or updated (that day): ", ""))) + (sameDay.Count > 3 ? " and " + (sameDay.Count - 3) + " more" : "") + " installed or updated that day", "Windows keeps only the day, so this may have been before or after it broke.", "i"));
             else rows.Insert(1, R(0, "First suspect", "nothing changed on this PC in the 48 hours before - the cause is probably outside it (the router or the provider)", "", "i"));
             int n = 0;
             foreach (var c in ch.OrderBy(c => c.T))
             {
                 if (++n > 80) { rows.Add(R(3, "...", "and " + (ch.Count - 80) + " more changes", "", "i")); break; }
                 bool after = c.T > at.AddMinutes(1);
-                rows.Add(R(c.Lv, Hm(c.T) + (after ? "  (after)" : ""), c.What, "", c.Kind == "update" || c.Kind == "driver" || c.Kind == "install" ? "w" : "i"));
+                rows.Add(R(c.Lv, (c.DayOnly ? c.T.ToString(AdeeboMeter.Draw.Loc("ddd d MMM"), CultureInfo.CurrentCulture) : Hm(c.T)) + (after ? "  (after)" : ""), c.What, "", c.Kind == "update" || c.Kind == "driver" || c.Kind == "install" ? "w" : "i"));
             }
             if (ch.Count == 0) rows.Add(R(3, "Nothing recorded", "no events around that time" + (Cfg.History ? "" : " - turn on History in Settings so AdeeboMeter keeps its events past two hours"), "", "i"));
             return rows;
+        }
+        // the newest change before the break that can cause one. An install from the break's own day isn't one: its hour isn't kept
+        internal static Change Suspect(IEnumerable<Change> before, DateTime at)
+        {
+            return before.Where(c => !(c.DayOnly && c.T.Date == at.Date)).OrderByDescending(c => c.T).FirstOrDefault(c => c.Kind == "update" || c.Kind == "driver" || c.Kind == "install" || c.Kind == "wake" || c.Kind == "net" || c.Kind == "wifi" || c.Kind == "vpn");
         }
         static string Ago(TimeSpan d) { return d.TotalMinutes < 90 ? Math.Max(0, (int)d.TotalMinutes) + " min" : d.TotalHours < 48 ? ((int)d.TotalHours) + " h" : ((int)d.TotalDays) + " days"; }
         public static bool ParseWhen(string w, out DateTime at)
@@ -98,7 +104,7 @@ namespace AdeeboMeter
                                     {
                                         if (a == null) continue; string d = Convert.ToString(a.GetValue("InstallDate", ""), CultureInfo.InvariantCulture), n = Program.Plain(Convert.ToString(a.GetValue("DisplayName", ""), CultureInfo.InvariantCulture)); DateTime t;
                                         if (n != "" && DateTime.TryParseExact(d, "yyyyMMdd", CultureInfo.InvariantCulture, DateTimeStyles.None, out t) && t >= from.Date && t <= to && !l.Any(x => x.What.EndsWith(n, StringComparison.Ordinal)))
-                                            l.Add(new Change { T = t, Lv = 3, What = "Installed or updated (that day): " + n, Kind = "install" });
+                                            l.Add(new Change { T = t, Lv = 3, What = "Installed or updated (that day): " + n, Kind = "install", DayOnly = true });
                                     }
                     }
                     catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("timeline installs: " + e.Message); if (!gaps.Contains("installed programs")) gaps.Add("installed programs"); }
@@ -109,10 +115,10 @@ namespace AdeeboMeter
         // ================================================================== is this Wi-Fi OK to use? (hotel, cafe, airport)
         public static List<string[]> Hotel(Monitor m, Toolkit.Run run)
         {
-            var rows = new List<string[]>(); string kind, ssid, gw, dns; bool vpn; NetworkInterface nic;
-            lock (m.L) { kind = m.AdapterKind; ssid = m.Ssid; gw = m.Gateway; dns = m.DnsServer; vpn = m.VpnUp; nic = m.Primary; }
+            var rows = new List<string[]>(); string kind, ssid, gw, dns; bool vpn; int way; NetworkInterface nic;
+            lock (m.L) { kind = m.AdapterKind; ssid = m.Ssid; gw = m.Gateway; dns = m.DnsServer; vpn = m.VpnUp; nic = m.Primary; } way = m.VpnWay;
             if (nic == null || gw == "") { rows.Add(R(2, "Connection", "not connected to a network", "", "u")); return rows; }
-            int bad = 0, warn = 0, unk = 0, sign = 0;   /* sign: real signs only - an open lock, a twin, rewritten DNS, opened HTTPS. The word VPN needs one (22 Dec) */   /* hunt 19 T18-1: legs that couldn't be checked are counted - "fine" needs them */
+            int bad = 0, warn = 0, unk = 0, sign = 0; bool portal = false;   /* sign: real signs only - an open lock, a twin, rewritten DNS, opened HTTPS. The word VPN needs one (22 Dec) */   /* hunt 19 T18-1: legs that couldn't be checked are counted - "fine" needs them */
             Action<int, string, string, string> add = (lv, a, b, c) => { if (lv == 2) { bad++; sign++; } else if (lv == 1) warn++; else if (lv == 3 && b.StartsWith("couldn't", StringComparison.Ordinal)) unk++; rows.Add(R(lv, a, b, c, "i")); };
             // 1. the lock on the Wi-Fi itself
             if (kind == "Wi-Fi")
@@ -138,12 +144,12 @@ namespace AdeeboMeter
                 using (var resp = (HttpWebResponse)req.GetResponse()) using (var sr = new System.IO.StreamReader(resp.GetResponseStream()))
                 {
                     var cb = new char[200]; int got = Toolkit.ReadSome(sr, cb, 6000); string body = new string(cb, 0, got);   /* 200 characters at most: a portal that streams forever can't fill memory */
-                    if ((int)resp.StatusCode >= 300 && (int)resp.StatusCode < 400) add(1, "Sign-in page", "the network sends you to a sign-in page first (" + Draw.Trunc(resp.Headers["Location"] ?? "", 60) + ") - open a browser and accept it; until then apps can't get out", "");
+                    portal = (int)resp.StatusCode >= 300 && (int)resp.StatusCode < 400 || body.Trim() != "Microsoft Connect Test"; if ((int)resp.StatusCode >= 300 && (int)resp.StatusCode < 400) add(1, "Sign-in page", "the network sends you to a sign-in page first (" + Draw.Trunc(resp.Headers["Location"] ?? "", 60) + ") - open a browser and accept it; until then apps can't get out", "");
                     else if (body.Trim() == "Microsoft Connect Test") add(0, "Sign-in page", "none in the way - you're through to the internet", "");
                     else add(1, "Sign-in page", "something answered in the internet's place - a sign-in page or a filter", "");
                 }
             }
-            catch (WebException e) { var hr = e.Response as HttpWebResponse; int code = hr != null ? (int)hr.StatusCode : 0, signKind = BreakCheck.SignInFrom(e); if (code >= 300 && code < 400) add(1, "Sign-in page", "the network sends you to a sign-in page first - open a browser and accept it", ""); else if (signKind != BreakCheck.SignNone) add(1, "Sign-in page", "something answered in the internet's place - a sign-in page or a filter", ""); else add(1, "Sign-in page", "couldn't reach the internet's test address (" + Draw.Trunc(e.Message, 60) + ")", ""); }
+            catch (WebException e) { var hr = e.Response as HttpWebResponse; int code = hr != null ? (int)hr.StatusCode : 0, signKind = BreakCheck.SignInFrom(e); portal = code >= 300 && code < 400 || signKind != BreakCheck.SignNone; if (code >= 300 && code < 400) add(1, "Sign-in page", "the network sends you to a sign-in page first - open a browser and accept it", ""); else if (signKind != BreakCheck.SignNone) add(1, "Sign-in page", "something answered in the internet's place - a sign-in page or a filter", ""); else add(1, "Sign-in page", "couldn't reach the internet's test address (" + Draw.Trunc(e.Message, 60) + ")", ""); }
             // 3. DNS that lies: a name that can't exist must not get an answer
             run.Status = L.T("Checking DNS honesty...");
             IPAddress dsrv; if (IPAddress.TryParse((dns ?? "").Split(',')[0].Trim(), out dsrv))
@@ -154,6 +160,7 @@ namespace AdeeboMeter
                 else if (msg.Rcode == 3) add(0, "DNS", "honest - a name that doesn't exist gets \"no such name\"", "");
                 else if (msg.Rcode != 0) add(3, "DNS", "couldn't check - the DNS server answered with an error (code " + msg.Rcode + "), not \"no such name\"", "");   /* hunt 19 T118-2: SERVFAIL or REFUSED is not honesty */
                 else if (msg.Rrs.All(r => r.Section != 1)) add(3, "DNS", "an empty answer instead of \"no such name\" - some filters and routers do that; it isn't a sign of anything bad by itself", "");
+                else if (portal) add(3, "DNS", "it answers for names that don't exist - a sign-in page does that until you accept it, so check again after", "");   /* 1 Jan 2027 */
                 else add(2, "DNS", "it answers for names that don't exist - this network rewrites DNS (ads, filters, or worse)", "Use your VPN, or set a DNS-over-HTTPS server in Windows' network settings.");
             }
             else add(3, "DNS", "couldn't check - no IPv4 DNS server to ask on this network", "");
@@ -167,10 +174,10 @@ namespace AdeeboMeter
             run.Status = L.T("Checking for HTTPS inspection...");
             try
             {
-                System.Security.Cryptography.X509Certificates.X509Certificate seen = null; var also = new List<System.Security.Cryptography.X509Certificates.X509Certificate2>(); string tlsSay = ""; var errs = System.Net.Security.SslPolicyErrors.None;
+                System.Security.Cryptography.X509Certificates.X509Certificate seen = null; var also = new List<System.Security.Cryptography.X509Certificates.X509Certificate2>(); string tlsSay = "", tlsKind = ""; var errs = System.Net.Security.SslPolicyErrors.None;
                 using (var tc = new TcpClient())
                     if (tc.ConnectAsync("www.microsoft.com", 443).Wait(5000))
-                        using (var ssl = new System.Net.Security.SslStream(tc.GetStream(), false, (s, c, ch2, e2) => { seen = c == null ? null : new System.Security.Cryptography.X509Certificates.X509Certificate(c.GetRawCertData()); /* a copy: .NET empties the one it hands over when the callback ends */ errs = e2; tlsSay = TlsWhy.Of(c, ch2, e2, "www.microsoft.com").Say; if (ch2 != null) foreach (var x in ch2.ChainPolicy.ExtraStore) also.Add(new System.Security.Cryptography.X509Certificates.X509Certificate2(x.RawData)); return e2 == System.Net.Security.SslPolicyErrors.None; }))
+                        using (var ssl = new System.Net.Security.SslStream(tc.GetStream(), false, (s, c, ch2, e2) => { seen = c == null ? null : new System.Security.Cryptography.X509Certificates.X509Certificate(c.GetRawCertData()); /* a copy: .NET empties the one it hands over when the callback ends */ errs = e2; var fd = TlsWhy.Of(c, ch2, e2, "www.microsoft.com"); tlsSay = fd.Say; tlsKind = fd.Kind; if (ch2 != null) foreach (var x in ch2.ChainPolicy.ExtraStore) also.Add(new System.Security.Cryptography.X509Certificates.X509Certificate2(x.RawData)); return e2 == System.Net.Security.SslPolicyErrors.None; }))
                         {
                             tc.ReceiveTimeout = 8000; tc.SendTimeout = 8000;   /* a middlebox that accepts and then stalls: 8 s, not forever */
                             // carry-over (round-2 ML41): the handshake runs aside and Stop closes the socket under it - Stop works mid-check
@@ -178,15 +185,23 @@ namespace AdeeboMeter
                             var until = DateTime.UtcNow.AddSeconds(9); while (!hs.Wait(200) && !run.Stop && DateTime.UtcNow < until) { }
                             if (!hs.IsCompleted) { tc.Close(); hs.Wait(2000); }
                         }
-                if (seen == null) add(3, "HTTPS", "couldn't check - no answer from microsoft.com", "");
+                string ours = ""; if (seen == null) add(3, "HTTPS", "couldn't check - no answer from microsoft.com", "");
+                else if (errs != System.Net.Security.SslPolicyErrors.None && (ours = portal ? TlsWhy.SignInFirst : TlsWhy.OursNow(tlsKind)) != "") { var o = HttpsOurs(ours); add(int.Parse(o[0], CultureInfo.InvariantCulture), "HTTPS", o[1], o[2]); }
                 else if (errs != System.Net.Security.SslPolicyErrors.None) add(2, "HTTPS", "the certificate this network shows for microsoft.com isn't trusted" + (tlsSay != "" ? " (" + tlsSay + ")" : "") + " - something on the way may be answering as the site", "Don't sign in to anything here; use your phone's hotspot.");
-                else { string by; bool sure; using (var sc = new System.Security.Cryptography.X509Certificates.X509Certificate2(seen)) by = Inspection.InspectedBy(sc, also, out sure); if (by == "" && !sure) add(3, "HTTPS", "couldn't tell if something on the way opens it - the certificate's chain doesn't reach a root this PC knows", ""); else if (by != "") add(2, "HTTPS", "someone on this network opens your HTTPS (certificate from " + Draw.Trunc(by, 40) + ")", "Fine on your company's network; on a hotel or cafe network, stop and use your phone instead."); else add(0, "HTTPS", "not opened on the way - certificates come straight from the sites", ""); }
+                else { string by; bool sure; using (var sc = new System.Security.Cryptography.X509Certificates.X509Certificate2(seen)) by = Inspection.InspectedBy(sc, also, out sure); if (by == "" && !sure) add(3, "HTTPS", "couldn't tell if something on the way opens it - the certificate's chain doesn't reach a root this PC knows", ""); else if (by != "") add(1, "HTTPS", "something with a root certificate on this PC opens your HTTPS (certificate from " + Draw.Trunc(by, 40) + ")", "That root had to be put on this PC, so the network alone can't do this: an antivirus web shield, a debugging tool or your company's filter. If this network asked you to install a certificate, remove it and use your phone instead."); else add(0, "HTTPS", "not opened on the way - certificates come straight from the sites", ""); }
             }
             catch (Exception e) { if (e is OutOfMemoryException) throw; add(3, "HTTPS", "couldn't check (" + Draw.Trunc(e.GetBaseException().Message, 60) + ")", ""); }
-            if (vpn) add(0, "VPN", "on - everything above matters much less: your traffic is wrapped until it reaches the VPN", "");
+            if (vpn && way == 0) add(1, "VPN", "on, but only some of your traffic goes through it - the rest uses this network as it is", "Company VPNs are often set up this way. Websites you open may not be covered."); else if (vpn && way < 0) add(3, "VPN", "on - couldn't tell if all your traffic goes through it", "If it carries everything, the notes above matter much less."); else if (vpn) add(0, "VPN", "on - everything above matters much less: your traffic is wrapped until it reaches the VPN", "");
             else if (sign > 0) add(1, "VPN", "off - turn it on before you sign in to anything", "");
-            rows.Insert(0, R(bad > 0 ? (vpn ? 1 : 2) : warn > 0 ? 1 : unk > 0 ? 3 : 0, "Verdict", bad > 0 ? (vpn ? "Risky network, but your VPN covers it" : "Don't trust this network - use a VPN or your phone's hotspot") : warn > 0 ? "Usable - mind the notes below" : unk > 0 ? "Nothing risky seen - but " + unk + (unk == 1 ? " check couldn't run" : " checks couldn't run") : "Looks fine to use", "Checks the Wi-Fi lock, sign-in pages, DNS honesty, who else can reach you and HTTPS inspection. Three requests go out: Windows' own internet test, one DNS question for a made-up name (to catch a lying DNS) and one HTTPS connection to microsoft.com.", "i"));
+            rows.Insert(0, R(bad > 0 ? (vpn && way == 1 ? 1 : 2) : warn > 0 ? 1 : unk > 0 ? 3 : 0, "Verdict", bad > 0 ? (vpn && way == 1 ? "Risky network, but your VPN covers it" : "Don't trust this network - use a VPN or your phone's hotspot") : portal ? "Sign in to this network first, then check again" : warn > 0 ? "Usable - mind the notes below" : unk > 0 ? "Nothing risky seen - but " + unk + (unk == 1 ? " check couldn't run" : " checks couldn't run") : "Looks fine to use", "Checks the Wi-Fi lock, sign-in pages, DNS honesty, who else can reach you and HTTPS inspection. Three requests go out: Windows' own internet test, one DNS question for a made-up name (to catch a lying DNS) and one HTTPS connection to microsoft.com.", "i"));
             return rows;
+        }
+        // an untrusted certificate that this PC's clock or a sign-in page explains: {level, what, what to do}
+        internal static string[] HttpsOurs(string ours)
+        {
+            return ours == TlsWhy.SignInFirst ? new[] { "3", "a sign-in page answered instead of microsoft.com - accept it in a browser, then check again", "Until then, don't sign in to anything else here." }
+                : ours == TlsWhy.PcClock ? new[] { "1", "this PC's clock is wrong, so every certificate looks out of date", "Set the clock (Windows Settings › Time & language › Date & time › Sync now), then check again." }
+                : new[] { "3", "couldn't tell - the certificate's dates don't fit this PC's clock, and the clock couldn't be compared", "Check this PC's date first. If it's right, don't sign in to anything here." };
         }
         // Windows' own label for the network (NetworkList profiles: 0 Public, 1 Private, 2 Domain) - read only
         /* the label of what this PC is connected to now, whatever its name - "" when Windows gives none, or two that differ */
@@ -420,7 +435,7 @@ namespace AdeeboMeter
                     string what = string.Join(" · ", new[] { id != null ? id.Kind : "", id != null ? id.Model : "", maker != name && maker != "" ? maker : "" }.Where(z => z != "").Distinct());
                     string val = d.Ip + "  ·  " + (what != "" ? what + "  ·  " : "") + (now2 ? "here now" + (pinged ? (double.IsNaN(ms) ? " (doesn't answer ping)" : ", " + Math.Round(ms).ToString(CultureInfo.InvariantCulture) + " ms") : "") : "last seen " + DevInfo.When(d.Last)) + "  ·  first seen " + DevInfo.When(d.First);
                     string adv = (w != null ? "★ Watched: " + DevWatch.Summary(w) + ". " : "") + (id != null && id.Via != "" ? "Told us via " + id.Via + ". " : "") + d.Mac;
-                    int lv = w != null && w.Ms.Values(1).Length > 0 && double.IsNaN(w.Ms.Last) ? 1 : now2 ? 0 : 3;
+                    int lv = w != null && w.Here && w.Ms.Values(1).Length > 0 && double.IsNaN(w.Ms.Last) ? 1 : now2 ? 0 : 3;
                     rows.Add(R(lv, (d.Watch ? "★ " : "") + name, val, adv, "i"));
                 }
             }
@@ -438,7 +453,7 @@ namespace AdeeboMeter
             if (err == "stopped") { rows.Add(R(3, "Devices", "didn't finish in time - Windows was slow to list the devices", "", "u")); return rows; }   /* a part of the list never reads as "no problems" */
             if (all.Count == 0) { rows.Add(R(2, "Devices", err != "" && err != "cut" ? err : "Windows listed no devices", "", "u")); return rows; }
             if (err == "cut") rows.Add(R(3, "Devices", "only the first 3,000 Windows listed were read - a device past them isn't checked", "", "u"));   /* T17-5 */
-            var probs = all.Where(d => d.Problem != 0 && d.Problem != 45 && d.Problem != 22).ToList();   /* review: 22 = turned off on purpose (Disable device) - information, not a problem */
+            var probs = all.Where(d => d.Problem != 0 && d.Problem != 45 && d.Problem != 47 && d.Problem != 22).ToList();   /* 47 = safely removed and still in its port; review: 22 = turned off on purpose (Disable device) - information, not a problem */
             var off = all.Where(d => d.Problem == 22).ToList();
             rows.Add(R(probs.Count > 0 ? 2 : 0, "Devices with a problem", probs.Count == 0 ? "none - every device Windows sees is working" : probs.Count + " - listed first below", "", "w"));
             foreach (var d in probs.Take(20)) { var p = DevInfo.Problem(d.Problem); rows.Add(R(2, Draw.Trunc(d.Name != "" ? d.Name : d.Id, 50), p[0] + " (code " + d.Problem + ")", p[1], "w")); }
@@ -453,7 +468,7 @@ namespace AdeeboMeter
                 rows.Add(R(3, cls[1].ToUpperInvariant(), l.Count > 15 ? "the first 15 of " + l.Count : "", "", "w")); l = l.Take(15).ToList();
                 foreach (var d in l)
                 {
-                    double years = d.DriverDate == DateTime.MinValue || DevInfo.Inbox(d.DriverDate) ? 0 : (DateTime.Now - d.DriverDate).TotalDays / 365.25; bool old = cls[0] == "Net" && years >= 3 && d.Provider.IndexOf("Microsoft", StringComparison.OrdinalIgnoreCase) < 0;
+                    double years = d.DriverDate == DateTime.MinValue || DevInfo.Inbox(d.DriverDate) ? 0 : (DateTime.Now - d.DriverDate).TotalDays / 365.25; bool old = cls[0] == "Net" && !Regex.IsMatch(d.Id ?? "", @"^(ROOT|SWD)\\", RegexOptions.IgnoreCase) /* a VPN's or a virtual machine's adapter: no maker's site has a newer one */ && years >= 3 && d.Provider.IndexOf("Microsoft", StringComparison.OrdinalIgnoreCase) < 0;
                     rows.Add(R(old ? 1 : 3, Draw.Trunc(d.Name, 50), d.DriverVer + (DevInfo.Inbox(d.DriverDate) ? " · Windows' own driver (updated with Windows)" : d.DriverDate != DateTime.MinValue ? " · " + d.DriverDate.ToString(AdeeboMeter.Draw.Loc("d MMM yyyy"), CultureInfo.CurrentCulture) + " (" + DevInfo.Age(d.DriverDate) + ")" : "") + (d.Provider != "" ? " · " + d.Provider : ""), old ? "An old network driver is a common cause of drops and slow Wi-Fi - the maker's site (or the PC maker's support page) usually has a newer one." : "", "w"));
                 }
             }

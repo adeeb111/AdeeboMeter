@@ -185,8 +185,11 @@ namespace AdeeboMeter
 
         // ---------- LTE and 5G NR peak throughput (NR: TS 38.306 4.1.2, FR1; LTE: resource blocks × 12 × 14 symbols, ~25% overhead)
         static readonly Dictionary<int, int[]> NrPrb = new Dictionary<int, int[]> {   /* TS 38.101-1 table 5.3.2-1: bandwidth (MHz) -> max PRB for 15 / 30 / 60 kHz */
-            { 5, new[] { 25, 11, 0 } }, { 10, new[] { 52, 24, 11 } }, { 15, new[] { 79, 38, 18 } }, { 20, new[] { 106, 51, 24 } }, { 25, new[] { 133, 65, 31 } }, { 30, new[] { 160, 78, 38 } },
-            { 40, new[] { 216, 106, 51 } }, { 50, new[] { 270, 133, 65 } }, { 60, new[] { 0, 162, 79 } }, { 70, new[] { 0, 189, 93 } }, { 80, new[] { 0, 217, 107 } }, { 90, new[] { 0, 245, 121 } }, { 100, new[] { 0, 273, 135 } } };
+            { 5, new[] { 25, 11, 0 } }, { 10, new[] { 52, 24, 11 } }, { 15, new[] { 79, 38, 18 } }, { 20, new[] { 106, 51, 24 } }, { 25, new[] { 133, 65, 31 } }, { 30, new[] { 160, 78, 38 } }, { 35, new[] { 188, 92, 44 } },
+            { 40, new[] { 216, 106, 51 } }, { 45, new[] { 242, 119, 58 } }, { 50, new[] { 270, 133, 65 } }, { 60, new[] { 0, 162, 79 } }, { 70, new[] { 0, 189, 93 } }, { 80, new[] { 0, 217, 107 } }, { 90, new[] { 0, 245, 121 } }, { 100, new[] { 0, 273, 135 } } };
+        // how much of the raw bits the largest block TS 36.213 allows carries, one layer on 100 resource blocks (raw = 100 × 12 × 14 a millisecond × bits):
+        // QPSK 15,840 of 33,600; 16QAM 30,576 of 67,200; 64QAM 75,376 of 100,800; 256QAM 97,896 of 134,400
+        static double LteShare(int qm) { return qm == 2 ? 15840.0 / 33600 : qm == 4 ? 30576.0 / 67200 : qm == 8 ? 0.7284 : 0.75; }
         public static List<string[]> Cellular(string techText, string bwText, string mimoText, string scsText)
         {
             string tech = (techText ?? "").Trim().ToLowerInvariant(); bool nr = tech.Contains("nr") || tech.Contains("5g");
@@ -218,8 +221,8 @@ namespace AdeeboMeter
                 if (bw > 20) return Need("Bandwidth", "an LTE carrier is at most 20 MHz - add carriers with aggregation");
                 if (bw != 1.4 && bw != 3 && bw != 5 && bw != 10 && bw != 15 && bw != 20) return Need("Bandwidth", "an LTE carrier is 1.4, 3, 5, 10, 15 or 20 MHz");   /* FRESH-008 */
                 double rb = bw == 1.4 ? 6 : bw * 5;
-                mbps = rb * 12 * 14000 * qm * layers * (qm == 8 ? 0.7284 : 0.75) / 1e6;   /* the largest block TS 36.213 allows: 97,896 bits a millisecond a layer for 256QAM on 100 blocks (391.6 Mbps with 4), 75,376 for 64QAM */
-                rows.Add(R(0, "Peak (downlink)", F(mbps, "0") + " Mbps", "Resource blocks × 12 subcarriers × 14 symbols a millisecond × bits per symbol × layers, less about a quarter for control, reference signals and coding.", "i"));
+                mbps = rb * 12 * 14000 * qm * layers * LteShare(qm) / 1e6;   /* the largest block TS 36.213 allows: 97,896 bits a millisecond a layer for 256QAM on 100 blocks (391.6 Mbps with 4), 75,376 for 64QAM */
+                rows.Add(R(0, "Peak (downlink)", F(mbps, "0") + " Mbps", "Resource blocks × 12 subcarriers × 14 symbols a millisecond × bits per symbol × layers, less what control, reference signals and coding take (" + F((1 - LteShare(qm)) * 100, "0") + "% here).", "i"));
                 rows.Add(R(3, "Carrier", F(bw, "0.#") + " MHz · " + F(rb, "0") + " resource blocks · " + layers + (layers == 1 ? " layer · " : " layers · ") + (1 << qm) + "QAM", "", "i"));
             }
             rows.Add(R(3, "What you'll see", "about " + F(mbps * 0.3, "0") + "-" + F(mbps * 0.6, "0") + " Mbps on a good day - the cell is shared and the signal is rarely perfect", "", "i"));
@@ -357,6 +360,8 @@ namespace AdeeboMeter
         }
 
         // ---------- UPS runtime from battery energy and load
+        // minutes a UPS still lasts, one limit for the calculator and the SNMP reading: under 5 is too short to close things down, under 10 is tight
+        internal static int UpsLv(double minutes) { return double.IsNaN(minutes) || minutes < 0 ? 3 : minutes < 5 ? 2 : minutes < 10 ? 1 : 0; }
         public static List<string[]> Ups(string battText, string loadText, string effText)
         {
             string b = (battText ?? "").ToLowerInvariant(); double wh;
@@ -390,7 +395,7 @@ namespace AdeeboMeter
             double hours = wh * eff / load, real = hours * (load > wh ? 0.6 : 0.8);
             if (!Finite(hours, real)) return Need("Battery", "those numbers don't make a runtime - check them");
             return new List<string[]> {
-                R(real < 5.0 / 60 ? 1 : 0, "Runtime", "about " + Dur(real * 3600) + " at " + F(load, "0") + " W", "Energy × inverter efficiency ÷ load, less ~20% (more at heavy loads) for battery chemistry and age.", "i"),
+                R(UpsLv(real * 60), "Runtime", "about " + Dur(real * 3600) + " at " + F(load, "0") + " W", "Energy × inverter efficiency ÷ load, less ~20% (more at heavy loads) for battery chemistry and age.", "i"),
                 R(3, "On paper", Dur(hours * 3600) + " from " + F(wh, "0") + " Wh at " + Pct(eff * 100) + " efficiency" + effHow, "", "i"),
                 R(3, "Rule of thumb", "batteries lose a lot of runtime after 3-5 years - test it once a year", "", "i") };
         }
@@ -458,6 +463,23 @@ namespace AdeeboMeter
         }
 
         // ---------- streaming: the bitrate for a resolution and frame rate, the upload it needs, the data it uses
+        // YouTube's minimum for live streams in Mbps (support.google.com/youtube/answer/2853702, read 1 Jan 2027): height -> H.264 at 30 and 60 fps, AV1 or HEVC at 30 and 60
+        static readonly Dictionary<int, double[]> LiveMin = new Dictionary<int, double[]> { { 2160, new[] { 11, 14, 8, 10.0 } }, { 1440, new[] { 7, 8, 5, 6.0 } }, { 1080, new[] { 5, 6, 4, 4.0 } }, { 720, new[] { 3, 3, 2, 2.0 } }, { 480, new[] { 0.4, 0.4, 0.3, 0.3 } } };
+        internal static double LiveFloor(int h, int fps, string cname)
+        {
+            double[] v; if (cname == "VP9" || fps < 24 || fps > 60 || !LiveMin.TryGetValue(h, out v)) return double.NaN;
+            return v[(cname == "H.264" ? 0 : 2) + (fps > 30 ? 1 : 0)] * 1e6;
+        }
+        internal static double StreamVideo(int h, int fps, double codec, string cname)
+        {
+            double v = h * 16.0 / 9 * h * fps * 0.055 * Math.Pow(1080.0 / h, 0.25) * codec, f = LiveFloor(h, fps, cname); return double.IsNaN(f) ? v : Math.Max(v, f);
+        }
+        // the biggest smaller stream this upload carries with half of it spare - or none (1 Jan 2027: "drop to 720p" was said where 720p didn't fit either)
+        internal static string Fits(double up, int h, int fps, double codec, string cname)
+        {
+            foreach (int f in new[] { fps, 30 }.Where(x => x <= fps).Distinct()) foreach (int x in new[] { 2160, 1440, 1080, 720, 480, 360 }) if ((x < h || x == h && f < fps) && up >= (StreamVideo(x, f, codec, cname) + 160e3) * 1.5) return x + "p" + f + " would fit";
+            return "no usual size fits either - use a faster line";
+        }
         public static List<string[]> Stream(string resText, string codecText, string upText)
         {
             string r = (resText ?? "").ToLowerInvariant(); var m = Regex.Match(r, @"(\d{3,4})\s*p\s*(\d{2,3})?"); int h, fps;
@@ -470,16 +492,16 @@ namespace AdeeboMeter
             double codec = c.Contains("av1") ? 0.55 : c.Contains("hevc") || c.Contains("265") || c.Contains("vp9") ? 0.65 : 1.0; string cname = codec == 0.55 ? "AV1" : c.Contains("vp9") ? "VP9" : codec == 0.65 ? "HEVC" : "H.264";
             bool odd = c.Trim() != "" && cname == "H.264" && !c.Contains("264") && !c.Contains("avc");   /* FRESH-023: an unknown codec is said, not hidden */
             double bpp = 0.055 * Math.Pow(1080.0 / h, 0.25);   /* bits per pixel for good live quality in H.264; big frames need a little less per pixel */
-            double video = w * h * fps * bpp * codec, audio = 160e3, total = video + audio;
+            double video = StreamVideo(h, fps, codec, cname), audio = 160e3, total = video + audio; double floor = LiveFloor(h, fps, cname);
             var rows = new List<string[]> {
-                R(0, "Bitrate", Bits(total) + " (" + cname + ", video " + Bits(video) + " + audio 160 kbps)", "Pixels × frames × about " + F(bpp, "0.###") + " bits each for H.264, less for HEVC and AV1. Fast games want more; talking heads need less.", "i"),
+                R(0, "Bitrate", Bits(total) + " (" + cname + ", video " + Bits(video) + " + audio 160 kbps)", "Pixels × frames × about " + F(bpp, "0.###") + " bits each for H.264, less for HEVC and AV1. Fast games want more; talking heads need less." + (double.IsNaN(floor) ? "" : " Never under YouTube's own minimum for a live stream of this size (" + Bits(floor) + ")."), "i"),
                 R(3, "Upload you need", "at least " + Bits(total * 1.5) + " - 50% headroom so the stream doesn't drop when someone else uploads", "", "i"),
                 R(3, "Data", ByteSize(total / 8 * 3600) + " an hour · " + ByteSize(total / 8 * 3600 * 4) + " for a 4-hour stream or recording", "", "i") };
             if (odd) rows.Insert(1, R(1, "Codec", "\"" + (codecText ?? "").Trim() + "\" isn't one I know - shown as H.264 (AV1, HEVC and VP9 need less)", "", "i"));
             double up = Speed(upText);
             if (!string.IsNullOrWhiteSpace(upText) && double.IsNaN(up)) rows.Insert(1, R(1, "Your upload", "\"" + upText.Trim() + "\" isn't a speed - type e.g. 20 Mbps", "", "i"));   /* bug-hunt L-130 */
             if (up == 0) rows.Insert(1, R(2, "Your upload", "none - the stream can't start", "Run the speed test for your real upload.", "i"));   /* FRESH-074 */
-            if (!double.IsNaN(up) && up > 0) rows.Insert(1, R(up < total * 1.5 ? (up < total ? 2 : 1) : 0, "Your upload", Bits(up) + (up < total ? " - too slow; drop to " + (h > 720 ? "720p" : "a lower frame rate") : up < total * 1.5 ? " - just about; no headroom" : " - plenty"), "Run the speed test for your real upload.", "i"));
+            if (!double.IsNaN(up) && up > 0) rows.Insert(1, R(up < total * 1.5 ? (up < total ? 2 : 1) : 0, "Your upload", Bits(up) + (up < total ? " - too slow; " + Fits(up, h, fps, codec, cname) : up < total * 1.5 ? " - just about; no headroom" : " - plenty"), "Run the speed test for your real upload.", "i"));
             return rows;
         }
 
@@ -638,7 +660,7 @@ namespace AdeeboMeter
             if (!Finite(pt) || pt <= 0) return Need("Packet time", "more than 0 - usually 20 ms (a plain number is ms; 0.02 s works too)");   /* FRESH-051 */
             pt = Math.Round(pt, 6);
             double buf = Math.Ceiling(pdv * 1.5 / pt) * pt; if (buf < pt) buf = pt;
-            string c = (codecText ?? "").ToLowerInvariant(); double cd = c.Contains("729") ? 25 : c.Contains("opus") ? 26.5 : 1;   /* codec + look-ahead delay, ms */
+            string c = (codecText ?? "").ToLowerInvariant(); double cd = c.Contains("729") ? 5 : c.Contains("opus") ? 6.5 : 1;   /* the codec's look-ahead, ms - the frame itself is the packet time, counted once */
             bool known = c.Trim() == "" || c.Contains("729") || c.Contains("opus") || c.Contains("711") || c.Contains("pcm");   /* FRESH-052 */
             double net = pd.Length >= 2 ? Math.Min(pd[0], pd[1]) : 40;
             double m2e = cd + pt + net + buf; if (!Finite(buf, m2e)) return Need("Delay variation", "type e.g. 30 ms, or the measured range 20-70 ms");

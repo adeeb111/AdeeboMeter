@@ -32,6 +32,7 @@ namespace AdeeboMeter
             foreach (var t in MxNs) { if (run.Stop) { rows.Add(R(1, "Stopped", "stopped by you before the check finished - nothing was compared or kept", "", "m")); return rows; }   /* release check: never an empty answer */ var d = Toolkit.Dig(host, t, "", m).Where(r => r.Length > 2 && (r[1] == t || r[1].StartsWith(t + " ", StringComparison.Ordinal))).Select(r => System.Text.RegularExpressions.Regex.Replace(r[2].Split(DotS, StringSplitOptions.None)[0], @"\s*\(TTL[^)]*\)", "").Trim())   /* review 1.1.6 P3 #5: rows are "MX  example.com", and the TTL counts down */.OrderBy(x => x, StringComparer.Ordinal).ToArray(); if (d.Length > 0) now["DNS " + t] = string.Join(" ", d); }
             run.Status = L.T("Open ports..."); var open = new List<int>();
             foreach (var p in Watched.Concat(Watched.Contains(port) ? Enumerable.Empty<int>() : new[] { port })) { if (run.Stop) { rows.Add(R(1, "Stopped", "stopped by you before the check finished - nothing was compared or kept", "", "m")); return rows; }   /* release check: never an empty answer */ using (var c = Toolkit.Open(host, p, 2000)) if (c != null) open.Add(p); }
+            foreach (var p in WasOpen(host).Where(z => !open.Contains(z)).Take(12).ToList()) { if (run.Stop) break; using (var c = Toolkit.Open(host, p, 4000)) if (c != null) open.Add(p); } open.Sort();   /* 1 Jan 2027: a port open last time and silent now is asked once more - one lost packet isn't a change */
             now["Open ports"] = open.Count == 0 ? "(none of " + (Watched.Length + (Watched.Contains(port) ? 0 : 1)) + ")"   /* L-203: the ports really tried */ : string.Join(" ", open.Select(p => p.ToString(CultureInfo.InvariantCulture)).ToArray());
             // bug-hunt ML-103: the certificate on the port you named too (8443, 993, 636...), not only 443
             int certPort = open.Contains(port) && port != 22 && port != 25 && port != 80 && port != 53 ? port : open.Contains(443) ? 443 : -1;
@@ -64,8 +65,8 @@ namespace AdeeboMeter
 
             if (histUnread) { }
             else if (last == null) rows.Add(R(3, "First check", host + " - " + now.Count + " things noted" + (saved ? "" : " (not kept)") + ". Run it again later (after a deploy, a renewal, a migration) to see what changed.", "Kept in AdeeboMeter's own folder (servers), last 30 checks.", "m"));
-            else rows.Add(R(changes.Count == 0 ? 0 : 1, "Since " + hist[hist.Count - (outage ? 1 : 2)].Key.ToString(AdeeboMeter.Draw.Loc("d MMM HH:mm"), CultureInfo.CurrentCulture), changes.Count == 0 ? "nothing changed" : changes.Count + " change" + (changes.Count == 1 ? "" : "s"), "", "m"));
-            foreach (var c in changes) rows.Add(R(c[0].StartsWith("Certificate expires", StringComparison.Ordinal) || c[0] == "Open ports" || c[0] == "DNS A" ? 1 : 3, c[0], c[1] + "  →  " + c[2], "", "m"));
+            else rows.Add(R(changes.Count == 0 ? 0 : changes.All(c => (c[0] == "DNS A" || c[0] == "DNS AAAA") && Rotation(c[1], c[2])) ? 3 : 1, "Since " + hist[hist.Count - (outage ? 1 : 2)].Key.ToString(AdeeboMeter.Draw.Loc("d MMM HH:mm"), CultureInfo.CurrentCulture), changes.Count == 0 ? "nothing changed" : changes.Count + " change" + (changes.Count == 1 ? "" : "s"), "", "m"));
+            foreach (var c in changes) { bool dns = c[0] == "DNS A" || c[0] == "DNS AAAA", turn = dns && Rotation(c[1], c[2]); rows.Add(R(c[0].StartsWith("Certificate expires", StringComparison.Ordinal) || c[0] == "Open ports" || c[0] == "DNS A" && !turn ? 1 : 3, c[0], c[1] + "  →  " + c[2], dns ? (turn ? "Likely just taking turns: big names answer with a different few of their addresses each time." : "If you didn't move it, ask who did. Big names also change addresses by themselves.") : "", "m")); }
             rows.Add(R(-1, "NOW", "", "", "m"));
             foreach (var kv in now) rows.Add(R(3, kv.Key, kv.Value, "", "m"));
             // earlier changes, as a timeline (newest first)
@@ -75,18 +76,35 @@ namespace AdeeboMeter
             if (past.Count > 0) { rows.Add(R(-1, "EARLIER CHANGES", hist.Count + " checks kept", "", "m")); rows.AddRange(past); }
             return rows;
         }
+        // the ports open at the last kept check
+        static List<int> WasOpen(string host)
+        {
+            var l = new List<int>(); string file = Path.Combine(Path.Combine(Program.DataDir, "servers"), Safe(host) + ".txt");
+            try { var last = File.Exists(file) ? File.ReadAllLines(file).LastOrDefault(z => z != "") : null; var f = last == null ? null : last.Split(Tab).FirstOrDefault(z => z.StartsWith("Open ports=", StringComparison.Ordinal)); int p; if (f != null) foreach (var s in f.Substring(11).Split(' ')) if (int.TryParse(s, NumberStyles.None, CultureInfo.InvariantCulture, out p) && p > 0 && p < 65536) l.Add(p); }
+            catch (IOException) { } catch (UnauthorizedAccessException) { }
+            return l;
+        }
+        // two answers that share an address, or whose addresses all come from the same blocks: one set of servers taking turns, not a move
+        internal static bool Rotation(string a, string b)
+        {
+            var x = (a ?? "").Split(' ').Where(z => z.IndexOfAny(new[] { '.', ':' }) > 0).ToList(); var y = (b ?? "").Split(' ').Where(z => z.IndexOfAny(new[] { '.', ':' }) > 0).ToList(); if (x.Count == 0 || y.Count == 0) return false;
+            if (x.Count + y.Count > 2 && x.Intersect(y).Any()) return true;
+            Func<string, string> block = z => z.IndexOf(':') >= 0 ? string.Join(":", z.Split(':').Take(2)) : string.Join(".", z.Split('.').Take(2)); return x.Count + y.Count > 2 && !x.Select(block).Except(y.Select(block)).Any();
+        }
         internal static string Safe(string host) { var sb = new StringBuilder(); foreach (char c in host) sb.Append(char.IsLetterOrDigit(c) || c == '.' || c == '-' ? c : '_'); return sb.ToString(); }
         static void Cert(string host, out string issuer, out string expires, out string fp) { DateTime na; Cert(host, 443, out issuer, out expires, out fp, out na); }
         [System.Diagnostics.CodeAnalysis.SuppressMessage("Security", "CA5359", Justification = "reads the certificate only - nothing is sent")]
         static void Cert(string host, int port, out string issuer, out string expires, out string fp, out DateTime notAfter) { TlsWhy.Found f; Cert(host, port, out issuer, out expires, out fp, out notAfter, out f); }
         [System.Diagnostics.CodeAnalysis.SuppressMessage("Security", "CA5359", Justification = "reads the certificate only - nothing is sent")]
-        static void Cert(string host, int port, out string issuer, out string expires, out string fp, out DateTime notAfter, out TlsWhy.Found fault)
+        static void Cert(string host, int port, out string issuer, out string expires, out string fp, out DateTime notAfter, out TlsWhy.Found fault) { DateTime from; Cert(host, port, out issuer, out expires, out fp, out notAfter, out fault, out from); }
+        [System.Diagnostics.CodeAnalysis.SuppressMessage("Security", "CA5359", Justification = "reads the certificate only - nothing is sent")]
+        static void Cert(string host, int port, out string issuer, out string expires, out string fp, out DateTime notAfter, out TlsWhy.Found fault, out DateTime notBefore)
         {
-            var bad = fault = new TlsWhy.Found(); issuer = expires = fp = ""; notAfter = DateTime.MinValue; System.Security.Cryptography.X509Certificates.X509Certificate2 got = null;
+            var bad = fault = new TlsWhy.Found(); issuer = expires = fp = ""; notAfter = notBefore = DateTime.MinValue; System.Security.Cryptography.X509Certificates.X509Certificate2 got = null;
             try { using (var c = Toolkit.Open(host, port, 4000)) { if (c == null) { fault = new TlsWhy.Found { Say = Toolkit.OpenWhy != "" ? Toolkit.OpenWhy : "no answer on port " + port }; return; } using (var ssl = new SslStream(c.GetStream(), false, (o, cert, ch, e) => { if (cert != null) got = new System.Security.Cryptography.X509Certificates.X509Certificate2(cert); bad = TlsWhy.Of(cert, ch, e, host); return true; })) { var hs = System.Threading.Tasks.Task.Factory.StartNew(() => ssl.AuthenticateAsClient(host)); bool done; try { done = hs.Wait(8000); } catch (AggregateException) { done = true; } if (!done) { c.Close(); try { hs.Wait(1000); } catch (AggregateException) { } } } } }   /* review 1.1.6 P3 #3: an 8 s deadline - a port that accepts and then waits can't hang the tool (closing the socket ends the handshake) */
             catch (IOException) { } catch (System.Security.Authentication.AuthenticationException) { } catch (SocketException) { }
             fault = bad; if (got == null) return;
-            using (got) { notAfter = got.NotAfter; issuer = got.GetNameInfo(System.Security.Cryptography.X509Certificates.X509NameType.SimpleName, true); expires = got.NotAfter.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture); fp = got.GetCertHashString().Substring(0, 16); }
+            using (got) { notAfter = got.NotAfter; notBefore = got.NotBefore; issuer = got.GetNameInfo(System.Security.Cryptography.X509Certificates.X509NameType.SimpleName, true); expires = got.NotAfter.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture); fp = got.GetCertHashString().Substring(0, 16); }
         }
         static string Banner(string host, int port)
         {

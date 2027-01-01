@@ -96,7 +96,8 @@ namespace AdeeboMeter
         {
             var pt = LatestPatchTuesday(today); string month = pt.ToString("MMMM", CultureInfo.InvariantCulture);
             if (lastInstalled == DateTime.MinValue) return R(3, "Windows security fixes", Security.NoAnswer(late, "Windows didn't say when it last installed an update"), "Settings › Windows Update shows it.", "i", "fix:ms-settings:windowsupdate");
-            if (lastInstalled.Date >= pt) return R(0, "Windows security fixes", "has " + month + "'s update (out " + pt.ToString("d MMM", CultureInfo.InvariantCulture) + ")", "", "i", "fix:ms-settings:windowsupdate");
+            if (lastInstalled.Date >= pt) return R(0, "Windows security fixes", "updated since " + month + "'s fixes came out (" + pt.ToString("d MMM", CultureInfo.InvariantCulture) + ")", "An update was installed on " + lastInstalled.ToString("d MMM", CultureInfo.InvariantCulture) + ". Settings › Windows Update › Update history says which.", "i", "fix:ms-settings:windowsupdate");
+            if ((today.Date - pt).TotalDays <= 7 && lastInstalled.Date < LatestPatchTuesday(pt.AddDays(-1))) return PatchRow(pt.AddDays(-1), lastInstalled, kev, haveList, late);   /* 1 Jan 2027: the week's grace is for this month's fixes - a PC that also missed the months before is still behind */
             if ((today.Date - pt).TotalDays <= 7) return R(3, "Windows security fixes", month + "'s update came out " + pt.ToString("d MMM", CultureInfo.InvariantCulture) + " - Windows usually installs it within a week", "", "i", "fix:ms-settings:windowsupdate");
             // which months are missing: every Patch Tuesday after the last install
             var first = pt; int months = 1;

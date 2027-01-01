@@ -66,7 +66,7 @@ namespace AdeeboMeter
                                     if (a == null || !string.Equals(Convert.ToString(a.GetValue("NetCfgInstanceId", ""), CultureInfo.InvariantCulture), nic.Id, StringComparison.OrdinalIgnoreCase)) continue;
                                     int pnp = Convert.ToInt32(a.GetValue("PnPCapabilities", 0), CultureInfo.InvariantCulture);
                                     bool saver = (pnp & 0x18) == 0;
-                                    rows.Add(R(saver ? 1 : 0, "Adapter power saving", saver ? "Windows may switch the adapter off to save power" : "off", saver ? "On laptops this is a common cause of drops after idle. Device Manager > the adapter > Power Management > untick 'Allow the computer to turn off this device'." : "", "w"));
+                                    rows.Add(R(saver ? 3 : 0, "Adapter power saving", saver ? "Windows may switch the adapter off to save power - how Windows comes" : "off", saver ? "Only worth changing if the connection drops after the PC was idle. Device Manager > the adapter > Power Management > untick 'Allow the computer to turn off this device'." : "", "w"));
                                     string sd = Convert.ToString(a.GetValue("*SpeedDuplex", ""), CultureInfo.InvariantCulture);
                                     if (sd != "" && nic.NetworkInterfaceType == NetworkInterfaceType.Ethernet) rows.Add(R(sd == "0" ? 0 : 1, "Speed and duplex", sd == "0" ? "automatic" : "fixed by hand (setting " + sd + ")", sd == "0" ? "" : "A fixed speed / duplex that doesn't match the switch causes errors and slow transfers. Usually it should be automatic.", "w"));
                                 }
@@ -85,7 +85,7 @@ namespace AdeeboMeter
                         else if (u.PrefixOrigin == PrefixOrigin.Dhcp) { var left = TimeSpan.FromSeconds(u.DhcpLeaseLifetime); bool leftKnown = false;
                             // 1.1.6 test: .NET's lifetime said 162 h while the DHCP tool said 47 h - the registry's end time is the real one
                             try { using (var lk = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Services\Tcpip\Parameters\Interfaces\" + nic.Id)) { var v = lk == null ? null : lk.GetValue("LeaseTerminatesTime"); long t = 0; if (v != null && (v is int ? (t = (uint)(int)v) >= 0 : long.TryParse(v.ToString(), out t)) && t > 0 && t < 0xFFFFFFFFL) { var end = new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc).AddSeconds(t).ToLocalTime(); if (end > DateTime.Now) { left = end - DateTime.Now; leftKnown = true; } } } } catch (System.Security.SecurityException) { } catch (UnauthorizedAccessException) { } catch (System.IO.IOException) { } if (!leftKnown) rows.Add(R(3, "DHCP lease", ip + " · a " + (left.TotalHours >= 1 ? left.TotalHours.ToString("0", CultureInfo.CurrentCulture) + " h" : left.TotalMinutes.ToString("0", CultureInfo.CurrentCulture) + " min") + " lease - how much is left couldn't be read", "", "w"));   /* 19 Dec (T85-3): the lease's length isn't the time left */
-                            else rows.Add(R(left.TotalMinutes < 10 ? 1 : 0, "DHCP lease", ip + " · " + (left.TotalHours >= 1 ? left.TotalHours.ToString("0", CultureInfo.CurrentCulture) + " h" : left.TotalMinutes.ToString("0", CultureInfo.CurrentCulture) + " min") + " left", "", "w")); }
+                            else rows.Add(R(left.TotalSeconds * 8 < u.DhcpLeaseLifetime || u.DhcpLeaseLifetime <= 0 && left.TotalMinutes < 10 ? 1 : 0, "DHCP lease",   /* 1 Jan 2027: under an eighth of the lease left is past the time Windows renews it - a short guest lease isn't */ ip + " · " + (left.TotalHours >= 1 ? left.TotalHours.ToString("0", CultureInfo.CurrentCulture) + " h" : left.TotalMinutes.ToString("0", CultureInfo.CurrentCulture) + " min") + " left", "", "w")); }
                     }
                 }
                 catch (Exception e) { Program.Log("lease: " + e.Message); }
@@ -115,10 +115,18 @@ namespace AdeeboMeter
                 string reason = Reason(e.Text);
                 rows.Add(R(2, e.T.ToString(AdeeboMeter.Draw.Loc("ddd HH:mm"), CultureInfo.CurrentCulture), Draw.Trunc(reason != "" ? reason : First(e.Text), 140), Hint(e.Text), "w"));
             }
-            if (rows.Count == 0) rows.Add(R(e1 != "" && e2 != "" ? 1 : e1 != "" || e2 != "" ? 3 : 0, "Network sign-in",   /* 19 Dec (T12-15): half the evidence unread is not a green all-clear */ e1 != "" && e2 != "" ? e1 : "no failed sign-ins in the last 7 days (" + (e1 != "" ? "wired 802.1X - the Wi-Fi log couldn't be read" : e2 != "" ? "Wi-Fi - the wired 802.1X log couldn't be read" : "Wi-Fi or wired 802.1X") + ")", "", e1 != "" || e2 != "" ? "u" : "w"));
+            var radio = wl.Where(x => x.Id == 8002 && !wlF.Contains(x) && !Away(x.Text, EvLog.Field(x.Xml, "ReasonCode"))).OrderByDescending(x => x.T).ToList();
+            if (radio.Count > 0) rows.Add(R(radio.Count >= 3 ? 1 : 3, "Wi-Fi connects that failed, 7 days", radio.Count + " before any sign-in was tried · last " + radio[0].T.ToString(AdeeboMeter.Draw.Loc("ddd d MMM HH:mm"), CultureInfo.CurrentCulture) + ": " + Draw.Trunc(Reason(radio[0].Text), 100), radio.Count >= 3 ? "The radio link didn't come up: a weak signal, or the Wi-Fi driver. Not a wrong password." : "", "w"));
+            if (allF.Count == 0) rows.Add(R(e1 != "" && e2 != "" ? 3 : e1 != "" || e2 != "" ? 3 : 0, "Network sign-in",   /* 19 Dec (T12-15): half the evidence unread is not a green all-clear */ e1 != "" && e2 != "" ? e1 : "no failed sign-ins in the last 7 days (" + (e1 != "" ? "wired 802.1X - the Wi-Fi log couldn't be read" : e2 != "" ? "Wi-Fi - the wired 802.1X log couldn't be read" : "Wi-Fi or wired 802.1X") + ")", "", e1 != "" || e2 != "" ? "u" : "w"));
             return rows;
         }
-        // a Wi-Fi connect that failed for a reason that isn't the sign-in: the network out of range or gone, the user cancelled
+        // the failed connects that aren't a sign-in and that weren't the network being away or the user stopping it: the driver, the radio
+        internal static bool Away(string text, string code)
+        {
+            switch (code) { case "163842": case "163851": case "229396": case "229377": case "294929": case "163841": case "163844": case "163846": return true; }
+            string r = Reason(text).ToLowerInvariant(); return r == "" || Regex.IsMatch(r, @"not available|not visible|out of range|not in range|no longer available|cancel|by the user|was disconnected by|no connectable");
+        }
+        // a Wi-Fi connect that failed for a reason that isn't the sign-in: the network out of range or gone, the user cancelled, the driver
         internal static bool NotSignIn(int id, string text) { return NotSignIn(id, text, ""); }
         // code: Windows' own number for the reason (wlanapi's WLAN_REASON_CODE), the same in every language - the text is in the
         // display language, so on a French PC a network out of range read as a failed sign-in
@@ -129,23 +137,27 @@ namespace AdeeboMeter
             {
                 case "163842": case "163851": case "229396": return true;   /* not visible, not available, no access point in sight */
                 case "229377": case "294929": return true;                  /* cancelled */
+                /* 1 Jan 2027 (read from Windows' own WlanReasonCodeToString): security failed, timed out or didn't start */
+                case "229380": case "229381": case "229382": case "229383": case "229385": return false;
+                case "163853": case "163854": return false;                 /* the password may be wrong, or nobody typed what it asked for */
             }
+            int n; if (int.TryParse(code, NumberStyles.None, CultureInfo.InvariantCulture, out n)) { if ((n >> 16) == 4 || (n >> 16) == 5) return false; /* the key exchange and 802.1X */ if ((n >> 16) >= 1 && (n >> 16) <= 3) return true; /* settings, the radio, the driver */ }
             string r = Reason(text); r = (r != "" ? r : text ?? "").ToLowerInvariant();   /* the reason alone when it has one - the rest names the SSID and the security type */
             if (Regex.IsMatch(r, @"eap|802\.1x|authenticat|credential|certificate|password|key exchange|4-way|rejected|denied")) return false;   /* sign-in words win */
-            return Regex.IsMatch(r, @"not available|out of range|not in range|no longer available|cancel|by the user|was disconnected by");
+            return Regex.IsMatch(r, @"not available|not visible|out of range|not in range|no longer available|cancel|by the user|was disconnected by|driver|associat|radio|adapter|no connectable|internal failure");
         }
         static string Reason(string t)
         {
             var m = Regex.Match(t ?? "", @"(Failure Reason|Reason Code|Reason|Error)\s*:\s*([^\r\n]+)", RegexOptions.IgnoreCase);
             return m.Success ? m.Groups[2].Value.Trim() : "";
         }
-        static string Hint(string t)
+        internal static string Hint(string t)
         {
-            t = (t ?? "").ToLowerInvariant();
+            t = EngPack.Why(t);
             if (t.Contains("certificate") && t.Contains("expired")) return "Your certificate (or the server's) has expired - IT needs to renew it.";
             if (t.Contains("certificate") || t.Contains("trust")) return "The PC doesn't trust the sign-in server's certificate, or has no valid certificate of its own - IT setting.";
             if (t.Contains("credential") || t.Contains("password") || t.Contains("logon")) return "Wrong or expired user name / password for the network.";
-            if (t.Contains("timeout") || t.Contains("no response")) return "The sign-in server (RADIUS) didn't answer - the network side, not your PC.";
+            if (t.Contains("timeout") || t.Contains("timed out") || t.Contains("no response")) return "The sign-in server (RADIUS) didn't answer - the network side, not your PC.";
             return "";
         }
     }

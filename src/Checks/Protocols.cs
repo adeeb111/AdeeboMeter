@@ -205,7 +205,8 @@ namespace AdeeboMeter
                     var t2 = ReadNtp(r, 32); var t3 = ReadNtp(r, 40);
                     double offset = ((t2 - t1).TotalMilliseconds + (t3 - t4).TotalMilliseconds) / 2, delay = (t4 - t1).TotalMilliseconds - (t3 - t2).TotalMilliseconds;
                     string refid = RefId(stratum, r);
-                    if (delay < 0 || delay > 10000 || t3 < t2) { rows.Add(R(2, h, "answered with timestamps that don't add up (delay " + Ms(delay) + ")", "This server's time can't be used.", "m")); return rows; }
+                    if (delay < 0 && delay >= -20 && t3 >= t2) delay = 0;   /* 1 Jan 2027: a server on the same network answers faster than this PC's clock ticks (about 16 ms), so the sum can come out just under 0 */
+                if (delay < 0 || delay > 10000 || t3 < t2) { rows.Add(R(2, h, "answered with timestamps that don't add up (delay " + Ms(delay) + ")", "This server's time can't be used.", "m")); return rows; }
                     rows.Add(R(stratum > 15 ? 2 : 0, h, "answers · stratum " + stratum + (stratum == 1 ? " (has its own clock: " + refid + ")" : " (gets time from " + refid + ")") + " · round trip " + Ms(delay), stratum > 15 ? "Stratum 16 means the server has no working time source of its own." : "", "m"));   /* L-14: stratum 0 is handled above as the kiss of death */
                     bool? right = null;
                     if (Math.Abs(offset) > 5000 && !Policy.NoOnline && Cfg.Portal) { var ck = WhyFails.Clock(); if (ck.Count > 0 && ck[0][1] == "Your clock") right = ck[0][2].StartsWith("right", StringComparison.Ordinal); }   /* 22 Dec: one server alone can't say whose clock is wrong */
@@ -271,6 +272,8 @@ namespace AdeeboMeter
                     if (implicitTls) { var ssl = new SslStream(st, false, (s, c, ch, e) => { if (c != null) cert = new X509Certificate2(c); bad = TlsWhy.Of(c, ch, e, h); return e == SslPolicyErrors.None; }); Tls(ssl, h, tc, 8000); st = ssl; }
                     var rd = new Lines(st, 20, run); var wr = new StreamWriter(st, Encoding.ASCII) { NewLine = "\r\n", AutoFlush = true };
                     string banner; try { banner = rd.Next() ?? ""; } catch (IOException e) { var se = e.InnerException as SocketException; if (se == null || se.SocketErrorCode != SocketError.TimedOut) throw; rows.Add(R(2, h + ":" + p, "the port is open, but no mail greeting came in 8 s", "A mail server speaks first. The service behind the port is hung or slow on purpose, or it isn't a mail server.", "m")); return rows; }
+                    /* 1 Jan 2027: a greeting can be several lines ("220-..." and then "220 ...", RFC 5321 4.2) - all of it is read before asking */
+                    if (kind == "SMTP") { string more = banner; for (int gi = 0; gi < 50 && more.Length > 3 && more[3] == '-'; gi++) { more = rd.Next(); if (more == null) break; } }
                     rows.Add(R(banner.StartsWith("220", StringComparison.Ordinal) || banner.StartsWith("* OK", StringComparison.Ordinal) || banner.StartsWith("+OK", StringComparison.Ordinal) ? 0 : 1, kind + " greeting (" + sw.ElapsedMilliseconds + " ms)", banner == "" ? "the server closed the connection without a word" : Draw.Trunc(banner, 140), "", "m"));
                     /* 19 Dec (T123-4): a server that refused at its greeting (554, a tarpit, a block) isn't asked anything more - the refusal is the answer */
                     if (kind == "SMTP" && !banner.StartsWith("220", StringComparison.Ordinal)) { if (banner == "") rows.Add(R(2, "No greeting", "connected, then closed before any greeting", "A server that turns this PC away says so with a 554. Silence means the service behind the port is down, busy, or it isn't a mail server.", "m")); else rows.Add(R(2, "Refused", "the server refused at its greeting - nothing more was asked", banner.StartsWith("421", StringComparison.Ordinal) ? "421 means not now: the server is busy or limits how often you connect. Try again in a few minutes." : "A 554 (or any non-220) greeting means no mail service for this PC: blocked address, wrong server, or a tarpit.", "m")); }
@@ -290,7 +293,7 @@ namespace AdeeboMeter
                     }
                     else if (kind == "IMAP") { wr.WriteLine("a1 CAPABILITY"); string l = ""; for (int li = 0; li < 12; li++) { string x = rd.Next(); if (x == null || x.StartsWith("a1 ", StringComparison.Ordinal)) break; l += (l == "" ? "" : " ") + x.Replace("* CAPABILITY ", ""); }   /* L-13: every line up to the tagged answer */ rows.Add(R(3, "Offers", Draw.Trunc(l, 160), "", "m")); wr.WriteLine("a2 LOGOUT"); }
                     else { wr.WriteLine("CAPA"); var caps = new List<string>(); string l; while ((l = rd.Next()) != null && l != "." && caps.Count < 20) caps.Add(l); rows.Add(R(3, "Offers", string.Join(" · ", caps.Skip(1)), "", "m")); wr.WriteLine("QUIT"); }
-                    if (cert != null) using (var cc = cert) { cert = null; double days = (cc.NotAfter - DateTime.Now).TotalDays; rows.Add(R(days < 0 ? 2 : days < 14 ? 1 : 0, "Certificate", cc.GetNameInfo(X509NameType.SimpleName, false) + " · expires " + cc.NotAfter.ToString(AdeeboMeter.Draw.Loc("d MMM yyyy"), CultureInfo.CurrentCulture), "", "m")); }
+                    if (cert != null) using (var cc = cert) { cert = null; double days = (cc.NotAfter - DateTime.Now).TotalDays; rows.Add(R(days < 0 ? 2 : Limits.CertLv(cc.NotBefore, cc.NotAfter, DateTime.Now), "Certificate", cc.GetNameInfo(X509NameType.SimpleName, false) + " · expires " + cc.NotAfter.ToString(AdeeboMeter.Draw.Loc("d MMM yyyy"), CultureInfo.CurrentCulture), "", "m")); }
                     }
                 }
             }
@@ -327,7 +330,7 @@ namespace AdeeboMeter
             return rows;
         }
         // bug-hunt ML-9: what the banner's own version number says - only OpenSSH, whose public advisories map cleanly to versions
-        static string SshAge(string banner)
+        internal static string SshAge(string banner)
         {
             /* hunters17: the 2023-25 flaws too, and the patch level (9.9p2 fixes what 9.9p1 has) */
             var m = System.Text.RegularExpressions.Regex.Match(banner ?? "", @"OpenSSH_(\d{1,4})\.(\d{1,4})(?:p(\d{1,4}))?");   /* 20 Dec: bounded - an 11-digit version threw */ if (!m.Success) return null;
@@ -339,7 +342,9 @@ namespace AdeeboMeter
             if (v < 906) f.Add("Terrapin (CVE-2023-48795, fixed in 9.6)");
             if (v < 909 || (v == 909 && pl < 2)) f.Add("the 2025 pair CVE-2025-26465 / -26466 (fixed in 9.9p2)");
             if (v < 704) f.Add("many years of other published flaws");
-            return f.Count == 0 ? null : ver + " - in the range of " + string.Join("; ", f);
+            /* 1 Jan 2027: Ubuntu, Debian and others put the fixes into the version they ship and keep its number - only their own part says so */
+            var own = System.Text.RegularExpressions.Regex.Match(banner, @"OpenSSH_\S+\s+((?:Ubuntu|Debian|Raspbian|FreeBSD)\S{0,40})", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+            return f.Count == 0 ? null : ver + " - in the range of " + string.Join("; ", f) + (own.Success ? " - unless the fixes were put in by its maker (" + own.Groups[1].Value + "), which keeps the old number" : "");
         }
 
         // ---------- SNMP v2c GET (system group)
@@ -615,13 +620,13 @@ namespace AdeeboMeter
             for (int i = 1; i < res.Count; i++) { int ds = (int)(res[i][0] - res[i - 1][0]); long drl = (long)(res[i][5] - res[i - 1][5]); if (drl < 0) drl += 4294967296L; int dr = (int)Math.Min(drl, int.MaxValue); if (dr > ds || dr < 1) jumped = true; if (ds > 1) { int miss = ds - 1, reflected = Math.Max(0, dr - 1); lostBack += Math.Min(miss, reflected); lostOut += miss - Math.Min(miss, reflected); } }
             if (stateless || jumped)
             {
-                rows.Add(R(got < sent ? 1 : 0, "Reflected", got + " of " + sent + " · " + (sent - got) + " lost · which way unknown", stateless ? "The reflector's numbers match ours exactly. Either it echoes our own numbers (stateless), and a lost packet can't be told apart, or it counts for itself, and then every lost packet was lost on the way back. One test can't tell which." /* QA data ML-1: a counting reflector on a fresh session looks the same */ :"The reflector's counter jumped (a restart, or shared with other tests), so the direction can't be worked out.", "m"));
+                rows.Add(R(got < sent ? ((sent - got) * 20 > sent ? 2 : 1) : 0, "Reflected", got + " of " + sent + " · " + (sent - got) + " lost · which way unknown", stateless ? "The reflector's numbers match ours exactly. Either it echoes our own numbers (stateless), and a lost packet can't be told apart, or it counts for itself, and then every lost packet was lost on the way back. One test can't tell which." /* QA data ML-1: a counting reflector on a fresh session looks the same */ :"The reflector's counter jumped (a restart, or shared with other tests), so the direction can't be worked out.", "m"));
                 lostOut = lostBack = -1;
             }
             var rtt = res.Select(x => x[4]).OrderBy(x => x).ToList();
             Func<int, double> ipdv = k => { double s = 0; for (int i = 1; i < res.Count; i++) s += Math.Abs(res[i][k] - res[i - 1][k]); return res.Count > 1 ? s / (res.Count - 1) : 0; };
             int unknown = sent - got - lostOut - lostBack;
-            if (lostOut >= 0) rows.Add(R(got < sent ? 1 : 0, "Reflected", got + " of " + sent + " · lost on the way out " + lostOut + " · on the way back " + lostBack + (unknown > 0 ? " · " + unknown + " before the first or after the last reply (direction unknown)" : ""), "The reflector numbers what it sends back, so AdeeboMeter can tell which direction lost each packet.", "m"));
+            if (lostOut >= 0) rows.Add(R(got < sent ? ((sent - got) * 20 > sent ? 2 : 1) : 0, "Reflected", got + " of " + sent + " · lost on the way out " + lostOut + " · on the way back " + lostBack + (unknown > 0 ? " · " + unknown + " before the first or after the last reply (direction unknown)" : ""), "The reflector numbers what it sends back, so AdeeboMeter can tell which direction lost each packet.", "m"));
             rows.Add(R(0, "Round trip (reflector time removed)", "min " + Ms(rtt[0]) + " · median " + Ms(rtt[rtt.Count / 2]) + " · max " + Ms(rtt.Last()), "", "m"));
             rows.Add(R(ipdv(2) > 10 || ipdv(3) > 10 ? 1 : 0, "Jitter each way", "out " + Ms(ipdv(2)) + " · back " + Ms(ipdv(3)), "Jitter per direction needs no synced clocks - the clock offset cancels out.", "m"));
             double fo = res.Select(x => x[2]).OrderBy(x => x).ElementAt(res.Count / 2), bo = res.Select(x => x[3]).OrderBy(x => x).ElementAt(res.Count / 2);
@@ -645,7 +650,8 @@ namespace AdeeboMeter
                 rows.Add(R(3, "Ping your own public address", double.IsNaN(rt) ? "no answer (many routers ignore ping on their outside)" : Ms(rt) + " - answered by your router itself", "", "m"));
                 var probe = Encoding.ASCII.GetBytes("adeebometer-hairpin"); bool back = false;
                 try { a.Send(probe, probe.Length, mb); var from = Toolkit.AnyEp(b); var got = b.Receive(ref from); back = got.SequenceEqual(probe); } catch (SocketException) { }
-                rows.Add(R(back ? 0 : 1, "Hairpin (NAT loopback)", back ? "works - a packet sent to your own public address came back in" : "doesn't loop back", back ? "Devices at home can reach each other (a camera, a NAS, a game server) using the public address or a dynamic-DNS name." : "Using your public address or dynamic-DNS name from inside your home won't work - use the local address at home, or turn on 'NAT loopback' / 'NAT reflection' in the router.", "m"));
+                bool overVpn = false; try { overVpn = AdeeboMeter.Nics.All().Any(n => n.OperationalStatus == System.Net.NetworkInformation.OperationalStatus.Up && Monitor.IsVpn(n)); } catch (System.Net.NetworkInformation.NetworkInformationException) { }
+            rows.Add(R(back ? 0 : overVpn || !AdeeboMeter.Watch.IsPublic(ma.Address.ToString()) ? 3 : 1, "Hairpin (NAT loopback)", back ? "works - a packet sent to your own public address came back in" : "this test's packet didn't come back" + (overVpn ? " - a VPN is on, so this may be the VPN's address, not your router's" : ""), back ? "Devices at home can reach each other (a camera, a NAS, a game server) using the public address or a dynamic-DNS name." : "Your public address or dynamic-DNS name may not work from inside your home. Some routers loop back only the ports you forwarded, so try the real device too. If it fails, use the local address at home, or turn on 'NAT loopback' / 'NAT reflection' in the router.", "m"));
                 int inner = ((IPEndPoint)a.Client.LocalEndPoint).Port;
                 rows.Add(R(3, "Port kept?", inner + " inside → " + ma.Port + " outside" + (inner == ma.Port ? " (kept)" : " (changed by the router)"), "", "m"));
             }

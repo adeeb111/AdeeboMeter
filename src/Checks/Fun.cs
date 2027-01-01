@@ -274,7 +274,7 @@ namespace AdeeboMeter
             if (w.Rush != "") sb.Append("It's slowest on " + w.Rush + ". ");
             sb.Append("\n\n");
             if (home) sb.Append("To be fair to you: part of this is my own Wi-Fi (my router took " + N1(w.Gw) + " ms on average to answer), and I'm fixing that." + (w.Outages > 0 ? " The outages above are the internet check getting no answer at all, which my Wi-Fi alone doesn't explain." : "") + "\n\n");
-            else if (!double.IsNaN(w.Gw)) sb.Append("My own network isn't the problem: my router answered in " + N1(w.Gw) + " ms on average the whole time, so the trouble is past my router.\n\n");
+            else if (!double.IsNaN(w.Gw)) sb.Append("My router answered in " + N1(w.Gw) + " ms on average, which is quick, so most of the trouble looks to be past it.\n\n");
             if (w.Speeds.Count > 0) { sb.Append("Recent speed tests:\n"); foreach (var s in w.Speeds.Skip(Math.Max(0, w.Speeds.Count - 5))) sb.Append("- " + s + "\n"); sb.Append('\n'); }
             sb.Append(Voice.P("I'm not angry. I'm just measuring. ", "") + "Could you check my line and tell me what you find? I can send the full measurements if they help.\n\nThank you,\n");
             if (Mood.Name == "brutal" && !Voice.Serious) sb.Append("\nP.S. I'm also measuring how long it takes you to reply.\n");

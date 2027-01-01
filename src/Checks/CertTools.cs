@@ -63,13 +63,12 @@ namespace AdeeboMeter
         static string Hex(byte[] b) { return string.Concat(b.Select(x => x.ToString("X2", CultureInfo.InvariantCulture))); }
         static void Describe(List<string[]> rows, X509Certificate2 c, string label)
         {
-            var now = DateTime.Now; double left = (c.NotAfter - now).TotalDays; int days = (int)Math.Floor(left);
-            bool expired = now > c.NotAfter, early = now < c.NotBefore;
-            rows.Add(R(expired || early ? 2 : days < 30 || Weakness(c) != "" ? 1 : 0, label,   /* still valid is amber, as in Certificate chain */   /* bug-hunt ML-92: not valid yet is refused today, like expired */ c.GetNameInfo(X509NameType.SimpleName, false) + " - " + Verdict(c), "", "m"));
+            var now = DateTime.Now;             bool expired = now > c.NotAfter, early = now < c.NotBefore; int soon = Limits.CertLv(c.NotBefore, c.NotAfter, now);
+            rows.Add(R(expired || early ? 2 : Math.Max(soon, Weakness(c) != "" ? 1 : 0), label,   /* still valid is amber, as in Certificate chain */   /* bug-hunt ML-92: not valid yet is refused today, like expired */ c.GetNameInfo(X509NameType.SimpleName, false) + " - " + Verdict(c), "", "m"));
             rows.Add(R(3, "Subject", c.Subject, "Who it is for.", "m"));
             bool self = c.Subject == c.Issuer;
             rows.Add(R(3, "Issued by", c.Issuer + (self ? " (itself - self-signed)" : ""), self ? "Who vouches for it - here, nobody but itself: apps trust it only if it's added to their trust list (normal for devices and private CAs)." : "Who vouches for it.", "m"));
-            rows.Add(R(expired || early ? 2 : days < 30 ? 1 : 0, "Valid", c.NotBefore.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + " to " + c.NotAfter.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + (expired ? " · EXPIRED " + CertChain.ExpiredAgo(c.NotAfter, now).Substring(8) : early ? " · not valid yet (starts in " + Math.Max(1, (int)Math.Ceiling((c.NotBefore - now).TotalDays)) + " days)" : " · expires in " + CertChain.Until(c.NotAfter - now)),
+            rows.Add(R(expired || early ? 2 : soon, "Valid", c.NotBefore.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + " to " + c.NotAfter.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + (expired ? " · EXPIRED " + CertChain.ExpiredAgo(c.NotAfter, now).Substring(8) : early ? " · not valid yet (starts in " + Math.Max(1, (int)Math.Ceiling((c.NotBefore - now).TotalDays)) + " days)" : " · expires in " + CertChain.Until(c.NotAfter - now)),
                 early ? "Its start date is still ahead - or this PC's clock is behind." : "Outside these dates every app refuses it.", "m"));
             string ka = KeyName(c); int bits = KeyBits(c);
             rows.Add(R(ka == "RSA" && bits > 0 && bits < 2048 ? 1 : 3, "Key", ka + (bits > 0 ? (ka == "ECDSA" ? " P-" + bits : " " + bits) : ""), ka == "RSA" && bits > 0 && bits < 2048 ? "Under 2048 bits is weak; most systems refuse it now." : "The public half of the key pair - the server proves it holds the private half.", "m"));
@@ -96,16 +95,19 @@ namespace AdeeboMeter
             var now = DateTime.Now; int days = (int)Math.Floor((c.NotAfter - now).TotalDays);
             if (now > c.NotAfter) { string ago = CertChain.ExpiredAgo(c.NotAfter, now); return Voice.P(ago + ". This pumpkin used to be a carriage.", ago + "."); }
             if (now < c.NotBefore) return Voice.P("not valid until " + c.NotBefore.ToString(AdeeboMeter.Draw.Loc("d MMM yyyy"), CultureInfo.CurrentCulture) + ". It's from the future - or your clock is from the past.", "not valid until " + c.NotBefore.ToString(AdeeboMeter.Draw.Loc("d MMM yyyy"), CultureInfo.CurrentCulture) + ".");
-            if (days < 7) { string left = CertChain.Until(c.NotAfter - now); return Voice.P("expires in " + left + ". This one is about to turn into a pumpkin.", "expires in " + left + " - renew it now."); }
-            if (days < 30) return Voice.P("expires in " + days + " days. Time to book the renewal.", "expires in " + days + " days - renew it soon.");
+            string left = CertChain.Until(c.NotAfter - now); int soon = Limits.CertLv(c.NotBefore, c.NotAfter, now);
+            if (soon == 2) { return Voice.P("expires in " + left + ". This one is about to turn into a pumpkin.", "expires in " + left + " - renew it now."); }
+            if (soon == 1) return Voice.P("expires in " + left + ". Time to book the renewal.", "expires in " + left + " - renew it soon.");
             string weak = Weakness(c);   /* 17 Dec (T14-3): a weak key or SHA-1 seal isn't "nothing to do" */
-            if (weak != "") return "valid for " + days + " more days, but " + weak + " - most systems refuse it now; replace it.";
-            return Voice.P("good for " + days + " more days. Nothing to do.", "valid for " + days + " more days.");
+            if (weak != "") return "valid for " + left + " more, but " + weak + " - most systems refuse it now; replace it.";
+            return Voice.P("good for " + More(left) + ". Nothing to do.", "valid for " + More(left) + ".");
         }
+        static string More(string left) { int i = left.IndexOf(' '); return i < 0 ? left : left.Substring(0, i) + " more" + left.Substring(i); }   /* "12 days" -> "12 more days" */
         internal static string Weakness(X509Certificate2 c)
         {
             string ka = KeyName(c); int bits = KeyBits(c); string sa = c.SignatureAlgorithm.FriendlyName ?? c.SignatureAlgorithm.Value ?? "";
             if (ka == "RSA" && bits > 0 && bits < 2048) return "its key is weak (RSA " + bits + ")";
+            string wk = CertChain.WeakKey(c); if (wk != null) return "its key is weak (" + wk.Replace("weak key: ", "").Split('(')[0].Trim() + ")";   /* P-192, P-224 and DSA, as Certificate chain says */
             if (WeakSeal(sa, SelfSigned(c))) return "it's signed with " + sa.ToUpperInvariant().Replace("RSA", " RSA").Trim();
             return "";
         }
@@ -171,7 +173,7 @@ namespace AdeeboMeter
             }
             rows.Add(R(0, label, certs.Count == 1 ? "1 certificate" : certs.Count + " certificates (a chain)", "Read on this PC - nothing is sent. Revocation isn't checked here (that needs the internet); HTTP and TLS inspector checks a live site.", "m"));
             for (int i = 0; i < certs.Count; i++) Describe(rows, certs[i], certs.Count == 1 ? "Certificate" : "Certificate " + (i + 1));
-            if (certs.Count > 1)
+            if (certs.Count > 1 && Blocks(data, "CERTIFICATE").Any())   /* a .p7b bundle has no order of its own */
                 for (int i = 0; i + 1 < certs.Count; i++) if (certs[i].Issuer != certs[i + 1].Subject) rows.Add(R(1, "Chain order", "certificate " + (i + 1) + " isn't issued by certificate " + (i + 2), "Servers should send their own certificate first, then each issuer in turn.", "m"));
             foreach (var c in certs) c.Dispose();
             return rows;
@@ -378,7 +380,9 @@ namespace AdeeboMeter
                 if (h != null && b != null)
                 {
                     string hs = Encoding.UTF8.GetString(h), bs = Encoding.UTF8.GetString(b);
-                    rows.Add(R(0, "JWT", "a signed token · " + Regex.Match(hs, "\"alg\"\\s*:\\s*\"([^\"]+)\"").Groups[1].Value, "The signature is NOT checked - AdeeboMeter has no key. Don't trust these claims for security decisions. A token is a password while it's valid: don't paste live ones into other tools.", "m"));
+                    string alg = Regex.Match(hs, "\"alg\"\\s*:\\s*\"([^\"]+)\"").Groups[1].Value; bool unsigned = p[2] == "" || alg.Equals("none", StringComparison.OrdinalIgnoreCase);
+                    if (unsigned) rows.Add(R(1, "JWT", "NOT signed" + (alg != "" ? " (alg " + Draw.Trunc(alg, 20) + ")" : "") + " - anyone can write or change it", "A server should refuse a token without a signature. Don't trust these claims.", "m"));
+                    else rows.Add(R(0, "JWT", "a signed token · " + alg, "The signature is NOT checked - AdeeboMeter has no key. Don't trust these claims for security decisions. A token is a password while it's valid: don't paste live ones into other tools.", "m"));
                     rows.Add(R(3, "Header", Draw.Trunc(hs, 600), "", "m"));
                     rows.Add(R(3, "Claims", Draw.Trunc(bs, 2000), "", "m"));
                     foreach (var k in new[] { "iat", "nbf", "exp" })

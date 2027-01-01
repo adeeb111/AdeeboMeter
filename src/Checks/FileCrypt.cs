@@ -481,7 +481,9 @@ namespace AdeeboMeter
                 {
                     if (fi.Length > MaxCmsOpen) { rows.Add(R(2, "File", "bigger than 20 MB - too big to open as a .p7m here (it is decoded in memory)", "", "")); return rows; }
                     run.Status = L.T("Looking for your key and opening it...");
-                    var env = new EnvelopedCms(); env.Decode(File.ReadAllBytes(file)); env.Decrypt();   /* Windows finds the matching private key in your store */
+                    var env = new EnvelopedCms();
+                    try { env.Decode(File.ReadAllBytes(file)); } catch (CryptographicException) { rows.Add(R(2, "Couldn't open it", "this isn't an encrypted file - no .adeebo or .p7m content in it", "Pick the .adeebo or .p7m file you were sent. If this is that file, it was damaged on the way.", "")); return rows; }
+                    env.Decrypt();   /* Windows finds the matching private key in your store */
                     string name = fi.Name.EndsWith(".p7m", StringComparison.OrdinalIgnoreCase) ? fi.Name.Substring(0, fi.Name.Length - 4) : fi.Name + ".opened";
                     string dest = FreeName(fi.DirectoryName, name); WriteSafe(dest, env.ContentInfo.Content); Zone(file, dest);
                     rows.Add(new[] { "0", "Opened", Path.GetFileName(dest), "", "m", "show:" + dest });

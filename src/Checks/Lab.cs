@@ -138,6 +138,16 @@ namespace AdeeboMeter
             return string.Join(" ", b.Take(Math.Min(n, 64)).Select(x => x.ToString("x2", CultureInfo.InvariantCulture))) + (n > 64 ? " …" : "");
         }
 
+        // l0 / l1: percent lost with and without the marking, more: how many more packets were lost with it, a0 / a1: the average times
+        internal static string CompareSay(int answers, double l0, double l1, int more, double a0, double a1)
+        {
+            return answers == 0 ? "Nothing answered either way, so this says nothing about the marking." :
+                Math.Abs(l0 - l1) > 10 && Math.Abs(more) < 3 ? "Too few lost to tell - send at least 20 packets and compare again." :   /* 1 Jan 2027: 1 lost of 5 is 20% and means nothing */
+                l0 > l1 + 10 ? "Marked packets are dropped more - something on the way polices or drops that class." :
+                             l1 > l0 + 10 ? "Unmarked packets are dropped more - the marked class is protected (it gets priority)." :
+                             !double.IsNaN(a0) && !double.IsNaN(a1) && a0 + 5 < a1 ? "Marked packets come back faster - the marking is honoured somewhere on the way." :
+                             "No difference - the marking is ignored, cleared on the way, or the path isn't busy enough to show it.";
+        }
         // ---------- ICMP builder: size, don't-fragment, TTL, count and gap - IPv4 or IPv6, through Windows' own ping (no admin)
         public static List<string[]> Icmp(Monitor m, string target, string count, string opts, string ok, Toolkit.Run run)
         {
@@ -201,10 +211,7 @@ namespace AdeeboMeter
                 rows.Add(R(lostB[1] > 0 ? 1 : 0, "Same, unmarked", line(1), "Every other packet left without a marking - the same size, TTL and timing.", "m"));
                 double a0 = times[0].Count > 0 ? times[0].Average() : double.NaN, a1 = times[1].Count > 0 ? times[1].Average() : double.NaN;
                 double l0 = sentB[0] > 0 ? 100.0 * lostB[0] / sentB[0] : 0, l1 = sentB[1] > 0 ? 100.0 * lostB[1] / sentB[1] : 0;
-                string verdict = l0 > l1 + 10 ? "Marked packets are dropped more - something on the way polices or drops that class." :
-                                 l1 > l0 + 10 ? "Unmarked packets are dropped more - the marked class is protected (it gets priority)." :
-                                 !double.IsNaN(a0) && !double.IsNaN(a1) && a0 + 5 < a1 ? "Marked packets come back faster - the marking is honoured somewhere on the way." :
-                                 "No difference - the marking is ignored, cleared on the way, or the path isn't busy enough to show it.";
+                string verdict = CompareSay(times[0].Count + times[1].Count, l0, l1, lostB[0] - lostB[1], a0, a1);
                 rows.Add(R(3, "Compared", verdict, "Windows clears the marking a program asks for unless a QoS policy allows it - Live capture with filter icmp shows whether it left marked.", "i"));
             }
             if (frag > 0) rows.Add(R(1, "Too big", I(frag) + " replies said the packet needs fragmenting", "With don't-fragment set, a link on the way has a smaller MTU than " + I(size + (a.AddressFamily == AddressFamily.InterNetwork ? 28 : 48)) + " bytes.", "m"));
