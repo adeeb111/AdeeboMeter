@@ -363,7 +363,7 @@ namespace AdeeboMeter
                 {
                     var f = g.First(); string id = f.e.Id.ToString(CultureInfo.InvariantCulture), hint = Hint(f.P, id);
                     int lv = id == "10016" && hint != "" ? 3 : g.Min(x => x.e.Level) <= 2 ? 2 : 1;
-                    rows.Add(R(lv, log + " · " + Draw.Trunc(f.P.Replace("Microsoft-Windows-", ""), 30) + " " + id, g.Count() + "× · last " + f.e.T.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) + " · " + Draw.Trunc(Regex.Replace(f.e.Text, @"\s+", " "), 140), hint, "w"));
+                    rows.Add(R(lv, log + " · " + Draw.Trunc(f.P.Replace("Microsoft-Windows-", ""), 30) + " " + id, g.Count() + "× · last " + PcKnows.When(f.e.T, DateTime.Now) + " · " + Draw.Trunc(Regex.Replace(f.e.Text, @"\s+", " "), 140), hint, "w"));
                 }
             }
             rows.Insert(0, R(3, "Errors and warnings, last 24 h", (capped.Count > 0 ? total == 0 ? "none found so far" : "at least " + total : total.ToString(CultureInfo.CurrentCulture)) + (filter != "" ? " matching \"" + filter + "\"" : "") + (capped.Count > 0 ? " - only the newest 400 a log were read (" + string.Join(", ", capped) + "); the counts are for those" : ""), "Every Windows PC logs some errors - look for ones that repeat around the time the problem happened.", "w"));
@@ -371,14 +371,22 @@ namespace AdeeboMeter
         }
 
         // ---------- where this PC gets its time
+        // "w32tm /query /status": where the time really comes from; lost = only from the PC's own clock. An error stays as it is, a
+        // language these labels don't cover gives ""
+        internal static string TimeFrom(string o, out bool lost)
+        {
+            o = (o ?? "").Trim(); lost = o.IndexOf("Local CMOS Clock", StringComparison.OrdinalIgnoreCase) >= 0 || o.IndexOf("Free-running", StringComparison.OrdinalIgnoreCase) >= 0;
+            var s = Regex.Match(o, @"^\s*Source:\s*(.+?)\s*$", RegexOptions.Multiline); if (s.Success) return Regex.Replace(s.Groups[1].Value, @",0x[0-9a-fA-F]+", "");
+            return lost ? "Local CMOS Clock" : o.Split('\n').Length >= 6 ? "" : o;
+        }
         public static List<string[]> TimeSource()
         {
             var rows = new List<string[]>();
-            var src = Run("w32tm.exe", "/query /source", 8000).Trim();
+            bool lost; var src = TimeFrom(Run("w32tm.exe", "/query /status", 8000), out lost);   /* /status needs no admin; /source does */
             string type = "", server = "";
             try { using (var k = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Services\W32Time\Parameters")) if (k != null) { type = (k.GetValue("Type") ?? "").ToString(); server = (k.GetValue("NtpServer") ?? "").ToString(); } } catch { }
             string how = type == "NT5DS" ? "from the domain (a domain controller)" : type == "NTP" ? "from an internet / company NTP server" : type == "NoSync" ? "not syncing at all" : type == "AllSync" ? "from the domain or NTP, whichever works" : type;
-            rows.Add(R(type == "NoSync" ? 2 : how == "" ? 3 : 0, "How", how == "" ? "unknown - Windows' time settings couldn't be read" : how, "", "w"));   /* 19 Dec (T129-4): unknown isn't green */
+            rows.Add(R(type == "NoSync" ? 2 : lost ? 1 : how == "" || src == "" || src.IndexOf("0x8007", StringComparison.OrdinalIgnoreCase) >= 0 ? 3 : 0, "How", how == "" ? "unknown - Windows' time settings couldn't be read" : how + (lost && type != "NoSync" ? " - but it isn't syncing now" : ""), "", "w"));   /* 19 Dec (T129-4): unknown isn't green */
             // "The following error occurred: The service has not been started. (0x80070426)" is an error, not a source
             bool w32err = src.IndexOf("0x8007", StringComparison.OrdinalIgnoreCase) >= 0 || src.IndexOf("error", StringComparison.OrdinalIgnoreCase) >= 0 || src.IndexOf("denied", StringComparison.OrdinalIgnoreCase) >= 0;
             bool denied = (src.IndexOf("0x80070005", StringComparison.OrdinalIgnoreCase) >= 0 || src.IndexOf("denied", StringComparison.OrdinalIgnoreCase) >= 0) && src.IndexOf("0x80070426", StringComparison.OrdinalIgnoreCase) < 0;   /* 19 Dec (T174-1): the code is the same in every Windows language */

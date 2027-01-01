@@ -218,7 +218,7 @@ namespace AdeeboMeter
         // same numbers netsh prints - signal quality %, receive rate, channel, the access point - and labels in no language.
         // rc: 0 read; 5 Windows hides it (location access is off); anything else: this Windows can't say (netsh is used then).
         // One handle per call, closed at once. The connected adapter wins; with none connected, the first one's state.
-        public sealed class Now { public int Signal = -1, Rate = -1; public string Ssid = "", Bssid = "", Channel = "", State = ""; }
+        public sealed class Now { public int Signal = -1, Rate = -1; public string Ssid = "", Bssid = "", Channel = "", State = "", Sec = ""; }
         static readonly string[] States = { "not ready", "connected", "ad hoc", "disconnecting", "disconnected", "associating", "discovering", "authenticating" };
         public static int Current(out Now now) { return Current(out now, null); }
         // prefer: the adapter Windows routes through (NetworkInterface.Id, "{guid}") - with two Wi-Fi adapters, that one's state counts.
@@ -253,6 +253,7 @@ namespace AdeeboMeter
                     var mac = new byte[6]; Marshal.Copy(data + 560, mac, 0, 6); r.Bssid = string.Join(":", mac.Select(x => x.ToString("x2", CultureInfo.InvariantCulture)));
                     int q = Marshal.ReadInt32(data, 576); r.Signal = q >= 0 && q <= 100 ? q : -1;
                     long rx = (uint)Marshal.ReadInt32(data, 580); r.Rate = rx > 0 ? (int)(rx / 1000) : -1;
+                    if (size >= 604) r.Sec = LockOf(Marshal.ReadInt32(data, 588) != 0, Marshal.ReadInt32(data, 596), Marshal.ReadInt32(data, 600));   /* then the security part: on, 802.1X, authentication, cipher */
                 }
                 finally { WlanFreeMemory(data); }
                 if (WlanQueryInterface(h, ref g, 8 /*channel_number*/, IntPtr.Zero, out size, out data, IntPtr.Zero) == 0)
@@ -264,6 +265,12 @@ namespace AdeeboMeter
         }
 
         public sealed class Bss { public string Bssid = "", Ssid = "", Sec = ""; public int Rssi, FreqMHz, Channel, Width = 20; public bool K, V, R; public string Band = ""; }
+        // the connection's own lock (DOT11_AUTH_ALGORITHM, DOT11_CIPHER_ALGORITHM), "" when it's one this doesn't know
+        internal static string LockOf(bool on, int auth, int cipher)
+        {
+            if (auth == 10) return "Enhanced Open"; if (!on) return "Open"; if (cipher == 1 || cipher == 5 || cipher == 0x101) return "WEP";
+            return auth == 3 || auth == 4 ? "WPA" : auth == 6 || auth == 7 ? "WPA2" : auth == 8 || auth == 9 || auth == 11 ? "WPA3" : "";
+        }
         static DateTime lastScan = DateTime.MinValue;
         public static void ScanSoon() { lastScan = DateTime.MinValue; }   /* 1.1.9: the next List(true) asks for a fresh scan even within the minute (Walk my home, once a room) */
 
@@ -412,6 +419,8 @@ namespace AdeeboMeter
     {
         [DllImport("iphlpapi.dll")] static extern int GetIpNetTable(IntPtr table, ref int size, bool order);
         public sealed class Entry { public string Ip = "", Mac = ""; public int IfIndex; public bool Dynamic; }
+        // the devices on the router's own network: another adapter's (a virtual PC's switch, a second cable) are not on this Wi-Fi
+        internal static List<Entry> OnNet(List<Entry> t, string gw) { var own = new HashSet<int>(t.Where(e => e.Ip == gw).Select(e => e.IfIndex)); return own.Count == 0 ? t : t.Where(e => own.Contains(e.IfIndex)).ToList(); }
         /* 19 Dec (T127-2): a table Windows wouldn't give throws - "couldn't read" can never pass for "nobody on the network" */
         public static List<Entry> Table() { bool failed; var l = Table(out failed); if (failed) throw new System.IO.IOException("Windows didn't hand over the neighbour (ARP) table"); return l; }
         /* 19 Dec (T123-1): failed = Windows wouldn't give the table (an error, not an empty one - 232 "no data" is a real empty table) */

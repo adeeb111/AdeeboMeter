@@ -256,9 +256,9 @@ namespace AdeeboMeter
             foreach (var col in new[] { Tuple.Create(0, "Handles", 10000L), Tuple.Create(1, "GDI objects", 5000L), Tuple.Create(2, "USER objects", 5000L) })
             {
                 var top = b.Where(kv => kv.Value[col.Item1] > 0).OrderByDescending(kv => kv.Value[col.Item1]).Take(5).ToList(); if (top.Count == 0) continue;
-                bool hot = top[0].Value[col.Item1] > col.Item3;
-                rows.Add(R(hot ? 1 : 3, "Most " + col.Item2, string.Join(" · ", top.Select(kv => name(kv.Key) + " " + N(kv.Value[col.Item1]))),
-                    col.Item1 > 0 ? "A program dies or draws blank windows near 10,000 GDI or USER objects - Windows' limit per program." + (hot ? " The top one is getting close." : "") : hot ? "Tens of thousands of handles in one program is unusual - watch whether it keeps rising." : "", "m"));
+                bool hot = top[0].Value[col.Item1] > col.Item3, full = col.Item1 > 0 && top[0].Value[col.Item1] >= Quota(col.Item1);
+                rows.Add(R(full ? 2 : hot ? 1 : 3, "Most " + col.Item2, string.Join(" · ", top.Select(kv => name(kv.Key) + " " + N(kv.Value[col.Item1]))),
+                    col.Item1 > 0 ? "A program dies or draws blank windows near 10,000 GDI or USER objects - Windows' limit per program." + (full ? " The top one is at its limit: save your work in it and restart it." : hot ? " The top one is getting close." : "") : hot ? "Tens of thousands of handles in one program is unusual - watch whether it keeps rising." : "", "m"));
             }
             int hidden = b.Count(kv => kv.Value[1] < 0);
             if (hidden > 0) rows.Add(R(3, "Not readable here", hidden + " programs run as another user or as Windows - their GDI and USER counts need admin", "", "u"));
@@ -309,7 +309,7 @@ namespace AdeeboMeter
                     rows.Add(R(3, t.Item1 + ": " + kv.Key, LooksSecret(kv.Key) ? "hidden here - the name looks like a secret" : SecretValue(kv.Value) ? "hidden here - the value holds a password or a connection string" : Draw.Trunc(kv.Value, 120), "", "w"));   /* hunt 19 H10-2: the value is looked at too */
             // set since AdeeboMeter started: programs started before a change keep the old value until they restart
             // QA data L-7: a name in both scopes holds your value (yours wins), so it's compared with yours only
-            var changed = user.Concat(mach.Where(kv => !user.ContainsKey(kv.Key))).Where(kv => !kv.Key.Equals("Path", StringComparison.OrdinalIgnoreCase) && proc.ContainsKey(kv.Key) && Environment.ExpandEnvironmentVariables(kv.Value) != proc[kv.Key]).Select(kv => kv.Key).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+            var changed = user.Concat(mach.Where(kv => !user.ContainsKey(kv.Key))).Where(kv => !kv.Key.Equals("Path", StringComparison.OrdinalIgnoreCase) && !kv.Key.Equals("USERNAME", StringComparison.OrdinalIgnoreCase) /* always SYSTEM there, yours here */ && proc.ContainsKey(kv.Key) && Environment.ExpandEnvironmentVariables(kv.Value) != proc[kv.Key]).Select(kv => kv.Key).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
             var added = user.Keys.Concat(mach.Keys).Where(k => !proc.ContainsKey(k)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
             if (changed.Count + added.Count > 0) rows.Insert(1, R(1, "Changed since AdeeboMeter started", string.Join(", ", changed.Concat(added).Take(8)), "Programs that were already open still see the old value - restart them (or sign out and in) to pick up the change.", "w"));
             return rows;
@@ -372,14 +372,15 @@ namespace AdeeboMeter
                 if (bytes > 0 && days >= 1 / 24.0) gbDay = bytes / 1e9 / days;
             }
             catch (Exception e) { if (e is OutOfMemoryException) throw; }
-            if (!double.IsNaN(gbDay)) rows.Add(R(gbDay > 100 ? 1 : 3, "Written lately", F(gbDay, "0.#") + " GB a day on average (all drives, since the restart " + (days < 1 ? F(days * 24, "0") + " hours ago)" : F(days, "0.#") + " days ago)"), gbDay > 100 ? "A lot for a home PC - a game library update, video work or a busy swap file can do it." : "", "m"));
+            if (!double.IsNaN(gbDay)) rows.Add(R(gbDay > 100 && days >= 1 ? 1 : 3, "Written lately", days < 1 ? F(gbDay * days, "0.#") + " GB since the restart " + F(days * 24, "0") + " hours ago (all drives) - too soon for a daily figure" : F(gbDay, "0.#") + " GB a day on average (all drives, since the restart " + (days < 1 ? F(days * 24, "0") + " hours ago)" : F(days, "0.#") + " days ago)"), gbDay > 100 && days >= 1 ? "A lot for a home PC - a game library update, video work or a busy swap file can do it." : "", "m"));
             if (wear != null && (wear[0] > 0 || (wear.Length > 4 && wear[4] > 0)))   /* QA data L-3: a new drive's 0% is a reading, not "unreadable" */
             {
                 double used = wear[0], poh = wear[1]; rows.Add(R(used > 80 ? 2 : used > 50 ? 1 : 0, "Life used", F(used, "0") + "% of its rated writes, by the drive's own count", "", "w"));
                 if (poh > 0 && used > 0 && used < 100) { double hoursLeft = poh * (100 - used) / used; rows.Add(R(3, "At this pace", "about " + F(hoursLeft / 24 / 365, "0.#") + " more years of power-on time (" + N((long)poh) + " hours so far)", "An estimate: it assumes you keep writing the way you have so far. Most drives are replaced for other reasons first.", "i")); }
             }
             else rows.Add(R(3, "Life used", "the drive's own wear counter isn't readable here (Windows shows it only to admins, or the drive doesn't report it)", "", "u"));
-            if (haveTbw && !double.IsNaN(gbDay) && gbDay > 0)
+            if (haveTbw && !double.IsNaN(gbDay) && gbDay > 0 && days < 1) rows.Add(R(3, "Rated " + F(tbw, "0") + " TBW", "the years left need a full day since the restart", "", "u"));
+            else if (haveTbw && !double.IsNaN(gbDay) && gbDay > 0)
                 rows.Add(R(3, "Rated " + F(tbw, "0") + " TBW", "about " + F(tbw * 1000 / gbDay / 365, "0") + " years at " + F(gbDay, "0.#") + " GB a day (all drives)", "An estimate from your writes since the last restart and the rating you typed (TBW = terabytes written, from the spec sheet). The pace counts every drive - if another drive does most of the writing, this one lasts longer.", "i"));
             else if (!haveTbw) rows.Add(R(3, "Rated endurance", "type the drive's TBW from its spec sheet (e.g. 600) to see how many years that is at your pace", "", "i"));
             return rows;
@@ -509,11 +510,12 @@ namespace AdeeboMeter
             }
             return o;
         }
+        static long Quota(int col) { try { object v = Registry.GetValue(@"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Windows", col == 1 ? "GDIProcessHandleQuota" : "USERProcessHandleQuota", null); return v is int && (int)v > 0 ? (int)v : 10000; } catch (Exception e) { if (e is OutOfMemoryException) throw; return 10000; } }
         internal static IEnumerable<string[]> WearRows(List<Tuple<DateTime, double, double>> h)
         {
             if (h.Count < 2) yield break;
             var first = h.First(); var last = h.Last(); double a = 100 * first.Item2 / first.Item3, b = 100 * last.Item2 / last.Item3, months = Math.Max(1, (last.Item1 - first.Item1).TotalDays / 30.4);
-            yield return R(3, "Wear over time", F(a, "0") + "% in " + first.Item1.ToString(AdeeboMeter.Draw.Loc("MMM yyyy"), CultureInfo.CurrentCulture) + " → " + F(b, "0") + "% now · about " + F(Math.Max(0, a - b) / months, "0.#") + " points a month", "Windows' own weekly record. Batteries lose a few % a year normally; heat and sitting at 100% speed it up.", "w");
+            yield return R(3, "Wear over time", F(a, "0") + "% in " + first.Item1.ToString(AdeeboMeter.Draw.Loc("MMM yyyy"), CultureInfo.CurrentCulture) + " → " + F(b, "0") + "% in " + last.Item1.ToString(AdeeboMeter.Draw.Loc("MMM yyyy"), CultureInfo.CurrentCulture) + " · about " + F(Math.Max(0, a - b) / months, "0.#") + " points a month", "Windows' own weekly record. Batteries lose a few % a year normally; heat and sitting at 100% speed it up.", "w");
             foreach (var g in h.GroupBy(x => new DateTime(x.Item1.Year, x.Item1.Month < 7 ? 1 : 7, 1)).Select(g => g.Last()).Reverse().Take(6))
                 yield return R(3, "  " + g.Item1.ToString(AdeeboMeter.Draw.Loc("MMM yyyy"), CultureInfo.CurrentCulture), F(100 * g.Item2 / g.Item3, "0") + "% (" + F(g.Item2 / 1000, "0.#") + " of " + F(g.Item3 / 1000, "0.#") + " Wh)", "", "w");
         }

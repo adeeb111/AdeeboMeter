@@ -121,7 +121,7 @@ namespace AdeeboMeter
                                     {
                                         if (a == null) continue; string n = Convert.ToString(a.GetValue("DisplayName", ""), CultureInfo.InvariantCulture).Trim(); if (n == "" || n.Length > 200) continue;
                                         DateTime t; DateTime.TryParseExact(Convert.ToString(a.GetValue("InstallDate", ""), CultureInfo.InvariantCulture), "yyyyMMdd", CultureInfo.InvariantCulture, DateTimeStyles.None, out t);
-                                        string ver = Convert.ToString(a.GetValue("DisplayVersion", ""), CultureInfo.InvariantCulture).Trim();
+                                        string wait, ver = Storage.InUse(a.GetValue("DisplayIcon") as string, Convert.ToString(a.GetValue("DisplayVersion", ""), CultureInfo.InvariantCulture).Trim(), out wait);
                                         if (seen.Add(n + "|" + ver)) l.Add(new App { Name = n, Version = ver, Installed = t, Publisher = Convert.ToString(a.GetValue("Publisher", ""), CultureInfo.InvariantCulture).Trim() });   /* 19 Dec (T53-1): a second copy at another version is its own entry - an old one can't hide behind the new */
                                     }
                     }

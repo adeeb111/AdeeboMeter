@@ -9879,3 +9879,4 @@ Your graphics card's memory is full.	La memoria de tu tarjeta gráfica está lle
 Games, video and windows may stutter.	Los juegos, el vídeo y las ventanas pueden ir a tirones.
 Plugged in	Enchufado
 My router doesn't answer these tests, so I can't tell yet which side it starts on.	Mi router no responde a estas pruebas, así que aún no sé en qué lado empieza.
+not slowing it now	ahora no lo frena

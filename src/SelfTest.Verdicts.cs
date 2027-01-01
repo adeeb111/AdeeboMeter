@@ -31,6 +31,23 @@ namespace AdeeboMeter
                 if (FullView.CarePlain(new[] { 0, 0, 0, 0, 7 }, 7, false) == L.T("Your PC is fine.")) bad.Add("nothing judged, called fine");
                 done("held back, link, leaks, stopped, charger, memory channels", bad);
             });
+            T("verdicts, against Windows itself: a limit on paper, what woke it, the clock, extensions, blue screens, the Wi-Fi's own lock", () =>
+            {
+                var bad = new List<string>();
+                if (new HwLive.Live { Limit = 77, PerfPct = 146, Busy = 90 }.Held() || new HwLive.Live { Limit = 77, PerfPct = 60, Busy = 10 }.Held() || !new HwLive.Live { Limit = 77, PerfPct = 70, Busy = 90 }.Held()) bad.Add("a 77% limit on paper");
+                var at = new DateTime(2026, 12, 19, 0, 24, 30); Func<int, string> exit = c => "<Event><EventData><Data Name='DurationInUs'>3600000000</Data><Data Name='Reason'>" + c + "</Data></EventData></Event>";
+                var lid = PcKnows.ParseExit(exit(15), at); if (lid == null || lid.Text != "the lid" || Math.Abs((lid.Woke - lid.Slept).TotalHours - 1) > 0.01 || PcKnows.ParseExit(exit(55), at) != null) bad.Add("standby reasons");
+                var woke = PcKnows.WakeRows(PcKnows.Merge(new List<PcKnows.Wake> { new PcKnows.Wake { Woke = at.AddSeconds(-2) } }, new List<PcKnows.Wake> { lid, PcKnows.ParseExit(exit(31), at.AddHours(9)) }), true);
+                if (woke.Count != 3 || woke[0][0] != "0" || !woke[0][2].StartsWith("only you", StringComparison.Ordinal) || woke[2][2] != "the lid") bad.Add("the lid at night: " + woke[0][2] + " | " + woke[woke.Count - 1][2]);
+                bool lost; string st = "Leap Indicator: 3(not synchronized)\r\nStratum: 0\r\nReferenceId: 0x80070000\r\nLast Successful Sync Time: unspecified\r\nSource: {0}\r\nPoll Interval: 10\r\n";
+                if (SysTools.TimeFrom(st.Replace("{0}", "Local CMOS Clock"), out lost) != "Local CMOS Clock" || !lost || SysTools.TimeFrom(st.Replace("{0}", "time.windows.com,0x8"), out lost) != "time.windows.com" || lost || !SysTools.TimeFrom("The service has not been started. (0x80070426)", out lost).Contains("0x80070426")) bad.Add("the clock");
+                var ex = PcKnows.Listed(null, "{\"extensions\":{\"settings\":{\"on\":{\"location\":1,\"state\":1},\"off\":{\"location\":6,\"state\":0,\"disable_reasons\":8192},\"own\":{\"location\":5,\"state\":1},\"left\":{}}}}");
+                if (ex == null || ex.Count != 2 || ex["on"] || !ex["off"] || PcKnows.Listed(null, "{}") != null) bad.Add("extensions");
+                if (PcReport.ErrSaid(Tuple.Create("bsod", "blue screens", 1)) != "1 blue screen" || PcReport.ErrSaid(Tuple.Create("power", "sudden power-offs", 1)) != "1 sudden power-off" || PcReport.ErrSaid(Tuple.Create("whea", "hardware errors (WHEA)", 1)) != "1 hardware error (WHEA)" || PcReport.ErrSaid(Tuple.Create("power", "sudden power-offs", 2)) != "2 sudden power-offs") bad.Add("one and many");
+                if (WlanApi.LockOf(true, 9, 4) != "WPA3" || WlanApi.LockOf(true, 7, 4) != "WPA2" || WlanApi.LockOf(false, 1, 0) != "Open" || WlanApi.LockOf(true, 1, 1) != "WEP" || WlanApi.LockOf(true, 99, 4) != "") bad.Add("the lock");
+                var t = new List<Arp.Entry> { new Arp.Entry { Ip = "192.168.0.1", IfIndex = 5 }, new Arp.Entry { Ip = "192.168.0.9", IfIndex = 5 }, new Arp.Entry { Ip = "172.20.0.2", IfIndex = 40 } }; if (Arp.OnNet(t, "192.168.0.1").Count != 2 || Arp.OnNet(t, "10.0.0.1").Count != 3) bad.Add("a virtual PC on this Wi-Fi");
+                done("limit, wake-ups, clock, extensions, counts, lock, neighbours", bad);
+            });
             T("verdicts, this PC now: each cause has its own sentence", () =>
             {
                 var bad = new List<string>(); var seen = new HashSet<string>();

@@ -222,7 +222,7 @@
   };
   P.sumtime = function () {
     return say(0, T("A quiet day."), T("No problems seen so far today."), "", "",
-      [["world", T("Internet drops"), T("None today"), T("It stayed up."), "", 0, "changes"], ["warn", T("Problems"), T("None today"), "", "", 0, "changes"], ["question", T("Worth a look"), T("None today"), "", "", 0, "changes"], ["traffic", T("Internet used"), "2.4 GB", T("Today, on this network."), "", 0, "mynet"]],
+      [["world", T("Internet drops"), T("None today"), T("None seen while AdeeboMeter was running."), "", 0, "changes"], ["warn", T("Problems"), T("None today"), "", "", 0, "changes"], ["question", T("Worth a look"), T("None today"), "", "", 0, "changes"], ["traffic", T("Internet used"), "2.4 GB", T("Today, on this network."), "", 0, "mynet"]],
       [["time", 2, T("Yesterday"), T("One problem."), "changes"], ["play", 3, T("Replay any minute of today"), T("See what your internet and PC were doing then."), "replay"]]);
   };
   P.sumgamer = function () {

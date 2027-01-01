@@ -195,22 +195,39 @@ namespace AdeeboMeter
 
         // ================================================================ what woke this PC?
         // Windows writes one Power-Troubleshooter event per wake-up (when it slept, when it woke, what woke it).
-        internal sealed class Wake { public DateTime Slept, Woke; public int Type; public string Text = ""; }
+        internal sealed class Wake { public DateTime Slept, Woke; public int Type; public string Text = ""; public bool You; }   /* You: a key, the lid, the power button, a finger */
         public static List<string[]> Woke()
         {
-            var l = new List<Wake>(); bool modern = false;
+            var l = new List<Wake>(); var out507 = new List<Wake>(); bool modern = false;
             try
             {
                 var q = new System.Diagnostics.Eventing.Reader.EventLogQuery("System", System.Diagnostics.Eventing.Reader.PathType.LogName, "*[System[Provider[@Name='Microsoft-Windows-Power-Troubleshooter'] and (EventID=1) and TimeCreated[timediff(@SystemTime) <= 1209600000]]]") { ReverseDirection = true };
                 using (var r = new System.Diagnostics.Eventing.Reader.EventLogReader(q)) for (int i = 0; i < 200; i++) using (var e = r.ReadEvent(TimeSpan.FromSeconds(10))) { if (e == null) break; var w = ParseWake(e.ToXml()); if (w != null) l.Add(w); }
-                if (l.Count == 0)
                 {
                     var q2 = new System.Diagnostics.Eventing.Reader.EventLogQuery("System", System.Diagnostics.Eventing.Reader.PathType.LogName, "*[System[Provider[@Name='Microsoft-Windows-Kernel-Power'] and (EventID=507) and TimeCreated[timediff(@SystemTime) <= 1209600000]]]");
-                    using (var r = new System.Diagnostics.Eventing.Reader.EventLogReader(q2)) using (var e = r.ReadEvent(TimeSpan.FromSeconds(10))) modern = e != null;
+                    using (var r = new System.Diagnostics.Eventing.Reader.EventLogReader(q2)) for (int i = 0; i < 1000; i++) using (var e = r.ReadEvent(TimeSpan.FromSeconds(10))) { if (e == null) break; modern = true; var w = e.TimeCreated == null ? null : ParseExit(e.ToXml(), e.TimeCreated.Value); if (w != null) out507.Add(w); }
                 }
             }
             catch (Exception e) { if (!(e is System.Diagnostics.Eventing.Reader.EventLogException || e is UnauthorizedAccessException || e is PlatformNotSupportedException || e is NotImplementedException)) throw; return One(R(3, "Wake-ups", "Windows' log couldn't be read", "", "u")); }
-            return WakeRows(l, modern);
+            return WakeRows(Merge(l, out507), modern);
+        }
+        // leaving modern standby (Kernel-Power 507) says what you touched; the other reasons are Windows' own short naps, not wake-ups
+        internal static Wake ParseExit(string xml, DateTime at)
+        {
+            var c = Regex.Match(xml ?? "", @"<Data Name=['""]Reason['""]>(\d+)</Data>"); int code; if (!c.Success || !int.TryParse(c.Groups[1].Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out code)) return null;
+            string by = code == 1 ? "the power button" : code == 15 ? "the lid" : code == 31 ? "the keyboard" : code == 32 ? "the mouse" : code == 33 ? "the touchpad" : code == 44 ? "the fingerprint reader" : ""; if (by == "") return null;
+            var d = Regex.Match(xml, @"<Data Name=['""]DurationInUs['""]>(\d+)</Data>"); double us; var w = new Wake { Woke = at, Text = by, You = true };
+            if (d.Success && double.TryParse(d.Groups[1].Value, NumberStyles.Float, CultureInfo.InvariantCulture, out us) && us > 0 && us < 30 * 86400e6) w.Slept = at.AddMilliseconds(-us / 1000); return w;
+        }
+        // one wake-up can be in both lists: the full one gets the reason, the rest are added
+        internal static List<Wake> Merge(List<Wake> l, List<Wake> exits)
+        {
+            foreach (var x in exits)
+            {
+                var same = l.FirstOrDefault(w => !w.You && Math.Abs((w.Woke - x.Woke).TotalSeconds) <= 10);
+                if (same == null) l.Add(x); else if (same.Text == "" && same.Type != 6) { same.Text = x.Text; same.You = true; }
+            }
+            return l;
         }
         internal static Wake ParseWake(string xml)
         {
@@ -222,18 +239,18 @@ namespace AdeeboMeter
             if (d.TryGetValue("WakeSourceText", out v)) w.Text = Program.Plain(v).Trim(); return w;
         }
         // the source in plain words: Windows' own text when it names a device or a task
-        internal static string WakeBy(Wake w) { return w.Type == 1 ? "the power button or lid" : w.Type == 6 ? "a scheduled task" + (w.Text != "" ? ": " + Draw.Trunc(w.Text, 90) : "") : w.Text != "" ? Draw.Trunc(w.Text, 90) : "Windows didn't record what"; }
+        internal static string WakeBy(Wake w) { return w.You && w.Text != "" ? w.Text : w.Type == 1 ? "the power button or lid" : w.Type == 6 ? "a scheduled task" + (w.Text != "" ? ": " + Draw.Trunc(w.Text, 90) : "") : w.Text != "" ? Draw.Trunc(w.Text, 90) : "Windows didn't record what"; }
         static bool Night(DateTime t) { return t.Hour >= 23 || t.Hour < 6; }
         internal static List<string[]> WakeRows(List<Wake> l, bool modern)
         {
-            if (l.Count == 0) return One(modern ? R(3, "Wake-ups", "this PC naps lightly (modern standby), and Windows doesn't log what wakes it", "In Terminal (Admin), powercfg /sleepstudy makes Windows' own report.", "i") : R(3, "Wake-ups", "none logged in 14 days", "", "w"));
+            if (l.Count == 0) return One(modern ? R(3, "Wake-ups", "no key, lid or button woke it in 14 days - this PC naps lightly (modern standby), and Windows logs little else", "In Terminal (Admin), powercfg /sleepstudy makes Windows' own report.", "i") : R(3, "Wake-ups", "none logged in 14 days", "", "w"));
             var rows = new List<string[]>(); var c = CultureInfo.CurrentCulture;
-            var odd = l.Where(w => Night(w.Woke) && w.Type != 1).ToList();   /* the button is someone, not a mystery */
+            var odd = l.Where(w => Night(w.Woke) && w.Type != 1 && !w.You).ToList();   /* the button is someone, not a mystery */
             // 22 Dec (numbers): a wake-up Windows gave no cause for may have been you - it is not "by itself", and not an alarm
             int unknown = odd.RemoveAll(w => w.Type != 6 && w.Text == ""); string also = unknown == 0 ? "" : unknown + (unknown == 1 ? " time" : " times") + " at night with no cause recorded";
             string top = odd.Count == 0 ? "" : odd.GroupBy(WakeBy).OrderByDescending(g => g.Count()).First().Key;
             rows.Add(odd.Count == 0 && unknown > 0 ? R(3, "Verdict", "woke " + also, "Windows didn't record what woke it - it could have been you. The list below says when.", "w")
-                : odd.Count == 0 ? R(0, "Verdict", "nothing woke it at night in 14 days", "", "w") : R(1, "Verdict", "woke " + odd.Count + (odd.Count == 1 ? " time" : " times") + " at night by itself - " + (odd.Count == 1 ? "" : "mostly ") + top + (also == "" ? "" : " · " + also),
+                : odd.Count == 0 ? R(0, "Verdict", l.Any(w => Night(w.Woke)) ? "only you woke it at night in 14 days" : "nothing woke it at night in 14 days", "", "w") : R(1, "Verdict", "woke " + odd.Count + (odd.Count == 1 ? " time" : " times") + " at night by itself - " + (odd.Count == 1 ? "" : "mostly ") + top + (also == "" ? "" : " · " + also),
                 top.StartsWith("a scheduled task", StringComparison.Ordinal) ? "Settings > Power > Edit plan settings > Change advanced power settings > Sleep > Allow wake timers: Disable." : "Device Manager > that device > Power Management: untick \"Allow this device to wake the computer\".", "w"));
             foreach (var w in l.OrderByDescending(w => w.Woke).Take(30)) rows.Add(R(Night(w.Woke) && odd.Contains(w) ? 1 : 3, PcKnows.Fmt(w.Woke, "ddd d MMM HH:mm"), WakeBy(w), w.Slept > DateTime.MinValue && w.Woke > w.Slept ? "asleep for " + Span(w.Woke - w.Slept) : "", "w"));
             return rows;
@@ -352,6 +369,24 @@ namespace AdeeboMeter
         internal sealed class Ext { public string Browser = "", Name = "", Id = ""; public bool AllPages, Off; }
         static readonly string[][] Chromes = { new[] { "Chrome", @"Google\Chrome\User Data" }, new[] { "Edge", @"Microsoft\Edge\User Data" }, new[] { "Brave", @"BraveSoftware\Brave-Browser\User Data" }, new[] { "Vivaldi", @"Vivaldi\User Data" } };
         static readonly HashSet<string> BuiltIn = new HashSet<string> { "nmmhkkegccagdldgiimedpiccmgmieda" };   /* the Chrome store's own payment part: every Chrome has it and nobody installed it */
+        // what the browser itself lists for a profile: id -> turned off. Its own parts are left out. null: not readable
+        internal static Dictionary<string, bool> Listed(string prefs, string secure)
+        {
+            Dictionary<string, bool> r = null;
+            foreach (var t in new[] { prefs, secure })
+            {
+                object o = t == null ? null : Json.Parse(t); foreach (var key in new[] { "extensions", "settings" }) { var d = o as Dictionary<string, object>; o = d != null && d.ContainsKey(key) ? d[key] : null; }
+                var all = o as Dictionary<string, object>; if (all == null || all.Count == 0) continue; if (r == null) r = new Dictionary<string, bool>(StringComparer.Ordinal);
+                foreach (var kv in all)
+                {
+                    var x = kv.Value as Dictionary<string, object>; object v; if (x == null || !x.TryGetValue("location", out v) || !(v is double)) continue; int loc = (int)(double)v; if (loc == 5 || loc == 10) continue;
+                    bool off = x.TryGetValue("state", out v) && v is double && (double)v == 0; if (x.TryGetValue("disable_reasons", out v)) off |= v is double && (double)v != 0 || v is List<object> && ((List<object>)v).Count > 0;
+                    r[kv.Key] = off;
+                }
+            }
+            return r != null && r.Count == 0 ? null : r;
+        }
+        internal static int Count(string browser) { bool found; int unread; return AllExts(out found, out unread).Count(e => e.Browser == browser && !e.Off); }
         public static List<string[]> Extensions() { bool found; int unread; var l = AllExts(out found, out unread); return ExtRows(l, found, unread); }
         static List<Ext> AllExts(out bool found, out int unread)
         {
@@ -360,12 +395,15 @@ namespace AdeeboMeter
             {
                 string root = Path.Combine(local, b[1]); if (!Directory.Exists(root)) continue; found = true;
                 foreach (var prof in Dirs(root).Where(d => { string n = Path.GetFileName(d); return n == "Default" || n.StartsWith("Profile ", StringComparison.Ordinal); }))
+                {
+                    var listed = Listed(Small(Path.Combine(prof, "Preferences")), Small(Path.Combine(prof, "Secure Preferences")));
                     foreach (var idDir in Dirs(Path.Combine(prof, "Extensions")))
                     {
-                        string id = Path.GetFileName(idDir); if (BuiltIn.Contains(id) || id == "Temp") continue;
+                        string id = Path.GetFileName(idDir); if (BuiltIn.Contains(id) || id == "Temp" || listed != null && !listed.ContainsKey(id)) continue;   /* a folder the browser no longer lists is a leftover */
                         string ver, man = Newest(idDir, out ver); if (ver == null) continue; if (man == null) { unread++; continue; }
-                        var e = ChromeExt(b[0], id, man, loc => Small(Path.Combine(Path.Combine(Path.Combine(ver, "_locales"), loc), "messages.json"))); if (e != null) l.Add(e);
+                        var e = ChromeExt(b[0], id, man, loc => Small(Path.Combine(Path.Combine(Path.Combine(ver, "_locales"), loc), "messages.json"))); if (e != null) { bool off; e.Off = listed != null && listed.TryGetValue(id, out off) && off; l.Add(e); }
                     }
+                }
             }
             string ff = Path.Combine(roam, @"Mozilla\Firefox\Profiles");
             if (Directory.Exists(ff)) { found = true; foreach (var p in Dirs(ff)) { var t = Small(Path.Combine(p, "extensions.json")); if (t != null) l.AddRange(FirefoxExts(t)); else if (Dirs(Path.Combine(p, "extensions")).Length > 0) unread++; } }

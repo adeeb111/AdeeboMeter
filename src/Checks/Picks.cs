@@ -120,7 +120,7 @@ namespace AdeeboMeter
                 var prof = WlanApi.Profiles(); var mine = prof == null ? null : prof.FirstOrDefault(p => p.Item1 == ssid);
                 string werr; var bss = WlanApi.List(false, out werr); string mb; lock (m.L) mb = m.Bssid;
                 var me = bss.FirstOrDefault(b => string.Equals(b.Bssid, (mb ?? "").Replace('-', ':'), StringComparison.OrdinalIgnoreCase));
-                string sec = me != null ? me.Sec : mine != null && mine.Item2 ? "Open" : "";
+                string sec = me != null ? me.Sec : mine != null && mine.Item2 ? "Open" : ""; if (sec == "") { string pid; lock (m.L) pid = nic.Id; WlanApi.Now cur; if (WlanApi.Current(out cur, pid) == 0 && cur != null) sec = cur.Sec; }   /* not in the scan list: the connection itself knows its lock */
                 if (sec == "Open" || sec == "WEP") add(2, "Wi-Fi lock", (ssid != "" ? "\"" + ssid + "\" " : "This network ") + (sec == "Open" ? "has no password - anyone nearby can see which sites you visit (not what's inside HTTPS) and can pretend to be it" : "uses WEP, broken for 20 years"), "Use a VPN on it, or your phone's hotspot.");
                 else if (sec == "Enhanced Open") add(1, "Wi-Fi lock", "no password, but each device's traffic is encrypted (Enhanced Open) - better than open, still anyone can join", "");
                 else if (sec != "") add(0, "Wi-Fi lock", sec + " - a password protects the air", "Everyone who has the password (all the guests) is still on the same network as you.");
@@ -162,7 +162,7 @@ namespace AdeeboMeter
             if (cat == "Private") add(1, "Windows treats it as", "a Private (home) network - other devices here can find this PC and its shared folders", "Right at home. In a hotel or cafe: Settings › Network › this network › set it to Public.");
             else if (cat == "Public") add(0, "Windows treats it as", "a Public network - this PC stays hidden from other guests", "");
             else add(3, "Windows treats it as", cat == "Domain" ? "a work (domain) network - its sharing rules come from your IT team" : "couldn't read the network's profile", "");
-            try { bool arpBad; var arpT = Arp.Table(out arpBad); int nb = arpT.Count(e => e.Dynamic && e.Ip != gw); if (arpBad) add(3, "Other devices seen", "couldn't read the neighbour table", "");   /* 19 Dec (T125-2): unread isn't "none - kept apart" */ else if (nb > 0) add(nb > 5 ? 1 : 3, "Other devices seen", nb + (Arp.LastCapped ? "+" : "") + " other device" + (nb == 1 ? "" : "s") + " on this network have talked to this PC" + (nb > 5 ? " - guests aren't kept apart here" : ""), ""); else add(0, "Other devices seen", "none - guests may be kept apart (client isolation)", ""); } catch (Exception e) { if (e is OutOfMemoryException) throw; }
+            try { bool arpBad; var arpT = Arp.Table(out arpBad); arpT = Arp.OnNet(arpT, gw); int nb = arpT.Count(e => e.Dynamic && e.Ip != gw); if (arpBad) add(3, "Other devices seen", "couldn't read the neighbour table", "");   /* 19 Dec (T125-2): unread isn't "none - kept apart" */ else if (nb > 0) add(nb > 5 ? 1 : 3, "Other devices seen", nb + (Arp.LastCapped ? "+" : "") + " other device" + (nb == 1 ? "" : "s") + " on this network " + (nb == 1 ? "has" : "have") + " talked to this PC" + (nb > 5 ? " - guests aren't kept apart here" : ""), ""); else add(0, "Other devices seen", "none - guests may be kept apart (client isolation)", ""); } catch (Exception e) { if (e is OutOfMemoryException) throw; }
             // 5. someone reading HTTPS on the way
             run.Status = L.T("Checking for HTTPS inspection...");
             try
@@ -170,7 +170,7 @@ namespace AdeeboMeter
                 System.Security.Cryptography.X509Certificates.X509Certificate seen = null; var also = new List<System.Security.Cryptography.X509Certificates.X509Certificate2>(); string tlsSay = ""; var errs = System.Net.Security.SslPolicyErrors.None;
                 using (var tc = new TcpClient())
                     if (tc.ConnectAsync("www.microsoft.com", 443).Wait(5000))
-                        using (var ssl = new System.Net.Security.SslStream(tc.GetStream(), false, (s, c, ch2, e2) => { seen = c; errs = e2; tlsSay = TlsWhy.Of(c, ch2, e2, "www.microsoft.com").Say; if (ch2 != null) foreach (var x in ch2.ChainPolicy.ExtraStore) also.Add(new System.Security.Cryptography.X509Certificates.X509Certificate2(x.RawData)); return e2 == System.Net.Security.SslPolicyErrors.None; }))
+                        using (var ssl = new System.Net.Security.SslStream(tc.GetStream(), false, (s, c, ch2, e2) => { seen = c == null ? null : new System.Security.Cryptography.X509Certificates.X509Certificate(c.GetRawCertData()); /* a copy: .NET empties the one it hands over when the callback ends */ errs = e2; tlsSay = TlsWhy.Of(c, ch2, e2, "www.microsoft.com").Say; if (ch2 != null) foreach (var x in ch2.ChainPolicy.ExtraStore) also.Add(new System.Security.Cryptography.X509Certificates.X509Certificate2(x.RawData)); return e2 == System.Net.Security.SslPolicyErrors.None; }))
                         {
                             tc.ReceiveTimeout = 8000; tc.SendTimeout = 8000;   /* a middlebox that accepts and then stalls: 8 s, not forever */
                             // carry-over (round-2 ML41): the handshake runs aside and Stop closes the socket under it - Stop works mid-check
@@ -336,7 +336,7 @@ namespace AdeeboMeter
             var res = new List<LanDev>(); string net = Brain.NetKey, gw; lock (m.L) gw = m.Gateway;
             if (net == "" || net == "offline") return res;
             if (identify) { var run = new Toolkit.Run(); Inventory(m, "", "", run); }   /* fills the cache (and the kept list) the usual way */
-            List<Arp.Entry> now; bool arpRead = true; try { now = Arp.Table(); } catch (Exception e) { if (e is OutOfMemoryException) throw; now = new List<Arp.Entry>(); arpRead = false; }
+            List<Arp.Entry> now; bool arpRead = true; try { now = Arp.OnNet(Arp.Table(), gw); } catch (Exception e) { if (e is OutOfMemoryException) throw; now = new List<Arp.Entry>(); arpRead = false; }
             if (!identify && arpRead) SeeDevices(net, now, gw);   /* 19 Dec (T127-2): an unread table marks nobody as gone */
             var here = new HashSet<string>(now.Where(e => e.Dynamic).Select(e => e.Mac));
             lock (ik)
@@ -362,7 +362,7 @@ namespace AdeeboMeter
         {
             var rows = new List<string[]>(); string net = Brain.NetKey, gw; lock (m.L) gw = m.Gateway;
             if (net == "" || net == "offline") { rows.Add(R(2, "Network", "not connected", "", "u")); return rows; }
-            List<Arp.Entry> now; try { now = Arp.Table(); } catch (Exception e) { if (e is OutOfMemoryException) throw; now = null; rows.Add(R(3, "Neighbour table", "couldn't read it just now - the list below is the kept one", "", "u")); }
+            List<Arp.Entry> now; try { now = Arp.OnNet(Arp.Table(), gw); } catch (Exception e) { if (e is OutOfMemoryException) throw; now = null; rows.Add(R(3, "Neighbour table", "couldn't read it just now - the list below is the kept one", "", "u")); }
             if (now != null) SeeDevices(net, now, gw); else now = new List<Arp.Entry>();
             string l = (label ?? "").Trim(), wt = (watch ?? "").Trim();
             lock (ik)
@@ -406,7 +406,7 @@ namespace AdeeboMeter
             lock (ik)
             {
                 var mine = inv.Where(x => x.Net == net).OrderByDescending(x => x.Watch).ThenByDescending(x => here.Contains(x.Mac)).ThenByDescending(x => x.Last).ToList();
-                var vm = new HashSet<string>(StringComparer.Ordinal); mine.RemoveAll(x => x.Label == "" && (x.Mac ?? "").Replace("-", ":").StartsWith("00:15:5D", StringComparison.OrdinalIgnoreCase) && !vm.Add(x.Ip));   /* 26 Dec: WSL and Hyper-V take a new hardware address at each start - one virtual PC was ten devices */
+                var vm = new HashSet<string>(StringComparer.Ordinal); mine.RemoveAll(x => x.Label == "" && (x.Mac ?? "").Replace("-", ":").StartsWith("00:15:5D", StringComparison.OrdinalIgnoreCase) && (!here.Contains(x.Mac) || !vm.Add(x.Ip)));   /* 26 Dec: WSL and Hyper-V take a new hardware address at each start - one virtual PC was ten devices */
                 int nHere = mine.Count(x => here.Contains(x.Mac)), nKnown = mine.Count(x => ids.ContainsKey(x.Ip) || dns.ContainsKey(x.Ip) || x.Label != "");
                 rows.Insert(0, R(3, Brain.NetLabel, mine.Count + " devices seen here" + (mine.Count > 200 ? " (the first 200 shown)" : "") + " · " + nHere + " here now · " + nKnown + " told us who they are" + (DevWatch.Count > 0 ? " · watching " + DevWatch.Count : ""),
                     "Names come from the devices themselves (Bonjour, UPnP) and your router; nothing is logged in to or changed. Phones and laptops often hide behind a random address. Watch one: type its address or label in the Watch box.", "i"));

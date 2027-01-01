@@ -220,7 +220,7 @@ namespace AdeeboMeter
             rows.Add(R(onBat ? 1 : plugUnk ? 3 : 0, "Power", (onBat ? "on battery" : plugUnk ? "power source not reported" : "plugged in") + (saver ? " · battery saver ON" : "") + (s.Power != "" ? " · plan: " + s.Power : ""), onBat || saver ? "Laptops hold the processor back on battery and in battery saver - plug in for full speed." : "", "w"));
             string v; int lv;
             if (double.IsNaN(r.PerfAvg)) { lv = 3; v = "Windows didn't report the processor's speed here, so only the work done is shown (compare it with the next run)."; }
-            else if (r.PerfAvg >= 85 && !(r.Limit > 0 && r.Limit < Limits.FwLimit)) { lv = 0; v = "The processor runs at full speed under load (" + F(r.PerfAvg) + "%" + ghz(r.PerfAvg) + ")."; }
+            else if (r.PerfAvg >= 85 && !HwLive.Live.Slowed(r.Limit, r.PerfAvg)) { lv = 0; v = "The processor runs at full speed under load (" + F(r.PerfAvg) + "%" + ghz(r.PerfAvg) + ")."; }
             else { lv = r.PerfAvg < 60 ? 2 : 1; v = "Held back: it averaged " + F(r.PerfAvg) + "% of its rated speed under full load" + ghz(r.PerfAvg) + " - " + HeldSaid(r, saver, onBat, s.Power); }
             /* 19 Dec (T25-6): full speed on average, but it slowed within seconds or runs on battery - the verdict says it and is amber */
             if (lv == 0 && r.PerfFirst - r.PerfLast > 20) { lv = 1; v += " But it slowed within seconds (" + F(r.PerfFirst) + "% → " + F(r.PerfLast) + "%) - heat or the short boost ending; a longer load may run slower."; }
@@ -408,7 +408,7 @@ namespace AdeeboMeter
             var e = HwErrors.Get(); bool ok = e != null && e.Read;
             return new List<Tuple<string, string, int>> {
                 Tuple.Create("disk", "disk errors", ok ? e.DiskErrors : -1), Tuple.Create("reset", "disk controller resets", ok ? e.DiskResets : -1),
-                Tuple.Create("whea", "hardware errors (WHEA)", ok ? e.Whea : -1), Tuple.Create("power", "sudden power-offs", ok ? e.PowerOffs : -1) };
+                Tuple.Create("whea", "hardware errors (WHEA)", ok ? e.Whea : -1), Tuple.Create("power", "sudden power-offs", ok ? e.PowerOffs : -1), Tuple.Create("bsod", "blue screens", ok ? e.BlueScreens : -1) };
         }
 
         // ---------- the whole PC on one page: every part, its ceiling, and the narrowest pipe

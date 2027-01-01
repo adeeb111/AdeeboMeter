@@ -40,7 +40,7 @@ namespace AdeeboMeter
                             p.Item2 == 0 ? "Public hides your PC and blocks printers / shares on that network - right for cafés, wrong for home. Windows Settings › Network & internet › your network › Private." : "", "w"));
                 }
             }
-            catch (Exception e) { rows.Add(R(3, "Network profile", "couldn't read: " + e.Message, "", "u")); }
+            catch (Exception e) { if (e is OutOfMemoryException) throw; string cat = Picks.ConnectedCategory(); rows.Add(cat == "" ? R(3, "Network profile", "couldn't read: " + e.Message, "", "u") : R(3, "This network", cat == "Domain" ? "Domain (company)" : cat, cat == "Public" ? "Public hides your PC and blocks printers / shares on that network - right for cafés, wrong for home. Windows Settings › Network & internet › your network › Private." : "", "w")); }
             object mps = null; try { mps = Registry.GetValue(@"HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Services\MpsSvc", "Start", null); } catch (Exception e) { if (e is OutOfMemoryException) throw; }
             bool mpsOff = mps is int && (int)mps == 4;   /* 19 Dec (T153-1): the firewall service turned off - the per-network switches don't matter */
             if (mpsOff) { string o2 = Security.OtherFirewallOn(); rows.Add(R(string.IsNullOrEmpty(o2) ? (o2 == null ? 3 : 1) : 3, "Firewall", "the Windows Firewall service is turned off" + (string.IsNullOrEmpty(o2) ? "" : " · " + o2 + " is on instead"), string.IsNullOrEmpty(o2) ? "Unless another firewall is on, other devices on the network can reach this PC." : "", "w")); }

@@ -60,7 +60,7 @@ namespace AdeeboMeter
             {
                 var pts = PcRecord.Last(120); if (pts.Count < 3) return;
                 var d = pts.Where(p => !double.IsNaN(p.Dpc)).Select(p => p.Dpc).ToList(); if (d.Count >= 3 && d.Average() >= Limits.DriverAmber) f["driver_time"] = d.Average().ToString("0.#", CultureInfo.InvariantCulture) + "%";
-                var l = pts.Where(p => !double.IsNaN(p.Limit) && p.Limit > 0).Select(p => p.Limit).ToList(); if (l.Count >= 3 && l.Average() < Limits.FwLimit) f["fw_limit"] = Math.Round(100 - l.Average()).ToString(CultureInfo.InvariantCulture) + "%";   /* the counter is the speed allowed (100 = none held back) */
+                var l = pts.Where(p => p.Cpu > 50 && !double.IsNaN(p.Limit) && p.Limit > 0 && !(p.Perf > 100)).Select(p => p.Limit).ToList(); if (l.Count >= 3 && l.Average() < Limits.FwLimit) f["fw_limit"] = Math.Round(100 - l.Average()).ToString(CultureInfo.InvariantCulture) + "%";   /* the counter is the speed allowed (100 = none held back) */
             });
             Try(() =>
             {

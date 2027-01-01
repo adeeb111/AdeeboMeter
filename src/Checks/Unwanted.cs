@@ -52,16 +52,15 @@ namespace AdeeboMeter
                 if (run.Stop) return rows;
                 string root = Path.Combine(la, b[1]); if (!Directory.Exists(root)) continue;
                 int read = 0;   /* hunt 19 T12-3: profiles whose settings were really read - none read is "couldn't read", never "no site" */
-                var notify = new List<string>(); var search = new List<string>(); var exts = new HashSet<string>(StringComparer.OrdinalIgnoreCase);   /* by id: one extension in two profiles is one (QA 29 Nov CORE-L3) */
+                var notify = new List<string>(); var search = new List<string>();
                 foreach (var prof in Profiles(root))
                 {
                     var prefs = ReadJson(Path.Combine(prof, "Preferences")) as Dictionary<string, object>; if (prefs == null) continue; read++;
                     foreach (var site in Allowed(Get(prefs, "profile", "content_settings", "exceptions", "notifications"))) if (!notify.Contains(site)) notify.Add(site);
                     var url = SearchUrl(prefs, ReadJson(Path.Combine(prof, "Secure Preferences"))); string host = Host(url);
                     if (host != "" && !KnownSearchHost(host) && !search.Contains(host)) search.Add(host);
-                    try { string ed = Path.Combine(prof, "Extensions"); if (Directory.Exists(ed)) foreach (var d in Directory.GetDirectories(ed)) if (Path.GetFileName(d).Length == 32) exts.Add(Path.GetFileName(d)); } catch (IOException) { } catch (UnauthorizedAccessException) { }
                 }
-                int ext = exts.Count;
+                int ext = PcKnows.Count(b[0]);   /* the same reader as Browser extensions: folders alone counted themes and leftovers */
                 if (notify.Count > 0)
                     rows.Add(R(notify.Count >= 3 ? 1 : 3, b[0] + ": sites allowed to send notifications", notify.Count + " · " + string.Join(", ", notify.Take(4)) + (notify.Count > 4 ? ", ..." : ""),
                         "Pop-up ads in the corner of the screen usually come from these. In " + b[0] + ": Settings › Privacy › Site settings › Notifications - remove any you don't recognise.", null));
@@ -70,7 +69,7 @@ namespace AdeeboMeter
                 if (search.Count > 0) rows.Add(R(1, b[0] + ": search engine", string.Join(", ", search), "Not one of the usual ones - adware often swaps it to show its own ads. Settings › Search engine puts it back.", null));
                 var forced = Forced(b[2]);
                 if (forced > 0) rows.Add(R(1, b[0] + ": extensions forced by policy", forced + " that you can't remove yourself", "Fine on a work or school PC. At home, an installer put them there - adware does this so they stay. Uninstall the program that came with them, then scan with Windows Security.", "windowsdefender://threat"));
-                if (ext > 0) rows.Add(R(ext > 15 ? 1 : 3, b[0] + ": extensions", ext + " installed", ext > 15 ? "That's a lot - each one can read the pages you visit. Remove the ones you don't use." : "", null));
+                if (ext > 0) rows.Add(R(ext > 15 ? 1 : 3, b[0] + ": extensions", ext + " installed and on", ext > 15 ? "That's a lot - each one can read the pages you visit. Remove the ones you don't use." : "", null));
             }
             // Firefox keeps these in its own formats, not read here - said, so its silence isn't taken for a clean bill (QA 29 Nov CORE-ML5)
             try

@@ -9878,3 +9878,4 @@ Your graphics card's memory is full.	你的显卡内存已满。
 Games, video and windows may stutter.	游戏、视频和窗口可能会卡顿。
 Plugged in	已接通电源
 My router doesn't answer these tests, so I can't tell yet which side it starts on.	我的路由器不回应这些测试，所以还无法判断问题从哪一侧开始。
+not slowing it now	目前没有拖慢它

@@ -35,7 +35,9 @@ namespace AdeeboMeter
             public int BaseOf(int specMhz) { return NominalMhz > 0 ? NominalMhz : specMhz; }
             public double GhzNow(int baseMhz) { int b = BaseOf(baseMhz); return double.IsNaN(PerfPct) || b <= 0 ? double.NaN : b * PerfPct / 100000.0; }
             public double DriverPct() { return double.IsNaN(Dpc) ? double.NaN : Dpc + (double.IsNaN(Intr) ? 0 : Intr); }   /* DPC + interrupt, as the Toolbox */
-            public bool Held() { return !double.IsNaN(Limit) && Limit > 0 && Limit < Limits.FwLimit; }   /* % Performance Limit is what the firmware allows (100 = no limit); 0 = not reported */
+            public bool Held() { return Slowed(Limit, PerfPct) && !(Busy <= 50); }   /* an idle processor slows down by itself */
+            // a limit on paper isn't a slow processor: one that runs above its rated speed under it isn't held back (1 Jan 2027: 77% "allowed", 146% measured)
+            internal static bool Slowed(double limit, double perf) { return !double.IsNaN(limit) && limit > 0 && limit < Limits.FwLimit && !(perf > 100); }   /* % Performance Limit is what the firmware allows (100 = no limit); 0 = not reported */
             // pages read back only mean memory is short when memory or what Windows promised programs is nearly full (on their own
             // they are often files being opened)
             public bool MemShort() { return !double.IsNaN(PagesIn) && PagesIn >= Limits.PagesAmber && ((CommitLimitMb > 0 && CommitMb / CommitLimitMb >= Limits.CommitAmber) || (TotalMb > 0 && UsedMb() / TotalMb >= Limits.MemShort / 100)); }
@@ -369,7 +371,7 @@ namespace AdeeboMeter
                     r.Add(R(l.DriverPct() >= Limits.DriverAmber ? 1 : 0, "Driver time (DPC)", double.IsNaN(l.Dpc) ? "?" : l.Dpc.ToString("0.#", CultureInfo.InvariantCulture) + "%" + (double.IsNaN(l.Intr) ? "" : " · interrupts " + l.Intr.ToString("0.#", CultureInfo.InvariantCulture) + "%")));
                     r.Add(R(lq.Queue > s.Threads * 2 ? 1 : 0, "Waiting to run", double.IsNaN(lq.Queue) ? "?" : Math.Round(lq.Queue) + " thread" + (Math.Round(lq.Queue) == 1 ? "" : "s")));
                     r.Add(R(0, "Switches", double.IsNaN(lq.Switches) ? "?" : Math.Round(lq.Switches).ToString("#,0", CultureInfo.InvariantCulture) + " /s"));
-                    r.Add(R(l.Held() ? 1 : 0, "Heat / power limit", double.IsNaN(l.Limit) || l.Limit <= 0 ? "not reported" : l.Limit >= 99.5 ? "not used" : P(100 - l.Limit) + " held back"));
+                    r.Add(R(l.Held() ? 1 : 0, "Heat / power limit", double.IsNaN(l.Limit) || l.Limit <= 0 ? "not reported" : l.Limit >= 99.5 ? "not used" : l.Held() ? P(100 - l.Limit) + " held back" : "not slowing it now"));
                     if (l.Parked >= 0) r.Add(R(3, "Parked threads", l.Parked.ToString(CultureInfo.InvariantCulture)));
                     l = lq;
                 }

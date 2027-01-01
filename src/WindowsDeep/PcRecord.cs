@@ -84,8 +84,9 @@ namespace AdeeboMeter
         // (% Performance Limit, 100 = no limit) - NaN when it wasn't held back
         static double HeldTo(Pt p)
         {
+            if (!(p.Cpu > 50)) return double.NaN;   /* with little to do it slows down by itself */
             if (!double.IsNaN(p.Perf) && p.Perf < Limits.PerfLow) return p.Perf;
-            return !double.IsNaN(p.Limit) && p.Limit > 0 && p.Limit < Limits.FwLimit ? p.Limit : double.NaN;
+            return HwLive.Live.Slowed(p.Limit, p.Perf) ? p.Limit : double.NaN;
         }
         static string Most(IEnumerable<string> names) { return names.Where(n => !string.IsNullOrEmpty(n)).GroupBy(n => n).OrderByDescending(g => g.Count()).Select(g => g.Key).FirstOrDefault() ?? ""; }
         // 21 Dec (Ines): the program behind a maxed-out processor - only one that had a fair share of it, in at least half of those moments

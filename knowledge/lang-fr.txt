@@ -9886,3 +9886,4 @@ Your graphics card's memory is full.	La mémoire de votre carte graphique est pl
 Games, video and windows may stutter.	Les jeux, la vidéo et les fenêtres peuvent saccader.
 Plugged in	Branché
 My router doesn't answer these tests, so I can't tell yet which side it starts on.	Mon routeur ne répond pas à ces tests, je ne sais donc pas encore de quel côté ça commence.
+not slowing it now	ne le ralentit pas

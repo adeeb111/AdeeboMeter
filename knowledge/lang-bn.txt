@@ -9879,3 +9879,4 @@ Your graphics card's memory is full.	আপনার গ্রাফিক্স
 Games, video and windows may stutter.	গেম, ভিডিও ও উইন্ডো আটকে আটকে চলতে পারে।
 Plugged in	বিদ্যুতে লাগানো
 My router doesn't answer these tests, so I can't tell yet which side it starts on.	আমার রাউটার এই পরীক্ষার উত্তর দেয় না, তাই কোন দিক থেকে শুরু হচ্ছে তা এখনও বলতে পারছি না।
+not slowing it now	এখন গতি কমাচ্ছে না

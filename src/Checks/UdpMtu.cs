@@ -61,7 +61,7 @@ namespace AdeeboMeter
                     if (gate == 2) { rows.Add(R(2, a + ":" + p, "refused - nothing listens on UDP " + p + " there", "", "m")); return rows; }
                     if (gate != 1)
                     {
-                        if (p == 443) { rows.Add(R(2, a + ":" + p, "no QUIC answer", "Either this server doesn't speak QUIC (HTTP/3), the path can't carry QUIC's 1,200-byte minimum (try a DNS server on port 53 to measure smaller sizes), or UDP 443 is blocked on the way - many company networks block it so browsers fall back to TCP. Try cloudflare.com or google.com, or port 53 with a DNS server.", "m")); return rows; }
+                        if (p == 443) { rows.Add(R(2, a + ":" + p, "no QUIC answer", "Either this server doesn't speak QUIC (HTTP/3), the path can't carry QUIC's 1,200-byte minimum (try a DNS server on port 53 to measure smaller sizes), or UDP 443 is blocked on the way - many company networks block it so browsers fall back to TCP. Try cloudflare.com or google.com: both speak QUIC, so if neither answers, UDP 443 is blocked. Port 53 with a DNS server still works then.", "m")); return rows; }
                         if (p == 53) { rows.Add(R(2, a + ":" + p, "no DNS answer", "This isn't a DNS server, or UDP 53 to it is blocked. Try 1.1.1.1 or your own DNS server.", "m")); return rows; }
                     }
                     lo = p == 443 ? 1200 : 100;

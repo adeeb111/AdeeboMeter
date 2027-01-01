@@ -797,13 +797,25 @@ namespace AdeeboMeter
         // ---------- apps: the uninstall list, matched to what the walk counted
         public sealed class App
         {
-            public string Name = "", Publisher = "", Install = "", Version = "", Exe = "", IconFile = "";   /* IconFile: DisplayIcon's file (exe, ico or dll) for the row's picture */   /* Exe: the program the uninstall list names (DisplayIcon), "" when it names none */
+            public string Name = "", Publisher = "", Install = "", Version = "", Waiting = "", Exe = "", IconFile = "";   /* Waiting: a newer version already downloaded, used after a restart of the app */   /* IconFile: DisplayIcon's file (exe, ico or dll) for the row's picture */   /* Exe: the program the uninstall list names (DisplayIcon), "" when it names none */
             public DateTime Installed;   /* MinValue when the list doesn't say */
             public long RegKb;          /* the uninstall list's own estimate (KB), shown only as "about" */
             public long Measured = -1;  /* the install folder, counted by the walk: exact */
             public long Data = -1, Cache = -1, Logs = -1;   /* AppData folders that look like this app's: about; -1 = can't see. Cache and Logs are inside Data */
             public List<string> DataPaths = new List<string>();
             public long Known { get { return Math.Max(0, Measured >= 0 ? Measured : RegKb * 1024) + Math.Max(0, Data); } }
+        }
+        // Chrome, Edge and Brave put an update beside the running program (new_chrome.exe) until the browser is restarted; the
+        // uninstall list already names the new one
+        internal static string InUse(string icon, string listed, out string waiting)
+        {
+            waiting = ""; string exe = ExeOf(icon); if (string.IsNullOrEmpty(exe)) return listed;
+            try
+            {
+                string dir = System.IO.Path.GetDirectoryName(exe); if (dir == null || !File.Exists(System.IO.Path.Combine(dir, "new_" + System.IO.Path.GetFileName(exe)))) return listed;
+                string v = (System.Diagnostics.FileVersionInfo.GetVersionInfo(exe).FileVersion ?? "").Trim(); if (v == "" || v == listed) return listed; waiting = listed; return v;
+            }
+            catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException || e is ArgumentException || e is NotSupportedException)) throw; return listed; }
         }
         public static List<App> InstalledApps()
         {
@@ -836,7 +848,7 @@ namespace AdeeboMeter
                                             string loc = Environment.ExpandEnvironmentVariables(((k.GetValue("InstallLocation") as string) ?? "").Trim().Trim('"')).Trim();   /* hunt 19 H2-12: "%ProgramFiles%\\App" too */
                                             if (loc != "" && loc.IndexOfAny(System.IO.Path.GetInvalidPathChars()) < 0 && System.IO.Path.IsPathRooted(loc)) a.Install = Norm(LongName(loc));
                                             object es = k.GetValue("EstimatedSize"); if (es is int) { long kb = (uint)(int)es; a.RegKb = kb > 1024L * 1024 * 1024 ? 0 : kb; }   /* 19 Dec (H2-39): a DWORD - unsigned; over 1 TB for one app means it was written in bytes, so it is ignored */
-                                            a.Version = ((k.GetValue("DisplayVersion") as string) ?? "").Trim();
+                                            string newer; a.Version = InUse(k.GetValue("DisplayIcon") as string, ((k.GetValue("DisplayVersion") as string) ?? "").Trim(), out newer); a.Waiting = newer;
                                             a.Exe = ExeOf(k.GetValue("DisplayIcon") as string); a.IconFile = IconOf(k.GetValue("DisplayIcon") as string);
                                             DateTime idt; string id = (k.GetValue("InstallDate") as string ?? "").Trim();
                                             if (id.Length == 8 && DateTime.TryParseExact(id, "yyyyMMdd", CultureInfo.InvariantCulture, DateTimeStyles.None, out idt)) a.Installed = idt;

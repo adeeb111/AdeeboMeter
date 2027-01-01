@@ -9879,3 +9879,4 @@ Your graphics card's memory is full.	ذاكرة بطاقة الرسوميات م
 Games, video and windows may stutter.	قد تتقطع الألعاب والفيديو والنوافذ.
 Plugged in	موصول بالكهرباء
 My router doesn't answer these tests, so I can't tell yet which side it starts on.	الراوتر لدي لا يرد على هذه الاختبارات، لذا لا أعرف بعد من أي جهة يبدأ الفقد.
+not slowing it now	لا يبطئه الآن

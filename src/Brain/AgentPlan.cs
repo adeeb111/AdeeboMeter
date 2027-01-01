@@ -100,7 +100,17 @@ namespace AdeeboMeter
         }
         static void Card(Env e, GpuNow.Snap g) { if (g == null || !g.Real || Clock.Age(g.At).TotalMinutes > 4) return; e.Card = g; e.GpuRead = true; }
         // for a question from the Terminal or an assistant, on its own thread: the graphics card and the past sessions read first
-        internal static void Ready() { Card(env, GpuNow.Get(60)); foreach (var a in new[] { "Claude Code", "Codex" }) Load(a); }
+        internal static void Ready(Monitor m = null)
+        {
+            /* the once-a-minute reading can be from before a build started: the processor and memory are read again for the question */
+            var o = env; if (m != null && o.At != DateTime.MinValue)
+            {
+                var n = new Env { At = o.At, Cpu = o.Cpu, RamFree = o.RamFree, RamTotal = o.RamTotal, Disk = o.Disk, Loss = o.Loss, Offline = o.Offline, Battery = o.Battery, GpuRead = o.GpuRead, Busy = o.Busy, Card = o.Card };
+                var cp = m.Cpu.Values(10).Where(v => !double.IsNaN(v)).ToArray(); if (cp.Length > 0) n.Cpu = Ring.Middle(cp);
+                var ms = new Native.MEMORYSTATUSEX(); if (Native.GlobalMemoryStatusEx(ms)) { n.RamFree = ms.ullAvailPhys / 1073741824.0; n.RamTotal = ms.ullTotalPhys / 1073741824.0; }
+                env = n; System.Threading.Interlocked.Increment(ref Ver);
+            }
+            Card(env, GpuNow.Get(60)); foreach (var a in new[] { "Claude Code", "Codex" }) Load(a); }
 
         // ---------- an agent's own last sessions: the highest memory and processor use of each instance (agents-*.csv), newest 10
         internal sealed class Peaks { public int N; public double Usual = double.NaN, Most = double.NaN, Cpu = double.NaN; }

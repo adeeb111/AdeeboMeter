@@ -260,7 +260,7 @@ namespace AdeeboMeter
         // ---------- what changed in the last 7 days
         public static List<string[]> Changes()
         {
-            var rows = new List<string[]>(); var since = DateTime.Today.AddDays(-7); var notRead = new List<string>();
+            var rows = new List<string[]>(); var when = new Dictionary<string[], DateTime>(); var since = DateTime.Today.AddDays(-7); var notRead = new List<string>();
             foreach (var root in new[] { Registry.LocalMachine, Registry.CurrentUser })
                 foreach (var path in new[] { @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall", @"SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall" })
                     try
@@ -269,24 +269,26 @@ namespace AdeeboMeter
                                     using (var a = k2.OpenSubKey(s))
                                     {
                                         if (a == null) continue; string d = Convert.ToString(a.GetValue("InstallDate", ""), CultureInfo.InvariantCulture), n = Convert.ToString(a.GetValue("DisplayName", ""), CultureInfo.InvariantCulture); DateTime t;
-                                        if (n != "" && DateTime.TryParseExact(d, "yyyyMMdd", CultureInfo.InvariantCulture, DateTimeStyles.None, out t) && t >= since && t <= DateTime.Today.AddDays(1) && !rows.Any(r => r[2] == n)) { var first = Storage.OwnFolder(Convert.ToString(a.GetValue("InstallLocation", ""), CultureInfo.InvariantCulture).Trim().Trim('"')) ? Watch.FirstSeen(Convert.ToString(a.GetValue("InstallLocation", ""), CultureInfo.InvariantCulture).Trim().Trim('"'), "") : DateTime.MinValue; rows.Add(R(3, InstallWord(t, first) + " " + PcKnows.Fmt(t, "ddd d MMM"), n + (InstallWord(t, first) == "Updated" ? " (here since " + first.ToString(AdeeboMeter.Draw.Loc("d MMM yyyy"), CultureInfo.CurrentCulture) + " or earlier)" : ""), "", "w")); }
+                                        if (n != "" && DateTime.TryParseExact(d, "yyyyMMdd", CultureInfo.InvariantCulture, DateTimeStyles.None, out t) && t >= since && t <= DateTime.Today.AddDays(1) && !rows.Any(r => r[2] == n)) { var first = Storage.OwnFolder(Convert.ToString(a.GetValue("InstallLocation", ""), CultureInfo.InvariantCulture).Trim().Trim('"')) ? Watch.FirstSeen(Convert.ToString(a.GetValue("InstallLocation", ""), CultureInfo.InvariantCulture).Trim().Trim('"'), "") : DateTime.MinValue; rows.Add(R(3, InstallWord(t, first) + " " + PcKnows.Fmt(t, "ddd d MMM"), n + (InstallWord(t, first) == "Updated" ? " (here since " + first.ToString(AdeeboMeter.Draw.Loc("d MMM yyyy"), CultureInfo.CurrentCulture) + " or earlier)" : ""), "", "w")); when[rows[rows.Count - 1]] = t; }
                                     }
                     }
                     catch (Exception e) { Program.Log("uninstall reg: " + e.Message); if (!notRead.Contains("the list of installed programs")) notRead.Add("the list of installed programs"); }
             string err;
             var wu = EvLog.Recent("System", "EventID=19", 24 * 7, 200, out err); bool capped = wu.Capped;   /* T99-4: room for a Patch Tuesday week, and said when even that isn't all */
+            int defs = 0;   /* the antivirus list, several times a day: one line, not nineteen */
             foreach (var e in wu.Where(x => x.Text.IndexOf("Installation Successful", StringComparison.OrdinalIgnoreCase) >= 0 || x.Xml.Contains("WindowsUpdateClient")))
-            { string t = EvLog.Field(e.Xml, "updateTitle"); rows.Add(R(3, "Windows Update " + PcKnows.Fmt(e.T, "ddd d MMM"), t != "" ? t : Draw.Trunc(e.Text, 120), "", "w")); }
+            { string t = EvLog.Field(e.Xml, "updateTitle"); if (t.Contains("KB2267602")) { defs++; continue; } rows.Add(R(3, "Windows Update " + PcKnows.Fmt(e.T, "ddd d MMM"), t != "" ? t : Draw.Trunc(e.Text, 120), "", "w")); when[rows[rows.Count - 1]] = e.T; }
             if (!string.IsNullOrEmpty(err)) notRead.Add("Windows' System log");
             string err2;
             var drv = EvLog.Recent("System", "EventID=20001", 24 * 7, 100, out err2); capped |= drv.Capped;
-            foreach (var e in drv)
-                rows.Add(R(3, "Driver " + PcKnows.Fmt(e.T, "ddd d MMM"), Draw.Trunc(Regex.Replace(e.Text, @"\s+", " "), 140), "", "w"));
+            foreach (var e in drv) { rows.Add(R(3, "Driver " + PcKnows.Fmt(e.T, "ddd d MMM"), Draw.Trunc(Regex.Replace(e.Text, @"\s+", " "), 140), "", "w")); when[rows[rows.Count - 1]] = e.T; }
+            rows = rows.OrderByDescending(x => when[x]).ToList(); int changes = rows.Count;
+            if (defs > 0) rows.Add(R(3, "Antivirus list", "updated " + defs + (defs == 1 ? " time" : " times"), "Windows Security refreshes it by itself; it isn't counted as a change.", "w"));
             if (!string.IsNullOrEmpty(err2) && string.IsNullOrEmpty(err)) notRead.Add("Windows' System log");
             // 17 Dec (T34-2): "nothing installed or updated" only when what's read was read
-            if (rows.Count == 0 && notRead.Count > 0) rows.Add(R(3, "What changed", "nothing found - but " + string.Join(" and ", notRead) + " couldn't be read", "", "u"));
-            else if (rows.Count == 0) rows.Add(R(0, "What changed", "nothing installed or updated in the last 7 days", "", "w"));
-            else rows.Insert(0, R(3, "Last 7 days", (capped ? "at least " : "") + rows.Count + " changes" + (capped ? " (only the newest updates and drivers were read)" : "") + " - if the PC got slow on one of these days, start there", "", "i"));
+            if (changes == 0 && notRead.Count > 0) rows.Insert(0, R(3, "What changed", "nothing found - but " + string.Join(" and ", notRead) + " couldn't be read", "", "u"));
+            else if (changes == 0) rows.Insert(0, R(0, "What changed", "nothing installed or updated in the last 7 days", "", "w"));
+            else rows.Insert(0, R(3, "Last 7 days", (capped ? "at least " : "") + changes + (changes == 1 ? " change" : " changes") + (capped ? " (only the newest updates and drivers were read)" : "") + " - if the PC got slow on one of these days, start there", "", "i"));
             return rows;
         }
 

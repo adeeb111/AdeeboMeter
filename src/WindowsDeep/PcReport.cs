@@ -115,13 +115,13 @@ namespace AdeeboMeter
             catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("my pc crashes: " + e.Message); add(3, "Crashes and hangs (7 days)", "couldn't be read", "", "u", "tool:crash"); }
             try { var sv = Within.Part(run, "my pc services", r => MoreTools.FailedServices()).FirstOrDefault(); if (sv != null) add(Lv(sv), "Windows services (7 days)", sv[2], sv[3], sv[4], "tool:svcfail"); }
             catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("my pc services: " + e.Message); add(3, "Failed services", "couldn't be read", "", "u", "tool:svcfail"); }
-            if (errs != null && errs.Where(e => e.Item1 == "whea" || e.Item1 == "power").All(e => e.Item3 < 0) && errs.Any(e => e.Item1 == "whea" || e.Item1 == "power")) add(3, "Hardware and power-off errors (30 days)", "couldn't be read", "", "u", "tool:events");
+            if (errs != null && errs.Where(Hard).All(e => e.Item3 < 0) && errs.Any(Hard)) add(3, "Hardware and power-off errors (30 days)", "couldn't be read", "", "u", "tool:events");
             else if (errs != null)
             {
-                var he = errs.Where(e => (e.Item1 == "whea" || e.Item1 == "power") && e.Item3 > 0).ToList();
-                bool unread = errs.Any(e => (e.Item1 == "whea" || e.Item1 == "power") && e.Item3 < 0);   /* review r2: one log unread - never "none" */
+                var he = errs.Where(e => Hard(e) && e.Item3 > 0).ToList();
+                bool unread = errs.Any(e => Hard(e) && e.Item3 < 0);   /* review r2: one log unread - never "none" */
                 if (he.Count == 0 && unread) add(3, "Hardware and power-off errors (30 days)", "couldn't be read", "", "u", "tool:events");
-                else add(he.Count > 0 ? 1 : 0, "Hardware and power-off errors (30 days)", he.Count == 0 ? "none" : string.Join(" · ", he.Select(e => e.Item3 + " " + e.Item2)) + (unread ? " · one log couldn't be read" : ""), he.Count > 0 ? "Sudden power-offs are often a battery, a loose power cable or overheating; hardware errors point at a part." : "", "w", "tool:events");
+                else add(he.Count > 0 ? 1 : 0, "Hardware and power-off errors (30 days)", he.Count == 0 ? "none" : string.Join(" · ", he.Select(ErrSaid)) + (unread ? " · one log couldn't be read" : ""), he.Count > 0 ? (he.Any(e => e.Item1 == "bsod") ? "A blue screen is Windows stopping, often because of a driver: the Blue screens tool says why. " : "") + "Sudden power-offs are often a battery, a loose power cable or overheating; hardware errors point at a part." : "", "w", "tool:events");
             }
             if (stop()) return Done(rows, issues, true);
 
@@ -158,6 +158,8 @@ namespace AdeeboMeter
         }
 
         // the answer first: how it is, the biggest thing, and where to go - then everything else
+        static bool Hard(Tuple<string, string, int> e) { return e.Item1 == "whea" || e.Item1 == "power" || e.Item1 == "bsod"; }
+        internal static string ErrSaid(Tuple<string, string, int> e) { return e.Item3 + " " + (e.Item3 != 1 ? e.Item2 : e.Item1 == "whea" ? "hardware error (WHEA)" : e.Item2.EndsWith("s", StringComparison.Ordinal) ? e.Item2.Substring(0, e.Item2.Length - 1) : e.Item2); }
         internal static List<string[]> Done(List<string[]> rows, List<Tuple<int, string, string>> issues, bool stopped)
         {
             var worst = issues.OrderByDescending(i => i.Item1).ToList();

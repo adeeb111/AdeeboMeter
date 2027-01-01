@@ -91,7 +91,7 @@ namespace AdeeboMeter
                     }
                 case "workload_plan":
                     {
-                        AgentPlan.Ready(); double gb = Memory.Num(a, "size_gb", double.NaN); var l = double.IsNaN(gb) ? AgentPlan.Now() : new List<AgentPlan.Answer> { AgentPlan.Model(gb) };
+                        AgentPlan.Ready(m); double gb = Memory.Num(a, "size_gb", double.NaN); var l = double.IsNaN(gb) ? AgentPlan.Now() : new List<AgentPlan.Answer> { AgentPlan.Model(gb) };
                         return Tuple.Create(true, Json.Write(new Dictionary<string, object> { { "read_at", When(AgentWork.ReadAt) }, { "answers", l.Select(x => (object)new Dictionary<string, object> { { "work", x.Title + (x.Agent != "" ? ": " + x.Agent : "") }, { "answer", x.Verdict }, { "why", x.Why }, { "size_gb", Nul(x.SizeGb, 1) }, { "numbers", Facts(x.Facts) }, { "limits", x.Caveat } }).ToList() },
                             { "note", "Rules on the numbers now, each alone: two that fit may not fit together. unknown means a number is missing, not a yes." } }));
                     }

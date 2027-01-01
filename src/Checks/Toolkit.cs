@@ -712,7 +712,7 @@ namespace AdeeboMeter
                     {
                         var r = new Rr { Section = sec, Name = Name(resp, ref p) }; int ty = resp[p] << 8 | resp[p + 1]; r.Ttl = resp[p + 4] << 24 | resp[p + 5] << 16 | resp[p + 6] << 8 | resp[p + 7]; int len = resp[p + 8] << 8 | resp[p + 9]; p += 10; int d = p;
                         if (d + len > resp.Length) break; if (sec == 1) read++;
-                        r.Type = Types.FirstOrDefault(x => x.Value == ty).Key ?? (ty == 41 ? "OPT" : ty == 46 ? "RRSIG" : "type" + ty);
+                        r.Type = Types.FirstOrDefault(x => x.Value == ty).Key ?? (ty == 41 ? "OPT" : ty == 46 ? "RRSIG" : ty == 47 ? "NSEC" : ty == 50 ? "NSEC3" : ty == 51 ? "NSEC3PARAM" : ty == 59 ? "CDS" : ty == 60 ? "CDNSKEY" : ty == 39 ? "DNAME" : ty == 35 ? "NAPTR" : ty == 13 ? "HINFO" : "type" + ty);
                         int need = ty == 1 ? 4 : ty == 28 ? 16 : ty == 15 ? 3 : ty == 33 ? 7 : ty == 257 ? 2 : ty == 43 ? 5 : ty == 48 ? 5 : ty == 44 ? 3 : ty == 52 ? 4 : ty == 64 || ty == 65 ? 3 : 0;
                         if (len < need) { r.Data = "(short record - " + len + " bytes)"; p = d + len; if (ty != 41) msg.Rrs.Add(r); continue; }   /* one bad record never loses the rest */
                         switch (ty)

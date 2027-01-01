@@ -250,7 +250,7 @@ namespace AdeeboMeter
             {
                 if (run.Stop) break; run.Status = h + "..."; string hh; int hp; Split(h, 443, out hh, out hp); string iss, exp, fp; DateTime na; TlsWhy.Found bad; Cert(hh, hp, out iss, out exp, out fp, out na, out bad);
                 if (na == DateTime.MinValue) { rows.Add(R(3, h, "no certificate read - " + (!bad.Bad && bad.Say != "" ? bad.Say : "connected, but no secure handshake on port " + hp), "", "m")); continue; }
-                var left = na - DateTime.Now; int days = left.Ticks < 0 ? -(int)Math.Ceiling(-left.TotalDays) : (int)Math.Floor(left.TotalDays);   /* expired an hour ago = expired, not "0 days left" */
+                var left = na - DateTime.Now; int days = left.Ticks < 0 ? -(int)Math.Floor(-left.TotalDays)   /* whole days gone, as the HTTPS check counts them */ : (int)Math.Floor(left.TotalDays);   /* expired an hour ago = expired, not "0 days left" */
                 got.Add(Tuple.Create(h, left.Ticks < 0 && days == 0 ? -1 : days, iss, bad));
                 lock (wk) seenCerts[h] = na;
             }
