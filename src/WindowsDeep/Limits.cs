@@ -25,6 +25,13 @@ namespace AdeeboMeter
         }
         // 22 Dec: is memory short? One rule for It felt slow, the judge, Replay and the pressure check: the promise is nearly full, or many
         // pages come back from the disk while memory is nearly full. 81% used with 3 GB free and pages read back was called short
+        // a certificate near its end, one rule for every tool (1 Jan 2027): the limit follows how long it was made for. A year: amber under 14 days, red
+        // under 3. 90 days: the same. 47 days: 7 and 2. 6 days, renewed by itself every few: under a day. 0 fine, 1 soon, 2 very soon or over
+        internal static int CertLv(System.DateTime from, System.DateTime to, System.DateTime now)
+        {
+            double life = System.Math.Max(1, (to - from).TotalDays), left = (to - now).TotalDays;
+            return left < 0 || left < System.Math.Min(3, life * 0.04) ? 2 : left < System.Math.Min(14, life * 0.15) ? 1 : 0;
+        }
         internal static bool Short(double mem, double commit, double pages) { return commit > 92 || pages > PagesRed && (mem > MemShort || commit > MemShort); }
     }
 }
