@@ -132,11 +132,13 @@ namespace AdeeboMeter
         // the destination answered the trace, then lost every ping of the run: it (or the way to it) went down meanwhile
         static bool DestDark(List<Hop> hops) { var d = hops.LastOrDefault(x => x.Reached); return d != null && d.Sent > 0 && d.Lost * 100 >= d.Sent * 95; }   /* review 1.1.6 P3 #12: 119 of 120 lost is down, not rate limiting */
         static double LossOf(Hop h) { return 100.0 * h.Lost / h.Sent; }
+        // one or two lost of a run is a blip, whatever share that is of a short run; real loss takes three (1 Jan 2027, leaf net: 1 of 25 was "real loss")
+        static bool Few(Hop h) { return h.Lost < 3 && h.Lost < h.Sent; }
         public static int LossStart(List<Hop> hops)
         {
             for (int i = 0; i < hops.Count; i++)
             {
-                var h = hops[i]; if (!Answers(hops, i)) continue; double l = LossOf(h); if (l < 3) continue;
+                var h = hops[i]; if (!Answers(hops, i)) continue; double l = LossOf(h); if (l < 3 || Few(h)) continue;
                 var later = Enumerable.Range(i + 1, Math.Max(0, hops.Count - i - 1)).Where(j => Answers(hops, j)).Select(j => hops[j]).ToList();
                 if (later.Count == 0) continue;   /* loss only at the last hop that answers (the destination too) is that box rate-limiting pings - it has to carry on to count */
                 // a lightly lossy hop before an outage isn't where the outage starts - the first dark hop is
@@ -163,13 +165,22 @@ namespace AdeeboMeter
             // destination's doing - and it's the kind that makes calls sound robotic
             var ans = hops.Where(Answers).ToList();
             for (int k = 0; k + 1 < ans.Count; k++)
-                if (ans.Skip(k).All(x => LossOf(x) >= 1 && LossOf(x) < 3))   /* T92-2: "about 1% to the end" needs the end to be about 1% too */
+                if (ans.Skip(k).All(x => x.Lost == 1 && x.Sent < 100)) { lv = 3; return "One ping was lost at every router from hop " + ans[k].N + " (" + ans[k].Ip + ") to the end - one is too few to call it loss. Let it run longer to see whether it comes back." + tail; }
+                else if (ans.Skip(k).All(x => LossOf(x) >= 1 && (LossOf(x) < 3 || Few(x))))   /* T92-2: "about 1% to the end" needs the end to be about 1% too */
                 { lv = 1; return "A little loss (about " + LossOf(ans[k]).ToString("0.#", CultureInfo.CurrentCulture) + "%) from hop " + ans[k].N + " (" + ans[k].Ip + ") to the end - too little to pin down for sure with this many pings, but it carries on, so it isn't one router ignoring pings. Enough to make calls sound robotic; a longer run shows it better." + tail; }
             if (silentEnd && endLoss >= 3) { lv = 3; return "Can't tell: the last router that answers (hop " + last.N + ") loses " + endLoss.ToString("0", CultureInfo.CurrentCulture) + "%, and nothing past it answers pings, so there's no way to see whether the loss carries on." + (last == hops.FirstOrDefault(Answers) ? " It's the first router - your own - so the Wi-Fi or cable is the likely cause." : ""); }   /* review 1.1.6 P3 #11 */
             if (silentEnd && endLoss >= 1) { lv = Levels.Unknown; return "Can't tell: the last router that answers (hop " + last.N + ") loses " + endLoss.ToString("0", CultureInfo.CurrentCulture) + "%, and nothing past it answers pings, so there's no way to see whether that loss carries on to the destination."; }   /* 16 Dec: 1-3% at the last router of a silent path isn't "no real loss" */
             lv = 0;
             if (endLoss < 1 || silentEnd) return "No real loss: any loss at a middle hop doesn't carry on - that router just ignores some pings (normal)." + tail;
-            lv = 1; return "Loss at the destination only (" + endLoss.ToString("0", CultureInfo.CurrentCulture) + "%) - the server itself drops or rate-limits pings.";
+            lv = 1; if (EndCleanBefore(hops)) return "Loss at the destination only (" + endLoss.ToString("0", CultureInfo.CurrentCulture) + "%) - the server itself drops or rate-limits pings.";
+            return "The destination loses " + endLoss.ToString("0", CultureInfo.CurrentCulture) + "% of the pings, but the hop just before it doesn't answer, so this can't tell whether the server skips pings or they get lost on the last stretch to it. If the site or app also stutters, it's real loss.";
+        }
+
+        // the loss is at the far end alone, and it's the far end's own: the hop just before it answered, and lost far less. With silent hops in
+        // between nobody can say where it gets lost (1 Jan 2027, leaf net)
+        internal static bool EndCleanBefore(List<Hop> hops)
+        {
+            int e = hops.FindLastIndex(Answers); if (e < 1) return false; var p = hops[e - 1]; return Answers(p) && LossOf(p) * 3 <= LossOf(hops[e]);
         }
 
         // What routing does that a PC can still see: several routers taking turns at one hop (ECMP / load sharing),
@@ -264,6 +275,29 @@ namespace AdeeboMeter
 
         // ---------- IPv6 vs IPv4 to the same site
         static double Middle(List<double> l) { return l.Count == 0 ? double.NaN : l.OrderBy(z => z).ElementAt(l.Count / 2); }
+        // does this PC have a way to this address at all? A UDP "connect" sends nothing. An IPv6 way out needs a public address of its own:
+        // a private one (fd..) never leaves the home
+        internal static bool HasRoute(IPAddress a)
+        {
+            try
+            {
+                using (var u = new Socket(a.AddressFamily, SocketType.Dgram, ProtocolType.Udp)) { u.Connect(a, 443); string from = ((IPEndPoint)u.LocalEndPoint).Address.ToString(); return a.AddressFamily != AddressFamily.InterNetworkV6 || DestCheck.Kind(a.ToString()) != "public" || DestCheck.Kind(from) == "public"; }
+            }
+            catch (SocketException) { return false; }
+        }
+        // t4 / t6: the middle connect time, NaN = never connected; way4 / way6: this PC has a route for that kind
+        internal static string Ip46Verdict(bool has4, bool has6, bool way4, bool way6, double t4, double t6, out int vl)
+        {
+            bool ok4 = !double.IsNaN(t4), ok6 = !double.IsNaN(t6);
+            if (ok4 && ok6) { vl = t6 > t4 + 30 || t4 > t6 + 30 ? 1 : 0; return t6 > t4 + 30 ? "Both work, but IPv6 is slower by " + F(t6 - t4) + " ms (the middle of five connects) - its route may take a detour." : t4 > t6 + 30 ? "Both work, but IPv4 is slower by " + F(t4 - t6) + " ms (the middle of five connects) - its route may take a detour, such as a carrier's shared address (CGNAT)." : "Both work about equally well."; }   /* T91-7: the other direction too */
+            if (ok4 && has6 && !way6) { vl = 0; return "This network has no IPv6, so this PC uses IPv4 and loses no time on it - nothing to compare."; }
+            if (ok4 && has6) { vl = 2; return "IPv6 is broken here: the PC tries it first and waits before falling back to IPv4 - sites feel slow to start. Fix: the router's IPv6 settings, or ask your provider."; }
+            if (ok4) { vl = 0; return "Only IPv4 here - nothing to compare."; }
+            if (ok6 && has4 && !way4) { vl = 3; return "This network gives only IPv6, and that works. Sites that have only IPv4 open if the network translates for them - this test can't tell."; }
+            if (ok6 && has4) { vl = 2; return "IPv4 is broken here, IPv6 works - anything without IPv6 fails. Check the router, or ask your provider."; }
+            if (ok6) { vl = 0; return "The site is IPv6-only, and IPv6 works here."; }
+            vl = 2; return !has4 && !has6 ? "The name has no addresses." : "Neither connected - the site, the port (443) or the way out is down.";
+        }
         public static List<string[]> Ip46(string host) { return Ip46(host, null); }
         public static List<string[]> Ip46(string host, Func<bool> stop)   /* 26 Dec (release check): Stop waited for connects that never answer, 5 s more */
         {
@@ -271,27 +305,21 @@ namespace AdeeboMeter
             try { all = Resolve.Strict(host); } catch (Exception e) { rows.Add(new[] { "2", "Name", host + ": " + e.Message, "", "m" }); return rows; }
             var v4 = all.FirstOrDefault(a => a.AddressFamily == AddressFamily.InterNetwork); var v6 = all.FirstOrDefault(a => a.AddressFamily == AddressFamily.InterNetworkV6);
             /* 26 Dec: one connect each blamed the route for one slow moment - the middle of five, in turns; one that never connects is asked twice */
+            bool way4 = v4 != null && HasRoute(v4), way6 = v6 != null && HasRoute(v6);
             var g4 = new List<double>(); var g6 = new List<double>(); int no4 = 0, no6 = 0;
             for (int i = 0; i < 5; i++)
             {
                 if (stop != null && stop()) break;
                 if (v4 != null && (g4.Count > 0 || no4 < 2)) { double t = Connect(v4, 443, 3000, stop); if (double.IsNaN(t)) no4++; else g4.Add(t); }
-                if (v6 != null && (g6.Count > 0 || no6 < 2)) { double t = Connect(v6, 443, 3000, stop); if (double.IsNaN(t)) no6++; else g6.Add(t); }
+                if (v6 != null && (way6 || v4 == null) && (g6.Count > 0 || no6 < 2)) { double t = Connect(v6, 443, 3000, stop); if (double.IsNaN(t)) no6++; else g6.Add(t); }
                 if (no4 + no6 > 4) break;
             }
             if (stop != null && stop()) { rows.Add(new[] { "3", "Stopped", "before both were compared - no result", "", "m" }); return rows; }
             double t4 = Middle(g4), t6 = Middle(g6);
-            rows.Add(new[] { v4 == null ? "3" : double.IsNaN(t4) ? "2" : "0", "IPv4", v4 == null ? "the site has no IPv4 address" : double.IsNaN(t4) ? "couldn't connect to " + v4 : F(t4) + " ms to " + v4, "", "m" });
-            rows.Add(new[] { v6 == null ? "3" : double.IsNaN(t6) ? "2" : "0", "IPv6", v6 == null ? "the site has no IPv6 address (or your PC has no IPv6 DNS answer)" : double.IsNaN(t6) ? "couldn't connect to " + v6 : F(t6) + " ms to " + v6, "", "m" });
-            // every combination: has v4 / v6, and whether each connected
-            bool ok4 = !double.IsNaN(t4), ok6 = !double.IsNaN(t6); string verdict; int vl;
-            if (ok4 && ok6) { verdict = t6 > t4 + 30 ? "Both work, but IPv6 is slower by " + F(t6 - t4) + " ms (the middle of five connects) - its route may take a detour." : t4 > t6 + 30 ? "Both work, but IPv4 is slower by " + F(t4 - t6) + " ms (the middle of five connects) - its route may take a detour, such as a carrier's shared address (CGNAT)." : "Both work about equally well."; vl = t6 > t4 + 30 || t4 > t6 + 30 ? 1 : 0; }   /* T91-7: the other direction too */
-            else if (ok4 && v6 != null) { verdict = "IPv6 is broken here: the PC tries it first and waits before falling back to IPv4 - sites feel slow to start. Fix: the router's IPv6 settings, or ask your provider."; vl = 2; }
-            else if (ok4) { verdict = "Only IPv4 here - nothing to compare."; vl = 0; }
-            else if (ok6 && v4 != null) { verdict = "IPv4 is broken here, IPv6 works - anything without IPv6 fails. Check the router, or ask your provider."; vl = 2; }
-            else if (ok6) { verdict = "The site is IPv6-only, and IPv6 works here."; vl = 0; }
-            else if (v4 == null && v6 == null) { verdict = "The name has no addresses."; vl = 2; }
-            else { verdict = "Neither connected - the site, the port (443) or the way out is down."; vl = 2; }
+            rows.Add(new[] { v4 == null || !way4 && !double.IsNaN(t6) ? "3" : double.IsNaN(t4) ? "2" : "0", "IPv4", v4 == null ? "the site has no IPv4 address" : !way4 && double.IsNaN(t4) ? "this network has no IPv4 way out" : double.IsNaN(t4) ? "couldn't connect to " + v4 : F(t4) + " ms to " + v4, "", "m" });
+            rows.Add(new[] { v6 == null || !way6 && !double.IsNaN(t4) ? "3" : double.IsNaN(t6) ? "2" : "0", "IPv6", v6 != null && !way6 && double.IsNaN(t6) ? "this network has no IPv6 way out" : v6 == null ? "the site has no IPv6 address (or your PC has no IPv6 DNS answer)" : double.IsNaN(t6) ? "couldn't connect to " + v6 : F(t6) + " ms to " + v6, "", "m" });
+            // every combination: has v4 / v6, a way out for each, and whether each connected
+            int vl; string verdict = Ip46Verdict(v4 != null, v6 != null, way4, way6, t4, t6, out vl);
             rows.Add(new[] { vl.ToString(CultureInfo.InvariantCulture), "Verdict", verdict, "", "i" });
             return rows;
         }

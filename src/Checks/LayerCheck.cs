@@ -90,12 +90,19 @@ namespace AdeeboMeter
             var mtu = r.Get("mtu"); step(mtu, 6); card(mtu, "PATH MTU"); Done(mtu); changed();
             var tr = r.Get("transport"); step(tr, 3); step(tr, 2); card(tr, "TCP"); Done(tr); changed();
             var names = r.Get("names"); step(names, 0); card(names, "DNS"); changed();
-            if (!stopped()) { Tool(names, tool, titleOf, "dnscmp", Site, "1.1.1.1"); Tool(names, tool, titleOf, "doh"); }
+            if (!stopped()) { Tool(names, (id, ins) => OtherQuiet(tool(id, ins), "1.1.1.1"), titleOf, "dnscmp", Site, "1.1.1.1"); Tool(names, tool, titleOf, "doh"); }
             Done(names); changed();
             var web = r.Get("web"); step(web, 5); step(web, 4); card(web, "TLS"); card(web, "TLS CERTIFICATE"); card(web, "HTTP");
             if (!stopped()) Tool(web, tool, titleOf, "proxy", "https://" + Site);
             Done(web);
             Finish(r, changed);
+        }
+
+        // a public DNS server that says nothing or fails here (company networks often allow only their own) is no fault of this network's names:
+        // not measured, not red. Your own server's rows keep their level
+        internal static List<string[]> OtherQuiet(List<string[]> rows, string other)
+        {
+            if (rows != null) foreach (var x in rows) if (x.Length > 2 && x[0] == "2" && (x[1] == other || x[2].StartsWith("couldn't compare - " + other, StringComparison.Ordinal))) x[0] = "3"; return rows;
         }
 
         static void Layer(LayerResult r, string id, Action changed, Action<LayerResult.Layer> body)

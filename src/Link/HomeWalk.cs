@@ -63,14 +63,15 @@ namespace AdeeboMeter
         // ---------- judged: 0 good, 1 so-so, 2 bad, 3 can't tell. The kind says which advice fits
         public static bool Weak(Room r) { return r.Rssi != 0 ? r.Rssi <= -70 : r.Signal >= 0 && r.Signal < 60; }   /* Windows' percent: 60% is about -70 dBm */
         static bool VeryWeak(Room r) { return r.Rssi != 0 ? r.Rssi <= -78 : r.Signal >= 0 && r.Signal < 44; }
-        static bool Rough(Room r) { return !double.IsNaN(r.Ms) && (r.Ms > 30 || r.Jitter > 15 || r.Loss >= 5); }
+        /* 20 pings a room: one or two lost is luck on any Wi-Fi, three (15%) is not */
+        static bool Rough(Room r) { return !double.IsNaN(r.Ms) && (r.Ms > 30 || r.Jitter > 15 || r.Loss >= 15); }
         public static string Kind(Room r)
         {
             bool known = r.Rssi != 0 || r.Signal >= 0;
             if (known && Weak(r) && r.Rssi != 0 && r.BestRssi != 0 && r.BestRssi - r.Rssi >= 12) return "stuck";
             if (known && Weak(r)) return "weak"; if (Rough(r)) return known ? "air" : "rough"; if (!known && double.IsNaN(r.Ms)) return "unknown"; return "good";
         }
-        public static int Level(Room r) { string k = Kind(r); return k == "good" ? 0 : k == "unknown" ? 3 : k == "weak" && VeryWeak(r) || r.Loss >= 10 ? 2 : 1; }
+        public static int Level(Room r) { string k = Kind(r); return k == "good" ? 0 : k == "unknown" ? 3 : k == "weak" && VeryWeak(r) || r.Loss >= 20 ? 2 : 1; }
         // a room in a few words (page texts, translated)
         public static string Says(Room r)
         {
@@ -90,6 +91,7 @@ namespace AdeeboMeter
             if (w == null || w.Rooms.Count == 0) return new[] { "3", "", "" };
             var k = w.Rooms.Select(r => new { r, kind = Kind(r), lv = Level(r) }).ToList(); int bad = k.Count(x => x.lv == 1 || x.lv == 2);
             if (k.All(x => x.lv == 3)) return new[] { "3", L.T("Couldn't tell from this walk"), L.T("Windows hid the signal and the router didn't answer.") };
+            if (bad == 0 && k.Any(x => x.lv == 3)) return new[] { "0", string.Format(L.T("Your Wi-Fi is good where it could be measured. Not measured: {0}"), string.Join(", ", k.Where(x => x.lv == 3).Select(x => x.r.Name).Take(3))), L.T("Walk those rooms again.") };
             if (bad == 0) return w.Rooms.Count < 3 ? new[] { "0", L.T("Good so far - walk a few more rooms"), "" } : new[] { "0", L.T("Your Wi-Fi is good in every room you walked"), L.T("If the internet still feels slow, look at your provider, not the Wi-Fi.") };
             string top = k.Where(x => x.lv == 1 || x.lv == 2).GroupBy(x => x.kind).OrderByDescending(g => g.Count()).ThenByDescending(g => g.Max(x => x.lv)).First().Key; string names = string.Join(", ", k.Where(x => x.kind == top && x.lv != 0).OrderByDescending(x => x.lv).Select(x => x.r.Name).Take(3)); int lv = k.Max(x => x.lv == 3 ? 0 : x.lv);
             string head = string.Format(top == "weak" ? L.T("The signal doesn't reach well: {0}") : top == "stuck" ? L.T("This PC won't let go of a far access point: {0}") : top == "air" ? L.T("The signal is strong but the air is busy: {0}") : L.T("The router is slow to answer: {0}"), names);

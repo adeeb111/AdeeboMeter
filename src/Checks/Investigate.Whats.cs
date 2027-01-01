@@ -33,6 +33,9 @@ namespace AdeeboMeter
             var l = new List<KeyValuePair<string, string>>(); try { foreach (var d in System.IO.DriveInfo.GetDrives()) if (PcHealth.OtherFull(d)) l.Add(new KeyValuePair<string, string>(d.Name.TrimEnd('\\'), (d.AvailableFreeSpace / 1073741824.0).ToString("0.00", CultureInfo.CurrentCulture) + " GB free of " + (d.TotalSize / 1073741824.0).ToString("0", CultureInfo.CurrentCulture) + " GB")); }
             catch (System.IO.IOException) { } catch (UnauthorizedAccessException) { } return l;
         }
+        internal const string ProxyAsks = "a proxy here asks for its own sign-in (407)";
+        // the test page said nothing about the web here: its own server is in trouble, or a proxy only wants a sign-in this check doesn't give
+        internal static bool PageSilent(string err) { return err == ProxyAsks || err.StartsWith("the test server", StringComparison.Ordinal); }
         static string PageAgain() { string p, e; PortalTest(out p, out e); return p != "" ? p : e; }
         static void PortalTest(out string portal, out string portalErr)
         {
@@ -43,7 +46,9 @@ namespace AdeeboMeter
                 var q = (HttpWebRequest)WebRequest.Create("http://www.msftconnecttest.com/connecttest.txt"); q.Timeout = 5000; q.ReadWriteTimeout = 5000; q.AllowAutoRedirect = false; q.KeepAlive = false; q.CachePolicy = new System.Net.Cache.RequestCachePolicy(System.Net.Cache.RequestCacheLevel.NoCacheNoStore);   /* 22 Dec: a connection of its own, never one kept from before the line went down */
                 using (var resp = (HttpWebResponse)q.GetResponse()) using (var rd = new System.IO.StreamReader(resp.GetResponseStream())) { var cb = new char[200]; int got = Toolkit.ReadSome(rd, cb, 6000); var body = new string(cb, 0, got);   /* security recheck SECN-1: 200 characters at most - a hostile hotspot streaming forever can't fill memory */ if ((int)resp.StatusCode != 200 || !body.StartsWith("Microsoft Connect Test", StringComparison.Ordinal)) portal = (int)resp.StatusCode + " instead of Windows' test page"; }
             }
-            catch (WebException e) { var resp = e.Response as HttpWebResponse; if (resp != null && (int)resp.StatusCode >= 500 && (int)resp.StatusCode != 511) { portalErr = "the test server answered error " + (int)resp.StatusCode; resp.Dispose(); return; }   /* 21 Dec (Tomas 10): a server in trouble, not a sign-in page */ portal = resp != null ? ((int)resp.StatusCode >= 300 && (int)resp.StatusCode < 400 ? "redirected to " + Draw.Trunc(resp.Headers["Location"] ?? "", 60) : "error " + (int)resp.StatusCode) : ""; if (resp == null) portalErr = e.Status == WebExceptionStatus.Timeout ? "no answer (a proxy may be required)" : e.Status.ToString();   /* 1 Jan 2027: silence isn't a page put in the way */ if (resp != null) resp.Dispose(); }
+            catch (WebException e) { var resp = e.Response as HttpWebResponse; if (resp != null && (int)resp.StatusCode >= 500 && (int)resp.StatusCode != 511) { portalErr = "the test server answered error " + (int)resp.StatusCode; resp.Dispose(); return; }   /* 21 Dec (Tomas 10): a server in trouble, not a sign-in page */ portal = resp != null ? ((int)resp.StatusCode == 407 ? "" : (int)resp.StatusCode >= 300 && (int)resp.StatusCode < 400 ? "redirected to " + Draw.Trunc(resp.Headers["Location"] ?? "", 60) : "error " + (int)resp.StatusCode) : ""; if (resp != null && (int)resp.StatusCode == 407) portalErr = ProxyAsks;   /* leaf net: a company proxy that wants its own sign-in - no hotel page, and browsers sign in by themselves */
+                if (resp != null && (int)resp.StatusCode >= 400 && (int)resp.StatusCode < 500 && (int)resp.StatusCode != 407 && !BreakCheck.IsSignIn(BreakCheck.SignInFrom(e), true)) { portal = ""; portalErr = "refused with error " + (int)resp.StatusCode; }   /* a bare 403 is a filter or a proxy */
+                if (resp == null) portalErr = e.Status == WebExceptionStatus.Timeout ? "no answer (a proxy may be required)" : e.Status.ToString();   /* 1 Jan 2027: silence isn't a page put in the way */ if (resp != null) resp.Dispose(); }
         }
         public static double TcpReach(IPAddress a, int port, int ms)
         {
@@ -233,6 +238,7 @@ namespace AdeeboMeter
             int epoch0 = m.Epoch; string portal, portalErr; PortalTest(out portal, out portalErr); PageKept(m, portal, portalErr, epoch0);
             bool portalOff = portalErr == "off";
             if (portalOff) { r.NotEst.Add("Whether a sign-in page stands in the way - the sign-in page check is off in Settings."); portalErr = ""; }
+            else if (PageSilent(portalErr)) { portalOff = true; r.Obs("u", 3, "6. The way in", "not known - " + portalErr); r.NotEst.Add("Whether web pages open - " + portalErr + ", so the web test says nothing either way."); portalErr = ""; }
             else r.Obs(portal == "" && portalErr != "" ? "u" : "m", portal != "" ? 1 : portalErr != "" ? 3 : 0, "6. The way in", portal != "" ? "Windows' connectivity test got " + portal : portalErr != "" ? "Windows' connectivity test couldn't run (" + portalErr + ") - web traffic may need a proxy here" : "Windows' connectivity test passes" + (vpn ? " · VPN on" : ""));
             if (portalErr != "") r.NotEst.Add("Whether a sign-in page or proxy stands in the way - the web test couldn't connect (" + portalErr + ").");
             if (portal != "")

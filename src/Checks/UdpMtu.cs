@@ -61,8 +61,8 @@ namespace AdeeboMeter
                     if (gate == 2) { rows.Add(R(2, a + ":" + p, "refused - nothing listens on UDP " + p + " there", "", "m")); return rows; }
                     if (gate != 1)
                     {
-                        if (p == 443) { rows.Add(R(2, a + ":" + p, "no QUIC answer", "Either this server doesn't speak QUIC (HTTP/3), the path can't carry QUIC's 1,200-byte minimum (try a DNS server on port 53 to measure smaller sizes), or UDP 443 is blocked on the way - many company networks block it so browsers fall back to TCP. Try cloudflare.com or google.com: both speak QUIC, so if neither answers, UDP 443 is blocked. Port 53 with a DNS server still works then.", "m")); return rows; }
-                        if (p == 53) { rows.Add(R(2, a + ":" + p, "no DNS answer", "This isn't a DNS server, or UDP 53 to it is blocked. Try 1.1.1.1 or your own DNS server.", "m")); return rows; }
+                        if (p == 443) { rows.Add(R(3, a + ":" + p, "no QUIC answer", "Either this server doesn't speak QUIC (HTTP/3), the path can't carry QUIC's 1,200-byte minimum (try a DNS server on port 53 to measure smaller sizes), or UDP 443 is blocked on the way - many company networks block it so browsers fall back to TCP. Try cloudflare.com or google.com: both speak QUIC, so if neither answers, UDP 443 is blocked. Port 53 with a DNS server still works then.", "m")); return rows; }
+                        if (p == 53) { rows.Add(R(3, a + ":" + p, "no DNS answer", "This isn't a DNS server, or UDP 53 to it is blocked. Try 1.1.1.1 or your own DNS server.", "m")); return rows; }
                     }
                     lo = p == 443 ? 1200 : 100;
                     if (p == 53)
@@ -89,12 +89,15 @@ namespace AdeeboMeter
             if (gone) { rows.Add(R(3, "Biggest UDP packet through", "at least " + (lo + hdr) + " bytes - the server stopped answering during the test, so bigger sizes weren't measured", "Run it again.", "m")); return rows; }
             int mtu = lo + hdr;
             if (p == 53) { rows.Add(DnsRow(mtu, local, hi + hdr)); rows.Add(R(3, "How", "padded DNS question to " + a + ":" + p + " · don't-fragment · " + tries + " packets", "From the biggest size down, until one is answered.", "m")); return rows; }
-            rows.Add(R(mtu >= 1492 ? 0 : mtu >= 1400 ? 1 : 2, "Biggest UDP packet through", "about " + mtu + " bytes (UDP payload " + lo + ")", mtu >= 1492 ? "Full size - nothing on the way shrinks UDP." : "Smaller than a normal 1500-byte network - a VPN, PPPoE or tunnel on the way. Calls and games are fine; big QUIC or VPN packets above this are dropped, which shows as some sites stalling.", "m"));
+            rows.Add(R(SizeLv(mtu), "Biggest UDP packet through", "about " + mtu + " bytes (UDP payload " + lo + ")", SizeLv(mtu) == 0 ? "Full size, or the 1492 of a normal DSL or fibre login (PPPoE) - nothing else on the way shrinks UDP." : "Smaller than a normal 1500-byte network - a VPN, PPPoE or tunnel on the way. Calls and games are fine; big QUIC or VPN packets above this are dropped, which shows as some sites stalling.", "m"));
             if (local) rows.Add(R(3, "Limit known to Windows", "this PC already knew bigger packets can't leave (its path MTU)", "", "w"));
             rows.Add(R(3, "How", (p == 443 ? "QUIC version check" : "padded DNS question") + " to " + a + ":" + p + " · don't-fragment · " + tries + " packets", "Accurate to about 8 bytes. A size that gets no answer is counted as too big - on a lossy line run it twice.", "m"));
             return rows;
         }
 
+        // the search stops 8 bytes short at most: 1484 can be a whole 1492 (PPPoE, normal), 1272 a whole 1280 (the smallest IPv6 allows, and what
+        // some VPNs use) - smaller than usual, but it works
+        internal static int SizeLv(int mtu) { return mtu >= 1484 ? 0 : mtu >= 1272 ? 1 : 2; }
         internal static string[] DnsRow(int mtu, bool local, int over)
         {
             return R(mtu >= 1492 ? 0 : 3, "Biggest UDP packet through", (mtu >= 1492 ? "about " : "at least ") + mtu + " bytes" + (local ? " - this PC's own link takes less than " + over : ""), mtu >= 1492 ? "Full size - nothing on the way shrinks UDP." : "Bigger questions got no answer, but that can be the DNS server: many ignore big questions. It can't be told apart here - for the real limit run it on port 443 with a big website.", "m");

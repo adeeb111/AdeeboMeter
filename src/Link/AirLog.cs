@@ -77,9 +77,17 @@ namespace AdeeboMeter
             lo = anchor + (ch - anchor) / span * span; hi = lo + span - 4;
         }
 
+        // leaf net (1 Jan 2027): the log holds every place this PC was this week. Only the hours of the place it is at now count: on the same network
+        // name (a mesh stays one place), or where the access point it is on now was heard (on another network, or its name hidden)
+        internal static List<Row> Here(List<Row> rows)
+        {
+            var newest = rows.Where(r => r.Mine).OrderBy(r => r.T).LastOrDefault(); if (newest == null) return rows;
+            var hours = new HashSet<DateTime>(rows.Where(r => r.Mine && r.Ssid != "" && r.Ssid == newest.Ssid || r.Bssid != "" && r.Bssid == newest.Bssid).Select(r => r.T));
+            return rows.Where(r => hours.Contains(r.T)).ToList();
+        }
         public static Wars Analyse(List<Row> rows)
         {
-            var w = new Wars(); if (rows.Count == 0) return w;
+            rows = Here(rows); var w = new Wars(); if (rows.Count == 0) return w;
             w.DaysSeen = rows.Select(r => r.T.Date).Distinct().OrderBy(d => d).ToList();
             var mine = rows.Where(r => r.Mine).OrderBy(r => r.T).ToList(); if (mine.Count == 0) return w;
             // your band and channel NOW: the access point you were on in the newest hour (routers change channel by themselves)
@@ -133,13 +141,15 @@ namespace AdeeboMeter
             }
             // bug-hunt L-111: where the neighbours are now counts most (one that moved away is gone), and where they were through
             // the week counts too, a quarter as much - a neighbour that hops onto a channel some days makes it less quiet
-            Func<int, double> now = c => everyone.Where(n => !n.Mine && !n.Same && Overlap(n.Channel, n.Width, c, w.MyWidth, w.MyBand)).Sum(n => Math.Pow(Pct((int)n.Rssi) / 100, 2));
+            // "now" = heard in one of the last three hours logged here: a network gone since Monday shares nothing today
+            var last3 = new HashSet<DateTime>(rows.Select(r => r.T).Distinct().OrderByDescending(t => t).Take(3)); var heard = new HashSet<string>(rows.Where(r => r.Band == w.MyBand && last3.Contains(r.T)).Select(key));
+            Func<int, double> now = c => everyone.Where(n => heard.Contains(n.Key) && !n.Mine && !n.Same && Overlap(n.Channel, n.Width, c, w.MyWidth, w.MyBand)).Sum(n => Math.Pow(Pct((int)n.Rssi) / 100, 2));
             Func<int, double> week = c => w.DaysSeen.Count == 0 ? 0 : w.DaysSeen.Average(d => everyone.Where(n => !n.Mine && !n.Same && n.ChByDay.ContainsKey(d) && Overlap(n.ChByDay[d], n.WidthByDay[d], c, w.MyWidth, w.MyBand)).Sum(n => Math.Pow(Pct((int)n.RssiByDay[d]) / 100, 2)));
             Func<int, double> load = c => now(c) + 0.25 * week(c);
             if (cand.Length > 0) w.Quiet = cand.OrderBy(load).ThenBy(c => c == w.MyChannel ? 0 : 1).First();
             int won = w.Winner.Count(kv => kv.Value == "you"), days = w.Winner.Count;
-            var sharingNow = everyone.Where(n => !n.Mine && !n.Same && Overlap(n.Channel, n.Width, w.MyChannel, w.MyWidth, w.MyBand)).ToList(); int sharing = sharingNow.Count;
-            var mover = w.Nets.FirstOrDefault(n => n.Moved != "");
+            var sharingNow = everyone.Where(n => heard.Contains(n.Key) && !n.Mine && !n.Same && Overlap(n.Channel, n.Width, w.MyChannel, w.MyWidth, w.MyBand)).ToList(); int sharing = sharingNow.Count;
+            var mover = w.Nets.FirstOrDefault(n => n.Moved != "" && heard.Contains(n.Key));
             bool quietIsMine = w.Quiet > 0 && Overlap(w.Quiet, w.MyWidth, w.MyChannel, w.MyWidth, w.MyBand);
             string chName = "channel " + w.MyChannel + (w.MyWidth >= 40 && !w.MyBand.StartsWith("2.4", StringComparison.Ordinal) ? " (" + w.MyWidth + " MHz)" : "");
             string when = (DateTime.Now - mine.Last().T).TotalHours > 3 ? " (last seen " + mine.Last().T.ToString("ddd HH:00", CultureInfo.InvariantCulture) + ")" : "";   /* T50-1: "now" only when the newest hour is recent */

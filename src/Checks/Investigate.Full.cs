@@ -56,7 +56,7 @@ namespace AdeeboMeter
                     foreach (var row in Toolkit.Guarded(rr => SpeedTest.Run("auto", rr), run, 150) ?? new List<string[]>())   /* hard stop at 150 s */
                     {
                         int lv; if (row.Length < 3 || !int.TryParse(row[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out lv) || lv < 0 || lv > 3 || row[1] == "") continue;
-                        r.Obs(row.Length > 4 && row[4] != "" ? row[4] : "m", lv, "4. Speed: " + row[1], row[2]);
+                        r.Obs(row.Length > 4 && row[4] != "" ? row[4] : "m", lv, "4. Speed: " + row[1], row[2]); if (lv == 3 && row[1] == "Speed test") r.NotEst.Add("Internet speed - " + row[2]);
                         if (lv >= 1 && lv <= 2) found.Add(new KeyValuePair<int, string>(lv, (row[1].IndexOf("speed", StringComparison.OrdinalIgnoreCase) >= 0 ? "" : "Speed test - ") + row[1] + ": " + row[2]));
                     }
                 }
