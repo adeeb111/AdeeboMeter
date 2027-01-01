@@ -801,7 +801,7 @@ namespace AdeeboMeter
             Microsoft.Win32.SystemEvents.SessionEnding -= OnSessionEnding;
             Microsoft.Win32.SystemEvents.DisplaySettingsChanged -= OnScreens; Microsoft.Win32.SystemEvents.PowerModeChanged -= OnPower; Microsoft.Win32.SystemEvents.SessionSwitch -= OnSession;   /* static events: always let go */
             if (quitting) return;
-            quitting = true; ui.Stop(); GamePing.Me.Stop(); M.Stop(); Usage.Save(); try { Ledger.Flush(); AppTrack.Flush(); Agents.Flush(); } catch (Exception e) { if (e is OutOfMemoryException) throw; }   /* an open incident is written as it stands */ FlushSettingsNow("quit");   /* a settings change made a moment ago is written now */ try { ToolMemory.Save(); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("quit: tool memory " + e.Message); }   /* the last answers kept */
+            quitting = true; ui.Stop(); GamePing.Me.Stop(); M.Stop(); Usage.Save(); try { Ledger.Flush(); AppTrack.Flush(); AppNet.Flush(); Agents.Flush(); } catch (Exception e) { if (e is OutOfMemoryException) throw; }   /* an open incident is written as it stands */ FlushSettingsNow("quit");   /* a settings change made a moment ago is written now */ try { ToolMemory.Save(); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("quit: tool memory " + e.Message); }   /* the last answers kept */
             PhoneHub.Answer(false); var rn = Remote.Now; if (rn != null && rn.St != Remote.State.Ended) rn.End("AdeeboMeter closed"); StopStandby();
             try { SystemEvents.UserPreferenceChanged -= prefHandler; } catch { }
             try { SystemEvents.TimeChanged -= OnTimeChanged; } catch { }
@@ -1247,7 +1247,7 @@ namespace AdeeboMeter
             {
                 uiTick++;
                 TrayMark();
-                if ((uiTick & 4095) == 16) { NewVersion.Tick(); PcSecure.Tick(); }   /* about once an hour; the request itself once a week */
+                if ((uiTick & 4095) == 16) { NewVersion.Tick(); PcSecure.Tick(); Trackers.Tick(); }   /* about once an hour; the request itself once a week */
                 if ((uiTick & 15) == 0) { Weather.Tick(); Sectors.WatchTick(); DriveCheck.Tick(); SoftRun.Tick(); MyMachine.Tick(M);   /* looks once a minute; walks only when the PC is idle */
                      try { Sports.ReminderTick(); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("kickoff: " + e.Message); } }   /* looks once a minute at most; asks Open-Meteo only when the forecast runs short (Weather.cs) */
                 var wscr = WidgetScreen();   /* bug-hunt L-49: asked once per tick - a screen unplugged between two calls can't null the second */

@@ -155,6 +155,11 @@ namespace AdeeboMeter
                 finally { PageKeep.Testing = false; }
                 if (s != "") throw new InvalidOperationException(s); if (day.Changes.Count != 1) throw new InvalidOperationException("a change 30 hours old is still under \"24 hours\"");
             });
+            T("check again: one button, in the tab row, on every page that has one; Passport has its own tab", () =>
+            {
+                string s; PageKeep.Testing = true; try { using (var v = new FullView(System.Drawing.SystemIcons.Application, M)) s = v.AgainCheck(); } finally { PageKeep.Testing = false; }
+                if (s != "") throw new InvalidOperationException(s);
+            });
             Func<PageKeep.Apps> keptApps = () =>
             {
                 var k = new PageKeep.Apps { At = DateTime.Now, ScanAt = DateTime.Now.AddDays(-1), ScanDrive = "C:\\", Drives = new List<string> { "C:\\" } };

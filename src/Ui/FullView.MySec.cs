@@ -49,13 +49,13 @@ namespace AdeeboMeter
             if (secviewPage == null) return;
             secviewPage.Visible = tab == "secview"; privacyPage.Visible = tab == "privacy"; worldPage.Visible = tab == "world";
             if (tab == "secview") { MsLocks(); KeptShow("secview"); MsReadSoon(true); }
-            if (tab == "privacy") { KeptShow("privacy"); MsReadSoon(true); }
+            if (tab == "privacy") { KeptShow("privacy"); PvReadSoon(true); MsReadSoon(true); } else if (pv != null || pvIcons.Count > 0) PvDrop();
             if (tab == "world") { if (thrCc == "") thrCc = WorldOutages.MyCountry(); WorldFlawsSoon(); }
             else if (thrBmp != null) { thrBmp.Dispose(); thrBmp = null; thrKey = ""; }   /* potato PCs: the map's bitmap goes with the page */
         }
         void MySecTick()
         {
-            if (secviewPage == null || !Visible) return;
+            if (secviewPage == null || !Visible) return; if (tab == "privacy") PvReadSoon(false);
             if (tab == "secview" || tab == "privacy" || tab == "sumsec") { if (SecWatch.Ver != msVer || Clock.Since(msRead).TotalSeconds >= 30) MsReadSoon(false); if (Away.Ver != msAwayVer) { msAwayVer = Away.Ver; secviewCanvas.Invalidate(); } }
         }
         // the checkup's ring from its kept answers, when the Checkup page hasn't drawn it yet this run
@@ -341,48 +341,6 @@ namespace AdeeboMeter
         }
 
         // ================================================================== Privacy
-        void PaintPrivacy(Graphics g)
-        {
-            g.TranslateTransform(privacyCanvas.AutoScrollPosition.X, privacyCanvas.AutoScrollPosition.Y);
-            float x = 24 * S, y = 16 * S, w = privacyCanvas.ClientSize.Width - 48 * S; Begin(privacyCanvas);
-            var now = DateTime.Now; bool live = msSess.Any(s => s.Open);
-            y = MsHead(g, privacyCanvas, x, y, w, L.T("Privacy"), live ? L.T("In use now") : MsOld || msVer < 0 ? KeptText(msAt, true, now) : L.T("Not in use"), live ? 1 : MsOld || msVer < 0 ? 3 : 0);
-            using (var ink = new SolidBrush(Theme.Ink)) using (var muted = new SolidBrush(Theme.Muted))
-            using (var nowrap = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
-            {
-                foreach (var sense in SecWatch.Senses)
-                {
-                    var list = msSess.Where(s => s.Sense == sense[0]).ToList();
-                    var per = list.GroupBy(s => s.App, StringComparer.OrdinalIgnoreCase).Select(gr => new { App = gr.Key, N = gr.Count(), Min = gr.Sum(s => ((s.Open ? now : s.Stop) - s.Start).TotalMinutes), Last = gr.Max(s => s.Open ? now : s.Stop), Now = gr.Any(s => s.Open) }).OrderByDescending(a => a.Now).ThenByDescending(a => a.Last).Take(8).ToList();
-                    var card = new RectangleF(x, y, w, 96 * S + Math.Max(1, per.Count) * 28 * S); Kit.Box(g, card, 14 * S);
-                    MsLabel(g, sense[0] == "webcam" ? "camera" : "mic", L.T(sense[1]), card.X + 16 * S, card.Y + 14 * S);
-                    MsLink(g, privacyCanvas, L.T("Windows' setting") + " ›", card.Right - 16 * S - g.MeasureString(L.T("Windows' setting") + " ›", Draw.fSmall).Width, card.Y + 13 * S, delegate { SecFix(sense[0] == "webcam" ? "ms-settings:privacy-webcam" : "ms-settings:privacy-microphone"); });
-                    MsDayStrip(g, card.X + 16 * S, card.Y + 44 * S, card.Width - 32 * S, sense[0], L.T("Today"), muted);
-                    float ty = card.Y + 72 * S;
-                    if (per.Count == 0) Txt(g, L.T("No app used it in the last 7 days"), Draw.fSmall, muted, card.X + 16 * S, ty + 2 * S);
-                    foreach (var a in per)
-                    {
-                        Draw.LvDot(g, a.Now ? 1 : 3, card.X + 16 * S, ty + 6 * S, 8 * S, 8 * S);
-                        Txt(g, a.App, Draw.fBodyB, ink, new RectangleF(card.X + 32 * S, ty, card.Width * 0.4f, 20 * S), nowrap);
-                        string app0 = a.App; Act(privacyCanvas, new RectangleF(card.X + 10 * S, ty - 4 * S, card.Width - 20 * S, 26 * S), delegate { OpenPassportByName(app0); }, app0);   /* 21 Dec: the app's passport */
-                        string v = a.Now ? L.T("using it now") : string.Format(L.T("used {0}× · {1} min · last {2}"), a.N, Math.Round(a.Min), MsWhen(a.Last));
-                        Txt(g, v, Draw.fSmall, muted, new RectangleF(card.X + 32 * S + card.Width * 0.4f, ty + 1 * S, card.Width * 0.6f - 48 * S, 18 * S), nowrap);
-                        ty += 28 * S;
-                    }
-                    y = card.Bottom + 14 * S;
-                }
-                // location: Windows keeps only the last use
-                var lc = new RectangleF(x, y, w, 50 * S + Math.Max(1, Math.Min(6, msLoc.Count)) * 26 * S); Kit.Box(g, lc, 14 * S);
-                MsLabel(g, "pin", L.T("Location"), lc.X + 16 * S, lc.Y + 14 * S);
-                MsLink(g, privacyCanvas, L.T("Windows' setting") + " ›", lc.Right - 16 * S - g.MeasureString(L.T("Windows' setting") + " ›", Draw.fSmall).Width, lc.Y + 13 * S, delegate { SecFix("ms-settings:privacy-location"); });
-                float ly = lc.Y + 44 * S;
-                if (msLoc.Count == 0) Txt(g, L.T("No app on record"), Draw.fSmall, muted, lc.X + 16 * S, ly);
-                foreach (var u in msLoc.Take(6)) { Txt(g, u.App, Draw.fSmall, ink, new RectangleF(lc.X + 16 * S, ly, lc.Width * 0.45f, 18 * S), nowrap); Txt(g, u.Now ? L.T("using it now") : L.T("last used") + " " + PcKnows.When(u.At, now), Draw.fSmall, muted, lc.X + 16 * S + lc.Width * 0.45f, ly); ly += 26 * S; }
-                y = lc.Bottom + 12 * S;
-            }
-            Need(privacyCanvas, y);
-        }
-
         // ================================================================== World
         void WorldRefresh()
         {
@@ -430,13 +388,8 @@ namespace AdeeboMeter
                 Txt(g, head, Draw.fBodyB, ink, new RectangleF(sb.X + 46 * S, sb.Y + (thrMsg == "" && (snap == null || !snap.NotSetUp && snap.Why == "") ? 19 : 10) * S, sb.Width - 200 * S, 20 * S), nowrap);
                 string note = thrMsg != "" ? thrMsg : snap != null && snap.NotSetUp ? L.T("The attack figures aren't set up on the Live service yet.") : snap != null && snap.Why != "" ? L.T("The attack figures were unavailable - try again later.") : "";
                 using (var nb = new SolidBrush(thrMsg != "" ? Theme.LvText(1) : Theme.Muted)) Txt(g, note, Draw.fSmall, nb, new RectangleF(sb.X + 46 * S, sb.Y + 31 * S, sb.Width - 200 * S, 18 * S), nowrap);
-                if (WorldThreats.Allowed)
-                {
-                    string bt = thrBusy ? L.T("Checking...") : L.T("Check again"); float bw2 = g.MeasureString(bt, Draw.fBody).Width + 28 * S;   /* 21 Dec (Adeeb): "Check again" everywhere, a blue box that stands out (AgainBtn) */
-                    var br = thrBusy ? MkBtn(g, bt, sb.Right - 16 * S - bw2, sb.Y + 13 * S, false) : AgainBtn(g, bt, sb.Right - 16 * S - bw2, sb.Y + 13 * S);
-                    if (!thrBusy) Act(worldCanvas, br, WorldRefresh, L.T("Check again"));
-                }
-                else if (!Policy.NoOnline) MsLink(g, worldCanvas, L.T("Turn on World threat snapshot") + " ›", sb.Right - 16 * S - g.MeasureString(L.T("Turn on World threat snapshot") + " ›", Draw.fSmall).Width, sb.Y + 20 * S, delegate { OpenSettingsAt("Privacy & online lookups"); });
+                bool wb = thrBusy || thrFlawsBusy; if (WorldThreats.Allowed || thrFlawList) Again(worldCanvas, L.T(wb ? "Checking..." : "Check again"), wb ? (Action)null : delegate { if (WorldThreats.Allowed) WorldRefresh(); WorldFlawsSoon(true); }); else Again(worldCanvas, null, null);
+                if (!WorldThreats.Allowed && !Policy.NoOnline) MsLink(g, worldCanvas, L.T("Turn on World threat snapshot") + " ›", sb.Right - 16 * S - g.MeasureString(L.T("Turn on World threat snapshot") + " ›", Draw.fSmall).Width, sb.Y + 20 * S, delegate { OpenSettingsAt("Privacy & online lookups"); });
                 y = sb.Bottom + 14 * S;
 
                 // ---- the map and your country
@@ -522,9 +475,8 @@ namespace AdeeboMeter
                 float fy = fc.Y + 46 * S;
                 if (thrFlaws != null && thrFlawList)
                 {
-                    string ka = KeptText(thrFlawsAt, thrFlawsBusy, DateTime.Now), kb = L.T("Check again"); float kw = g.MeasureString(kb, Draw.fSmall).Width, aw = g.MeasureString(ka, Draw.fSmall).Width;
-                    if (!thrFlawsBusy) MsLink(g, worldCanvas, kb, fc.Right - 16 * S - kw, fc.Y + 14 * S, delegate { WorldFlawsSoon(true); worldCanvas.Invalidate(); });
-                    if (aw + kw + g.MeasureString(L.T("Flaws attacked for real, new this week"), Draw.fBodyB).Width + 90 * S < fc.Width) Txt(g, ka, Draw.fSmall, muted, fc.Right - 28 * S - kw - aw, fc.Y + 14 * S);
+                    string ka = KeptText(thrFlawsAt, thrFlawsBusy, DateTime.Now); float aw = g.MeasureString(ka, Draw.fSmall).Width;
+                    if (aw + g.MeasureString(L.T("Flaws attacked for real, new this week"), Draw.fBodyB).Width + 90 * S < fc.Width) Txt(g, ka, Draw.fSmall, muted, fc.Right - 16 * S - aw, fc.Y + 14 * S);
                 }
                 if (thrFlaws == null) Txt(g, L.T("Checking..."), Draw.fSmall, muted, fc.X + 16 * S, fy + 4 * S);
                 else if (!thrFlawList) { if (!Policy.NoOnline) MsLink(g, worldCanvas, L.T("Turn on Security lists to check your apps") + " ›", fc.X + 16 * S, fy + 4 * S, delegate { OpenSettingsAt("Privacy & online lookups"); }); }

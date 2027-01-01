@@ -4,7 +4,7 @@
  "schema_version": "1.0",
  "cost": "time to an answer; \"measures\" in fresh means it runs now and sends test traffic",
  "level": "the access the person has to choose in Settings > General > AI assistants; each level includes the ones before it",
- "count": 62,
+ "count": 63,
  "tools": [
   {
    "name": "capabilities",
@@ -763,6 +763,7 @@
     "disk",
     "network",
     "privacy_7_days",
+    "online",
     "history",
     "note"
    ]
@@ -970,6 +971,35 @@
     "new_startup_items",
     "dropouts",
     "security_lines",
+    "note"
+   ]
+  },
+  {
+   "name": "privacy",
+   "description": "The Privacy page in one answer: which app uses the camera or microphone now and in the last 24 hours, what looked unusual in 7 days (a new country, a sudden rise in connections, an app that woke up), the apps that go online (first and last seen, share of time unseen, countries, trackers), and what the DNS filter blocked when last tested. Observations, not warnings. Read-only. Input: site (optional) - is this name a known tracker.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "site": {
+      "type": "string",
+      "description": "Optional: a site name, e.g. doubleclick.net - is it a known tracker"
+     }
+    }
+   },
+   "when": "camera and microphone now, unusual app activity, which apps go online",
+   "cost": "instant",
+   "fresh": "kept",
+   "level": "Look",
+   "changes": "nothing",
+   "answer_fields": [
+    "camera_now",
+    "microphone_now",
+    "last_24_hours",
+    "learning",
+    "unusual_7_days",
+    "apps_online",
+    "dns_filter",
+    "site",
     "note"
    ]
   },

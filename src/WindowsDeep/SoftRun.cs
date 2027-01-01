@@ -118,7 +118,7 @@ namespace AdeeboMeter
             if (SelfTest.Running || Clock.Mono < nextLook) return;
             nextLook = Clock.Mono.AddMinutes(1);
             PcKnows.ChargeWatch();   /* one power read a minute - a charger that can't keep up shows only while you work */
-            if (Cfg.SoftHour == -2 || Running || FullView.CareBusy || !ToolMemory.Ready) return;
+            if (Cfg.SoftHour == -2 || Running || Hand || FullView.CareBusy || !ToolMemory.Ready) return;
             bool fresh = NewHere(Ids(), KeptAt); if (DriveCheck.Busy && !fresh) return;   /* 22 Dec: on a new install the first walk took a quarter of an hour, and every other page stayed empty behind it */
             if (!HourCame(DateTime.Now, Cfg.SoftHour)) return;
             bool away = Cfg.SoftHour < 0, late = false, settled = DriveCheck.SettledIn(fresh ? 2 : 10);   /* a new install: the pages are ready within minutes */
@@ -135,6 +135,39 @@ namespace AdeeboMeter
                 finally { Now = ""; KeepUsed(); Running = false; if (done >= due.Count) Security.Unshare();   /* cut short: the next part still uses the answers, 15 minutes at most */ Ended = true; Program.Log((late ? "soft run (catching up): " : "soft run: ") + done + " of " + due.Count + " checks, " + (int)usedSec + " s used today" + (took.Count > 0 ? "; seconds each: " + string.Join(", ", took) : "")); took.Clear(); }
             }) { IsBackground = true, Name = "soft run" }.StartLow(ThreadPriority.Lowest);
         }
+        // ---------------------------------------------------------------- by hand (Home › Run all checks, 1 Jan 2027)
+        // Every check once, oldest answer first, one at a time and below everything else's priority. Nothing waits for an idle PC
+        // and it doesn't use up the day's minutes. A quiet run in progress gives way; a weekly drive check pauses by itself
+        public static volatile bool Hand; static volatile bool handStop; public static volatile int HandAt, HandOf;
+        public static void StopAll() { handStop = true; }
+        public static bool GoAll() { return GoAll(Ids().OrderBy(id => KeptAt(id) ?? DateTime.MinValue).ToList()); }
+        internal static bool GoAll(List<string> ids)
+        {
+            if (Hand || FullView.CareBusy || !ToolMemory.Ready || ids.Count == 0) return false;
+            handStop = false; HandAt = 0; HandOf = ids.Count; Hand = true;
+            new Thread(() =>
+            {
+                int done = 0; var t0 = Clock.Mono; bool mine = false;
+                try
+                {
+                    for (int i = 0; Running && i < 60; i++) Thread.Sleep(250);   /* the quiet run stops at its next half second */
+                    if (Running) { Program.Log("all checks: the quiet run didn't stop"); return; }
+                    Running = mine = true; Security.Unshare();   /* read again, not the quiet run's answers */
+                    foreach (var id in ids)
+                    {
+                        if (handStop) break; HandAt++; var job = Jobs.First(j => j.Id == id); lock (stuck) if (stuck.Contains(id)) continue;
+                        Now = id; int since = ToolMemory.Epoch; List<string[]> rows; bool finished = RunOne(job, job.Secs, false, out rows, true);
+                        if (!finished && (rows == null || KeptAt(id) != null)) continue;   /* stopped, or a good answer from before */
+                        if (!Recorded() && PageKeep.FromHistory.Any(z => PageKeep.Prefix + z == id)) continue;
+                        ToolMemory.Put(id, null, rows, since); done++; if (finished) lock (slowToday) slowToday.Remove(id);
+                        if (finished && !id.StartsWith(PageKeep.Prefix, StringComparison.Ordinal)) try { Daily.Note(id, rows); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("daily: " + e.Message); }
+                    }
+                }
+                catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("all checks: " + e.Message); }
+                finally { Now = ""; if (mine) { Running = false; Security.Unshare(); Ended = true; } Hand = false; Program.Log("all checks by hand: " + done + " of " + ids.Count + (handStop ? ", stopped" : "") + ", " + (int)(Clock.Mono - t0).TotalSeconds + " s"); }
+            }) { IsBackground = true, Name = "all checks" }.StartLow(ThreadPriority.BelowNormal);
+            return true;
+        }
         static DateTime drivesOn = DateTime.MinValue;
         static readonly List<string> took = new List<string>();   /* 22 Dec: each check's own time, in the log - what a page would have waited */
         static int Go(List<string> due, bool away, bool late)
@@ -144,7 +177,7 @@ namespace AdeeboMeter
             foreach (var id in due)
             {
                 for (int i = 0; late && i < 30 && !DriveCheck.Gentle(); i++) Thread.Sleep(1000);   /* 22 Dec: a busy moment is waited out - it ended the whole run after 0 or 15 of 68 checks */
-                double left = Cfg.SoftMin * 60 - usedSec; if (left < 5 || Cfg.SoftHour == -2 || FullView.CareBusy || !(late ? DriveCheck.Gentle() : DriveCheck.Quiet(away ? 60 : 0))) break;
+                double left = Cfg.SoftMin * 60 - usedSec; if (Hand || left < 5 || Cfg.SoftHour == -2 || FullView.CareBusy || !(late ? DriveCheck.Gentle() : DriveCheck.Quiet(away ? 60 : 0))) break;
                 var job = Jobs.First(j => j.Id == id); lock (stuck) if (stuck.Contains(id)) continue;
                 Now = id; int since = ToolMemory.Epoch; var t0 = Clock.Mono; List<string[]> rows; bool finished = RunOne(job, Math.Min(job.Secs, left), away, out rows);
                 double sec = (Clock.Mono - t0).TotalSeconds; usedSec += sec; took.Add(id + " " + sec.ToString("0.0", CultureInfo.InvariantCulture));
@@ -159,12 +192,12 @@ namespace AdeeboMeter
         }
         // one check on its own background-mode thread. True: its answer. False with rows: no answer in time (kept as "couldn't
         // check", so one stuck check doesn't take every day's minutes). False without rows: told to stop
-        static bool RunOne(Job job, double secs, bool away, out List<string[]> rows)
+        static bool RunOne(Job job, double secs, bool away, out List<string[]> rows, bool byHand = false)
         {
             var run = new Toolkit.Run { Deadline = DateTime.UtcNow.AddSeconds(secs) }; var box = new object[2]; rows = null;
             var th = new Thread(() =>
             {
-                bool bg = DriveCheck.Background(true); Security.Share = true;
+                bool bg = !Hand && DriveCheck.Background(true); Security.Share = true;   /* asked for by hand: Windows' background mode would make you wait */
                 try { box[0] = job.Do(mon, run) ?? new List<string[]>(); }
                 catch (Exception e) { if (e is OutOfMemoryException) throw; box[1] = e; }
                 finally { if (bg) DriveCheck.Background(false); lock (stuck) stuck.Remove(job.Id); }
@@ -173,7 +206,7 @@ namespace AdeeboMeter
             var t0 = Clock.Mono;
             while (!th.Join(500))
             {
-                if (away && DriveCheck.IdleSeconds() < 5) { run.Stop = true; th.Join(3000); return false; }
+                if (away && DriveCheck.IdleSeconds() < 5 || byHand && handStop || Hand && !byHand) { run.Stop = true; th.Join(3000); return false; }
                 if ((Clock.Mono - t0).TotalSeconds > secs) { run.Stop = true; th.Join(3000); lock (slowToday) slowToday.Add(job.Id); Program.Log("soft run " + job.Id + ": no answer in " + (int)secs + " s"); rows = Couldnt("didn't answer in " + (int)secs + " s"); return false; }   /* 20 Dec: a check stopped half way is never kept as its answer */
             }
             if (box[1] != null) { Program.Log("soft run " + job.Id + ": " + ((Exception)box[1]).Message); rows = Couldnt("Windows didn't answer this check"); return false; }

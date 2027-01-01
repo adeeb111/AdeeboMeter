@@ -25,15 +25,15 @@ namespace AdeeboMeter
         {
             string t = at == DateTime.MinValue ? "" : KeptText(at, busy, DateTime.Now);   /* a first read: the button says "Reading..." already */
             if (t != "" && what != "") t = what + " · " + t; string lb = busy ? L.T("Reading...") : L.T("Check again");   /* Adeeb, 21 Dec: "Check again is still good but it needs to be visible" - a real button, at the top */
-            float pw = g.MeasureString(lb, Draw.fBody).Width + 28 * S;
+            bool row = Again(c, lb, busy ? (Action)null : refresh); float pw = row ? 0 : g.MeasureString(lb, Draw.fBody).Width + 28 * S;   /* 1 Jan 2027: the button is in the tab row; only the read time stays here */
             bool flip = L.IsRtl && g != mirG;   /* a page not painted mirrored, in Arabic: the line turns round itself, like Kit.Header above it */
-            var pr = busy ? MkBtn(g, lb, flip ? x : x + w - pw, y, false) : AgainBtn(g, lb, flip ? x : x + w - pw, y);
-            if (!busy) Act(c, pr, delegate { refresh(); if (!c.IsDisposed) c.Invalidate(); }, lb);
+            var pr = row ? RectangleF.Empty : busy ? MkBtn(g, lb, flip ? x : x + w - pw, y, false) : AgainBtn(g, lb, flip ? x : x + w - pw, y);
+            if (!busy && !row) Act(c, pr, delegate { refresh(); if (!c.IsDisposed) c.Invalidate(); }, lb);
             if (t != "") using (var mb = new SolidBrush(at != DateTime.MinValue && !busy && Clock.Age(at).TotalHours > PageKeep.ReadyHours ? Theme.LvText(1) : Theme.Muted))
                 using (var nowrap = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap | (flip ? StringFormatFlags.DirectionRightToLeft : 0) })
-                    Txt(g, t, Draw.fSmall, mb, new RectangleF(flip ? x + pw + 12 * S : x, y + 8 * S, Math.Max(10 * S, w - pw - 12 * S), 20 * S), nowrap);
+                    Txt(g, t, Draw.fSmall, mb, new RectangleF(flip && !row ? x + pw + 12 * S : x, row ? y : y + 8 * S, Math.Max(10 * S, row ? w : w - pw - 12 * S), 20 * S), nowrap);
             keptShown[c.Name ?? ""] = refresh;
-            return y + 42 * S;
+            return row ? t == "" ? y : y + 28 * S : y + 42 * S;
         }
         // Check again, filled (Adeeb, 21 Dec: "Check again button needs to be visible") - the same on every page with a kept answer
         RectangleF AgainBtn(Graphics g, string text, float x, float y) { return MkBtn(g, text, x, y, true); }

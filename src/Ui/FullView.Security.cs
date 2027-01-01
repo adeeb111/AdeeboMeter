@@ -29,9 +29,9 @@ namespace AdeeboMeter
             securityPage = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Page, Visible = false };
             var bar = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, MinimumSize = new Size(0, Sc(64)), BackColor = Theme.Page, Padding = new Padding(Sc(21), Sc(14), Sc(8), Sc(6)), WrapContents = true };
             secRun = new PillButton(L.T("Check again"), PillButton.K.Primary); secRun.Click += delegate { if (secBusy) secStop = true; else SecRun(null); };
-            secSite = new RoundBox(Sc(320), Draw.fInput, L.T("Your website or mail domain (optional)")) { Margin = new Padding(Sc(10), 0, 0, 0) };
+            secSite = new RoundBox(Sc(320), Draw.fInput, L.T("Your website or mail domain (optional)")) { Margin = new Padding(Sc(3), 0, 0, 0) };
             secSite.Box.KeyDown += delegate(object s, KeyEventArgs e) { if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; if (!secBusy) SecRun(null); } };
-            bar.Controls.Add(secRun); bar.Controls.Add(secSite);
+            bar.Controls.Add(secSite);   /* 1 Jan 2027: the button is in the tab row (FullView.Again.cs) */
             secCanvas = new DB { Name = "secCanvas", Dock = DockStyle.Fill, BackColor = Theme.Page, AutoScroll = true };
             secCanvas.Paint += delegate(object s, PaintEventArgs e) { Prep(e.Graphics); PaintSecurity(e.Graphics); }; Wire(secCanvas);
             securityPage.Controls.Add(secCanvas); securityPage.Controls.Add(bar); securityPage.Controls.Add(HeadStrip("shield", "Checkup"));
@@ -147,7 +147,7 @@ namespace AdeeboMeter
         void PaintSecurity(Graphics g)
         {
             g.TranslateTransform(secCanvas.AutoScrollPosition.X, secCanvas.AutoScrollPosition.Y);
-            Begin(secCanvas);
+            Begin(secCanvas); Again(secCanvas, L.T(secBusy ? "Stop" : "Check again"), secBusy ? (Action)delegate { secStop = true; } : delegate { SecRun(null); });
             float x = 24 * S, y = 14 * S, w = secCanvas.ClientSize.Width - 48 * S;
             Dictionary<string, List<string[]>> res; lock (secRes) res = new Dictionary<string, List<string[]>>(secRes);
             using (var ink = new SolidBrush(Theme.Ink)) using (var muted = new SolidBrush(Theme.Muted)) using (var link = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue))

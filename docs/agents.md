@@ -135,7 +135,7 @@ Windows answers "how busy is the processor now" just as well. These need a recor
 
 By the level it needs; each level includes the ones before it. An input with * is required. The full descriptions and input schemas are in [agent-tools.json](https://adeebometer.com/agent-tools.json). Both lists are made from the app's own.
 
-**Look 50 questions**
+**Look 51 questions**
 
 | Ask | When it helps | Inputs | Time |
 | --- | --- | --- | --- |
@@ -166,6 +166,7 @@ By the level it needs; each level includes the ones before it. An input with * i
 | `flow_list` | what is being recorded automatically | none | instant |
 | `flow_results` | what those recordings found | `flow` `runs` `run` | instant |
 | `away_summary` | what the PC did while the person was away | none | seconds |
+| `privacy` | camera and microphone now, unusual app activity, which apps go online | `site` | instant |
 | `privacy_log` | which app used the camera or microphone | `days` | seconds |
 | `world_snapshot` | world attack trends against this PC's apps | `refresh` | instant |
 | `devices_and_drivers` | what is plugged in, with driver versions | none | instant |

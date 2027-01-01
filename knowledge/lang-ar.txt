@@ -1154,8 +1154,8 @@ Still broken - check again	ما زال معطّلًا - أعد الفحص
 Copy for someone who can help	نسخة لشخص يمكنه المساعدة
 Copied	تم النسخ
 A quick once-over of this PC	نظرة سريعة شاملة على هذا الحاسوب
-Press Run health check and I'll look at the things that make a PC feel slow or flaky. Takes a few seconds.	اضغط «إجراء فحص صحي» وسأنظر في الأشياء التي تجعل الحاسوب بطيئًا أو غير مستقر. يستغرق بضع ثوانٍ.
-Press Run health check. Takes a few seconds.	اضغط «إجراء فحص صحي». يستغرق بضع ثوانٍ.
+Press Check now and I'll look at the things that make a PC feel slow or flaky. Takes a few seconds.	اضغط «افحص الآن» وسأنظر في الأشياء التي تجعل الحاسوب بطيئًا أو غير مستقر. يستغرق بضع ثوانٍ.
+Press Check now. Takes a few seconds.	اضغط «افحص الآن». يستغرق بضع ثوانٍ.
 How long since a restart, and whether Windows is waiting for one	كم مضى منذ إعادة التشغيل، وهل ينتظر Windows واحدة
 Memory and free disk space	الذاكرة والمساحة الحرة على القرص
 Your network adapter, Wi-Fi channel crowding, DNS, VPN and power settings	محوّل الشبكة، وازدحام قنوات Wi-Fi، وإعدادات DNS وVPN والطاقة
@@ -4602,7 +4602,6 @@ Share an idea	شارك فكرة
 Link copied	تم نسخ الرابط
 free: finds out why your internet or PC is slow	مجاني: يكتشف سبب بطء الإنترنت أو الحاسوب
 Thank you for using it - that already helps more than you think.	شكرًا لاستخدامه — هذا وحده يساعد أكثر مما تظن.
-
 DHCP & addressing	DHCP والعناوين
 SNMP & devices	SNMP والأجهزة
 Routing & path	التوجيه والمسار
@@ -4693,14 +4692,11 @@ no DHCP server to ask	لا يوجد خادم DHCP لسؤاله
 no address from DHCP	لا عنوان من DHCP
 (a device)	(جهاز)
 what's my public address?	ما عنواني العام؟
-
 Off until you turn it on. Then, while this page is open - and while a stream plays on the Streaming page if you follow a team - hockey scores from the NHL, football from ESPN's public scoreboards (or football-data.org with your own free key), cricket with your own free key, and BBC Sport's headlines, every 5 minutes at most.	معطّل حتى تفعّله. بعد ذلك، وأثناء فتح هذه الصفحة أو تشغيل بث في صفحة البث إذا كنت تتابع فريقًا: نتائج هوكي NHL، وكرة القدم من لوحات نتائج ESPN العامة (أو football-data.org بمفتاحك المجاني)، والكريكيت بمفتاحك المجاني، وأخبار BBC Sport، بمعدل لا يتجاوز مرة كل 5 دقائق.
 Off until you turn it on. Then, while this page is open: hockey scores from the NHL, football from ESPN's public scoreboards (or football-data.org with your own free key), cricket with your own free key, and BBC Sport's headlines - every 5 minutes at most.	متوقف حتى تشغّله. بعدها، أثناء فتح هذه الصفحة: نتائج الهوكي من NHL، وكرة القدم من لوحات نتائج ESPN العامة (أو football-data.org بمفتاحك المجاني)، والكريكيت بمفتاحك المجاني، وعناوين BBC Sport — كل 5 دقائق على الأكثر.
-
 ping your pinned addresses in the background	إرسال ping إلى عناوينك المثبّتة في الخلفية
 check these games' servers in the background: 	فحص خوادم هذه الألعاب في الخلفية: 
 replace your pinned addresses with: 	استبدال عناوينك المثبّتة بـ: 
-
 Network Lab drawings	رسوم مختبر الشبكة
 An empty page - pick devices and click to place them	صفحة فارغة - اختر الأجهزة وانقر لوضعها
 Couldn't read that file:	تعذّرت قراءة هذا الملف:
@@ -4713,7 +4709,6 @@ That file isn't a lab drawing.	هذا الملف ليس رسم مختبر.
 YOUR DIAGRAMS	رسومك
 YOUR NETWORK, AS ADEEBOMETER SEES IT	شبكتك كما يراها AdeeboMeter
 ask them	اسألها
-
 /proc as files; re-run anything every few seconds	‏/proc كملفات؛ أعِد تشغيل أي شيء كل بضع ثوانٍ
 FOLDERS	المجلدات
 Keys: Tab completes (twice lists) · Up/Down history · Ctrl+C stops (or copies a selection) · Ctrl+L clears · Ctrl+U/K/W edit · right-click pastes	المفاتيح: Tab يُكمل (مرتين يعرض القائمة) · أعلى/أسفل السجل · Ctrl+C يوقف (أو ينسخ التحديد) · Ctrl+L يمسح · Ctrl+U/K/W للتحرير · النقر الأيمن يلصق
@@ -4746,14 +4741,11 @@ what's here (ll = ls -l) · cd /data/scripts for ready-made scripts	ما الم�
 what's running and what it costs (nothing is stopped from here)	ما الذي يعمل وكم يكلّف (لا يُوقَف شيء من هنا)
 where you are, what's below, find by name	أين أنت، وما تحتك، والبحث بالاسم
 write a script or any text file, right here (^S save ^X exit · :wq); read a long one a page at a time	اكتب سكربتًا أو أي ملف نصي هنا مباشرة (‎^S حفظ ^X خروج · :wq)؛ واقرأ الطويل صفحة صفحة
-
 The longest one voice packet can wait behind 	أطول مدة قد تنتظرها حزمة صوت خلف 
-
 Router 2 ms. Past the router everything loses about 4 of 10 replies - the internet check, other sites and the stream server alike.	الراوتر 2 مللي ثانية. بعد الراوتر يفقد كل شيء نحو 4 من كل 10 ردود - فحص الإنترنت والمواقع الأخرى وخادم البث على حد سواء.
 Your home answers instantly; the losses start right after your router and every far end shares them - so it isn't one server, it's the road to all of them.	منزلك يرد فورًا؛ يبدأ الفقد مباشرةً بعد الراوتر وتشترك فيه كل الوجهات - فليست المشكلة في خادم واحد، بل في الطريق إليها جميعًا.
 On a first lease the order is Discover, Offer, Request, Ack - and this PC started with Discover, so it was asking for a new one: the Request came before anyone offered an address. (A PC renewing an address it already had may skip straight to Request - but not after a Discover.)	في أول عقد إيجار يكون الترتيب Discover ثم Offer ثم Request ثم Ack - وهذا الكمبيوتر بدأ بـ Discover، أي أنه يطلب عنوانًا جديدًا: جاء Request قبل أن يعرض أحد عنوانًا. (الكمبيوتر الذي يجدد عنوانًا كان لديه قد يبدأ بـ Request مباشرةً - لكن ليس بعد Discover.)
 Echo reply to the TTL 2 ping, straight from 1.1.1.1	رد صدى على ping بـ TTL 2، مباشرةً من 1.1.1.1
-
 Couldn't open the Network Lab:	تعذّر فتح مختبر الشبكة:
 Couldn't read your diagrams just now - try again in a moment.	تعذّرت قراءة مخططاتك الآن - حاول مرة أخرى بعد قليل.
 Couldn't save:	تعذّر الحفظ:
@@ -6278,7 +6270,6 @@ lumber, pulp, newsprint	الخشب، لب الورق، ورق الصحف
 wheat, barley, canola, corn, cattle, hogs	القمح، الشعير، الكانولا، الذرة، الأبقار، الخنازير
 Write an IP address out in full (four numbers, e.g. 10.0.0.1) - {0} would be read as a different address.	اكتب عنوان IP كاملًا (أربعة أرقام، مثل 10.0.0.1) - سيُقرأ {0} كعنوان مختلف.
 Write the address without leading zeros ({0}) - Windows would read 0-prefixed numbers as octal.	اكتب العنوان دون أصفار بادئة ({0}) - سيقرأ Windows الأرقام التي تبدأ بصفر على أنها ثمانية.
-
 Checking this month's Windows fixes...	جارٍ التحقق من إصلاحات Windows لهذا الشهر...
 Comparing your apps with CISA's list...	جارٍ مقارنة تطبيقاتك بقائمة CISA...
 Is this PC secure? - settings, Windows fixes, apps	هل هذا الحاسوب آمن؟ - الإعدادات، إصلاحات Windows، التطبيقات
@@ -6344,9 +6335,9 @@ Nothing in the last 24 hours.	لا شيء في آخر 24 ساعة.
 Nothing reported - it may be your line, router or Wi-Fi	لا بلاغات - قد يكون السبب خطك أو الراوتر أو Wi-Fi
 Nothing seen here in the last 24 hours. Turn on the outage map to see what was reported.	لم يُرَ شيء هنا في آخر 24 ساعة. فعّل خريطة الانقطاعات لترى ما أُبلغ عنه.
 Off: My Internet › World outages shows only what this PC saw.	متوقف: الإنترنت الخاص بي › انقطاعات العالم يُظهر فقط ما رآه هذا الحاسوب.
-On: My Internet › World outages gets the world's outages only when you press Refresh - from adeebometer.com's Live service (IODA's public data and the big services' status pages). Nothing about your PC is sent.	مفعّل: الإنترنت الخاص بي › انقطاعات العالم يجلب انقطاعات العالم فقط عند الضغط على تحديث - من خدمة Live في adeebometer.com (بيانات IODA العامة وصفحات حالة الخدمات الكبرى). لا يُرسل شيء عن حاسوبك.
+On: My Internet › World outages gets the world's outages only when you press Check again - from adeebometer.com's Live service (IODA's public data and the big services' status pages). Nothing about your PC is sent.	مفعّل: الإنترنت الخاص بي › انقطاعات العالم يجلب انقطاعات العالم فقط عند الضغط على افحص مجددًا - من خدمة Live في adeebometer.com (بيانات IODA العامة وصفحات حالة الخدمات الكبرى). لا يُرسل شيء عن حاسوبك.
 Online lookups are off on this PC	البحث عبر الإنترنت متوقف على هذا الحاسوب
-Only when you press Refresh on My Internet › World outages: adeebometer-live.orkoadeeb.workers.dev (IODA's public outage data, status pages). Nothing about your PC is sent.	فقط عند الضغط على تحديث في الإنترنت الخاص بي › انقطاعات العالم: adeebometer-live.orkoadeeb.workers.dev (بيانات IODA العامة للانقطاعات، صفحات الحالة). لا يُرسل شيء عن حاسوبك.
+Only when you press Check again on My Internet › World outages: adeebometer-live.orkoadeeb.workers.dev (IODA's public outage data, status pages). Nothing about your PC is sent.	فقط عند الضغط على افحص مجددًا في الإنترنت الخاص بي › انقطاعات العالم: adeebometer-live.orkoadeeb.workers.dev (بيانات IODA العامة للانقطاعات، صفحات الحالة). لا يُرسل شيء عن حاسوبك.
 Outage map	خريطة الانقطاعات
 Outages	الانقطاعات
 Press Refresh to get the world's outages - one request to adeebometer-live.orkoadeeb.workers.dev, nothing about this PC sent.	اضغط تحديث لجلب انقطاعات العالم - طلب واحد إلى adeebometer-live.orkoadeeb.workers.dev، لا يُرسل شيء عن هذا الحاسوب.
@@ -6926,10 +6917,10 @@ Leftovers from removed apps	بقايا تطبيقات محذوفة
 Memory ran short during the check, so fewer folders are listed; the totals are complete.	نفدت الذاكرة أثناء الفحص، لذا تظهر مجلدات أقل؛ والمجاميع كاملة.
 No installed app matches these names. Look inside before deleting.	لا يطابق أي تطبيق مثبّت هذه الأسماء. انظر داخلها قبل الحذف.
 Not a leftover	ليس بقايا
-Off: drives are checked only when you press Scan now in My storage.	متوقف: لا تُفحص الأقراص إلا عند الضغط على افحص الآن في مساحة التخزين.
+Off: drives are checked only when you press Check now in My storage.	متوقف: لا تُفحص الأقراص إلا عند الضغط على افحص الآن في مساحة التخزين.
 Online-only files are never opened or downloaded. "Kept on this PC" takes real space; the cloud app can free it.	لا تُفتح الملفات المتاحة عبر الإنترنت فقط ولا تُنزَّل أبدًا. «المحفوظ على هذا الحاسوب» يشغل مساحة حقيقية، ويمكن لتطبيق السحابة تحريرها.
 Open {0}	فتح {0}
-Press Scan now to see what fills this drive.	اضغط افحص الآن لترى ما يملأ هذا القرص.
+Press Check now to see what fills this drive.	اضغط افحص الآن لترى ما يملأ هذا القرص.
 Scan now	افحص الآن
 Sizes from My storage's check of {0}, {1}.	الأحجام من فحص مساحة التخزين لـ {0}، {1}.
 Stopped - the next check goes on from where it stopped.	توقف - سيكمل الفحص التالي من حيث توقف.
@@ -7897,8 +7888,8 @@ Off: My Security shows only the checkup and what other watchers wrote.	متوق�
 Off: My Security › World shows only the flaws attacked this week.	متوقف: تعرض أمني › العالم الثغرات المُهاجَمة هذا الأسبوع فقط.
 On this PC ({0}) - update it	على هذا الكمبيوتر ({0}) - حدّثه
 On this PC ({0}) - updated since	على هذا الكمبيوتر ({0}) - حُدّث بعدها
-On: My Security › World gets where web attacks are aimed and come from only when you press Refresh - from adeebometer.com's Live service (Cloudflare Radar's public figures). Nothing about your PC is sent.	مفعّل: تجلب أمني › العالم وجهة هجمات الويب ومصدرها فقط عند الضغط على تحديث - من خدمة Live في adeebometer.com (أرقام Cloudflare Radar العامة). لا يُرسل شيء عن جهازك.
-Only when you press Refresh on My Security › World: adeebometer-live.orkoadeeb.workers.dev (Cloudflare Radar's public attack figures). Nothing about your PC is sent.	فقط عند الضغط على تحديث في أمني › العالم: adeebometer-live.orkoadeeb.workers.dev (أرقام هجمات Cloudflare Radar العامة). لا يُرسل شيء عن جهازك.
+On: My Security › World gets where web attacks are aimed and come from only when you press Check again - from adeebometer.com's Live service (Cloudflare Radar's public figures). Nothing about your PC is sent.	مفعّل: تجلب أمني › العالم وجهة هجمات الويب ومصدرها فقط عند الضغط على افحص مجددًا - من خدمة Live في adeebometer.com (أرقام Cloudflare Radar العامة). لا يُرسل شيء عن جهازك.
+Only when you press Check again on My Security › World: adeebometer-live.orkoadeeb.workers.dev (Cloudflare Radar's public attack figures). Nothing about your PC is sent.	فقط عند الضغط على افحص مجددًا في أمني › العالم: adeebometer-live.orkoadeeb.workers.dev (أرقام هجمات Cloudflare Radar العامة). لا يُرسل شيء عن جهازك.
 Open the checkup	افتح الفحص
 Outlined: your country	المحدَّد: بلدك
 Press Check again for a snapshot.	اضغط «افحص مجددًا» للحصول على لقطة.
@@ -9739,3 +9730,115 @@ The whole home got slow while {0} was downloading a lot. That can fill the line.
 The whole home had trouble. No machine could check the router, so it was the router or your provider.	واجه المنزل كله مشكلة. لم يتمكن أي جهاز من فحص جهاز التوجيه، فالسبب هو أو مزوّد الخدمة.
 your router, or the way to it, didn't answer ({0} lost replies)	لم يستجب جهاز التوجيه أو الطريق إليه ({0} ردود مفقودة)
 Goes through	يمر عبر
+AdeeboMeter's built-in list	قائمة AdeeboMeter المدمجة
+Ads	الإعلانات
+Adult sites	مواقع للبالغين
+Asks only your own DNS server.	يسأل خادم DNS الخاص بك فقط.
+Blocks	يحجب
+Blocks some	يحجب بعضها
+Camera or microphone	الكاميرا أو الميكروفون
+Couldn't get it. Tried again later.	تعذّر جلبها. ستُعاد المحاولة لاحقًا.
+Dangerous sites	مواقع خطرة
+Different addresses in 30 days	عناوين مختلفة خلال 30 يومًا
+Doesn't block	لا يحجب
+First seen online	أول ظهور على الإنترنت
+Getting it...	جارٍ الجلب...
+HaGeZi Light list	قائمة HaGeZi Light
+Is this site a tracker?	هل هذا الموقع متتبِّع؟
+It isn't a tracker	ليس متتبِّعًا
+Known tracker	متتبِّع معروف
+Known trackers	متتبِّعات معروفة
+Last 7 days	آخر 7 أيام
+Last connection	آخر اتصال
+Learning what is normal for your apps	يتعلّم ما هو معتاد لتطبيقاتك
+Lists & exceptions	القوائم والاستثناءات
+Location last used	آخر استخدام للموقع
+Mark as a tracker	تحديده كمتتبِّع
+New countries, sudden connections and apps waking up would show here.	ستظهر هنا البلدان الجديدة والاتصالات المفاجئة والتطبيقات التي تعود للعمل.
+No app is online	لا يوجد تطبيق متصل
+No app used them in the last 7 days	لم يستخدمها أي تطبيق خلال آخر 7 أيام
+Not being listed doesn't prove it is harmless.	عدم وجوده في قائمة لا يثبت أنه غير ضار.
+Not tested yet	لم يُختبر بعد
+Nothing recorded in the last 24 hours	لم يُسجَّل شيء خلال آخر 24 ساعة
+Nothing unusual	لا شيء غير معتاد
+Off. About 2 MB, once a week.	متوقفة. نحو 2 ميغابايت مرة في الأسبوع.
+Off: the Privacy page knows only its short built-in list.	متوقفة: صفحة الخصوصية تعرف قائمتها المدمجة القصيرة فقط.
+On no list here	ليس في أي قائمة هنا
+On: once a week, HaGeZi's public Light list (about 2 MB). Names are looked up on this PC. Nothing is sent and nothing is blocked.	مفعّلة: مرة في الأسبوع، قائمة Light العامة من HaGeZi (نحو 2 ميغابايت). يُبحث عن الأسماء على هذا الحاسوب. لا يُرسل شيء ولا يُحجب شيء.
+Once a week: HaGeZi's public Light list from raw.githubusercontent.com. Nothing about your PC is sent.	مرة في الأسبوع: قائمة Light العامة من HaGeZi من raw.githubusercontent.com. لا يُرسل شيء عن حاسوبك.
+Online record	سجل الاتصال
+Online while unseen	متصل دون أن يظهر
+Privacy timeline	الخط الزمني للخصوصية
+Ready in {0} h. Until then nothing is called unusual.	جاهز خلال {0} ساعة. حتى ذلك الحين لا يُعد شيء غير معتاد.
+Remove my mark	إزالة علامتي
+Source	المصدر
+Test my DNS	اختبر DNS الخاص بي
+Tested {0}	اختُبر {0}
+That isn't a site's name. Try example.com.	هذا ليس اسم موقع. جرّب example.com.
+Tracker list	قائمة المتتبِّعات
+Trackers	المتتبِّعات
+Two things at the same time don't prove a link. A microphone in use doesn't mean its sound was sent.	حدوث أمرين في الوقت نفسه لا يثبت صلة بينهما. استخدام الميكروفون لا يعني أن الصوت أُرسل.
+Type a site. It is looked up on this PC and sent nowhere.	اكتب موقعًا. يُبحث عنه على هذا الحاسوب ولا يُرسل إلى أي مكان.
+Unseen	غير ظاهر
+Unseen: online while its window was closed or behind.	غير ظاهر: متصل بينما نافذته مغلقة أو في الخلف.
+Unusual activity	نشاط غير معتاد
+What your DNS blocks	ما يحجبه DNS لديك
+Who makes it, and its licence	من يعدّها ورخصتها
+Windows hides the site names	يخفي Windows أسماء المواقع
+Windows' settings	إعدادات Windows
+You marked it as a tracker	حددته كمتتبِّع
+You said it isn't a tracker	قلت إنه ليس متتبِّعًا
+Your DNS server didn't answer a plain question, so nothing can be said about what it blocks.	لم يجب خادم DNS لديك عن سؤال بسيط، فلا يمكن قول ما يحجبه.
+ads	إعلانات
+built-in list	القائمة المدمجة
+country lists are off	قوائم البلدان متوقفة
+download a public list of trackers once a week	تنزيل قائمة عامة للمتتبِّعات مرة في الأسبوع
+no use on record	لا استخدام مسجل
+none among the names seen	لا شيء بين الأسماء التي شوهدت
+not a tracker	ليس متتبِّعًا
+not seen online yet	لم يُشاهَد متصلًا بعد
+only the built-in list was checked	فُحصت القائمة المدمجة فقط
+seen	شوهد
+the tracker list once a week	قائمة المتتبِّعات مرة في الأسبوع
+tracker	متتبِّع
+unknown	غير معروف
+updated {0}	حُدّثت في {0}
+visitor statistics	إحصاءات الزوار
+your own list	قائمتك الخاصة
+{0} first connected that day	{0}: أول اتصال في ذلك اليوم
+{0} held {1} connections at once, usually about {2}	{0}: {1} اتصالًا في وقت واحد، والمعتاد نحو {2}
+{0} now talks with its window closed or behind	{0} يتصل الآن ونافذته مغلقة أو في الخلف
+{0} reached a new country: {1}	{0} اتصل ببلد جديد: {1}
+{0} talked again after {1} quiet days	عاد {0} للاتصال بعد {1} يومًا من الصمت
+{0} was opened	فُتح {0}
+{0} well-known names	{0} من الأسماء المعروفة
+{0} went online for the first time	اتصل {0} بالإنترنت لأول مرة
+Nothing is using your camera or microphone	لا شيء يستخدم الكاميرا أو الميكروفون
+Observations, not warnings	ملاحظات وليست تحذيرات
+Run all checks	تشغيل كل الفحوص
+Still learning, ready in {0} h	ما زال يتعلم، جاهز خلال {0} س
+camera and microphone, unusual app activity, is this site a tracker, what your DNS blocks; --json for a script	الكاميرا والميكروفون، نشاط غير معتاد للتطبيقات، هل هذا الموقع متتبع، ما يحجبه DNS؛ ‎--json للنصوص البرمجية
+{0} apps went online for the first time	{0} تطبيقات اتصلت بالإنترنت لأول مرة
+{0} is using your location	{0} يستخدم موقعك
+{0} is using the camera	{0} يستخدم الكاميرا
+{0} is using the microphone	{0} يستخدم الميكروفون
+{0} used the camera	{0} استخدم الكاميرا
+{0} used the microphone	{0} استخدم الميكروفون
+{0}: using your camera and microphone	{0}: يستخدم الكاميرا والميكروفون
+{0}: using your camera	{0}: يستخدم الكاميرا
+{0}: using your microphone	{0}: يستخدم الميكروفون
+Last: {0}, camera, {1}	الأخير: {0}، الكاميرا، {1}
+Last: {0}, microphone, {1}	الأخير: {0}، الميكروفون، {1}
+1 open port	1 منفذ مفتوح
+{0} open ports	{0} منافذ مفتوحة
+1 start-up item	1 عنصر بدء تشغيل
+{0} start-up items	{0} عناصر بدء تشغيل
+1 app on the camera	1 تطبيق على الكاميرا
+{0} apps on the camera	{0} تطبيقات على الكاميرا
+1 app on the microphone	1 تطبيق على الميكروفون
+{0} apps on the microphone	{0} تطبيقات على الميكروفون
+Camera and microphone aren't being watched	الكاميرا والميكروفون غير مراقبين
+Recording is paused	التسجيل متوقف مؤقتًا
+Watch my security or History is off	مراقبة أمني أو السجل متوقف
+Not being watched	غير مراقب
+{0} reached an address used by a tracker: {1}	{0} اتصل بعنوان يستخدمه متتبع: {1}

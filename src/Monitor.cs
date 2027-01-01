@@ -886,8 +886,16 @@ namespace AdeeboMeter
 
         // Names for remote IPs, read from Windows' own DNS cache - no network traffic.
         public void RefreshIpNames() { lock (nameLook) RefreshIpNames0(); }   /* the Streams page and the engineer view can both ask: one at a time */
+        // one address, several names (a delivery network): IpNames keeps the last, IpShared all of them with spaces between
+        public Dictionary<string, string> IpShared = new Dictionary<string, string>();
+        internal static void Put(Dictionary<string, string> map, Dictionary<string, string> shared, string ip, string name)
+        {
+            string was, all; if (map.TryGetValue(ip, out was) && was != name) { if (!shared.TryGetValue(ip, out all)) all = was; if (all.Length < 2000 && Array.IndexOf(all.Split(' '), name) < 0) all += " " + name; shared[ip] = all; }
+            map[ip] = name;
+        }
         void RefreshIpNames0()
         {
+            var shared = new Dictionary<string, string>();
             var map = new Dictionary<string, string>(); var seen = new HashSet<string>(); int fresh = 0;
             IntPtr table;
             try
@@ -903,9 +911,9 @@ namespace AdeeboMeter
                     {
                         // bug-hunt M-17: a name looked up in the last 5 minutes reuses its answer; at most 200 new lookups a refresh
                         string nk = type + "|" + name; seen.Add(nk); Tuple<DateTime, Dictionary<string, string>> c;
-                        if (nameLook.TryGetValue(nk, out c) && (Clock.Mono - c.Item1).TotalMinutes < 5) { foreach (var kv in c.Item2) map[kv.Key] = kv.Value; }
-                        else if (fresh < 200) { fresh++; var one = new Dictionary<string, string>(); LookupCached(name, (short)type, one); nameLook[nk] = Tuple.Create(Clock.Mono, one); foreach (var kv in one) map[kv.Key] = kv.Value; }
-                        else if (c != null) foreach (var kv in c.Item2) map[kv.Key] = kv.Value;
+                        if (nameLook.TryGetValue(nk, out c) && (Clock.Mono - c.Item1).TotalMinutes < 5) { foreach (var kv in c.Item2) Put(map, shared, kv.Key, kv.Value); }
+                        else if (fresh < 200) { fresh++; var one = new Dictionary<string, string>(); LookupCached(name, (short)type, one); nameLook[nk] = Tuple.Create(Clock.Mono, one); foreach (var kv in one) Put(map, shared, kv.Key, kv.Value); }
+                        else if (c != null) foreach (var kv in c.Item2) Put(map, shared, kv.Key, kv.Value);
                     }
                     if (pName != IntPtr.Zero) Native.DnsFree(pName, 0);
                     Native.DnsFree(e, 0);
@@ -932,7 +940,7 @@ namespace AdeeboMeter
                 catch (Exception ex) { Program.Log("displaydns: " + ex.Message); }
             }
             if (map.Count == 0) { lock (L) if (IpNames.Count > 0) return; }   /* keep the last good names rather than blanking them */
-            lock (L) IpNames = map;
+            lock (L) { IpNames = map; IpShared = shared; }
         }
         readonly Dictionary<string, Tuple<DateTime, Dictionary<string, string>>> nameLook = new Dictionary<string, Tuple<DateTime, Dictionary<string, string>>>();   /* guarded by locking itself */
         DateTime lastDisplayDns = DateTime.MinValue; int emptyDisplayDns; public volatile bool dnsCacheLocked;

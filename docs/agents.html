@@ -127,7 +127,7 @@ details .scroll{margin:0 0 1em}
 <h3 id="questions">Every question</h3>
 <p>By the level it needs; each level includes the ones before it. An input with * is required. The full descriptions and input schemas are in <a href="/agent-tools.json">agent-tools.json</a>. Both lists are made from the app's own.</p>
 <!--questions-->
-<details><summary>Look <span>50 questions</span></summary>
+<details><summary>Look <span>51 questions</span></summary>
 <div class="scroll" role="region" aria-label="Questions at Look" tabindex="0"><table><thead><tr><th scope="col">Ask</th><th scope="col">When it helps</th><th scope="col">Inputs</th><th scope="col">Time</th></tr></thead><tbody>
 <tr><td><code>capabilities</code></td><td>first contact: what can be asked and whether it may be</td><td><code>tool</code></td><td>instant</td></tr>
 <tr><td><code>what_happened</code></td><td>yesterday, last night, or around a time: incidents, changes, busiest programs and agents in one call</td><td><code>when</code> <code>hours</code></td><td>seconds</td></tr>
@@ -156,6 +156,7 @@ details .scroll{margin:0 0 1em}
 <tr><td><code>flow_list</code></td><td>what is being recorded automatically</td><td>none</td><td>instant</td></tr>
 <tr><td><code>flow_results</code></td><td>what those recordings found</td><td><code>flow</code> <code>runs</code> <code>run</code></td><td>instant</td></tr>
 <tr><td><code>away_summary</code></td><td>what the PC did while the person was away</td><td>none</td><td>seconds</td></tr>
+<tr><td><code>privacy</code></td><td>camera and microphone now, unusual app activity, which apps go online</td><td><code>site</code></td><td>instant</td></tr>
 <tr><td><code>privacy_log</code></td><td>which app used the camera or microphone</td><td><code>days</code></td><td>seconds</td></tr>
 <tr><td><code>world_snapshot</code></td><td>world attack trends against this PC's apps</td><td><code>refresh</code></td><td>instant</td></tr>
 <tr><td><code>devices_and_drivers</code></td><td>what is plugged in, with driver versions</td><td>none</td><td>instant</td></tr>

@@ -173,7 +173,6 @@ namespace AdeeboMeter
                 string verdict = "Round trip " + tMin.ToString("0", CultureInfo.CurrentCulture) + " ms at best, " + tAvg.ToString("0", CultureInfo.CurrentCulture) + " ms on average; jitter " + jit.ToString("0.#", CultureInfo.CurrentCulture) + " ms. " + (jit > 15 ? "That much jitter is felt in calls and fast games - the queues are the part to fix, not the distance." : q > tMin ? "Most of the time is waiting, not distance." : "Most of it is distance - that's physics, not a fault.");
                 y = Lead(g, verdict, x, y + 4 * S, w, false);
             }
-            var again = new RectangleF(x, y - 4 * S, 140 * S, 20 * S); using (var lb = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) Draw.Str(g, L.T("Measure again"), Draw.fSmall, lb, again.X, again.Y); ActNamed(travelCanvas, again, delegate { jPing = null; JMeasure(); }, L.T("Measure again"));
             // 1.1.6: the same path drawn in the Network Lab - measured stops white, the provider's unseen equipment grey; Break it from there
             if (!JLocal(f))
             {

@@ -55,6 +55,7 @@ namespace AdeeboMeter
             { "my_internet", new[] { "who this PC talks to now", "instant", "live" } },
             { "security_events", new[] { "what changed that matters for security", "seconds", "kept" } },
             { "privacy_log", new[] { "which app used the camera or microphone", "seconds", "kept" } },
+            { "privacy", new[] { "camera and microphone now, unusual app activity, which apps go online", "instant", "kept" } },
             { "away_summary", new[] { "what the PC did while the person was away", "seconds", "kept" } },
             { "world_snapshot", new[] { "world attack trends against this PC's apps", "instant", "kept" } },
             { "gpu_now", new[] { "who holds the graphics card, is it held back", "seconds", "live" } },

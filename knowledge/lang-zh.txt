@@ -1153,8 +1153,8 @@ Still broken - check again	仍有问题，重新检查
 Copy for someone who can help	复制给能帮忙的人
 Copied	已复制
 A quick once-over of this PC	快速检查这台电脑
-Press Run health check and I'll look at the things that make a PC feel slow or flaky. Takes a few seconds.	点击“运行健康检查”，我会查看可能让电脑变慢或不稳定的因素。只需几秒。
-Press Run health check. Takes a few seconds.	点击“运行健康检查”。只需几秒。
+Press Check now and I'll look at the things that make a PC feel slow or flaky. Takes a few seconds.	点击“立即检查”，我会查看可能让电脑变慢或不稳定的因素。只需几秒。
+Press Check now. Takes a few seconds.	点击“立即检查”。只需几秒。
 How long since a restart, and whether Windows is waiting for one	距上次重启的时间，以及 Windows 是否正在等待重启
 Memory and free disk space	内存与磁盘剩余空间
 Your network adapter, Wi-Fi channel crowding, DNS, VPN and power settings	网卡、Wi-Fi 信道拥挤程度、DNS、VPN 和电源设置
@@ -6270,7 +6270,6 @@ lumber, pulp, newsprint	木材、纸浆、新闻纸
 wheat, barley, canola, corn, cattle, hogs	小麦、大麦、油菜籽、玉米、牛、猪
 Write an IP address out in full (four numbers, e.g. 10.0.0.1) - {0} would be read as a different address.	请写出完整的 IP 地址（四个数字，例如 10.0.0.1） - {0} 会被读成另一个地址。
 Write the address without leading zeros ({0}) - Windows would read 0-prefixed numbers as octal.	请写不带前导零的地址（{0}） - Windows 会把以 0 开头的数字当作八进制。
-
 Checking this month's Windows fixes...	正在检查本月的 Windows 修复...
 Comparing your apps with CISA's list...	正在将你的应用与 CISA 列表比对...
 Is this PC secure? - settings, Windows fixes, apps	这台电脑安全吗？ - 设置、Windows 修复、应用
@@ -6336,9 +6335,9 @@ Nothing in the last 24 hours.	最近 24 小时内没有。
 Nothing reported - it may be your line, router or Wi-Fi	没有报告 - 可能是你的线路、路由器或 Wi-Fi
 Nothing seen here in the last 24 hours. Turn on the outage map to see what was reported.	最近 24 小时这里没有发现问题。打开中断地图可查看报告。
 Off: My Internet › World outages shows only what this PC saw.	关闭：我的互联网 › 全球中断 只显示这台电脑看到的情况。
-On: My Internet › World outages gets the world's outages only when you press Refresh - from adeebometer.com's Live service (IODA's public data and the big services' status pages). Nothing about your PC is sent.	开启：我的互联网 › 全球中断 只在你按刷新时获取全球中断 - 来自 adeebometer.com 的 Live 服务（IODA 公开数据和大型服务的状态页）。不会发送你电脑的任何信息。
+On: My Internet › World outages gets the world's outages only when you press Check again - from adeebometer.com's Live service (IODA's public data and the big services' status pages). Nothing about your PC is sent.	开启：我的互联网 › 全球中断 只在你按重新检查时获取全球中断 - 来自 adeebometer.com 的 Live 服务（IODA 公开数据和大型服务的状态页）。不会发送你电脑的任何信息。
 Online lookups are off on this PC	这台电脑的在线查询已关闭
-Only when you press Refresh on My Internet › World outages: adeebometer-live.orkoadeeb.workers.dev (IODA's public outage data, status pages). Nothing about your PC is sent.	只在你在 我的互联网 › 全球中断 中按刷新时：adeebometer-live.orkoadeeb.workers.dev（IODA 公开中断数据、状态页）。不会发送你电脑的任何信息。
+Only when you press Check again on My Internet › World outages: adeebometer-live.orkoadeeb.workers.dev (IODA's public outage data, status pages). Nothing about your PC is sent.	只在你在 我的互联网 › 全球中断 中按重新检查时：adeebometer-live.orkoadeeb.workers.dev（IODA 公开中断数据、状态页）。不会发送你电脑的任何信息。
 Outage map	中断地图
 Outages	中断
 Press Refresh to get the world's outages - one request to adeebometer-live.orkoadeeb.workers.dev, nothing about this PC sent.	按刷新获取全球中断 - 向 adeebometer-live.orkoadeeb.workers.dev 发一个请求，不发送这台电脑的任何信息。
@@ -6918,10 +6917,10 @@ Leftovers from removed apps	已删除应用的残留
 Memory ran short during the check, so fewer folders are listed; the totals are complete.	检查时内存不足，因此列出的文件夹较少；总数是完整的。
 No installed app matches these names. Look inside before deleting.	没有已安装的应用与这些名称匹配。删除前请先查看里面的内容。
 Not a leftover	不是残留
-Off: drives are checked only when you press Scan now in My storage.	关闭：只有在“我的存储”中按“立即扫描”时才检查磁盘。
+Off: drives are checked only when you press Check now in My storage.	关闭：只有在“我的存储”中按“立即检查”时才检查磁盘。
 Online-only files are never opened or downloaded. "Kept on this PC" takes real space; the cloud app can free it.	仅在线文件从不打开或下载。“保留在此电脑上”占用真实空间；云应用可以释放它。
 Open {0}	打开 {0}
-Press Scan now to see what fills this drive.	按“立即扫描”查看是什么占满了这个磁盘。
+Press Check now to see what fills this drive.	按“立即检查”查看是什么占满了这个磁盘。
 Scan now	立即扫描
 Sizes from My storage's check of {0}, {1}.	大小来自“我的存储”对 {0} 的检查，{1}。
 Stopped - the next check goes on from where it stopped.	已停止——下次检查会从停止处继续。
@@ -7889,8 +7888,8 @@ Off: My Security shows only the checkup and what other watchers wrote.	关闭:�
 Off: My Security › World shows only the flaws attacked this week.	关闭:我的安全 › 世界只显示本周遭攻击的漏洞。
 On this PC ({0}) - update it	在这台电脑上({0})- 请更新
 On this PC ({0}) - updated since	在这台电脑上({0})- 之后已更新
-On: My Security › World gets where web attacks are aimed and come from only when you press Refresh - from adeebometer.com's Live service (Cloudflare Radar's public figures). Nothing about your PC is sent.	开启:只有在你按刷新时,我的安全 › 世界才获取网络攻击指向哪里、来自哪里——来自 adeebometer.com 的 Live 服务(Cloudflare Radar 的公开数据)。不会发送你电脑的任何信息。
-Only when you press Refresh on My Security › World: adeebometer-live.orkoadeeb.workers.dev (Cloudflare Radar's public attack figures). Nothing about your PC is sent.	只在你在我的安全 › 世界中按刷新时:adeebometer-live.orkoadeeb.workers.dev(Cloudflare Radar 的公开攻击数据)。不会发送你电脑的任何信息。
+On: My Security › World gets where web attacks are aimed and come from only when you press Check again - from adeebometer.com's Live service (Cloudflare Radar's public figures). Nothing about your PC is sent.	开启:只有在你按重新检查时,我的安全 › 世界才获取网络攻击指向哪里、来自哪里——来自 adeebometer.com 的 Live 服务(Cloudflare Radar 的公开数据)。不会发送你电脑的任何信息。
+Only when you press Check again on My Security › World: adeebometer-live.orkoadeeb.workers.dev (Cloudflare Radar's public attack figures). Nothing about your PC is sent.	只在你在我的安全 › 世界中按重新检查时:adeebometer-live.orkoadeeb.workers.dev(Cloudflare Radar 的公开攻击数据)。不会发送你电脑的任何信息。
 Open the checkup	打开检查
 Outlined: your country	描边的是:你的国家
 Press Check again for a snapshot.	按“重新检查”获取快照。
@@ -9730,3 +9729,115 @@ The whole home got slow while {0} was downloading a lot. That can fill the line.
 The whole home had trouble. No machine could check the router, so it was the router or your provider.	全家都出了问题。没有机器能检查路由器，所以是路由器或运营商的问题。
 your router, or the way to it, didn't answer ({0} lost replies)	您的路由器或通往它的线路没有响应（丢失 {0} 个回复）
 Goes through	经由
+AdeeboMeter's built-in list	AdeeboMeter 内置列表
+Ads	广告
+Adult sites	成人网站
+Asks only your own DNS server.	只询问您自己的 DNS 服务器。
+Blocks	会拦截
+Blocks some	拦截部分
+Camera or microphone	摄像头或麦克风
+Couldn't get it. Tried again later.	无法获取。稍后会重试。
+Dangerous sites	危险网站
+Different addresses in 30 days	30 天内的不同地址
+Doesn't block	不拦截
+First seen online	首次联网
+Getting it...	正在获取...
+HaGeZi Light list	HaGeZi Light 列表
+Is this site a tracker?	这个网站是跟踪器吗？
+It isn't a tracker	它不是跟踪器
+Known tracker	已知跟踪器
+Known trackers	已知跟踪器
+Last 7 days	最近 7 天
+Last connection	上次连接
+Learning what is normal for your apps	正在了解您的应用的正常情况
+Lists & exceptions	列表和例外
+Location last used	上次使用位置
+Mark as a tracker	标记为跟踪器
+New countries, sudden connections and apps waking up would show here.	新的国家、突然的连接和重新活动的应用会显示在这里。
+No app is online	没有应用联网
+No app used them in the last 7 days	最近 7 天没有应用使用过它们
+Not being listed doesn't prove it is harmless.	未被列出并不证明它无害。
+Not tested yet	尚未测试
+Nothing recorded in the last 24 hours	最近 24 小时没有记录
+Nothing unusual	没有异常
+Off. About 2 MB, once a week.	已关闭。约 2 MB，每周一次。
+Off: the Privacy page knows only its short built-in list.	关闭：隐私页面只使用简短的内置列表。
+On no list here	不在这里的任何列表中
+On: once a week, HaGeZi's public Light list (about 2 MB). Names are looked up on this PC. Nothing is sent and nothing is blocked.	开启：每周一次获取 HaGeZi 的公开 Light 列表（约 2 MB）。名称在本机上查找。不发送也不拦截任何内容。
+Once a week: HaGeZi's public Light list from raw.githubusercontent.com. Nothing about your PC is sent.	每周一次：从 raw.githubusercontent.com 获取 HaGeZi 的公开 Light 列表。不发送有关您电脑的任何信息。
+Online record	联网记录
+Online while unseen	不可见时联网
+Privacy timeline	隐私时间线
+Ready in {0} h. Until then nothing is called unusual.	{0} 小时后就绪。在此之前不会将任何内容称为异常。
+Remove my mark	移除我的标记
+Source	来源
+Test my DNS	测试我的 DNS
+Tested {0}	测试于 {0}
+That isn't a site's name. Try example.com.	这不是网站名称。请试试 example.com。
+Tracker list	跟踪器列表
+Trackers	跟踪器
+Two things at the same time don't prove a link. A microphone in use doesn't mean its sound was sent.	同时发生的两件事不能证明有关联。麦克风在使用并不意味着声音已被发送。
+Type a site. It is looked up on this PC and sent nowhere.	输入一个网站。只在本机上查找，不会发送到任何地方。
+Unseen	不可见
+Unseen: online while its window was closed or behind.	不可见：窗口关闭或在后面时仍联网。
+Unusual activity	异常活动
+What your DNS blocks	您的 DNS 拦截什么
+Who makes it, and its licence	制作者及许可证
+Windows hides the site names	Windows 隐藏了网站名称
+Windows' settings	Windows 设置
+You marked it as a tracker	您已将其标记为跟踪器
+You said it isn't a tracker	您说它不是跟踪器
+Your DNS server didn't answer a plain question, so nothing can be said about what it blocks.	您的 DNS 服务器没有回答一个普通问题，因此无法判断它拦截什么。
+ads	广告
+built-in list	内置列表
+country lists are off	国家列表已关闭
+download a public list of trackers once a week	每周下载一次公开的跟踪器列表
+no use on record	没有使用记录
+none among the names seen	所见名称中没有
+not a tracker	不是跟踪器
+not seen online yet	尚未看到联网
+only the built-in list was checked	只检查了内置列表
+seen	已看到
+the tracker list once a week	跟踪器列表每周一次
+tracker	跟踪器
+unknown	未知
+updated {0}	更新于 {0}
+visitor statistics	访客统计
+your own list	您自己的列表
+{0} first connected that day	{0} 当天首次连接
+{0} held {1} connections at once, usually about {2}	{0} 同时有 {1} 个连接，通常约 {2} 个
+{0} now talks with its window closed or behind	{0} 现在窗口关闭或在后面时也会联网
+{0} reached a new country: {1}	{0} 连接了新的国家：{1}
+{0} talked again after {1} quiet days	{0} 沉寂 {1} 天后再次联网
+{0} was opened	{0} 已打开
+{0} well-known names	{0} 个知名名称
+{0} went online for the first time	{0} 首次联网
+Nothing is using your camera or microphone	没有应用在使用摄像头或麦克风
+Observations, not warnings	只是观察，不是警告
+Run all checks	运行全部检查
+Still learning, ready in {0} h	仍在学习，{0} 小时后就绪
+camera and microphone, unusual app activity, is this site a tracker, what your DNS blocks; --json for a script	摄像头和麦克风、应用的异常活动、某网站是否为跟踪器、DNS 拦截了什么；脚本可用 --json
+{0} apps went online for the first time	{0} 个应用首次联网
+{0} is using your location	{0} 正在使用你的位置
+{0} is using the camera	{0} 正在使用摄像头
+{0} is using the microphone	{0} 正在使用麦克风
+{0} used the camera	{0} 使用了摄像头
+{0} used the microphone	{0} 使用了麦克风
+{0}: using your camera and microphone	{0}：正在使用摄像头和麦克风
+{0}: using your camera	{0}：正在使用摄像头
+{0}: using your microphone	{0}：正在使用麦克风
+Last: {0}, camera, {1}	上次：{0}，摄像头，{1}
+Last: {0}, microphone, {1}	上次：{0}，麦克风，{1}
+1 open port	1 个开放端口
+{0} open ports	{0} 个开放端口
+1 start-up item	1 个启动项
+{0} start-up items	{0} 个启动项
+1 app on the camera	1 个应用用过摄像头
+{0} apps on the camera	{0} 个应用用过摄像头
+1 app on the microphone	1 个应用用过麦克风
+{0} apps on the microphone	{0} 个应用用过麦克风
+Camera and microphone aren't being watched	未在监看摄像头和麦克风
+Recording is paused	记录已暂停
+Watch my security or History is off	“监看我的安全”或“历史记录”已关闭
+Not being watched	未监看
+{0} reached an address used by a tracker: {1}	{0} 连接了跟踪器使用的地址：{1}

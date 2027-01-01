@@ -99,7 +99,7 @@ namespace AdeeboMeter
             try
             {
                 foreach (var st in new[] { AppBytes.State.Ready, AppBytes.State.Refused, AppBytes.State.Offline })
-                { dbaKept = null; AppBytes.TestSet(new AppBytes.View { State = st, At = DateTime.Now }); mynetCanvas.Acc.Clear(); paint("mynet", mynetCanvas); string want = L.T("Data by app") + " · " + L.T("Check again"); if (!mynetCanvas.Acc.Any(z => z.Item1 == want)) bad.Add("data by app, " + st + ": no Check again"); }
+                { dbaKept = null; AppBytes.TestSet(new AppBytes.View { State = st, At = DateTime.Now }); again.Remove("mynet"); paint("mynet", mynetCanvas); if (AgainSays("mynet") == "") bad.Add("data by app, " + st + ": no Check again"); }
             }
             finally { dbaKept = wasK; AppBytes.TestSet(wasB); }
             return string.Join("; ", bad);

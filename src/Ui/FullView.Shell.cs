@@ -1605,7 +1605,7 @@ namespace AdeeboMeter
             catch (ShCancel) { return 130; }
             catch (Exception e) { if (e is OutOfMemoryException || e is ThreadAbortException || e is ShFlow) throw; Err(c, cmd + ": " + e.Message); if (!(e is ShTooBig)) Program.Log("shell " + cmd + ": " + e); return 2; }
         }
-        static readonly string[] ShCmds = { "help", "man", "tools", "am", "capture", "replay", "worldoutages", "whatswrong", "diagnose", "evidence", "checkup", "verdict", "ls", "ll", "cd", "home", "pwd", "cat", "head", "tail", "grep", "sort", "uniq", "wc", "cp", "mv", "mkdir", "rm", "touch", "find", "tree", "echo", "printf", "open", "pages", "status", "debug", "log", "history", "clear", "copy", "save", "exit", "lab", "source", "alltools", "parallel", "jobs", "wait", "kill", "sleep", "seq", "date", "whoami", "hostname", "uname", "env", "export", "unset", "set", "read", "test", "[", "true", "false", "time", "basename", "dirname", "which", "type", "tee", "du", "stat", "hash", "nano", "vim", "vi", "iperf3", "df", "du", "free", "uptime", "ps", "top", "htop", "ip", "ifconfig", "route", "ss", "netstat", "lsblk", "lscpu", "gpustat", "hwinfo", "nproc", "id", "who", "w", "watch", "cut", "tr", "sed", "awk", "xargs", "less", "more", "rev", "nl", "shuf", "base64", "md5sum", "sha1sum", "sha256sum", "traceroute", "tracert", "nslookup", "host", "curl", "wget", "rmdir", "realpath", "egrep", "fgrep", "printenv", "declare", "sha512sum", "gawk", "return", "break", "continue", "until", "most", "local", "typeset", "readonly",
+        static readonly string[] ShCmds = { "help", "man", "tools", "am", "capture", "replay", "worldoutages", "whatswrong", "diagnose", "evidence", "checkup", "verdict", "privacy", "ls", "ll", "cd", "home", "pwd", "cat", "head", "tail", "grep", "sort", "uniq", "wc", "cp", "mv", "mkdir", "rm", "touch", "find", "tree", "echo", "printf", "open", "pages", "status", "debug", "log", "history", "clear", "copy", "save", "exit", "lab", "source", "alltools", "parallel", "jobs", "wait", "kill", "sleep", "seq", "date", "whoami", "hostname", "uname", "env", "export", "unset", "set", "read", "test", "[", "true", "false", "time", "basename", "dirname", "which", "type", "tee", "du", "stat", "hash", "nano", "vim", "vi", "iperf3", "df", "du", "free", "uptime", "ps", "top", "htop", "ip", "ifconfig", "route", "ss", "netstat", "lsblk", "lscpu", "gpustat", "hwinfo", "nproc", "id", "who", "w", "watch", "cut", "tr", "sed", "awk", "xargs", "less", "more", "rev", "nl", "shuf", "base64", "md5sum", "sha1sum", "sha256sum", "traceroute", "tracert", "nslookup", "host", "curl", "wget", "rmdir", "realpath", "egrep", "fgrep", "printenv", "declare", "sha512sum", "gawk", "return", "break", "continue", "until", "most", "local", "typeset", "readonly",
             /* 29 Nov (FullView.ShellMore.cs) */ "tac", "paste", "column", "fold", "comm", "diff", "split", "strings", "expr", "bc", "numfmt", "xxd", "hexdump", "od", "jq", "[[", "alias", "unalias", "tool", "cal", "file",
             "ping", "mtr", "dig", "whois", "nc", "netcat", "telnet", "openssl", "iwconfig", "iw", "nmcli", "ethtool", "resolvectl", "lsof", "pgrep", "lsusb", "lspci", "dmesg", "journalctl", "systemctl", "service",
             "sensors", "vmstat", "iostat", "last", "hostnamectl", "timedatectl", "crontab", "tcpdump", "nmap", "pkill", "killall",
@@ -1728,6 +1728,7 @@ namespace AdeeboMeter
                 case "evidence": return ShEvidence(c);
                 case "checkup": return ShCheckup(args, c);
                 case "verdict": return ShVerdict(Checkups.LastVerdict, c);
+                case "privacy": return ShPrivacy(args, c);
                 case "source": case ".": case "sh": case "bash": if (args.Count == 0) { Err(c, "usage: source <file.sh> [args] [--yes]"); return 1; } return Source(args[0], args.Skip(1).ToList(), c, cmd == "source" || cmd == ".");
                 case "alltools": return AllTools(args.Contains("--yes"), c);
                 case "parallel": return Parallel(args, c);
@@ -3116,6 +3117,22 @@ namespace AdeeboMeter
             }
             return rc;
         }
+        // privacy: the Privacy page in words; privacy site x, privacy dns (asks your own DNS server), --json for a script
+        int ShPrivacy(List<string> a, ShCtx c)
+        {
+            bool json = a.Remove("--json"); string w = a.Count > 0 ? a[0].ToLowerInvariant() : "";
+            if (w == "site" && a.Count > 1)
+            {
+                var t = Trackers.Check(a[1]); if (t.Is < 0) { Err(c, "privacy site: that isn't a site's name"); return 2; }
+                if (json) { OL(c, AdeeboMeter.Json.Write(PrivacyNow.Read(DateTime.Now, a[1])["site"])); return 0; }
+                OL(c, t.Is == 1 ? t.Host + ": known tracker (" + t.Rule + (t.Owner == "" ? "" : ", " + t.Owner) + ")" : t.Is == 2 ? t.Host + ": not a tracker, by your own mark" : t.Host + ": on no list here - that doesn't prove it is harmless", t.Is == 1 ? ShAmber : ShFg); return 0;
+            }
+            if (w != "" && w != "dns") { Err(c, "usage: privacy [site <name> | dns] [--json]"); return 2; }
+            if (w == "dns") { if (!json) OL(c, "testing (asks only your own DNS server)", ShGreen); var d = Trackers.Test(M); if (d == null || d.Err != "") { Err(c, "privacy dns: your DNS server didn't answer a plain question"); return 3; } if (!json) { foreach (var z in d.Cats) OL(c, "  " + z.Title.PadRight(22) + (z.Say == "blocks" ? "blocks" : z.Say == "some" ? "blocks some" : z.Say == "open" ? "doesn't block" : "couldn't tell"), z.Say == "blocks" || z.Say == "some" ? ShGreen : ShFg); return 0; } }
+            if (json) { OL(c, AdeeboMeter.Json.Write(PrivacyNow.Read(DateTime.Now, ""))); return 0; }
+            foreach (var l in PrivacyNow.Lines(DateTime.Now)) OL(c, l.Value == -1 ? Kit.Sent(l.Key) : "  " + l.Key, l.Value == -1 ? ShBlue : l.Value == 0 ? ShGreen : l.Value == 1 ? ShAmber : ShFg);
+            return 0;
+        }
         int ShVerdict(Checkups.Verdict v, ShCtx c)
         {
             if (v == null) { Err(c, "verdict: no checkup has run yet - checkup list"); return 3; }
@@ -3178,6 +3195,7 @@ namespace AdeeboMeter
             h("am help · am <question> [name=value]", L.T("what AdeeboMeter knows and remembers, as JSON for a script or an assistant - am what_happened, am status; --json after a tool, diagnose or checkup gives JSON too"));
             h("evidence", L.T("what AdeeboMeter already knows (outages, routes, History, PC health) and which rules it sets off"));
             h("checkup <id> [x] · checkup list · verdict", L.T("the tools together, one verdict - slow-pc, healthy, slow-net, no-net, calls, game, site, all"));
+            h("privacy · privacy site x · privacy dns", L.T("camera and microphone, unusual app activity, is this site a tracker, what your DNS blocks; --json for a script"));
             h("ping -c 4 host · dig +short x · nc -zv host 443", L.T("Linux's own ping, dig, port check, whois, openssl s_client, telnet"));
             h("iwconfig · nmcli dev wifi · ethtool · resolvectl", L.T("Wi-Fi, adapters and DNS as Linux shows them; cat /etc/hosts, /etc/resolv.conf"));
             h("systemctl status x · journalctl -p err · dmesg", L.T("services and the event log; lsusb lspci sensors vmstat iostat last hostnamectl"));

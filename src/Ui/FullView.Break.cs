@@ -92,17 +92,13 @@ namespace AdeeboMeter
             int lv = r == null ? 3 : prev ? ro.Level : !r.Done ? -2 : r.Level;
             /* 22 Dec: "your DNS server isn't answering" stood in red, with no time, under "It works again now" - a problem found a minute ago or more is said with its time, and not in the colour of one that is there now */
             if (r != null && r.Done && !breakBusy && BreakPast(r.Level, r.At, DateTime.Now)) { head = r.At.ToString(Draw.Loc(r.At.Date == DateTime.Today ? "HH:mm" : "d MMM HH:mm"), CultureInfo.CurrentCulture) + " · " + head; lv = 3; }
-            float bw = 0; string bl = breakBusy ? L.T("Stop") : r == null ? L.T("Find the break") : L.T("Check again");
-            bw = g.MeasureString(bl, Draw.fBody).Width + 28 * S;
-            float tw = w - bw - 48 * S, bh = body == "" ? 0 : Draw.Measure(body, Draw.fSmall, (int)tw).Height, hh = Math.Max(26 * S, Draw.Measure(head, Draw.fHead, (int)tw).Height);   /* a long French or Arabic verdict wraps, never cut (review 5 Dec) */
+            Again(breakCanvas, L.T(breakBusy ? "Stop" : r == null ? "Check now" : "Check again"), breakBusy ? (Action)delegate { breakStop = true; } : StartBreak);
+            float tw = w - 32 * S, bh = body == "" ? 0 : Draw.Measure(body, Draw.fSmall, (int)tw).Height, hh = Math.Max(26 * S, Draw.Measure(head, Draw.fHead, (int)tw).Height);   /* a long French or Arabic verdict wraps, never cut (review 5 Dec) */
             var vb = new RectangleF(x, y, w, Math.Max(64 * S, 18 * S + hh + bh + 22 * S));
             Color bg = lv == -2 ? Theme.BlueSoft : lv == 3 ? Theme.Card : Theme.LvSoft(lv), fg = lv == -2 ? Theme.BlueDark : lv == 3 ? Theme.Ink : Theme.LvText(lv);
             Theme.Fill(g, vb, 12 * S, bg);
             using (var b = new SolidBrush(fg)) Draw.Str(g, head, Draw.fHead, b, new RectangleF(x + 16 * S, y + 12 * S, tw, hh + 2));
             if (body != "") using (var b = new SolidBrush(lv == 3 ? Theme.Sub : fg)) Draw.Str(g, body, Draw.fSmall, b, new RectangleF(x + 16 * S, y + 14 * S + hh, tw, bh + 4));
-            var br = new RectangleF(vb.Right - 16 * S - bw, y + 16 * S, bw, 32 * S);
-            using (var tb = new SolidBrush(Kit.Btn(g, br, !breakBusy))) using (var cf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center }) Draw.Str(g, bl, Draw.fBody, tb, br, cf);
-            Act(breakCanvas, br, breakBusy ? (Action)delegate { breakStop = true; } : StartBreak, bl);
             // the strip of eight, one part a layer, in the order of the tiles (grey = not checked or skipped)
             if (lr != null)
             {

@@ -184,6 +184,16 @@ namespace AdeeboMeter
             string dir = System.IO.Path.GetDirectoryName(path) ?? "", file = System.IO.Path.GetFileName(path);
             return System.IO.Path.Combine(VerSeg.Replace(dir, "*"), file);
         }
+        // when a program of this name was first seen online, from any folder; MinValue: never
+        internal static DateTime Since(string proc)
+        {
+            lock (k)
+            {
+                Load(); var t = DateTime.MinValue;
+                foreach (var z in seen) { string f = z.Key.Substring(z.Key.LastIndexOf('\\') + 1); if (f.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) f = f.Substring(0, f.Length - 4); if (f.Equals(proc, StringComparison.OrdinalIgnoreCase) && (t == DateTime.MinValue || z.Value < t)) t = z.Value; }
+                return t == DateTime.MinValue ? t : t.ToLocalTime();
+            }
+        }
         // From the Monitor's connection read (every few seconds): which programs talk to the internet, and is that new?
         public static void Conns(Monitor m, List<Conn> list)
         {

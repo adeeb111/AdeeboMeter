@@ -124,6 +124,7 @@ namespace AdeeboMeter
             if (Report.Active) return;   /* --report: watch only - nothing goes into the history, usage or device lists */
             try { AgentTokens.Tick(); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("ai tokens: " + e.Message); }   /* asked while paused too: it notes that counting stopped, and reads nothing */
             bool rec = !Cfg.Paused;   /* 21 Dec: Pause recording - nothing goes into the history while paused; data counts on (for your cap) */
+            if (!rec) Away.Here(DateTime.Now, DriveCheck.IdleSeconds());   /* paused isn't away */
             if (rec)
             {
                 try { Agents.Tick(m); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("agents: " + e.Message); }   /* 21 Dec: the AI agents (each minute; every 5 s while their page is open) */
@@ -153,8 +154,8 @@ namespace AdeeboMeter
         // returns how many files couldn't go: one held open by another program never stops the rest, and is said (22 Dec)
         public static int ForgetAll()
         {
-            Usage.Forget(); Baseline.Forget(); Watch.Forget(); SecWatch.Forget(); Devices.Forget(); Picks.ForgetInventory(); Outages.ForgetMine();
-            var gone = new List<string> { "usage.txt", "baselines.txt", "seen-apps.txt", "devices.txt", "device-nets.txt", "inventory.txt", "daily-last.txt", "daily-disk.txt", "incident-notes.txt" };   /* deleted above or by the page's button: looked at again below */
+            Usage.Forget(); Baseline.Forget(); Watch.Forget(); SecWatch.Forget(); AppNet.Forget(); Devices.Forget(); Picks.ForgetInventory(); Outages.ForgetMine();
+            var gone = new List<string> { "usage.txt", AppNet.FileName, "baselines.txt", "seen-apps.txt", "devices.txt", "device-nets.txt", "inventory.txt", "daily-last.txt", "daily-disk.txt", "incident-notes.txt" };   /* deleted above or by the page's button: looked at again below */
             foreach (var f in new[] { "walk.txt", "watched-devices.txt", "charger.txt", "ai-speed.txt", "ai-tokens-pos.txt", "ai-tokens-ids.txt", "space.txt", "app-versions.txt", "sites-last.txt" }) { Delete(f); gone.Add(f); }   /* the AI speed tests, and where the token counts had got to, are history too */
             // 26 Dec: what checks and the Lab logged by day, and half-written copies a crash left behind. What you made yourself stays: pins, links, hosts, names
             WorldOutages.ForgetLog(); gone.Add("outages-log.txt");

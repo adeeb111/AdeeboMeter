@@ -105,7 +105,7 @@ namespace AdeeboMeter
                 {
                     Kit.Icon(g, "search", Side(new RectangleF(card.X + 14 * S, cy - 9 * S, 18 * S, 18 * S)), Theme.Blue);
                     head = L.F("Checking {0}", run.TrimEnd('\\'));
-                    tail = DriveCheck.Manual ? L.T("Scan now") : L.T("slowly, so the PC stays quick");
+                    tail = DriveCheck.Manual ? L.T("Check now") : L.T("slowly, so the PC stays quick");
                     var s0 = storageScan; if (s0 != null && string.Equals(s0.Drive, run, StringComparison.OrdinalIgnoreCase)) tail += " · " + string.Format(L.T("showing the check from {0} until it's done"), PcKnows.Day(s0.At, DateTime.Now));
                 }
                 else
@@ -122,8 +122,8 @@ namespace AdeeboMeter
                     }
                     if (storageNote != "") tail = storageNote;
                 }
-                string bl = busy ? L.T("Stop") : storageScan != null ? L.T("Check again") : L.T("Scan now");   /* 21 Dec (Adeeb): the kept weekly check opens the page; Check again, a blue box, like every page */
-                float bw = g.MeasureString(bl, Draw.fSmall).Width + 26 * S, right = card.Right - 14 * S;
+                if (full) Again(storageCanvas, L.T(busy ? "Stop" : storageScan != null ? "Check again" : "Check now"), busy ? (Action)DriveCheck.Stop : StartStorage);   /* 21 Dec (Adeeb): the kept weekly check opens the page; Check again, a blue box, like every page */
+                float bw = 0, right = card.Right - 14 * S;
                 float pctW = busy ? 46 * S : 0;
                 float textW = right - bw - pctW - 12 * S - tx;
                 float hw = Math.Min(textW, g.MeasureString(head, Draw.fBodyB).Width + 2 * S);   /* the words get all the room they ask for */
@@ -138,14 +138,7 @@ namespace AdeeboMeter
                     if (f > 0) { float fw = Math.Max(3 * S, bar.Width * (float)f); Theme.Fill(g, new RectangleF(rtl ? bar.Right - fw : bar.X, bar.Y, fw, bar.Height), 2.5f * S, Theme.Blue); }
                     using (var rf = new StringFormat { Alignment = rtl ? StringAlignment.Near : StringAlignment.Far, LineAlignment = StringAlignment.Center }) Draw.Str(g, ((int)(f * 100)).ToString(CultureInfo.CurrentCulture) + "%", Draw.fSmall, mut, Side(new RectangleF(right - bw - pctW - 8 * S, card.Y, pctW, card.Height)), rf);
                 }
-                if (full) StorageBtn(g, right, cy, bl,   /* StorageBtn mirrors it itself */ busy ? (Action)DriveCheck.Stop : StartStorage, !busy);
                 if (full && !busy) keptShown[storageCanvas.Name] = StartStorage;   /* the one Check again of the page (FullView.Kept.cs's self-test looks for it) */
-                else
-                {
-                    /* the spot repaint draws the button the same, without registering a click */
-                    var r = Side(new RectangleF(right - bw, cy - 13 * S, bw, 26 * S)); Color fg = Kit.Btn(g, r, !busy);
-                    using (var cf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center }) using (var b = new SolidBrush(fg)) Draw.Str(g, bl, Draw.fSmall, b, r, cf);
-                }
             }
         }
 

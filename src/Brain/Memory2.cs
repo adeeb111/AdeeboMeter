@@ -10,7 +10,7 @@ namespace AdeeboMeter
     // Read-only; the same rules as Memory.cs.
     static class Memory2
     {
-        public static readonly string[] Tools = { "sessions", "app_compare", "storage_growth", "sites", "devices_and_drivers", "readiness", "security_events", "privacy_log", "world_snapshot", "away_summary", "app_passport" };
+        public static readonly string[] Tools = { "sessions", "app_compare", "storage_growth", "sites", "devices_and_drivers", "readiness", "security_events", "privacy_log", "privacy", "world_snapshot", "away_summary", "app_passport" };
         static double P(string s) { double v; return double.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out v) ? v : double.NaN; }
         static object R(double v, int d) { return double.IsNaN(v) ? (object)"" : Math.Round(v, d); }
         static double Avg(IEnumerable<double> l) { var x = l.Where(v => !double.IsNaN(v)).ToList(); return x.Count == 0 ? double.NaN : x.Average(); }
@@ -34,7 +34,8 @@ namespace AdeeboMeter
                         string name = Memory.Word(a, "app"); if (name == "") return Tuple.Create(false, "Give app: part of an installed app's name or its program, e.g. app=Teams.");
                         var apps = AppPassport.Installed(); var found = AppPassport.Find(apps, name);
                         if (found == null) return Tuple.Create(true, Json.Write(new Dictionary<string, object> { { "found", false }, { "note", "No installed app called \"" + name + "\"." }, { "close", apps.Where(x => x.Name.IndexOf(name.Length > 3 ? name.Substring(0, 3) : name, StringComparison.OrdinalIgnoreCase) >= 0).Take(5).Select(x => (object)x.Name).ToList() } }));
-                        return Tuple.Create(true, Json.Write(AppPassport.Json(AppPassport.Build(found, m))));
+                        var bp = AppPassport.Build(found, m); var pj = AppPassport.Json(bp); int pd = AppNet.DayOf(DateTime.Now); pj["online"] = AppNet.Apps().Where(z => AppPassport.Mine(bp, z.Name)).Select(z => (object)PrivacyNow.App(z, pd)).ToList();   /* 1 Jan 2027: the page's Online record */
+                        return Tuple.Create(true, Json.Write(pj));
                     }
                 case "away_summary":
                     {
@@ -53,6 +54,7 @@ namespace AdeeboMeter
                         var rows = l.Select(s => (object)new Dictionary<string, object> { { "what", s.Sense == "webcam" ? "camera" : "microphone" }, { "app", s.App }, { "start", s.Start.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) }, { "end", s.Open ? "in use now" : s.Stop.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) }, { "minutes", Math.Round(((s.Open ? now : s.Stop) - s.Start).TotalMinutes, 1) } }).Reverse().Take(300).ToList();
                         return Tuple.Create(true, Json.Write(new Dictionary<string, object> { { "days", (double)days }, { "uses", rows }, { "note", !Cfg.SecWatch || !Cfg.History ? "Each use is kept only with Watch my security and History on." : "From Windows' own record of each use, kept 90 days on this PC." } }));
                     }
+                case "privacy": return Tuple.Create(true, Json.Write(PrivacyNow.Read(DateTime.Now, Memory.Str(a, "site"))));
                 case "world_snapshot":
                     {
                         bool refresh = a != null && a.ContainsKey("refresh") && a["refresh"] is bool && (bool)a["refresh"]; string said = "";

@@ -91,6 +91,7 @@ namespace AdeeboMeter
                 {
                     lastListen = DateTime.UtcNow; List<Conn> all = null;
                     Step("listen", delegate { Dictionary<int, string> names; lock (m.L) names = m.PidNames; all = Tables.Tcp(true, names, true); return () => { Listeners(all); RdpIn(all); }; });
+                    if (all != null) Step("app net", delegate { AppNetNote(m, all); return null; });   /* 1 Jan 2027: the Privacy page's memory of each app, from the list just read */
                     if (Clock.Since(lastSign).TotalMinutes >= 15 && all != null) { lastSign = DateTime.UtcNow; Step("signer", delegate { Signers(all); return null; }); }
                 }
                 if (Clock.Since(lastSlow).TotalMinutes >= 15)
@@ -131,7 +132,15 @@ namespace AdeeboMeter
             string who = (proc ?? "").ToLowerInvariant(); if (Unnamed(who)) who = "?";   /* 22 Dec: "pid 1520" is another number after each start - and was a new listener each time */
             return "listen|" + who + "|" + (port >= 49152 ? "high" : port.ToString(CultureInfo.InvariantCulture));
         }
-        static bool Unnamed(string proc) { return string.IsNullOrEmpty(proc) || (proc.StartsWith("pid ", StringComparison.OrdinalIgnoreCase) && proc.Length > 4 && proc.Skip(4).All(char.IsDigit)); }
+        // the program whose window is in front, by the name the connection table uses
+        static void AppNetNote(Monitor m, List<Conn> all)
+        {
+            Dictionary<int, string> names; Dictionary<string, string> hosts; lock (m.L) { names = m.PidNames; hosts = m.IpNames; if (m.IpShared.Count > 0) { hosts = new Dictionary<string, string>(hosts); foreach (var z in m.IpShared) hosts[z.Key] = z.Value; } }
+            uint pid = 0; string front = ""; var h = Native.GetForegroundWindow(); if (h != IntPtr.Zero) Native.GetWindowThreadProcessId(h, out pid); if (pid != 0) names.TryGetValue((int)pid, out front);
+            if ("ApplicationFrameHost".Equals(front, StringComparison.OrdinalIgnoreCase)) { var inner = Native.FindWindowEx(h, IntPtr.Zero, "Windows.UI.Core.CoreWindow", null); if (inner != IntPtr.Zero) { Native.GetWindowThreadProcessId(inner, out pid); names.TryGetValue((int)pid, out front); } }   /* a Store app's frame belongs to Windows, the app is inside it */
+            AppNet.Note(all, Cfg.IpNames ? hosts : null, front ?? "", DateTime.Now);
+        }
+        internal static bool Unnamed(string proc) { return string.IsNullOrEmpty(proc) || (proc.StartsWith("pid ", StringComparison.OrdinalIgnoreCase) && proc.Length > 4 && proc.Skip(4).All(char.IsDigit)); }
         // the ports Windows itself keeps open on every PC (RPC, file sharing, nearby devices, update sharing) - known, when it is
         // Windows' own process on them or one it won't name without admin
         static readonly int[] WinPorts = { 135, 139, 445, 5040, 5357, 7680 };
@@ -214,8 +223,19 @@ namespace AdeeboMeter
         }
 
         // ---------------------------------------------------------------- the camera and the microphone
+        // written down now? Off or paused, nothing here is news: no page may say "nothing is using it" or "using it now" from it
+        internal static bool Watching { get { return Cfg.History && Cfg.SecWatch && !Cfg.Paused; } }
+        static DateTime camsAt = DateTime.MinValue;   /* the last look at who uses them */
         internal static void Cams(List<PcKnows.Use> uses)
         {
+            camsAt = DateTime.Now;
+            // Windows keeps only each app's newest use. A newer one means the one still open here has ended: when isn't known, but not
+            // after the new one began. An app gone from Windows' list isn't using anything either
+            foreach (var s in cams.Where(c => c.Open).ToList())
+            {
+                var u = uses.FirstOrDefault(z => z.What == s.Sense && z.Start != DateTime.MinValue && s.App.Equals(z.App, StringComparison.OrdinalIgnoreCase));
+                if (u != null ? (u.Start - s.Start).TotalSeconds >= 2 : uses.Any(z => z.What == s.Sense)) { s.Stop = u != null ? u.Start : s.Start; camDirty = true; Ver++; }
+            }
             foreach (var u in uses)
             {
                 if (u.Start == DateTime.MinValue || string.IsNullOrEmpty(u.App)) continue;
@@ -230,7 +250,7 @@ namespace AdeeboMeter
             var cut = ClockGuard.Cut(DateTime.Now.AddDays(-90));
             if (cams.Count > 3000 || cams.Any(c => c.Start < cut)) { cams = cams.Where(c => c.Start >= cut).OrderByDescending(c => c.Start).Take(3000).ToList(); camDirty = true; }
         }
-        public static List<Sess> Sessions(DateTime from) { lock (k) { Load(); return cams.Where(c => c.Start >= from || c.Open || c.Stop >= from).Select(c => new Sess { Sense = c.Sense, App = c.App, Start = c.Start, Stop = c.Stop }).OrderBy(c => c.Start).ToList(); } }
+        public static List<Sess> Sessions(DateTime from) { lock (k) { Load(); bool now = Testing || Watching; return cams.Select(c => new Sess { Sense = c.Sense, App = c.App, Start = c.Start, Stop = c.Open && !now ? (camsAt > c.Start ? camsAt : c.Start) : c.Stop }).Where(c => c.Start >= from || c.Open || c.Stop >= from).OrderBy(c => c.Start).ToList(); } }
 
         // ---------------------------------------------------------------- an upload well over the app's usual
         // today's upload against its daily average over the 29 days before (Windows' own count): at least 500 MB and 4 times usual,
@@ -245,11 +265,11 @@ namespace AdeeboMeter
         {
             Allowances(v, Caps(Cfg.AppCaps));
             if (v == null || v.State != AppBytes.State.Ready || v.Days[0].Count == 0) return;
-            string day = DateTime.Now.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+            string day = DateTime.Now.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture); bool older = v.Days[2].Sum(z => z.All) > v.Days[1].Sum(z => z.All);   /* Windows counts per network: with nothing older than a week there is no usual yet */
             foreach (var r in v.Days[0])
             {
-                var month = v.Days[2].FirstOrDefault(x => x.Name == r.Name); double usual;
-                if (!BigUpload(r.Up, month != null ? month.Up : r.Up, out usual)) continue;
+                var month = v.Days[2].FirstOrDefault(x => x.Name == r.Name); var week = v.Days[1].FirstOrDefault(x => x.Name == r.Name); double usual; long wk = week != null ? Math.Max(0, week.Up - r.Up) : 0;
+                if (!older || !BigUpload(r.Up, Math.Max(month != null ? month.Up : r.Up, r.Up + (long)(wk / 6.0 * 29)), out usual)) continue;   /* few days on this network: the last six days say the usual better than a month of blanks */
                 if (!Fresh("up|" + day + "|" + r.Name, "up")) continue;
                 Say("security", 1, string.Format(CultureInfo.InvariantCulture, "{0} uploaded {1} today", r.Name, CareFix.Size(r.Up)), usual < 1 << 20 ? "It hardly uploaded before. Backups and photo syncs do this; if you didn't expect it, look at it." : string.Format(CultureInfo.InvariantCulture, "Usually about {0} a day. Backups and photo syncs do this; if you didn't expect it, look at it.", CareFix.Size((long)usual)), "mynet");
             }
@@ -320,8 +340,8 @@ namespace AdeeboMeter
             int r = WifiRank(auth); if (ssid == "" || r < 0) return;
             string pre = "wifisec|" + ssid + "|"; var had = seen.Keys.Where(z => z.StartsWith(pre, StringComparison.Ordinal)).Select(z => { int v; return int.TryParse(z.Substring(pre.Length), out v) ? v : -1; }).DefaultIfEmpty(-1).Max();
             if (r > had) { foreach (var old in seen.Keys.Where(z => z.StartsWith(pre, StringComparison.Ordinal)).ToList()) seen.Remove(old); seen[pre + r.ToString(CultureInfo.InvariantCulture)] = DateTime.UtcNow; dirty = true; return; }
-            seen["base|wifidown"] = DateTime.UtcNow;
-            if (had >= 2 && r < had && Fresh("wifidown|" + ssid + "|" + DateTime.Now.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), "wifidown"))
+            seen["base|wifidown"] = DateTime.UtcNow;   /* WPA3 to WPA2 is what one router's two bands do all day: only a fall to WPA, WEP or open is said */
+            if (had >= 2 && r < 2 && Fresh("wifidown|" + ssid + "|" + DateTime.Now.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), "wifidown"))
                 Say("security", r <= 0 ? 2 : 1, "Wi-Fi \"" + Draw.Trunc(ssid, 40) + "\" is less secure now", "It was " + (had == 3 ? "WPA3" : "WPA2") + " before, now " + auth + ". Someone may be copying your network's name - don't sign in to anything until you've checked the router.", "link");
             seen["base|wifidown"] = DateTime.UtcNow;
         }
@@ -377,6 +397,7 @@ namespace AdeeboMeter
         static DateTime lastActive = DateTime.MinValue; static bool seeded; static Sum last; public static volatile int Ver; static DateTime dismissed = DateTime.MinValue;
         public static Sum Last { get { var s = last; return s != null && s.To > dismissed && (DateTime.Now - s.To).TotalHours < 12 ? s : null; } }
         public static void Dismiss() { dismissed = DateTime.Now; Ver++; }
+        internal static void Here(DateTime now, double idleSec) { if (idleSec < 120) { seeded = true; lastActive = now; } }
         public static void Minute(DateTime now, double idleSec)
         {
             if (idleSec >= 120) return;
@@ -388,7 +409,7 @@ namespace AdeeboMeter
         {
             var s = new Sum { From = from, To = to, Minutes = (int)Math.Round((to - from).TotalMinutes), Watched = mins.Count };
             foreach (var h in mins) { if (!double.IsNaN(h.MbDown)) s.DownMb += h.MbDown; if (!double.IsNaN(h.MbUp)) s.UpMb += h.MbUp; }
-            s.Updates = ev.Count(e => e.Kind == "update"); s.Startup = ev.Count(e => e.Kind == "startup"); s.NewApps = ev.Count(e => e.Kind == "app");
+            s.Updates = ev.Count(e => e.Kind == "update"); s.Startup = ev.Count(e => e.Kind == "startup"); s.NewApps = ev.Count(e => e.Kind == "app" && e.Lv != 3);   /* level 3: what an app did (AppNet), not a new one */
             { var at = DateTime.MinValue; foreach (var e in ev.Where(e => (e.Kind == "inet" || e.Kind == "wifi" || e.Kind == "gw") && e.Lv == 2).OrderBy(e => e.T)) { if (at == DateTime.MinValue || (e.T - at).TotalMinutes > 2) s.Drops++; at = e.T; } }   /* 22 Dec: the Wi-Fi, the router and the internet each write a line for one dropout */ s.Security = ev.Count(e => e.Kind == "security" && (e.Lv == 1 || e.Lv == 2));
             return s;
         }

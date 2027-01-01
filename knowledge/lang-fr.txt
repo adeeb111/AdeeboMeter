@@ -1158,8 +1158,8 @@ Still broken - check again	Toujours en panne - revérifier
 Copy for someone who can help	Copier pour quelqu'un qui peut aider
 Copied	Copié
 A quick once-over of this PC	Un rapide tour de ce PC
-Press Run health check and I'll look at the things that make a PC feel slow or flaky. Takes a few seconds.	Appuyez sur Lancer le bilan et je regarde ce qui rend un PC lent ou capricieux. Quelques secondes.
-Press Run health check. Takes a few seconds.	Appuyez sur Lancer le bilan. Quelques secondes.
+Press Check now and I'll look at the things that make a PC feel slow or flaky. Takes a few seconds.	Appuyez sur Vérifier maintenant et je regarde ce qui rend un PC lent ou capricieux. Quelques secondes.
+Press Check now. Takes a few seconds.	Appuyez sur Vérifier maintenant. Quelques secondes.
 How long since a restart, and whether Windows is waiting for one	Depuis quand le PC n'a pas redémarré, et si Windows attend un redémarrage
 Memory and free disk space	Mémoire et espace disque libre
 Your network adapter, Wi-Fi channel crowding, DNS, VPN and power settings	Votre carte réseau, l'encombrement du canal Wi-Fi, le DNS, le VPN et l'alimentation
@@ -1169,9 +1169,7 @@ Which apps and conversations use the most traffic	Quelles applis et conversation
 Call quality (loss, jitter, MOS) and Wireshark's own warnings	Qualité des appels (pertes, gigue, MOS) et alertes de Wireshark
 Stays on this PC - nothing is uploaded	Tout reste sur ce PC - rien n'est envoyé
 Your PC. Your network. Human-readable. Agent-ready.	Votre PC. Votre réseau. Clair pour vous. Prêt pour les agents IA.
-
 Preview: some text is still in English. Restart AdeeboMeter to apply the language everywhere.	Aperçu : certains textes sont encore en anglais. Redémarrez AdeeboMeter pour appliquer la langue partout.
-
 # Shared reviewed web wording
 A few seconds.	Quelques secondes.
 CERTIFICATE	CERTIFICAT
@@ -1200,7 +1198,6 @@ Your provider	Votre fournisseur
 no answer	aucune réponse
 not measured	non mesuré
 reply	réponse
-
 # French completion pass
  (stop)	 (arrêter)
  - not a single dip.	 — aucune baisse.
@@ -2321,7 +2318,6 @@ your upload	votre téléversement
 your window fills only	votre fenêtre remplit seulement
 yours, your network's, theirs	votre appareil, votre réseau ou le serveur
 yr	an
-
 # French settings and descriptions
 Pre-call check: 20 pings to your router and 20 to 1.1.1.1. DNS speed test: 21 name lookups to each server it races (yours, the router, 1.1.1.1, 8.8.8.8, 9.9.9.9 - about 100 in all). Walk test: 20 pings to your router per room. Only when you press them.	Avant appel : 20 pings au routeur et 20 à 1.1.1.1. Test DNS : 21 recherches par serveur, votre DNS, le routeur, 1.1.1.1, 8.8.8.8 et 9.9.9.9, environ 100 au total. Parcours Wi-Fi : 20 pings par pièce. À votre demande seulement.
 Quiet + moments	Discret avec moments
@@ -3318,7 +3314,6 @@ Share an idea	Proposez une idée
 Link copied	Lien copié
 free: finds out why your internet or PC is slow	gratuit : trouve pourquoi votre Internet ou votre PC est lent
 Thank you for using it - that already helps more than you think.	Merci de l'utiliser - ça aide déjà plus que vous ne le pensez.
-
 DHCP & addressing	DHCP et adressage
 SNMP & devices	SNMP et appareils
 Routing & path	Routage et chemin
@@ -3410,14 +3405,11 @@ what's my public address?	quelle est mon adresse publique ?
 WHY DOES IT FAIL?	POURQUOI ÇA ÉCHOUE ?
 Speed	Vitesse
 Email	E-mail
-
 Off until you turn it on. Then, while this page is open - and while a stream plays on the Streaming page if you follow a team - hockey scores from the NHL, football from ESPN's public scoreboards (or football-data.org with your own free key), cricket with your own free key, and BBC Sport's headlines, every 5 minutes at most.	Désactivé au départ. Une fois activé, pendant la consultation ou la vidéo d’une équipe suivie : résultats NHL, soccer depuis les tableaux publics d’ESPN (ou football-data.org avec votre clé gratuite), cricket avec votre clé gratuite, manchettes BBC Sport, au plus toutes les 5 minutes.
 Off until you turn it on. Then, while this page is open: hockey scores from the NHL, football from ESPN's public scoreboards (or football-data.org with your own free key), cricket with your own free key, and BBC Sport's headlines - every 5 minutes at most.	Désactivé jusqu'à ce que vous l'activiez. Ensuite, pendant que cette page est ouverte : les pointages de hockey de la LNH, le soccer depuis les tableaux publics d’ESPN (ou football-data.org avec votre clé gratuite), le cricket avec votre clé gratuite et les manchettes de BBC Sport, au plus toutes les 5 minutes.
-
 ping your pinned addresses in the background	pinguer vos adresses épinglées en arrière-plan
 check these games' servers in the background: 	vérifier les serveurs de ces jeux en arrière-plan : 
 replace your pinned addresses with: 	remplacer vos adresses épinglées par : 
-
 Network Lab drawings	Schémas du Labo réseau
 An empty page - pick devices and click to place them	Une page vide - choisissez des appareils et cliquez pour les placer
 Couldn't read that file:	Impossible de lire ce fichier :
@@ -3430,7 +3422,6 @@ That file isn't a lab drawing.	Ce fichier n'est pas un schéma du labo.
 YOUR DIAGRAMS	VOS SCHÉMAS
 YOUR NETWORK, AS ADEEBOMETER SEES IT	VOTRE RÉSEAU, TEL QU'ADEEBOMETER LE VOIT
 ask them	leur demander
-
 /proc as files; re-run anything every few seconds	/proc sous forme de fichiers ; relancer n'importe quoi toutes les quelques secondes
 FOLDERS	DOSSIERS
 Keys: Tab completes (twice lists) · Up/Down history · Ctrl+C stops (or copies a selection) · Ctrl+L clears · Ctrl+U/K/W edit · right-click pastes	Touches : Tab complète (deux fois liste) · Haut/Bas historique · Ctrl+C arrête (ou copie une sélection) · Ctrl+L efface · Ctrl+U/K/W édition · clic droit colle
@@ -3463,14 +3454,11 @@ what's here (ll = ls -l) · cd /data/scripts for ready-made scripts	ce qu'il y a
 what's running and what it costs (nothing is stopped from here)	ce qui tourne et ce que ça coûte (rien n'est arrêté d'ici)
 where you are, what's below, find by name	où vous êtes, ce qu'il y a en dessous, chercher par nom
 write a script or any text file, right here (^S save ^X exit · :wq); read a long one a page at a time	écrire un script ou n'importe quel fichier texte, ici même (^S enregistrer ^X quitter · :wq) ; lire un long fichier page par page
-
 The longest one voice packet can wait behind 	Le plus long qu’un paquet de voix peut attendre derrière 
-
 Router 2 ms. Past the router everything loses about 4 of 10 replies - the internet check, other sites and the stream server alike.	Routeur 2 ms. Au-delà du routeur, tout perd environ 4 réponses sur 10 - la vérification Internet, les autres sites et le serveur de diffusion.
 Your home answers instantly; the losses start right after your router and every far end shares them - so it isn't one server, it's the road to all of them.	Votre réseau répond aussitôt; les pertes commencent juste après le routeur et toutes les destinations les subissent - ce n’est donc pas un serveur, c’est la route vers tous.
 On a first lease the order is Discover, Offer, Request, Ack - and this PC started with Discover, so it was asking for a new one: the Request came before anyone offered an address. (A PC renewing an address it already had may skip straight to Request - but not after a Discover.)	Pour un premier bail, l’ordre est Discover, Offer, Request, Ack - et ce PC a commencé par Discover, il demandait donc une nouvelle adresse : le Request est arrivé avant toute offre. (Un PC qui renouvelle une adresse qu’il avait déjà peut passer directement au Request - mais pas après un Discover.)
 Echo reply to the TTL 2 ping, straight from 1.1.1.1	Réponse d’écho au ping TTL 2, directement de 1.1.1.1
-
 Couldn't open the Network Lab:	Impossible d’ouvrir le Labo réseau :
 Couldn't read your diagrams just now - try again in a moment.	Impossible de lire vos schémas pour l’instant - réessayez dans un moment.
 Couldn't save:	Impossible d’enregistrer :
@@ -6290,7 +6278,6 @@ lumber, pulp, newsprint	bois d'œuvre, pâte à papier, papier journal
 wheat, barley, canola, corn, cattle, hogs	blé, orge, canola, maïs, bovins, porcs
 Write an IP address out in full (four numbers, e.g. 10.0.0.1) - {0} would be read as a different address.	Écrivez l'adresse IP en entier (quatre nombres, p. ex. 10.0.0.1) - {0} serait lue comme une autre adresse.
 Write the address without leading zeros ({0}) - Windows would read 0-prefixed numbers as octal.	Écrivez l'adresse sans zéros en tête ({0}) - Windows lirait les nombres commençant par 0 comme de l'octal.
-
 Checking this month's Windows fixes...	Vérification des correctifs Windows du mois...
 Comparing your apps with CISA's list...	Comparaison de vos applications avec la liste de la CISA...
 Is this PC secure? - settings, Windows fixes, apps	Ce PC est-il sûr ? - réglages, correctifs Windows, applications
@@ -6356,9 +6343,9 @@ Nothing in the last 24 hours.	Rien au cours des dernières 24 heures.
 Nothing reported - it may be your line, router or Wi-Fi	Rien de signalé : cela peut venir de votre ligne, du routeur ou du Wi-Fi
 Nothing seen here in the last 24 hours. Turn on the outage map to see what was reported.	Rien vu ici au cours des dernières 24 heures. Activez la carte des pannes pour voir ce qui a été signalé.
 Off: My Internet › World outages shows only what this PC saw.	Désactivé : Mon Internet › Pannes dans le monde montre seulement ce que ce PC a vu.
-On: My Internet › World outages gets the world's outages only when you press Refresh - from adeebometer.com's Live service (IODA's public data and the big services' status pages). Nothing about your PC is sent.	Activé : Mon Internet › Pannes dans le monde récupère les pannes du monde seulement quand vous appuyez sur Actualiser - depuis le service Live d’adeebometer.com (données publiques d’IODA et pages d’état des grands services). Rien sur votre PC n’est envoyé.
+On: My Internet › World outages gets the world's outages only when you press Check again - from adeebometer.com's Live service (IODA's public data and the big services' status pages). Nothing about your PC is sent.	Activé : Mon Internet › Pannes dans le monde récupère les pannes du monde seulement quand vous appuyez sur Vérifier à nouveau - depuis le service Live d’adeebometer.com (données publiques d’IODA et pages d’état des grands services). Rien sur votre PC n’est envoyé.
 Online lookups are off on this PC	Les recherches en ligne sont désactivées sur ce PC
-Only when you press Refresh on My Internet › World outages: adeebometer-live.orkoadeeb.workers.dev (IODA's public outage data, status pages). Nothing about your PC is sent.	Seulement quand vous appuyez sur Actualiser dans Mon Internet › Pannes dans le monde : adeebometer-live.orkoadeeb.workers.dev (données publiques de pannes d’IODA, pages d’état). Rien sur votre PC n’est envoyé.
+Only when you press Check again on My Internet › World outages: adeebometer-live.orkoadeeb.workers.dev (IODA's public outage data, status pages). Nothing about your PC is sent.	Seulement quand vous appuyez sur Vérifier à nouveau dans Mon Internet › Pannes dans le monde : adeebometer-live.orkoadeeb.workers.dev (données publiques de pannes d’IODA, pages d’état). Rien sur votre PC n’est envoyé.
 Outage map	Carte des pannes
 Outages	Pannes
 Press Refresh to get the world's outages - one request to adeebometer-live.orkoadeeb.workers.dev, nothing about this PC sent.	Appuyez sur Actualiser pour obtenir les pannes du monde - une requête à adeebometer-live.orkoadeeb.workers.dev, rien sur ce PC n’est envoyé.
@@ -6938,10 +6925,10 @@ Leftovers from removed apps	Restes d'applis supprimées
 Memory ran short during the check, so fewer folders are listed; the totals are complete.	La mémoire a manqué pendant la vérification : moins de dossiers sont listés, mais les totaux sont complets.
 No installed app matches these names. Look inside before deleting.	Aucune appli installée ne porte ces noms. Regardez dedans avant de supprimer.
 Not a leftover	Pas un reste
-Off: drives are checked only when you press Scan now in My storage.	Désactivé : les disques ne sont vérifiés que si vous appuyez sur Analyser maintenant dans Mon stockage.
+Off: drives are checked only when you press Check now in My storage.	Désactivé : les disques ne sont vérifiés que si vous appuyez sur Vérifier maintenant dans Mon stockage.
 Online-only files are never opened or downloaded. "Kept on this PC" takes real space; the cloud app can free it.	Les fichiers uniquement en ligne ne sont jamais ouverts ni téléchargés. « Gardé sur ce PC » prend de la vraie place ; l'appli cloud peut la libérer.
 Open {0}	Ouvrir {0}
-Press Scan now to see what fills this drive.	Appuyez sur Analyser maintenant pour voir ce qui remplit ce disque.
+Press Check now to see what fills this drive.	Appuyez sur Vérifier maintenant pour voir ce qui remplit ce disque.
 Scan now	Analyser maintenant
 Sizes from My storage's check of {0}, {1}.	Tailles issues de la vérification de {0} par Mon stockage, {1}.
 Stopped - the next check goes on from where it stopped.	Arrêté - la prochaine vérification reprendra là où elle s'est arrêtée.
@@ -7909,8 +7896,8 @@ Off: My Security shows only the checkup and what other watchers wrote.	Désactiv
 Off: My Security › World shows only the flaws attacked this week.	Désactivé : Ma sécurité › Monde ne montre que les failles attaquées cette semaine.
 On this PC ({0}) - update it	Sur ce PC ({0}) - mettez-le à jour
 On this PC ({0}) - updated since	Sur ce PC ({0}) - mis à jour depuis
-On: My Security › World gets where web attacks are aimed and come from only when you press Refresh - from adeebometer.com's Live service (Cloudflare Radar's public figures). Nothing about your PC is sent.	Activé : Ma sécurité › Monde obtient où les attaques web sont dirigées et d'où elles viennent seulement quand vous appuyez sur Actualiser - via le service Live d'adeebometer.com (chiffres publics de Cloudflare Radar). Rien sur votre PC n'est envoyé.
-Only when you press Refresh on My Security › World: adeebometer-live.orkoadeeb.workers.dev (Cloudflare Radar's public attack figures). Nothing about your PC is sent.	Seulement quand vous appuyez sur Actualiser dans Ma sécurité › Monde : adeebometer-live.orkoadeeb.workers.dev (chiffres publics d'attaques de Cloudflare Radar). Rien sur votre PC n'est envoyé.
+On: My Security › World gets where web attacks are aimed and come from only when you press Check again - from adeebometer.com's Live service (Cloudflare Radar's public figures). Nothing about your PC is sent.	Activé : Ma sécurité › Monde obtient où les attaques web sont dirigées et d'où elles viennent seulement quand vous appuyez sur Vérifier à nouveau - via le service Live d'adeebometer.com (chiffres publics de Cloudflare Radar). Rien sur votre PC n'est envoyé.
+Only when you press Check again on My Security › World: adeebometer-live.orkoadeeb.workers.dev (Cloudflare Radar's public attack figures). Nothing about your PC is sent.	Seulement quand vous appuyez sur Vérifier à nouveau dans Ma sécurité › Monde : adeebometer-live.orkoadeeb.workers.dev (chiffres publics d'attaques de Cloudflare Radar). Rien sur votre PC n'est envoyé.
 Open the checkup	Ouvrir le bilan
 Outlined: your country	Contour : votre pays
 Press Check again for a snapshot.	Appuyez sur Vérifier à nouveau pour un instantané.
@@ -9750,3 +9737,115 @@ The whole home got slow while {0} was downloading a lot. That can fill the line.
 The whole home had trouble. No machine could check the router, so it was the router or your provider.	Toute la maison avait un problème. Aucune machine ne pouvait vérifier le routeur : c'était donc lui ou votre fournisseur.
 your router, or the way to it, didn't answer ({0} lost replies)	votre routeur, ou le chemin vers lui, n'a pas répondu ({0} réponses perdues)
 Goes through	Passe par
+AdeeboMeter's built-in list	Liste intégrée d'AdeeboMeter
+Ads	Publicités
+Adult sites	Sites pour adultes
+Asks only your own DNS server.	N'interroge que votre propre serveur DNS.
+Blocks	Bloque
+Blocks some	Bloque en partie
+Camera or microphone	Caméra ou micro
+Couldn't get it. Tried again later.	Impossible de l'obtenir. Nouvel essai plus tard.
+Dangerous sites	Sites dangereux
+Different addresses in 30 days	Adresses différentes en 30 jours
+Doesn't block	Ne bloque pas
+First seen online	Vu en ligne pour la première fois
+Getting it...	Téléchargement...
+HaGeZi Light list	Liste HaGeZi Light
+Is this site a tracker?	Ce site est-il un traqueur ?
+It isn't a tracker	Ce n'est pas un traqueur
+Known tracker	Traqueur connu
+Known trackers	Traqueurs connus
+Last 7 days	7 derniers jours
+Last connection	Dernière connexion
+Learning what is normal for your apps	Apprend ce qui est normal pour vos applications
+Lists & exceptions	Listes et exceptions
+Location last used	Dernière utilisation de la position
+Mark as a tracker	Marquer comme traqueur
+New countries, sudden connections and apps waking up would show here.	Nouveaux pays, connexions soudaines et applications qui se réveillent apparaîtraient ici.
+No app is online	Aucune application en ligne
+No app used them in the last 7 days	Aucune application ne les a utilisés ces 7 derniers jours
+Not being listed doesn't prove it is harmless.	Ne pas figurer sur une liste ne prouve pas qu'il est inoffensif.
+Not tested yet	Pas encore testé
+Nothing recorded in the last 24 hours	Rien d'enregistré ces dernières 24 heures
+Nothing unusual	Rien d'inhabituel
+Off. About 2 MB, once a week.	Désactivée. Environ 2 Mo, une fois par semaine.
+Off: the Privacy page knows only its short built-in list.	Désactivée : la page Confidentialité ne connaît que sa courte liste intégrée.
+On no list here	Sur aucune liste ici
+On: once a week, HaGeZi's public Light list (about 2 MB). Names are looked up on this PC. Nothing is sent and nothing is blocked.	Activée : une fois par semaine, la liste publique Light de HaGeZi (environ 2 Mo). Les noms sont cherchés sur ce PC. Rien n'est envoyé ni bloqué.
+Once a week: HaGeZi's public Light list from raw.githubusercontent.com. Nothing about your PC is sent.	Une fois par semaine : la liste publique Light de HaGeZi depuis raw.githubusercontent.com. Rien sur votre PC n'est envoyé.
+Online record	Activité en ligne
+Online while unseen	En ligne sans être visible
+Privacy timeline	Chronologie de confidentialité
+Ready in {0} h. Until then nothing is called unusual.	Prêt dans {0} h. D'ici là, rien n'est dit inhabituel.
+Remove my mark	Retirer ma marque
+Source	Source
+Test my DNS	Tester mon DNS
+Tested {0}	Testé {0}
+That isn't a site's name. Try example.com.	Ce n'est pas un nom de site. Essayez example.com.
+Tracker list	Liste de traqueurs
+Trackers	Traqueurs
+Two things at the same time don't prove a link. A microphone in use doesn't mean its sound was sent.	Deux choses au même moment ne prouvent pas un lien. Un micro utilisé ne veut pas dire que le son a été envoyé.
+Type a site. It is looked up on this PC and sent nowhere.	Saisissez un site. Il est cherché sur ce PC et n'est envoyé nulle part.
+Unseen	Non visible
+Unseen: online while its window was closed or behind.	Non visible : en ligne alors que sa fenêtre était fermée ou derrière.
+Unusual activity	Activité inhabituelle
+What your DNS blocks	Ce que votre DNS bloque
+Who makes it, and its licence	Qui la fait, et sa licence
+Windows hides the site names	Windows cache les noms des sites
+Windows' settings	Réglages de Windows
+You marked it as a tracker	Vous l'avez marqué comme traqueur
+You said it isn't a tracker	Vous avez dit que ce n'est pas un traqueur
+Your DNS server didn't answer a plain question, so nothing can be said about what it blocks.	Votre serveur DNS n'a pas répondu à une question simple : impossible de dire ce qu'il bloque.
+ads	publicités
+built-in list	liste intégrée
+country lists are off	listes de pays désactivées
+download a public list of trackers once a week	télécharger une liste publique de traqueurs une fois par semaine
+no use on record	aucune utilisation enregistrée
+none among the names seen	aucun parmi les noms vus
+not a tracker	pas un traqueur
+not seen online yet	pas encore vu en ligne
+only the built-in list was checked	seule la liste intégrée a été consultée
+seen	vu
+the tracker list once a week	la liste de traqueurs une fois par semaine
+tracker	traqueur
+unknown	inconnu
+updated {0}	mise à jour le {0}
+visitor statistics	statistiques de visite
+your own list	votre propre liste
+{0} first connected that day	{0} : première connexion du jour
+{0} held {1} connections at once, usually about {2}	{0} avait {1} connexions à la fois, d'habitude environ {2}
+{0} now talks with its window closed or behind	{0} communique maintenant fenêtre fermée ou derrière
+{0} reached a new country: {1}	{0} a contacté un nouveau pays : {1}
+{0} talked again after {1} quiet days	{0} communique à nouveau après {1} jours de silence
+{0} was opened	{0} a été ouvert
+{0} well-known names	{0} noms bien connus
+{0} went online for the first time	{0} est allé en ligne pour la première fois
+Nothing is using your camera or microphone	Rien n'utilise votre caméra ni votre micro
+Observations, not warnings	Des observations, pas des alertes
+Run all checks	Tout vérifier
+Still learning, ready in {0} h	Apprentissage en cours, prêt dans {0} h
+camera and microphone, unusual app activity, is this site a tracker, what your DNS blocks; --json for a script	caméra et micro, activité inhabituelle des applis, ce site est-il un traqueur, ce que bloque votre DNS ; --json pour un script
+{0} apps went online for the first time	{0} applis se sont connectées pour la première fois
+{0} is using your location	{0} utilise votre position
+{0} is using the camera	{0} utilise la caméra
+{0} is using the microphone	{0} utilise le micro
+{0} used the camera	{0} a utilisé la caméra
+{0} used the microphone	{0} a utilisé le micro
+{0}: using your camera and microphone	{0} : caméra et micro en cours d'utilisation
+{0}: using your camera	{0} : caméra en cours d'utilisation
+{0}: using your microphone	{0} : micro en cours d'utilisation
+Last: {0}, camera, {1}	Dernier : {0}, caméra, {1}
+Last: {0}, microphone, {1}	Dernier : {0}, micro, {1}
+1 open port	1 port ouvert
+{0} open ports	{0} ports ouverts
+1 start-up item	1 élément au démarrage
+{0} start-up items	{0} éléments au démarrage
+1 app on the camera	1 appli sur la caméra
+{0} apps on the camera	{0} applis sur la caméra
+1 app on the microphone	1 appli sur le micro
+{0} apps on the microphone	{0} applis sur le micro
+Camera and microphone aren't being watched	La caméra et le micro ne sont pas surveillés
+Recording is paused	L'enregistrement est en pause
+Watch my security or History is off	Surveiller ma sécurité ou l'Historique est désactivé
+Not being watched	Pas surveillé
+{0} reached an address used by a tracker: {1}	{0} a contacté une adresse utilisée par un traqueur : {1}

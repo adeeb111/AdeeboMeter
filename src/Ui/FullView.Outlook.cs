@@ -75,7 +75,7 @@ namespace AdeeboMeter
             DateTime fw = Weather.Active ? Weather.Fetched : DateTime.MinValue;   /* hunt-5: when the forecast was fetched, not when this was painted */
             OlText(g, fw > DateTime.MinValue ? L.T("Updated") + " " + fw.ToLocalTime().ToString(fw.ToLocalTime().Date == DateTime.Today ? "t" : AdeeboMeter.Draw.Loc("ddd HH:mm"), CultureInfo.CurrentCulture) : "", Draw.fSmall, Theme.Muted, pr.Right + 12 * S, pr.Y + 12 * S);
             if (own && Weather.Active && oc is DB)   /* 21 Dec (Adeeb: "Check again ... needs to be visible"): the kept forecast fetched again, the same blue box as every page */
-            { string ca = L.T("Check again"); float cbw = g.MeasureString(ca, Draw.fBody).Width + 28 * S; var cb = AgainBtn(g, ca, x + w - cbw, lean ? y + 4 * S : y + 52 * S); Act(oc, cb, delegate { Weather.Fetch(); oc.Invalidate(); }, ca); }
+            { string ca = L.T("Check again"); float cbw = g.MeasureString(ca, Draw.fBody).Width + 28 * S; var cb = AgainBtn(g, ca, x + w - cbw, y + 4 * S); Act(oc, cb, delegate { Weather.Fetch(); oc.Invalidate(); }, ca); }
             y += (lean ? 54 : 86) * S;
 
             // row 1: weather now | your network | this PC

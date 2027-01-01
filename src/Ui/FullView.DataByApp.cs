@@ -25,7 +25,7 @@ namespace AdeeboMeter
             int shown = dbaAll ? Math.Min(rows.Count, 40) : Math.Min(rows.Count, two ? 8 : 5), lines = two ? (shown + 1) / 2 : shown;
             var fresh = v.Days[1].Where(r => r.New).Select(r => r.Name).ToList();
             string foot = L.T("Up to an hour behind."); 
-            bool list = v.State == AppBytes.State.Ready && rows.Count > 0; float fh = list ? Draw.Measure(foot, Draw.fSmall, (int)Math.Max(60 * S, pw - 28 * S - g.MeasureString(L.T("App data limits") + " ›", Draw.fSmall).Width - g.MeasureString(L.T("Check again"), Draw.fSmall).Width)).Height : 0; bool narrow = w < 560 * S;
+            bool list = v.State == AppBytes.State.Ready && rows.Count > 0; float fh = list ? Draw.Measure(foot, Draw.fSmall, (int)Math.Max(60 * S, pw - 28 * S - g.MeasureString(L.T("App data limits") + " ›", Draw.fSmall).Width)).Height : 0; bool narrow = w < 560 * S;
             float top = narrow ? 90 * S : 58 * S, h = top + (list ? lines * rh + 4 * S : 30 * S) + (list && rows.Count > (two ? 8 : 5) ? 26 * S : 0) + (list && fresh.Count > 0 ? 26 * S : 0) + (v.State == AppBytes.State.Refused ? 26 * S : 0) + fh + 14 * S;
             var card = new RectangleF(x, y, w, h); Kit.Box(g, card, 14 * S); float py = y + top;
             using (var ink = new SolidBrush(Theme.Ink)) using (var mut = new SolidBrush(Theme.Muted)) using (var lb = new SolidBrush(Theme.BlueText)) using (var nf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter })
@@ -48,9 +48,7 @@ namespace AdeeboMeter
                 {
                     string t = v.State == AppBytes.State.Offline ? L.T("Not connected. The counts are for the connection in use.") : v.Slow ? L.T("Windows is slow to answer right now. Check again in a minute.") : v.State == AppBytes.State.Refused ? L.T("Windows didn't give the counts on this PC.") : v.State == AppBytes.State.Idle ? L.T("Asking Windows...") : v.At.Date < DateTime.Today && v.At != DateTime.MinValue ? KeptText(v.At, AppBytes.Busy, DateTime.Now) : L.T("Nothing counted yet");
                     /* 22 Dec: an empty or refused answer needs Check again most */
-                    string ag0 = L.T(AppBytes.Busy ? "Reading..." : "Check again"); var as0 = g.MeasureString(ag0, Draw.fBody); var ar0 = new RectangleF(px + pw - as0.Width - 2, py, as0.Width + 2, 24 * S);
-                    T(t, Draw.fBody, mut, new RectangleF(px, py, Math.Max(40 * S, ar0.X - px - 12 * S), 24 * S), nf); T(ag0, Draw.fBody, AppBytes.Busy ? mut : lb, ar0, null);
-                    if (!AppBytes.Busy) Act(mynetCanvas, M(ar0), delegate { AppBytes.Refresh(true); mynetCanvas.Invalidate(); }, L.T("Data by app") + " · " + ag0);
+                    T(t, Draw.fBody, mut, new RectangleF(px, py, pw, 24 * S), nf);
                     py += 30 * S;
                     if (v.State == AppBytes.State.Refused && !v.Slow)
                     {
@@ -88,10 +86,7 @@ namespace AdeeboMeter
                 if (list)
                 {
                     string lim = L.T("App data limits") + (L.IsRtl ? " ‹" : " ›"); var lsz = g.MeasureString(lim, Draw.fSmall); var lr = new RectangleF(px + pw - lsz.Width - 2, py, lsz.Width + 2, 20 * S);
-                    string ag = L.T(AppBytes.Busy ? "Reading..." : "Check again"); var asz = g.MeasureString(ag, Draw.fSmall); var ar = new RectangleF(lr.X - asz.Width - 16 * S, py, asz.Width + 2, 20 * S);
-                    T(foot, Draw.fSmall, mut, new RectangleF(px, py, ar.X - px - 12 * S, fh + 4), null);
-                    using (var agb = new SolidBrush(AppBytes.Busy ? Theme.Muted : Theme.BlueText)) T(ag, Draw.fSmall, agb, ar, null);
-                    if (!AppBytes.Busy) Act(mynetCanvas, M(ar), delegate { AppBytes.Refresh(true); mynetCanvas.Invalidate(); }, L.T("Data by app") + " · " + ag);
+                    T(foot, Draw.fSmall, mut, new RectangleF(px, py, lr.X - px - 12 * S, fh + 4), null);
                     using (var limb = new SolidBrush(Theme.BlueText)) T(lim, Draw.fSmall, limb, lr, null);
                     Act(mynetCanvas, M(lr), DbaLimits, lim);
                 }

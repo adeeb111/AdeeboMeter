@@ -109,7 +109,7 @@ namespace AdeeboMeter
             {
                 var a = passApp; var p = pass != null && a != null && AppPassport.Same(pass.App, a) ? pass : null; bool failed = p == null && passFailed && !passBusy;
                 if (a != null) { float y0 = y; y = PassTiles(g, x, y, w, true); if (y > y0) y += 14 * S; }   /* 1.1.9: the other apps, one row - a click jumps to one */
-                if (a != null) y = KeptLine(g, passportCanvas, x, y, w, p == null ? DateTime.MinValue : p.At, passBusy, delegate { passIconAsked.RemoveWhere(k => !passIcons.ContainsKey(k)); AppsCrashesOld(); PassBuild(); });   /* QA-063: an icon that couldn't be read is asked for again too */   /* 1.1.9: when it was put together, and Check again */
+                if (a == null) Again(passportCanvas, null, null); else y = KeptLine(g, passportCanvas, x, y, w, p == null ? DateTime.MinValue : p.At, passBusy, delegate { passIconAsked.RemoveWhere(k => !passIcons.ContainsKey(k)); AppsCrashesOld(); PassBuild(); });   /* QA-063: an icon that couldn't be read is asked for again too */   /* 1.1.9: when it was put together, and Check again */
                 if (a == null)
                 {
                     Txt(g, passWant != "" ? (appsList == null ? L.T("Reading your apps...") : string.Format(L.T("\"{0}\" isn't in the installed apps list."), passWant)) : appsList != null ? L.T("Pick an app.") : L.T("Open an app in All apps to see its passport."), Draw.fBody, muted, x, y + 10 * S);
@@ -177,6 +177,7 @@ namespace AdeeboMeter
                     Rw(L.T("Camera this week"), p.Cam == 0 ? (p.CamsKept ? L.T("not used") : "—") : string.Format(L.T("used {0}× · {1} min"), p.Cam, Math.Round(p.CamMin)), 3),
                     Rw(L.T("Microphone this week"), p.Mic == 0 ? (p.CamsKept ? L.T("not used") : "—") : string.Format(L.T("used {0}× · {1} min"), p.Mic, Math.Round(p.MicMin)), 3),
                     Rw(L.T("Starts with Windows"), !p.Startup.HasValue ? L.T("couldn't read") : p.Startup.Value ? L.T("yes") : L.T("no"), 3) });
+                ly = PassOnline(g, new RectangleF(x, ly + 14 * S, lw, 0), p, ink, muted, nowrap);   /* 1 Jan 2027: what it did online, with how sure each line is */
                 {   /* 21 Dec (Adeeb, the GPU view): the graphics card - now, and the most of its memory held in 30 days */
                     var gs = GpuNow.Last; var ga = gs == null || !gs.Real ? null : gs.Apps.FirstOrDefault(z => AppPassport.Mine(p, z.Name)); if (gs != null && gs.Real) GpuNow.Touch();
                     ly = Card(new RectangleF(x, ly + 14 * S, lw, 0), "gpu", L.T("Graphics card"), new List<Tuple<string, string, int>> {

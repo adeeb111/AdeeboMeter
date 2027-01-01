@@ -54,6 +54,7 @@ namespace AdeeboMeter
             float x = 24 * S, y = 6 * S, w = travelCanvas.ClientSize.Width - 48 * S;
             y = PaintStory(g, x, y, w);
             if (storyTarget != "") y = PaintJourney(g, x, y, w);
+            if (storyTarget == "" && m365Rows == null) Again(travelCanvas, null, null); else Again(travelCanvas, L.T("Check again"), delegate { m365Rows = null; if (storyTarget != "") { jPing = null; JMeasure(); } });
             var need = new Size(0, (int)(y + 30 * S)); SetNeed(travelCanvas, need);
         }
         static float Lead(Graphics g, string t, float x, float y, float w, bool muted)
@@ -216,10 +217,7 @@ namespace AdeeboMeter
             if (outlookRows != null) y = InfoCardOn(travelCanvas, g, "WHY IS OUTLOOK SLOW?  ·  THE USUAL SUSPECTS, CHECKED", outlookRows.Select(r => new[] { r[1], r[2] + (r[3] != "" ? " - " + r[3] : ""), r[0] }).ToList(), "travel.OUTLOOK", x, y, w);
             var o = Knowledge.Topic("outlook-flow");
             if (o != null && o["ladder"] != "") { y = Head(g, AdeeboMeter.Kit.Sent("HOW OUTLOOK GETS YOUR MAIL"), x, y, w, null); y = DrawKnowledgeLadder(g, travelCanvas, o["ladder"], x, y, w); }
-            var refresh = new RectangleF(x, y, 120 * S, 22 * S);
-            using (var lb = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) Draw.Str(g, L.T("Refresh  ↻"), Draw.fBodyB, lb, refresh.X, refresh.Y);
-            ActNamed(travelCanvas, refresh, delegate { m365Rows = null; travelCanvas.Invalidate(); }, L.T("Refresh  ↻").Trim('↻', ' '));
-            return y + 30 * S;
+            return y;
         }
         // "A > B: text | B > A: text" from the knowledge pack
         static float DrawKnowledgeLadder(Graphics g, Control host, string spec, float x, float y, float w)

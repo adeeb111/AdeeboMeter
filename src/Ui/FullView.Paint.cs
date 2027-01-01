@@ -357,7 +357,7 @@ namespace AdeeboMeter
         {
             g.TranslateTransform(healthCanvas.AutoScrollPosition.X, healthCanvas.AutoScrollPosition.Y);
             float x = 24 * S, y = 4 * S, w = healthCanvas.ClientSize.Width - 48 * S;
-            Begin(healthCanvas);
+            Begin(healthCanvas); Again(healthCanvas, L.T(healthRunning ? "Checking..." : health == null ? "Check now" : "Check again"), healthRunning ? (Action)null : StartHealth);
             y = PaintToolResult(g, x, y, w);
             using (var ink = new SolidBrush(Theme.Ink)) using (var muted = new SolidBrush(Theme.Muted)) using (var sub = new SolidBrush(Theme.Sub)) using (var line = new Pen(Theme.Line2))
             using (var nowrap = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
@@ -366,7 +366,7 @@ namespace AdeeboMeter
                 if (health == null)
                 {
                     if (healthRunning) Draw.Str(g, Voice.P("Poking around...", "Running..."), Draw.fBody, muted, x, y + 6 * S);
-                    else Kit.Empty(g, x, y + 6 * S, w, "cpu", "home", L.T("A quick once-over of this PC"), Voice.P("Press Run health check and I'll look at the things that make a PC feel slow or flaky. Takes a few seconds.", "Press Run health check. Takes a few seconds."),
+                    else Kit.Empty(g, x, y + 6 * S, w, "cpu", "home", L.T("A quick once-over of this PC"), Voice.P("Press Check now and I'll look at the things that make a PC feel slow or flaky. Takes a few seconds.", "Press Check now. Takes a few seconds."),
                         HealthPoints);
                     return;
                 }

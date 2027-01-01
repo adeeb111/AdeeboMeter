@@ -301,7 +301,7 @@ namespace AdeeboMeter
             var now = insideNow; bool ok = now != null && now.Length >= 6; float head = 50 * S, th = 66 * S;
             string say = now == null || ok ? "" : now[0].StartsWith("unavailable", StringComparison.Ordinal) ? L.T("Still running, but Windows wouldn't give its numbers.") : L.T("It has exited.");
             var r = new RectangleF(x, y, w, head + (say != "" ? 40 * S : th + 54 * S)); Kit.Box(g, r, 18 * S);
-            string bt = L.T("Measure again"); float bw = g.MeasureString(bt, Draw.fBtn).Width + 24 * S; var br = new RectangleF(r.Right - 14 * S - bw, y + 12 * S, bw, 30 * S); ActNamed(insideInfo, br, MeasureNow, bt);
+            string bt = L.T("Check again"); float bw = g.MeasureString(bt, Draw.fBtn).Width + 24 * S; var br = new RectangleF(r.Right - 14 * S - bw, y + 12 * S, bw, 30 * S); ActNamed(insideInfo, br, MeasureNow, bt);
             using (var ink = new SolidBrush(Theme.Ink)) using (var mut = new SolidBrush(Theme.Muted)) using (var one = new StringFormat { FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter })
             {
                 Draw.Str(g, L.T("What it's doing now"), Draw.fHead, ink, new RectangleF(x + 18 * S, y + 16 * S, br.X - x - 24 * S, 24 * S), one);

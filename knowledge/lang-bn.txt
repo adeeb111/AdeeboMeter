@@ -1154,8 +1154,8 @@ Still broken - check again	এখনো সমস্যা—আবার পর
 Copy for someone who can help	সাহায্য করতে পারেন এমন কাউকে দিতে কপি করুন
 Copied	কপি হয়েছে
 A quick once-over of this PC	এই পিসির দ্রুত পরীক্ষা
-Press Run health check and I'll look at the things that make a PC feel slow or flaky. Takes a few seconds.	«ডিভাইসের অবস্থা পরীক্ষা করুন» চাপুন। পিসি ধীর বা অস্থির হওয়ার কারণগুলো দেখে দেব। কয়েক সেকেন্ড লাগবে।
-Press Run health check. Takes a few seconds.	«ডিভাইসের অবস্থা পরীক্ষা করুন» চাপুন। কয়েক সেকেন্ড লাগবে।
+Press Check now and I'll look at the things that make a PC feel slow or flaky. Takes a few seconds.	«এখনই দেখুন» চাপুন। পিসি ধীর বা অস্থির হওয়ার কারণগুলো দেখে দেব। কয়েক সেকেন্ড লাগবে।
+Press Check now. Takes a few seconds.	«এখনই দেখুন» চাপুন। কয়েক সেকেন্ড লাগবে।
 How long since a restart, and whether Windows is waiting for one	রিস্টার্টের পর কত দিন, আর Windows রিস্টার্টের অপেক্ষায় আছে কি না
 Memory and free disk space	মেমরি ও ডিস্কের খালি জায়গা
 Your network adapter, Wi-Fi channel crowding, DNS, VPN and power settings	নেটওয়ার্ক অ্যাডাপ্টার, Wi-Fi চ্যানেলে ভিড়, DNS, VPN ও বিদ্যুতের সেটিংস
@@ -4602,7 +4602,6 @@ Share an idea	একটা আইডিয়া দিন
 Link copied	লিংক কপি হয়েছে
 free: finds out why your internet or PC is slow	ফ্রি: আপনার ইন্টারনেট বা পিসি কেন ধীর তা খুঁজে বের করে
 Thank you for using it - that already helps more than you think.	ব্যবহার করার জন্য ধন্যবাদ—এটাই আপনার ধারণার চেয়ে বেশি সাহায্য করে।
-
 DHCP & addressing	DHCP ও ঠিকানা
 SNMP & devices	SNMP ও ডিভাইস
 Routing & path	রাউটিং ও পথ
@@ -4693,14 +4692,11 @@ no DHCP server to ask	জিজ্ঞেস করার মতো DHCP সা�
 no address from DHCP	DHCP থেকে কোনো ঠিকানা নেই
 (a device)	(একটি ডিভাইস)
 what's my public address?	আমার পাবলিক ঠিকানা কী?
-
 Off until you turn it on. Then, while this page is open - and while a stream plays on the Streaming page if you follow a team - hockey scores from the NHL, football from ESPN's public scoreboards (or football-data.org with your own free key), cricket with your own free key, and BBC Sport's headlines, every 5 minutes at most.	আপনি চালু না করলে বন্ধ। চালু হলে এই পাতা খোলা থাকা অবস্থায়, বা দল অনুসরণ করলে স্ট্রিমিং পাতায় দেখার সময়: NHL হকির স্কোর, ESPN-এর পাবলিক স্কোরবোর্ড থেকে ফুটবল (অথবা নিজের ফ্রি কী দিয়ে football-data.org), নিজের ফ্রি কী দিয়ে ক্রিকেট, আর BBC Sport-এর খবর। সর্বোচ্চ প্রতি 5 মিনিটে একবার।
 Off until you turn it on. Then, while this page is open: hockey scores from the NHL, football from ESPN's public scoreboards (or football-data.org with your own free key), cricket with your own free key, and BBC Sport's headlines - every 5 minutes at most.	আপনি চালু না করা পর্যন্ত বন্ধ। তারপর এই পেজ খোলা থাকলে: NHL থেকে হকির স্কোর, ESPN-এর পাবলিক স্কোরবোর্ড থেকে ফুটবল (অথবা নিজের ফ্রি কী দিয়ে football-data.org), নিজের ফ্রি কী দিয়ে ক্রিকেট, আর BBC Sport-এর শিরোনাম—বড়জোর প্রতি 5 মিনিটে।
-
 ping your pinned addresses in the background	পিন করা ঠিকানাগুলোতে ব্যাকগ্রাউন্ডে পিং করা
 check these games' servers in the background: 	ব্যাকগ্রাউন্ডে এই গেমগুলোর সার্ভার পরীক্ষা করা: 
 replace your pinned addresses with: 	আপনার পিন করা ঠিকানাগুলোর বদলে: 
-
 Network Lab drawings	নেটওয়ার্ক ল্যাব ড্রয়িং
 An empty page - pick devices and click to place them	একটি খালি পাতা - ডিভাইস বেছে নিন এবং ক্লিক করে বসান
 Couldn't read that file:	ফাইলটি পড়া গেল না:
@@ -4713,7 +4709,6 @@ That file isn't a lab drawing.	এটি কোনো ল্যাব ড্র�
 YOUR DIAGRAMS	আপনার ডায়াগ্রাম
 YOUR NETWORK, AS ADEEBOMETER SEES IT	AdeeboMeter যেভাবে আপনার নেটওয়ার্ক দেখে
 ask them	তাদের জিজ্ঞেস করুন
-
 /proc as files; re-run anything every few seconds	/proc ফাইল হিসেবে; যেকোনো কিছু কয়েক সেকেন্ড পরপর আবার চালান
 FOLDERS	ফোল্ডার
 Keys: Tab completes (twice lists) · Up/Down history · Ctrl+C stops (or copies a selection) · Ctrl+L clears · Ctrl+U/K/W edit · right-click pastes	কী: Tab পূরণ করে (দুবার চাপলে তালিকা) · উপর/নিচ ইতিহাস · Ctrl+C থামায় (বা নির্বাচিত অংশ কপি করে) · Ctrl+L মুছে দেয় · Ctrl+U/K/W সম্পাদনা · রাইট-ক্লিকে পেস্ট
@@ -4746,14 +4741,11 @@ what's here (ll = ls -l) · cd /data/scripts for ready-made scripts	এখান
 what's running and what it costs (nothing is stopped from here)	কী চলছে আর তাতে কত খরচ (এখান থেকে কিছু বন্ধ করা হয় না)
 where you are, what's below, find by name	আপনি কোথায়, নিচে কী আছে, নাম দিয়ে খুঁজুন
 write a script or any text file, right here (^S save ^X exit · :wq); read a long one a page at a time	এখানেই স্ক্রিপ্ট বা যেকোনো টেক্সট ফাইল লিখুন (^S সেভ ^X বের হন · :wq); লম্বা ফাইল পাতায় পাতায় পড়ুন
-
 The longest one voice packet can wait behind 	একটি ভয়েস প্যাকেট সর্বোচ্চ যতক্ষণ অপেক্ষা করতে পারে, পেছনে 
-
 Router 2 ms. Past the router everything loses about 4 of 10 replies - the internet check, other sites and the stream server alike.	রাউটার 2 ms। রাউটারের পরে সবকিছুই প্রায় 10টির মধ্যে 4টি উত্তর হারায় - ইন্টারনেট চেক, অন্য সাইট আর স্ট্রিম সার্ভার সবাই।
 Your home answers instantly; the losses start right after your router and every far end shares them - so it isn't one server, it's the road to all of them.	আপনার বাড়ির নেটওয়ার্ক সঙ্গে সঙ্গে সাড়া দেয়; লস শুরু হয় রাউটারের ঠিক পরে আর দূরের সব গন্তব্যেই তা দেখা যায় - তাই এটা কোনো একটি সার্ভার নয়, সবার দিকে যাওয়ার রাস্তা।
 On a first lease the order is Discover, Offer, Request, Ack - and this PC started with Discover, so it was asking for a new one: the Request came before anyone offered an address. (A PC renewing an address it already had may skip straight to Request - but not after a Discover.)	প্রথম লিজে ক্রম হলো Discover, Offer, Request, Ack - আর এই পিসি Discover দিয়ে শুরু করেছে, মানে নতুন ঠিকানা চাইছিল: কেউ ঠিকানা অফার করার আগেই Request এসেছে। (যে পিসি আগের ঠিকানা নবায়ন করছে সে সরাসরি Request দিয়ে শুরু করতে পারে - কিন্তু Discover-এর পরে নয়।)
 Echo reply to the TTL 2 ping, straight from 1.1.1.1	TTL 2 পিং-এর ইকো উত্তর, সরাসরি 1.1.1.1 থেকে
-
 Couldn't open the Network Lab:	নেটওয়ার্ক ল্যাব খোলা গেল না:
 Couldn't read your diagrams just now - try again in a moment.	এই মুহূর্তে আপনার ডায়াগ্রামগুলো পড়া গেল না - একটু পরে আবার চেষ্টা করুন।
 Couldn't save:	সেভ করা গেল না:
@@ -6278,7 +6270,6 @@ lumber, pulp, newsprint	কাঠ, মণ্ড, নিউজপ্রিন্�
 wheat, barley, canola, corn, cattle, hogs	গম, যব, ক্যানোলা, ভুট্টা, গবাদি পশু, শূকর
 Write an IP address out in full (four numbers, e.g. 10.0.0.1) - {0} would be read as a different address.	IP ঠিকানাটি পুরোটা লিখুন (চারটি সংখ্যা, যেমন 10.0.0.1) - {0} অন্য একটি ঠিকানা হিসেবে পড়া হবে।
 Write the address without leading zeros ({0}) - Windows would read 0-prefixed numbers as octal.	শুরুর শূন্য ছাড়া ঠিকানাটি লিখুন ({0}) - Windows ০ দিয়ে শুরু হওয়া সংখ্যাকে অক্টাল হিসেবে পড়বে।
-
 Checking this month's Windows fixes...	এ মাসের Windows সংশোধন যাচাই হচ্ছে...
 Comparing your apps with CISA's list...	আপনার অ্যাপগুলো CISA-র তালিকার সঙ্গে মেলানো হচ্ছে...
 Is this PC secure? - settings, Windows fixes, apps	এই পিসি কি নিরাপদ? - সেটিংস, Windows সংশোধন, অ্যাপ
@@ -6344,9 +6335,9 @@ Nothing in the last 24 hours.	শেষ 24 ঘণ্টায় কিছু �
 Nothing reported - it may be your line, router or Wi-Fi	কিছু জানানো হয়নি - আপনার লাইন, রাউটার বা Wi-Fi হতে পারে
 Nothing seen here in the last 24 hours. Turn on the outage map to see what was reported.	শেষ 24 ঘণ্টায় এখানে কিছু দেখা যায়নি। কী জানানো হয়েছে দেখতে বিভ্রাটের মানচিত্র চালু করুন।
 Off: My Internet › World outages shows only what this PC saw.	বন্ধ: আমার ইন্টারনেট › বিশ্বের বিভ্রাট শুধু এই পিসি যা দেখেছে তা দেখায়।
-On: My Internet › World outages gets the world's outages only when you press Refresh - from adeebometer.com's Live service (IODA's public data and the big services' status pages). Nothing about your PC is sent.	চালু: আমার ইন্টারনেট › বিশ্বের বিভ্রাট শুধু রিফ্রেশ চাপলে বিশ্বের বিভ্রাট আনে - adeebometer.com-এর Live সেবা থেকে (IODA-র পাবলিক ডেটা আর বড় সেবাগুলোর স্ট্যাটাস পেজ)। আপনার পিসি সম্পর্কে কিছু পাঠানো হয় না।
+On: My Internet › World outages gets the world's outages only when you press Check again - from adeebometer.com's Live service (IODA's public data and the big services' status pages). Nothing about your PC is sent.	চালু: আমার ইন্টারনেট › বিশ্বের বিভ্রাট শুধু «আবার পরীক্ষা করুন» চাপলে বিশ্বের বিভ্রাট আনে - adeebometer.com-এর Live সেবা থেকে (IODA-র পাবলিক ডেটা আর বড় সেবাগুলোর স্ট্যাটাস পেজ)। আপনার পিসি সম্পর্কে কিছু পাঠানো হয় না।
 Online lookups are off on this PC	এই পিসিতে অনলাইন খোঁজা বন্ধ
-Only when you press Refresh on My Internet › World outages: adeebometer-live.orkoadeeb.workers.dev (IODA's public outage data, status pages). Nothing about your PC is sent.	শুধু আমার ইন্টারনেট › বিশ্বের বিভ্রাট-এ রিফ্রেশ চাপলে: adeebometer-live.orkoadeeb.workers.dev (IODA-র পাবলিক বিভ্রাট ডেটা, স্ট্যাটাস পেজ)। আপনার পিসি সম্পর্কে কিছু পাঠানো হয় না।
+Only when you press Check again on My Internet › World outages: adeebometer-live.orkoadeeb.workers.dev (IODA's public outage data, status pages). Nothing about your PC is sent.	শুধু আমার ইন্টারনেট › বিশ্বের বিভ্রাট-এ «আবার পরীক্ষা করুন» চাপলে: adeebometer-live.orkoadeeb.workers.dev (IODA-র পাবলিক বিভ্রাট ডেটা, স্ট্যাটাস পেজ)। আপনার পিসি সম্পর্কে কিছু পাঠানো হয় না।
 Outage map	বিভ্রাটের মানচিত্র
 Outages	বিভ্রাট
 Press Refresh to get the world's outages - one request to adeebometer-live.orkoadeeb.workers.dev, nothing about this PC sent.	বিশ্বের বিভ্রাট পেতে রিফ্রেশ চাপুন - adeebometer-live.orkoadeeb.workers.dev-এ একটি অনুরোধ, এই পিসি সম্পর্কে কিছু পাঠানো হয় না।
@@ -6926,10 +6917,10 @@ Leftovers from removed apps	মুছে ফেলা অ্যাপের অ�
 Memory ran short during the check, so fewer folders are listed; the totals are complete.	পরীক্ষার সময় মেমরি কম ছিল, তাই কম ফোল্ডার দেখানো হয়েছে; মোট হিসাব সম্পূর্ণ।
 No installed app matches these names. Look inside before deleting.	কোনো ইনস্টল করা অ্যাপের সঙ্গে এই নাম মেলে না। মোছার আগে ভেতরে দেখে নিন।
 Not a leftover	অবশিষ্ট নয়
-Off: drives are checked only when you press Scan now in My storage.	বন্ধ: শুধু আমার স্টোরেজে এখনই স্ক্যান চাপলে ড্রাইভ পরীক্ষা হয়।
+Off: drives are checked only when you press Check now in My storage.	বন্ধ: শুধু আমার স্টোরেজে «এখনই দেখুন» চাপলে ড্রাইভ পরীক্ষা হয়।
 Online-only files are never opened or downloaded. "Kept on this PC" takes real space; the cloud app can free it.	শুধু-অনলাইন ফাইল কখনো খোলা বা ডাউনলোড হয় না। "এই পিসিতে রাখা" আসল জায়গা নেয়; ক্লাউড অ্যাপ তা খালি করতে পারে।
 Open {0}	{0} খুলুন
-Press Scan now to see what fills this drive.	এই ড্রাইভ কী দিয়ে ভরা দেখতে এখনই স্ক্যান চাপুন।
+Press Check now to see what fills this drive.	এই ড্রাইভ কী দিয়ে ভরা দেখতে «এখনই দেখুন» চাপুন।
 Scan now	এখনই স্ক্যান
 Sizes from My storage's check of {0}, {1}.	আমার স্টোরেজের {0} পরীক্ষা থেকে আকার, {1}।
 Stopped - the next check goes on from where it stopped.	থেমেছে - পরের পরীক্ষা যেখানে থেমেছিল সেখান থেকে চলবে।
@@ -7897,8 +7888,8 @@ Off: My Security shows only the checkup and what other watchers wrote.	বন্
 Off: My Security › World shows only the flaws attacked this week.	বন্ধ: আমার নিরাপত্তা › বিশ্ব শুধু এই সপ্তাহে আক্রান্ত ত্রুটি দেখায়।
 On this PC ({0}) - update it	এই পিসিতে ({0}) - আপডেট করুন
 On this PC ({0}) - updated since	এই পিসিতে ({0}) - এর পরে আপডেট হয়েছে
-On: My Security › World gets where web attacks are aimed and come from only when you press Refresh - from adeebometer.com's Live service (Cloudflare Radar's public figures). Nothing about your PC is sent.	চালু: আমার নিরাপত্তা › বিশ্ব শুধু রিফ্রেশ চাপলে আনে ওয়েব আক্রমণ কোথায় লক্ষ্য করে ও কোথা থেকে আসে - adeebometer.com-এর Live সেবা থেকে (Cloudflare Radar-এর প্রকাশ্য সংখ্যা)। আপনার পিসির কিছুই পাঠানো হয় না।
-Only when you press Refresh on My Security › World: adeebometer-live.orkoadeeb.workers.dev (Cloudflare Radar's public attack figures). Nothing about your PC is sent.	শুধু আমার নিরাপত্তা › বিশ্ব-তে রিফ্রেশ চাপলে: adeebometer-live.orkoadeeb.workers.dev (Cloudflare Radar-এর প্রকাশ্য আক্রমণের সংখ্যা)। আপনার পিসির কিছুই পাঠানো হয় না।
+On: My Security › World gets where web attacks are aimed and come from only when you press Check again - from adeebometer.com's Live service (Cloudflare Radar's public figures). Nothing about your PC is sent.	চালু: আমার নিরাপত্তা › বিশ্ব শুধু «আবার পরীক্ষা করুন» চাপলে আনে ওয়েব আক্রমণ কোথায় লক্ষ্য করে ও কোথা থেকে আসে - adeebometer.com-এর Live সেবা থেকে (Cloudflare Radar-এর প্রকাশ্য সংখ্যা)। আপনার পিসির কিছুই পাঠানো হয় না।
+Only when you press Check again on My Security › World: adeebometer-live.orkoadeeb.workers.dev (Cloudflare Radar's public attack figures). Nothing about your PC is sent.	শুধু আমার নিরাপত্তা › বিশ্ব-তে «আবার পরীক্ষা করুন» চাপলে: adeebometer-live.orkoadeeb.workers.dev (Cloudflare Radar-এর প্রকাশ্য আক্রমণের সংখ্যা)। আপনার পিসির কিছুই পাঠানো হয় না।
 Open the checkup	চেকআপ খুলুন
 Outlined: your country	রেখা দেওয়া: আপনার দেশ
 Press Check again for a snapshot.	একটি স্ন্যাপশটের জন্য আবার পরীক্ষা করুন চাপুন।
@@ -9739,3 +9730,115 @@ The whole home got slow while {0} was downloading a lot. That can fill the line.
 The whole home had trouble. No machine could check the router, so it was the router or your provider.	পুরো বাড়িতে সমস্যা হয়েছে। কোনো মেশিন রাউটার পরীক্ষা করতে পারেনি, তাই কারণ রাউটার বা আপনার প্রোভাইডার।
 your router, or the way to it, didn't answer ({0} lost replies)	আপনার রাউটার, বা সেখানে যাওয়ার পথ, সাড়া দেয়নি ({0}টি উত্তর হারিয়েছে)
 Goes through	যায়
+AdeeboMeter's built-in list	AdeeboMeter-এর নিজস্ব তালিকা
+Ads	বিজ্ঞাপন
+Adult sites	প্রাপ্তবয়স্কদের সাইট
+Asks only your own DNS server.	শুধু আপনার নিজের DNS সার্ভারকে জিজ্ঞাসা করে।
+Blocks	ব্লক করে
+Blocks some	কিছু ব্লক করে
+Camera or microphone	ক্যামেরা বা মাইক্রোফোন
+Couldn't get it. Tried again later.	আনা যায়নি। পরে আবার চেষ্টা হবে।
+Dangerous sites	বিপজ্জনক সাইট
+Different addresses in 30 days	৩০ দিনে আলাদা ঠিকানা
+Doesn't block	ব্লক করে না
+First seen online	প্রথম অনলাইনে দেখা
+Getting it...	আনা হচ্ছে...
+HaGeZi Light list	HaGeZi Light তালিকা
+Is this site a tracker?	এই সাইটটি কি ট্র্যাকার?
+It isn't a tracker	এটি ট্র্যাকার নয়
+Known tracker	পরিচিত ট্র্যাকার
+Known trackers	পরিচিত ট্র্যাকার
+Last 7 days	গত ৭ দিন
+Last connection	শেষ সংযোগ
+Learning what is normal for your apps	আপনার অ্যাপের জন্য কী স্বাভাবিক তা শিখছে
+Lists & exceptions	তালিকা ও ব্যতিক্রম
+Location last used	অবস্থান শেষ ব্যবহার
+Mark as a tracker	ট্র্যাকার হিসেবে চিহ্নিত করুন
+New countries, sudden connections and apps waking up would show here.	নতুন দেশ, হঠাৎ সংযোগ ও জেগে ওঠা অ্যাপ এখানে দেখা যাবে।
+No app is online	কোনো অ্যাপ অনলাইনে নেই
+No app used them in the last 7 days	গত ৭ দিনে কোনো অ্যাপ এগুলো ব্যবহার করেনি
+Not being listed doesn't prove it is harmless.	তালিকায় না থাকা মানেই নিরাপদ নয়।
+Not tested yet	এখনও পরীক্ষা হয়নি
+Nothing recorded in the last 24 hours	গত ২৪ ঘণ্টায় কিছু রেকর্ড হয়নি
+Nothing unusual	অস্বাভাবিক কিছু নেই
+Off. About 2 MB, once a week.	বন্ধ। প্রায় ২ MB, সপ্তাহে একবার।
+Off: the Privacy page knows only its short built-in list.	বন্ধ: গোপনীয়তা পাতা শুধু তার ছোট নিজস্ব তালিকা জানে।
+On no list here	এখানে কোনো তালিকায় নেই
+On: once a week, HaGeZi's public Light list (about 2 MB). Names are looked up on this PC. Nothing is sent and nothing is blocked.	চালু: সপ্তাহে একবার, HaGeZi-র প্রকাশ্য Light তালিকা (প্রায় ২ MB)। নাম এই পিসিতেই খোঁজা হয়। কিছু পাঠানো বা ব্লক করা হয় না।
+Once a week: HaGeZi's public Light list from raw.githubusercontent.com. Nothing about your PC is sent.	সপ্তাহে একবার: raw.githubusercontent.com থেকে HaGeZi-র প্রকাশ্য Light তালিকা। আপনার পিসি সম্পর্কে কিছু পাঠানো হয় না।
+Online record	অনলাইন রেকর্ড
+Online while unseen	না দেখা অবস্থায় অনলাইন
+Privacy timeline	গোপনীয়তার সময়রেখা
+Ready in {0} h. Until then nothing is called unusual.	{0} ঘণ্টায় তৈরি। ততক্ষণ কিছুই অস্বাভাবিক বলা হয় না।
+Remove my mark	আমার চিহ্ন সরান
+Source	উৎস
+Test my DNS	আমার DNS পরীক্ষা করুন
+Tested {0}	পরীক্ষা হয়েছে {0}
+That isn't a site's name. Try example.com.	এটি কোনো সাইটের নাম নয়। example.com লিখে দেখুন।
+Tracker list	ট্র্যাকার তালিকা
+Trackers	ট্র্যাকার
+Two things at the same time don't prove a link. A microphone in use doesn't mean its sound was sent.	একই সময়ে দুটি ঘটনা কোনো সম্পর্ক প্রমাণ করে না। মাইক্রোফোন ব্যবহার মানেই শব্দ পাঠানো হয়েছে তা নয়।
+Type a site. It is looked up on this PC and sent nowhere.	একটি সাইট লিখুন। এটি এই পিসিতেই খোঁজা হয়, কোথাও পাঠানো হয় না।
+Unseen	না দেখা
+Unseen: online while its window was closed or behind.	না দেখা: জানালা বন্ধ বা পেছনে থাকা অবস্থায় অনলাইন।
+Unusual activity	অস্বাভাবিক কার্যকলাপ
+What your DNS blocks	আপনার DNS যা ব্লক করে
+Who makes it, and its licence	কে এটি তৈরি করে ও এর লাইসেন্স
+Windows hides the site names	Windows সাইটের নাম লুকিয়ে রাখে
+Windows' settings	Windows-এর সেটিংস
+You marked it as a tracker	আপনি এটিকে ট্র্যাকার চিহ্নিত করেছেন
+You said it isn't a tracker	আপনি বলেছেন এটি ট্র্যাকার নয়
+Your DNS server didn't answer a plain question, so nothing can be said about what it blocks.	আপনার DNS সার্ভার একটি সাধারণ প্রশ্নের উত্তর দেয়নি, তাই এটি কী ব্লক করে বলা যাচ্ছে না।
+ads	বিজ্ঞাপন
+built-in list	নিজস্ব তালিকা
+country lists are off	দেশের তালিকা বন্ধ
+download a public list of trackers once a week	সপ্তাহে একবার ট্র্যাকারের একটি প্রকাশ্য তালিকা ডাউনলোড করা
+no use on record	কোনো ব্যবহার রেকর্ডে নেই
+none among the names seen	দেখা নামগুলোর মধ্যে নেই
+not a tracker	ট্র্যাকার নয়
+not seen online yet	এখনও অনলাইনে দেখা যায়নি
+only the built-in list was checked	শুধু নিজস্ব তালিকা দেখা হয়েছে
+seen	দেখা
+the tracker list once a week	সপ্তাহে একবার ট্র্যাকার তালিকা
+tracker	ট্র্যাকার
+unknown	অজানা
+updated {0}	হালনাগাদ {0}
+visitor statistics	দর্শক পরিসংখ্যান
+your own list	আপনার নিজের তালিকা
+{0} first connected that day	{0} সেদিন প্রথম সংযুক্ত হয়
+{0} held {1} connections at once, usually about {2}	{0}-এর একসঙ্গে {1}টি সংযোগ ছিল, সাধারণত প্রায় {2}
+{0} now talks with its window closed or behind	{0} এখন জানালা বন্ধ বা পেছনে থাকলেও যোগাযোগ করে
+{0} reached a new country: {1}	{0} একটি নতুন দেশে পৌঁছেছে: {1}
+{0} talked again after {1} quiet days	{1} দিন নীরব থাকার পর {0} আবার যোগাযোগ করেছে
+{0} was opened	{0} খোলা হয়েছে
+{0} well-known names	{0}টি সুপরিচিত নাম
+{0} went online for the first time	{0} প্রথমবার অনলাইনে গেছে
+Nothing is using your camera or microphone	কিছুই আপনার ক্যামেরা বা মাইক্রোফোন ব্যবহার করছে না
+Observations, not warnings	পর্যবেক্ষণ, সতর্কতা নয়
+Run all checks	সব পরীক্ষা চালান
+Still learning, ready in {0} h	এখনও শিখছে, {0} ঘণ্টায় প্রস্তুত
+camera and microphone, unusual app activity, is this site a tracker, what your DNS blocks; --json for a script	ক্যামেরা ও মাইক্রোফোন, অ্যাপের অস্বাভাবিক কাজ, এই সাইট কি ট্র্যাকার, আপনার DNS কী আটকায়; স্ক্রিপ্টের জন্য --json
+{0} apps went online for the first time	{0}টি অ্যাপ প্রথমবার অনলাইনে গেছে
+{0} is using your location	{0} আপনার অবস্থান ব্যবহার করছে
+{0} is using the camera	{0} ক্যামেরা ব্যবহার করছে
+{0} is using the microphone	{0} মাইক্রোফোন ব্যবহার করছে
+{0} used the camera	{0} ক্যামেরা ব্যবহার করেছে
+{0} used the microphone	{0} মাইক্রোফোন ব্যবহার করেছে
+{0}: using your camera and microphone	{0}: আপনার ক্যামেরা ও মাইক্রোফোন ব্যবহার করছে
+{0}: using your camera	{0}: আপনার ক্যামেরা ব্যবহার করছে
+{0}: using your microphone	{0}: আপনার মাইক্রোফোন ব্যবহার করছে
+Last: {0}, camera, {1}	সর্বশেষ: {0}, ক্যামেরা, {1}
+Last: {0}, microphone, {1}	সর্বশেষ: {0}, মাইক্রোফোন, {1}
+1 open port	1টি খোলা পোর্ট
+{0} open ports	{0}টি খোলা পোর্ট
+1 start-up item	1টি স্টার্ট-আপ আইটেম
+{0} start-up items	{0}টি স্টার্ট-আপ আইটেম
+1 app on the camera	ক্যামেরায় 1টি অ্যাপ
+{0} apps on the camera	ক্যামেরায় {0}টি অ্যাপ
+1 app on the microphone	মাইক্রোফোনে 1টি অ্যাপ
+{0} apps on the microphone	মাইক্রোফোনে {0}টি অ্যাপ
+Camera and microphone aren't being watched	ক্যামেরা ও মাইক্রোফোন নজরে রাখা হচ্ছে না
+Recording is paused	রেকর্ডিং থামানো আছে
+Watch my security or History is off	আমার নিরাপত্তা দেখা বা ইতিহাস বন্ধ আছে
+Not being watched	নজরে রাখা হচ্ছে না
+{0} reached an address used by a tracker: {1}	{0} একটি ট্র্যাকারের ব্যবহৃত ঠিকানায় পৌঁছেছে: {1}

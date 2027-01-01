@@ -180,7 +180,7 @@ namespace AdeeboMeter
             tabs = new FlowLayoutPanel { Dock = DockStyle.Top, Height = Sc(48), BackColor = Theme.Page, Padding = new Padding(Sc(10), Sc(4), 0, 0), WrapContents = false };
             // six sections, each with its own pages underneath (room to grow without the tab row falling off the edge)
             // the bar (five sections + More, the user's order) is built by BuildNavBar (FullView.Nav) once the pages exist
-            subTabs = new FlowLayoutPanel { Dock = DockStyle.Top, Height = Sc(48), BackColor = Theme.Page, Padding = new Padding(Sc(14), Sc(5), 0, 0), WrapContents = true, Visible = false };
+            subTabs = new FlowLayoutPanel { Dock = DockStyle.Top, Height = Sc(48), BackColor = Theme.Page, Padding = new Padding(Sc(14), Sc(5), AgainRoom(), 0), WrapContents = true, Visible = false }; AgainBuild(subTabs);
             tabLine = new Panel { Dock = DockStyle.Top, Height = 1, BackColor = Theme.Track, Tag = "line" };
             // Small screens / high scaling: switch to short tab names instead of letting tabs fall off the edge.
             subTabs.Resize += delegate { FitTabs(); SizeSubTabs(); };   /* 2 Dec: as tall as the rows it uses (SizeSubTabs) */
@@ -264,7 +264,6 @@ namespace AdeeboMeter
             healthPage = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Page, Visible = false };
             var hb = new FlowLayoutPanel { Dock = DockStyle.Top, Height = Sc(64), BackColor = Theme.Page, Padding = new Padding(Sc(21), Sc(14), 0, 0), WrapContents = false };
             healthBtn = new PillButton(L.T("Run health check"), PillButton.K.Primary); healthBtn.Click += delegate { StartHealth(); };
-            hb.Controls.Add(healthBtn);
             foreach (var t in new[] { new[] { "precall", L.T("Pre-call check") }, new[] { "dns", "DNS speed test" }, new[] { "vpn", "VPN map" }, new[] { "see", L.T("What can AdeeboMeter see here?") } })
             {
                 var tb = new PillButton(t[1], PillButton.K.Chip) { Action = true, Tag = t[0], Margin = new Padding(Sc(8), Sc(3), 0, 0) };
@@ -358,6 +357,7 @@ namespace AdeeboMeter
             Controls.Add(body); Controls.Add(footer); headLine = new Panel { Dock = DockStyle.Top, Height = 1, BackColor = Theme.Line, Tag = "line" }; Controls.Add(headLine); Controls.Add(pathPanel); Controls.Add(header); Controls.Add(BuildSideNav());   /* the sidebar docks last: full height, left of everything */
             // docking adds the fill first, which would make Tab visit the page before its tabs: put reading order back
             header.TabIndex = 0; pathPanel.TabIndex = 1; body.TabIndex = 2; footer.TabIndex = 3; left.TabIndex = 0; side.TabIndex = 1;
+            left.Controls.Add(againBtn);   /* over the tab row's right end (FullView.Again.cs) */
             int ti = 0; foreach (var c in left.Controls.Cast<Control>().Where(c => c.Dock == DockStyle.Top).OrderBy(c => c.Top)) c.TabIndex = ti++;
             foreach (var c in left.Controls.Cast<Control>().Where(c => c.Dock != DockStyle.Top)) c.TabIndex = 100 + ti++;
             pathPanel.Height = PathHeight; ApplyLayout(); ApplyMode();
@@ -639,7 +639,7 @@ namespace AdeeboMeter
             SetTipKey(null); ThemeScrollbars(leftPane ?? (Control)this);
             if (tab != "live" && live.Running && !liveByShell) { LiveOff(false); liveView = null; }   /* started from the Terminal (capture start): it keeps running until capture stop or its limit */   /* hunt 19 H6-1: the button says Stopping... and waits until it has */
             if (minePage != null) minePage.Visible = tab == "mine";
-            foreach (Control c in subTabs.Controls) ((PillButton)c).Selected = (string)c.Tag == TabOf(tab); BackShow();
+            foreach (Control c in subTabs.Controls) ((PillButton)c).Selected = (string)c.Tag == TabOf(tab); BackShow(); if (tab == "overview") HomeRun(); AgainShow();
         }
         // 25 Dec (Adeeb: "the first tab called summary"): the sections with several pages open on their Summary (FullView.Plain.cs)
         // sections: id, name, then its pages in order (the first is where the section opens the first time)
@@ -652,7 +652,7 @@ namespace AdeeboMeter
             new[] { "home", "Home", "overview", "guide" },
             new[] { "check", "My Internet", "sumnet", "mynet", "break", "outages", "dest" },   /* 13 Dec (Adeeb): Network story moved here from History */   /* 5 Dec (Adeeb): Internet traffic, Where's the break?, World outages, Check a destination */   /* 5 Dec (Adeeb, the My Internet blueprint): the section is My Internet - who this PC talks to, the world's outages, then one destination */
             new[] { "pc", "My PC", "sumpc", "care", "storage", "hw", "procs", "link" },   /* 21 Dec (Adeeb: "build all"): GPU and Hardware */
-            new[] { "myapps", "My Apps", "sumapps", "apps", "startup" },   /* 21 Dec (Adeeb): My apps moved here; Passport and Start-up are new */
+            new[] { "myapps", "My Apps", "sumapps", "apps", "passport", "startup" },   /* 21 Dec (Adeeb): My apps moved here; Passport and Start-up are new */
             new[] { "sec", "My Security", "sumsec", "security", "conn", "privacy", "world" },   /* 21 Dec (Adeeb: "build all"): the old Security page is the Checkup, Connections moved here; Overview, Privacy and World are new */
             new[] { "machines", "My Machines", "machines", "mcompare", "mdetail" },   /* 30 Dec (Adeeb): your own computers in one place - in the bar only once it's switched on (Cfg.NavOff) */
             new[] { "toolbox", "Toolbox", "toolbox" },
@@ -678,7 +678,7 @@ namespace AdeeboMeter
         // 26 Dec (Adeeb: "see where we can simplify"): pages that show more of another page have no tab of their own. They open from that
         // page and lead back to it: page, the page it belongs to
         internal static readonly Dictionary<string, string> Under = new Dictionary<string, string>(StringComparer.Ordinal) {
-            { "gpu", "hw" }, { "health", "care" }, { "live", "conn" }, { "passport", "apps" }, { "secview", "security" }, { "travel", "dest" }, { "trsave", "sumtrade" } };
+            { "gpu", "hw" }, { "health", "care" }, { "live", "conn" }, { "secview", "security" }, { "travel", "dest" }, { "trsave", "sumtrade" } };
         internal static string TabOf(string page) { string p; return Under.TryGetValue(page, out p) ? p : page; }
         static string SecOf(string page) { page = TabOf(page); foreach (var sc in Secs) for (int i = 2; i < sc.Length; i++) if (sc[i] == page) return sc[0]; return ""; }
         internal static IEnumerable<KeyValuePair<string, string[]>> PageNames() { return tabNames; }   /* Ask pilot: the pages, as MindBot's app map */
@@ -714,6 +714,7 @@ namespace AdeeboMeter
             btns = btns.Where(b => PageOn((string)b.Tag)).ToList(); subTabs.Controls.AddRange(btns.ToArray());
             foreach (var c in btns) { string[] n; if (tabNames.TryGetValue((string)c.Tag, out n)) c.Text = n[shortTabs ? 1 : 0]; }
             OwnTabs();
+            var pad = new Padding(subTabs.Padding.Left, subTabs.Padding.Top, AgainRoom(), 0); if (subTabs.Padding != pad) subTabs.Padding = pad;   /* Check again in this language */
             longNeed = 0; subTabs.ResumeLayout(); UpdateBadges(); SizeSubTabs();
             subTabs.Invalidate(true);   /* V01: the strip and every tab repaint after a swap - left alone, the last section's tab edges stayed as square lines */
         }

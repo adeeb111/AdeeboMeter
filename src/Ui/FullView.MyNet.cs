@@ -86,6 +86,7 @@ namespace AdeeboMeter
             var v = MyNet.Current; var ranks = AppRanks(v);
             y = Kit.Header(g, x, y, w, "world", "Internet traffic", MyNetStatus(v), "dest");
 
+            { bool rb = AppBytes.Busy || MyNet.Current.Running; Again(mynetCanvas, L.T(rb ? "Reading..." : "Check again"), rb ? (Action)null : delegate { AppBytes.Refresh(true); MyNet.Start(M, 0); }); }
             y = PaintDataByApp(g, x, y, w);   /* 1.1.9: what ate my internet, first (FullView.DataByApp.cs) */
 
             // ---- the controls: a snapshot, three timed watches, Live; Stop while it runs; the Explorer

@@ -218,7 +218,7 @@ namespace AdeeboMeter
                 if (s == null)
                 {
                     var card = new RectangleF(x, y, w, 70 * S); Theme.Fill(g, card, 12 * S, Theme.Soft);
-                    Draw.Str(g, storageLooking ? L.T("Reading...") : storageBusy ? L.T("The first look can take 20 minutes or more on a full drive. You can use the rest of the app meanwhile.") : L.T("Press Scan now to see what fills this drive."), Draw.fBody, sub, new RectangleF(card.X + 18 * S, card.Y + 14 * S, card.Width - 36 * S, card.Height - 20 * S), WrapFmt());
+                    Draw.Str(g, storageLooking ? L.T("Reading...") : storageBusy ? L.T("The first look can take 20 minutes or more on a full drive. You can use the rest of the app meanwhile.") : L.T("Press Check now to see what fills this drive."), Draw.fBody, sub, new RectangleF(card.X + 18 * S, card.Y + 14 * S, card.Width - 36 * S, card.Height - 20 * S), WrapFmt());
                     return card.Bottom + 12 * S;
                 }
 

@@ -86,12 +86,12 @@ namespace AdeeboMeter
                 var snap = WorldOutages.Last();
                 if (outTab == "map" || outTab == "day")   /* Refresh fetches the world's outages - Where's the break? has its own button */
                 {
-                    string rl = outBusy ? L.T("Refreshing...") : L.T("Check again");   /* 21 Dec (Adeeb): one name, and it stands out */ float rw = g.MeasureString(rl, Draw.fBody).Width + 28 * S;
+                    if (!WorldOutages.Allowed) Again(outCanvas, null, null);
                     if (WorldOutages.Allowed)
                     {
-                        var rb = outBusy ? MkBtn(g, rl, x + w - rw, y, false) : AgainBtn(g, rl, x + w - rw, y); if (!outBusy) { Act(outCanvas, rb, OutRefresh); AccAt(outCanvas, Tuple.Create(rl, Rectangle.Round(rb), (Action)OutRefresh)); }
+                        Again(outCanvas, L.T(outBusy ? "Checking..." : "Check again"), outBusy ? (Action)null : OutRefresh);
                         string when = snap == null ? L.T("Not fetched yet") : L.T("updated") + " " + Ago(snap.Fetched);   /* 19 Dec (H5-22): when this PC fetched it - the rows age by the same clock */
-                        var ws = g.MeasureString(when, Draw.fSmall); Draw.Str(g, when, Draw.fSmall, muted, rb.X - ws.Width - 10 * S, y + 8 * S);
+                        var ws = g.MeasureString(when, Draw.fSmall); Draw.Str(g, when, Draw.fSmall, muted, x + w - ws.Width, y + 8 * S);
                     }
                     else
                     {

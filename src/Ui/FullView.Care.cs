@@ -298,8 +298,7 @@ namespace AdeeboMeter
                 /* 2 Dec (Adeeb: the ring "isn't going with the flow, it's distracting"): no ring - the verdict in words, and one thin bar
                    of eight parts under it, one per area in the order of the cards below (grey = not checked) */
                 float ring = 50 * S; var sumR = new RectangleF(x, y, w, ring + 4 * S); careRects["summary"] = sumR;
-                float bw = busy ? 0 : g.MeasureString(L.T("Check again"), Draw.fBody).Width + 40 * S;
-                float sx = x, sw = Math.Max(60 * S, w - bw);
+                float sx = x, sw = w;
                 {
                     float segW = Math.Min(28 * S, (sw - 7 * 3 * S) / Math.Max(1, tiles.Count)), segX = sx;
                     foreach (var t in tiles) { Color sc = CareRunState(t.Id, answered, busy, now) != 0 || !t.Known || t.Failed ? Theme.Line : t.Info ? Theme.Muted : Theme.Lv(t.Lv);   /* "Checked" (information only) is never green; an area not re-checked yet in this run is grey, like the count says */ Theme.Fill(g, new RectangleF(segX, y + 40 * S, segW, 4 * S), 2 * S, sc); segX += segW + 3 * S; }
@@ -310,11 +309,7 @@ namespace AdeeboMeter
                 Draw.Str(g, head, Draw.fHead, ink, new RectangleF(sx, y + 4 * S, hw, 28 * S), nowrap);
                 using (var rf = RtlLine(rest, nowrap)) Draw.Str(g, rest, Draw.fSmall, sub, new RectangleF(sx + hw + 10 * S, y + 4 * S + Kit.Drop(Draw.fHead, Draw.fSmall), Math.Max(10 * S, sw - hw - 10 * S), Draw.fSmall.GetHeight(g) + 2), rf);   /* the counts beside the verdict, one line */
                 AccAt(careCanvas, Tuple.Create(head + ". " + rest, Rectangle.Round(sumR), (Action)null));
-                if (!busy)
-                {
-                    float pw = g.MeasureString(L.T("Check again"), Draw.fBody).Width + 28 * S; var bb = AgainBtn(g, L.T("Check again"), x + w - pw, y + 4 * S);   /* 21 Dec: filled - "it needs to be visible" */
-                    Act(careCanvas, bb, delegate { careAt = DateTime.MinValue; CareCheck(); }); AccAt(careCanvas, Tuple.Create(L.T("Check again"), Rectangle.Round(bb), (Action)delegate { careAt = DateTime.MinValue; CareCheck(); }));
-                }
+                Again(careCanvas, L.T(busy ? "Checking..." : "Check again"), busy ? (Action)null : delegate { careAt = DateTime.MinValue; CareCheck(); });
                 y += ring + 22 * S;
 
                 // ---- the eight areas: icon in its colour, the state word, the area's line, the tools it's made of

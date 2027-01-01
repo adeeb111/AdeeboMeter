@@ -30,7 +30,7 @@ namespace AdeeboMeter
         static R Known(string t, string near, Dictionary<string, object> c, string was, Monitor M, List<object> checks, int depth)
         {
             var now = DateTime.Now; var w = WhenIn(t, now); bool past = Past(w, now);
-            return GamePing(t, M) ?? Provider(t, M) ?? Throttling(t) ?? Rule(t) ?? Self(t, near, M) ?? (past ? null : Meaning(t)) ?? Spans(t, near, w, M) ?? Dropped(t, near, w, M) ?? Bads(t, w, M) ?? (past || w.Ahead ? null : Fact(t, near, M));
+            return GamePing(t, M) ?? Provider(t, M) ?? Throttling(t) ?? Rule(t) ?? Self(t, near, M) ?? PvAnswer(t, w) ?? (past ? null : Meaning(t)) ?? Spans(t, near, w, M) ?? Dropped(t, near, w, M) ?? Bads(t, w, M) ?? (past || w.Ahead ? null : Fact(t, near, M));
         }
 
         // ---------------------------------------------------------------- "is that normal?"

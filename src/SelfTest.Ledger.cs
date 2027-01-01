@@ -365,6 +365,7 @@ namespace AdeeboMeter
                     var ss = SecWatch.Sessions(DateTime.Today);
                     var teams = ss.FirstOrDefault(z => z.App == "Teams"); if (teams == null || teams.Open || Math.Abs((teams.Stop - teams.Start).TotalMinutes - 42) > 0.1) bad.Add("camera session not closed at 42 min");
                     if (!ss.Any(z => z.App == "Zoom" && z.Open)) bad.Add("open microphone use");
+                    SecWatch.Cams(new List<PcKnows.Use> { U("microphone", "Zoom", t0.AddHours(3), t0.AddHours(3).AddMinutes(5), false) }); if (SecWatch.Sessions(DateTime.Today).Any(z => z.Open)) bad.Add("a microphone use that ended between two looks is still open");
                     double usual;
                     if (SecWatch.BigUpload(300L << 20, 300L << 20, out usual)) bad.Add("300 MB isn't big");
                     if (!SecWatch.BigUpload(2L << 30, 2L << 30, out usual)) bad.Add("2 GB from an app that never uploaded");
@@ -380,7 +381,7 @@ namespace AdeeboMeter
                 var apps = new List<PcSecure.App> { new PcSecure.App { Name = "WinRAR 6.02 (64-bit)", Installed = DateTime.Today.AddDays(-100) }, new PcSecure.App { Name = "Mozilla Firefox (x64 en-US)", Installed = DateTime.Today } };
                 var fl = WorldThreats.Flaws(kev, apps, DateTime.Today, 7);
                 if (fl.Count != 3 || fl[0].Cve != "CVE-1" || fl[0].State != 2 || fl.First(f => f.Cve == "CVE-2").State != 0 || fl.First(f => f.Cve == "CVE-3").State != 3) bad.Add("flaws this week: " + string.Join(",", fl.Select(f => f.Cve + "=" + f.State)));
-                foreach (var tool in new[] { "security_events", "privacy_log", "world_snapshot" })
+                foreach (var tool in new[] { "security_events", "privacy_log", "privacy", "world_snapshot" })
                 {
                     if (!Mcp.Tools.Any(t => t[0] == tool && t[3] == "1")) bad.Add(tool + " missing or not read-only");
                     var r = Memory.Answer(tool, new Dictionary<string, object>()); if (!r.Item1 || !(Json.Parse(r.Item2) is Dictionary<string, object>)) bad.Add(tool + " answer");
@@ -409,6 +410,7 @@ namespace AdeeboMeter
                     SecWatch.Said.Clear();
                     if (SecWatch.WifiRank("WPA2-Personal") != 2 || SecWatch.WifiRank("WPA3-Personal") != 3 || SecWatch.WifiRank("Open") != 0 || SecWatch.WifiRank("WEP") != 0 || SecWatch.WifiRank("WPA-Personal") != 1 || SecWatch.WifiRank("") != -1) bad.Add("Wi-Fi ranks");
                     SecWatch.Wifi("Home", "WPA2-Personal"); SecWatch.Wifi("Home", "WPA2-Personal"); SecWatch.Wifi("Cafe", "Open"); if (SecWatch.Said.Count != 0) bad.Add("an open café network was said");
+                    SecWatch.Wifi("Both", "WPA3-Personal"); SecWatch.Wifi("Both", "WPA2-Personal"); if (SecWatch.Said.Count != 0) bad.Add("one router's WPA2 band called less secure");
                     SecWatch.Wifi("Home", "Open"); SecWatch.Wifi("Home", "Open"); if (SecWatch.Said.Count != 1 || !SecWatch.Said[0][1].Contains("Home")) bad.Add("Wi-Fi downgrade: " + SecWatch.Said.Count);
                     SecWatch.Said.Clear();
                     var caps = SecWatch.Caps("Chrome=50; OneDrive = 20,Bad; X=-1; Big=1e9"); if (caps.Count != 2 || caps["onedrive"] != 20) bad.Add("limits parse: " + SecWatch.CapsText(caps));
@@ -425,7 +427,7 @@ namespace AdeeboMeter
                 finally { SecWatch.TestingSet(false); SecWatch.ResetForTest(); }
                 var t0 = DateTime.Today.AddDays(-2).AddHours(1);
                 var mins = Enumerable.Range(0, 400).Select(i => new Mins.M1 { T = t0.AddMinutes(i), MbDown = 2, MbUp = 0.5, Net = 20, Gw = 2, Loss = 0, Cpu = 10, Mem = 50 }).ToList();
-                var evs = new List<Ledger.E> { new Ledger.E { Kind = "update", Lv = 0 }, new Ledger.E { Kind = "inet", Lv = 2 }, new Ledger.E { Kind = "app", Lv = 1 }, new Ledger.E { Kind = "security", Lv = 0 } };
+                var evs = new List<Ledger.E> { new Ledger.E { Kind = "update", Lv = 0 }, new Ledger.E { Kind = "inet", Lv = 2 }, new Ledger.E { Kind = "app", Lv = 1 }, new Ledger.E { Kind = "app", Lv = 3 }, new Ledger.E { Kind = "security", Lv = 0 } };
                 var aw = Away.Build(t0, t0.AddMinutes(480), mins, evs);
                 if (aw.Minutes != 480 || aw.Watched != 400 || Math.Abs(aw.DownMb - 800) > 0.01 || aw.Updates != 1 || aw.Drops != 1 || aw.NewApps != 1 || aw.Security != 0) bad.Add("away summary");
                 Away.SetForTest(aw); if (Away.Last != null) bad.Add("an away more than 12 hours old shown");
