@@ -48,7 +48,12 @@ namespace AdeeboMeter
             if (nic == null) lock (m.L) nic = m.Primary;   /* a VPN's own packets leave through the real adapter under it */
             try { string asn = WorldOutages.MyAsn(m) ?? ""; if (asn != "") f.Isp = "AS" + asn.TrimStart('A', 'S', 'a', 's'); } catch (Exception e) { if (e is OutOfMemoryException) throw; }
             if (nic == null) return f;
-            f.Screen = HwLive.ScreenNow(); f.Adapter = nic.Name; f.WireBps = nic.Speed; f.Wifi = nic.NetworkInterfaceType == NetworkInterfaceType.Wireless80211; f.Mobile = nic.NetworkInterfaceType == NetworkInterfaceType.Wwanpp || nic.NetworkInterfaceType == NetworkInterfaceType.Wwanpp2; var p = nic.GetIPProperties(); bool six = !viaVpn && target != null && target.AddressFamily == AddressFamily.InterNetworkV6;
+#if LINUX
+            f.Screen = Nix.Screen();
+#else
+            f.Screen = HwLive.ScreenNow();
+#endif
+            f.Adapter = nic.Name; f.WireBps = nic.Speed; f.Wifi = nic.NetworkInterfaceType == NetworkInterfaceType.Wireless80211; f.Mobile = nic.NetworkInterfaceType == NetworkInterfaceType.Wwanpp || nic.NetworkInterfaceType == NetworkInterfaceType.Wwanpp2; var p = nic.GetIPProperties(); bool six = !viaVpn && target != null && target.AddressFamily == AddressFamily.InterNetworkV6;
             var mac = nic.GetPhysicalAddress().GetAddressBytes(); if (mac.Length == 6) f.Mac = string.Join(":", mac.Select(b => b.ToString("x2", CultureInfo.InvariantCulture)));
             var fam = six ? AddressFamily.InterNetworkV6 : AddressFamily.InterNetwork; var ua = p.UnicastAddresses.Where(u => u.Address.AddressFamily == fam).OrderByDescending(u => u.Address.ToString() == localIp).FirstOrDefault();
             if (ua != null)
@@ -76,6 +81,8 @@ namespace AdeeboMeter
                     if (b != null) { f.Mhz = b.FreqMHz; f.Width = b.Width; f.Rssi = b.Rssi; }
                 }
             } catch (Exception e) { if (e is OutOfMemoryException) throw; }
+#else
+            Nix.Facts(f, nic.Name, target);
 #endif
             return f;
         }

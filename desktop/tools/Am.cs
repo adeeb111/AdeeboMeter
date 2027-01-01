@@ -10,10 +10,10 @@ namespace AdeeboMeter
 {
     static class Am
     {
-        static readonly HashSet<string> files = new HashSet<string> { "certfile", "chain", "pfx", "csr", "certconv", "hashf", "certmatch", "certlive", "certcmp", "encrypt", "decrypt" };   /* a file here is a file of this folder */ static bool colour; static string In(string c, string s) { return colour ? "\x1b[" + c + "m" + s + "\x1b[0m" : s; }
+        static readonly HashSet<string> files = new HashSet<string> { "certfile", "chain", "pfx", "csr", "certconv", "hashf", "certmatch", "certlive", "certcmp", "encrypt", "decrypt" };   /* a file here is a file of this folder */ static bool colour; internal static string In(string c, string s) { return colour ? "\x1b[" + c + "m" + s + "\x1b[0m" : s; }
         public static int Go(string[] a)
         {
-            colour = !Console.IsOutputRedirected && Environment.GetEnvironmentVariable("NO_COLOR") == null; string none; var all = FullView.Listed(out none).ToDictionary(t => t[0]); if (a.Length == 0 || a[0] == "help" || a[0] == "--help") { List(all); return 0; }
+            colour = !Console.IsOutputRedirected && Environment.GetEnvironmentVariable("NO_COLOR") == null; if (a.Length > 0 && a[0] == "journey") return Trek.Cli(a.Skip(1).ToList()); if (a.Length > 0 && a[0] == "allchecks") return Checks.Cli(a.Skip(1).ToList()); string none; var all = FullView.Listed(out none).ToDictionary(t => t[0]); if (a.Length == 0 || a[0] == "help" || a[0] == "--help") { List(all); return 0; }
             string[] me; if (!all.TryGetValue(a[0], out me))
             {
                 var near = all.Values.Where(t => t[0].Contains(a[0], StringComparison.OrdinalIgnoreCase) || t[1].Contains(a[0], StringComparison.OrdinalIgnoreCase)).Take(12).ToList(); if (near.Count == 0) { Console.Error.WriteLine("am: no tool \"" + a[0] + "\". All of them: am"); return 2; } foreach (var t in near) Console.WriteLine("  " + In("34", t[0].PadRight(14)) + t[1]); return 2;
@@ -31,15 +31,15 @@ namespace AdeeboMeter
         {
             int w; try { w = Console.IsOutputRedirected ? 80 : Math.Max(40, Console.WindowWidth); } catch (IOException) { w = 80; } const int cell = 42; int cols = Math.Max(1, w / cell), at = 0; Action end = () => { if (at > 0) Console.WriteLine(); at = 0; };
             foreach (var raw in FullView.ListText().Split('\n')) { string l = raw.Trim(); if (l == "" || l[0] == '#') continue; if (l[0] == '=') { end(); Console.WriteLine("\n" + In("1", l.Substring(1).Split('|')[1].Trim())); continue; } if (l[0] == '+') continue; foreach (var id in l.Split(' ')) { string[] t; if (!all.TryGetValue(id, out t)) continue; string n = t[1].Length > cell - 16 ? t[1].Substring(0, cell - 17) + "…" : t[1]; Console.Write(In("34", id.PadRight(14)) + n.PadRight(cell - 14)); if (++at == cols) end(); } } end();
-            Console.WriteLine("\n  am <tool>            what it needs\n  am dig example.com   run it\n  adeebometer          ping, trace, speed_test, wifi_nearby and how the network is");
+            Console.WriteLine("\n  am <tool>            what it needs\n  am dig example.com   run it\n  am journey <site> [step or layer] [--bits]   one packet to a site and back, step by step; 14 or L2 shows those in full, --bits the frame bit by bit\n  am allchecks [start|stop]                    what every check last said, worst first; start runs them all once\n  adeebometer          ping, trace, speed_test, wifi_nearby and how the network is");
         }
         public static bool Bad;   /* something red was found: a script learns it from the exit code (1) */
-        static string said = ""; static void Wipe() { if (said != "") Console.Error.Write("\r\x1b[K"); said = ""; }
-        static void Status(string s) { if (Console.IsErrorRedirected || !colour) return; Wipe(); if (s != "") { said = s.Length > 70 ? s.Substring(0, 70) : s; Console.Error.Write(In("2", said)); } }
+        static string said = ""; internal static void Wipe() { if (said != "") Console.Error.Write("\r\x1b[K"); said = ""; }
+        internal static void Status(string s) { if (Console.IsErrorRedirected || !colour) return; Wipe(); if (s != "") { said = s.Length > 70 ? s.Substring(0, 70) : s; Console.Error.Write(In("2", said)); } }
         static void Row(int lv, string n, string v, string adv)
         {
             if (lv == 2) Bad = true; Wipe(); if (lv < 0) { Console.WriteLine("\n" + In("1", Clean(n)) + (v == "" ? "" : "  " + In("2", Clean(v)))); return; } if (lv == 5 || lv == 8) { Console.WriteLine("  " + Clean(n == "" ? v : n)); return; } var l = Clean(v).Split('\n'); Console.WriteLine("  " + In(lv == 0 ? "32" : lv == 1 ? "33" : lv == 2 ? "31" : "2", lv == 0 ? "✓" : lv == 1 ? "!" : lv == 2 ? "✗" : "·") + " " + Clean(n).PadRight(24) + " " + l[0]); foreach (var m in l.Skip(1)) Console.WriteLine(new string(' ', 29) + m); if (adv != "") Console.WriteLine(new string(' ', 29) + In("2", Clean(adv)));
         }
-        static string Clean(string s) { return new string((s ?? "").Where(c => c == '\n' || !char.IsControl(c)).ToArray()); }   /* what a server sent can't steer the terminal */
+        internal static string Clean(string s) { return new string((s ?? "").Where(c => c == '\n' || !char.IsControl(c)).ToArray()); }   /* what a server sent can't steer the terminal */
     }
 }

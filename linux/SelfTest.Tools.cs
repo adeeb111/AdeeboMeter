@@ -2,6 +2,7 @@
 // on this device, and a real test in a program of its own. Nothing leaves the device.
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Net;
@@ -41,6 +42,36 @@ namespace AdeeboMeter
                 var l = new[] { Bss("Home", 5180, -55, true, true, Rsn(2, 8)), Bss("Home", 5200, -70, false, true, Rsn(2)), Bss("Caf\u00E9\n", 2437, -60, false, false, new byte[0]), Bss("", 6115, -80, false, true, Rsn(8)), Bss("Old", 2484, -90, false, true, new byte[] { 221, 4, 0, 0x50, 0xF2, 1 }), Bss("Work", 2412, -65, false, true, Rsn(1)), Bss("Older", 2472, -65, false, true, new byte[] { 48, 200, 1 }) }.ToList();
                 Is(string.Join(";", l.Select(x => x.Ssid + "," + Wifi.Band(x.Mhz) + "," + Wifi.Channel(x.Mhz) + "," + x.Lock)), "Home,5,36,WPA2 and WPA3;Home,5,40,WPA2;Caf\u00E9,2.4,6,open;,6,33,WPA3;Old,2.4,14,WPA, old;Work,2.4,1,company sign-in;Older,2.4,13,WEP, unsafe", "list"); Is(Wifi.One(new Dictionary<int, byte[]> { { 47, new byte[] { 9, 0, 1 } } }) == null, true, "damaged");
                 var s = new Sheet(); for (int i = 0; i < 4; i++) l.Add(Bss("N" + i, 5180, -60, false, true, Rsn(2))); NetTools.Show(l, true, s); Is(s.Short, "10 Wi-Fi networks around. Yours is at 90%, and its channel is crowded.", "short"); Is(s.Rows[0].Item2 + s.Rows[0].Item3, "Home90%   5 GHz, channel 36   WPA2 and WPA3   2 access points   yours", "mine"); Is(s.Rows.Any(r => r.Item2 == "(hidden)"), true, "hidden");
+            });
+            T("Wi-Fi of its own: how wide the channel is, what it sends at, and which Wi-Fi that is", () =>
+            {
+                var r = new Wifi.Now(); Wifi.About(new Dictionary<int, byte[]> { { 159, BitConverter.GetBytes(3) }, { 38, BitConverter.GetBytes(5220) } }, r); Wifi.Station(new Dictionary<int, byte[]> { { 21, At(13, new byte[] { 206 }).Concat(At(14, At(5, BitConverter.GetBytes(8600)))).Concat(At(8, At(5, BitConverter.GetBytes(12010)).Concat(At(13, new byte[] { 11 })).ToArray())).ToArray() } }, r);
+                Is(r.Width + "|" + r.Mbps.ToString("0", CultureInfo.InvariantCulture) + "|" + r.TxMbps.ToString("0", CultureInfo.InvariantCulture) + "|" + r.Gen + "|" + r.Dbm, "80|860|1201|6|-50", "read");
+            });
+            T("journey: the way out of the table, the router's MAC, and a whole one to a small server; what isn't seen is named", () =>
+            {
+                string h = "Iface\tDestination\tGateway\tFlags\tRefCnt\tUse\tMetric\tMask\tMTU\tWindow\tIRTT\n", table = h + "eth0\t00000000\t0100000A\t0003\t0\t0\t100\t00000000\t0\t0\t0\nwlan0\t00000000\t0101A8C0\t0003\t0\t0\t600\t00000000\t0\t0\t0\neth0\t0000000A\t00000000\t0001\t0\t0\t100\t00FFFFFF\t0\t0\t0\neth0\t00000B0A\tFE00000A\t0003\t0\t0\t0\t0000FFFF\t0\t0\t0\nwlan0\t00000C0A\t00000000\t0200\t0\t0\t0\t0000FFFF\t0\t0\t0\nbroken";
+                Func<uint, string> way = a => { var w = NetTools.Way(table, a); return w == null ? "none" : w.Item1 + "," + w.Item2 + "," + w.Item3; }; Is(way(0x01010101), "eth0,10.0.0.1,0", "far"); Is(way(0x0A000007), "eth0,,24", "near"); Is(way(0x0A0B0101), "eth0,10.0.0.254,16", "its own route"); Is(NetTools.Way(h, 1) == null, true, "no route");
+                string arp = "IP address       HW type     Flags       HW address            Mask     Device\n10.0.0.1         0x1         0x2         02:00:00:00:00:02     *        eth0\n10.0.0.9         0x1         0x0         00:00:00:00:00:00     *        eth0\n"; Is(NetTools.MacOf(arp, "10.0.0.1") + "|" + NetTools.MacOf(arp, "10.0.0.9") + "|" + NetTools.MacOf(arp, "10.0.0.2"), "02:00:00:00:00:02||", "MAC");
+                var l = new TcpListener(IPAddress.Parse("127.0.0.2"), 0); l.Start(); int port = ((IPEndPoint)l.LocalEndpoint).Port; new Thread(() => { try { using (var c = l.AcceptTcpClient()) { var s = c.GetStream(); s.Read(new byte[1024], 0, 1024); var o = Encoding.ASCII.GetBytes("HTTP/1.1 204 No Content\r\nSet-Cookie: secret=1\r\n\r\n"); s.Write(o, 0, o.Length); } } catch (SocketException) { } catch (IOException) { } }) { IsBackground = true }.Start();
+                try
+                {
+                    Func<string, Sheet> go = q => { var s = new Sheet(); NetTools.Do(NetTools.Find("journey"), new[] { q }, s, CancellationToken.None); return s; }; var t = go("http://127.0.0.2:" + port + "/"); string all = string.Join("; ", t.Rows.Select(r => r.Item2 + " " + r.Item3)); Is(all.Contains("Connect from port") && all.Contains("First answer 204 No Content") && all.Contains("NAT") && !all.Contains("secret") && !all.Contains("Certificate"), true, all); Is(((List<object>)t.Numbers["not_seen"]).Count, 3, "not seen");
+                    l.Stop(); Is(go("http://127.0.0.2:" + port + "/").Short.Contains("doesn't let it in"), true, "refused"); Is(go("http://127.0.0.1/").Short.Contains("never leaves it"), true, "itself"); Is(go("http://me:x@a.b/").Rows[0].Item1, 1, "a password in the address");
+                }
+                finally { l.Stop(); }
+            });
+            T("status says whether it starts with the system", () =>
+            {
+                string d = Path.Combine(Path.GetTempPath(), "ab-wants-" + Environment.ProcessId); try { Is(Place.StartsItself(d) == null, true, "no systemd"); Directory.CreateDirectory(d + "/etc/systemd/system/multi-user.target.wants"); Is(Place.StartsItself(d), false, "off"); File.CreateSymbolicLink(d + "/etc/systemd/system/multi-user.target.wants/adeebometer.service", "/etc/systemd/system/adeebometer.service"); Is(Place.StartsItself(d), true, "on, also when the link's end isn't there"); } finally { if (Directory.Exists(d)) Directory.Delete(d, true); }
+            });
+            T("the desktop's two questions: listed after the engine's, answered by its tools, off with tools=no", () =>
+            {
+                string asked = ""; Func<string, string, Tuple<bool, string>> run = (t, a) => { asked = t + a; return Tuple.Create(t != "all_checks", "{\"x\":1}"); }; Func<string, string> engine = q => Mcp.Handle(q, (t, a) => t == "__allowed" ? Mcp.Answer(null, t, a) : Tuple.Create(true, "{}")), ask = q => Mcp.AtDesk(q, null, engine, run);
+                Func<string, string> names = q => string.Join(",", ((List<object>)((Dictionary<string, object>)((Dictionary<string, object>)Json.ParseWhole(q))["result"])["tools"]).Cast<Dictionary<string, object>>().Select(x => (string)x["name"])); string list = "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\"}";
+                Func<string, string, string> call = (n, a) => "{\"jsonrpc\":\"2.0\",\"id\":7,\"method\":\"tools/call\",\"params\":{\"name\":\"" + n + "\",\"arguments\":" + a + "}}"; string r = ask(call("packet_journey", "{\"target\":\"example.com\",\"step\":\"L2\"}"));
+                Is(r.Contains("\"id\":7") && r.Contains("\"isError\":false") && asked.StartsWith("packet_journey{") && asked.Contains("\"step\":\"L2\""), true, r + asked); Is(ask(call("all_checks", "{}")).Contains("\"isError\":true"), true, "a refusal"); asked = ""; Is(ask(call("packet_journey", "{\"site\":\"a\"}")).Contains("isn't an input of packet_journey") && asked == "", true, "an unknown input"); Is(ask(call("status", "{}")) == null && ask("nonsense") == null, true, "the rest goes to the engine");
+                string n = names(ask(list)); Is(n.StartsWith("status,") && n.EndsWith(",packet_journey,all_checks"), true, n); Cfg.Tools = false; try { n = names(ask(list)); Is(n.Contains("packet_journey"), false, n); Is(ask(call("packet_journey", "{\"target\":\"a.b\"}")).Contains("off in the settings") && asked == "", true, "off"); } finally { Cfg.Tools = true; }
             });
             T("subnets", () => { Func<string, string> net = q => { var s = new Sheet(); NetTools.Subnet(new[] { q }, s, CancellationToken.None); return string.Join(";", s.Rows.Select(r => r.Item2 + "=" + r.Item3)); }; Is(net("192.168.1.10/24").Contains("Network=192.168.1.0/24") && net("10.1.2.3/20").Contains("First to last=10.1.0.1 to 10.1.15.254") && net("10.1.2.3 255.255.240.0").Contains("Network=10.1.0.0/20") && net("1.2.3.4/31").Contains("Addresses to use=2") && net("0.0.0.0/0").Contains("4,294,967,294"), true, "good ones"); foreach (var q in new[] { "", "1.2.3", "1.2.3.4/33", "1.2.3.4/255.0.255.0", "abc/8", "1.2.3.4/8/9" }) Is(net(q).StartsWith("Address / mask="), true, q); });
             T("speed test: the first seconds are left out, and the delay gets Windows' grade", () => { var m = Enumerable.Range(0, 81).Select(i => Tuple.Create(i / 10.0, (long)(i < 20 ? i * 10000 : 200000 + (i - 20) * 1250000))).ToList(); Is(Math.Round(Speed.Rate(m, 2)), 100, "rate"); Is(double.IsNaN(Speed.Rate(new List<Tuple<double, long>> { Tuple.Create(0.0, 0L), Tuple.Create(8.0, 0L) }, 2)), true, "nothing"); Is(Speed.Grade(10, 14) + Speed.Grade(10, 39) + Speed.Grade(10, 69) + Speed.Grade(10, 200) + Speed.Grade(10, 409) + Speed.Grade(10, 900) + Speed.Grade(double.NaN, 5), "A+ABCDF", "grade"); });

@@ -24,7 +24,7 @@ namespace AdeeboMeter
         public void Row(int level, string name, string value) { name = NetTools.Clean(name); value = NetTools.Clean(value); if (Rows.Count >= 200) return; Rows.Add(Tuple.Create(level, name, value)); if (Said != null) Said(level, name, value); }
         public void Num(string key, double v, int digits = 1) { Numbers[key] = double.IsNaN(v) || double.IsInfinity(v) ? null : (object)Math.Round(v, digits); }
     }
-    static class NetTools
+    static partial class NetTools
     {
         static readonly CultureInfo C = CultureInfo.InvariantCulture;
         public sealed class Tool { public string Id, Usage, Does; public int Min, Max, Limit; public Action<string[], Sheet, CancellationToken> Run; }
@@ -35,6 +35,7 @@ namespace AdeeboMeter
             new Tool { Id = "lookup", Usage = "lookup <name>", Does = "which addresses a name has", Min = 1, Max = 1, Limit = 15, Run = Lookup },
             new Tool { Id = "port", Usage = "port <name or address> <port,port>", Does = "is a port open", Min = 2, Max = 2, Limit = 50, Run = Port },
             new Tool { Id = "website", Usage = "website <address>", Does = "is it up, how fast, is its certificate good", Min = 1, Max = 1, Limit = 45, Run = Web },
+            new Tool { Id = "journey", Usage = "journey <website>", Does = "one packet there, step by step, as far as this device sees it", Min = 1, Max = 1, Limit = 45, Run = Journey },
             new Tool { Id = "speed_test", Usage = "speed_test", Does = "download, upload and the delay meanwhile (up to 500 MB)", Limit = 45, Run = Speed.Run },
             new Tool { Id = "wifi_nearby", Usage = "wifi_nearby", Does = "the Wi-Fi networks around, and which channels are full", Limit = 30, Run = Around },
             new Tool { Id = "addresses", Usage = "addresses", Does = "every adapter of this device", Limit = 10, Run = Mine },

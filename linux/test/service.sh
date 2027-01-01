@@ -60,6 +60,8 @@ sum() { python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); print(d["su
 has() { python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); sys.exit(not (d["finished"] and eval(sys.argv[2])))' "$WORK/tool.json" "$1" 2>/dev/null; }
 tool ping '{"host":"127.0.0.1"}'; has 'd["lost"]==0'; say $? "tool ping: $(sum)" "$(head -c 500 "$WORK/tool.json")"
 tool website '{"host":"cloudflare.com"}'; has 'd["code"]<400 and d["certificate_days"]>0'; say $? "tool website: $(sum)" "$(head -c 700 "$WORK/tool.json")"
+tool journey '{"host":"cloudflare.com"}'; has 'len(d["steps"])>5 and d["connect_ms"]>0 and d["certificate_days"]>0 and len(d["not_seen"])==3'; say $? "tool journey: $(sum)" "$(head -c 900 "$WORK/tool.json")"
+runuser -u $MATE -- $BIN ask status | python3 -c 'import json,sys; sys.exit(json.load(sys.stdin)["starts_with_system"]["on"] is not True)'; say $? "status says it starts with the system"
 tool addresses; has 'len(d["rows"])>2'; say $? "tool addresses: $(sum)" "$(head -c 500 "$WORK/tool.json")"
 tool speed_test; has 'd["download_mbps"]>1 and d["upload_mbps"]>1'; say $? "tool speed_test: $(sum)" "$(head -c 900 "$WORK/tool.json")"; echo "::notice::speed_test on this machine: $(sum)"
 tool speed_test; grep -q "ran a moment ago" "$WORK/tool.json"; say $? "a second speed test at once is refused" "$(head -c 300 "$WORK/tool.json")"

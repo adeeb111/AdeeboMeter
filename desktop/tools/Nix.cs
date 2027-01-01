@@ -30,7 +30,7 @@ namespace AdeeboMeter
         public void Dispose() { }
     }
     sealed class NotAllowed : Exception { public NotAllowed(string s) : base(s) { } }   /* asked, and this user may not: never counted as "no answer" */
-    static class Nix
+    static partial class Nix
     {
         [DllImport("libc", SetLastError = true)] static extern unsafe nint recvmsg(int fd, void* msg, int flags);
         static ushort seq;

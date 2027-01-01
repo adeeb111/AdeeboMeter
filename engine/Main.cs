@@ -78,8 +78,8 @@ To let another user ask: " + Place.LetIn;
                 case "events": { long n = 0; if (arg != "" && (!long.TryParse(arg, NumberStyles.None, CultureInfo.InvariantCulture, out n))) return Wrong("events takes an event number, 0 or more."); return Show("events_since", new Dictionary<string, object> { { "after", (double)n } }, json, Events); }
                 case "ask":
                     {
-                        if (!Mcp.Tools.Any(t => t[0] == arg)) return Wrong((arg == "" ? "ask needs a tool" : "There is no tool \"" + arg + "\"") + ": " + string.Join(", ", Mcp.Tools.Select(t => t[0])) + "."); Dictionary<string, object> args = null;
-                        if (a.Count > 2) { args = Json.Closed(a[2]) ? Json.ParseWhole(a[2]) as Dictionary<string, object> : null; if (args == null) return Wrong("The inputs have to be a JSON object, like {\"when\":\"today\"}."); } return Show(arg, args, true, null);
+                        bool desk = Mcp.HasDesk && Mcp.Desk.Any(t => t[0] == arg); if (!desk && !Mcp.Tools.Any(t => t[0] == arg)) return Wrong((arg == "" ? "ask needs a tool" : "There is no tool \"" + arg + "\"") + ": " + string.Join(", ", Mcp.Tools.Select(t => t[0])) + "."); Dictionary<string, object> args = null;
+                        if (a.Count > 2) { args = Json.Closed(a[2]) ? Json.ParseWhole(a[2]) as Dictionary<string, object> : null; if (args == null) return Wrong("The inputs have to be a JSON object, like {\"when\":\"today\"}."); } if (desk) { var r = Mcp.DeskRun(arg, Json.Write(args ?? new Dictionary<string, object>())); (r.Item1 ? Console.Out : Console.Error).WriteLine(r.Item2); return r.Item1 ? 0 : 1; } return Show(arg, args, true, null);
                     }
                 case "machines": return Machines(a.Skip(1).ToArray(), json);
                 case "mcp": return Door.Bridge();
@@ -130,7 +130,7 @@ To let another user ask: " + Place.LetIn;
         static void Status(Dictionary<string, object> d)
         {
             Console.WriteLine(S(d, "state").Replace('_', ' ') + " (" + S(d, "how_sure") + ") since " + S(d, "since", "-")); Console.WriteLine(S(d, "verdict")); var p = D(O(d, "path"));
-            foreach (var h in new[] { "home_network", "provider", "names", "internet" }) { var x = D(O(p, h)); var l = O(x, "level"); Console.WriteLine("  " + (l is double && (double)l < 3 ? new[] { "ok  ", "look", "BAD " }[(int)(double)l] : "?   ") + "  " + h.Replace('_', ' ').PadRight(13) + S(x, "says")); }
+            foreach (var h in new[] { "home_network", "provider", "names", "internet" }) { var x = D(O(p, h)); var l = O(x, "level"); Console.WriteLine("  " + (l is double && (double)l < 3 ? new[] { "ok  ", "look", "BAD " }[(int)(double)l] : "?   ") + "  " + h.Replace('_', ' ').PadRight(13) + S(x, "says")); } var on = O(d, "starts_with_system"); if (on != null) Console.WriteLine("  restart        " + (S(D(on), "on") == "yes" ? "starts with the system" : "doesn't start with the system - " + S(D(on), "why_not")));
         }
         static void Outages(Dictionary<string, object> d)
         {

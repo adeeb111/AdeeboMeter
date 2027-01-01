@@ -14,8 +14,8 @@ the Pi all day and answers when MindBot asks. It stays local: no open network po
 | What's new since event 4812? | Events by number (the ledger) |
 | How are you feeling? | Pi heat, power, memory and disk |
 
-Left out: the widget, all pages, Gamer, Streaming, Markets, My Security, capture, the phone remote, the other 200+ tools. Since 29 Dec 2026 the engine has ten tools of its own
-(`linux/Tools/`): ping, trace, lookup, port, website, speed_test, wifi_nearby, addresses, neighbours, subnet.
+Left out: the widget, all pages, Gamer, Streaming, Markets, My Security, capture, the phone remote, the other 200+ tools. Since 29 Dec 2026 the engine has eleven tools of its own
+(`linux/Tools/`): ping, trace, lookup, port, website, journey, speed_test, wifi_nearby, addresses, neighbours, subnet.
 
 **Done when:** the router is unplugged, then the provider's line, and it names the right one each time; the outages are still
 there after the Pi's plug is pulled.
