@@ -284,7 +284,9 @@ namespace AdeeboMeter
                 if (Proof.Moved("internet_ms", 20, 26) != 0 || Proof.Moved("internet_ms", 20, 340) <= 0 || Proof.Moved("cpu_pct", 24, 29) != 0) bad.Add("moved vs noise");
                 Func<string, double, double, Tuple<string, double, double, double>> Mv = (k, b, d) => Tuple.Create(k, b, d, Proof.Moved(k, b, d));
                 var own = new[] { Mv("internet_ms", 18, 340), Mv("up_mbps", 2, 48), Mv("router_ms", 2, 3) }.ToDictionary(z => z.Item1, z => z);
-                if (!Proof.Probable(own.Values.Where(z => z.Item4 > 0).OrderByDescending(z => z.Item4).Select(z => z.Item1).ToList(), own).StartsWith("Your own traffic", StringComparison.Ordinal)) bad.Add("own traffic reading");
+                if (!Proof.Probable(own.Values.Where(z => z.Item4 > 0).OrderByDescending(z => z.Item4).Select(z => z.Item1).ToList(), own, false, 500, 50).StartsWith("Your own traffic", StringComparison.Ordinal)) bad.Add("own traffic reading");
+                if (!Proof.Probable(new List<string> { "internet_ms", "up_mbps" }, own).StartsWith("Maybe your own traffic", StringComparison.Ordinal)) bad.Add("without a speed test it's only a maybe");
+                if (!Proof.Probable(new List<string> { "internet_ms", "up_mbps" }, own, false, 900, 900).StartsWith("Beyond your router", StringComparison.Ordinal)) bad.Add("48 of 900 Mbps fills nothing");
                 var home = new[] { Mv("internet_ms", 18, 300), Mv("router_ms", 2, 180) }.ToDictionary(z => z.Item1, z => z);
                 if (!Proof.Probable(home.Values.Where(z => z.Item4 > 0).Select(z => z.Item1).ToList(), home).StartsWith("Inside your home", StringComparison.Ordinal)) bad.Add("inside the home reading");
                 var withCov = Proof.WithCoverage("events_since", new Dictionary<string, object> { { "hours", 2.0 } }, "{\"events\":[]}");
