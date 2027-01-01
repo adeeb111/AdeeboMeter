@@ -140,7 +140,8 @@ namespace AdeeboMeter
             Kit.Box(g, r, 14 * S); float x = r.X + 16 * S, y = r.Y + 14 * S, w = r.Width - 32 * S;
             using (var ink = new SolidBrush(Theme.Ink)) using (var mut = new SolidBrush(Theme.Muted)) using (var nf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter })
             {
-                g.DrawString(string.Format(L.T("{0} connections · {1} open now"), v.Unique.ToString("N0", CultureInfo.CurrentCulture), v.Active.ToString("N0", CultureInfo.CurrentCulture)), Draw.fSmall, mut, new RectangleF(x, y, w, 20 * S), nf); y += 28 * S;
+                string was = FullView.MyNetWas(v);   /* stopped: the last look, with its time, never "now" */
+                g.DrawString(string.Format(L.T(was != "" ? "{0} connections · {1} open at {2}" : "{0} connections · {1} open now"), v.Unique.ToString("N0", CultureInfo.CurrentCulture), v.Active.ToString("N0", CultureInfo.CurrentCulture), was), Draw.fSmall, mut, new RectangleF(x, y, w, 20 * S), nf); y += 28 * S;
                 var ranks = FullView.AppRanks(v);
                 var rows = byApp
                     ? v.Apps.Select(a => Tuple.Create(FullView.AppLabel(a.Name), a.Flows, a.Active, a.Countries == 1 ? L.T("1 country") : string.Format(L.T("{0} countries"), a.Countries))).ToList()

@@ -86,6 +86,13 @@ namespace AdeeboMeter
                     e.Graphics.DrawString(L.T("PNG for OBS not saved") + " - " + pngError, Draw.fTiny, b, 12, 4);   /* 20 Dec: the app's own font, in pixels - a copy in points drew it too big */
         }
         string pngError = "";
+        // the colour of the big number: one missing reply is amber, never red; a game server that never answers pings is not known
+        internal static int Lv(double[] v, bool game)
+        {
+            int lost = v.Count(double.IsNaN), run = 0; for (int i = v.Length - 1; i >= 0 && double.IsNaN(v[i]); i--) run++;
+            if (v.Length == 0 || lost == v.Length && game) return 3; if (run > 0) return run >= Situation.DeadAfter ? 2 : 1;
+            bool real = Draw.LossReal(lost, v.Length); double now = v[v.Length - 1], loss = GameStat.Loss(v); return now > 100 || real && loss >= 5 ? 2 : now > 60 || real && loss >= 1 ? 1 : 0;
+        }
         void Paint1(Graphics g, Size sz)
         {
             g.SmoothingMode = SmoothingMode.AntiAlias; g.TextRenderingHint = Draw.ImageText; g.TextContrast = Draw.Contrast;
@@ -96,7 +103,7 @@ namespace AdeeboMeter
             double now = v.Length > 0 ? v[v.Length - 1] : double.NaN;
             var ok = v.Where(x => !double.IsNaN(x)).ToArray();
             double loss = v.Length == 0 ? double.NaN : 100.0 * v.Count(double.IsNaN) / v.Length;
-            Color c = v.Length == 0 ? Color.FromArgb(150, 160, 170) : double.IsNaN(now) || loss >= 5 ? Color.FromArgb(240, 80, 80) : now > 100 ? Color.FromArgb(240, 80, 80) : now > 60 || loss >= 1 ? Color.FromArgb(240, 180, 60) : Color.FromArgb(80, 210, 120);   /* 19 Dec: 50% lost isn't green because the last reply was quick */
+            int clv = Lv(v, GamePing.Me.Playing != null); Color c = clv == 3 ? Color.FromArgb(150, 160, 170) : clv == 2 ? Color.FromArgb(240, 80, 80) : clv == 1 ? Color.FromArgb(240, 180, 60) : Color.FromArgb(80, 210, 120);   /* 19 Dec: 50% lost isn't green because the last reply was quick */
             using (var w = new SolidBrush(Color.FromArgb(200, 210, 220))) using (var cb = new SolidBrush(c))
             {
                 g.DrawString(title, f1, w, box.X + 10, box.Y + 6);

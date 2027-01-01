@@ -309,7 +309,7 @@ namespace AdeeboMeter
             new Exchange { Name = "Dhaka", City = "Dhaka", Zone = "Bangladesh Standard Time", Ccy = "BDT", Open = new TimeSpan(10, 0, 0), Close = new TimeSpan(14, 30, 0), FriSat = true },
             new Exchange { Name = "Warsaw", City = "Warsaw", Zone = "Central European Standard Time", Ccy = "PLN", Open = new TimeSpan(9, 0, 0), Close = new TimeSpan(17, 0, 0) },
             // 29 Nov (Adeeb: India, Brazil, Nigeria, Australia, Sweden) - Mumbai was already here
-            new Exchange { Name = "São Paulo", City = "São Paulo", Zone = "E. South America Standard Time", Ccy = "BRL", Open = new TimeSpan(10, 0, 0), Close = new TimeSpan(17, 0, 0) },
+            new Exchange { Name = "São Paulo", City = "São Paulo", Zone = "E. South America Standard Time", Ccy = "BRL", Open = new TimeSpan(10, 0, 0), Close = new TimeSpan(17, 55, 0) },
             new Exchange { Name = "Lagos", City = "Lagos", Zone = "W. Central Africa Standard Time", Ccy = "NGN", Open = new TimeSpan(10, 0, 0), Close = new TimeSpan(14, 30, 0) },
             new Exchange { Name = "Sydney", City = "Sydney", Zone = "AUS Eastern Standard Time", Ccy = "AUD", Open = new TimeSpan(10, 0, 0), Close = new TimeSpan(16, 0, 0) },
             new Exchange { Name = "Stockholm", City = "Stockholm", Zone = "W. Europe Standard Time", Ccy = "SEK", Open = new TimeSpan(9, 0, 0), Close = new TimeSpan(17, 30, 0) } };
@@ -318,16 +318,26 @@ namespace AdeeboMeter
             try { return TimeZoneInfo.ConvertTimeFromUtc(utc, TimeZoneInfo.FindSystemTimeZoneById(x.Zone)); }
             catch (Exception e) { if (!(e is TimeZoneNotFoundException || e is InvalidTimeZoneException)) throw; return DateTime.MinValue; }
         }
+        // Mexico City and São Paulo have no clock change of their own and move their hours with New York's: the same close there all
+        // year. Mexico 08:30-15:00, and 07:30-14:00 while New York is on summer time; São Paulo 10:00-17:55, and 10:00-16:55
+        // then (B3 circulars 005/2026 and 050/2026; the brokers' notices of the Mexican exchange, 9 Mar - 30 Oct 2026)
+        internal static void Hours(Exchange x, DateTime day, out TimeSpan open, out TimeSpan close)
+        {
+            open = x.Open; close = x.Close; if (x.Name != "Mexico City" && x.Name != "São Paulo") return; if (!UsSummer(day)) return;
+            if (x.Name == "Mexico City") open -= TimeSpan.FromHours(1); close -= TimeSpan.FromHours(1);
+        }
+        // second Sunday of March to the first Sunday of November (the US rule since 2007)
+        internal static bool UsSummer(DateTime day) { Func<int, int, DateTime> sun = (m, n) => { var d = new DateTime(day.Year, m, 1); return d.AddDays((7 - (int)d.DayOfWeek) % 7 + 7 * (n - 1)); }; return day.Date >= sun(3, 2) && day.Date < sun(11, 1); }
         // "open", "lunch", "closed" (weekends, holidays and half days where they're known)
         public static string State(Exchange x, DateTime utc)
         {
             var t = LocalTo(x, utc); if (t == DateTime.MinValue) return "unknown";
             if (Weekend(x, t) || HolidayAt(x, t.Date)) return "closed";
-            var close = x.Close;
+            TimeSpan open, close; Hours(x, t.Date, out open, out close);
             if (x.Name == "New York" || x.Name == "Toronto") close = Markets.Close(t.Date, x.Name == "New York" ? "us" : "ca");
             else { var ec = MyMarket.EarlyClose(x.Name, t.Date); if (ec.HasValue) close = ec.Value; }   /* QA data L-16 */
             var tod = t.TimeOfDay;
-            if (tod < x.Open || tod >= close) return "closed";
+            if (tod < open || tod >= close) return "closed";
             if (x.LunchTo > x.LunchFrom && tod >= x.LunchFrom && tod < x.LunchTo) return "lunch";
             return "open";
         }
@@ -341,9 +351,9 @@ namespace AdeeboMeter
                 var d = t.Date.AddDays(add);
                 if (Weekend(x, d) || HolidayAt(x, d)) continue;
                 bool na = x.Name == "New York" || x.Name == "Toronto"; string venue = x.Name == "New York" ? "us" : "ca";
-                var close = na ? Markets.Close(d, venue) : MyMarket.EarlyClose(x.Name, d) ?? x.Close;
+                TimeSpan open, close; Hours(x, d, out open, out close); close = na ? Markets.Close(d, venue) : MyMarket.EarlyClose(x.Name, d) ?? close;
                 if (add == 0 && t.TimeOfDay >= close) continue;
-                var o = TimeZoneInfo.ConvertTimeToUtc(d + x.Open, tz).ToLocalTime(); var c = TimeZoneInfo.ConvertTimeToUtc(d + close, tz).ToLocalTime();
+                var o = TimeZoneInfo.ConvertTimeToUtc(d + open, tz).ToLocalTime(); var c = TimeZoneInfo.ConvertTimeToUtc(d + close, tz).ToLocalTime();
                 return Tuple.Create(o, c);
             }
             return null;
@@ -533,7 +543,7 @@ namespace AdeeboMeter
         {
             if (x.Name == "New York" || x.Name == "Toronto" || fetchedUtc == DateTime.MinValue || tradeUtc == DateTime.MinValue) return false;
             var t = LocalTo(x, utc); if (t == DateTime.MinValue || MyMarket.Holiday(x.Name, t.Date) != null) return false;   /* known: State already said */
-            DateTime open = t.Date + x.Open, asked = LocalTo(x, fetchedUtc), traded = LocalTo(x, tradeUtc);
+            TimeSpan op, cl; Hours(x, t.Date, out op, out cl); DateTime open = t.Date + op, asked = LocalTo(x, fetchedUtc), traded = LocalTo(x, tradeUtc);
             return asked >= open.AddMinutes(30) && asked.Date == t.Date && traded < open;
         }
         public static string Venue(string sym)

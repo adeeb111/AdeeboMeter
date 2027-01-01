@@ -52,18 +52,19 @@ namespace AdeeboMeter
         // the broker line stayed fast for the whole trading day (3 hours or more watched, no dips)
         public static void BrokerDay(double hours, int dips, double medianMs)
         {
-            if (hours < 3 || dips > 0) return;
-            Fire("broker", "1f607", L.T("Broker steady all day") + (double.IsNaN(medianMs) ? "." : ", " + medianMs.ToString("0", CultureInfo.CurrentCulture) + " ms."));
+            if (hours < 3 || dips > 0 || double.IsNaN(medianMs)) return;   /* a broker that never answered wasn't seen steady */
+            Fire("broker", "1f607", L.T("Broker steady all day") + ", " + medianMs.ToString("0", CultureInfo.CurrentCulture) + " ms.");
         }
         // a big move in what the Trading page follows: a currency 1% or more in a day, a commodity group 5% or more in a week
         public static void Moves(List<Trading.Rate> rates, List<Trading.Index> idx)
         {
             if (Cfg.Off("trade") || !Cfg.TradeFx) return;
-            var big = rates.Where(r => !double.IsNaN(r.Prev) && r.Prev > 0).Select(r => new { r.Code, P = (r.Cad - r.Prev) / r.Prev * 100 }).Where(z => Math.Abs(z.P) >= 1).OrderByDescending(z => Math.Abs(z.P)).FirstOrDefault();
-            if (big != null) { Fire("move", "1f92f", big.Code + (big.P > 0 ? " ▲" : " ▼") + Math.Abs(big.P).ToString("0.0", CultureInfo.CurrentCulture) + L.T("% against the Canadian dollar today.")); return; }
+            var big = rates.Where(r => !double.IsNaN(r.Prev) && r.Prev > 0).Select(r => new { r.Code, r.Day, P = (r.Cad - r.Prev) / r.Prev * 100 }).Where(z => Math.Abs(z.P) >= 1).OrderByDescending(z => Math.Abs(z.P)).FirstOrDefault();
+            if (big != null) { Fire("move", "1f92f", big.Code + (big.P > 0 ? " ▲" : " ▼") + Math.Abs(big.P).ToString("0.0", CultureInfo.CurrentCulture) + Said(big.Day, DateTime.Today)); return; }
             var bi = idx.Select(i => new { i.Code, P = Trading.Change(i, 1) }).Where(z => !double.IsNaN(z.P) && Math.Abs(z.P) >= 5).OrderByDescending(z => Math.Abs(z.P)).FirstOrDefault();
             if (bi != null) { string n; Trading.IdxNames.TryGetValue(bi.Code, out n); Fire("move", "1f92f", L.T(n ?? bi.Code) + (bi.P > 0 ? " ▲" : " ▼") + Math.Abs(bi.P).ToString("0.0", CultureInfo.CurrentCulture) + L.T("% this week.")); }
         }
+        internal static string Said(DateTime day, DateTime today) { return day.Date == today.Date ? L.T("% against the Canadian dollar today.") : string.Format(L.T("% against the Canadian dollar on {0}."), day.ToString(AdeeboMeter.Draw.Loc("ddd d MMM"), CultureInfo.CurrentCulture)); }   /* the rates are a day's own: on a Saturday the newest is Friday's */
         // the internet came back after a red spell of a minute or more
         public static void Back(TimeSpan down) { if (down.TotalMinutes >= 1) Fire("back", "1f973", L.T("Back. That lasted ") + Dur(down.TotalMinutes) + "."); }
         // a new best download in a speed test (kept in moments.txt beside the settings)

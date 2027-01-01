@@ -111,17 +111,17 @@ namespace AdeeboMeter
                 {
                     if (Now != null && Now.S.What != svc) End(DateTime.Now);
                     if (Now == null) { Now = new Live { S = new WatchKit.Session { Mode = "stream", What = svc, Via = via, Start = DateTime.Now, End = DateTime.Now } }; Ver++; m.Events.Add(0, "stream", svc + " started streaming" + (via != "" ? " in " + via : "")); }
-                    if (Now.StallFrom != DateTime.MinValue) { Now.S.Dips.Add(new WatchKit.Dip { T = Now.StallFrom, Secs = (int)(DateTime.Now - Now.StallFrom).TotalSeconds, Blame = "unsure", Evidence = "no video arrived - the service stayed connected" }); Now.StallFrom = DateTime.MinValue; Ver++; }
+                    if (Now.StallFrom != DateTime.MinValue) { Now.S.Pauses.Add(new WatchKit.Dip { T = Now.StallFrom, Secs = (int)(DateTime.Now - Now.StallFrom).TotalSeconds, Blame = "unsure", Evidence = WatchKit.PauseSays }); Now.StallFrom = DateTime.MinValue; Ver++; }
                     Now.LastSeen = DateTime.Now;
                     // AM-CG-136/145: a new address or port is a new server - its delay is judged against its own normal, and it gets its own six tries
                     if (far != "" && (far != Now.FarIp || port != Now.FarPort)) { Now.NewServer = Now.FarIp != ""; Now.FarIp = far; Now.FarPort = port; Now.FarFails = 0; Now.FarAll.Clear(); }
                 }
                 else if (Now != null && svc != null && svc == Now.S.What && !someoneElse)
                 {
-                    // AM-CG-144: still connected but nothing arriving - a stall, not the end: the time counts, as a dip, for up to 5 minutes
+                    // AM-CG-144: still connected but nothing arriving - not the end, for up to 5 minutes. Kept as a pause, not a dip: pressing pause looks the same from here
                     if (Now.StallFrom == DateTime.MinValue) Now.StallFrom = DateTime.Now;
                     Now.LastSeen = DateTime.Now;
-                    if ((DateTime.Now - Now.StallFrom).TotalMinutes > 5) { Now.S.Dips.Add(new WatchKit.Dip { T = Now.StallFrom, Secs = (int)(DateTime.Now - Now.StallFrom).TotalSeconds, Blame = "unsure", Evidence = "no video arrived for over 5 minutes - the stream may have stopped" }); End(DateTime.Now); }
+                    if ((DateTime.Now - Now.StallFrom).TotalMinutes > 5) { Now.S.Pauses.Add(new WatchKit.Dip { T = Now.StallFrom, Secs = (int)(DateTime.Now - Now.StallFrom).TotalSeconds, Blame = "unsure", Evidence = WatchKit.PauseSays }); End(DateTime.Now); }
                     return;
                 }
             }
@@ -138,7 +138,7 @@ namespace AdeeboMeter
             var s = new WatchKit.Sample { T = now };
             lock (m.L)
             {
-                s.Router = m.GwPing.Last; s.RouterLost = m.GwEverReplied && double.IsNaN(s.Router); s.Net = m.NetPing.Last; s.NetLost = m.NetEverReplied && double.IsNaN(s.Net);
+                s.Router = m.GwPing.Last; s.RouterLost = m.GwEverReplied && double.IsNaN(s.Router); s.Net = m.NetPing.Last; s.NetLost = m.NetEverReplied && double.IsNaN(s.Net); s.RouterId = m.GwAt.Ticks; s.NetId = m.NetAt.Ticks;
                 s.Down = Avg(m.Down.Values(5)); s.Cpu = Avg(m.Cpu.Values(5)); s.Wifi = m.AdapterKind == "Wi-Fi"; s.Signal = m.WifiSignal;
                 var busy = m.Apps.OrderByDescending(a => a.Cpu).FirstOrDefault(); if (busy != null && busy.Cpu >= 30) s.Busy = Culprit.English(busy.Name);
             }
@@ -148,12 +148,13 @@ namespace AdeeboMeter
                 l.LastFar = now; IPAddress ip;
                 if (IPAddress.TryParse(l.FarIp, out ip)) { s.Far = GamePing.TcpMs(ip, l.FarPort > 0 ? l.FarPort : 443, 1500); s.FarLost = double.IsNaN(s.Far); if (s.FarLost) l.FarFails++; }
             }
+            double ug, un; Baseline.Usual(Brain.NetKey, out ug, out un);
             lock (k)
             {
                 if (Now != l) return;
                 if (!double.IsNaN(s.Far)) { l.FarAll.Add(s.Far); if (l.FarAll.Count > 400) l.FarAll.RemoveAt(0); }
                 double farNormal = Median(l.FarAll);
-                string blame = WatchKit.Judge(s, farNormal);
+                string blame = WatchKit.Judge(s, farNormal, un);
                 if (blame == "far" && s.FarLost && l.FarAll.Count == 0) blame = null;   /* a server that never answered a knock (some block it): no verdict on it */
                 var d = l.Maker.Add(s, blame, SampleSec, FarName); if (d != null) { l.S.Dips.Add(d); Ver++; }
                 l.Samples.Add(s); if (l.Samples.Count > 180) l.Samples.RemoveAt(0);   /* the last 15 minutes for the live chart */

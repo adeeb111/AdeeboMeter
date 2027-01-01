@@ -281,7 +281,7 @@ namespace AdeeboMeter
             }
             if (id == "pc")
             {
-                var disk = Pct("Disk busy", "cpu", WinDisk(s), 100, 80, 98);   /* hunt 19 H1-6: a disk pinned at 100% is red */
+                var disk = Pct("Disk busy", "cpu", WinDisk(s), 100, 80, 98);   /* hunt 19 H1-6: a disk pinned at 100% is red */ if (s.Sit != null && disk.Lv != 3) disk.Lv = 0;   /* Home's judgement is the one that counts: what it found is put on below */
                 r.Facts.AddRange(new[] { cpu, mem, disk });
                 var room = DriveRoom();   /* 14 Dec: a nearly full drive slows a PC too (updates, the page file, temp files) */
                 if (room != null) r.Facts.Add(room);

@@ -29,7 +29,7 @@ namespace AdeeboMeter
         public sealed class Tip { public int Rank; public string Title = "", Body = "", Seen = ""; }
         public sealed class Result
         {
-            public string Host = "", Kind = "", Error = ""; public bool Secure, CertOk, IsPage, Downgraded;   /* Secure: the connection really used was https (SEC-02) */
+            public string Host = "", Kind = "", Error = ""; public bool Secure, CertOk, IsPage, Downgraded, Offline;   /* Secure: the connection really used was https (SEC-02) */
             public double DnsMs = double.NaN, ServerMs = double.NaN, Mbps = double.NaN, Low = double.NaN, TestSecs;
             public List<double> Samples = new List<double>(), SampleT = new List<double>(); public int DipAt = -1;   /* SampleT: seconds into the test, one per sample (T95-2) */
             public List<Variant> Ladder = new List<Variant>(); public Variant Best;   /* Best: the top quality that plays smoothly */
@@ -228,8 +228,9 @@ namespace AdeeboMeter
             }
         }
         // a failed lookup in words: only "host not found" means the name doesn't exist; a timeout or "try again" means DNS didn't answer
-        internal static string DnsFailText(SocketError code)
+        internal static string DnsFailText(SocketError code, bool offline = false)
         {
+            if (offline) return "This PC is offline, so the server's name couldn't be looked up.";   /* Windows answers "host not found" then too */
             if (code == SocketError.HostNotFound) return "The server's name doesn't exist (DNS found nothing).";
             if (code == SocketError.TimedOut || code == SocketError.TryAgain || code == SocketError.NoRecovery) return "Your DNS didn't answer for the server's name in time - it's not known whether the name exists.";
             return "Looking up the server's name failed (" + code + ").";
@@ -238,7 +239,7 @@ namespace AdeeboMeter
         {
             var sw = Stopwatch.StartNew();
             try { Resolve.Strict(u.DnsSafeHost, 5000); r.DnsMs = sw.Elapsed.TotalMilliseconds; }   /* 5 s at most (hang hunt 13 Dec) */
-            catch (SocketException se) { r.Error = DnsFailText(se.SocketErrorCode); return; }   /* 17 Dec (T16-3): a timeout isn't "no such name" */
+            catch (SocketException se) { r.Offline = m != null && (m.OfflineNow || m.Sit != null && m.Sit.NoWayOut); r.Error = DnsFailText(se.SocketErrorCode, r.Offline); return; }   /* 17 Dec (T16-3): a timeout isn't "no such name" */
             Step = "Asking the server"; Progress = 0.05;
             string body = Text(ref u, r, true);
             if (r.Kind == "page" || r.Kind == "other") { r.IsPage = true; return; }
@@ -350,7 +351,7 @@ namespace AdeeboMeter
             r.HopNote[1] = wifi ? (sig >= 0 ? (sig >= 70 ? "signal good" : sig >= 50 ? "signal fair" : "signal weak") + (band != "" ? " · " + band : ch != "" ? (fiveG ? " · 5 GHz" : " · 2.4 GHz") : "") : "signal unknown") : "wired";
             r.Hops[2] = "Router"; r.HopLv[2] = double.IsNaN(gw) ? 3 : gw > 20 ? 1 : 0; r.HopNote[2] = double.IsNaN(gw) ? "-" : gw.ToString("0", CultureInfo.InvariantCulture) + " ms";
             r.Hops[3] = "Your provider"; r.HopLv[3] = double.IsNaN(net) ? 3 : (!double.IsNaN(loss) && loss >= 2) || net > 80 ? 1 : 0; r.HopNote[3] = double.IsNaN(net) ? "-" : net.ToString("0", CultureInfo.InvariantCulture) + " ms" + (double.IsNaN(loss) ? "" : loss >= 1 ? " · " + loss.ToString("0", CultureInfo.InvariantCulture) + "% loss" : " · no loss");   /* 19 Dec (T15-4): no loss only when loss was measured */
-            r.Hops[4] = "Stream server"; r.HopLv[4] = r.Error != "" ? 2 : double.IsNaN(r.ServerMs) ? 3 : r.ServerMs > 400 ? 1 : 0; r.HopNote[4] = r.Error != "" ? "not reached" : double.IsNaN(r.ServerMs) ? "-" : r.ServerMs.ToString("0", CultureInfo.InvariantCulture) + " ms" + (r.Secure ? " · secure" : " · not encrypted");
+            r.Hops[4] = "Stream server"; r.HopLv[4] = r.Offline ? 3 : r.Error != "" ? 2 : double.IsNaN(r.ServerMs) ? 3 : r.ServerMs > 400 ? 1 : 0; r.HopNote[4] = r.Error != "" ? "not reached" : double.IsNaN(r.ServerMs) ? "-" : r.ServerMs.ToString("0", CultureInfo.InvariantCulture) + " ms" + (r.Secure ? " · secure" : " · not encrypted");
             if (r.Error != "") { r.Score = 0; r.Verdict = "Not ready"; r.Line = r.Error; }
             else if (r.IsPage) { r.Score = -1; r.Verdict = "Server reachable"; r.Line = "This is a web page, not the stream itself. The page answers in " + r.ServerMs.ToString("0", CultureInfo.InvariantCulture) + " ms. For the full check, paste the stream's own address (it ends in .m3u8 or .mpd)."; }
             else if (double.IsNaN(r.Mbps)) { r.Score = -1; r.Verdict = "Qualities read"; }
@@ -372,10 +373,11 @@ namespace AdeeboMeter
             if (r.Error == "" && !r.IsPage && r.Verdict.StartsWith("Ready", StringComparison.Ordinal) && r.Verdict != "Ready with care" && r.HopLv.Any(l => l == 2)) r.Verdict = "Ready with care";
             // tips, most helpful first; nothing is said that wasn't measured
             var tips = new List<Tip>();
-            if (r.Error != "") tips.Add(new Tip { Title = "Check the link itself.", Body = r.Error, Seen = "the server's own answer" });
+            if (r.Offline) tips.Add(new Tip { Title = "Get this PC online first.", Body = "Then check the link again.", Seen = "no internet" });
+            else if (r.Error != "") tips.Add(new Tip { Title = "Check the link itself.", Body = r.Error, Seen = "the server's own answer" });
             bool short_ = r.Ladder.Count > 0 && r.Best != r.Ladder[0];
             if (vpn && short_) tips.Add(new Tip { Title = "Try without the VPN.", Body = "A VPN sends the video the long way round, and some streams pick a far-away server because of it.", Seen = "a VPN is connected" });
-            if (wifi && sig >= 0 && (sig < 70 || !fiveG) && (short_ || r.DipAt >= 0)) tips.Add(new Tip { Title = fiveG ? "Move closer to the router, or plug in a cable." : "Join your router's 5 GHz Wi-Fi, or plug in a cable.", Body = "Your Wi-Fi is the weak link" + (r.DipAt >= 0 ? ": the dip in the test was there." : "."), Seen = "signal " + sig + "%" + (ch != "" ? (fiveG ? ", 5 GHz" : ", 2.4 GHz") : "") + (r.DipAt >= 0 ? ", a dip at " + r.DipAt + " s" : "") });
+            if (wifi && sig >= 0 && (sig < 70 || !fiveG) && (short_ || r.DipAt >= 0)) tips.Add(new Tip { Title = fiveG ? "Move closer to the router, or plug in a cable." : "Join your router's 5 GHz Wi-Fi, or plug in a cable.", Body = "Your Wi-Fi may be the weak link" + (r.DipAt >= 0 ? ": the test had a dip." : "."), Seen = "signal " + sig + "%" + (ch != "" ? (fiveG ? ", 5 GHz" : ", 2.4 GHz") : "") + (r.DipAt >= 0 ? ", a dip at " + r.DipAt + " s" : "") });
             if (short_ && r.Best != null) tips.Add(new Tip { Title = "Pick " + Short(r.Best) + " in the player, not Auto.", Body = "Auto keeps reaching for " + Short(r.Ladder[0]) + " and falling back, which looks like stutter.", Seen = "from the quality table" });
             if (!double.IsNaN(r.ServerMs) && r.ServerMs > 400) tips.Add(new Tip { Title = "The stream's server is slow to answer.", Body = "That part is on their side, not your line. Starting the stream a few minutes early lets the player fill its buffer.", Seen = "first answer " + r.ServerMs.ToString("0", CultureInfo.InvariantCulture) + " ms" });
             if (!double.IsNaN(r.DnsMs) && r.DnsMs > 300) tips.Add(new Tip { Title = "Finding the server took long.", Body = "Your DNS answered slowly. It only matters when the stream starts.", Seen = "DNS " + r.DnsMs.ToString("0", CultureInfo.InvariantCulture) + " ms" });

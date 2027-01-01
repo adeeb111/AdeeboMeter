@@ -1915,7 +1915,7 @@ close: -1
 tag: Is your clock right?
 what: Compares your clock with the time in one answer from msftconnecttest.com (the page Windows itself uses).
 how: Compares your clock with the time in one answer from msftconnecttest.com (the page Windows itself uses).
-why: More than about 5 minutes off breaks certificates and company sign-in.
+why: More than about 5 minutes off can stop a company sign-in. Far off (weeks or more), secure websites show certificate errors.
 without: One request.
 
 == tb.iperf

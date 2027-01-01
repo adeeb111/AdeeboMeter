@@ -46,7 +46,7 @@ namespace AdeeboMeter
             {
                 var bad = new List<string>(); var t0 = new DateTime(2026, 12, 14, 20, 0, 0); var none = new List<WatchKit.Session>();
                 Func<int, string, double, double, double, double, GameHistory.Row> G = (min, sv, avg, p95, loss, n) => new GameHistory.Row { T = t0.AddMinutes(min), Game = "valorant", Server = sv, Avg = avg, P95 = p95, Loss = loss, Gw = 4, Samples = n };
-                Func<List<GameHistory.Row>, Weekly.Report> W = l => Weekly.Build(none, none, l, new List<Outages.O>(), t0.Date.AddDays(-6), t0.AddDays(1));
+                Func<List<GameHistory.Row>, Weekly.Report> W = l => Weekly.Build(none, none, l, new List<Outages.O>(), t0.Date.AddDays(-6), t0.AddDays(1), t => 1 /* 1 Jan: the internet check was bad in the same minutes - else no one is named */);
                 var rows = new List<GameHistory.Row>(); for (int i = 0; i < 20; i++) { rows.Add(G(i, "NA East", 35, 40, 0, 60)); rows.Add(G(i, "Sydney", 215, 220, 0, 1)); }
                 var far = W(rows); if (far.Blame["provider"] != 0) bad.Add("Sydney at its usual 215 ms: " + far.Blame["provider"] + " rough");
                 rows = new List<GameHistory.Row>(); for (int i = 0; i < 20; i++) { rows.Add(G(i * 5, "NA East", 35, 40, i == 7 ? 100 : 0, 1)); rows.Add(G(i * 5, "Sydney", 215, 220, 0, 1)); }

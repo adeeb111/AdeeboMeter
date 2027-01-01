@@ -329,12 +329,12 @@ namespace AdeeboMeter
                         double loss = GameStat.Loss(all);   /* hunters12 data M4: a lost reply is a lost reply - 40% loss at 30 ms isn't Competitive */
                         double avg = v.Length == 0 ? double.NaN : v.Average(), worst = v.Length == 0 ? double.NaN : v.Max();
                         List<Spike> sp; lock (GamePing.Me.Spikes) sp = ss == null ? new List<Spike>() : GamePing.Me.Spikes.Where(z => z.Game == ss.GameId && z.T >= ss.Start && z.T <= ss.End).ToList();
-                        double jit = GameStat.Jitter(v); string grade = v.Length == 0 ? "No reply" : GameStat.Grade(avg, jit, double.IsNaN(loss) ? 0 : loss);
+                        string grade = v.Length == 0 ? "No reply" : GameGrade(all);
                         tiles.Add(new Tile { Label = L.T("Average"), Value = Fmt(avg, "0", " ms"), Big = true, Lv = grade == "Competitive" ? 0 : grade == "Casual" ? 1 : grade == "Laggy" ? 2 : 3 });
                         tiles.Add(new Tile { Label = L.T("Worst"), Value = Fmt(worst, "0", " ms") });
-                        if (!double.IsNaN(loss) && loss > 0) tiles.Add(new Tile { Label = L.T("Packet loss"), Value = Fmt(loss, "0.#", "%"), Lv = loss >= 3 ? 2 : loss >= 1 ? 1 : 3 });
+                        if (!double.IsNaN(loss) && loss > 0) tiles.Add(new Tile { Label = L.T("Packet loss"), Value = Fmt(loss, "0.#", "%"), Lv = !LossReal(all.Length - v.Length, all.Length) ? 3 : loss >= 3 ? 2 : loss >= 1 ? 1 : 3 });
                         var blames = sp.GroupBy(z => z.Blame).OrderByDescending(z => z.Count()).Select(z => L.T(z.Key)).ToList();
-                        tiles.Add(new Tile { Label = L.T("Spikes"), Value = sp.Count.ToString(CultureInfo.CurrentCulture) + (blames.Count > 0 ? " · " + blames[0] : ""), Lv = sp.Count == 0 ? 0 : sp.Count > 4 ? 1 : 3 });
+                        tiles.Add(new Tile { Label = L.T("Spikes"), Value = v.Length == 0 ? "-" : sp.Count.ToString(CultureInfo.CurrentCulture) + (blames.Count > 0 ? " · " + blames[0] : ""), Lv = v.Length == 0 ? 3 : sp.Count == 0 ? 0 : sp.Count > 4 ? 1 : 3 });   /* a server that never answered: no spikes were seen, and none could be */
                         tiles.Add(new Tile { Label = L.T("Grade"), Value = L.T(grade) });
                         int mins = ss == null ? 0 : (int)Math.Round((ss.End - ss.Start).TotalMinutes);
                         return L.T("Match recap") + (ss == null ? "" : " · " + ss.GameName + " · " + mins.ToString(CultureInfo.CurrentCulture) + " " + L.T("min"));
@@ -411,6 +411,9 @@ namespace AdeeboMeter
             t.Sub = g.State == "live" ? g.Detail : "";
             return t;
         }
+        // the dots on My widget say what Home says: one busy second, or memory well used, is no fault
+        internal static int PcTileLv(Snap s, Situation.Kind k, double now) { if (double.IsNaN(now) || s.Sit == null) return 3; var f = s.Sit.Get(k); return f == null ? 0 : f.Lv; }
+        internal static int LossTileLv(double loss) { return double.IsNaN(loss) ? 3 : loss >= 3 ? 2 : loss >= 1 ? 1 : 0; }
         static Tile FieldTile(string f, Snap s)
         {
             switch (f)
@@ -422,10 +425,10 @@ namespace AdeeboMeter
                 case "router": return new Tile { Label = L.T("Router ping"), Value = Fmt(s.GwMs, "0", " ms"), Lv = s.Path.Length > 1 ? s.Path[1] : 3 };
                 case "dns": return new Tile { Label = L.T("DNS lookup"), Value = Fmt(s.DnsMs, "0", " ms"), Lv = s.Path.Length > 3 ? s.Path[3] : 3 };
                 case "jitter": return new Tile { Label = L.T("Jitter"), Value = Fmt(s.Jitter, "0.0", " ms") };
-                case "loss": return new Tile { Label = L.T("Packet loss"), Value = Fmt(s.LossPct, "0.#", "%"), Lv = double.IsNaN(s.LossPct) ? 3 : s.LossPct >= 3 ? 2 : s.LossPct >= 1 ? 1 : 0 };
-                case "cpu": return new Tile { Label = L.T("CPU"), Value = Fmt(s.Cpu, "0", "%"), Lv = double.IsNaN(s.Cpu) ? 3 : s.Cpu >= 90 ? 1 : 0 };
-                case "gpu": { GpuNow.Touch(10); var gs = GpuNow.Last; if (gs == null || !gs.Real) return new Tile { Label = L.T("Graphics card"), Value = "-" }; return new Tile { Label = L.T("Graphics card"), Value = Fmt(gs.Busy, "0", "%") + (double.IsNaN(gs.TempC) ? "" : " · " + Math.Round(gs.TempC).ToString(CultureInfo.InvariantCulture) + "°"), Sub = gs.Integrated || double.IsNaN(gs.DedUsedMb) ? "" : GpuNow.Gb(gs.DedUsedMb) + " / " + GpuNow.Gb(gs.DedTotalMb), Lv = gs.Hot() || (!gs.Integrated && gs.MemPct() >= 92) ? 1 : 0 }; }   /* 21 Dec: read only while it is on the widget - at most every 10 s (a full read samples the engines and runs nvidia-smi) */
-                case "mem": return new Tile { Label = L.T("Memory"), Value = Fmt(s.Mem, "0", "%"), Lv = double.IsNaN(s.Mem) ? 3 : s.Mem >= 85 ? 1 : 0 };
+                case "loss": return new Tile { Label = L.T("Packet loss"), Value = Fmt(LossNow(s), "0.#", "%"), Lv = LossTileLv(LossNow(s)) };
+                case "cpu": return new Tile { Label = L.T("CPU"), Value = Fmt(s.Cpu, "0", "%"), Lv = PcTileLv(s, Situation.Kind.Cpu, s.Cpu) };
+                case "gpu": { GpuNow.Touch(10); var gs = GpuNow.Last; int glv; GpuNow.Verdict(gs, out glv); if (gs == null || !gs.Real) return new Tile { Label = L.T("Graphics card"), Value = "-" }; return new Tile { Label = L.T("Graphics card"), Value = Fmt(gs.Busy, "0", "%") + (double.IsNaN(gs.TempC) ? "" : " · " + Math.Round(gs.TempC).ToString(CultureInfo.InvariantCulture) + "°"), Sub = gs.Integrated || double.IsNaN(gs.DedUsedMb) ? "" : GpuNow.Gb(gs.DedUsedMb) + " / " + GpuNow.Gb(gs.DedTotalMb), Lv = glv }; }   /* 21 Dec: read only while it is on the widget - at most every 10 s (a full read samples the engines and runs nvidia-smi) */
+                case "mem": return new Tile { Label = L.T("Memory"), Value = Fmt(s.Mem, "0", "%"), Lv = PcTileLv(s, Situation.Kind.Memory, s.Mem) };
                 case "disk": return new Tile { Label = L.T("Disk"), Value = Fmt(s.Disk, "0", "%") };
                 case "apps": { var a = s.TopCpu.FirstOrDefault(z => !z.NoCpu && z.Name != "AdeeboMeter"); return new Tile { Label = L.T("Busiest app"), Value = a == null ? "-" : Trunc(a.Name, 18) + " " + Fmt(a.Cpu, "0", "%") }; }
                 case "today": { var td = Usage.TodayDU(); return new Tile { Label = L.T("Data today"), Value = td != null && td.Length > 1 ? Usage.Mb(td[0] + td[1]) : "-" }; }
@@ -485,8 +488,8 @@ namespace AdeeboMeter
             Spike last = null; lock (GamePing.Me.Spikes) last = GamePing.Me.Spikes.LastOrDefault(z => z.Game == t.Item1.Id && (DateTime.Now - z.T).TotalSeconds < 5);
             if (last != null) return L.T("Spike") + " " + Math.Round(last.Ms).ToString(CultureInfo.CurrentCulture) + " ms · " + L.T(last.Blame);
             var v = GamePing.Me.Stat(t.Item1.Id, t.Item2).Window(60, 3600); if (v.Length == 0) return t.Item1.Name;
-            double now = v[v.Length - 1], avg = GameStat.Avg(v), jit = GameStat.Jitter(v), loss = GameStat.Loss(v);
-            return t.Item1.Name + " " + Fmt(now, "0", " ms") + " · " + L.T(GameStat.Grade(avg, jit, double.IsNaN(loss) ? 0 : loss));
+            double now = v[v.Length - 1];
+            return t.Item1.Name + " " + Fmt(now, "0", " ms") + " · " + L.T(GameGrade(v));
         }
 
         // the tile card: header, title (or the verdict in red when the network has a problem), the tiles, the network line,

@@ -596,6 +596,7 @@ namespace AdeeboMeter
         {
             var l = new List<string>(); string t = " " + (q ?? "").ToLowerInvariant() + " ";
             Func<string, bool> has = p => System.Text.RegularExpressions.Regex.IsMatch(t, p);
+            string notWifi = kind != "" ? "This PC is on " + kind + (adapter != "" ? " (" + adapter + ")" : "") + ", not Wi-Fi." : ip == "" ? "This PC isn't connected to a network right now." : "This PC isn't on Wi-Fi, as far as Windows says.";   /* not read is never "a cable" */
             bool wifi = kind == "Wi-Fi", pub = has(@"\b(public|external|outside|wan|internet)\s+(ip|address)\b|\bip\b.{0,20}\b(the internet|outside|public)\b|\bwhat ?is ?my ?ip\b.{0,5}\b(online|from outside)\b");
             if (pub) l.Add("Your public address isn't looked up from the chat: that asks an outside server. Report for my provider can show it, and you can leave it out when you share the report.");
             if (has(@"\b(router|gateway|modem)('?s)?\s+(ip|address)\b|\bdefault gateway\b|\bip of (my|the) router\b"))
@@ -607,9 +608,9 @@ namespace AdeeboMeter
             if (has(@"\b(link|connection|wi-?fi|wifi|ethernet|adapter|port|nic)\s+(speed|rate)\b|\b(link|connected) at\b|\bhow fast is my (wi-?fi|wifi|ethernet|connection) (connected|linked)\b"))
                 l.Add(wifi && rate > 0 ? "Wi-Fi link rate: " + rate + " Mb/s (the radio's rate to the router, not your internet speed)." : link != "" ? (wifi ? "Wi-Fi" : "Link") + " speed: " + link + " (to the router, not your internet speed)." : "The link speed isn't known right now.");
             if (has(@"\b(wi-?fi|wifi|wireless)\s+(signal|strength)\b|\bsignal strength\b|\bhow (strong|good) is my (wi-?fi|wifi|signal)\b"))
-                l.Add(!wifi ? "This PC is on " + (kind != "" ? kind : "a cable") + ", not Wi-Fi." : sig < 0 ? "Windows hides the Wi-Fi signal while location is off." : "Wi-Fi signal: " + sig + "%" + (sig < 40 ? " - weak; closer to the router, or 5 GHz, will help." : sig < 60 ? " - fair." : " - good."));
+                l.Add(!wifi ? notWifi : sig < 0 ? "The Wi-Fi signal isn't known right now. Windows hides it while location is off." : "Wi-Fi signal: " + sig + "%" + (sig < 40 ? " - weak; closer to the router, or a cable, will help." : sig < 60 ? " - fair." : " - good."));
             if (has(@"\bname of (the|my|this) (wi-?fi|wifi|network)\b|\b(which|what)\s+(wi-?fi|wifi|network)\s+(am i|is this|is my pc|is this pc)\b|\b(wi-?fi|wifi|network)\s+name\b|\bssid\b"))
-                l.Add(wifi ? (ssid != "" ? "Connected to Wi-Fi \"" + ssid + "\"." : "Windows hides the Wi-Fi name while location is off.") : "This PC is on " + (kind != "" ? kind : "a cable") + (adapter != "" ? " (" + adapter + ")" : "") + ", not Wi-Fi.");
+                l.Add(wifi ? (ssid != "" ? "Connected to Wi-Fi \"" + ssid + "\"." : "The Wi-Fi name isn't known right now. Windows hides it while location is off.") : notWifi);
             return l;
         }
 

@@ -254,7 +254,7 @@ namespace AdeeboMeter
             else if (Regex.IsMatch(t, @"\b(?:speed|how fast)\b", Ic) && !ms.Contains("down") && !ms.Contains("up")) r.Say("Speed is only known when a speed test runs. The delay is kept:");
             if (ms.Contains("internet") && !ms.Contains("loss") && Regex.IsMatch(t, @"\b(?:internet|connection|net)\b", Ic)) ms = ms.Concat(new[] { "loss" }).ToList();
             foreach (var k0 in ms) Line(k0, l, w, r);
-            if (ms.Contains("internet") || wifi) { var o = OutagesIn(w); foreach (var x in o.Take(3)) r.Say("The internet stopped answering from " + Clk(x.From) + " to " + Clk(x.To) + " (" + Dur(x.Len.TotalMinutes) + ")."); }
+            if (ms.Contains("internet") || wifi) { var o = OutagesIn(w); foreach (var x in o.Take(3)) r.Say("The internet stopped answering from " + Clk(x.From) + Ends(x) + Took(x) + "."); }
             if (ms.Contains("cpu") || ms.Contains("memory")) Programs(w, ms.Contains("cpu") ? "cpu" : "memory", r, "Busiest programs then: ");
             r.Say(Seen(Cov(w))); r.Chips.Add(Open("replay")); return r;
         }
@@ -321,15 +321,17 @@ namespace AdeeboMeter
                 foreach (var x in o.Take(5)) r.Say("The internet stopped answering " + (w.To - w.From > TimeSpan.FromHours(25) ? "on " + DayName(x.From) + " " : "") + "from " + Clk(x.From) + Ends(x) + Took(x) + "."); if (o.Count > 5) r.Say("(and " + (o.Count - 5) + " more)");
                 if (o.Count == 0 && (drop || about == "") && Ledger.NotKnown(w.From, w.To) == "") r.Say((Regex.IsMatch(t, @"^why\b", Ic) ? "I don't see that in the record: no outage " : "No outage recorded ") + On(w) + (cov < 90 ? ", in the part that was recorded." : "."));
             }
-            if (net) { var ping = Measures.First(x => x[0] == "internet"); var hrs = l.Where(x => !double.IsNaN(x.V[6])).GroupBy(x => x.T.Date.AddHours(x.T.Hour)).Where(g => g.Count() >= 10).Select(g => new { T = g.Key, Mid = Mid(g.Select(x => x.V[6])), Gw = Mid(g.Select(x => x.V[5])) }).ToList(); double us = Usual(6, w);
+            if (net) { var ping = Measures.First(x => x[0] == "internet"); var hrs = l.Where(x => !double.IsNaN(x.V[6])).GroupBy(x => x.T.Date.AddHours(x.T.Hour)).Where(g => g.Count() >= 10).Select(g => new { T = g.Key, Mid = Mid(g.Select(x => x.V[6])), Gw = Mid(g.Select(x => x.V[5])) }).ToList(); double us = Usual(6, w), usGw = Usual(5, w);
                 var slow = double.IsNaN(us) ? hrs.Take(0).ToList() : hrs.Where(h => h.Mid > Math.Max(us * 2, us + 25)).ToList();
-                foreach (var h in slow.OrderByDescending(h => h.Mid).Take(3).OrderBy(h => h.T)) r.Say("Slow from " + Clk(h.T) + " to " + Clk(h.T.AddHours(1)) + (w.To - w.From > TimeSpan.FromHours(25) ? " on " + DayName(h.T) : "") + ": ping " + V(ping, h.Mid) + " (usual " + V(ping, us) + "), " + (h.Gw > 40 ? "and already " + V(ping, h.Gw) + " to your router - the delay was at home, in the Wi-Fi or the router." : double.IsNaN(h.Gw) ? "to the router not measured." : "with " + V(ping, h.Gw) + " to your router - so the delay came after the router."));
+                foreach (var h in slow.OrderByDescending(h => h.Mid).Take(3).OrderBy(h => h.T)) r.Say("Slow from " + Clk(h.T) + " to " + Clk(h.T.AddHours(1)) + (w.To - w.From > TimeSpan.FromHours(25) ? " on " + DayName(h.T) : "") + ": ping " + V(ping, h.Mid) + " (usual " + V(ping, us) + "), " + (AtHome(h.Mid, us, h.Gw, usGw) ? "and already " + V(ping, h.Gw) + " to your router - the delay was at home, in the Wi-Fi or the router." : double.IsNaN(h.Gw) ? "to the router not measured." : "with " + V(ping, h.Gw) + " to your router - so the delay came after the router."));
                 if (slow.Count == 0 && Regex.IsMatch(t, @"\b(?:slow\w*|lag\w*|bad|buffer\w*)\b", Ic) && !double.IsNaN(us)) r.Say("The record shows no slow hour " + On(w) + ": the ping stayed near the usual " + V(ping, us) + ". It can't show a slow download or one slow site.");
                 Line("internet", l, w, r); if (Regex.IsMatch(t, @"\bwi-?fi|signal|wireless\b", Ic) || l.Any(x => x.V[7] >= 0 && x.V[7] < 40)) Line("wifi", l, w, r); }
-            if (pc) { Line("cpu", l, w, r); Line("memory", l, w, r); Programs(w, "cpu", r, "Busiest programs then: "); if (premise && Regex.IsMatch(t, @"\b(?:slow\w*|lag\w*|busy|freez\w*|froze)\b", Ic) && l.All(x => !(x.V[2] >= 85) && !(x.V[3] >= 90))) r.Say("Nothing there explains a slow PC: neither the processor nor the memory was near full."); }
+            if (pc) { Line("cpu", l, w, r); Line("memory", l, w, r); Programs(w, "cpu", r, "Busiest programs then: "); if (premise && Regex.IsMatch(t, @"\b(?:slow\w*|lag\w*|busy|freez\w*|froze)\b", Ic) && l.Any(x => !double.IsNaN(x.V[2])) && l.Any(x => !double.IsNaN(x.V[3])) && l.All(x => !(x.V[2] >= 85) && !(x.V[3] >= 90))) r.Say("Nothing there explains a slow PC: neither the processor nor the memory was near full."); }
             var inc = Ledger.Incidents(w.From).Where(i => i.Start <= w.To && (about == "" || PcKind(i) == (about == "pc"))).OrderByDescending(i => i.Major).ThenByDescending(i => i.Last - i.Start).ToList(); if (inc.Count > 0) r.Say("Written down " + (about == "" ? "- " + N(inc.Count) + (inc.Count == 1 ? " problem:" : " problems:") : "at the time:")); var evs = inc.Count > 0 ? Ledger.Events(inc.Min(i => i.Start).AddMinutes(-1)) : new List<Ledger.E>(); foreach (var i in inc.Take(4)) { DateTime t0; double len; Ledger.Trouble(i, evs, out t0, out len); r.Say("• " + At(t0.ToString("s", CultureInfo.InvariantCulture)) + ", " + Dur(len) + ": " + Cut(i.Title, 130)); }
             string nk = Ledger.NotKnown(w.From, w.To); if (nk != "") r.Say("I can't say more: " + nk + "."); else if (inc.Count == 0 && about == "") r.Say("No problems recorded " + On(w) + (cov < 90 ? ", in the part that was recorded." : ".")); return r.Say(Seen(cov));
         }
+        // half or more of what the ping rose by was already there on the way to the router
+        internal static bool AtHome(double ping, double usual, double gw, double usualGw) { double rise = gw - (double.IsNaN(usualGw) ? 0 : usualGw); return rise > 5 && rise * 2 >= ping - usual; }
         static bool PcKind(Ledger.Inc i) { return Regex.IsMatch(i.Title ?? "", @"\b(?:PC|processor|memory|disk|drive|CPU|program|crash\w*)\b"); }
         // the middle value of the week before that time: what "usual" was then
         static double Usual(int col, When w) { return Mid(Minutes(w.From.AddDays(-4), w.From.AddDays(4) > DateTime.Now ? DateTime.Now : w.From.AddDays(4)).Select(x => x.V[col])); }
@@ -405,6 +407,7 @@ namespace AdeeboMeter
         }
 
         // ---------------------------------------------------------------- did it restart
+        internal static bool Before(DateTime asked, DateTime oldest) { return asked.Date < oldest.Date; }   /* the day it begins on is in it */
         static R Restarts(When w, DateTime now, string t)
         {
             var r = New("past:restart", w, t); r.Offer = Chip("Run Blue screens and sudden restarts", "run_check", Args("id", "bsod", "inputs", new List<object>())); r.Chips.Add(r.Offer); r.Chips.Add(Open("changes")); string err; bool given = w.Given; var from = given ? w.From : now.AddDays(-7); var to = given ? w.To : now;
@@ -418,6 +421,7 @@ namespace AdeeboMeter
             };
             var hit = starts.Where(s => s.T >= from && s.T <= to).ToList(); Func<EvLog.Ev, string> line = s => DayName(s.T) + " " + Clk(s.T) + " - " + how(s);
             if (w.Ahead) r.Say(Cap(On(w)) + " hasn't come yet: it is " + Clk(now) + ". No restart is on record for it.");
+            else if (hit.Count == 0 && given && Before(w.From, ev.Min(e => e.T))) { r.Say("I can't say: Windows' log of restarts, as far as it is read, begins on " + DayName(ev.Min(e => e.T)) + "."); return r; }
             else if (hit.Count == 0) r.Say((Regex.IsMatch(t, @"^(?:why|what)\b", Ic) ? "It didn't: Windows' own log has no restart " : "No restart in Windows' own log ") + (given ? On(w) : "in the last 7 days") + ".");
             if (hit.Count > 0) { r.Say("Windows started " + (hit.Count == 1 ? "once " : N(hit.Count) + " times ") + (given ? On(w) : "in the last 7 days") + ":"); foreach (var s in hit.Take(4)) r.Say("• " + line(s)); }
             else r.Say("The last start: " + line(starts[0]) + ".");

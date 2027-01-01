@@ -399,7 +399,7 @@ namespace AdeeboMeter
             var t = GamerTarget(); if (t == null) return Draw.Card(s, hits);   /* the game ended between choosing this card and drawing it */
             var st = GamePing.Me.Stat(t.Item1.Id, t.Item2); var v = st.Window(60, 3600);
             double now = v.Length > 0 ? v[v.Length - 1] : double.NaN, avg = GameStat.Avg(v), jit = GameStat.Jitter(v), loss = GameStat.Loss(v);
-            string grade = v.Length == 0 ? "Waiting" : GameStat.Grade(avg, jit, double.IsNaN(loss) ? 0 : loss);
+            string grade = GameGrade(v);
             Color gc = grade == "Competitive" ? Theme.Green : grade == "Casual" ? Theme.Amber : grade == "Laggy" ? Theme.Red : Theme.Grey;
             Color gt = grade == "Competitive" ? Theme.LvText(0) : grade == "Casual" ? Theme.LvText(1) : grade == "Laggy" ? Theme.LvText(2) : Theme.Muted;   /* H6-ML3: text in the grade's readable shade (4.5:1), the raw colour only for the wash and the graph */
             Spike last = null; lock (GamePing.Me.Spikes) last = GamePing.Me.Spikes.LastOrDefault(z => z.Game == t.Item1.Id && (DateTime.Now - z.T).TotalSeconds < 20);   /* hunters12 data L4: the latest spike */
@@ -444,14 +444,36 @@ namespace AdeeboMeter
             if (WidgetK != 1f) foreach (var k in hits.Keys.ToList()) { var r = hits[k]; hits[k] = new RectangleF(r.X * WidgetK, r.Y * WidgetK, r.Width * WidgetK, r.Height * WidgetK); }
             return bmp;
         }
+        // The numbers a card may judge by, the same as Home: one lost reply of the last ten is 10%, and one slow answer is a 60 ms
+        // "jitter" - a single stray one is luck, never "choppy". Two and more still count
+        internal static double LossNow(Snap s) { return double.IsNaN(s.LossSteady) ? s.LossPct : s.LossSteady; }
+        internal static double PingNow(Snap s) { return s.Offline || double.IsNaN(s.PingSteady) ? s.Ping : s.PingSteady; }
+        internal static double JitterNow(Snap s)
+        {
+            var v = s.NetHist == null ? new double[0] : s.NetHist.Skip(Math.Max(0, s.NetHist.Length - 10)).ToArray(); if (double.IsNaN(s.Jitter) || v.Count(z => !double.IsNaN(z)) < 5) return s.Jitter;
+            int hi = 0; for (int i = 1; i < v.Length; i++) if (double.IsNaN(v[hi]) || v[i] > v[hi]) hi = i;
+            double j = GameStat.Jitter(v.Where((z, i) => i != hi).ToArray()); return double.IsNaN(j) ? s.Jitter : Math.Min(j, s.Jitter);
+        }
+        internal static int CallLv(Snap s)
+        {
+            double jit = JitterNow(s), loss = LossNow(s), ping = PingNow(s); if (s.Offline) return 2;
+            return double.IsNaN(ping) ? 3 : (jit > 30 || loss > 3 || ping > 250) ? 2 : (jit > 15 || loss > 1 || ping > 150) ? 1 : double.IsNaN(jit) || double.IsNaN(loss) ? 3 : 0;   /* AM-CG-208: missing jitter or loss is never "clear" */
+        }
+        // lost game replies: more than a good line loses by chance (Situation.Luck), or half of them
+        internal static bool LossReal(int lost, int sent) { return lost >= 2 && lost * 2 >= sent || lost >= Situation.LossAfter && Situation.Luck(lost, sent) <= Situation.LuckNet; }
+        internal static string GameGrade(double[] v)
+        {
+            if (v.Length == 0) return "Waiting"; int lost = v.Count(double.IsNaN); double loss = GameStat.Loss(v); if (!LossReal(lost, v.Length)) loss = lost <= 1 ? 0 : Math.Min(loss, 1);
+            return GameStat.Grade(GameStat.Avg(v), GameStat.Jitter(v), loss);
+        }
         // Calls: what a call cares about - steadiness (jitter), loss and the delay; the VPN as its own line when one is up
         public static Bitmap CallsCard(Snap s, Dictionary<string, RectangleF> hits)
         {
-            double jit = s.Jitter, loss = s.LossPct, ping = s.Ping;
+            double jit = JitterNow(s), loss = LossNow(s), ping = PingNow(s);
             bool partial = double.IsNaN(jit) || double.IsNaN(loss);
-            int lv = double.IsNaN(ping) ? 3 : (jit > 30 || loss > 3 || ping > 250) ? 2 : (jit > 15 || loss > 1 || ping > 150) ? 1 : partial ? 3 : 0;   /* AM-CG-208: missing jitter or loss is never "clear" */
-            string grade = lv == 0 ? "LINE OK" : lv == 1 ? "SOME BREAKUP" : lv == 2 ? "CHOPPY" : "WAITING";
-            string head = s.Call ? (lv == 0 ? "Your connection looks fine for calls (an estimate from the line - your call app's own numbers can differ)." : lv == 1 ? "Your connection may make calls break up now and then." : lv == 2 ? "Your connection will likely make calls choppy." : partial && !double.IsNaN(ping) ? "Not enough measured yet to judge calls (jitter or loss still missing)." : "Measuring your connection...") : "No call right now - this is how the line looks for one.";
+            int lv = CallLv(s);
+            string grade = s.Offline ? "PROBLEM" : lv == 0 ? "LINE OK" : lv == 1 ? "SOME BREAKUP" : lv == 2 ? "CHOPPY" : "WAITING";
+            string head = s.Offline ? s.Headline : s.Call ? (lv == 0 ? "Your connection looks fine for calls (an estimate from the line - your call app's own numbers can differ)." : lv == 1 ? "Your connection may make calls break up now and then." : lv == 2 ? "Your connection will likely make calls choppy." : partial && !double.IsNaN(ping) ? "Not enough measured yet to judge calls (jitter or loss still missing)." : "Measuring your connection...") : "No call right now - this is how the line looks for one.";
             string vpnLine = s.PathLabel != null && s.PathLabel.Length > 2 && s.PathLabel[2] == "VPN" ? L.T("through the VPN") + " · " + (s.PathSub != null && s.PathSub.Length > 2 ? s.PathSub[2] : "") : "";
             return MetricCard(s, hits, "CALL", head, lv, double.IsNaN(jit) ? "-" : Math.Round(jit).ToString(CultureInfo.InvariantCulture), "ms jitter", grade,
                 s.NetHist, new[] { L.T("delay") + " " + Fmt(ping, "0", " ms") + "   " + L.T("loss") + " " + Fmt(loss, "0.#", "%") + "   ↑ " + Rate(s.Up, true), vpnLine });
@@ -462,7 +484,7 @@ namespace AdeeboMeter
             string h1 = s.Health != null && s.Health.Count > 0 ? s.Health[0][0] + " " + s.Health[0][1] : "", h2 = s.Health != null && s.Health.Count > 1 ? s.Health[1][0] + " " + s.Health[1][1] : "";
             double gw = s.GwMs;
             return MetricCard(s, hits, "ENG", s.Headline, s.Shown, Fmt(s.Ping, "0", ""), "ms internet", s.Shown == 0 ? "OK" : s.Shown == 1 ? "SLOW" : s.Shown == 2 ? "PROBLEM" : "WAITING",
-                s.NetHist, new[] { L.T("router") + " " + Fmt(gw, "0", " ms") + "   DNS " + Fmt(s.DnsMs, "0", " ms") + "   " + L.T("jitter") + " " + Fmt(s.Jitter, "0.0", " ms") + "   " + L.T("loss") + " " + Fmt(s.LossPct, "0.#", "%"), (h1 + (h2 != "" ? "   " + h2 : "")).Trim(), "↓" + Fmt(s.Down, "0.0", "") + " ↑" + Fmt(s.Up, "0.0", " Mb/s") + "   CPU " + Fmt(s.Cpu, "0", "%") + "   RAM " + Fmt(s.Mem, "0", "%") });
+                s.NetHist, new[] { L.T("router") + " " + Fmt(gw, "0", " ms") + "   DNS " + Fmt(s.DnsMs, "0", " ms") + "   " + L.T("jitter") + " " + Fmt(s.Jitter, "0.0", " ms") + "   " + L.T("loss") + " " + Fmt(LossNow(s), "0.#", "%"), (h1 + (h2 != "" ? "   " + h2 : "")).Trim(), "↓" + Fmt(s.Down, "0.0", "") + " ↑" + Fmt(s.Up, "0.0", " Mb/s") + "   CPU " + Fmt(s.Cpu, "0", "%") + "   RAM " + Fmt(s.Mem, "0", "%") });
         }
         // the shared shape: tag, headline, one big number with its level colour and a grade pill, a 60-sample sparkline,
         // a few small rows, then the five-dot path strip
@@ -590,13 +612,13 @@ namespace AdeeboMeter
                 }
                 if (s.Call)
                 {
-                    bool bad = s.Jitter > 30 || s.LossPct > 2;
+                    bool bad = JitterNow(s) > 30 || LossNow(s) > 2;
                     var r = new RectangleF(pad, y, inner, 38 * S); hits["call"] = r;
                     Theme.Fill(g, r, 7 * S, bad ? Theme.LvSoft(1) : Theme.BlueSoft);
                     using (var b = new SolidBrush(bad ? Theme.LvText(1) : Theme.BlueDark))
                     {
                         g.DrawString(Kit.Sent("MEETING MODE · TEAMS CALL"), fTiny, b, r.X + 8 * S, r.Y + 4 * S);
-                        g.DrawString(AdeeboMeter.L.T("up ") + Rate(s.Up, true) + "   " + AdeeboMeter.L.T("jitter") + " " + Fmt(s.Jitter, "0", " ms") + "   " + AdeeboMeter.L.T("loss") + " " + Fmt(s.LossPct, "0", "%"), fSmall, b, r.X + 8 * S, r.Y + 19 * S);
+                        g.DrawString(AdeeboMeter.L.T("up ") + Rate(s.Up, true) + "   " + AdeeboMeter.L.T("jitter") + " " + Fmt(JitterNow(s), "0", " ms") + "   " + AdeeboMeter.L.T("loss") + " " + Fmt(LossNow(s), "0", "%"), fSmall, b, r.X + 8 * S, r.Y + 19 * S);
                     }
                     y += 44 * S;
                 }
