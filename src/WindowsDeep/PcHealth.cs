@@ -120,7 +120,15 @@ namespace AdeeboMeter
         static readonly Dictionary<int, Hung> hungSince = new Dictionary<int, Hung>();
         // memory hunt 13 Dec: one callback and one set for every 10 s check, not a new closure and delegate each time (both guarded by hungSince)
         static readonly HashSet<int> hungNow = new HashSet<int>();
-        static readonly EnumProc hungCb = delegate(IntPtr h, IntPtr l) { if (IsWindowVisible(h) && GetWindow(h, 4) == IntPtr.Zero && IsHungAppWindow(h)) { int pid; if (GetWindowThreadProcessId(h, out pid) != 0) hungNow.Add(pid); } return true; };
+        // Windows draws a stand-in ("Ghost") over a frozen program's window, and dwm owns it: "dwm stopped responding" named the wrong program (1 Jan 2027)
+        [DllImport("user32.dll")] static extern IntPtr HungWindowFromGhostWindow(IntPtr h);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr h, StringBuilder b, int most);
+        static IntPtr Behind(IntPtr h)
+        {
+            var b = new StringBuilder(16); if (GetClassName(h, b, b.Capacity) == 0 || b.ToString() != "Ghost") return h;
+            try { return HungWindowFromGhostWindow(h); } catch (EntryPointNotFoundException) { return IntPtr.Zero; }   /* no name is better than a wrong one */
+        }
+        static readonly EnumProc hungCb = delegate(IntPtr h, IntPtr l) { if (IsWindowVisible(h) && GetWindow(h, 4) == IntPtr.Zero && IsHungAppWindow(h)) { int pid; if (GetWindowThreadProcessId(Behind(h), out pid) != 0) hungNow.Add(pid); } return true; };
         public static void HungTick(Monitor m)
         {
             lock (hungSince)
