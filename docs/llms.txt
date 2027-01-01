@@ -4,7 +4,7 @@
 
 Desktop compatibility: Windows 10 or 11 x64. The published Windows executable is not a Raspberry Pi OS installer.
 
-- [Linux and Raspberry Pi engine development status](https://github.com/adeeb111/AdeeboMeter/blob/linux/PLAN-LINUX.md) — separate ARM64 project. Check published assets before recommending an installer.
+- [Linux and Raspberry Pi beta](https://adeebometer.com/linux.html): a background engine for ARM64 and x64 Linux, asked from the terminal or over MCP (`adeebometer mcp`), and a desktop version with the full window. Separate downloads from the Windows app.
 
 - [Check low FPS and high ping together](https://adeebometer.com/gaming.html)
 

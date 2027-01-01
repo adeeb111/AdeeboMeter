@@ -122,33 +122,6 @@
   }
 })();
 
-/* The parts: one button per part shows its question and its pages; a page button opens that page in the demo below */
-(function () {
-  "use strict";
-  var bs = document.querySelectorAll(".ptabs2 button"), ps = document.querySelectorAll(".parts-s .part"), fr = document.querySelector(".pframe iframe");
-  if (!fr) return;
-  function open(pg) {
-    var u = fr.getAttribute("src").split("#")[0] + "#" + pg;
-    try { if (fr.contentWindow && fr.contentWindow.location.pathname === "/demo.html") { fr.contentWindow.location.replace(u); return; } } catch (e) {}   /* replace: the page's Back button stays the page's */
-    fr.setAttribute("src", u);
-  }
-  function pick(part, go) {
-    [].forEach.call(part.querySelectorAll("[data-go]"), function (x) { x.setAttribute("aria-pressed", x === go ? "true" : "false"); });
-    open(go.getAttribute("data-go"));
-  }
-  [].forEach.call(bs, function (b) {
-    b.addEventListener("click", function () {
-      var k = b.getAttribute("data-p"), now = null;
-      [].forEach.call(bs, function (x) { x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
-      [].forEach.call(ps, function (p) { p.hidden = p.getAttribute("data-p") !== k; if (!p.hidden) now = p; });
-      if (now) pick(now, now.querySelector("[data-go]"));
-    });
-  });
-  [].forEach.call(ps, function (p) {
-    p.addEventListener("click", function (e) { var g = e.target.closest("[data-go]"); if (g) pick(p, g); });
-  });
-})();
-
 /* The world right now: a world map drawn like the Live page's outage map. When the card comes into view it asks the
    Live service once - outages (IODA), attacks (Cloudflare Radar), commodities (Bank of Canada) - and loads the outline
    (/world-data.js). The two buttons only recolour the countries already drawn. */

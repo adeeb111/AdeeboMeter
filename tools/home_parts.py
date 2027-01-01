@@ -173,22 +173,24 @@ def corner(l, T, t):
      '<label class="dop">%s<input type="range" min="40" max="100" step="5" value="70"><b>70%%</b></label></div>\n'
      '</div></section>\n<!-- /hp-corner -->\n') % (t("Lives in the corner. Speaks up when it matters."), run, t("Drag it to any corner"), looks, ico('play'), t("Play it again"), t("Opacity"))
 
+OWN = {"drop": "<path d=\"M12 3.5c3.4 4 5.6 6.8 5.6 10a5.6 5.6 0 0 1-11.2 0c0-3.2 2.2-6 5.6-10z\"/>", "gauge": "<path d=\"M4 17a8.5 8.5 0 1 1 16 0\"/><path d=\"M12 14l4-4.5\"/>", "board": "<rect x=\"3\" y=\"5\" width=\"18\" height=\"14\" rx=\"2.5\"/><path d=\"M6.5 8.2h7\"/><rect x=\"8\" y=\"11\" width=\"5\" height=\"5\" rx=\"1\"/><path d=\"M17 9.5h4M17 14.5h4\"/>", "hist": "<circle cx=\"12\" cy=\"12\" r=\"8.5\"/><path d=\"M12 7v5l3.2 2\"/>", "mon": "<rect x=\"3\" y=\"4.5\" width=\"18\" height=\"12\" rx=\"2.5\"/><path d=\"M9 20h6M12 16.5V20\"/>", "mark": "\n    <rect x=\"4\" y=\"4\" width=\"56\" height=\"56\" rx=\"14\" fill=\"#1155E0\"/><g fill=\"none\" stroke-width=\"5\" stroke-linecap=\"round\"><path d=\"M16.04 32.48A16 16 0 0 1 21.29 21.71\" stroke=\"#5EF2B0\"/><path d=\"M26.01 18.77A16 16 0 0 1 37.99 18.77\" stroke=\"#FCD34D\"/><path d=\"M42.71 21.71A16 16 0 0 1 47.96 32.48\" stroke=\"#FF7A6B\"/></g><line x1=\"32\" y1=\"33.6\" x2=\"40.52\" y2=\"21.87\" stroke=\"#fff\" stroke-width=\"1.6\" stroke-linecap=\"round\"/><circle cx=\"32\" cy=\"33.6\" r=\"2.6\" fill=\"#fff\"/><line x1=\"18.8\" y1=\"42.6\" x2=\"45.2\" y2=\"42.6\" stroke=\"#fff\" stroke-width=\"0.9\"/><g fill=\"#A8F5D4\"><circle cx=\"18.8\" cy=\"42.6\" r=\"2.3\"/><circle cx=\"32\" cy=\"42.6\" r=\"2.3\"/><circle cx=\"45.2\" cy=\"42.6\" r=\"2.3\"/></g>\n  "}
+ROOM = ''' <div class="room">
+  <div class="sbar"><svg viewBox="0 0 64 64" aria-hidden="true">
+    <rect x="4" y="4" width="56" height="56" rx="14" fill="#1155E0"/><g fill="none" stroke-width="5" stroke-linecap="round"><path d="M16.04 32.48A16 16 0 0 1 21.29 21.71" stroke="#5EF2B0"/><path d="M26.01 18.77A16 16 0 0 1 37.99 18.77" stroke="#FCD34D"/><path d="M42.71 21.71A16 16 0 0 1 47.96 32.48" stroke="#FF7A6B"/></g><line x1="32" y1="33.6" x2="40.52" y2="21.87" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/><circle cx="32" cy="33.6" r="2.6" fill="#fff"/><line x1="18.8" y1="42.6" x2="45.2" y2="42.6" stroke="#fff" stroke-width="0.9"/><g fill="#A8F5D4"><circle cx="18.8" cy="42.6" r="2.3"/><circle cx="32" cy="42.6" r="2.3"/><circle cx="45.2" cy="42.6" r="2.3"/></g>
+  </svg><b>Raspberry Pi</b><span>{{Example}}</span></div>
+  <p class="now-is"><b dir="ltr">21.4 °C</b>{{Living room, last 24 hours}}</p>
+  <svg class="curve" viewBox="0 0 440 100" fill="none" aria-hidden="true"><path d="M0 92H440" stroke="#fff" stroke-opacity=".25"/><polyline points="0,81.9 9,81.8 18,81.5 26,81.2 35,81.0 44,80.9 53,80.9 62,80.9 70,80.7 79,80.3 88,79.3 97,77.8 106,75.6 114,72.7 123,69.4 132,65.6 141,61.7 150,57.8 158,54.2 167,51.0 176,48.4 185,46.5 194,45.2 202,44.4 211,44.0 220,43.7 229,43.6 238,43.3 246,43.0 255,42.5 264,42.0 273,41.6 282,41.4 290,41.6 299,42.5 308,43.9 317,46.1 326,49.0 334,52.4 343,56.2 352,60.1 361,63.9 370,67.4 378,70.4 387,72.9 396,74.8 405,76.2 414,77.2 422,77.9 431,78.5 440,79.1" stroke="#5EF2B0" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg>
+  <div class="rows"><div><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5c3.4 4 5.6 6.8 5.6 10a5.6 5.6 0 0 1-11.2 0c0-3.2 2.2-6 5.6-10z"/></svg>{{Humidity · 45%}}<i><u style="width:45%"></u></i></div><div><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17a8.5 8.5 0 1 1 16 0"/><path d="M12 14l4-4.5"/></svg>{{Air pressure · falling}}<i><u style="width:38%"></u></i></div><div><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M6.5 8.2h7"/><rect x="8" y="11" width="5" height="5" rx="1"/><path d="M17 9.5h4M17 14.5h4"/></svg>{{Processor · 51 °C}}<i><u style="width:55%"></u></i></div></div>
+ </div>
+'''
 def parts(l, T, t):
-    # one section for every part: a button per part, its question, and the demo itself under it (demo.html?embed=1);
-    # a part's buttons open those pages in that demo, right here
-    ics = dict((k, ic) for k, name, ic, q, a, r in PARTS); ics['eng'] = 'tool'
-    tabs = ''.join('<button type="button" data-p="%s" aria-pressed="%s">%s%s</button>' % (k, 'true' if i == 0 else 'false', ico(ics[k]), t(name))
-                   for i, (k, name, q, pic, chips) in enumerate(SECTIONS))
-    panes = ''
-    for i, (k, name, q, pic, chips) in enumerate(SECTIONS):
-        cs = ''.join('<li><button type="button" data-go="%s" aria-pressed="%s">%s%s</button></li>' % (pg, 'true' if not n else 'false', ico(c), t(nm))
-                     for n, (c, nm, pg) in enumerate(chips))
-        panes += ' <article class="part" data-p="%s"%s><h3>%s</h3><ul class="pchips">%s</ul></article>\n' % (k, '' if i == 0 else ' hidden', t(q), cs)
-    first = SECTIONS[0][4][0][2]
-    return ('<!-- hp-parts: every part of the app, and the demo right under it (25 Dec); built by tools/home_parts.py -->\n'
-            '<section class="parts-s"><div class="wrap">\n <div class="ptabs2" role="group">%s</div>\n%s'
-            ' <div class="pframe"><iframe src="/demo.html?lang=%s&amp;embed=1#%s" title="%s" loading="lazy"></iframe></div>\n'
-            '</div></section>\n<!-- /hp-parts -->\n') % (tabs, panes, l, first, html.escape(T("Try the demo")))
+    # what the Linux and Raspberry Pi versions do that is their own (1 Jan 2027: it took the place of the section with one button per
+    # part of the app, which said again what the top of the page says). The card is the one on /linux.html
+    room = re.sub(r'\{\{(.*?)\}\}', lambda m: t(m.group(1)), ROOM)
+    own = [('drop', "Finds your sensors"), ('hist', "Remembers for a year"), ('mon', "Needs no screen"), ('board', "Your Linux machines in one place")]
+    return ('<!-- hp-parts: Linux and Raspberry Pi; built by tools/home_parts.py -->\n'
+            '<section class="pi home-os" id="linux"><div class="wrap">\n%s <div>\n  <h2>%s</h2>\n  <ul class="three">%s</ul>\n  <a class="btn big" href="%s/linux.html">%s</a>\n </div>\n'
+            '</div></section>\n<!-- /hp-parts -->\n') % (room, t("Now on Linux and Raspberry Pi."), ''.join('<li><svg class="i" viewBox="0 0 24 24" aria-hidden="true">%s</svg><b>%s</b></li>' % (OWN[k], t(x)) for k, x in own), '' if l == 'en' else '/' + l, t("Get the beta"))
 
 def world(l, t):
     # a live world map, the way the Live page draws outages: countries shaded from the Live service - internet outages
@@ -236,6 +238,7 @@ def main():
         if m and s.index(m.group(0)) < s.index('<!-- hp-world:'):
             f = m.group(0); s = s.replace(f, '', 1); s = s.replace('<!-- /hp-world -->\n', '<!-- /hp-world -->\n' + f, 1)
         if 'home-parts.css' not in s: s = s.replace('</head>', '<link rel="stylesheet" href="/home-parts.css">\n</head>', 1)
+        if '/linux.css' not in s: s = s.replace('<link rel="stylesheet" href="/home-parts.css">', '<link rel="stylesheet" href="/home-parts.css">\n<link rel="stylesheet" href="/linux.css">', 1)   # the Raspberry Pi card
         if 'home-parts.js' not in s: s = s.replace('<script src="/home.js"></script>', '<script src="/home.js"></script>\n<script src="/home-parts.js"></script>', 1)
         if 'buddy.js' not in s: s = s.replace('<script src="/home-parts.js"></script>', '<script src="/home-parts.js"></script>\n<script src="/buddy.js"></script>', 1)   # the buddy in the gauge (25 Dec)
         open(p, 'w', encoding='utf-8', newline='').write(s)
