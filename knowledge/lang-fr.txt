@@ -9849,3 +9849,32 @@ Recording is paused	L'enregistrement est en pause
 Watch my security or History is off	Surveiller ma sécurité ou l'Historique est désactivé
 Not being watched	Pas surveillé
 {0} reached an address used by a tracker: {1}	{0} a contacté une adresse utilisée par un traqueur : {1}
+Not reached: the check stopped at {0}.	Pas atteint : la vérification s'est arrêtée à {0}.
+The way there was still traced, see below.	Le chemin a quand même été suivi, voir plus bas.
+It doesn't answer pings. Many servers don't.	Il ne répond pas aux pings. Beaucoup de serveurs ne le font pas.
+It answers pings: {0}	Il répond aux pings : {0}
+You gave an address, so no name was looked up	Vous avez donné une adresse, aucun nom n'a été cherché
+Port {0} didn't open: {1}	Le port {0} ne s'est pas ouvert : {1}
+You typed {0}	Vous avez saisi {0}
+Nothing. This step doesn't apply here, or there was no time left.	Rien. Cette étape ne s'applique pas ici, ou le temps manquait.
+A question to {0}: which addresses does {1} have?	Une question à {0} : quelles adresses a {1} ?
+Fine up to 300 ms. No address is a failure.	Bon jusqu'à 300 ms. Sans adresse, c'est un échec.
+Nothing. Windows was asked which way it would go.	Rien. Windows a indiqué par où il passerait.
+Fine when there is a way out.	Bon s'il y a une sortie.
+4 pings to {0}	4 pings vers {0}
+Some lost is odd. None answered isn't a fault.	Quelques pertes sont étranges. Aucune réponse n'est pas une panne.
+A request to connect to {0}, port {1}	Une demande de connexion à {0}, port {1}
+Fine up to 300 ms. Refused, or no answer in 4 seconds, is a failure.	Bon jusqu'à 300 ms. Un refus, ou aucune réponse en 4 secondes, est un échec.
+A hello for {0}, offering TLS 1.2 or newer	Un bonjour pour {0}, proposant TLS 1.2 ou plus récent
+Windows must trust the certificate. Under 14 days left is odd.	Windows doit approuver le certificat. Moins de 14 jours restants est étrange.
+HEAD / - asks for the page's header only	HEAD / - demande seulement l'en-tête de la page
+400 to 499, or over 2 seconds, is odd. 500 and up is a failure.	De 400 à 499, ou plus de 2 secondes, est étrange. 500 et plus est un échec.
+Pings that may not be split, 1500 bytes first	Des pings qu'on ne peut pas découper, 1500 octets d'abord
+1492 and up is normal. Less is odd.	1492 et plus est normal. Moins est étrange.
+3 rounds of pings, each going one router further	3 séries de pings, chacun allant un routeur plus loin
+Only loss at the last stop counts. Routers on the way may skip pings.	Seules les pertes au dernier arrêt comptent. Les routeurs du chemin peuvent ignorer les pings.
+This PC sent	Ce PC a envoyé
+Came back	Reçu en retour
+How it's judged	Comment c'est jugé
+Now we know	On sait maintenant
+Known so far	Déjà connu

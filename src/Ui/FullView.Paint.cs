@@ -324,7 +324,7 @@ namespace AdeeboMeter
                 var dd = d; ActNamed(destCanvas, cr, delegate { try { Clipboard.SetText(dd.Text()); destCopied = DateTime.Now; } catch (Exception ce) { CopyFailed(ce); } destCanvas.Invalidate(); }, ct);
                 ActNamed(destCanvas, sr, delegate { SaveText("AdeeboMeter-check-" + Draw.Trunc(dd.Target, 40).Replace(':', '-'), dd.Text()); }, st);
             }
-            int n = DestResult.Steps.Length; float slot = w / n, dot = 30 * S;
+            int n = DestResult.Steps.Length, shown = d == null ? -1 : StepShown(d); stepTop = y; float slot = w / n, dot = 30 * S;
             using (var line = new Pen(Theme.Rail, 2 * S)) for (int i = 0; i < n - 1; i++) g.DrawLine(line, x + slot * i + slot / 2 + dot / 2 + 2 * S, y + dot / 2, x + slot * (i + 1) + slot / 2 - dot / 2 - 2 * S, y + dot / 2);
             using (var center = new StringFormat { Alignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
                 for (int i = 0; i < n; i++)
@@ -335,6 +335,8 @@ namespace AdeeboMeter
                     var dr = new RectangleF(cx - dot / 2, y, dot, dot);
                     if (cur) { using (var b = new SolidBrush(Theme.Card)) g.FillEllipse(b, dr); using (var p = new Pen(Theme.Blue, 3 * S)) g.DrawEllipse(p, dr); }
                     else using (var b = new SolidBrush(sl < 0 ? Theme.Track : Theme.LvSoft(sl))) g.FillEllipse(b, dr);
+                    if (i == shown && !cur) using (var p = new Pen(Theme.Blue, 2 * S)) g.DrawEllipse(p, RectangleF.Inflate(dr, 3 * S, 3 * S));
+                    if (done) { int si = i; var sd = d; Act(destCanvas, new RectangleF(cx - slot / 2, y - 4 * S, slot, dot + 44 * S), delegate { StepGo(sd, si, true); }, DestResult.Steps[i]); }
                     Kit.Icon(g, DestIcons[i], new RectangleF(dr.X + 8 * S, dr.Y + 8 * S, dot - 16 * S, dot - 16 * S), cur ? Theme.Blue : sl < 0 ? Theme.Muted : Theme.Lv(sl));
                     using (var b = new SolidBrush(Theme.Ink)) Draw.Str(g, DestResult.Steps[i], Draw.fName, b, new RectangleF(cx - slot / 2, y + dot + 3 * S, slot, 18 * S), center);
                     Hint(destCanvas, new RectangleF(cx - slot / 2, y - 4 * S, slot, dot + 44 * S), "step." + DestResult.Steps[i]);
@@ -342,10 +344,11 @@ namespace AdeeboMeter
                     using (var b = new SolidBrush(d == null ? Theme.Muted : Theme.Sub)) Draw.Str(g, v, d == null ? Draw.fSmall : Draw.fMonoS, b, new RectangleF(cx - slot / 2 + 2 * S, y + dot + 21 * S, slot - 4 * S, 18 * S), center);
                 }
             y += dot + 48 * S;
+            if (d != null) y = PaintDestStep(g, d, x, y, w);
             if (done) y = PaintDestTime(g, d, x, y, w);
             if (d != null && (d.Story != null || (d.Findings != null && d.Findings.Count > 0))) y = PaintStory(g, d, x, y, w);
             if (done) y = PaintDestMap(g, d, x, y, w);   /* 5 Dec: the way there on the map */
-            var cards = d != null ? d.CardsCopy() : new List<KeyValuePair<string, List<string[]>>>();
+            var cards = d != null ? d.CardsCopy().Where(z => !IsStepCard(z.Key)).ToList() : new List<KeyValuePair<string, List<string[]>>>();
             if (cards.Count > 0) y = PaintDestCards(g, d, cards, x, y, w);
             if (done && !keptD && LiveCapture.Available) y = PaintReal(g, d.Input, x, y + 6 * S, w);
             Need(destCanvas, y);

@@ -106,6 +106,18 @@ namespace AdeeboMeter
                 finally { AppNet.Told.Clear(); AppNet.TestReset(false); }
                 done("one History line for a rise seen twice; camera, microphone, activity, apps, DNS and a site in one answer", bad);
             });
+            T("check a destination, step by step: opens on the failure, later steps aren't reached, every step says what was sent", () =>
+            {
+                var bad = new List<string>(); Func<int[], string[], DestResult> mk = (lv, val) => { var r = new DestResult { Target = "example.com:443", Input = "example.com", Port = 443, Done = true, Level = 0, Verdict = "x", DnsMs = 20 }; lv.CopyTo(r.Lv, 0); val.CopyTo(r.Val, 0); r.AddCard("DNS", new List<string[]> { new[] { "Server", "1.1.1.1" }, new[] { "IPv4", "93.184.1.1" } }); return r; };
+                var shut = mk(new[] { 0, 0, 3, 2, 3, 3, 3, 3 }, new[] { "20 ms", "Wi-Fi", "no reply", "timeout", "skipped", "skipped", "skipped", "skipped" });
+                if (FullView.StepFirst(shut) != 3) bad.Add("opens on step " + FullView.StepFirst(shut)); for (int i = 0; i < 8; i++) { var s = FullView.StepOf(shut, i); if (s.Reached != (i < 4)) bad.Add("step " + i + " reached " + s.Reached); if (s.Reached && (s.SentText == "" || s.Now == "")) bad.Add("step " + i + " says nothing"); if (!s.Reached && (s.Note.IndexOf("TCP", StringComparison.Ordinal) < 0 || s.Known.Count != 5)) bad.Add("step " + i + ": " + s.Note + " known " + s.Known.Count); }
+                if (FullView.StepOf(shut, 3).SentText.IndexOf("93.184.1.1", StringComparison.Ordinal) < 0) bad.Add("the address it went to");
+                var noname = mk(new[] { 2, 3, 3, 3, 3, 3, 3, 3 }, new[] { "no such name", "skipped", "skipped", "skipped", "skipped", "skipped", "skipped", "skipped" }); if (FullView.StepFirst(noname) != 0 || Enumerable.Range(1, 7).Any(i => FullView.StepOf(noname, i).Reached)) bad.Add("no such name");
+                var cert = mk(new[] { 0, 0, 0, 0, 2, 3, 0, 0 }, new[] { "20 ms", "Wi-Fi", "9 ms", "9 ms", "untrusted", "skipped", "1500", "9 hops" }); if (FullView.StepFirst(cert) != 4 || FullView.StepOf(cert, 5).Reached || !FullView.StepOf(cert, 6).Reached || !FullView.StepOf(cert, 7).Reached) bad.Add("a bad certificate stops only the web question");
+                var fine = mk(new[] { 0, 0, 3, 0, 3, 0, 3, 0 }, new[] { "IP given", "VPN", "no reply", "9 ms", "not TLS", "200", "ICMP blocked", "9 hops" }); if (FullView.StepFirst(fine) != 0 || Enumerable.Range(0, 8).Any(i => !FullView.StepOf(fine, i).Reached) || FullView.StepOf(fine, 6).Sent || FullView.StepOf(fine, 4).Sent || FullView.StepOf(fine, 0).Sent) bad.Add("a step that wasn't run says it sent something"); fine.Lv[5] = 1; if (FullView.StepFirst(fine) != 5) bad.Add("the odd one comes first when nothing failed");
+                string s0; PageKeep.Testing = true; try { using (var v = new FullView(System.Drawing.SystemIcons.Application, M)) s0 = v.StepCheck(); } finally { PageKeep.Testing = false; } if (s0 != "") bad.Add(s0);
+                done("a shut port, no such name, a bad certificate and a plain address; Back, Next, Play, Pause and the circles pressed, wide and narrow", bad);
+            });
             T("all checks by hand: runs without waiting, uses none of the day's minutes, and stops", () =>
             {
                 var bad = new List<string>(); SoftRun.Wire(M); Func<double, bool> over = s => { var t = DateTime.UtcNow; while (SoftRun.Hand && (DateTime.UtcNow - t).TotalSeconds < s) System.Threading.Thread.Sleep(50); return !SoftRun.Hand; };

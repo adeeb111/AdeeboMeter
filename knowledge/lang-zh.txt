@@ -9841,3 +9841,32 @@ Recording is paused	记录已暂停
 Watch my security or History is off	“监看我的安全”或“历史记录”已关闭
 Not being watched	未监看
 {0} reached an address used by a tracker: {1}	{0} 连接了跟踪器使用的地址：{1}
+Not reached: the check stopped at {0}.	未到达：检查停在 {0}。
+The way there was still traced, see below.	路径仍已追踪，见下方。
+It doesn't answer pings. Many servers don't.	它不回应 ping。很多服务器都这样。
+It answers pings: {0}	它回应 ping：{0}
+You gave an address, so no name was looked up	你输入的是地址，所以没有查询名称
+Port {0} didn't open: {1}	端口 {0} 未打开：{1}
+You typed {0}	你输入了 {0}
+Nothing. This step doesn't apply here, or there was no time left.	什么都没发。此步骤不适用，或时间已用完。
+A question to {0}: which addresses does {1} have?	向 {0} 提问：{1} 有哪些地址？
+Fine up to 300 ms. No address is a failure.	300 ms 以内正常。没有地址即失败。
+Nothing. Windows was asked which way it would go.	什么都没发。只询问了 Windows 会走哪条路。
+Fine when there is a way out.	有出口即正常。
+4 pings to {0}	向 {0} 发送 4 个 ping
+Some lost is odd. None answered isn't a fault.	丢失一部分属异常。全无回应不算故障。
+A request to connect to {0}, port {1}	请求连接 {0}，端口 {1}
+Fine up to 300 ms. Refused, or no answer in 4 seconds, is a failure.	300 ms 以内正常。被拒绝或 4 秒内无回应即失败。
+A hello for {0}, offering TLS 1.2 or newer	向 {0} 问好，提供 TLS 1.2 或更新版本
+Windows must trust the certificate. Under 14 days left is odd.	Windows 必须信任证书。剩余不足 14 天属异常。
+HEAD / - asks for the page's header only	HEAD / - 只请求网页的头部
+400 to 499, or over 2 seconds, is odd. 500 and up is a failure.	400 到 499 或超过 2 秒属异常。500 及以上即失败。
+Pings that may not be split, 1500 bytes first	不可拆分的 ping，先发 1500 字节
+1492 and up is normal. Less is odd.	1492 及以上正常。更小属异常。
+3 rounds of pings, each going one router further	3 轮 ping，每个多走一个路由器
+Only loss at the last stop counts. Routers on the way may skip pings.	只计最后一站的丢失。途中的路由器可能忽略 ping。
+This PC sent	这台电脑发送了
+Came back	收到的回应
+How it's judged	判断标准
+Now we know	现在知道
+Known so far	目前已知

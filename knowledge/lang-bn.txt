@@ -9842,3 +9842,32 @@ Recording is paused	রেকর্ডিং থামানো আছে
 Watch my security or History is off	আমার নিরাপত্তা দেখা বা ইতিহাস বন্ধ আছে
 Not being watched	নজরে রাখা হচ্ছে না
 {0} reached an address used by a tracker: {1}	{0} একটি ট্র্যাকারের ব্যবহৃত ঠিকানায় পৌঁছেছে: {1}
+Not reached: the check stopped at {0}.	পৌঁছানো যায়নি: পরীক্ষা {0}-এ থেমে গেছে।
+The way there was still traced, see below.	তবু পথটি খুঁজে দেখা হয়েছে, নিচে দেখুন।
+It doesn't answer pings. Many servers don't.	এটি পিং-এর উত্তর দেয় না। অনেক সার্ভারই দেয় না।
+It answers pings: {0}	পিং-এর উত্তর দেয়: {0}
+You gave an address, so no name was looked up	আপনি ঠিকানা দিয়েছেন, তাই কোনো নাম খোঁজা হয়নি
+Port {0} didn't open: {1}	পোর্ট {0} খোলেনি: {1}
+You typed {0}	আপনি লিখেছেন {0}
+Nothing. This step doesn't apply here, or there was no time left.	কিছুই না। ধাপটি এখানে প্রযোজ্য নয়, বা সময় ছিল না।
+A question to {0}: which addresses does {1} have?	{0}-কে প্রশ্ন: {1}-এর ঠিকানা কী কী?
+Fine up to 300 ms. No address is a failure.	300 ms পর্যন্ত ঠিক। ঠিকানা না পেলে ব্যর্থ।
+Nothing. Windows was asked which way it would go.	কিছুই না। Windows কোন পথে যাবে তা জিজ্ঞাসা করা হয়েছে।
+Fine when there is a way out.	বেরোনোর পথ থাকলে ঠিক।
+4 pings to {0}	{0}-এ 4টি পিং
+Some lost is odd. None answered isn't a fault.	কিছু হারালে অস্বাভাবিক। একটিও উত্তর না এলে তা ত্রুটি নয়।
+A request to connect to {0}, port {1}	{0}, পোর্ট {1}-এ সংযোগের অনুরোধ
+Fine up to 300 ms. Refused, or no answer in 4 seconds, is a failure.	300 ms পর্যন্ত ঠিক। প্রত্যাখ্যান, বা 4 সেকেন্ডে উত্তর না এলে ব্যর্থ।
+A hello for {0}, offering TLS 1.2 or newer	{0}-এর জন্য হ্যালো, TLS 1.2 বা নতুন প্রস্তাব করে
+Windows must trust the certificate. Under 14 days left is odd.	Windows-কে সার্টিফিকেট বিশ্বাস করতে হবে। 14 দিনের কম বাকি থাকলে অস্বাভাবিক।
+HEAD / - asks for the page's header only	HEAD / - শুধু পাতার হেডার চায়
+400 to 499, or over 2 seconds, is odd. 500 and up is a failure.	400 থেকে 499, বা 2 সেকেন্ডের বেশি, অস্বাভাবিক। 500 ও তার বেশি ব্যর্থ।
+Pings that may not be split, 1500 bytes first	ভাগ করা যাবে না এমন পিং, প্রথমে 1500 বাইট
+1492 and up is normal. Less is odd.	1492 ও তার বেশি স্বাভাবিক। কম হলে অস্বাভাবিক।
+3 rounds of pings, each going one router further	3 দফা পিং, প্রতিটি আরও এক রাউটার দূরে যায়
+Only loss at the last stop counts. Routers on the way may skip pings.	শুধু শেষ স্টপের ক্ষতি গোনা হয়। পথের রাউটার পিং এড়াতে পারে।
+This PC sent	এই PC পাঠিয়েছে
+Came back	ফিরে এসেছে
+How it's judged	কীভাবে বিচার হয়
+Now we know	এখন জানি
+Known so far	এ পর্যন্ত জানা

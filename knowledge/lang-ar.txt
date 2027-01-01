@@ -9842,3 +9842,32 @@ Recording is paused	التسجيل متوقف مؤقتًا
 Watch my security or History is off	مراقبة أمني أو السجل متوقف
 Not being watched	غير مراقب
 {0} reached an address used by a tracker: {1}	{0} اتصل بعنوان يستخدمه متتبع: {1}
+Not reached: the check stopped at {0}.	لم نصل إليها: توقف الفحص عند {0}.
+The way there was still traced, see below.	ومع ذلك تم تتبع الطريق، انظر أدناه.
+It doesn't answer pings. Many servers don't.	لا يرد على ping. كثير من الخوادم لا ترد.
+It answers pings: {0}	يرد على ping: {0}
+You gave an address, so no name was looked up	أدخلت عنوانًا، فلم يُبحث عن أي اسم
+Port {0} didn't open: {1}	لم يُفتح المنفذ {0}: {1}
+You typed {0}	كتبت {0}
+Nothing. This step doesn't apply here, or there was no time left.	لا شيء. هذه الخطوة لا تنطبق هنا، أو لم يبق وقت.
+A question to {0}: which addresses does {1} have?	سؤال إلى {0}: ما عناوين {1}؟
+Fine up to 300 ms. No address is a failure.	جيد حتى 300 ms. عدم وجود عنوان فشل.
+Nothing. Windows was asked which way it would go.	لا شيء. سُئل Windows عن الطريق الذي سيسلكه.
+Fine when there is a way out.	جيد إذا وُجد طريق للخروج.
+4 pings to {0}	4 طلبات ping إلى {0}
+Some lost is odd. None answered isn't a fault.	فقدان بعضها غريب. عدم الرد إطلاقًا ليس عطلًا.
+A request to connect to {0}, port {1}	طلب اتصال بـ {0}، المنفذ {1}
+Fine up to 300 ms. Refused, or no answer in 4 seconds, is a failure.	جيد حتى 300 ms. الرفض أو عدم الرد خلال 4 ثوانٍ فشل.
+A hello for {0}, offering TLS 1.2 or newer	تحية إلى {0} تعرض TLS 1.2 أو أحدث
+Windows must trust the certificate. Under 14 days left is odd.	يجب أن يثق Windows بالشهادة. بقاء أقل من 14 يومًا غريب.
+HEAD / - asks for the page's header only	HEAD / - يطلب ترويسة الصفحة فقط
+400 to 499, or over 2 seconds, is odd. 500 and up is a failure.	من 400 إلى 499، أو أكثر من 2 ثانية، غريب. 500 فما فوق فشل.
+Pings that may not be split, 1500 bytes first	طلبات ping لا يجوز تقسيمها، 1500 بايت أولًا
+1492 and up is normal. Less is odd.	1492 فما فوق طبيعي. الأقل غريب.
+3 rounds of pings, each going one router further	3 جولات من ping، كل واحد يصل إلى موجّه أبعد
+Only loss at the last stop counts. Routers on the way may skip pings.	يُحسب الفقد عند المحطة الأخيرة فقط. قد تتجاهل الموجّهات في الطريق ping.
+This PC sent	أرسل هذا الجهاز
+Came back	ما عاد
+How it's judged	كيف يُحكم عليه
+Now we know	نعرف الآن
+Known so far	المعروف حتى الآن

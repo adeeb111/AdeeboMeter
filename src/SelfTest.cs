@@ -1615,7 +1615,7 @@ namespace AdeeboMeter
                                 new[] { "if test 3 -gt 2; then echo yes; else echo no; fi", "yes" },
                                 new[] { "false || echo ok && echo two", "ok\ntwo" },
                                 new[] { "parallel -j 3 echo {} ::: a b c | grep -c \"^[abc]$\"", "3" },
-                                new[] { "privacy site x.doubleclick.net", "x.doubleclick.net: known tracker (doubleclick.net, Google)" }, new[] { "privacy site example.com --json", "on no list here" }, new[] { "privacy | head -1", "Camera and microphone" }, new[] { "privacy nonsense", "usage: privacy" },   /* 1 Jan 2027 */
+                                new[] { "privacy site x.doubleclick.net", "x.doubleclick.net: known tracker (doubleclick.net, Google)" }, new[] { "privacy site example.com --json | grep -c \"on no list here\"", "1" }, new[] { "privacy | head -1", "Camera and microphone" }, new[] { "privacy nonsense", "usage: privacy [site <name> | dns] [--json]" },   /* 1 Jan 2027 */
                                 new[] { "cd /data/selftest-shell; printf 'echo arg=$1\\n' > s.sh; ./s.sh zz", "arg=zz" },
                                 new[] { "cd /data/selftest-shell; cat < a.txt | tail -n 1", "world" },
                                 new[] { "cd home; pwd | grep -c \"^/home\"", "1" },
