@@ -94,7 +94,7 @@ namespace AdeeboMeter
             var e = new Env { At = t };
             if (nw.RamMb > 0 && !double.IsNaN(nw.MemPct)) { e.RamTotal = nw.RamMb / 1024; e.RamFree = e.RamTotal * (1 - nw.MemPct / 100); }
             var cp = m != null ? m.Cpu.Values(10).Where(v => !double.IsNaN(v)).ToArray() : new double[0]; e.Cpu = cp.Length > 0 ? Ring.Middle(cp) : nw.CpuAll;
-            var sn = m != null ? m.Latest : null; if (sn != null) { e.Loss = sn.LossPct; e.Offline = sn.Offline; }
+            var sn = m != null ? m.Latest : null; if (sn != null) { e.Loss = sn.LossSteady;   /* Home's figure: one lost check is luck */ e.Offline = sn.Offline; }
             if (m != null) { e.Busy = AppTrack.Busy(); e.Battery = DriveCheck.Saving(); try { e.Disk = new DriveInfo(Path.GetPathRoot(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile))).AvailableFreeSpace / 1073741824.0; } catch (IOException) { } catch (ArgumentException) { } catch (UnauthorizedAccessException) { } }
             Card(e, agents > 0 || Agents.PageOpen ? GpuNow.Fresh(70) : GpuNow.Last); env = e; if (m != null && agents > 0) { Past("Claude Code"); Past("Codex"); }   /* the past sessions are read before the page asks (every 10 minutes) */   /* a PC without an agent: no graphics card read for this */
         }

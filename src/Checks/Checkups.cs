@@ -351,7 +351,7 @@ namespace AdeeboMeter
             if (was != null && Clock.Age(was.At).TotalHours > 2) was = null;   /* "did the fix work?" is a re-run within 2 hours; later runs use kept answers again */
             int ep0 = m == null ? 0 : m.Epoch; bool mixed = false;   /* T5-8: sleep or a new network during the run */
             /* the kind of link comes from the link: no "Wi-Fi" finding on a PC that hangs on a cable */
-            if (m != null) { string kind; lock (m.L) kind = m.AdapterKind; if (kind == "LAN" && d.Steps.Any(s => s.Area == "Wi-Fi")) { var w = new Def { Id = d.Id, Title = d.Title, Icon = d.Icon, Blurb = d.Blurb, Seconds = d.Seconds, Ask = d.Ask }; foreach (var s in d.Steps) w.Steps.Add(s.Area != "Wi-Fi" ? s : new Step { Area = "Connection", Kind = s.Kind, Id = s.Id, Inputs = s.Inputs, Ttl = s.Ttl }); d = w; } }
+            if (m != null) { string kind; lock (m.L) kind = m.AdapterKind; if (kind != "Wi-Fi" && d.Steps.Any(s => s.Area == "Wi-Fi")) { var w = new Def { Id = d.Id, Title = d.Title, Icon = d.Icon, Blurb = d.Blurb, Seconds = d.Seconds, Ask = d.Ask }; foreach (var s in d.Steps) w.Steps.Add(s.Area != "Wi-Fi" ? s : new Step { Area = "Connection", Kind = s.Kind, Id = s.Id, Inputs = s.Inputs, Ttl = s.Ttl }); d = w; } }
             bool webHeld = false; foreach (var s in d.Steps)
             {
                 if (stop != null && stop()) { v.Stopped = true; break; }
@@ -424,6 +424,8 @@ namespace AdeeboMeter
             }
             return f;
         }
+        // a guided check's "can't say" (level 3). No VPN on this PC, or no drops but the VPN went off once, is an answer, not a missing one
+        internal static bool CantTell(string src, string val) { return (src ?? "").StartsWith("flow:", StringComparison.Ordinal) && src != "flow:vpn" && !(val ?? "").StartsWith("No network drops", StringComparison.Ordinal); }
         // one verdict from every fact: the areas, the sentence (a rule may lead it), why, what to do, what's ruled out
         public static void Judge(Verdict v, Def d, Dictionary<string, string> known)
         {
@@ -437,6 +439,8 @@ namespace AdeeboMeter
             /* 22 Dec: when the first guided check ran and couldn't tell (every check off, a sign-in page maybe in the way) it never ends as "nothing wrong" */
             var cant = v.All.Any(x => x.Lv == 1 || x.Lv == 2) ? null : v.All.FirstOrDefault(x => x.Name == "Verdict" && (x.SrcId ?? "").StartsWith("flow:", StringComparison.Ordinal)); if (cant != null && cant.Lv != 3) cant = null;
             if (cant != null) foreach (var a in v.Areas.Where(a => a.Name == cant.Area)) { a.Lv = 3; a.Line = cant.Val; }
+            // 1 Jan 2027: the same for every guided check, not only the first: an area whose own check couldn't tell isn't "nothing wrong" because of one fine row in it
+            foreach (var f in v.All.Where(x => x.Name == "Verdict" && x.Lv == 3 && CantTell(x.SrcId, x.Val))) foreach (var a in v.Areas.Where(a => a.Name == f.Area && a.Lv == 0)) { a.Lv = 3; a.Line = f.Val; }
             v.Lv = v.Areas.Where(a => a.Lv <= 2).Select(a => a.Lv).DefaultIfEmpty(3).Max();
             bool state = Rank.AsksState(d.Id); Func<Fact, int> rank = x => x.Out ? 9 : Rank.Of(x.Lv, x.Tip || Rank.Standing(x.SrcId, x.Name, x.Val), state);   /* 22 Dec: what is wrong now comes before what is always so (Rank) */
             var bad = v.All.Where(x => x.Lv == 2 || x.Lv == 1).OrderByDescending(rank).ThenBy(x => x.Tip || Rank.Weak(x.Name) ? 1 : 0).ThenBy(x => x.Name == "Verdict" ? 1 : 0).ToList();   /* 22 Dec: "disk speed vs its ceiling" is never said above a drive with no room or another finding of its level */

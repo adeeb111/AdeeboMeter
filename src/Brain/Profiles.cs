@@ -30,10 +30,14 @@ namespace AdeeboMeter
             var l = new List<P>();
             try
             {
-                double design = double.NaN, full = double.NaN; string bid = "", bname = "";
-                HwSpecs.Wmi(@"\\.\root\wmi", "SELECT SerialNumber, ManufactureName, DeviceName, DesignedCapacity FROM BatteryStaticData", o => { bid = (HwSpecs.S(o["SerialNumber"]).Trim() + "|" + HwSpecs.S(o["DesignedCapacity"]).Trim()).Trim('|'); bname = (HwSpecs.S(o["ManufactureName"]).Trim() + " " + HwSpecs.S(o["DeviceName"]).Trim()).Trim(); design = HwSpecs.D(o["DesignedCapacity"]); });
-                HwSpecs.Wmi(@"\\.\root\wmi", "SELECT FullChargedCapacity FROM BatteryFullChargedCapacity", o => full = HwSpecs.D(o["FullChargedCapacity"]));
-                if (bid != "") l.Add(new P { Kind = "battery", Id = bid, Name = bname != "" ? bname : "Battery", Wear = design > 0 && full > 0 ? Math.Max(0, Math.Round(100 * (1 - full / design))) : double.NaN });
+                var bats = new Dictionary<string, P>(StringComparer.OrdinalIgnoreCase); var design = new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase);   /* each battery by Windows' name for it: a laptop can have two */
+                HwSpecs.Wmi(@"\\.\root\wmi", "SELECT InstanceName, SerialNumber, ManufactureName, DeviceName, DesignedCapacity FROM BatteryStaticData", o =>
+                {
+                    string id = (HwSpecs.S(o["SerialNumber"]).Trim() + "|" + HwSpecs.S(o["DesignedCapacity"]).Trim()).Trim('|'), name = (HwSpecs.S(o["ManufactureName"]).Trim() + " " + HwSpecs.S(o["DeviceName"]).Trim()).Trim(), inst = HwSpecs.S(o["InstanceName"]).Trim(); if (id == "") return;
+                    if (bats.Values.Any(b => b.Id == id)) id += "#" + (bats.Count + 1).ToString(CultureInfo.InvariantCulture); bats[inst] = new P { Kind = "battery", Id = id, Name = name != "" ? name : "Battery" }; design[inst] = HwSpecs.D(o["DesignedCapacity"]);
+                });
+                HwSpecs.Wmi(@"\\.\root\wmi", "SELECT InstanceName, FullChargedCapacity FROM BatteryFullChargedCapacity", o => { P b; string inst = HwSpecs.S(o["InstanceName"]).Trim(); double full = HwSpecs.D(o["FullChargedCapacity"]); if (bats.TryGetValue(inst, out b) && design[inst] > 0 && full > 0) b.Wear = Math.Max(0, Math.Round(100 * (1 - full / design[inst]))); });
+                l.AddRange(bats.Values);
                 HwSpecs.Wmi(@"\\.\root\Microsoft\Windows\Storage", "SELECT SerialNumber, FriendlyName, HealthStatus, BusType FROM MSFT_PhysicalDisk", o =>
                 {
                     string sn = HwSpecs.S(o["SerialNumber"]).Trim(); if (sn == "") return; double bus = HwSpecs.D(o["BusType"]); if (bus == 7 || bus == 12) return;   /* gaps4: a USB stick or SD card isn't a part of the PC - unplugging one said "Disk gone" and restarted the disk's history */
@@ -66,6 +70,7 @@ namespace AdeeboMeter
                 var added = cur.Where(p => !before.Any(r => r[1] == p.Id)).ToList(); var gone = before.Where(r => !cur.Any(p => p.Id == r[1])).ToList();
                 foreach (var p in cur) { var b0 = before.FirstOrDefault(r => r[1] == p.Id); p.Since = b0 != null ? b0[3] : Today; keep.Add(new[] { kind, p.Id, p.Name, p.Since }); }
                 if (firstLook || added.Count == 0 && gone.Count == 0) continue;
+                if (kind == "battery" && (added.Count == 0 || gone.Count == 0)) continue;   /* a second battery put in, taken out or read for the first time: nothing was replaced */
                 if (kind == "battery") { said.Add(Say(0, "Battery replaced - its history starts today")); if (write) Restart(kind); }
                 else if (kind == "memory") { said.Add(Say(0, "Memory changed - now " + cur[0].Name + "; its history starts today")); if (write) Restart(kind); }
                 else
@@ -170,7 +175,8 @@ namespace AdeeboMeter
         internal static bool LineBad(double[] x, double usualNet = double.NaN)
         {
             if (x == null || x.Length < 12 || double.IsNaN(x[5]) || x[5] < 0) return false;
-            if (x[11] >= 30) return true;   /* 3 of the last 10 checks, as Situation.LossSeen asks */
+            // 1 Jan 2027: checks lost while the router itself was slow or losing them too were lost at home (bad Wi-Fi), not on the line
+            if (x[11] >= 30) return x[5] <= Situation.RouterAmber && !(x.Length > History.GwLost && x[History.GwLost] * 2 >= x[11]);   /* 3 of the last 10 checks, as Situation.LossSeen asks */
             double net = x[6]; if (double.IsNaN(net) || Situation.SlowLv(net, usualNet, Situation.NetAmber, Situation.NetRed, Situation.NetAmber) == 0) return false;
             return x[5] <= Situation.RouterAmber || net - x[5] > Situation.NetAmber;
         }
@@ -483,19 +489,22 @@ namespace AdeeboMeter
     // ================================================================== evidence for the ISP report: the record behind the test
     static class IspEvidence
     {
+        // the network this PC was on in the last minutes before then; "" when the minutes don't say
+        static string NetAt(DateTime t) { var d = History.Load(t.Date); double s = t.TimeOfDay.TotalSeconds; string r = ""; for (int i = 0; i < d.M.Count && i < d.Net.Count; i++) { if (d.M[i][0] > s) break; if (s - d.M[i][0] <= 600 && d.Net[i] != "" && d.Net[i] != "offline") r = d.Net[i]; } return r; }
+        internal static List<Outages.O> OnNet(List<Outages.O> l, string key, Func<DateTime, string> netAt) { return key == "" || key == "offline" ? l : l.Where(o => { string n = netAt(o.From); return n == "" || n == key; }).ToList(); }
         public static List<string[]> IspRows()
         {
             var rows = new List<string[]>();
             // 22 Dec (numbers): real outages only, as the outage log judges them (not a router that fell silent, sleep or a cable pulled
             // out) and with their own length - an incident can hold a busy PC too, and be longer than the internet's part
-            var outs = Outages.Last(null, 30);
+            string here = Brain.NetKey ?? ""; var outs = OnNet(Outages.Last(null, 30), here, NetAt);   /* 1 Jan 2027: of this network only - a hotel's line isn't this provider's */
             var pass = Passport.Months(2);
             if (outs.Count == 0 && pass.Count == 0) return rows;
-            rows.Add(new[] { "-1", "YOUR RECORD · LAST 30 DAYS", "measured on this PC every minute, kept with the seconds around each problem", "", "h" });
+            bool one = here != "" && here != "offline"; rows.Add(new[] { "-1", "YOUR RECORD · LAST 30 DAYS", "measured on this PC every minute, kept with the seconds around each problem", "", "h" });
             if (outs.Count > 0)
             {
                 var longest = outs.Where(o => !o.EndUnseen).OrderByDescending(o => o.Len).FirstOrDefault();
-                rows.Add(new[] { longest != null && longest.Len.TotalMinutes >= 1 || outs.Count > 3 ? "2" : "1", "Internet outages", outs.Count + " in 30 days" + (longest == null ? "" : " · longest " + (longest.Len.TotalMinutes < 1 ? Math.Max(1, (int)longest.Len.TotalSeconds) + " s" : (int)Math.Round(longest.Len.TotalMinutes) + " min") + " on " + longest.From.ToString("d MMM HH:mm", CultureInfo.InvariantCulture)), "This PC still had its network and router; the internet stopped answering. History lists each one.", "h" });
+                rows.Add(new[] { longest != null && longest.Len.TotalMinutes >= 1 || outs.Count > 3 ? "2" : "1", "Internet outages", outs.Count + " in 30 days" + (longest == null ? "" : " · longest " + (longest.Len.TotalMinutes < 1 ? Math.Max(1, (int)longest.Len.TotalSeconds) + " s" : (int)Math.Round(longest.Len.TotalMinutes) + " min") + " on " + longest.From.ToString("d MMM HH:mm", CultureInfo.InvariantCulture)), "This PC still had its network, and the internet stopped answering." + (one ? " Counted on this network only." : " Counted over every network this PC was on.") + " History lists each one.", "h" });
             }
             foreach (var p in pass.Take(2))
                 rows.Add(new[] { "3", "Month " + p["month"] + (Convert.ToString(p["network"], CultureInfo.InvariantCulture) != "" ? " · " + p["network"] : ""), "internet " + p["internet_ms"] + " ms (slow 5%: " + p["internet_slow_5pct_ms"] + " ms) · loss " + p["loss_pct"] + "% · " + p["hours_measured"] + " h measured" + Minutes(p), "", "h" });

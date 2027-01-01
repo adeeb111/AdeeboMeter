@@ -33,7 +33,9 @@ namespace AdeeboMeter
             public string Host { get { Uri u; return Uri.TryCreate(Down, UriKind.Absolute, out u) ? u.Host : ""; } }
             public string Label { get { return Provider + (Where != "" ? " · " + Where : ""); } }
         }
-        public sealed class Result { public DateTime T; public string Server = "", Where = ""; public double Down = double.NaN, Up = double.NaN, Idle = double.NaN, LoadDown = double.NaN, LoadUp = double.NaN, MB; public bool NoUpload; public string UpWhy = ""; public string Grade = "", Error = ""; }
+        public sealed class Result { public DateTime T; public string Server = "", Where = ""; public double Down = double.NaN, Up = double.NaN, Idle = double.NaN, LoadDown = double.NaN, LoadUp = double.NaN, MB; public bool NoUpload; public string UpWhy = ""; public string Grade = "", Error = "", Net = ""; }   /* Net: the network it was measured on */
+        // the last test when it is about the network this PC is on now: 500 Mb/s at home says nothing about a hotel's line (1 Jan 2027)
+        internal static Result LastHere { get { var r = Last; return r == null || r.Net != "" && Brain.NetKey != "" && r.Net != Brain.NetKey ? null : r; } }
         public static Result Last;   /* shown on the home page until the app closes (and kept in the day's events) */
         public static volatile bool Busy;
         // what the home page's gauge shows while a test runs: the stage (1 ping, 2 download, 3 upload; 0 none), the rate over the
@@ -242,7 +244,7 @@ IPAddress[] found;
                 res.MB = (down + up) / 1e6;
                 if (double.IsNaN(res.Down)) { res.Error = srv.Label + " didn't send its test file (" + srv.Host + ")"; return res; }
                 res.Grade = GradeOf(res.Idle, double.IsNaN(res.LoadDown) ? res.LoadUp : double.IsNaN(res.LoadUp) ? res.LoadDown : Math.Max(res.LoadDown, res.LoadUp));   /* nothing measured: no grade */
-                Last = res; Moments.Speed(res.Down);
+                res.Net = Brain.NetKey ?? ""; Last = res; Moments.Speed(res.Down);
                 History.Event(0, "speed", "Speed test to " + srv.Label + ": " + Mbps(res.Down) + " down" + (res.NoUpload ? "" : " / " + Mbps(res.Up) + " up") + " Mbps · ping " + (double.IsNaN(res.Idle) ? "-" : Math.Round(res.Idle).ToString(CultureInfo.InvariantCulture)) + " ms" + (res.Grade != "" ? " · under load " + res.Grade : ""));
                 Program.Log("speed test " + srv.Id + " " + Mbps(res.Down) + "/" + Mbps(res.Up) + " Mbps, " + Math.Round(res.MB) + " MB");
                 return res;

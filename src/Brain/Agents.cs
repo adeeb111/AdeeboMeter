@@ -288,7 +288,7 @@ namespace AdeeboMeter
             foreach (var s in gone)
             {
                 string ended = "normal"; var mine = new List<Proc>();
-                if (Crashed(s.Agent, s.Last.AddMinutes(-2), t)) { ended = "crash"; Crash(s.Agent, t); }
+                if (Crashed(s.Agent, s.Last.AddMinutes(-2), t, s.Keys)) { ended = "crash"; Crash(s.Agent, t); }
                 int left = 0;
                 try
                 {
@@ -310,11 +310,19 @@ namespace AdeeboMeter
         static void Usual(string agent, int procs) { lock (k) { int u; usual.TryGetValue(agent, out u); usual[agent] = u == 0 ? procs : (int)Math.Round(u * 0.8 + procs * 0.2); } }
 
         // ---------- crashes: Windows' own Application Error record for one of the agent's programs, near the time it went away
-        static bool Crashed(string agent, DateTime from, DateTime to)
+        // 1 Jan 2027: node, python and bun run much more than agents: theirs counts only when the process number in Windows' record was this session's own
+        internal static bool CrashIsOurs(string app, IEnumerable<object> props, ICollection<string> own, ICollection<string> runtimes, IEnumerable<string> keys)
+        {
+            app = (app ?? "").ToLowerInvariant(); if (own.Contains(app)) return true; if (!runtimes.Contains(app)) return false;
+            var pids = new HashSet<long>(); foreach (var k0 in keys) { long v; if (long.TryParse(k0.Split(':')[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out v) && v > 0) pids.Add(v); }
+            foreach (var p in props) { string h = Convert.ToString(p, CultureInfo.InvariantCulture) ?? ""; long v; if (h.StartsWith("0x", StringComparison.OrdinalIgnoreCase)) h = h.Substring(2); if (h.Length >= 1 && h.Length <= 8 && long.TryParse(h, NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out v) && pids.Contains(v)) return true; }
+            return false;
+        }
+        static bool Crashed(string agent, DateTime from, DateTime to, ICollection<string> keys)
         {
             if (Testing) return false;
             var def = Defs.FirstOrDefault(d => d.Name == agent); if (def == null) return false;
-            var exes = def.Exes.Concat(def.Cmd.Length > 0 ? new[] { "node", "python", "pythonw", "bun" } : new string[0]).Select(e => e.ToLowerInvariant() + ".exe").ToList();
+            Func<IEnumerable<string>, List<string>> exe = l => l.Select(e => e.ToLowerInvariant() + ".exe").ToList(); List<string> exes = exe(def.Exes), runs = exe(def.Cmd.Length > 0 ? new[] { "node", "python", "pythonw", "bun" } : new string[0]); exes.RemoveAll(runs.Contains);
             try
             {
                 long ms = (long)Math.Max(60000, (DateTime.Now - from).TotalMilliseconds + 60000);
@@ -323,8 +331,8 @@ namespace AdeeboMeter
                     for (int nEv = 0; nEv < 2000; nEv++)   /* 21 Dec: a timeout and a count, everywhere */
                         using (var ev = r.ReadEvent(TimeSpan.FromSeconds(10)))
                         {
-                            if (ev == null) break; var p = ev.Properties; if (p == null || p.Count == 0) continue; string app = (p[0].Value as string ?? "").ToLowerInvariant();
-                            if (exes.Contains(app)) return true;
+                            if (ev == null) break; var p = ev.Properties; if (p == null || p.Count == 0) continue; int at = ev.Id == 1002 ? 2 : 8;   /* where each record keeps the process number */
+                            if (CrashIsOurs(p[0].Value as string, p.Count > at ? new[] { p[at].Value } : new object[0], exes, runs, keys)) return true;
                         }
             }
             catch (Exception e) { if (e is OutOfMemoryException) throw; }

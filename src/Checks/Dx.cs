@@ -96,6 +96,15 @@ namespace AdeeboMeter
         static bool IsGame(string proc) { return Games.All.Any(g => g.Exes.Any(x => proc.StartsWith(x, StringComparison.OrdinalIgnoreCase))); }
         static void Try(Action a) { try { a(); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("dx facts: " + e.Message); } }
 
+        // is an incident of these kinds about this area? The network's areas with the network's kinds, the PC's with the PC's
+        static readonly string[] NetKinds = { "inet", "gw", "wifi", "dns", "net", "vpn", "base", "lan", "call", "route", "stream", "site", "slow" }, NetAreas = { "Network", "Wi-Fi", "Connection", "Call quality", "Router", "VPN", "Site", "Web", "Names", "Proxy", "Game" };
+        internal static bool SameSide(string area, string kinds) { bool net = NetAreas.Contains(area); return (kinds ?? "").Split(',').Where(z => z != "").Any(z => NetKinds.Contains(z) == net); }
+        // what running it again says: improved (something is fixed and nothing new is wrong), mixed (both), worse (only new trouble), unchanged, pending (first run)
+        internal static string Verified(int lv, string since)
+        {
+            bool isFixed = since.Contains(L.T("fixed") + ":"), isNew = since.Contains(L.T("new") + ":"), still = since.Contains(L.T("still there") + ":");
+            if (isFixed) return isNew ? "mixed" : "improved"; if (lv != 1 && lv != 2) return "none"; return since == "" ? "pending" : isNew && !still ? "worse" : "unchanged";
+        }
         // ---------------------------------------------------------------- the one diagnosis shape (on Checkups.Verdict)
         // confirmed: a rule led and a direct test run in this checkup is what it matched (not kept facts or other rows); likely: a rule or >= 2 measured findings and the competing areas
         // measured clear; possible: one finding, or the competitors weren't measured; insufficient: nothing that matters was read
@@ -109,9 +118,9 @@ namespace AdeeboMeter
             else if ((v.Led || same >= 2) && fine >= 1) { v.Confidence = "likely"; v.Basis = same + " finding" + (same == 1 ? "" : "s") + " point the same way, and " + fine + " other area" + (fine == 1 ? " was" : "s were") + " measured fine"; }
             else { v.Confidence = "possible"; v.Basis = same <= 1 ? "one finding" : same + " findings"; v.Basis += fine == 0 ? ", and the other causes weren't measured clear" : ""; }
             foreach (var a in v.Areas.Where(a => a.Lv == 0)) v.Against.Add(a.Name + ": " + (a.Line != "" ? a.Line : "measured fine"));
-            try { var inc = Ledger.OpenNow(); if (inc != null && v.Lv >= 1) v.Started = inc.Start; } catch (Exception e) { if (e is OutOfMemoryException) throw; }
+            try { var inc = Ledger.OpenNow(); var on = v.HeadArea != "" ? new List<string> { v.HeadArea } : v.Areas.Where(a => a.Lv == 1 || a.Lv == 2).Select(a => a.Name).ToList(); if (inc != null && v.Lv >= 1 && on.Any(a => SameSide(a, inc.Kinds))) v.Started = inc.Start;   /* 1 Jan 2027: an open incident about the disk says nothing about when the internet got slow */ } catch (Exception e) { if (e is OutOfMemoryException) throw; }
             try { foreach (var o in AppTrack.OpenNow().Where(o => o[1] == "game" || o[1] == "call" || o[1] == "ai").Take(4)) v.Affected.Add(o[0]); } catch (Exception e) { if (e is OutOfMemoryException) throw; }
-            v.Verify = v.Lv == 1 || v.Lv == 2 ? (v.Since.Contains(L.T("fixed")) ? "improved" : v.Since != "" ? "unchanged" : "pending") : v.Since.Contains(L.T("fixed")) ? "improved" : "none";
+            v.Verify = Verified(v.Lv, v.Since);
         }
         // cut by its time limit: what wasn't read, and how to get it (what was read is kept a while and isn't measured twice)
         internal static Dictionary<string, object> ToDict(Checkups.Verdict v, int seconds)
@@ -127,7 +136,7 @@ namespace AdeeboMeter
                 { "evidence_for", v.Why.Select(f => (object)new Dictionary<string, object> { { "area", f.Area }, { "what", f.Kept && f.Name.EndsWith(" now", StringComparison.Ordinal) ? f.Name.Substring(0, f.Name.Length - 4) + " when last read" : f.Name }, { "value", f.Val }, { "level", (double)f.Lv }, { "source", f.Src }, { "kept_answer", f.Kept }, { "at", f.At == DateTime.MinValue ? "" : f.At.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) } }).ToList() },
                 { "less_likely", v.Against.Cast<object>().ToList() }, { "what_to_do", v.Do.Select(d => (object)d.Key).ToList() }, { "also", v.Also },
                 { "verification", v.Verify }, { "since_last_time", v.Since }, { "missing_evidence", v.Missing.Cast<object>().ToList() }, { "stopped", v.Stopped },
-                { "note", "One diagnosis from what this PC measured and kept - every line names where it came from. confidence: confirmed (a fresh direct test backs a rule), likely, possible, insufficient (key inputs couldn't be read). Run it again after a fix: verification turns improved or unchanged." } };
+                { "note", "One diagnosis from what this PC measured and kept - every line names where it came from. confidence: confirmed (a fresh direct test backs a rule), likely, possible, insufficient (key inputs couldn't be read). Run it again after a fix: verification turns improved, unchanged, worse (only new trouble) or mixed." } };
         }
         // a diagnosis is kept in History (and joins the open incident) - kind "diagnosis", never a change and never opening one by itself
         public static void Keep(Checkups.Verdict v)

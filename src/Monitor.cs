@@ -405,7 +405,7 @@ namespace AdeeboMeter
             if (Primary != null && ethUp.TryGetValue(Primary.Id, out up) && up != DateTime.MinValue)
             {
                 ethUp[Primary.Id] = DateTime.MinValue; double secs = (DateTime.Now - up).TotalSeconds;
-                if (secs >= 20) { LinkWait = DateTime.Now.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) + " - cable in, " + secs.ToString("0", CultureInfo.CurrentCulture) + " s until the network answered"; Events.Add(1, "lan", "Cable plugged in: " + secs.ToString("0", CultureInfo.CurrentCulture) + " s until the network answered (spanning tree without port fast?)"); }
+                if (secs - 2 * Math.Max(0, GwSecNow) >= 20 /* not the time until AdeeboMeter's own next check */) { LinkWait = DateTime.Now.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) + " - cable in, " + secs.ToString("0", CultureInfo.CurrentCulture) + " s until the network answered"; Events.Add(1, "lan", "Cable plugged in: " + secs.ToString("0", CultureInfo.CurrentCulture) + " s until the network answered (spanning tree without port fast?)"); }
             }
         }
         static readonly string[] virtWords = { "vethernet", "hyper-v", "wsl", "docker", "virtualbox", "vmware", "virtual ethernet", "default switch", "vmnet", "host-only", "wi-fi direct", "loopback" };
@@ -421,12 +421,15 @@ namespace AdeeboMeter
         // 22 Dec: inside a virtual machine the only adapter is a "virtual" one, and with an external Hyper-V switch it carries the PC's own
         // line: a router behind it says it's the way out (WSL's, Docker's and host-only switches have none)
         static bool HasRouter(NetworkInterface n) { return n.NetworkInterfaceType != NetworkInterfaceType.Loopback && (n.GetIPProperties().DhcpServerAddresses.Count > 0 || n.GetIPProperties().GatewayAddresses.Any(g => g.Address != null && !g.Address.Equals(System.Net.IPAddress.Any) && !g.Address.Equals(System.Net.IPAddress.IPv6Any))); }   /* or a network handed it its address: then only the way out is missing */
+        // a link with no router address of its own: dial-up, PPPoE set up in Windows, some mobile modems. Windows sends everything straight into it
+        internal static bool NoRouterKind(NetworkInterfaceType t) { return t == NetworkInterfaceType.Ppp || t == NetworkInterfaceType.Wwanpp || t == NetworkInterfaceType.Wwanpp2; }
+        internal static string KindOf(NetworkInterfaceType t) { return t == NetworkInterfaceType.Wireless80211 ? "Wi-Fi" : t == NetworkInterfaceType.Wwanpp || t == NetworkInterfaceType.Wwanpp2 ? "Mobile" : "LAN"; }
         public static bool RealNicUp()
         {
             try
             {
                 foreach (var n in NetworkInterface.GetAllNetworkInterfaces())
-                    if (n.OperationalStatus == OperationalStatus.Up && !IsVpn(n) && (!IsVirtualNic(n) || HasRouter(n)) && (n.NetworkInterfaceType == NetworkInterfaceType.Ethernet || n.NetworkInterfaceType == NetworkInterfaceType.Wireless80211 || n.NetworkInterfaceType == NetworkInterfaceType.GigabitEthernet)) return true;
+                    if (n.OperationalStatus == OperationalStatus.Up && !IsVpn(n) && (!IsVirtualNic(n) || HasRouter(n)) && (n.NetworkInterfaceType == NetworkInterfaceType.Ethernet || n.NetworkInterfaceType == NetworkInterfaceType.Wireless80211 || n.NetworkInterfaceType == NetworkInterfaceType.GigabitEthernet || NoRouterKind(n.NetworkInterfaceType))) return true;
             }
             catch (NetworkInformationException) { return true; }   /* can't tell: don't claim "not connected" */
             return false;
@@ -453,7 +456,7 @@ namespace AdeeboMeter
         {
             try
             {
-                NetworkInterface best = null, vpn = null; string gw = ""; bool winBest = false, phys = false; var vpnIds = new List<string>(); var vpnIx = new List<int>();
+                NetworkInterface best = null, vpn = null; string gw = ""; bool winBest = false, phys = false, onLink = false; var vpnIds = new List<string>(); var vpnIx = new List<int>();
                 var all = NetworkInterface.GetAllNetworkInterfaces();
                 lock (L)
                 {
@@ -475,9 +478,10 @@ namespace AdeeboMeter
                     string g = "";
                     foreach (var ga in n.GetIPProperties().GatewayAddresses)
                         if (ga.Address.AddressFamily == AddressFamily.InterNetwork && !ga.Address.Equals(IPAddress.Any)) { g = ga.Address.ToString(); break; }
-                    if (g == "") continue;
+                    if (g == "" && !NoRouterKind(n.NetworkInterfaceType)) continue;
                     int idx = -1; try { var p4 = n.GetIPProperties().GetIPv4Properties(); if (p4 != null) idx = p4.Index; } catch (NetworkInformationException) { }
-                    if (winIdx > 0 && idx == winIdx) { best = n; gw = g; winBest = true; continue; }
+                    if (winIdx > 0 && idx == winIdx) { best = n; gw = g; winBest = true; onLink = g == ""; continue; }   /* 1 Jan 2027: no router address, but Windows sends the internet into it - connected, never "no router to go out through" */
+                    if (g == "") continue;
                     if (winBest) continue;
                     if (best == null || (n.NetworkInterfaceType == NetworkInterfaceType.Ethernet && best.NetworkInterfaceType != NetworkInterfaceType.Ethernet)) { best = n; gw = g; }
                 }
@@ -495,7 +499,7 @@ namespace AdeeboMeter
                     }
                 // carry-over D1-A3: plugged in / joined, but the router never gave an address - Windows makes one up (169.254.x.x)
                 string apipa = "";
-                if (best == null || gw == "")   /* review r2: on an IPv6-only way out too - a failed IPv4 DHCP is named, never a green verdict */
+                if (best == null || gw == "" && !onLink)   /* review r2: on an IPv6-only way out too - a failed IPv4 DHCP is named, never a green verdict */
                     foreach (var n in all)
                     {
                         if (best != null && n.Id != best.Id) continue;   /* review r3: on an IPv6-only way out only that adapter's own 169.254 counts - not a lab cable on another port */
@@ -530,13 +534,13 @@ namespace AdeeboMeter
                     Primary = best;
                     if (best != null)
                     {
-                        Adapter = best.Name; AdapterKind = best.NetworkInterfaceType == NetworkInterfaceType.Wireless80211 ? "Wi-Fi" : "LAN";
+                        Adapter = best.Name; AdapterKind = KindOf(best.NetworkInterfaceType);
                         LinkSpeed = best.Speed > 0 ? (best.Speed >= 1000000000 ? (best.Speed / 1e9).ToString("0.#", CultureInfo.CurrentCulture) + " Gb/s" : (best.Speed / 1e6).ToString("0", CultureInfo.CurrentCulture) + " Mb/s") : "";
                         Gateway = gw; Gateway6 = gw6; IfaceId = best.Id;
                         PrimaryMtu = mtu;
                     }
                     else { Adapter = ""; Gateway = ""; Gateway6 = ""; LinkSpeed = ""; IfaceId = ""; }
-                    vpnIdx = vpnIx; VpnUp = vpn != null; VpnName = vpn != null ? vpn.Description : ""; VpnMtu = vmtu; vpnIds.Sort(StringComparer.Ordinal); VpnSet = string.Join(",", vpnIds); PhysUp = phys;
+                    vpnIdx = vpnIx; VpnUp = vpn != null; VpnName = vpn != null ? vpn.Description : ""; VpnMtu = vmtu; vpnIds.Sort(StringComparer.Ordinal); VpnSet = string.Join(",", vpnIds); PhysUp = phys; OnLink = onLink;
                     if (gone == null) { DnsServer = dns; LocalIp = lip; }
                 }
                 if (gone != null) throw gone;
@@ -1020,11 +1024,11 @@ namespace AdeeboMeter
         protected override void Judge()
         {
             double cpu = Cpu.Avg(10), mem = Mem.Avg(10), com = Commit.Avg(10), disk = Disk.Avg(10);
-            double gw, net, dns, loss, jit; bool hasWifi, vpn, netEver, gwEver, call, dnsFail, noV4, physUp; int sig; string gwAddr; string apipaNow;
+            double gw, net, dns, loss, jit; bool hasWifi, vpn, netEver, gwEver, call, dnsFail, noV4, physUp, wobbly; int sig, gwMiss; string gwAddr; string apipaNow;
             lock (L)
             {
                 gwAddr = Gateway != "" ? Gateway : Gateway6;
-                gw = GwPing.Avg(5); net = NetPing.Avg(3); dns = DnsMedian(Dns.Values(3)); loss = NetEverReplied ? Loss.Avg(10) * 100 : double.NaN; jit = NetPing.Jitter(10);
+                gw = GwPing.Avg(5); net = NetPing.Avg(3); dns = DnsMedian(Dns.Values(3)); loss = NetEverReplied ? Loss.Avg(10) * 100 : double.NaN; jit = NetPing.Jitter(10); wobbly = Wobbly(NetPing.Values(10)); gwMiss = GwPing.Values(5).Count(double.IsNaN);
                 hasWifi = HasWifi; sig = WifiSignal; vpn = VpnUp; netEver = NetEverReplied; gwEver = GwEverReplied; if (Cfg.WifiSec == 0) sig = -1;   /* the Wi-Fi check is off: an old signal is not a verdict */ call = CallLikely; dnsFail = DnsFailedLast; apipaNow = Apipa; noV4 = Gateway == "" && Gateway6 != ""; physUp = PhysUp;
             }
             // 5 Dec (Adeeb, from 1.1.7: "memory was full, the warning never went away"): memory over 90% alone was red for as long as
@@ -1032,7 +1036,7 @@ namespace AdeeboMeter
             // hurts: Windows close to running out (commit over 92%), or memory over 95% while the disk is busy (swapping). Full but
             // calm is amber; "full" starts at 90% and ends below 85% (no flicker); amber that hasn't changed in 10 minutes is said
             // once on Home in a quiet line and stops colouring the corner (MemCalm)
-            int memLv = MemLevel(mem, com, disk, ref memHigh);
+            int memLv = MemLevel(mem, com, Lasting(disk, Disk.Avg(30)), ref memHigh);
             int cpuLv = cpu > 88 ? 2 : cpu > 80 ? 1 : 0;
             bool memCalm = MemCalm(memLv, cpuLv, mem, ref memOn, ref memSince, ref memLast, Clock.Mono); memCalmed = memCalm;   /* said once on Home; the corner's This PC dot and the buddy calm down too (review 5 Dec) */
             bool joining, proxied, tcpOnly, offline = Before(gwAddr, vpn, physUp, apipaNow, netEver, dnsFail, out joining, out proxied, out tcpOnly);
@@ -1047,8 +1051,8 @@ namespace AdeeboMeter
             string linkName = hasWifi ? "Wi-Fi" : AdeeboMeter.L.T("local network");   /* 24 Nov: the status sentences are templates, so they translate */
             waiting = limited = false;
             if (joining) Set(0, Voice.P("Just woke up - waiting for Windows to join the network.", "Starting - waiting for Windows to join the network."));
-            else if (f != null && f.Lv == 2 || f != null && !(call && jit > 30)) Set(f.Lv, HeadFor(f, x, sit, apipaNow, linkName, mem, cpu, busiest, hogs, hogsT) + SituationNow.Also(sit.Second));
-            else if (call && jit > 30) Set(1, string.Format(Voice.P("Call getting wobbly (jitter {0}). If faces freeze, turn video off - audio will survive.", "Your call may stutter: the line is unsteady (the delay varies by {0}). If it does, turn video off."), Draw.Fmt(jit, "0", " ms")));
+            else if (f != null && f.Lv == 2 || f != null && !(call && wobbly)) Set(f.Lv, HeadFor(f, x, sit, apipaNow, linkName, mem, cpu, busiest, hogs, hogsT) + SituationNow.Also(sit.Second));
+            else if (call && wobbly) Set(1, string.Format(Voice.P("Call getting wobbly (jitter {0}). If faces freeze, turn video off - audio will survive.", "Your call may stutter: the line is unsteady (the delay varies by {0}). If it does, turn video off."), Draw.Fmt(jit, "0", " ms")));
             else if (SayEarly(sit)) { }   /* not confirmed yet, or a proxy */
             else if (call && sit.Lv == 0 && !sit.Has(Situation.Kind.Thin)) Set(0, Voice.P("Call looks smooth. Go impress them.", "No trouble seen on your side of this call."));   /* hunt 19 T15-1: a slow leg or a busy PC is said, even in a call */
             else if (SayLater(sit, f, noV4, apipaNow)) { }   /* half connected, or not enough measured to call it quiet */
@@ -1066,19 +1070,33 @@ namespace AdeeboMeter
             // cause hints: put two facts side by side, only when both are true now
             double retx = Retx.Avg(10); var now = DateTime.Now; string h = "";
             bool roamed = (now - lastRoam).TotalSeconds < 90, sigDropped = (now - lastSigDrop).TotalSeconds < 90;
-            if (retx >= 5)
-            {
-                if (hasWifi && sig >= 0 && (sig < 50 || sigDropped)) h = "TCP retransmits (" + retx.ToString("0", CultureInfo.CurrentCulture) + "/s) started when Wi-Fi signal fell to " + sig + "%.";
-                else if (roamed) h = "TCP retransmits (" + retx.ToString("0", CultureInfo.CurrentCulture) + "/s) right after a Wi-Fi roam - should settle in a few seconds.";
-                else if (!double.IsNaN(gw) && gw > 30 && !has(Situation.Kind.RouterPing)) h = "TCP retransmits with a slow gateway (" + gw.ToString("0", CultureInfo.CurrentCulture) + " ms): the local link is struggling, not the internet.";
-                else if (cpu > 88) h = "TCP retransmits while the CPU is pegged: the PC may be too busy to keep up.";
-                else if (!double.IsNaN(gw) && gw < 15) h = "TCP retransmits (" + retx.ToString("0", CultureInfo.CurrentCulture) + "/s) with a healthy local link: the loss is further out (ISP, VPN or the server).";
-            }
-            else if (dn >= 1 && vpn && VpnWay == 1) h = "DNS goes through the VPN - the slow lookups are on the VPN side.";
-            else if (inet >= 1 && roamed) h = "Packet loss right after a Wi-Fi roam - should settle in a few seconds.";
-            else if (call && hasWifi && sig >= 0 && sig < 50) h = "Teams call on weak Wi-Fi (" + sig + "%): a cable or moving closer helps the most.";
+            h = HintOf(retx, hasWifi, sig, sigDropped, roamed, gw, gwMiss, has(Situation.Kind.RouterPing), cpu, dn, inet, vpn && VpnWay == 1, call);
             if (h != "" && h != hint) Once("hint|" + h.Substring(0, Math.Min(30, h.Length)), 600, 1, "hint", h);
             hint = h;
+        }
+        // is the delay jumping? One slow answer makes two jumps (up and down again), so it takes three: never one slow reply of ten (1 Jan 2027)
+        internal static bool Wobbly(double[] v)
+        {
+            double prev = double.NaN, sum = 0; int n = 0, big = 0; foreach (var x in v) { if (double.IsNaN(x)) continue; if (!double.IsNaN(prev)) { double d = Math.Abs(x - prev); sum += d; n++; if (d > 30) big++; } prev = x; }
+            return n > 0 && sum / n > 30 && big >= 3;
+        }
+        // two facts side by side. gw: the router's answers that came (NaN = none), gwMiss: how many of its last 5 didn't; dn, inet: the path's levels (3 = not known)
+        internal static string HintOf(double retx, bool hasWifi, int sig, bool sigDropped, bool roamed, double gw, int gwMiss, bool routerPing, double cpu, int dn, int inet, bool tunnel, bool call)
+        {
+            string rate = "TCP retransmits (" + retx.ToString("0", CultureInfo.CurrentCulture) + "/s)";
+            if (retx >= 5)
+            {
+                if (hasWifi && sig >= 0 && sigDropped) return rate + " started when Wi-Fi signal fell to " + sig + "%.";
+                if (hasWifi && sig >= 0 && sig < 50) return rate + " on a weak Wi-Fi signal (" + sig + "%).";
+                if (roamed) return rate + " right after a Wi-Fi roam - should settle in a few seconds.";
+                if (!double.IsNaN(gw) && gw > 30 && !routerPing) return "TCP retransmits with a slow gateway (" + gw.ToString("0", CultureInfo.CurrentCulture) + " ms): the local link is struggling, not the internet.";
+                if (!double.IsNaN(gw) && gwMiss >= 2) return rate + " while the router missed " + gwMiss + " of its last 5 checks: the trouble may be close to this PC.";
+                if (cpu > 88) return "TCP retransmits while the CPU is pegged: the PC may be too busy to keep up.";
+                return !double.IsNaN(gw) && gw < 15 && gwMiss == 0 ? rate + " with a healthy local link: the loss is further out (ISP, VPN or the server)." : "";
+            }
+            if ((dn == 1 || dn == 2) && tunnel) return "DNS goes through the VPN - the slow lookups are on the VPN side.";
+            if ((inet == 1 || inet == 2) && roamed) return "Packet loss right after a Wi-Fi roam - should settle in a few seconds.";
+            return call && hasWifi && sig >= 0 && sig < 50 ? "Teams call on weak Wi-Fi (" + sig + "%): a cable or moving closer helps the most." : "";
         }
         internal bool MemHigh { get { return memHigh; } } internal bool MemCalmed { get { return memCalmed; } } bool memCalmed;
         // Home's sentence for the first finding: the network's own are shared (NetHead), the PC's are here
@@ -1099,6 +1117,8 @@ namespace AdeeboMeter
         }
         // memory's level: 2 only when it hurts (commit over 92%, or over 95% with the disk busy); "high" comes on at 90% and goes
         // off below 85%; 80% and up is worth a look
+        // red for a busy disk beside a full memory only when it lasts: half a minute, not one large save (1 Jan 2027)
+        internal static double Lasting(double now, double longer) { return double.IsNaN(longer) || now < longer ? now : longer; }
         internal static int MemLevel(double mem, double com, double disk, ref bool high)
         {
             if (!double.IsNaN(mem)) { if (!high && mem > 90) high = true; else if (high && mem < 85) high = false; }
@@ -1145,7 +1165,7 @@ namespace AdeeboMeter
             string kindNow; bool linkRead, fresh; lock (L) { kindNow = AdapterKind; linkRead = LinkRead; fresh = (Clock.Mono - linkReadAt).TotalSeconds < 30; }   /* fresh: with the Wi-Fi reading off it never answers - don't wait for it for good */
             s.LinkWait = !hasWifi && (!linkRead || kindNow == "Wi-Fi" && fresh); s.Busiest = Busiest;   /* on Wi-Fi, but its radio isn't read yet: checking, never a cable that is fine */
             if (s.LinkWait && s.Path != null && s.Path.Length > 1 && s.Path[1] == 0) { s.Path = (int[])s.Path.Clone(); s.Path[1] = 3; }
-            s.PathLabel = new[] { "PC", hasWifi || kindNow == "Wi-Fi" ? "Wi-Fi" : linkRead ? "LAN" : "Network", vpn ? "VPN" : "ISP", "DNS", "Internet" };
+            s.PathLabel = new[] { "PC", hasWifi || kindNow == "Wi-Fi" ? "Wi-Fi" : !linkRead ? "Network" : kindNow == "Mobile" ? "Mobile" : "LAN", vpn ? "VPN" : "ISP", "DNS", "Internet" };
             string[] word = { "OK", "Slow", "Problem here", "Unknown" };
             s.PathMain = new[]
             {
@@ -1153,7 +1173,7 @@ namespace AdeeboMeter
                 (hasWifi ? (sig >= 0 ? "signal " + sig + "% · " : "signal hidden by Windows · ") : "") + "gw " + Draw.Fmt(gw, "0", " ms"),   /* -1 = Windows won't say (location off) - never "signal -1%" */
                 !double.IsNaN(net) && !double.IsNaN(gw) ? "+" + Math.Max(0, net - gw).ToString("0", CultureInfo.CurrentCulture) + " ms past router" : (vpn ? "tunnel up" : "-"),
                 Draw.Fmt(dns, "0", " ms"),
-                tcpOnlyNow ? "unconfirmed (TCP only)" : netEver ? Draw.Fmt(net, "0", " ms") + (viaTcp ? " (TCP)" : "") + " · loss " + Draw.Fmt(loss, "0", "%") : proxiedNow ? "goes through a proxy" : "no reply yet"
+                tcpOnlyNow ? "unconfirmed (TCP only)" : netEver ? Draw.Fmt(net, "0", " ms") + (viaTcp ? " (TCP)" : "") + " · loss " + Draw.Fmt(s.LossSteady, "0", "%") : proxiedNow ? "goes through a proxy" : "no reply yet"
             };
             s.PathSub = new[]
             {
@@ -1198,7 +1218,8 @@ namespace AdeeboMeter
             var nd = new Detail { Title = t("Traffic"), Big = "\u2193 " + Draw.Rate(s.Down, true), Sub = "\u2191 " + Draw.Rate(s.Up, true), Hist = s.DownHist, Hist2 = s.UpHist }; nd.Lines.Add(new[] { Draw.Trunc(adapter == "" ? t("Connection") : adapter, 22), speed == "" ? "-" : speed }); s.Details["net"] = nd;
             // the internet: how long an answer takes, and what gets lost
             int iLv = path[4]; var id = new Detail { Title = t("Internet"), Big = Draw.Fmt(s.Ping, "0", " ms"), Word = iLv == 1 ? t("Slow") : word(iLv), Lv = iLv, Hist = s.NetHist };
-            if (!double.IsNaN(s.LossPct)) id.Lines.Add(new[] { t("Packet loss"), Draw.Fmt(s.LossPct, "0", "%"), s.LossPct > 5 ? "2" : s.LossPct > 2 ? "1" : "0" }); if (!double.IsNaN(s.Jitter)) id.Lines.Add(new[] { t("Jitter"), Draw.Fmt(s.Jitter, "0", " ms"), s.Jitter > 30 ? "1" : "0" }); s.Details["inet"] = id;
+            double lossP = double.IsNaN(s.LossSteady) ? s.LossPct : s.LossSteady;   /* 1 Jan 2027: one lost check of ten was a red 10% - the same figure as Home's */ bool jumps = s.NetHist == null || s.NetHist.Length < 3 ? s.Jitter > 30 : Wobbly(s.NetHist.Skip(Math.Max(0, s.NetHist.Length - 10)).ToArray());
+            if (!double.IsNaN(lossP)) id.Lines.Add(new[] { t("Packet loss"), Draw.Fmt(lossP, "0", "%"), lossP > 5 ? "2" : lossP > 2 ? "1" : "0" }); if (!double.IsNaN(s.Jitter)) id.Lines.Add(new[] { t("Jitter"), Draw.Fmt(s.Jitter, "0", " ms"), jumps ? "1" : "0" }); s.Details["inet"] = id;
             // the way out, step by step: a word for each, and its delay where there is one
             var pd = new Detail { Title = t("Is it me or the network?"), Dots = true }; double[] ms = { double.NaN, s.GwMs, double.NaN, s.DnsMs, s.Ping };
             for (int i = 0; i < 5; i++)
@@ -1208,8 +1229,8 @@ namespace AdeeboMeter
                 pd.Lines.Add(new[] { i == 0 ? t("This PC") : i == 1 ? t("Router") : i == 2 && !vpn ? t("Provider") : t(s.PathLabel[i]), say, lv.ToString(CultureInfo.InvariantCulture) });
             }
             foreach (var e in s.Recent.Take(2)) { if (pd.TopTitle == "") pd.TopTitle = t("What changed"); pd.Top.Add(new[] { e.Text, e.T.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) }); } s.Details["path"] = pd;
-            bool rough = s.Jitter > 30 || s.LossPct > 2; var ld = new Detail { Title = t("Meeting mode"), Big = Draw.Fmt(s.Jitter, "0", " ms"), Sub = t("Jitter"), Word = rough ? t("Unsteady") : t("Steady"), Lv = rough ? 1 : 0 };
-            ld.Lines.Add(new[] { t("Upload"), Draw.Rate(s.Up, true) }); ld.Lines.Add(new[] { t("Packet loss"), Draw.Fmt(s.LossPct, "0", "%") }); s.Details["call"] = ld;
+            bool rough = jumps || lossP > 2, seen = !double.IsNaN(s.Jitter) && !double.IsNaN(lossP); var ld = new Detail { Title = t("Meeting mode"), Big = Draw.Fmt(s.Jitter, "0", " ms"), Sub = t("Jitter"), Word = rough ? t("Unsteady") : seen ? t("Steady") : t("Not known"), Lv = rough ? 1 : seen ? 0 : 3 };   /* nothing measured is not "steady" */
+            ld.Lines.Add(new[] { t("Upload"), Draw.Rate(s.Up, true) }); ld.Lines.Add(new[] { t("Packet loss"), Draw.Fmt(lossP, "0", "%") }); s.Details["call"] = ld;
         }
         void AddAllHealth(Snap s)
         {
@@ -1221,7 +1242,7 @@ namespace AdeeboMeter
         }
         static void AddHealth(Snap s, string label, Ring r, bool perSec, string unit, double yl, double rl)
         {
-            double v = perSec ? r.Avg(5) : r.Sum(60);
+            double v = perSec ? r.Avg(5) : r.Values(60).All(double.IsNaN) ? double.NaN : r.Sum(60);   /* nothing read is not "0" */
             int lv = double.IsNaN(v) ? 3 : v >= rl ? 2 : v >= yl ? 1 : 0;
             s.Health.Add(new[] { label, Draw.Fmt(v, perSec ? "0.0" : "0", unit), lv.ToString(CultureInfo.CurrentCulture) });
             s.HealthHist.Add(r.Values(60));

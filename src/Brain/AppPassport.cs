@@ -152,13 +152,13 @@ namespace AdeeboMeter
         {
             string main; var exes = ExesOf(a, out main);
             var p = Make(a, exes, main, s.Sessions, s.Data, s.Cams, s.Conns, s.Events);
-            p.Signer = main != "" ? Signed.Name(main) : ""; p.CamsKept = Cfg.SecWatch && Cfg.History;
+            string sig0 = main != "" ? SecWatch.SignerOf(main) : ""; p.Signer = sig0 ?? ""; p.CamsKept = Cfg.SecWatch && Cfg.History;
             /* 21 Dec PC test: a session is kept only once a program is busy - Edge running quietly was "not seen running in 30 days" */
             if (s.Names != null && s.Names.Values.Any(n => Mine(p, n))) p.LastUsed = DateTime.Now;
             if (s.Start != null) p.Startup = s.Start.Any(it => StartsIt(p, it));
             try { var cr = FullView.AppsReadCrashesShared(); if (cr != null && cr.Err == "") { string own = a.Install != "" && Storage.OwnFolder(a.Install) ? a.Install : ""; p.Crashes = FullView.AppsCountCrashes(cr, exes, own, main); int hung = FullView.AppsCountHangs(cr, exes, own, main); if (hung > 0) p.Look.Insert(0, hung == 1 ? "stopped responding once in 30 days" : string.Format(CultureInfo.InvariantCulture, "stopped responding {0} times in 30 days", hung)); } } catch (Exception e) { if (e is OutOfMemoryException) throw; }
             if (p.Crashes > 0) p.Look.Insert(0, p.Crashes == 1 ? "crashed once in 30 days" : string.Format(CultureInfo.InvariantCulture, "crashed {0} times in 30 days", p.Crashes));
-            if (main != "" && p.Signer == "") p.Look.Add("its program has no signature in the file");
+            if (main != "" && sig0 == "") p.Look.Add("its program has no signature in the file");
             return p;
         }
         internal static P Make(Storage.App a, HashSet<string> exes, string main, List<string[]> sessions, AppBytes.View data, List<SecWatch.Sess> cams, List<Conn> conns, List<Ledger.E> events)

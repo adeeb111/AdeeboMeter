@@ -15,7 +15,7 @@ namespace AdeeboMeter
         // its network, the internet stopped answering); "you" = Wi-Fi turned off or disconnected on this PC (Windows' Wi-Fi log
         // says by the user), or "That was me"; "sleep" = the PC slept; "nonet" = no network on this PC at all (Wi-Fi off, cable
         // out, airplane mode); "moved" = it changed networks; "router" = the router stopped answering too (home, not the provider). Only real ones count - in verdicts, the 7-day count, the ISP report.
-        public sealed class O { public DateTime From, To; public bool Ongoing, EndUnseen; public string Cause = "", Before = ""; public bool Marked; public bool Counts { get { return Cause == ""; } } public TimeSpan Len { get { var d = To - From; return d < TimeSpan.Zero ? TimeSpan.Zero : d; } } /* local times: a DST fall-back mid-outage must not give a negative length */ }
+        public sealed class O { public DateTime From, To; public bool Ongoing, EndUnseen; public string Cause = "", Before = ""; public bool Marked; public bool Counts { get { return Cause == ""; } } public TimeSpan Len { get { var d = To.ToUniversalTime() - From.ToUniversalTime(); return d < TimeSpan.Zero ? TimeSpan.Zero : d; } } /* 1 Jan 2027: in UTC - an outage over a clock change is as long as it was */ }
         static readonly object k = new object();
         // the outages that count (what every count, verdict and report uses)
         public static List<O> Last(Monitor m, int days) { return All(m, days).Where(o => o.Counts).ToList(); }
@@ -28,12 +28,27 @@ namespace AdeeboMeter
         // review r2 (perf): a past day's events, only the kinds the outage list reads, kept while its file is unchanged - the minute's
         // refresh read 7 whole files (up to 28k events) each time, and the 6 past days never change
         static readonly Dictionary<DateTime, KeyValuePair<string, List<Timeline.Ev>>> dayEvs = new Dictionary<DateTime, KeyValuePair<string, List<Timeline.Ev>>>();
+        // the file keeps the clock's time. In the hour that comes twice in autumn, the lines before the clock went back are the first pass: told by
+        // the file's own order (a line earlier than the one before it). Without such a step it can't be told, and the second pass is taken, as Windows does
+        internal static List<DateTime> Utc(List<DateTime> inOrder, TimeZoneInfo z)
+        {
+            inOrder = inOrder.Select(t => DateTime.SpecifyKind(t, DateTimeKind.Unspecified)).ToList(); int back = -1; for (int i = 1; i < inOrder.Count; i++) if (z.IsAmbiguousTime(inOrder[i]) && (inOrder[i - 1] - inOrder[i]).TotalSeconds > 90) back = i;
+            return inOrder.Select((t, i) =>
+            {
+                var u = t; if (z.IsInvalidTime(u)) return DateTime.SpecifyKind(u - z.BaseUtcOffset, DateTimeKind.Utc);
+                return z.IsAmbiguousTime(u) ? DateTime.SpecifyKind(u - (i < back ? z.GetAmbiguousTimeOffsets(u).Max() : z.GetAmbiguousTimeOffsets(u).Min()), DateTimeKind.Utc) : TimeZoneInfo.ConvertTimeToUtc(u, z);
+            }).ToList();
+        }
+        static List<Timeline.Ev> EventsOf(DateTime d)
+        {
+            var l = History.EventsOf(d); var u = Utc(l.Select(e => e.T).ToList(), TimeZoneInfo.Local); for (int i = 0; i < l.Count; i++) l[i].T = u[i].ToLocalTime(); return l;
+        }
         static List<Timeline.Ev> DayEvents(DateTime d)
         {
-            if (d >= DateTime.Today) return History.EventsOf(d);
+            if (d >= DateTime.Today) return EventsOf(d);
             string st = History.EventsStamp(d); KeyValuePair<string, List<Timeline.Ev>> c;
             lock (dayEvs) if (dayEvs.TryGetValue(d, out c) && c.Key == st) return c.Value;
-            var evs = History.EventsOf(d).Where(e => e.Kind == "inet" || e.Kind == "gw" || e.Kind == "power" || e.Kind == "net").ToList();
+            var evs = EventsOf(d).Where(e => e.Kind == "inet" || e.Kind == "gw" || e.Kind == "power" || e.Kind == "net").ToList();
             lock (dayEvs) { dayEvs[d] = new KeyValuePair<string, List<Timeline.Ev>>(st, evs); foreach (var old in dayEvs.Keys.Where(x => x < DateTime.Today.AddDays(-8)).ToList()) dayEvs.Remove(old); }
             return evs;
         }
@@ -84,7 +99,7 @@ namespace AdeeboMeter
         static List<O> Compute(Monitor m, int days)
         {
             var evs = new List<Timeline.Ev>();
-            if (Cfg.History) foreach (var d in History.Days(true).Where(d => d >= DateTime.Today.AddDays(-(days - 1)))) evs.AddRange(days <= 7 ? DayEvents(d) : History.EventsOf(d));
+            if (Cfg.History) foreach (var d in History.Days(true).Where(d => d >= DateTime.Today.AddDays(-(days - 1)))) evs.AddRange(days <= 7 ? DayEvents(d) : EventsOf(d));
             // carry-over (round-2 ML2): keyed to the second - History keeps whole seconds, the live list doesn't, so the same event now matches
             // bug-hunt ML-137: one set lookup per event (it was a scan of every event per event)
             var seen = new HashSet<string>(evs.Select(x => (x.T.Ticks / TimeSpan.TicksPerSecond).ToString(System.Globalization.CultureInfo.InvariantCulture) + "|" + x.Text));
@@ -97,7 +112,7 @@ namespace AdeeboMeter
                     if (!isNew) evs.RemoveAll(x => x.Text == e.Text && x.T.Ticks / TimeSpan.TicksPerSecond == e.T.Ticks / TimeSpan.TicksPerSecond);
                     evs.Add(new Timeline.Ev { T = t, Lv = e.Lv, Kind = e.Kind, Text = e.Text, Mono = e.Mono, Part = e.Part });
                 }
-            var res = Pair(evs.Where(e => e.Kind == "inet").OrderBy(e => e.T).ToList(), DateTime.Now, m != null && m.NetQuiet);
+            var res = Pair(evs.Where(e => e.Kind == "inet").OrderBy(e => e.T.ToUniversalTime()).ToList(), DateTime.Now, m != null && m.NetQuiet);
             var mine = Mine(); var none = new List<DateTime>();   /* the marks as clicked, even before the file is written */
             foreach (var o in res)
             {
@@ -119,9 +134,10 @@ namespace AdeeboMeter
         internal static string CauseOf(O o, List<Timeline.Ev> evs, List<DateTime> userWifiOff, HashSet<string> mine)
         {
             if (mine.Contains(Key(o.From))) { o.Marked = true; return "you"; }
-            Func<double, double, Func<Timeline.Ev, bool>, bool> near = (before, after, f) => evs.Any(e => e.T >= o.From.AddSeconds(-before) && e.T <= o.From.AddSeconds(after) && f(e));
+            Func<double, double, Func<Timeline.Ev, bool>, bool> near = (before, after, f) => evs.Any(e => { double s = (e.T.ToUniversalTime() - o.From.ToUniversalTime()).TotalSeconds; return s >= -before && s <= after && f(e); });
             if (userWifiOff.Any(t => t >= o.From.AddSeconds(-180) && t <= o.From.AddSeconds(60))) return "you";
-            if (near(300, 120, e => e.Kind == "power" && e.Text.StartsWith("PC going to sleep", StringComparison.Ordinal))) return "sleep";
+            // 1 Jan 2027: a sleep explains a silence that starts while the PC sleeps: not one that began earlier, nor one after it woke up again
+            if (near(300, 20, e => e.Kind == "power" && e.Text.StartsWith("PC going to sleep", StringComparison.Ordinal) && !evs.Any(w => w.Kind == "power" && w.Text.StartsWith("PC woke up", StringComparison.Ordinal) && w.T.ToUniversalTime() >= e.T.ToUniversalTime() && w.T.ToUniversalTime() < o.From.ToUniversalTime().AddSeconds(-20)))) return "sleep";
             if (near(120, 30, e => e.Kind == "net" && e.Text.StartsWith("No network on this PC", StringComparison.Ordinal))) return "nonet";   /* 19 Dec (H1-34): Wi-Fi turned off while troubleshooting, minutes in, doesn't make a real outage home-made */
             // the router stopped answering too (Monitor writes a level-2 "gw" note beside "the internet went quiet"): home, not the provider
             if (near(30, Math.Min(180, Math.Max(60, 4 * Cfg.GwSec)), e => e.Kind == "gw" && e.Lv == 2)) return "router";   /* review r3: the router note can land a few misses after the start - 19 Dec: a few misses at today's pace, not 3 minutes always */
@@ -233,7 +249,7 @@ namespace AdeeboMeter
             var r = new List<O>(); O open = null; DateTime lastQuiet = DateTime.MinValue;
             foreach (var e in inet)
             {
-                if (e.Lv == 2 && open != null && (e.T - lastQuiet).TotalMinutes > 10) { open.To = lastQuiet; open.EndUnseen = true; r.Add(open); open = null; }
+                if (e.Lv == 2 && open != null && (e.T.ToUniversalTime() - lastQuiet.ToUniversalTime()).TotalMinutes > 10) { open.To = lastQuiet; open.EndUnseen = true; r.Add(open); open = null; }
                 if (e.Lv == 2) { lastQuiet = e.T; if (open == null) open = new O { From = e.T }; }
                 else if (e.Lv == 0 && open != null) { open.To = e.T; r.Add(open); open = null; }
                 // "network changed" / "check switched off" (level 1): the outage's end wasn't seen - never a made-up end time

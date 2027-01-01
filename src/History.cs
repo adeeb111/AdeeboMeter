@@ -24,11 +24,12 @@ namespace AdeeboMeter
         // One minute. Columns: time, level, cpu, mem, down, gw, net, wifi, up, gwMax, netMax, loss %, link Mb/s, MB down, MB up, network
         static readonly TimeSpan OneDay = TimeSpan.FromDays(1);   /* a time of day outside 0-24 h is a damaged line: skipped, never a crash */
         public const int Cols = 15;   /* numeric columns after the time (index 1..14 in Day.M rows; index 0 is seconds of day) */
-        public static void Minute(DateTime t, double[] v, string net, double diskMs, double faults, string link = "", string why = "")
+        public const int GwLost = Cols;   /* one more in a row that was read: the router's lost checks, %, NaN when the file doesn't have it */
+        public static void Minute(DateTime t, double[] v, string net, double diskMs, double faults, string link = "", string why = "", double gwLost = double.NaN)
         {
-            if (Cfg.History) Write(FileFor(t, "m"), MinuteLine(t, v, net, diskMs, faults, link, why));
+            if (Cfg.History) Write(FileFor(t, "m"), MinuteLine(t, v, net, diskMs, faults, link, why, gwLost));
         }
-        internal static string MinuteLine(DateTime t, double[] v, string net, double diskMs, double faults, string link, string why)
+        internal static string MinuteLine(DateTime t, double[] v, string net, double diskMs, double faults, string link, string why, double gwLost = double.NaN)
         {
             var sb = new StringBuilder(t.ToString("HH:mm:ss", CultureInfo.InvariantCulture));
             for (int i = 0; i < Cols - 1; i++) sb.Append(',').Append(i < v.Length ? N(v[i]) : "");
@@ -36,6 +37,7 @@ namespace AdeeboMeter
             sb.Append(',').Append(((int)TimeZoneInfo.Local.GetUtcOffset(t).TotalMinutes).ToString(CultureInfo.InvariantCulture));   /* AM-CG-269: the UTC offset, so the hour the clocks go back is told apart */
             sb.Append(',').Append((link ?? "").Replace(',', ' '));   /* 1.1.8: w / e (+v for a VPN) - Compare my connections */
             sb.Append(',').Append((why ?? "").Replace(',', ' '));   /* 22 Dec: what the judge named - Replay says the cause, not only the level */
+            sb.Append(',').Append(N(gwLost));   /* 1 Jan 2027: % of the router's own checks lost. Last, so older versions read past it; a file without it reads "not measured" */
             return sb.ToString();
         }
         public static void Event(int lv, string kind, string text)
@@ -323,7 +325,7 @@ namespace AdeeboMeter
                 foreach (var line in Lines(FileFor(d, "m"), 10000))
                 {
                     var f = line.Split(','); TimeSpan t; if (f.Length < 8 || !TimeSpan.TryParse(f[0], CultureInfo.InvariantCulture, out t) || t < TimeSpan.Zero || t >= OneDay) continue;
-                    var row = new double[Cols]; row[0] = t.TotalSeconds;
+                    var row = new double[Cols + 1]; row[0] = t.TotalSeconds; row[GwLost] = f.Length > Cols + 6 ? P(f[Cols + 6]) : double.NaN;
                     for (int i = 1; i < Cols; i++) row[i] = i < f.Length ? P(f[i]) : double.NaN;
                     day.M.Add(row); day.Net.Add(f.Length > Cols ? f[Cols] : ""); day.Pc.Add(new[] { f.Length > Cols + 1 ? P(f[Cols + 1]) : double.NaN, f.Length > Cols + 2 ? P(f[Cols + 2]) : double.NaN });
                     int off; day.Off.Add(f.Length > Cols + 3 && int.TryParse(f[Cols + 3], NumberStyles.Integer, CultureInfo.InvariantCulture, out off) && off > -900 && off < 900 ? off : int.MinValue);

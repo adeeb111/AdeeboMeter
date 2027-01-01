@@ -149,10 +149,11 @@ namespace AdeeboMeter
         {
             byte[] key0; string at, hid; lock (k) { Load(); key0 = key; at = hub; hid = hubId; } if (key0 == null) { Trouble = "This machine isn't paired yet."; return null; } string why = "";
             IPAddress ip; if (IPAddress.TryParse(at, out ip) && HomeNet.Here(ip)) { var a = Talk(ip, key0, q, out why); if (a != null) return Took(a, at); }
-            foreach (var x in Find()) { if (x.ToString() == at) continue; string w; var a = Talk(x, key0, q, out w); if (a != null) return Took(a, x.ToString()); if (w == Gone) continue; }   /* the router gave it another address */
-            Trouble = why == Gone ? Gone : HomeNet.Own().Count == 0 ? "This machine isn't on a home network now." : "The machine that collects can't be reached. Is it on, and on the same home network?"; return null;
+            foreach (var x in Find()) { if (x.ToString() == at) continue; string w; var a = Talk(x, key0, q, out w); if (a != null) return Took(a, x.ToString()); if (w == Gone) continue; if (why == "" || why == Silent) why = w; }   /* the router gave it another address */
+            Trouble = why == Gone ? Gone : why != "" && why != Silent ? why : HomeNet.Own().Count == 0 ? "This machine isn't on a home network now." : "The machine that collects can't be reached. Is it on, and on the same home network?"; return null;
         }
         static Dictionary<string, object> Took(Dictionary<string, object> a, string at) { lock (k) if (hub != at) { hub = at; Save(); } Trouble = ""; return a; }
+        internal const string Silent = "It can't be reached.";
         public const string Gone = "The machine that collects doesn't know this one any more. Pair it again.";
         internal static Dictionary<string, object> Talk(IPAddress ip, byte[] key0, Dictionary<string, object> q, out string why)
         {
