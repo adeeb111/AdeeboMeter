@@ -29,6 +29,8 @@ jobs:
           npm install --no-save --no-audit --no-fund --ignore-scripts acorn@8.19.2
           if ($LASTEXITCODE -ne 0) { Write-Output "::warning::acorn couldn't be installed (npm registry?) - the website JavaScript comment check was skipped this run"; $global:LASTEXITCODE = 0 }
           python tools/ci_checks.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node tools/ask/test.mjs
       - name: Build for the self-test (release.ps1 -TestOnly)
         shell: pwsh
         run: ./release.ps1 -TestOnly

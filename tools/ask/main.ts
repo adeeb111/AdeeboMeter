@@ -5,12 +5,18 @@
    - askBot (ask/adeeboask.js): MindBot with AdeeboMeter as its host (measure, the checks, the app's words);
    - runs the app's checks (AdeeboMeter asks first, below the page, for anything that sends or changes);
    - the bench (AdeeboMeter.exe --askbench) driving the chat the way a person does.
+   - Journey (MindBot's journey/) in the place of its Memory screen (Adeeb, 1 Jan 2027): each answer step by step, what was
+     learned, what is kept, and who answered. The records live as long as the chat does: a new window starts without them.
    Built into ask/app.js by tools/ask/build.mjs. Never edit ask/app.js. */
 import * as mindbot from './mindbot/index.js';
 import { askBot } from '../../ask/adeeboask.js';
 import { chatView, shown, type Turn } from 'mindbot-site/chat-view';
 import { mindShell, chatHooks, type Shell } from 'mindbot-site/mind-view';
 import { askedTwice } from 'mindbot-site/ask-twice';
+import { journeyOf } from 'mindbot-journey/mindbot';
+import { journeyPane, type JourneyPane } from 'mindbot-journey/ui/journey';
+import { showJourney } from 'mindbot-journey/ui/button';
+import type { To } from 'mindbot-journey/ui/parts';
 
 type Msg = Record<string, any>;
 const wv = (window as any).chrome && (window as any).chrome.webview;
@@ -28,7 +34,13 @@ function call(name: string, args: Msg, ms = 60000): Promise<Msg> {
   });
 }
 const tell = (m: Msg) => { if (wv) wv.postMessage(JSON.stringify(m)); };
-const bridge = { call: (name: string, args: Msg) => call(name, args, name === 'run' ? 400000 : 60000) };
+const JOURNEY = 'adeeboask.journey';
+const clearJourney = (all: boolean) => { try { for (const k of all ? ['records', 'told'] : ['records']) localStorage.removeItem(`${JOURNEY}.${k}`); } catch { /* nothing kept */ } };
+const bridge = {
+  call: (name: string, args: Msg) => call(name, args, name === 'run' ? 400000 : 60000),
+  /* something was forgotten: the copy of MindBot's memory made before an update goes, and after "forget everything" Journey's records too */
+  forgot: (all: boolean) => { void call('forgot', {}); if (all) clearJourney(true); },
+};
 
 /* ---------------------------------------------------------------- the theme: AdeeboMeter's colours as "System" */
 try { const t = localStorage.getItem('mindbot.theme'); if (t) document.documentElement.dataset.theme = t; } catch { /* the app's */ }
@@ -98,7 +110,11 @@ const ready = (async () => {
   appColours(registry.colors);
   const ab = askBot({ mindbot, registry, bridge });
   const q = $<HTMLTextAreaElement>('q');
-  const hooks = chatHooks(() => shell, q);
+  /* Journey writes each answer down as it is made, and draws nothing until it is opened */
+  const journey = journeyOf({ bot: Promise.resolve(ab.bot as any), docs: async () => [], key: JOURNEY }), answering = journey.wrap(ab.bot as any);
+  let pane: JourneyPane | undefined, next: To | undefined;
+  const journeyTo = (t?: To) => { next = t; shell?.open('mind'); };
+  const hooks = chatHooks(() => shell && { ...shell, open: (p: any) => (p === 'mind' ? journeyTo({ tab: 'memory' }) : shell?.open(p)) }, q);
   const greet = document.createElement('div'); greet.className = 'empty';
   greet.innerHTML = '<p><b></b></p><p></p>';
   greet.querySelector('b')!.textContent = registry.greeting || 'Hi. What\'s wrong?';
@@ -107,14 +123,15 @@ const ready = (async () => {
      with #wake); a new Ask window starts empty, as keepConversation: false says. MindBot's own 'unset' would follow
      keepConversation and drop it at every wake. */
   const waking = location.hash === '#wake';
-  if (!waking) try { localStorage.removeItem('adeeboask.chat'); } catch { /* nothing kept */ }
+  if (!waking) { clearJourney(false); try { localStorage.removeItem('adeeboask.chat'); } catch { /* nothing kept */ } }
   view = chatView({
-    chat, form: $<HTMLFormElement>('ask'), q, bot: Promise.resolve(ab.bot as any), docs: async () => [],
+    chat, form: $<HTMLFormElement>('ask'), q, bot: Promise.resolve(answering as any), docs: async () => [],
+    recordOf: journey.of, under: showJourney,
     storageKey: 'adeeboask.chat', keep: 'local', empty: greet.outerHTML,
     mode: () => shell?.mode?.() ?? 'auto',   /* MindBot's mode picker (Auto, Chat, Do), as on its own page */
     onBusy: b => { busy = b; hooks.onBusy(b); },
     afterTurn: t => {
-      hooks.afterTurn(t); tell({ t: 'turn' });
+      hooks.afterTurn(t); { const w: any = t.reply ? ab.info(t.reply) : null; tell({ t: 'turn', by: w?.by || 'mindbot', mind: w?.mind || 'not asked', ms: Math.round(w?.ms ?? t.ms) }); }   /* who answered, for the log: never the words */
       /* "yes" to an offered check: its Run / Not now card at once (run() asks first for anything that sends or changes) */
       const gi: any = t.reply ? ab.info(t.reply) : null; if (gi && gi.go && gi.offer) void run(gi.offer.call, gi.offer.args || {}, gi.offer.label);
       const f = onTurn; if (f) f(t);
@@ -142,7 +159,15 @@ const ready = (async () => {
       return more;
     },
   });
-  shell = mindShell({ bot: Promise.resolve(ab.bot as any), q, bar: $('bar'), chat });
+  shell = mindShell({
+    bot: Promise.resolve(ab.bot as any), q, bar: $('bar'), chat,
+    onOpen: p => {
+      if (p !== 'mind') { pane?.close(); return; }   /* closed: nothing of it is kept or moves */
+      pane ??= journeyPane({ el: $('mind'), source: journey.source });
+      const t = next; next = undefined; void pane.open(t);
+    },
+  });
+  chat.addEventListener('click', e => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-journey]'); if (b) journeyTo({ tab: 'execution', record: b.dataset.journey! }); });
   view.draw();
 
   $('copy').addEventListener('click', async () => {
@@ -153,7 +178,7 @@ const ready = (async () => {
   /* no confirm() pop-up: the button asks once, in place - MindBot's own askedTwice, as its chat page does (B15) */
   $<HTMLButtonElement>('forget').addEventListener('click', async () => {
     if (!askedTwice($('forget'), 'Forget everything?')) return;
-    await ab.bot.forget(); view!.clear();
+    await ab.bot.forget(); await journey.settled(); clearJourney(true); view!.clear();
   });
   q.addEventListener('input', () => { typed = performance.now(); });
   q.focus();
@@ -175,7 +200,7 @@ async function benchAsk(m: Msg) {
   });
   const info: Msg = (turn.reply && ab.info(turn.reply)) || {};
   const lines = turn.reply ? shown(turn.reply).text.split(/\n+/).filter(Boolean) : [];
-  const res: Msg = { t: 'answered', n: m.n, q: m.text, ms: Math.round(info.ms ?? turn.ms), kind: turn.reply ? turn.reply.kind : 'none', by: info.by || 'mindbot', lines, mindbot: info.mindbot || null, chips: (info.chips || []).map((c: Msg) => c.label) };
+  const res: Msg = { t: 'answered', n: m.n, q: m.text, ms: Math.round(info.ms ?? turn.ms), kind: turn.reply ? turn.reply.kind : 'none', by: info.by || 'mindbot', mind: info.mind || 'not asked', lines, chips: (info.chips || []).map((c: Msg) => c.label) };
   if (m.approve && info.offer) {
     const t1 = performance.now(); const r = await run(info.offer.call, {}, info.offer.label);
     res.check = info.offer.call; res.checkMs = Math.round(performance.now() - t1); res.checkOk = !!(r && r.ok);
@@ -192,9 +217,9 @@ if (wv) wv.addEventListener('message', (e: MessageEvent) => {
   /* Ctrl+K in AdeeboMeter: a problem typed in its search, asked here as if typed and sent */
   if (m.t === 'type' && typeof m.text === 'string' && m.text.trim()) { const q = $<HTMLTextAreaElement>('q'); q.value = m.text.slice(0, 2000); $<HTMLFormElement>('ask').requestSubmit(); }
   if (m.t === 'heap') { const pm = (performance as any).memory; let turns = -1; try { const l = JSON.parse(localStorage.getItem('adeeboask.chat') ?? '[]'); turns = Array.isArray(l) ? l.length : -1; } catch { turns = -1; } tell({ t: 'heap', jsHeap: pm ? pm.usedJSHeapSize : -1, turns }); }
-  /* the bench opens a tab as a click would; on Memory it also presses Show map once the screen is drawn */
+  /* the bench opens a tab as a click would; on Journey it also opens Memory's map once the screen is drawn */
   if (m.t === 'tab' && shell) {
     shell.open(m.pane === 'mind' ? 'mind' : 'chat');   /* any other name is the chat, never an empty page */
-    if (m.map && m.pane === 'mind') setTimeout(() => $('show-map')?.click(), 800);
+    if (m.map && m.pane === 'mind') { setTimeout(() => $('mind').querySelector<HTMLElement>('[data-tab="memory"]')?.click(), 400); setTimeout(() => $('mind').querySelector<HTMLElement>('[data-map="1"]')?.click(), 900); }
   }
 });

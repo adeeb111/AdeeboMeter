@@ -188,7 +188,7 @@ namespace AdeeboMeter
             string t = S(m, "t");
             if (t == "ready" && pendingAsk != null) { string q0 = pendingAsk; pendingAsk = null; BeginInvoke((Action)delegate { Post(new Dictionary<string, object> { { "t", "type" }, { "text", q0 } }); }); }   /* Ctrl+K: the question waiting for the page */
             if (t == "ready") { object ms; ReadyMs = Since.Elapsed.TotalMilliseconds; if (m.TryGetValue("ms", out ms) && ms is double) Program.Log("ask: page ready in " + ((double)ms).ToString("0", CultureInfo.InvariantCulture) + " ms"); }
-            if (t == "turn") { trim.Stop(); trim.Start(); }   /* 4 s after the last answer, the browser drops what it cached for it */
+            if (t == "turn") { trim.Stop(); trim.Start(); object tm; Program.Log("ask: answered by " + AskFiles.Plain(S(m, "by")) + ", MindBot " + AskFiles.Plain(S(m, "mind")) + (m.TryGetValue("ms", out tm) && tm is double ? ", " + ((double)tm).ToString("0", CultureInfo.InvariantCulture) + " ms" : "")); }   /* 4 s after the last answer, the browser drops what it cached for it */
             var fp = FromPage; if (fp != null && t != "call") fp(m);
             if (t != "call") return;
             working++;
@@ -196,6 +196,7 @@ namespace AdeeboMeter
             string name = S(m, "name"); object ao; var args = m.TryGetValue("args", out ao) ? ao as Dictionary<string, object> : null; if (args == null) args = new Dictionary<string, object>();
             switch (name)
             {
+                case "forgot": Off(id, () => { AskFiles.DropKept(Path.Combine(Program.DataDir, "ask-webview")); return new Dictionary<string, object>(); }); return;   /* nothing forgotten lives on in the copy made before an update */
                 case "registry": Off(id, () => Registry()); return;
                 case "checks": Off(id, () => Checks()); return;   /* off this thread: the checks list asks the window thread itself */
                 case "environment": Off(id, () => Machine(M)); return;

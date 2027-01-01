@@ -3,10 +3,9 @@
      node tools/ask/build.mjs --page <MindBot checkout>   app.js and mindbot.css only, from the pinned commit; package and pin stay
    The checkout must be clean (what is built is exactly a commit). It writes, next to AdeeboMeter.exe's ask/ folder:
      ask/mindbot/     MindBot's package (its own `npm run build:lib`), unchanged
-     ask/app.js       tools/ask/main.ts with MindBot's screens (site/chat-view, mind-view, mind-map), bundled
+     ask/app.js       tools/ask/main.ts with MindBot's screens (site/chat-view, mind-view, journey/), bundled
      ask/mindbot.css  MindBot's site/style.css with its screens' styles in place, as MindBot's own site build makes it
-   Ask has no Academy and reads no files (Adeeb, 21 Dec 2026): that screen, its styles, Memory's lessons and "From your
-   files", and the lines that promise files are left out here; so is MindBot's name where the page speaks as Ask.
+   Ask has no Academy and reads no files (Adeeb, 21 Dec 2026), and Journey in place of Memory (1 Jan 2027): those screens, and the lines that promise files are left out here; so is MindBot's name where the page speaks as Ask.
      ask/MINDBOT-PIN.txt  the commit, and a hash of ask/mindbot to check it by
    It uses the checkout's own esbuild (npm install there first). */
 import { execFileSync } from 'node:child_process';
@@ -54,14 +53,14 @@ if (pageOnly) {
 } else {
   /* 1. MindBot's package, as MindBot builds it: the small one (dist/mindbot), without the 27 MB reading model that
      mindbot-plus has, and without the 4 MB voice worker, which Ask has no use for */
-  execFileSync(process.execPath, [join(mb, 'scripts', 'build-lib.mjs')], { cwd: mb, stdio: 'inherit', env: { ...process.env, MINDBOT_MODEL: '0', MINDBOT_VOICE: '0' } });
+  execFileSync(process.execPath, [join(mb, 'scripts', 'build-lib.mjs')], { cwd: mb, stdio: 'inherit', env: { ...process.env, MINDBOT_MODEL: '0', MINDBOT_VOICE: '0', MINDBOT_TYPES: '0' /* Ask is plain JavaScript and never ships MindBot's type files */ } });
   if (readdirSync(join(mb, 'dist', 'mindbot', 'c')).includes('mindbot-model.bin')) throw new Error('dist/mindbot has the reading model in it: Ask takes the small package');
   rmSync(join(ask, 'mindbot'), { recursive: true, force: true });
   cpSync(join(mb, 'dist', 'mindbot'), join(ask, 'mindbot'), { recursive: true });
 }
 
-/* Ask has no Academy and reads no files: the Academy's screen is swapped for nothing; Memory keeps "You told me" and
-   "Journal", without lessons or files; the Chat mode promises no files; and the page calls itself Ask. Done while bundling; the checkout and ask/mindbot stay as
+/* Ask has no Academy and reads no files: the Academy's screen is swapped for nothing, Journey (MindBot's journey/) stands where
+   Memory was, without folders or files; the Chat mode promises no files; and the page calls itself Ask. Done while bundling; the checkout and ask/mindbot stay as
    they are. A text that is no longer there stops the build, so a new pin can't bring any of it back quietly.
    What MindBot itself answers is worded in ask/adeeboask.js (ownWords). */
 function swap(text, pairs, what) {
@@ -72,13 +71,17 @@ function swap(text, pairs, what) {
   return text;
 }
 const SWAPS = {
-  'src/sdk/screens/memory-pane.ts': [
-    ["const l = await some(bot.learned && (() => bot.learned()));", 'const l = null;'],
-    [", ['files', 'From your files']", ''],
-    ["const v = view ?? 'told';", "const v = view === 'journal' ? 'journal' : 'told';"],
-    ["v === 'files' ? filesHtml() : journalHtml()", 'journalHtml()'],
-    ['Nothing yet. What you tell me, and each file I learn, shows here, by day.', 'Nothing yet. What you tell me shows here, by day.'],
+  /* Journey: Ask has no files to read, so nothing offers a folder or speaks of papers; "the app" is AdeeboMeter */
+  'journey/words.ts': [
+    ["app: { name: 'App',", "app: { name: 'AdeeboMeter',"], ["has: 'what the app holds and measures'", "has: 'this PC and its network, as read now'"],
+    ["itself: { name: 'MindBot', icon: 'chip', has: 'about MindBot itself' }", "itself: { name: 'About it', icon: 'chip', has: 'about Ask itself' }"],
+    ["['memory', 'files', 'book', 'finder', 'app', 'knowledge', 'together', 'itself']", "['memory', 'app', 'knowledge', 'together']"],
+    ["app: 'From the app'", "app: 'From AdeeboMeter'"], ["now: 'The app reads it right now'", "now: 'AdeeboMeter reads it right now'"],
   ],
+  'journey/ui/change.ts': [["'It asks your memory, files and app.'", "'It asks your memory and AdeeboMeter.'"], ['Not in MindBot yet', 'Not possible yet']],
+  'journey/ui/memory.ts': [["['file', 'From files'], ['worked'", "['worked'"]],
+  'journey/ui/learning.ts': [['<h2>What it read</h2>', '<h2>What you told it</h2>'], ['Nothing read yet. Pick a folder, and it learns it now.', 'Nothing yet. Tell it something in the chat, such as "my desk is in room 4".']],
+  'journey/ui/journey.ts': [["${studying ? study(studying, said) : ''}", '']],
   'src/sdk/ui-model.ts': [
     ["hint: 'Only what I know and your files', placeholder: 'Ask what I know or your files say'", "hint: 'Only what I know', placeholder: 'Ask what I know'"],
     ["hint: 'Use an app on this PC, with your yes', placeholder: 'Say what to do, and in which app'", "hint: 'Run an AdeeboMeter check, with your yes', placeholder: 'Say which check to run'"],
@@ -94,29 +97,25 @@ const SWAPS = {
   ],
   'site/reactions.ts': [["'MindBot is on it'", "'Ask is on it'"]],
 };
-/* a function of the files' own that nothing calls any more, with the text in it */
-const withoutFiles = text => {
-  const from = text.indexOf('  const filesHtml = () => {'), end = '\n  };\n', to = text.indexOf(end, from);
-  if (from < 0 || to < 0 || to - from > 4000) throw new Error('memory-pane.ts: filesHtml has moved');
-  return text.slice(0, from) + text.slice(to + end.length);
-};
 const asAsk = {
   name: 'as-ask',
   setup(b) {
-    let screen = 0; const done = new Set();
+    let screen = 0, mem = 0; const done = new Set();
     b.onLoad({ filter: /[\\/]screens[\\/]academy-pane\.ts$/ }, () => { screen++; return { contents: 'export const academyPane = () => null;', loader: 'js' }; });
+    /* Journey stands in the place of the Memory screen: tools/ask/main.ts opens it (mindShell's onOpen) */
+    b.onLoad({ filter: /[\\/]screens[\\/]memory-pane\.ts$/ }, () => { mem++; return { contents: "export const memoryPane = () => null, factLine = () => '';", loader: 'js' }; });
     b.onLoad({ filter: /\.ts$/ }, a => {
       const key = relative(mb, a.path).split(sep).join('/');
       if (!SWAPS[key]) return undefined;
       done.add(key);
       const text = readFileSync(a.path, 'utf8').replace(/\r\n/g, '\n');
-      return { loader: 'ts', contents: swap(key.endsWith('memory-pane.ts') ? withoutFiles(text) : text, SWAPS[key], key) };
+      return { loader: 'ts', contents: swap(text, SWAPS[key], key) };
     });
     /* 30 Dec: MindBot's Do mode loads its whole brain a second time (6 MB of the 6.2 MB page) for an app with a shell. Ask has none,
        so that branch never runs here: it is left out, and says so if it ever does */
     b.onResolve({ filter: /^\.\.\/investigate$/ }, a => a.kind === 'dynamic-import' && /[\\/]sdk[\\/]ui-model\.ts$/.test(a.importer) ? { path: 'no-shell', namespace: 'as-ask' } : undefined);
     b.onLoad({ filter: /^no-shell$/, namespace: 'as-ask' }, () => ({ contents: "export const investigate = () => { throw new Error('Ask has no shell'); }, investigationReply = investigate;", loader: 'js' }));
-    b.onEnd(() => { const lost = Object.keys(SWAPS).filter(k => !done.has(k)); if (!screen || lost.length) throw new Error('Moved in MindBot (see asAsk in tools/ask/build.mjs): ' + (lost.join(', ') || 'academy-pane.ts')); });
+    b.onEnd(() => { const lost = Object.keys(SWAPS).filter(k => !done.has(k)); if (!screen || !mem || lost.length) throw new Error('Moved in MindBot (see asAsk in tools/ask/build.mjs): ' + (lost.join(', ') || 'academy-pane.ts or memory-pane.ts')); });
   },
 };
 /* the Academy's own rules; the hover and small-screen rules after them are Memory's */
@@ -135,7 +134,7 @@ if (ahead.length < 50) throw new Error('tools/ask/ahead.mjs found only ' + ahead
 await build({
   define: { READ_AHEAD: JSON.stringify(ahead) },
   entryPoints: [join(here, 'main.ts')], bundle: true, format: 'esm', target: 'es2022', minify: true, legalComments: 'none',
-  outfile: join(ask, 'app.js'), alias: { 'mindbot-site': join(mb, 'site') }, external: ['./mindbot/index.js'], plugins: [asAsk], logLevel: 'warning',
+  outfile: join(ask, 'app.js'), alias: { 'mindbot-site': join(mb, 'site'), 'mindbot-journey': join(mb, 'journey') }, external: ['./mindbot/index.js'], plugins: [asAsk], logLevel: 'warning',
   banner: { js: `/* Ask page, built by tools/ask/build.mjs from tools/ask/main.ts and MindBot ${commit.slice(0, 7)} site/ (MIT). Don't edit. */` },
 });
 { const big = statSync(join(ask, 'app.js')).size; if (big > 600000) throw new Error('ask/app.js is ' + big + ' bytes: a second copy of MindBot is in it again'); }
@@ -143,7 +142,8 @@ await build({
    styles live with those screens in its SDK, and MindBot's own site build puts them into style.css at its @screens mark
    (scripts/screen-styles.mjs). Done the same way here; a MindBot from before that has them in style.css already */
 const screens = join(mb, 'scripts', 'screen-styles.mjs'), siteCss = readFileSync(join(mb, 'site', 'style.css'), 'utf8');
-writeFileSync(join(ask, 'mindbot.css'), withoutAcademy(existsSync(screens) ? (await import(pathToFileURL(screens).href)).styled(siteCss) : siteCss));
+writeFileSync(join(ask, 'mindbot.css'), withoutAcademy(existsSync(screens) ? (await import(pathToFileURL(screens).href)).styled(siteCss) : siteCss)
+  + '\n' + readFileSync(join(mb, 'journey', 'ui', 'journey.css'), 'utf8'));
 
 if (pageOnly) { console.log(`Ask's page built from MindBot ${commit.slice(0, 7)}; ask/mindbot and the pin are as they were`); process.exit(0); }
 
@@ -156,12 +156,12 @@ writeFileSync(join(ask, 'MINDBOT-PIN.txt'), [
   `repo     github.com/adeeb111/MindBot`,
   `version  ${version}, the small package: dist/mindbot, no reading model (MINDBOT_MODEL=0)`,
   `built    node tools/ask/build.mjs <checkout>: npm run build:lib -> ask/mindbot (${count} files); site/chat-view, mind-view,`,
-  `         mind-map + tools/ask/main.ts -> ask/app.js; site/style.css + the screens' styles -> ask/mindbot.css`,
+  `         journey/ + tools/ask/main.ts -> ask/app.js; site/style.css + the screens' styles -> ask/mindbot.css`,
   `tree     sha256 of every file's sha256, sorted by path: ${tree}`,
   `         check: node tools/ask/build.mjs --check  (the same on Windows and Linux; files are kept byte for byte, .gitattributes)`,
   `options  createMindBot({ host, space: 'adeebometer', autoStudy: false }); respond(..., { model: false })`,
   `         research is not passed at all, so the research engine and research.conversation are off.`,
-  `page     no Academy and no files: that screen, its styles, Memory's lessons and files are left out (asAsk in tools/ask/build.mjs)`,
+  `page     no Academy and no files; MindBot's Journey (journey/) in place of its Memory screen (asAsk in tools/ask/build.mjs)`,
   `Never edit files under ask/mindbot, ask/app.js or ask/mindbot.css. To move the pin: check out the new commit, run this again.`,
   ''].join('\n'));
 console.log(`Ask built from MindBot ${commit.slice(0, 7)}: ${count} package files, tree ${tree}`);

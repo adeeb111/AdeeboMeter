@@ -1,1 +1,0 @@
-import{a,b,c,d,e,f,g,h}from"./chunk-2RJ4ODP3.js";import"./chunk-4FIUOKDI.js";import"./chunk-IMPK437Y.js";import"./chunk-2MXJQAAQ.js";import"./chunk-MVDNKBA2.js";import"./chunk-PZIIQEWS.js";export{g as EXAMPLES,d as alike,c as loadMeaning,f as meaning,e as meaningReady,h as nearestIntent,b as pieces,a as tokenizer};

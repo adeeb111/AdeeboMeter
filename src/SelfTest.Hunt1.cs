@@ -95,6 +95,22 @@ namespace AdeeboMeter
                 }
                 finally { if (System.IO.Directory.Exists(tmp)) System.IO.Directory.Delete(tmp, true); }
             });
+            T("ask: a copy of what MindBot kept is made once before its update, and goes when something is forgotten", () =>
+            {
+                string tmp = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "am-askm-" + Guid.NewGuid().ToString("N")), data = System.IO.Path.Combine(tmp, "ask-webview"), page = System.IO.Path.Combine(tmp, "page"), keep = data + "-before-update", db = System.IO.Path.Combine(data, "EBWebView", "Default", "IndexedDB", "x"); var bad = new List<string>();
+                try
+                {
+                    System.IO.Directory.CreateDirectory(page); System.IO.Directory.CreateDirectory(db); string pin = System.IO.Path.Combine(page, "MINDBOT-PIN.txt"), was = System.IO.Path.Combine(keep, "x", "1.log");
+                    System.IO.File.WriteAllText(System.IO.Path.Combine(db, "1.log"), "first"); System.IO.File.WriteAllText(System.IO.Path.Combine(db, "LOCK"), ""); System.IO.File.WriteAllText(pin, "commit aaa\nmore\n");
+                    AskFiles.KeepMemory(data, page); if (!System.IO.File.Exists(was) || System.IO.File.ReadAllText(was) != "first") bad.Add("no copy before the update");
+                    System.IO.File.WriteAllText(System.IO.Path.Combine(db, "1.log"), "second"); AskFiles.KeepMemory(data, page); if (System.IO.File.ReadAllText(was) != "first") bad.Add("copied again with the same MindBot");
+                    System.IO.File.WriteAllText(pin, "commit bbb\n"); AskFiles.KeepMemory(data, page); if (System.IO.File.ReadAllText(was) != "second") bad.Add("the next update made no copy of its own");
+                    AskFiles.DropKept(data); if (System.IO.Directory.Exists(keep)) bad.Add("what was forgotten lives on in the copy"); if (!System.IO.File.Exists(System.IO.Path.Combine(db, "1.log"))) bad.Add("what MindBot keeps went with the copy");
+                    AskFiles.KeepMemory(data, page); if (System.IO.Directory.Exists(keep)) bad.Add("the copy came back"); if (AskFiles.Plain("not asked 12 <b>") != "not asked  b") bad.Add("log word: " + AskFiles.Plain("not asked 12 <b>"));
+                }
+                finally { if (System.IO.Directory.Exists(tmp)) System.IO.Directory.Delete(tmp, true); }
+                if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));
+            });
             // Ask: "what is my ip" and the like, read from the live sampler; the public address is never looked up from the chat
             T("ask: my ip, router, dns, link and Wi-Fi read from the live numbers", () =>
             {

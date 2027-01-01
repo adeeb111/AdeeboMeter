@@ -118,7 +118,7 @@ namespace AdeeboMeter
         {
             var m = SaidRe.Match(t); if (!m.Success) return null; string claim = m.Groups[1].Value.Trim().Trim('"'); var r = new R(); r.Did.Add("said"); r.Ctx = new Dictionary<string, object>(c); if (claim == "" || claim.Split(' ').Length < 2) return r.Say("What do you mean exactly? Tell me the sentence - for example \"you said it dropped on friday\" - and I check it against the record.");
             var now = DateTime.Now; var w = WhenIn(claim, now); string line = SaidLine(claim, w, said);
-            r.Say(line != "" ? "What I said here was: \"" + Cut(line, 200) + "\"" : "I didn't say that in this chat" + (said == "" ? "." : " - none of my answers here has it."));
+            r.Say(line != "" ? "What I said here was: \"" + Cut(line, 200) + "\"" : "I didn't say that from this PC's readings in this chat.");
             if (!w.Given && S(c, "wt") != "") claim += " " + S(c, "wt"); string topic = MeasuresIn(claim).Count == 0 && !Is(claim, @"\b(?:pc|computer|laptop|app|program|battery|antivirus|firewall|storage)\b") && Is(claim, Bad) && Named(claim, M) == "" ? " internet" : "";
             string q = Regex.Replace(claim, @"^(?:it|there|the internet|my internet) (?:also |only )?", "", Ic); q = (Is(q, @"^(?:did|was|were|had)\b") ? q : "did the" + (topic != "" ? topic : "") + " " + q); if (topic == "" && !Is(claim, "^it ")) q = claim;
             var rec = Turn(Tidy(q), new Dictionary<string, object>(), M, checks, "", 2);

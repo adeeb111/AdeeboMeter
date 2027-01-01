@@ -102,7 +102,12 @@ namespace AdeeboMeter
             }
         }
         // 1 Jan 2027: a new MindBot opens what the one before it kept (what you told Ask) in its own way. The first time, a copy of that is put
-        // beside it first - one copy, gone after 14 days: what you have Ask forget shouldn't live on in it
+        // beside it first - one copy, gone after 14 days: and gone at once when you have Ask forget something: that mustn't live on in it
+        internal static void DropKept(string data)
+        {
+            foreach (var d in new[] { data + "-before-update", data + "-before-update.part" }) try { if (Directory.Exists(d)) Directory.Delete(d, true); } catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; Program.Log("ask: the copy of what MindBot kept is still there: " + e.Message); }
+        }
+        internal static string Plain(string s) { return new string((s ?? "").Where(c => c >= 'a' && c <= 'z' || c == ' ').Take(20).ToArray()); }   /* a word from the page, for the log */
         internal static void KeepMemory(string data, string folder)
         {
             string keep = data + "-before-update", mark = Path.Combine(data, "mindbot.txt");
