@@ -4,7 +4,7 @@
  "schema_version": "1.0",
  "cost": "time to an answer; \"measures\" in fresh means it runs now and sends test traffic",
  "level": "the access the person has to choose in Settings > General > AI assistants; each level includes the ones before it",
- "count": 63,
+ "count": 65,
  "tools": [
   {
    "name": "capabilities",
@@ -141,6 +141,56 @@
    "when": "one site or server fails and others work",
    "cost": "60 s at most",
    "fresh": "measures",
+   "level": "Look and run checks",
+   "changes": "nothing",
+   "answer_fields": []
+  },
+  {
+   "name": "packet_journey",
+   "description": "Follows one packet to a site and back, step by step, from this PC's own route table, Wi-Fi, DNS, certificate and path: the address mask sum, MAC tables, NAT, TTL, the radio, TCP, TLS, HTTP and the way back, each on its OSI layer. What was read on this PC is kept apart from how networks work in general. Checks the site first (60 s at most); more questions about the same site within 5 minutes measure nothing. Inputs: target; step (optional): all steps in short without it; 14 or L2 gives that step or layer in full, with the frame bit by bit.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "target": {
+      "type": "string",
+      "description": "A host name, address or URL, optionally with :port"
+     },
+     "step": {
+      "type": "string",
+      "description": "Optional: a step's number, e.g. 14, or a layer, e.g. L2, in full. Without it all steps in short"
+     }
+    },
+    "required": [
+     "target"
+    ]
+   },
+   "when": "how one packet reaches a site and comes back, layer by layer, down to the bits",
+   "cost": "60 s at most, then instant for 5 minutes",
+   "fresh": "measures",
+   "level": "Look and run checks",
+   "changes": "nothing",
+   "answer_fields": []
+  },
+  {
+   "name": "all_checks",
+   "description": "Home's 'Run all checks': every background check of this PC and its internet once, a few minutes, quietly. Without an action it starts nothing: how far a run is and what each check last said, worst first. Input: action (optional) = read (default), start, stop.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "action": {
+      "type": "string",
+      "description": "Optional: read (default), start or stop",
+      "enum": [
+       "read",
+       "start",
+       "stop"
+      ]
+     }
+    }
+   },
+   "when": "run every check now, or what each check last said",
+   "cost": "instant; a run takes minutes",
+   "fresh": "kept",
    "level": "Look and run checks",
    "changes": "nothing",
    "answer_fields": []
@@ -421,6 +471,7 @@
     "fixes_tried",
     "times_in_the_year",
     "last_7_days",
+    "outages_last_7_days",
     "last_time",
     "incidents"
    ]
@@ -1025,6 +1076,7 @@
    "answer_fields": [
     "days",
     "uses",
+    "watching",
     "note"
    ]
   },

@@ -36,7 +36,7 @@ namespace AdeeboMeter
                 var bad = new List<string>();
                 if (new HwLive.Live { Limit = 77, PerfPct = 146, Busy = 90 }.Held() || new HwLive.Live { Limit = 77, PerfPct = 60, Busy = 10 }.Held() || !new HwLive.Live { Limit = 77, PerfPct = 70, Busy = 90 }.Held()) bad.Add("a 77% limit on paper");
                 var at = new DateTime(2026, 12, 19, 0, 24, 30); Func<int, string> exit = c => "<Event><EventData><Data Name='DurationInUs'>3600000000</Data><Data Name='Reason'>" + c + "</Data></EventData></Event>";
-                var lid = PcKnows.ParseExit(exit(15), at); if (lid == null || lid.Text != "the lid" || Math.Abs((lid.Woke - lid.Slept).TotalHours - 1) > 0.01 || PcKnows.ParseExit(exit(55), at) != null) bad.Add("standby reasons");
+                var lid = PcKnows.ParseExit(exit(15), at); if (lid == null || lid.By != "the lid" || Math.Abs((lid.Woke - lid.Slept).TotalHours - 1) > 0.01 || PcKnows.ParseExit(exit(55), at) != null) bad.Add("standby reasons");
                 var woke = PcKnows.WakeRows(PcKnows.Merge(new List<PcKnows.Wake> { new PcKnows.Wake { Woke = at.AddSeconds(-2) } }, new List<PcKnows.Wake> { lid, PcKnows.ParseExit(exit(31), at.AddHours(9)) }), true);
                 if (woke.Count != 3 || woke[0][0] != "0" || !woke[0][2].StartsWith("only you", StringComparison.Ordinal) || woke[2][2] != "the lid") bad.Add("the lid at night: " + woke[0][2] + " | " + woke[woke.Count - 1][2]);
                 bool lost; string st = "Leap Indicator: 3(not synchronized)\r\nStratum: 0\r\nReferenceId: 0x80070000\r\nLast Successful Sync Time: unspecified\r\nSource: {0}\r\nPoll Interval: 10\r\n";

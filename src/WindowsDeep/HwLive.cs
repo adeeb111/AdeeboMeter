@@ -36,6 +36,8 @@ namespace AdeeboMeter
             public double GhzNow(int baseMhz) { int b = BaseOf(baseMhz); return double.IsNaN(PerfPct) || b <= 0 ? double.NaN : b * PerfPct / 100000.0; }
             public double DriverPct() { return double.IsNaN(Dpc) ? double.NaN : Dpc + (double.IsNaN(Intr) ? 0 : Intr); }   /* DPC + interrupt, as the Toolbox */
             public bool Held() { return Slowed(Limit, PerfPct) && !(Busy <= 50); }   /* an idle processor slows down by itself */
+            // the speed a busy processor is held to, by Home's rule (PcRecord.HeldTo): what it measures when that is low, else the firmware's limit
+            public double HeldTo() { return Busy > 50 && PerfPct < Limits.PerfLow ? PerfPct : Held() ? Limit : double.NaN; }
             // a limit on paper isn't a slow processor: one that runs above its rated speed under it isn't held back (1 Jan 2027: 77% "allowed", 146% measured)
             internal static bool Slowed(double limit, double perf) { return !double.IsNaN(limit) && limit > 0 && limit < Limits.FwLimit && !(perf > 100); }   /* % Performance Limit is what the firmware allows (100 = no limit); 0 = not reported */
             // pages read back only mean memory is short when memory or what Windows promised programs is nearly full (on their own
@@ -284,10 +286,23 @@ namespace AdeeboMeter
             }
             catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("hw screens: " + e.Message); }
         }
+        // the main screen as it is set now, "1920 x 1080 at 60 Hz"; "" when Windows doesn't say
+        internal static string ScreenNow()
+        {
+            try { var m = new DevMode { dmSize = (short)Marshal.SizeOf(typeof(DevMode)) }; if (EnumDisplaySettings(null, -1, ref m) && m.dmPelsWidth > 0) return m.dmPelsWidth + " x " + m.dmPelsHeight + (m.dmDisplayFrequency > 1 ? " at " + m.dmDisplayFrequency + " Hz" : ""); }
+            catch (DllNotFoundException) { } catch (EntryPointNotFoundException) { } return "";
+        }
         internal static string ConnName(long t) { return t == 5 ? "HDMI" : t == 10 ? "DisplayPort" : t == 4 ? "DVI" : t == 0 ? "VGA" : t == 15 ? "Miracast" : t == 0x80000000L || t == -2147483648L || t == 6 || t == 11 || t == 13 ? "built in" : t == 16 ? "USB display adapter" : t == 18 ? "USB-C" : ""; }   /* D3DKMDT_VIDEO_OUTPUT_TECHNOLOGY: 6 LVDS, 11 and 13 embedded panels, 16 indirect wired (DisplayLink), 18 DisplayPort through USB4 */
 
         // ---------------------------------------------------------------- what holds this PC back (the top line, the Terminal, the assistants)
         internal sealed class Find { public int Lv; public string Text = "", Where = ""; }
+        // has the processor been held back for a while, as Home asks (a quarter of the last two minutes)? Nothing recorded yet: this look alone.
+        // On battery a slower processor is how it's meant, unless it is very slow
+        internal static bool Lasting(Live l)
+        {
+            double to = l.HeldTo(); if (double.IsNaN(to)) return false; if (to >= 60 && OnBattery()) return false; var x = new Situation.In(); PcRecord.Into(x, PcRecord.Last(120)); return !(x.HeldShare < 0.25);
+        }
+        internal static bool OnBattery() { return System.Windows.Forms.SystemInformation.PowerStatus.PowerLineStatus == System.Windows.Forms.PowerLineStatus.Offline; }
         public static List<Find> Holding(HwSpecs.Specs s, Facts f, Live l, GpuNow.Snap g)
         {
             var r = new List<Find>();
@@ -303,7 +318,9 @@ namespace AdeeboMeter
             if (s != null && s.Channels == 1 && !s.Soldered && s.RamSticks >= 1) r.Add(new Find { Lv = 1, Where = "memory", Text = "Memory runs on one channel - a second matching stick doubles its speed" });
             if (l != null)
             {
-                if (l.Held()) r.Add(new Find { Lv = 1, Where = "cpu", Text = "The processor is held back by its firmware (heat or power) - allowed " + Math.Round(l.Limit).ToString(CultureInfo.InvariantCulture) + "% of its speed" });
+                if (!Lasting(l)) { }   /* one look: Home asks for a quarter of two minutes too */
+                else if (l.Held()) r.Add(new Find { Lv = 1, Where = "cpu", Text = "The processor is held back by its firmware (heat or power) - allowed " + Math.Round(l.Limit).ToString(CultureInfo.InvariantCulture) + "% of its speed" });
+                else if (!double.IsNaN(l.HeldTo())) r.Add(new Find { Lv = 1, Where = "cpu", Text = "The processor is held back to " + Math.Round(l.HeldTo()).ToString(CultureInfo.InvariantCulture) + "% of its speed (" + HeldWhyNow(l.Limit) + ")" });
                 if (l.MemShort()) r.Add(new Find { Lv = 1, Where = "memory", Text = "Windows is reading memory back from the disk (" + Math.Round(l.PagesIn).ToString(CultureInfo.InvariantCulture) + " pages/s) - memory is short" });
                 if (!double.IsNaN(l.Dpc) && l.DriverPct() >= Limits.DriverAmber) r.Add(new Find { Lv = 1, Where = "cpu", Text = "Drivers take " + l.DriverPct().ToString("0.#", CultureInfo.InvariantCulture) + "% of the processor (DPC) - audio crackle and stutter come from this" });
             }
@@ -329,7 +346,7 @@ namespace AdeeboMeter
         {
             if (double.IsNaN(limit)) { var p = PcRecord.Newest(); limit = p != null && Clock.Age(p.T).TotalMinutes < 2 ? p.Limit : double.NaN; }
             if (double.IsNaN(limit)) { var l = Last; if (l != null && Clock.Age(l.At).TotalMinutes < 2) limit = l.Limit; }
-            return HeldWhy(limit, HwSpecs.BatterySaver(), System.Windows.Forms.SystemInformation.PowerStatus.PowerLineStatus == System.Windows.Forms.PowerLineStatus.Offline, HwSpecs.PowerPlan());
+            return HeldWhy(limit, HwSpecs.BatterySaver(), System.Windows.Forms.SystemInformation.PowerStatus.PowerLineStatus == System.Windows.Forms.PowerLineStatus.Offline, HwSpecs.PlanIsSaver() ? "Power saver" : HwSpecs.PowerPlan());
         }
         // past errors don't hold a PC back - only what slows it now is counted
         internal static int Slowing(List<Find> h) { return h.Count(z => z.Where != "errors"); }

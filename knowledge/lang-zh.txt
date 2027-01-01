@@ -9879,3 +9879,138 @@ Games, video and windows may stutter.	游戏、视频和窗口可能会卡顿。
 Plugged in	已接通电源
 My router doesn't answer these tests, so I can't tell yet which side it starts on.	我的路由器不回应这些测试，所以还无法判断问题从哪一侧开始。
 not slowing it now	目前没有拖慢它
+It never leaves this PC	不离开这台电脑
+This address is the PC itself, so Windows hands the packet straight to the program.	这个地址就是电脑自己，所以 Windows 直接把数据包交给程序。
+Join the Wi-Fi	加入 Wi-Fi
+The access point sends out its name about ten times a second. Your PC hears it and asks to join.	接入点每秒大约发送十次自己的名称。你的电脑听到后请求加入。
+Agree on a key	商定密钥
+Both sides prove they know the password without sending it. After this, what your PC sends over the air is encrypted.	双方证明自己知道密码，但不发送密码。之后，你的电脑通过空中发送的内容都会加密。
+Plug in the cable	插上网线
+Both ends agree on a speed. The switch learns your PC's MAC from the first frame it sends.	两端商定速度。交换机从第一个帧得知你电脑的 MAC。
+Get an address	获取地址
+The router announces the network. Your PC makes its own address inside it.	路由器通告网络。你的电脑在其中生成自己的地址。
+Someone typed this address in by hand, so your PC keeps it.	这个地址是手动填写的，所以你的电脑一直使用它。
+Your PC has no address yet, so it asks everyone on the network. The DHCP server, usually the router, lends it one.	你的电脑还没有地址，所以询问网络上的所有设备。DHCP 服务器（通常是路由器）借给它一个。
+Name to address	把名称变成地址
+A packet needs a numeric address. Your PC checks the names it remembers, then asks the DNS server.	数据包需要数字地址。你的电脑先查看记住的名称，再询问 DNS 服务器。
+DNS server: near or far?	DNS：本地还是远处？
+Your PC applies its mask to both addresses. If the network matches, it delivers directly. If not, the router takes it.	你的电脑把掩码用在两个地址上。网络相同就直接送达，不同就交给路由器。
+Check the routing table	查看路由表
+Windows picks the longest match: a single address first, then a network, then the default route.	Windows 选择最长匹配：先是单个地址，再是网络，最后是默认路由。
+Know the router's MAC?	知道路由器的 MAC 吗？
+Do I know its MAC?	知道它的 MAC 吗？
+Your PC has the IP of the next box, but a frame needs its MAC. It looks in the ARP table.	你的电脑有下一台设备的 IP，但帧需要它的 MAC。它会查看 ARP 表。
+Ask: who has this IP?	谁有这个 IP？
+Every device on the network gets the question. The one that owns the address answers.	网络上的每台设备都会收到问题。拥有该地址的设备会回答。
+The router answers	路由器回答
+The other device answers	另一台设备回答
+The answer goes to your PC only. Both sides store the IP and MAC pair and reuse it until it expires.	回答只发给你的电脑。双方保存这对 IP 和 MAC，并一直使用到过期。
+Ask the DNS server	询问 DNS 服务器
+No address came back for this name, so the journey ends here.	这个名称没有返回地址，所以旅程到此结束。
+Your PC sends the name and gets an address back.	你的电脑发送名称，并收到一个地址。
+No way there	无路可达
+Windows has no route to this address. Nothing was sent.	Windows 没有到这个地址的路由。什么都没有发送。
+Destination: near or far?	目的地：本地还是远处？
+Same network, so your PC delivers it directly. The router isn't needed.	同一网络，所以你的电脑直接送达。不需要路由器。
+Different network, so it goes to the router. Your PC already knows the router's MAC.	不同网络，所以交给路由器。你的电脑已经知道路由器的 MAC。
+Build the packet	构建数据包
+A TCP segment goes inside an IP packet, and the packet goes inside an Ethernet frame.	TCP 段放进 IP 数据包，数据包再放进以太网帧。
+Through the air	穿过空中
+Devices on the same channel take turns. Your PC waits until it is free, sends, and waits for a receipt.	同一信道上的设备轮流发送。你的电脑等到信道空闲，发送，然后等待确认。
+Access point passes it on	接入点转发
+The switch passes it on	交换机转发
+It looks up the destination MAC and sends the frame out of that port. It doesn't read the IP address.	它查找目标 MAC，并从对应端口发出帧。它不读取 IP 地址。
+Is this frame for me?	这个帧是给我的吗？
+Your router checks the frame for damage and finds its own MAC on it, so it opens the frame.	你的路由器检查帧没有损坏，并看到上面是自己的 MAC，于是打开它。
+Where does it go next?	下一步去哪里？
+The router reads the destination address and looks in its own routing table. On a home router the match is nearly always the provider.	路由器读取目标地址并查看自己的路由表。在家用路由器上，匹配结果几乎总是运营商。
+Swap the address (NAT)	替换地址（NAT）
+Your address only works inside your home. The router replaces it with its public one and remembers who asked.	你的地址只在家里有效。路由器换上自己的公网地址，并记住是谁发出的请求。
+TTL minus one, new frame	TTL 减一，换新帧
+Each router lowers the TTL by one, so a lost packet can't circle forever. It then builds a new frame for the next box.	每台路由器把 TTL 减一，这样丢失的数据包不会一直绕圈。然后它为下一台设备构建新帧。
+Into your provider	进入你的运营商
+Into another network	进入另一个网络
+Routers without names	没有名称的路由器
+Each router repeats what yours did: it opens the frame, looks up the route, lowers the TTL and builds a new frame.	每台路由器都重复你的路由器所做的事：打开帧、查找路由、降低 TTL、构建新帧。
+From router to router	从路由器到路由器
+The VPN server unpacks it	VPN 服务器拆开它
+The last router	最后一台路由器
+It decrypts your packet and sends it on from its own address, so the site sees the VPN server's address.	它解密你的数据包，并用自己的地址发出，所以网站看到的是 VPN 服务器的地址。
+The server's network is connected to this router. It asks for the server's MAC, as your PC did for the router's.	服务器的网络连接在这台路由器上。它询问服务器的 MAC，就像你的电脑询问路由器的 MAC 一样。
+The server opens it	服务器打开它
+The server makes the same checks, then passes the contents up to the program that listens on the port.	服务器做同样的检查，然后把内容交给在该端口监听的程序。
+If the packet got this far, the server makes the same checks. This PC only knows that no connection followed.	如果数据包到了这里，服务器会做同样的检查。这台电脑只知道没有建立连接。
+No connection	没有连接
+A refusal came back. Nothing listens on this port, or a firewall turned it down.	返回了拒绝。这个端口没有程序监听，或者防火墙拒绝了它。
+No answer came back. A firewall may have dropped the packet, and this PC can't tell where.	没有返回回答。防火墙可能丢弃了数据包，这台电脑无法判断在哪里。
+The answer comes back	回答返回
+Sender and destination swap places, and the answer comes straight to your PC.	发送方和目的地互换，回答直接来到你的电脑。
+Sender and destination swap places. The way back can be a different one.	发送方和目的地互换。返回的路可能不同。
+Sender and destination swap places. Your router finds the line in its NAT table and puts your address back.	发送方和目的地互换。你的路由器在 NAT 表中找到那一行，并换回你的地址。
+Your PC confirms. After three packets, both sides know they can hear each other.	你的电脑确认。三个数据包之后，双方都知道能听到对方。
+The secure lock failed, so nothing private was sent. The journey ends here.	安全锁失败，所以没有发送任何私密内容。旅程到此结束。
+Ask for the page	请求网页
+Your PC sends its request. A page can take many packets, and each one makes this same trip.	你的电脑发送请求。一个网页可能需要很多数据包，每个都走同样的路。
+The check	检查
+The whole journey	完整旅程
+Check again to see the whole journey.	再检查一次即可查看完整旅程。
+The frame now (blue = changed)	现在的帧（蓝色 = 有变化）
+What happens	发生了什么
+What happens (this PC can't see it)	发生了什么（这台电脑看不到）
+Read on this PC	从这台电脑读取
+Switch	交换机
+to everyone	发给所有设备
+You and your router	你和你的路由器
+the server	服务器
+The server's city isn't known. From its answer time, it is within {0} km (dashed line).	服务器所在城市未知。根据回答时间，它在 {0} 公里以内（虚线）。
+Pick your place in Weather to see yourself here.	在天气中选择你的位置，就能在这里看到自己。
+Cities come from a public address lookup, so they can be wrong. The numbers are the hops.	城市来自公开的地址查询，所以可能有误。数字是跳数。
+Cities come from the routers' own names. The numbers are the hops.	城市来自路由器自己的名称。数字是跳数。
+Bits to radio waves	比特变成无线电波
+Bits to volts	比特变成电压
+Both sides work out the same secret without sending it. From here on, everything is encrypted.	双方算出同一个秘密，而不用把它发出去。从这里开始，所有内容都已加密。
+Check the certificate	检查证书
+Hide the bits	隐藏比特
+Make keys, lock it	生成密钥并加锁
+Out on the line	走上外线
+Say hello (TLS)	打招呼 (TLS)
+Show every field, in bits	以比特显示每个字段
+The bits become a signal again, this time on the line your provider put in.	比特再次变成信号，这次走的是运营商安装的线路。
+The certificate says who the server is. Windows follows the signatures up to a root it already trusts.	证书说明服务器是谁。Windows 沿着签名逐级向上，直到一个它已信任的根证书。
+The network card turns the bits into voltage levels on the cable's copper pairs.	网卡把比特变成网线铜线对上的电压电平。
+The radio turns groups of bits into points: each point is one strength and one phase of the wave.	无线电把一组组比特变成点：每个点代表电波的一种强度和一个相位。
+Windows refused the certificate, so nothing private was sent. The journey ends here.	Windows 拒绝了该证书，因此没有发送任何私密内容。旅程到此结束。
+Worked out from that	由此推算
+Your PC and the server agree on how to encrypt, before anything private is sent.	在发送任何私密内容之前，你的电脑和服务器先商定如何加密。
+{0} points, so each one carries {1} bits. How far from the middle is the wave's strength, the direction is its phase.	共 {0} 个点，所以每个点携带 {1} 个比特。离中心的距离是电波的强度，方向是它的相位。
+Every router looks up the sender's address this time, which is now the destination. The way back is often a different one.	这次每个路由器查的是发送方的地址，它现在成了目的地。回来的路往往不一样。
+From text to a page	从文本到页面
+Page to your eyes	从页面到你的眼睛
+It finds the line it wrote in the NAT table, puts your address back and lowers the TTL. Anything nobody asked for is dropped.	它在 NAT 表中找到之前写下的那一行，换回你的地址，并把 TTL 减一。没人要的数据会被丢弃。
+Open the lock	打开锁
+Radio waves to bits	无线电波变成比特
+The browser reads the page and builds it up. Most pages ask for more files, and each of those makes this whole journey too.	浏览器读取页面并把它搭建起来。多数页面还需要更多文件，每个文件也要走完这整段旅程。
+The firewall remembers your question, so it lets the answer in. Anything nobody asked for is dropped.	防火墙记得你的请求，所以放行应答。没人要的数据会被丢弃。
+The graphics chip paints the page into memory as pixels, and the screen shows them at its next refresh.	显卡把页面以像素形式画进内存，屏幕在下一次刷新时显示出来。
+The network card measures the voltage on the copper pairs and turns it back into bits.	网卡测量铜线对上的电压，再把它变回比特。
+The network card puts the packet in memory and tells Windows. Each layer checks its own header, takes it off and passes the rest up.	网卡把数据包放进内存并通知 Windows。每一层检查自己的头部，把它去掉，再把其余部分往上交。
+The program finds or makes the page. Then the same layers go on again, this time on the server's side.	程序找到或生成页面。然后再次加上同样的各层，这次是在服务器一侧。
+The same key that locked it opens it. If even one bit changed on the way, the check fails and the connection is closed.	加锁用的同一把密钥把它打开。途中哪怕改动一个比特，校验就会失败，连接随即关闭。
+Server builds the answer	服务器准备应答
+Volts to bits	电压变成比特
+Your PC unpacks it	你的电脑拆开数据包
+Your PC's antennas pick up the wave. The radio works out which point each one was meant to be.	你电脑的天线接收电波，无线电判断每个点原本是哪一个。
+Router knows who asked	路由器知道是谁在问
+Switched off in Task Manager now. Turning it on here switches it back on there.	目前在任务管理器中已关闭。在这里打开，那边也会重新打开。
+Mobile data	移动数据
+one packet to a site and back, step by step; 14 or L2 shows those in full, --bits the frame bit by bit	一个数据包往返某网站，逐步显示；14 或 L2 显示完整内容，--bits 逐位显示帧
+what every check last said, worst first; start runs them all once	每项检查的最近结果，最严重的在前；start 将全部运行一次
+Join the mobile network	加入移动网络
+The modem signs in to a cell tower with the SIM card.	调制解调器用 SIM 卡登录基站。
+The mobile network gives your PC its address.	移动网络给电脑分配地址。
+The modem turns the bits into radio waves. The tower passes them on to the mobile network.	调制解调器把比特变成无线电波，基站再转给移动网络。
+Cell tower	基站
+Mobile network	移动网络
+WEP uses one old key for everyone. It can be broken in minutes, so treat this Wi-Fi as open.	WEP 让所有人共用一个旧密钥，几分钟就能破解，请把这个 Wi-Fi 当作开放网络。
+There is no password, but both sides make a fresh key, so what your PC sends over the air is encrypted.	没有密码，但双方会生成新密钥，所以电脑在空中发送的内容是加密的。
+You sign in with an account or a certificate. Both sides get a key from that, and the air is encrypted.	你用账号或证书登录，双方由此得到密钥，空中的内容被加密。

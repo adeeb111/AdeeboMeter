@@ -53,7 +53,7 @@ namespace AdeeboMeter
             if (d != null)
             {
                 rows.Add(R(3, "The disk", d.Name + " · " + (d.Media == "" ? "kind not reported" : d.Media == "HDD" ? "hard disk (spinning)" : d.Media) + (d.Bus != "" ? " on " + d.Bus : "") + " · " + F(d.Gb) + " GB" + (d.Letters != "" ? " · " + d.Letters : ""), "", "w"));
-                if (d.MaxWidth > 0) rows.Add(R(d.LinkWidth < d.MaxWidth || d.LinkGen < d.MaxGen ? 1 : 0, "Its link", "PCIe " + d.LinkGen + ".0 x" + d.LinkWidth + " now · up to PCIe " + d.MaxGen + ".0 x" + d.MaxWidth, d.LinkWidth < d.MaxWidth || d.LinkGen < d.MaxGen ? "The drive sits on a slower link than it can use (the slot, or a power-saving setting) - its ceiling drops with it." : "", "w"));
+                if (d.MaxWidth > 0) rows.Add(R(d.LinkWidth < d.MaxWidth ? 1 : d.LinkGen < d.MaxGen ? 3 : 0, "Its link", "PCIe " + d.LinkGen + ".0 x" + d.LinkWidth + " now · up to PCIe " + d.MaxGen + ".0 x" + d.MaxWidth, d.LinkWidth < d.MaxWidth || d.LinkGen < d.MaxGen ? "The drive sits on a slower link than it can use (the slot, or a power-saving setting) - its ceiling drops with it." : "", "w"));
             }
             rows.Add(R(3, "Ceiling", F(ceil) + " MB/s - " + why, "", "i"));
             double cpu = CpuBusy(400); long i0 = 0, k0 = 0, u0 = 0; bool st0 = Native.GetSystemTimes(out i0, out k0, out u0);
@@ -91,6 +91,7 @@ namespace AdeeboMeter
                 : crowd ? "The processor was " + F(cpu) + "% busy, so the disk measured low (" + F(r.ReadMBs) + " MB/s read, " + F(r.WriteMBs) + " MB/s write). That says nothing about the disk - run it again when the PC is quiet."
                 : r.LatMs > 2.5 && (d == null || d.Media != "SSD") ? "A spinning disk: fine for storage, slow for Windows. Moving Windows to an SSD makes this PC feel new."
                 : !double.IsNaN(r.CliffGb) ? "Fast at first, then slow: the SSD's write cache fills after about " + Gb(Math.Max(0.1, r.CliffGb)) + ". Normal for a budget SSD; big copies will crawl."
+                : d != null && (d.LinkWidth < d.MaxWidth || d.LinkGen < d.MaxGen) && Math.Min(r.ReadMBs, r.WriteMBs) >= ceil * 0.4 && !(r.LatMs > 2.5) ? (Math.Min(r.ReadMBs, r.WriteMBs) >= ceil * 0.8 ? "The disk is as fast as its link allows: " : "Normal for this disk on this link: ") + F(r.ReadMBs) + " MB/s read, " + F(r.WriteMBs) + " MB/s write. The drive itself could do more in a faster slot; it isn't a fault."
                 : "This disk is slower than its kind should be (" + Pct(Math.Min(r.ReadMBs, r.WriteMBs), ceil) + " of its ceiling). A worn or overheating SSD, a nearly full disk, or a slow link can all do this.";
             if (noCeil && lv <= 1 && !(r.LatMs > 2.5) && double.IsNaN(r.CliffGb) && !(!double.IsNaN(r.BusyBefore) && r.BusyBefore > 40)) { lv = Levels.Unknown; v = "Measured " + F(r.ReadMBs) + " MB/s read, " + F(r.WriteMBs) + " MB/s write - Windows didn't say what kind of disk this is, so there's no ceiling to judge it against."; }   /* 17 Dec (T22-5): not "fine" against a guessed 550 MB/s */
             rows.Insert(0, R(lv, "Verdict", v, "", "m"));
@@ -234,7 +235,7 @@ namespace AdeeboMeter
         internal static List<string[]> NetCap(Monitor m, Toolkit.Run run)
         {
             var rows = new List<string[]>(); var s = HwSpecs.Get();
-            var spd = SpeedTest.Last; double plan = spd != null && !double.IsNaN(spd.Down) ? spd.Down : double.NaN; int rate; lock (m.L) rate = m.RxRate;
+            var spd = SpeedTest.Last; double plan = spd != null && !double.IsNaN(spd.Down) ? spd.Down : double.NaN; int rate; lock (m.L) rate = m.AdapterKind == "Wi-Fi" ? m.RxRate : -1;   /* plugged into a cable since: the Wi-Fi's last speed isn't the limit */
             rows.Add(R(3, "Internet (last speed test)", double.IsNaN(plan) ? "no speed test yet this session - Toolbox > Speed test" : F(plan) + " Mbps = " + F(plan / 8) + " MB/s", "", double.IsNaN(plan) ? "u" : "m"));
             if (!double.IsNaN(s.NicMbps)) rows.Add(R(LinkFull(s, plan) ? 0 : !double.IsNaN(plan) && s.NicMbps < plan * 1.1 ? 2 : s.NicMbps <= 100 && s.NicKind == "Cable" ? 1 : 0, "This PC's link", s.NicKind + " · " + F(s.NicMbps) + " Mbps" + (s.Nic != "" ? " (" + Cutl(s.Nic, 40) + ")" : ""),
                 s.NicKind == "Cable" && s.NicMbps <= 100 ? "A cable link at 100 Mbps: a damaged cable (one of 4 pairs broken), an old cable, or a 100 Mbps port. Most PCs and routers do 1,000." : LinkFull(s, plan) ? "The speed test filled this link. That is all a link like this carries, not a fault." : !double.IsNaN(plan) && s.NicMbps < plan * 1.1 ? "The speed test filled this link, so the link is the limit, not your provider." : "", "w"));
@@ -383,15 +384,15 @@ namespace AdeeboMeter
                 double mb = mine.Sum(a => a.Mem) / 1048576.0; int n = mine.Sum(a => Math.Max(1, a.Count));
                 rows.Add(R(mb > 3000 ? 1 : 0, "Browser: " + b, F(mb) + " MB in " + n + " processes · " + F(mine.Sum(a => a.Cpu)) + "% processor", mb > 3000 ? "Tabs add up: close what you don't need, or use the browser's sleeping tabs / efficiency mode." : "", "m"));
             }
-            bool saver = HwSpecs.BatterySaver(); rows.Add(R(saver || Regex.IsMatch(s.Power, "saver", RegexOptions.IgnoreCase) ? 1 : 0, "Power", (s.Power == "" ? "plan not readable" : "plan: " + s.Power) + (saver ? " · battery saver ON" : ""), saver ? "Battery saver holds the processor back." : "", "w"));
+            bool saver = HwSpecs.BatterySaver(); rows.Add(R(saver || Regex.IsMatch(s.Power, "saver", RegexOptions.IgnoreCase) || HwSpecs.PlanIsSaver() ? 1 : 0, "Power", (s.Power == "" ? "plan not readable" : "plan: " + s.Power) + (saver ? " · battery saver ON" : ""), saver ? "Battery saver holds the processor back." : HwSpecs.PlanIsSaver() ? "This is Windows' Power saver plan: it holds the processor back." : "", "w"));
             var sd = HwSpecs.SystemDisk(s);
             if (sd != null) rows.Add(R(sd.Media == "HDD" ? 2 : 0, "Windows is on", (sd.Media == "HDD" ? "a spinning hard disk" : sd.Media == "" ? "a disk of unreported kind" : "an " + sd.Media) + " (" + sd.Name + ")", sd.Media == "HDD" ? "The biggest single cause of a slow PC. An SSD makes start-up and every program open several times faster." : "", "w"));
             bool freeRead = false; try { var di = new DriveInfo(HwSpecs.SystemLetter()); double fr = (double)di.AvailableFreeSpace / di.TotalSize; freeRead = true; int dlv = Limits.Drive(di.AvailableFreeSpace, di.TotalSize); rows.Add(R(dlv, "Free space on " + di.Name.TrimEnd('\\'), (fr * 100).ToString("0", CultureInfo.CurrentCulture) + "% free", dlv == 1 || dlv == 2 ? "An SSD slows down when nearly full, and Windows can't update. Toolbox > Where did my space go?" : "", "w")); } catch (IOException) { } catch (ArgumentException) { }
             rows.Add(R(s.RamGb < 8 ? 1 : 0, "Memory", Gb(s.RamGb) + " · " + HwSpecs.ChText(s), s.RamGb < 8 ? "8 GB is the comfortable minimum for Windows and a browser." : "", "w"));
-            var errs = Errors(30); int bad = errs.Sum(e => Math.Max(0, e.Item3)); bool unread = bad == 0 && errs.Any(e => e.Item3 < 0);   /* review: an unreadable log is never "none" */
+            var errs = Errors(30); var loose = LooseRows(errs); errs = errs.Where(e => !Loose(e.Item1)).ToList(); int bad = errs.Sum(e => Math.Max(0, e.Item3)); bool unread = bad == 0 && errs.Any(e => e.Item3 < 0);   /* review: an unreadable log is never "none" */
             if (unread) rows.Add(R(3, "Hardware errors (30 days)", "couldn't be read - Windows' System log didn't answer", "", "u"));
-            else rows.Add(R(errs.Any(e => e.Item1 == "disk" && e.Item3 > 0) ? 2 : bad > 0 ? 1 : 0, "Hardware errors (30 days)", bad == 0 ? "none" : string.Join(" · ", errs.Where(e => e.Item3 > 0).Select(e => e.Item3 + " " + (e.Item3 == 1 ? Singular(e.Item2) : e.Item2)).ToArray()) + (errs.Any(e => e.Item3 < 0) ? " · a log couldn't be read" : ""), bad > 0 ? "Disk errors mean a failing disk or cable - back up now. Sudden power-offs mean a crash, overheating or a weak battery / charger." : "", "w"));
-            string pat = PcRecord.Pattern(); if (pat != "") rows.Add(R(3, "When it felt slow", pat, "", "m"));
+            else rows.Add(R(errs.Any(e => e.Item1 == "disk" && e.Item3 > 0) ? 2 : bad > 0 ? 1 : 0, "Hardware errors (30 days)", bad == 0 ? "none" : string.Join(" · ", errs.Where(e => e.Item3 > 0).Select(e => e.Item3 + " " + (e.Item3 == 1 ? Singular(e.Item2) : e.Item2)).ToArray()) + (errs.Any(e => e.Item3 < 0) ? " · a log couldn't be read" : ""), bad > 0 ? (errs.Any(e => (e.Item1 == "disk" || e.Item1 == "reset") && e.Item3 > 0) ? "Disk errors mean a failing disk or cable - back up now. " : "") + (errs.Any(e => e.Item1 == "power" && e.Item3 > 0) ? "Sudden power-offs mean a crash, overheating or a weak battery / charger." : "") : "", "w"));
+            rows.AddRange(loose); string pat = PcRecord.Pattern(); if (pat != "") rows.Add(R(3, "When it felt slow", pat, "", "m"));
             var top = rows.Where(x => x[0] == "2").Concat(rows.Where(x => x[0] == "1")).FirstOrDefault();
             // 17 Dec (T25-3): "an SSD with room" only when the disk's kind and its free space were both read
             var notRead = new List<string>(); if (unread) notRead.Add("the hardware error log"); if (sd == null || sd.Media == "") notRead.Add("the kind of disk Windows is on"); if (!freeRead) notRead.Add("its free space");
@@ -403,12 +404,20 @@ namespace AdeeboMeter
         // review: a count of -1 = that log couldn't be read - never "none"
         // 21 Dec (duplicate reads): the one hardware-error reader (HwErrors) - the same four counts everywhere; power = a 41 without
         // a bug-check code (one with a code is the blue screen seen again after the restart)
+        internal const string OutWhy = "A USB stick or card pulled out while in use writes these. Copy what matters off it.", GoneWhy = "A USB disk pulled out while in use writes these. If a disk inside this PC has gone missing, that is why: check its cable and back it up.";
+        // the two kinds that say nothing sure about this PC's own disks: a row of their own, never counted with the faults
+        internal static List<string[]> LooseRows(List<Tuple<string, string, int>> errs)
+        {
+            var r = new List<string[]>(); foreach (var e in errs.Where(z => Loose(z.Item1) && z.Item3 > 0)) r.Add(R(e.Item1 == "diskgone" ? 1 : 3, "Disk errors elsewhere", e.Item3 + " " + (e.Item3 == 1 ? "error" + e.Item2.Substring(6) : e.Item2), e.Item1 == "diskgone" ? GoneWhy : OutWhy, "w")); return r;
+        }
+        internal static bool Loose(string key) { return key == "diskout" || key == "diskgone"; }
         internal static List<Tuple<string, string, int>> Errors(int days)
         {
             var e = HwErrors.Get(); bool ok = e != null && e.Read;
-            return new List<Tuple<string, string, int>> {
+            var l = new List<Tuple<string, string, int>> {
                 Tuple.Create("disk", "disk errors", ok ? e.DiskErrors : -1), Tuple.Create("reset", "disk controller resets", ok ? e.DiskResets : -1),
                 Tuple.Create("whea", "hardware errors (WHEA)", ok ? e.Whea : -1), Tuple.Create("power", "sudden power-offs", ok ? e.PowerOffs : -1), Tuple.Create("bsod", "blue screens", ok ? e.BlueScreens : -1) };
+            if (ok && e.DiskOther > 0) l.Add(Tuple.Create("diskout", "errors from a removable disk", e.DiskOther)); if (ok && e.DiskGone > 0) l.Add(Tuple.Create("diskgone", "errors from a disk that isn't connected now", e.DiskGone)); return l;
         }
 
         // ---------- the whole PC on one page: every part, its ceiling, and the narrowest pipe
@@ -476,10 +485,10 @@ namespace AdeeboMeter
             sec("MEMORY, GRAPHICS, PROCESSOR"); take(Ram(run), "Memory"); if (stopped()) return halt(); take(Gpu(), "Graphics"); if (stopped()) return halt(); take(Cpu(run), "Processor");
             if (stopped()) return halt();
             sec("HIDDEN TROUBLE");
-            var errs = Errors(30); int nbad = errs.Sum(e => Math.Max(0, e.Item3));
+            var errs = Errors(30); var loose = LooseRows(errs); errs = errs.Where(e => !Loose(e.Item1)).ToList(); int nbad = errs.Sum(e => Math.Max(0, e.Item3));
             if (nbad == 0 && errs.Any(e => e.Item3 < 0)) { rows.Add(R(3, "Errors in 30 days", "couldn't be read - Windows' System log didn't answer", "", "u")); bad.Add("the error log couldn't be read"); }   /* review: never "none" */
             else rows.Add(R(errs.Any(e => (e.Item1 == "disk" || e.Item1 == "reset") && e.Item3 > 0) ? 2 : nbad > 0 ? 1 : 0, "Errors in 30 days", nbad == 0 ? "none - no disk, hardware or power-off errors" : string.Join(" · ", errs.Where(e => e.Item3 > 0).Select(e => e.Item3 + " " + (e.Item3 == 1 ? Singular(e.Item2) : e.Item2)).ToArray()) + (errs.Any(e => e.Item3 < 0) ? " · a log couldn't be read" : ""), nbad > 0 ? "Ask the seller about these. Disk errors = a failing disk; sudden power-offs = crashes, heat or the battery." : "", "w"));
-            if (nbad > 0) bad.Add("errors in the event log");
+            if (nbad > 0) bad.Add("errors in the event log"); rows.AddRange(loose);
             rows.Add(R(3, "Hands-on", "test the screen, every key, the speakers and the mic with the buttons under this result - a camera test opens Windows' Camera app", "", "i"));
             int worst = rows.Where(x => x[0] != "3" && x[0] != "-1").Select(x => int.Parse(x[0], CultureInfo.InvariantCulture)).DefaultIfEmpty(0).Max();
             /* 19 Dec (T25-1): every amber or red row is in the text too - the colour and the words never disagree */

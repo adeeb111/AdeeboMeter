@@ -324,10 +324,10 @@ namespace AdeeboMeter
                 var dd = d; ActNamed(destCanvas, cr, delegate { try { Clipboard.SetText(dd.Text()); destCopied = DateTime.Now; } catch (Exception ce) { CopyFailed(ce); } destCanvas.Invalidate(); }, ct);
                 ActNamed(destCanvas, sr, delegate { SaveText("AdeeboMeter-check-" + Draw.Trunc(dd.Target, 40).Replace(':', '-'), dd.Text()); }, st);
             }
-            int n = DestResult.Steps.Length, shown = d == null ? -1 : StepShown(d); stepTop = y; float slot = w / n, dot = 30 * S;
-            using (var line = new Pen(Theme.Rail, 2 * S)) for (int i = 0; i < n - 1; i++) g.DrawLine(line, x + slot * i + slot / 2 + dot / 2 + 2 * S, y + dot / 2, x + slot * (i + 1) + slot / 2 - dot / 2 - 2 * S, y + dot / 2);
+            int n = DestResult.Steps.Length, shown = d == null ? -1 : StepShown(d); stepTop = y; if (done) y = PaintDestSwitch(g, x, y); bool whole = done && trekOn; float slot = w / n, dot = 30 * S;
+            if (!whole) using (var line = new Pen(Theme.Rail, 2 * S)) for (int i = 0; i < n - 1; i++) g.DrawLine(line, x + slot * i + slot / 2 + dot / 2 + 2 * S, y + dot / 2, x + slot * (i + 1) + slot / 2 - dot / 2 - 2 * S, y + dot / 2);
             using (var center = new StringFormat { Alignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
-                for (int i = 0; i < n; i++)
+                for (int i = 0; i < n && !whole; i++)
                 {
                     float cx = x + slot * i + slot / 2;
                     int sl = d == null ? -1 : d.Lv[i]; bool cur = d != null && !done && d.Running == i;
@@ -343,13 +343,12 @@ namespace AdeeboMeter
                     string v = d == null ? L.T(DestWhat[i]) : cur ? "checking..." : d.Val[i] ?? "-";
                     using (var b = new SolidBrush(d == null ? Theme.Muted : Theme.Sub)) Draw.Str(g, v, d == null ? Draw.fSmall : Draw.fMonoS, b, new RectangleF(cx - slot / 2 + 2 * S, y + dot + 21 * S, slot - 4 * S, 18 * S), center);
                 }
-            y += dot + 48 * S;
-            if (d != null) y = PaintDestStep(g, d, x, y, w);
-            if (done) y = PaintDestTime(g, d, x, y, w);
-            if (d != null && (d.Story != null || (d.Findings != null && d.Findings.Count > 0))) y = PaintStory(g, d, x, y, w);
-            if (done) y = PaintDestMap(g, d, x, y, w);   /* 5 Dec: the way there on the map */
+            if (whole) y = PaintWalk(g, d, x, y, w); else { y += dot + 48 * S; if (d != null) y = PaintDestStep(g, d, x, y, w); }
+            if (done && !whole) y = PaintDestTime(g, d, x, y, w);
+            if (d != null && !whole && (d.Story != null || (d.Findings != null && d.Findings.Count > 0))) y = PaintStory(g, d, x, y, w);
+            if (done && !whole) y = PaintDestMap(g, d, x, y, w);   /* 5 Dec: the way there on the map */
             var cards = d != null ? d.CardsCopy().Where(z => !IsStepCard(z.Key)).ToList() : new List<KeyValuePair<string, List<string[]>>>();
-            if (cards.Count > 0) y = PaintDestCards(g, d, cards, x, y, w);
+            if (cards.Count > 0 && !whole) y = PaintDestCards(g, d, cards, x, y, w);
             if (done && !keptD && LiveCapture.Available) y = PaintReal(g, d.Input, x, y + 6 * S, w);
             Need(destCanvas, y);
         }

@@ -131,7 +131,7 @@ namespace AdeeboMeter
     {
         public DB() { DoubleBuffered = true; ResizeRedraw = true; }
         // touch (Touch.cs): a page that has something to drag says where - the rest of the page scrolls with the finger
-        public Func<Point, bool> TouchGrab; public Action<Point> TouchDrag;
+        public Func<Point, bool> TouchGrab; public Action<Point> TouchDrag; public Func<Point, int, bool> WheelGrab;   /* a list inside the page takes the wheel while it can still move */
         bool ITouchDrag.Grab(Point screen) { return TouchGrab != null && TouchGrab(PointToClient(screen)); }
         void ITouchDrag.DragTo(Point screen) { if (TouchDrag != null) TouchDrag(PointToClient(screen)); }
         // the self-test's paint counter (21 Nov sitting test): how often and how much of this canvas was redrawn
@@ -202,6 +202,7 @@ namespace AdeeboMeter
         int glideTo = -1, glideAt = -1; System.Windows.Forms.Timer glide;
         protected override void OnMouseWheel(MouseEventArgs e)
         {
+            if (WheelGrab != null && WheelGrab(e.Location, e.Delta)) { var hw = e as HandledMouseEventArgs; if (hw != null) hw.Handled = true; return; }
             if (!AutoScroll || !VerticalScroll.Visible) { base.OnMouseWheel(e); return; }
             var h = e as HandledMouseEventArgs; if (h != null) h.Handled = true;
             int max = Math.Max(0, DisplayRectangle.Height - ClientSize.Height);

@@ -9880,3 +9880,138 @@ Games, video and windows may stutter.	قد تتقطع الألعاب والفي�
 Plugged in	موصول بالكهرباء
 My router doesn't answer these tests, so I can't tell yet which side it starts on.	الراوتر لدي لا يرد على هذه الاختبارات، لذا لا أعرف بعد من أي جهة يبدأ الفقد.
 not slowing it now	لا يبطئه الآن
+It never leaves this PC	لا يغادر هذا الجهاز
+This address is the PC itself, so Windows hands the packet straight to the program.	هذا العنوان هو الجهاز نفسه، لذلك يسلّم Windows الحزمة مباشرة إلى البرنامج.
+Join the Wi-Fi	الانضمام إلى Wi-Fi
+The access point sends out its name about ten times a second. Your PC hears it and asks to join.	ترسل نقطة الوصول اسمها نحو عشر مرات في الثانية. يسمعها جهازك ويطلب الانضمام.
+Agree on a key	الاتفاق على مفتاح
+Both sides prove they know the password without sending it. After this, what your PC sends over the air is encrypted.	يثبت الطرفان أنهما يعرفان كلمة المرور دون إرسالها. بعد ذلك يكون ما يرسله جهازك عبر الهواء مشفّرًا.
+Plug in the cable	توصيل الكابل
+Both ends agree on a speed. The switch learns your PC's MAC from the first frame it sends.	يتفق الطرفان على سرعة. يتعلم المحوّل عنوان MAC لجهازك من أول إطار يرسله.
+Get an address	الحصول على عنوان
+The router announces the network. Your PC makes its own address inside it.	يعلن الراوتر عن الشبكة. ينشئ جهازك عنوانه داخلها.
+Someone typed this address in by hand, so your PC keeps it.	كتب شخص ما هذا العنوان يدويًا، لذلك يحتفظ به جهازك.
+Your PC has no address yet, so it asks everyone on the network. The DHCP server, usually the router, lends it one.	ليس لجهازك عنوان بعد، لذلك يسأل كل من على الشبكة. يعيره خادم DHCP، وهو الراوتر عادةً، عنوانًا.
+Name to address	من الاسم إلى العنوان
+A packet needs a numeric address. Your PC checks the names it remembers, then asks the DNS server.	تحتاج الحزمة إلى عنوان رقمي. يراجع جهازك الأسماء التي يتذكرها، ثم يسأل خادم DNS.
+DNS server: near or far?	خادم DNS: قريب أم بعيد؟
+Your PC applies its mask to both addresses. If the network matches, it delivers directly. If not, the router takes it.	يطبّق جهازك قناعه على العنوانين. إن تطابقت الشبكة يسلّم مباشرة، وإلا يتولى الراوتر ذلك.
+Check the routing table	النظر في جدول التوجيه
+Windows picks the longest match: a single address first, then a network, then the default route.	يختار Windows أطول تطابق: عنوانًا واحدًا أولًا، ثم شبكة، ثم المسار الافتراضي.
+Know the router's MAC?	هل أعرف MAC الراوتر؟
+Do I know its MAC?	هل أعرف عنوان MAC؟
+Your PC has the IP of the next box, but a frame needs its MAC. It looks in the ARP table.	لدى جهازك عنوان IP للجهاز التالي، لكن الإطار يحتاج إلى عنوان MAC. ينظر في جدول ARP.
+Ask: who has this IP?	من لديه عنوان IP هذا؟
+Every device on the network gets the question. The one that owns the address answers.	يصل السؤال إلى كل جهاز على الشبكة. يجيب الجهاز الذي يملك العنوان.
+The router answers	الراوتر يجيب
+The other device answers	الجهاز الآخر يجيب
+The answer goes to your PC only. Both sides store the IP and MAC pair and reuse it until it expires.	تذهب الإجابة إلى جهازك فقط. يحفظ الطرفان زوج IP وMAC ويعيدان استخدامه حتى تنتهي صلاحيته.
+Ask the DNS server	سؤال خادم DNS
+No address came back for this name, so the journey ends here.	لم يرجع أي عنوان لهذا الاسم، لذلك تنتهي الرحلة هنا.
+Your PC sends the name and gets an address back.	يرسل جهازك الاسم ويستلم عنوانًا.
+No way there	لا طريق إلى هناك
+Windows has no route to this address. Nothing was sent.	ليس لدى Windows مسار إلى هذا العنوان. لم يُرسل شيء.
+Destination: near or far?	الوجهة: قريبة أم بعيدة؟
+Same network, so your PC delivers it directly. The router isn't needed.	الشبكة نفسها، لذلك يسلّمها جهازك مباشرة. لا حاجة إلى الراوتر.
+Different network, so it goes to the router. Your PC already knows the router's MAC.	شبكة مختلفة، لذلك تذهب إلى الراوتر. يعرف جهازك عنوان MAC للراوتر بالفعل.
+Build the packet	بناء الحزمة
+A TCP segment goes inside an IP packet, and the packet goes inside an Ethernet frame.	يوضع مقطع TCP داخل حزمة IP، وتوضع الحزمة داخل إطار Ethernet.
+Through the air	عبر الهواء
+Devices on the same channel take turns. Your PC waits until it is free, sends, and waits for a receipt.	تتناوب الأجهزة على القناة نفسها. ينتظر جهازك حتى تفرغ، ثم يرسل وينتظر إشعار استلام.
+Access point passes it on	نقطة الوصول تمرّره
+The switch passes it on	المحوّل يمرّره
+It looks up the destination MAC and sends the frame out of that port. It doesn't read the IP address.	يبحث عن عنوان MAC للوجهة ويرسل الإطار من ذلك المنفذ. لا يقرأ عنوان IP.
+Is this frame for me?	هل هذا الإطار لي؟
+Your router checks the frame for damage and finds its own MAC on it, so it opens the frame.	يتحقق الراوتر من سلامة الإطار ويجد عليه عنوان MAC الخاص به، لذلك يفتحه.
+Where does it go next?	إلى أين يذهب بعد ذلك؟
+The router reads the destination address and looks in its own routing table. On a home router the match is nearly always the provider.	يقرأ الراوتر عنوان الوجهة وينظر في جدول التوجيه لديه. في راوتر المنزل يكون التطابق مزوّد الخدمة في أغلب الأحيان.
+Swap the address (NAT)	تبديل العنوان (NAT)
+Your address only works inside your home. The router replaces it with its public one and remembers who asked.	يعمل عنوانك داخل منزلك فقط. يستبدله الراوتر بعنوانه العام ويتذكر من سأل.
+TTL minus one, new frame	ينقص TTL، وإطار جديد
+Each router lowers the TTL by one, so a lost packet can't circle forever. It then builds a new frame for the next box.	يخفض كل راوتر قيمة TTL بواحد، كي لا تدور حزمة ضائعة إلى الأبد. ثم يبني إطارًا جديدًا للجهاز التالي.
+Into your provider	داخل مزوّد الخدمة
+Into another network	إلى شبكة أخرى
+Routers without names	راوترات بلا أسماء
+Each router repeats what yours did: it opens the frame, looks up the route, lowers the TTL and builds a new frame.	يكرر كل راوتر ما فعله راوترك: يفتح الإطار ويبحث عن المسار ويخفض TTL ويبني إطارًا جديدًا.
+From router to router	من راوتر إلى راوتر
+The VPN server unpacks it	خادم VPN يفتحها
+The last router	الراوتر الأخير
+It decrypts your packet and sends it on from its own address, so the site sees the VPN server's address.	يفك تشفير حزمتك ويرسلها من عنوانه، لذلك يرى الموقع عنوان خادم VPN.
+The server's network is connected to this router. It asks for the server's MAC, as your PC did for the router's.	شبكة الخادم موصولة بهذا الراوتر. يسأل عن عنوان MAC للخادم، كما فعل جهازك مع الراوتر.
+The server opens it	الخادم يفتحها
+The server makes the same checks, then passes the contents up to the program that listens on the port.	يجري الخادم الفحوص نفسها، ثم يمرّر المحتوى إلى البرنامج الذي يستمع على المنفذ.
+If the packet got this far, the server makes the same checks. This PC only knows that no connection followed.	إن وصلت الحزمة إلى هنا فإن الخادم يجري الفحوص نفسها. لا يعرف هذا الجهاز سوى أن الاتصال لم يحدث.
+No connection	لا يوجد اتصال
+A refusal came back. Nothing listens on this port, or a firewall turned it down.	رجع رفض. لا شيء يستمع على هذا المنفذ، أو رفضه جدار حماية.
+No answer came back. A firewall may have dropped the packet, and this PC can't tell where.	لم ترجع إجابة. ربما أسقط جدار حماية الحزمة، ولا يستطيع هذا الجهاز معرفة أين.
+The answer comes back	الإجابة تعود
+Sender and destination swap places, and the answer comes straight to your PC.	يتبادل المرسل والوجهة مكانيهما، وتأتي الإجابة مباشرة إلى جهازك.
+Sender and destination swap places. The way back can be a different one.	يتبادل المرسل والوجهة مكانيهما. قد يكون طريق العودة مختلفًا.
+Sender and destination swap places. Your router finds the line in its NAT table and puts your address back.	يتبادل المرسل والوجهة مكانيهما. يجد راوترك السطر في جدول NAT ويعيد عنوانك.
+Your PC confirms. After three packets, both sides know they can hear each other.	يؤكد جهازك. بعد ثلاث حزم يعرف الطرفان أن كلًا منهما يسمع الآخر.
+The secure lock failed, so nothing private was sent. The journey ends here.	فشل القفل الآمن، لذلك لم يُرسل أي شيء خاص. تنتهي الرحلة هنا.
+Ask for the page	طلب الصفحة
+Your PC sends its request. A page can take many packets, and each one makes this same trip.	يرسل جهازك طلبه. قد تحتاج الصفحة إلى حزم كثيرة، وكل حزمة تقطع الرحلة نفسها.
+The check	الفحص
+The whole journey	الرحلة كاملة
+Check again to see the whole journey.	افحص مرة أخرى لرؤية الرحلة كاملة.
+The frame now (blue = changed)	الإطار الآن (الأزرق = تغيّر)
+What happens	ما يحدث
+What happens (this PC can't see it)	ما يحدث (لا يستطيع هذا الجهاز رؤيته)
+Read on this PC	قُرئ على هذا الجهاز
+Switch	محوّل
+to everyone	إلى الجميع
+You and your router	أنت وراوترك
+the server	الخادم
+The server's city isn't known. From its answer time, it is within {0} km (dashed line).	مدينة الخادم غير معروفة. حسب زمن إجابته فهو ضمن {0} كم (الخط المتقطع).
+Pick your place in Weather to see yourself here.	اختر مكانك في الطقس لترى نفسك هنا.
+Cities come from a public address lookup, so they can be wrong. The numbers are the hops.	تأتي المدن من بحث عام عن العناوين، لذلك قد تكون خاطئة. الأرقام هي القفزات.
+Cities come from the routers' own names. The numbers are the hops.	تأتي المدن من أسماء الراوترات نفسها. الأرقام هي القفزات.
+Bits to radio waves	من بتات إلى موجات
+Bits to volts	من بتات إلى جهد
+Both sides work out the same secret without sending it. From here on, everything is encrypted.	يحسب الطرفان السر نفسه دون إرساله. من هنا فصاعدًا كل شيء مشفّر.
+Check the certificate	فحص الشهادة
+Hide the bits	إخفاء البتات
+Make keys, lock it	إنشاء المفاتيح والإقفال
+Out on the line	على الخط
+Say hello (TLS)	الترحيب (TLS)
+Show every field, in bits	عرض كل حقل بالبتات
+The bits become a signal again, this time on the line your provider put in.	تعود البتات إشارة من جديد، وهذه المرة على الخط الذي ركّبه مزوّد الخدمة.
+The certificate says who the server is. Windows follows the signatures up to a root it already trusts.	تقول الشهادة من هو الخادم. يتتبّع Windows التواقيع صعودًا حتى جذر يثق به مسبقًا.
+The network card turns the bits into voltage levels on the cable's copper pairs.	تحوّل بطاقة الشبكة البتات إلى مستويات جهد على أزواج النحاس في الكبل.
+The radio turns groups of bits into points: each point is one strength and one phase of the wave.	يحوّل الراديو مجموعات من البتات إلى نقاط: كل نقطة هي شدة واحدة وطور واحد للموجة.
+Windows refused the certificate, so nothing private was sent. The journey ends here.	رفض Windows الشهادة، فلم يُرسل أي شيء خاص. تنتهي الرحلة هنا.
+Worked out from that	محسوب من ذلك
+Your PC and the server agree on how to encrypt, before anything private is sent.	يتفق حاسوبك والخادم على طريقة التشفير قبل إرسال أي شيء خاص.
+{0} points, so each one carries {1} bits. How far from the middle is the wave's strength, the direction is its phase.	{0} نقطة، فتحمل كل واحدة {1} بت. البعد عن المركز هو شدة الموجة، والاتجاه هو طورها.
+Every router looks up the sender's address this time, which is now the destination. The way back is often a different one.	يبحث كل راوتر هذه المرة عن عنوان المُرسِل الذي صار هو الوجهة. غالبًا ما يكون طريق العودة مختلفًا.
+From text to a page	من النص إلى الصفحة
+Page to your eyes	من الصفحة إلى عينيك
+It finds the line it wrote in the NAT table, puts your address back and lowers the TTL. Anything nobody asked for is dropped.	يجد السطر الذي كتبه في جدول NAT، فيعيد عنوانك وينقص TTL. وما لم يطلبه أحد يُهمل.
+Open the lock	فتح القفل
+Radio waves to bits	من موجات إلى بتات
+The browser reads the page and builds it up. Most pages ask for more files, and each of those makes this whole journey too.	يقرأ المتصفح الصفحة ويبنيها. معظم الصفحات تطلب ملفات أخرى، وكل ملف منها يقطع هذه الرحلة كاملة أيضًا.
+The firewall remembers your question, so it lets the answer in. Anything nobody asked for is dropped.	يتذكّر الجدار الناري سؤالك فيسمح بدخول الجواب. وما لم يطلبه أحد يُهمل.
+The graphics chip paints the page into memory as pixels, and the screen shows them at its next refresh.	ترسم شريحة الرسوميات الصفحة في الذاكرة على شكل بكسلات، وتعرضها الشاشة عند التحديث التالي.
+The network card measures the voltage on the copper pairs and turns it back into bits.	تقيس بطاقة الشبكة الجهد على أزواج النحاس وتعيده إلى بتات.
+The network card puts the packet in memory and tells Windows. Each layer checks its own header, takes it off and passes the rest up.	تضع بطاقة الشبكة الحزمة في الذاكرة وتُعلم Windows. كل طبقة تفحص ترويستها وتزيلها وتمرّر الباقي إلى الأعلى.
+The program finds or makes the page. Then the same layers go on again, this time on the server's side.	يجد البرنامج الصفحة أو يُنشئها. ثم تُضاف الطبقات نفسها من جديد، وهذه المرة في جهة الخادم.
+The same key that locked it opens it. If even one bit changed on the way, the check fails and the connection is closed.	المفتاح نفسه الذي أقفلها يفتحها. إن تغيّر بت واحد في الطريق يفشل الفحص ويُغلق الاتصال.
+Server builds the answer	الخادم يُعدّ الجواب
+Volts to bits	من جهد إلى بتات
+Your PC unpacks it	حاسوبك يفكّ الحزمة
+Your PC's antennas pick up the wave. The radio works out which point each one was meant to be.	تلتقط هوائيات حاسوبك الموجة، ثم يحدّد الراديو أي نقطة كانت مقصودة.
+Router knows who asked	الراوتر يعرف من سأل
+Switched off in Task Manager now. Turning it on here switches it back on there.	مُعطّل الآن في مدير المهام. تشغيله هنا يعيد تشغيله هناك.
+Mobile data	بيانات الهاتف
+one packet to a site and back, step by step; 14 or L2 shows those in full, --bits the frame bit by bit	حزمة إلى موقع والعودة، خطوة بخطوة؛ 14 أو L2 يعرضها كاملة، و--bits يعرض الإطار بتًا بتًا
+what every check last said, worst first; start runs them all once	آخر نتيجة لكل فحص، الأسوأ أولًا؛ start يشغّلها كلها مرة واحدة
+Join the mobile network	الانضمام إلى شبكة الهاتف
+The modem signs in to a cell tower with the SIM card.	يسجّل المودم الدخول إلى برج الاتصالات ببطاقة SIM.
+The mobile network gives your PC its address.	تعطي شبكة الهاتف جهازك عنوانه.
+The modem turns the bits into radio waves. The tower passes them on to the mobile network.	يحوّل المودم البتات إلى موجات راديو، ويمررها البرج إلى شبكة الهاتف.
+Cell tower	برج الاتصالات
+Mobile network	شبكة الهاتف
+WEP uses one old key for everyone. It can be broken in minutes, so treat this Wi-Fi as open.	يستخدم WEP مفتاحًا قديمًا واحدًا للجميع. يمكن كسره في دقائق، فاعتبر هذه الشبكة مفتوحة.
+There is no password, but both sides make a fresh key, so what your PC sends over the air is encrypted.	لا توجد كلمة مرور، لكن الطرفين ينشئان مفتاحًا جديدًا، فيكون ما يرسله جهازك عبر الهواء مشفّرًا.
+You sign in with an account or a certificate. Both sides get a key from that, and the air is encrypted.	تسجّل الدخول بحساب أو شهادة، ويحصل الطرفان منها على مفتاح، فيصبح الهواء مشفّرًا.

@@ -34,6 +34,9 @@ namespace AdeeboMeter
         public string[] Val = new string[8]; public int[] Lv = { -1, -1, -1, -1, -1, -1, -1, -1 };
         // for "How it travels": the handshake timings and what the TLS step saw
         public double DnsMs = double.NaN, TcpMs = double.NaN, TlsMs = double.NaN, TtfbMs = double.NaN; public string Ip = "", TlsProto = "", TlsIssuer = "", Inspected = "", CertWhy = ""; public int Port; public bool NoReply;   /* CertWhy: why Windows refused the certificate; NoReply: connected, but the request was never answered */
+        // for "The whole journey" (PacketWalk): the network during the check, where it went, from which port, and the hops with their names
+        public volatile PacketWalk.Facts Net; public volatile string Addr = ""; public volatile int LocalPort; public volatile List<Tuple<string, double, int>> Hops; public volatile Dictionary<string, string> Names; public volatile List<WorldPath.H> Placed;
+        public volatile List<CertView> Certs; public volatile string[][] Suite; public volatile int Mss, Window, BackTtl; public volatile string Sni = "", Asked = "", Head = "";   /* the chain Windows built, the parts of the cipher, and the request as sent with the top of its answer */
         public readonly List<KeyValuePair<string, List<string[]>>> Cards = new List<KeyValuePair<string, List<string[]>>>();
         // for "On the map" (5 Dec): where the destination and each answering hop are registered - read on this PC from the
         // registries' lists, only when they're on (Cfg.WorldCc); "" = no country (private, unknown or lists off)
@@ -251,6 +254,7 @@ namespace AdeeboMeter
                 rc4 = QueryAll(host, 1, addrs); if (t6.Join(12000)) addrs.AddRange(six); if (addrs.Count > 0) { var fit = Resolve.Allowed(host, addrs.ToArray()); if (fit.Length == 0) rc4 = 9003; if (Resolve.Guarded(host)) addrs = fit.ToList(); } double ms = sw.Elapsed.TotalMilliseconds; r.DnsMs = ms;
                 if (addrs.Count == 0)
                 {
+                    Walk(r, m, null, "", false, dnsSrv);
                     step(0, 2, rc4 == 9003 ? "no such name" : rc4 == 1460 ? "timed out" : "the lookup failed (Windows error " + rc4 + ")");   /* review r2: never a bare number */
                     r.AddCard("DNS", new List<string[]> { new[] { "Server", (dnsSrv != "" ? dnsSrv : "system default") + (vpn ? " (VPN)" : "") }, new[] { "Answer", rc4 == 9003 ? "NXDOMAIN - no such name" : "error " + rc4, "2" } });
                     skipRest(1);
@@ -285,6 +289,8 @@ namespace AdeeboMeter
             catch { step(1, 2, "no route"); }
             r.AddCard("ROUTE", new List<string[]> { new[] { "Leaves via", via + (viaVpn ? " (VPN)" : "") }, new[] { "Local address", localIp }, new[] { "Proxy (browsers)", ProxyInfo() } });
 
+            r.Addr = target.ToString(); Walk(r, m, target, localIp, viaVpn, dnsSrv);
+
             // 3. Ping
             int ok = 0, sent = 0; double sum = 0;
             for (int i = 0; i < 4 && DateTime.UtcNow < deadline; i++) { sent++; double t = Monitor.PingMs(target.ToString()); if (!double.IsNaN(t)) { ok++; sum += t; } }
@@ -298,7 +304,7 @@ namespace AdeeboMeter
                 sock = new Socket(target.AddressFamily, SocketType.Stream, ProtocolType.Tcp);
                 tcpSw = Stopwatch.StartNew();
                 if (!Toolkit.ConnectWithin(sock, target, port, 4000)) { tcpErr = "timeout"; sock = null; }
-                else { tcpMs = tcpSw.Elapsed.TotalMilliseconds; r.TcpMs = tcpMs; r.Ip = target.ToString(); r.Port = port; }
+                else { tcpMs = tcpSw.Elapsed.TotalMilliseconds; r.LocalPort = ((IPEndPoint)sock.LocalEndPoint).Port; r.TcpMs = tcpMs; r.Ip = target.ToString(); r.Port = port; }
             }
             catch (SocketException se) { tcpFailMs = tcpSw != null ? tcpSw.Elapsed.TotalMilliseconds : 0; tcpErr = se.SocketErrorCode == SocketError.ConnectionRefused ? "refused" : se.SocketErrorCode.ToString(); if (sock != null) sock.Close(); sock = null; }
             catch (ObjectDisposedException) { tcpErr = "timeout"; sock = null; }
@@ -309,7 +315,7 @@ namespace AdeeboMeter
                 if (target.AddressFamily == AddressFamily.InterNetwork && DateTime.UtcNow < deadline)
                 {
                     r.Note = Voice.P("Port's shut - tracing the path to see who shut it...", "Tracing the path..."); changed();
-                    var fh = Trace(target, 20); int fl = fh.FindIndex(hp => hp.Item1 == target.ToString());
+                    var fh = Trace(target, 20); r.Hops = fh; int fl = fh.FindIndex(hp => hp.Item1 == target.ToString());
                     Story(r, target, fh, fl, localIp, viaVpn, 0, tcpErr, 0, tcpFailMs, icmp ? sum / ok : double.NaN, port);
                     r.Note = null;
                 }
@@ -320,7 +326,7 @@ namespace AdeeboMeter
                 Who(r, m, addrs); changed(); return;
             }
             step(3, tcpMs > 300 ? 1 : 0, tcpMs.ToString("0", CultureInfo.CurrentCulture) + " ms");
-            var tcpAt = TcpInfo.Read(sock);   /* the connection's own TCP numbers right after the handshake (Windows' TCP info - no admin) */
+            var tcpAt = TcpInfo.Read(sock); if (tcpAt != null) { r.Mss = tcpAt.Mss; r.Window = tcpAt.RcvWnd; }   /* the connection's own TCP numbers right after the handshake (Windows' TCP info - no admin) */
 
             // 5. TLS - TLS 1.2 / 1.3 only, and real Windows certificate validation (never TLS 1.0/1.1, never skip certificate checks).
             // The callback only *records* the certificate and the verdict so they can be reported; it returns Windows' own answer,
@@ -331,7 +337,7 @@ namespace AdeeboMeter
                 SslPolicyErrors errs = SslPolicyErrors.None; X509Certificate2 cert = null; var why = new TlsWhy.Found();
                 var ssl = new SslStream(stream, false, delegate(object o, X509Certificate c, X509Chain ch, SslPolicyErrors e)
                 {
-                    errs = e; if (c != null) cert = new X509Certificate2(c); why = TlsWhy.Of(c, ch, e, host);
+                    errs = e; if (c != null) { cert = new X509Certificate2(c); r.Certs = CertView.Of(cert, ch); } why = TlsWhy.Of(c, ch, e, host);
                     return e == SslPolicyErrors.None;
                 });
                 ssl.ReadTimeout = 6000; ssl.WriteTimeout = 6000;
@@ -350,6 +356,7 @@ namespace AdeeboMeter
                     if (tlsUntrusted) r.CertWhy = why.Say.StartsWith("it's signed", StringComparison.Ordinal) ? "the certificate is" + why.Say.Substring(4) : why.Say;   /* 22 Dec: the one reader's words (TlsWhy) */
                     r.TlsMs = sw.Elapsed.TotalMilliseconds; r.TlsProto = proto; r.TlsIssuer = cert != null ? cert.GetNameInfo(X509NameType.SimpleName, true) : "";
                     bool inspSure = false; if (cert != null && (!tlsUntrusted || byAddr)) r.Inspected = Inspection.InspectedBy(cert, out inspSure);
+                    r.Sni = IPAddress.TryParse(sni, out lit) ? "" : sni; if (!tlsUntrusted) r.Suite = CertChain.PartsFrom(ssl, cert, proto);
                     step(4, tlsUntrusted && !byAddr ? 2 : days < 14 ? 1 : 0, byAddr ? "by address" + (days < 14 ? " · expires in " + Math.Max(0, days) + " days" : "") : tlsUntrusted ? "untrusted" : proto + " · " + r.TlsMs.ToString("0", CultureInfo.CurrentCulture) + " ms");
                     if (cert != null)
                         r.AddCard("TLS CERTIFICATE", new List<string[]> {
@@ -409,7 +416,7 @@ namespace AdeeboMeter
                     {
                         status = int.Parse(mm.Groups[2].Value, CultureInfo.InvariantCulture);
                         step(5, status >= 500 ? 2 : status >= 400 || ttfb > 2000 ? 1 : 0, status + " · " + ttfb.ToString("0", CultureInfo.CurrentCulture) + " ms");
-                        r.AddCard("HTTP", HttpRows(line, head, ttfb, tls));
+                        r.Asked = Encoding.ASCII.GetString(req).Trim(); r.Head = head; r.AddCard("HTTP", HttpRows(line, head, ttfb, tls));
                     }
                     else step(5, 3, "not HTTP");
                 }
@@ -466,7 +473,7 @@ namespace AdeeboMeter
             if (target.AddressFamily == AddressFamily.InterNetwork && DateTime.UtcNow < deadline)
             {
                 var multi = new List<int>();
-                var hops = Trace(target, 20, multi);
+                var hops = Trace(target, 20, multi); r.Hops = hops;
                 int last = hops.FindIndex(hp => hp.Item1 == target.ToString());
                 for (int i = 0; i <= (last >= 0 ? last : hops.Count - 1) && i < hops.Count; i++) if (hops[i].Item1 != null) hopIps.Add(hops[i].Item1);
                 var rows = new List<string[]>();
@@ -507,8 +514,14 @@ namespace AdeeboMeter
                 else Finish(r, 0, host + " is reachable" + ttfbTxt + ".");
             }
             changed();
+            if (Online.On) Task.Factory.StartNew(() => { try { PacketWalk.Place(r); changed(); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("journey places: " + e.Message); } });   /* the answer never waits for it */
         }
 
+
+        static void Walk(DestResult r, Monitor m, IPAddress target, string localIp, bool vpn, string dns)
+        {
+            try { r.Net = PacketWalk.Read(m, target, localIp, vpn, dns); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("journey facts: " + e.Message); }   /* the check itself never fails because of it */
+        }
 
         // ================================================================ The path story
         // Offline, AdeeboMeter can't look up AS numbers - but routers usually have names (reverse DNS), and the name says who runs
@@ -637,7 +650,7 @@ namespace AdeeboMeter
             int upto = last >= 0 ? last : Math.Min(hops.Count, 15) - 1;
             while (upto >= 0 && hops[upto].Item1 == null) upto--;
             var answered = hops.Take(upto + 1).Where(h => h.Item1 != null).Select(h => h.Item1).ToList();
-            var ptr = names ?? Ptrs(answered);
+            var ptr = names ?? Ptrs(answered); r.Names = ptr;
             Func<string, string> P = ip => { string v; return ip != null && ptr.TryGetValue(ip, out v) ? v : null; };
             Func<double, string> ms = v => v.ToString("0", CultureInfo.CurrentCulture) + " ms";
 
@@ -703,7 +716,7 @@ namespace AdeeboMeter
             // return path
             if (last >= 0 && names == null)
             {
-                int ttl = ReplyTtl(target);
+                int ttl = ReplyTtl(target); r.BackTtl = Math.Max(0, ttl);
                 if (ttl > 0)
                 {
                     int init = ttl <= 64 ? 64 : ttl <= 128 ? 128 : 255, back = init - ttl + 1, fwd = last + 1;

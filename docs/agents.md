@@ -191,13 +191,15 @@ By the level it needs; each level includes the ones before it. An input with * i
 | `list_checks` | ids and inputs for run_check | `find` `id` `brief` `limit` `skip` | instant |
 | `diagnoses` | was this already diagnosed today | `window_minutes` | instant |
 
-**Look and run checks 9 questions**
+**Look and run checks 11 questions**
 
 | Ask | When it helps | Inputs | Time |
 | --- | --- | --- | --- |
 | `whats_wrong` | the internet is slow or down now | none | 10-30 s, 60 at most |
 | `where_is_the_break` | which hop fails first: PC, router, provider, names, sites | none | 10-30 s, 60 at most |
 | `check_destination` | one site or server fails and others work | `target*` | 60 s at most |
+| `packet_journey` | how one packet reaches a site and comes back, layer by layer, down to the bits | `target*` `step` | 60 s at most, then instant for 5 minutes |
+| `all_checks` | run every check now, or what each check last said | `action` | instant; a run takes minutes |
 | `flow_run` | run a saved recording now. Changes: runs one of the person's flows (its checks measure; the run's results are kept in /data/flow-output) | `flow*` | up to minutes |
 | `flow_propose` | get proof the next time it happens. Changes: saves a new flow in /data/flows, off until the person turns it on | `name` `script` `when` `ready` | instant |
 | `mark_timeline` | write down what you just did. Changes: adds a note to AdeeboMeter's timeline (marked as from an assistant) | `text*` | instant |

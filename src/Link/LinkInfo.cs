@@ -218,7 +218,7 @@ namespace AdeeboMeter
         // same numbers netsh prints - signal quality %, receive rate, channel, the access point - and labels in no language.
         // rc: 0 read; 5 Windows hides it (location access is off); anything else: this Windows can't say (netsh is used then).
         // One handle per call, closed at once. The connected adapter wins; with none connected, the first one's state.
-        public sealed class Now { public int Signal = -1, Rate = -1; public string Ssid = "", Bssid = "", Channel = "", State = "", Sec = ""; }
+        public sealed class Now { public int Signal = -1, Rate = -1, Phy = 0, TxKbps = 0; public string Ssid = "", Bssid = "", Channel = "", State = "", Sec = ""; }
         static readonly string[] States = { "not ready", "connected", "ad hoc", "disconnecting", "disconnected", "associating", "discovering", "authenticating" };
         public static int Current(out Now now) { return Current(out now, null); }
         // prefer: the adapter Windows routes through (NetworkInterface.Id, "{guid}") - with two Wi-Fi adapters, that one's state counts.
@@ -252,7 +252,7 @@ namespace AdeeboMeter
                     int sl = Math.Min(32, Math.Max(0, Marshal.ReadInt32(data, 520))); var sb = new byte[sl]; Marshal.Copy(data + 524, sb, 0, sl); r.Ssid = Program.Plain(Encoding.UTF8.GetString(sb));
                     var mac = new byte[6]; Marshal.Copy(data + 560, mac, 0, 6); r.Bssid = string.Join(":", mac.Select(x => x.ToString("x2", CultureInfo.InvariantCulture)));
                     int q = Marshal.ReadInt32(data, 576); r.Signal = q >= 0 && q <= 100 ? q : -1;
-                    long rx = (uint)Marshal.ReadInt32(data, 580); r.Rate = rx > 0 ? (int)(rx / 1000) : -1;
+                    long rx = (uint)Marshal.ReadInt32(data, 580); r.Rate = rx > 0 ? (int)(rx / 1000) : -1; r.Phy = Marshal.ReadInt32(data, 568); r.TxKbps = Marshal.ReadInt32(data, 584);
                     if (size >= 604) r.Sec = LockOf(Marshal.ReadInt32(data, 588) != 0, Marshal.ReadInt32(data, 596), Marshal.ReadInt32(data, 600));   /* then the security part: on, 802.1X, authentication, cipher */
                 }
                 finally { WlanFreeMemory(data); }
@@ -766,14 +766,14 @@ namespace AdeeboMeter
                 s.Radio.Add(new[] { "Band", band == "" ? "-" : band, band.StartsWith("2.4", StringComparison.Ordinal) ? "1" : "0" });
                 s.Radio.Add(new[] { "Channel", ch > 0 ? ch.ToString(CultureInfo.CurrentCulture) : "-" });
                 s.Radio.Add(new[] { "Standard", radio == "" ? "-" : radio + (Gen(radio) != "" ? " (" + Gen(radio) + ")" : "") });
-                s.Radio.Add(new[] { "Signal", sig >= 0 ? sig + "%  ·  " + rssi : "-", sig < 0 ? "0" : sig < 40 ? "2" : sig < 60 ? "1" : "0" });
+                s.Radio.Add(new[] { "Signal", sig >= 0 ? sig + "%  ·  " + rssi : "-", sig < 0 ? "0" : sig < 60 ? "1" : "0" });
                 s.Radio.Add(new[] { "Receive rate", F("Receive rate (Mbps)") == "-" ? "-" : F("Receive rate (Mbps)") + " Mb/s" });
                 s.Radio.Add(new[] { "Transmit rate", F("Transmit rate (Mbps)") == "-" ? "-" : F("Transmit rate (Mbps)") + " Mb/s" });
                 /* review 1.1.6 R5 37b: "Open" is English-only in netsh - the Wi-Fi API's BSS list says it in any language */
                 string apiSec = ""; if (bssid != "") { string werr2; var meS = WlanApi.List(false, out werr2).FirstOrDefault(b => string.Equals(b.Bssid, bssid.Replace('-', ':'), StringComparison.OrdinalIgnoreCase)); if (meS != null) apiSec = meS.Sec ?? ""; }
                 bool openNet = apiSec == "Open" || Regex.IsMatch(F("Authentication"), @"^(Open|Ouvert[e]?|Offen|Abierta|Aberta|Aperta|Open\w*|مفتوح|খোলা)$", RegexOptions.IgnoreCase);
                 s.Radio.Add(new[] { "Security", F("Authentication") + " · " + F("Cipher"), F("Authentication") == "-" || F("Authentication") == "" ? "3" : F("Authentication").IndexOf("WEP", StringComparison.OrdinalIgnoreCase) >= 0 || F("Cipher").IndexOf("WEP", StringComparison.OrdinalIgnoreCase) >= 0 || openNet ? "2" : "0" });   /* L-284: unreadable is unknown, not green */
-                if (sig >= 0 && sig < 40) { lv = 2; notes.Add(Voice.P("Your Wi-Fi signal is weak (" + sig + "%). Walls are winning - move closer to the access point or plug in a cable.", "Weak Wi-Fi signal (" + sig + "%).")); }
+                if (sig >= 0 && sig < 40) { lv = Math.Max(lv, 1);   /* weak, but a line that works isn't a fault: Home says the same */ notes.Add(Voice.P("Your Wi-Fi signal is weak (" + sig + "%). Walls are winning - move closer to the access point or plug in a cable.", "Weak Wi-Fi signal (" + sig + "%).")); }
                 else if (sig >= 0 && sig < 60) { lv = Math.Max(lv, 1); notes.Add("Signal is so-so (" + sig + "%). Fine for browsing; calls may stutter."); }
 
                 s.Aps = ParseNetworks(nets);

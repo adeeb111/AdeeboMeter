@@ -82,9 +82,10 @@ namespace AdeeboMeter
             foreach (var kv in m) if (kv.Value.Trim().Length > 0 && (!r.TryGetValue(kv.Value, out had) || (char.IsLower(had[0]) && char.IsUpper(kv.Key[0])))) r[kv.Value] = kv.Key;
             return r;
         }
+        [ThreadStatic] internal static bool English;   /* this thread writes for a command line or an assistant: English whatever the window speaks */
         public static string T(string en)
         {
-            var m = map; if (m == null || string.IsNullOrEmpty(en)) return en;
+            var m = map; if (m == null || English || string.IsNullOrEmpty(en)) return en;
             string v; return m.TryGetValue(en, out v) && v.Trim().Length > 0 ? v : en;
         }
         // another language's word, for the picker's preview (that table read once, kept)

@@ -255,7 +255,7 @@ namespace AdeeboMeter
             }
             pinBar = new FlowLayoutPanel { Dock = DockStyle.Top, Height = Sc(42), BackColor = Theme.Page, Padding = new Padding(Sc(21), Sc(4), 0, 0), WrapContents = false };
             destCanvas = new DB { Name = "destCanvas", Dock = DockStyle.Fill, BackColor = Theme.Page, AutoScroll = true };
-            destCanvas.Paint += delegate(object s, PaintEventArgs e) { Prep(e.Graphics); PaintDest(e.Graphics); };
+            destCanvas.Paint += delegate(object s, PaintEventArgs e) { Prep(e.Graphics); if (!TrekOnlyStage(e.Graphics, e.ClipRectangle)) PaintDest(e.Graphics); }; TrekWire();
             Wire(destCanvas);
             destPage.Controls.Add(destCanvas); destPage.Controls.Add(pinBar); destPage.Controls.Add(destBar);
             BuildPinBar();

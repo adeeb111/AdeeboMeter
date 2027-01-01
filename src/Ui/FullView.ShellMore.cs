@@ -675,7 +675,7 @@ namespace AdeeboMeter
             bool look = Mcp.Look.Contains(tool);
             if (!look && !Memory.Tools.Contains(tool))
             {
-                string here = tool == "whats_wrong" || tool == "where_is_the_break" ? "whatswrong --json" : tool == "diagnose" ? "diagnose <family> --json" : tool == "check_destination" ? "whatswrong site <site> --json" : tool == "run_check" ? "<check> <inputs> --json (tools lists them)" : tool == "pc_report" ? "checkup healthy --json" : tool == "flush_dns" || tool.EndsWith("pin_destination", StringComparison.Ordinal) ? "the window: it changes something" : "";
+                string here = tool == "whats_wrong" || tool == "where_is_the_break" ? "whatswrong --json" : tool == "diagnose" ? "diagnose <family> --json" : tool == "check_destination" ? "whatswrong site <site> --json" : tool == "packet_journey" ? "journey <site> [step] --json" : tool == "all_checks" ? "allchecks [start|stop] --json" : tool == "run_check" ? "<check> <inputs> --json (tools lists them)" : tool == "pc_report" ? "checkup healthy --json" : tool == "flush_dns" || tool.EndsWith("pin_destination", StringComparison.Ordinal) ? "the window: it changes something" : "";
                 Err(c, "am: " + a[0] + (here != "" ? ": here that is " + here : ": not a question" + Mcp.NearTool(tool) + " - am help lists them")); return 2;
             }
             var args = new Dictionary<string, object>();

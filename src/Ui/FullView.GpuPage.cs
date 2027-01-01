@@ -569,7 +569,7 @@ namespace AdeeboMeter
                     };
                     if (scr.Count == 0) Line(L.T("Screens"), "", f == null ? L.T("Reading...") : L.T("not reported"), "", 3);
                     foreach (var s2 in scr.Take(4)) Line(s2.Name, string.Join(" · ", new[] { s2.Conn, s2.Year > 0 ? string.Format(L.T("made {0}"), s2.Year) : "" }.Where(z => z != "")), s2.W + " × " + s2.H, s2.MaxHz > s2.Hz + 5 ? string.Format(L.T("{0} of {1} Hz"), s2.Hz, s2.MaxHz) : s2.Hz + " Hz", s2.MaxHz > s2.Hz + 5 ? 1 : 0);
-                    Line(L.T("Network"), hs == null ? "" : hs.Nic, hs == null ? "" : hs.NicKind == "Wi-Fi" ? L.T("Wi-Fi link") : L.T("cable link"), hs == null || double.IsNaN(hs.NicMbps) ? "—" : (hs.NicMbps >= 1000 ? (hs.NicMbps / 1000).ToString("0.#", CultureInfo.CurrentCulture) + " Gb/s" : GN0(hs.NicMbps) + " Mb/s"), 0);
+                    Line(L.T("Network"), hs == null ? "" : hs.Nic, hs == null ? "" : hs.NicKind == "Wi-Fi" ? L.T("Wi-Fi link") : hs.NicKind == "Cable" ? L.T("cable link") : hs.NicKind == "Mobile data" ? L.T("Mobile data") : hs.NicKind, hs == null || double.IsNaN(hs.NicMbps) ? "—" : (hs.NicMbps >= 1000 ? (hs.NicMbps / 1000).ToString("0.#", CultureInfo.CurrentCulture) + " Gb/s" : GN0(hs.NicMbps) + " Mb/s"), 0);
                     Line(L.T("USB"), f == null || f.Usb < 0 ? "" : string.Format(L.T("{0} devices"), f.Usb), "", "", 0);
                 }
                 var er = new RectangleF(wide ? x + cw + 12 * S : x, wide ? y : sd.Bottom + 12 * S, cw, 0);

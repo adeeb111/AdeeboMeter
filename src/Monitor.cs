@@ -635,7 +635,7 @@ namespace AdeeboMeter
         void ProbeWifi()
         {
             bool wifi; lock (L) wifi = AdapterKind == "Wi-Fi";
-            if (!wifi) { lock (L) { HasWifi = false; WifiSignal = -1; } WifiBlocked = false; return; }
+            if (!wifi) { lock (L) { HasWifi = false; WifiSignal = -1; RxRate = -1; } WifiBlocked = false; return; }
             try
             {
                 int sig, rate; string ssid, ch, bssid, state;

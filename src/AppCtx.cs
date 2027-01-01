@@ -70,7 +70,7 @@ namespace AdeeboMeter
             Draw.UseLanguageFonts();
             if (!Cfg.SidebarTried) Cfg.Layout = "sidebar";   /* 1.1.5: the sidebar is the default look; whoever chose a layout keeps theirs (Classic is in ⋯ and Settings) */
             Cfg.Save = SaveSettings; Cfg.SetTheme = SetTheme; Cfg.GetTheme = () => Program.ForceTheme;
-            Cfg.SetAutoStart = delegate(bool on) { if (Program.Packaged) { StoreStartup.Open(); return; } autoStart = on; ApplyAutoStart(); SaveSettings(); }; Cfg.GetAutoStart = () => Program.Packaged ? StoreStartup.On : AutoStartNow();
+            Cfg.SetAutoStart = delegate(bool on) { if (Program.Packaged) { StoreStartup.Open(); return; } autoStart = on; ApplyAutoStart(); if (on) StartApproved(); SaveSettings(); }; Cfg.GetAutoStart = () => Program.Packaged ? StoreStartup.On : AutoStartNow();
             if (settingsHeld) heldBase = SettingsText();   /* 19 Dec PC review: what this run started from - a later save keeps only what differs, over the real file */
             Theme.Apply(Program.WantDark());
             Program.CleanCaptures(); FileCrypt.SweepParts(); DriveCheck.Wire(M); SoftRun.Wire(M);
@@ -506,7 +506,20 @@ namespace AdeeboMeter
             autoNow = RunKeyIsMe(cur, Application.ExecutablePath);
             string curExe = cur == null ? null : cur.Trim().Trim('"');
             AutoStartOwner = autoNow || string.IsNullOrEmpty(curExe) ? "" : (StartKeeper(curExe, File.Exists(curExe), ExeVersion(curExe), Program.FileVersion, Setup.Under(curExe, Setup.Base)) ?? "");
+            /* listed, but switched off in Task Manager: Windows won't start it, so Settings doesn't say it will */
+            if (autoNow && HwSpecs.Disabled(Registry.CurrentUser, "Run", "AdeeboMeter")) { autoNow = false; AutoStartOwner = TaskManagerOff; }
             return autoNow;
+        }
+        internal const string TaskManagerOff = "off in Task Manager";
+        // "Start with Windows" turned on here, by hand: Task Manager's own off switch for it goes too. Never done at start-up -
+        // whoever switched it off there meant it
+        void StartApproved()
+        {
+            try { using (var k = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run", false)) if (k == null || !RunKeyIsMe(k.GetValue("AdeeboMeter") as string, Application.ExecutablePath)) return; }   /* another copy's entry: its switch is its own */
+            catch (Exception e) { if (!(e is System.Security.SecurityException || e is UnauthorizedAccessException || e is IOException)) throw; return; }
+            if (!HwSpecs.Disabled(Registry.CurrentUser, "Run", "AdeeboMeter")) return; autoNowAt = DateTime.MinValue;
+            try { using (var k = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run", true)) if (k != null) k.DeleteValue("AdeeboMeter", false); }
+            catch (Exception e) { if (!(e is System.Security.SecurityException || e is UnauthorizedAccessException || e is IOException)) throw; Program.Log("autostart: " + e.Message); }
         }
         internal static bool RunKeyIsMe(string cur, string exe) { return !string.IsNullOrEmpty(cur) && !string.IsNullOrEmpty(exe) && string.Equals(cur.Trim().Trim('"'), exe, StringComparison.OrdinalIgnoreCase); }
         const string OldName = "Ade" + "boMeter";

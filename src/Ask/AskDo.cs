@@ -565,7 +565,7 @@ namespace AdeeboMeter
             bool net = m == "internet" || m == "router" || m == "loss" || m == "jitter" || m == "";
             if (m == "") r.Say(s.Headline);
             if (net && s.Offline) r.Say("This PC has no network right now.");
-            else if (net) { r.Say("Ping: " + ms(s.Ping, un) + " to the internet, " + ms(s.GwMs, ug) + " to your router."); r.Say("Jitter " + (double.IsNaN(s.Jitter) ? "not measured yet" : N(Math.Round(s.Jitter)) + " ms") + ", lost packets " + (double.IsNaN(s.LossPct) ? "not measured yet" : Pc(s.LossPct)) + "."); }
+            else if (net) { r.Say("Ping: " + ms(s.Ping, un) + " to the internet, " + ms(s.GwMs, ug) + " to your router."); r.Say("Jitter " + (double.IsNaN(s.Jitter) ? "not measured yet" : N(Math.Round(s.Jitter)) + " ms") + ", lost packets " + (double.IsNaN(Loss(s)) ? "not measured yet" : Pc(Loss(s))) + "."); }
             if (m == "cpu" || m == "") { var p = Culprit.Of(s); r.Say("Processor: " + Pc(s.Cpu) + (p.Named ? " - most by " + p.Name + " (" + Pc(p.App.Cpu) + ")" : "") + "."); }
             if (m == "memory" || m == "") r.Say("Memory: " + Pc(s.Mem) + " in use" + (s.MemText != "" ? " (" + s.MemText + ")" : "") + ".");
             if (m == "disk") r.Say("Disk: " + Pc(s.Disk) + " busy.");
@@ -575,7 +575,9 @@ namespace AdeeboMeter
         }
         // 22 Dec: the day's data as the widget shows it (kept over a restart), else since this start
         static string[] TodayMb(Snap s) { var du = Usage.TodayDU(); return du != null && du.Length > 1 ? new[] { Usage.Mb(du[0]), Usage.Mb(du[1]) } : new[] { Usage.Mb(s.TodayDown / 1e6), Usage.Mb(s.TodayUp / 1e6) }; }
-        static string Mbps(double bytes) { return double.IsNaN(bytes) ? "not measured" : N(Math.Round(bytes * 8 / 1e6, 1)) + " Mb/s"; }
+        internal static string Mbps(double mbps) { return double.IsNaN(mbps) ? "not measured" : N(Math.Round(mbps, 1)) + " Mb/s"; }   /* Snap.Down and Up are Mb/s already */
+        // lost packets as Home judges them: one lost of the last ten isn't 10% loss
+        internal static double Loss(Snap s) { return double.IsNaN(s.LossSteady) ? s.LossPct : s.LossSteady; }
 
         static R Tool(string tool, string t, When w, Dictionary<string, object> c, R r, Monitor M, string named)
         {
@@ -663,8 +665,8 @@ namespace AdeeboMeter
                 case "security_events":
                     {
                         var l = Rows(d, "changes").GroupBy(x => S(x, "text")).Select(x => x.First()).ToList(); r.Chips.Add(Open("secview")); string sp = S(a, "hours") == "24" ? "the last 24 hours" : "the last " + N(D(a, "hours") / 24) + " days";
-                        if (S(d, "watching") != "yes") { r.Say("I can't say: Watch my security or History is off, so nothing was written down. " + note); break; }
-                        bool port = Regex.IsMatch(t, @"\b(?:ports?|listen\w*)\b", Ic); if (port) l = l.Where(x => Regex.IsMatch(S(x, "text"), @"waiting for connections|\bport\b", Ic)).ToList();
+                        bool held = Cfg.Paused && Cfg.SecWatch && Cfg.History; if (S(d, "watching") != "yes" && !held) { r.Say("I can't say: Watch my security or History is off, so nothing was written down. " + note); break; }
+                        if (held) r.Say("Recording is paused, so anything since then is missing."); bool port = Regex.IsMatch(t, @"\b(?:ports?|listen\w*)\b", Ic); if (port) l = l.Where(x => Regex.IsMatch(S(x, "text"), @"waiting for connections|\bport\b", Ic)).ToList();
                         if (port) r.Say(l.Count == 0 ? "No program was seen opening a port in " + sp + "." : N(l.Count) + (l.Count == 1 ? " program" : " programs") + " seen opening a port in " + sp + ", newest first:");
                         else r.Say(l.Count == 0 ? "Nothing new was seen in " + sp + ". I watch for: " + S(d, "watched") + ". That is not the same as \"safe\"." : N(l.Count) + (l.Count == 1 ? " thing" : " things") + " worth knowing in " + sp + ", newest first:");
                         foreach (var x in l.Take(5)) r.Say("• " + At(S(x, "time")) + ": " + Cut(S(x, "text"), 160)); if (l.Count > 5) r.Say("(and " + (l.Count - 5) + " more in My Security)");
@@ -674,6 +676,7 @@ namespace AdeeboMeter
                     {
                         bool cam = Regex.IsMatch(t, @"\b(?:camera|webcam)\b", Ic), mic = Regex.IsMatch(t, @"\b(?:mic|microphone|listening)\b", Ic); var l = Rows(d, "uses").Where(x => cam == mic || S(x, "what") == (cam ? "camera" : "microphone")).ToList(); r.Chips.Add(Open("privacy")); string wh = cam == mic ? "camera or microphone" : cam ? "camera" : "microphone", sp = "the last " + S(a, "days") + (S(a, "days") == "1" ? " day" : " days");
                         if (note.StartsWith("Each use is kept", StringComparison.Ordinal)) { r.Say("I can't say: " + Low(note)); break; }
+                        if (Cfg.Paused) r.Say("Recording is paused, so anything since then is missing.");
                         r.Say(l.Count == 0 ? "No use of the " + wh + " on record in " + sp + ", in Windows' own list." : "The " + wh + " in " + sp + ":"); foreach (var g in l.GroupBy(x => S(x, "app") + "|" + S(x, "what")).OrderByDescending(x => x.Count()).Take(5)) r.Say("• " + S(g.First(), "app") + " (" + S(g.First(), "what") + "): " + Times(g.Count()) + ", " + Dur(g.Sum(x => double.IsNaN(D(x, "minutes")) ? 0 : D(x, "minutes"))) + ", last " + AtDay(S(g.First(), "start"))); break;
                     }
                 case "app_passport":
@@ -707,7 +710,7 @@ namespace AdeeboMeter
                 case "seen_before":
                     {
                         double n = D(d, "times_in_the_year"); string kd = S(a, "kind"), nm = kd == "wifi" ? "Wi-Fi trouble" : kd == "gw" ? "Router trouble" : kd == "dns" ? "Name (DNS) trouble" : "The internet going quiet"; r.Chips.Add(Open("changes"));
-                        r.Say(n == 0 ? nm + " is not in the kept history." : nm + ": " + Times(n) + " in the kept history, " + Times(D(d, "last_7_days")) + " in the last 7 days. Last: " + AtDay(S(d, "last_time")) + "."); r.Say("Counted since " + S(d, "counted_since") + ", while AdeeboMeter was running."); break;
+                        r.Say(n == 0 ? nm + " is not in the kept history." : nm + ": " + Times(n) + " in the kept history, " + Times(D(d, "last_7_days")) + " in the last 7 days" + (kd == "inet" && !double.IsNaN(D(d, "outages_last_7_days")) ? " (outages that weren't your PC or router: " + N(D(d, "outages_last_7_days")) + ")" : "") + ". Last: " + AtDay(S(d, "last_time")) + "."); r.Say("Counted since " + S(d, "counted_since") + ", while AdeeboMeter was running."); break;
                     }
                 case "isp_passport":
                     {

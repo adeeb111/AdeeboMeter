@@ -65,7 +65,7 @@ namespace AdeeboMeter
             {
                 Func<int, int, string, PcKnows.Wake> w = (day, type, text) => new PcKnows.Wake { Woke = new DateTime(2026, 12, day, 3, 0, 0), Type = type, Text = text };
                 var u = PcKnows.WakeRows(new List<PcKnows.Wake> { w(18, 0, ""), w(19, 0, "") }, false); R119Same("level", "3", u[0][0]); if (u[0][2].Contains("by itself") || !u[0][2].Contains("no cause recorded") || u.Any(r => r[0] == "1")) throw new InvalidOperationException(string.Join("|", u.Select(r => r[0] + " " + r[2])));
-                var b = PcKnows.WakeRows(new List<PcKnows.Wake> { w(18, 0, ""), w(19, 5, "Mouse") }, false); R119Same("one known, one not", "woke 1 time at night by itself - Mouse · 1 time at night with no cause recorded", b[0][2]);
+                var b = PcKnows.WakeRows(new List<PcKnows.Wake> { w(18, 0, ""), w(19, 5, "Ethernet adapter") }, false); R119Same("one known, one not", "woke 1 time at night by itself - Ethernet adapter · 1 time at night with no cause recorded", b[0][2]);
             });
             T("r119 truth: a program that stopped responding isn't counted as a crash", () =>
             {

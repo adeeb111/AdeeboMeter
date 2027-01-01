@@ -27,7 +27,7 @@ namespace AdeeboMeter
                         double hours = Math.Max(1, Math.Min(24 * 90, Memory.Num(a, "hours", 24)));
                         var l = SecWatch.Changes(DateTime.Now.AddHours(-hours));
                         var rows = l.Take(200).Select(e => (object)new Dictionary<string, object> { { "time", e.T.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) }, { "kind", e.Kind }, { "level", e.Lv == 2 ? "problem" : e.Lv == 1 ? "worth a look" : "info" }, { "text", e.Text } }).ToList();
-                        return Tuple.Create(true, Json.Write(new Dictionary<string, object> { { "hours", hours }, { "changes", rows }, { "count", (double)l.Count }, { "watching", Cfg.SecWatch && Cfg.History }, { "watched", "new apps online, apps waiting for connections, start-up items, proxy, hosts file, DNS server, camera and microphone, big uploads" }, { "note", !Cfg.History ? "History is off - nothing is kept." : !Cfg.SecWatch ? "Watch my security is off (Settings > History & data)." : l.Count > 200 ? "The newest 200 of " + l.Count + "." : "" } }));
+                        return Tuple.Create(true, Json.Write(new Dictionary<string, object> { { "hours", hours }, { "changes", rows }, { "count", (double)l.Count }, { "watching", SecWatch.Watching }, { "watched", "new apps online, apps waiting for connections, start-up items, proxy, hosts file, DNS server, camera and microphone, big uploads" }, { "note", !Cfg.History ? "History is off - nothing is kept." : !Cfg.SecWatch ? "Watch my security is off (Settings > History & data)." : Cfg.Paused ? "Recording is paused, so anything since then is missing." : l.Count > 200 ? "The newest 200 of " + l.Count + "." : "" } }));
                     }
                 case "app_passport":
                     {
@@ -52,7 +52,7 @@ namespace AdeeboMeter
                         int days = (int)Math.Max(1, Math.Min(90, Memory.Num(a, "days", 7)));
                         var l = SecWatch.Sessions(DateTime.Today.AddDays(-days + 1)); var now = DateTime.Now;
                         var rows = l.Select(s => (object)new Dictionary<string, object> { { "what", s.Sense == "webcam" ? "camera" : "microphone" }, { "app", s.App }, { "start", s.Start.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) }, { "end", s.Open ? "in use now" : s.Stop.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) }, { "minutes", Math.Round(((s.Open ? now : s.Stop) - s.Start).TotalMinutes, 1) } }).Reverse().Take(300).ToList();
-                        return Tuple.Create(true, Json.Write(new Dictionary<string, object> { { "days", (double)days }, { "uses", rows }, { "note", !Cfg.SecWatch || !Cfg.History ? "Each use is kept only with Watch my security and History on." : "From Windows' own record of each use, kept 90 days on this PC." } }));
+                        return Tuple.Create(true, Json.Write(new Dictionary<string, object> { { "days", (double)days }, { "uses", rows }, { "watching", SecWatch.Watching }, { "note", !Cfg.SecWatch || !Cfg.History ? "Each use is kept only with Watch my security and History on." : Cfg.Paused ? "Recording is paused, so uses since then are missing." : "From Windows' own record of each use, kept 90 days on this PC." } }));
                     }
                 case "privacy": return Tuple.Create(true, Json.Write(PrivacyNow.Read(DateTime.Now, Memory.Str(a, "site"))));
                 case "world_snapshot":

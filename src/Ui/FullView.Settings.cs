@@ -32,7 +32,7 @@ namespace AdeeboMeter
         // language, so "Off" here never reads as a broken switch
         internal static string StartOwnerText(string owner)
         {
-            if (string.IsNullOrEmpty(owner)) return "";
+            if (string.IsNullOrEmpty(owner)) return ""; if (owner == AppCtx.TaskManagerOff) return " " + AdeeboMeter.L.T("Switched off in Task Manager now. Turning it on here switches it back on there.");
             const string newer = "a newer copy (";
             if (owner.StartsWith(newer, StringComparison.Ordinal) && owner.IndexOf(')') > newer.Length) return " " + AdeeboMeter.L.F("A newer copy ({0}) starts with Windows, not this one.", owner.Substring(newer.Length, owner.IndexOf(')') - newer.Length));
             if (owner.StartsWith("the installed copy", StringComparison.Ordinal)) return " " + AdeeboMeter.L.T("The installed copy (same version) starts with Windows, not this one.");

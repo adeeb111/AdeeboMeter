@@ -9880,3 +9880,138 @@ Games, video and windows may stutter.	গেম, ভিডিও ও উইন�
 Plugged in	বিদ্যুতে লাগানো
 My router doesn't answer these tests, so I can't tell yet which side it starts on.	আমার রাউটার এই পরীক্ষার উত্তর দেয় না, তাই কোন দিক থেকে শুরু হচ্ছে তা এখনও বলতে পারছি না।
 not slowing it now	এখন গতি কমাচ্ছে না
+It never leaves this PC	এই PC-তেই থাকে
+This address is the PC itself, so Windows hands the packet straight to the program.	এই ঠিকানাটি PC নিজেই, তাই Windows প্যাকেটটি সরাসরি প্রোগ্রামকে দেয়।
+Join the Wi-Fi	Wi-Fi-তে যোগ দেওয়া
+The access point sends out its name about ten times a second. Your PC hears it and asks to join.	অ্যাক্সেস পয়েন্ট সেকেন্ডে প্রায় দশবার তার নাম পাঠায়। আপনার PC তা শুনে যোগ দিতে চায়।
+Agree on a key	একটি কী ঠিক করা
+Both sides prove they know the password without sending it. After this, what your PC sends over the air is encrypted.	দুই পক্ষই পাসওয়ার্ড না পাঠিয়ে প্রমাণ করে যে তারা সেটি জানে। এরপর আপনার PC বাতাসে যা পাঠায় তা এনক্রিপ্ট করা থাকে।
+Plug in the cable	কেবল লাগানো
+Both ends agree on a speed. The switch learns your PC's MAC from the first frame it sends.	দুই প্রান্ত একটি গতি ঠিক করে। প্রথম ফ্রেম থেকেই সুইচ আপনার PC-র MAC জেনে যায়।
+Get an address	একটি ঠিকানা পাওয়া
+The router announces the network. Your PC makes its own address inside it.	রাউটার নেটওয়ার্কের কথা জানায়। আপনার PC তার ভেতরে নিজের ঠিকানা তৈরি করে।
+Someone typed this address in by hand, so your PC keeps it.	কেউ এই ঠিকানা হাতে লিখে দিয়েছে, তাই আপনার PC এটিই রাখে।
+Your PC has no address yet, so it asks everyone on the network. The DHCP server, usually the router, lends it one.	আপনার PC-র এখনও ঠিকানা নেই, তাই সে নেটওয়ার্কের সবাইকে জিজ্ঞেস করে। DHCP সার্ভার, সাধারণত রাউটার, একটি ধার দেয়।
+Name to address	নাম থেকে ঠিকানা
+A packet needs a numeric address. Your PC checks the names it remembers, then asks the DNS server.	প্যাকেটের সংখ্যার ঠিকানা লাগে। আপনার PC মনে রাখা নামগুলো দেখে, তারপর DNS সার্ভারকে জিজ্ঞেস করে।
+DNS server: near or far?	DNS: কাছে, না দূরে?
+Your PC applies its mask to both addresses. If the network matches, it delivers directly. If not, the router takes it.	আপনার PC দুটি ঠিকানাতেই তার মাস্ক বসায়। নেটওয়ার্ক মিললে সরাসরি পৌঁছে দেয়, না মিললে রাউটার নেয়।
+Check the routing table	রাউটিং টেবিল দেখা
+Windows picks the longest match: a single address first, then a network, then the default route.	Windows সবচেয়ে লম্বা মিলটি নেয়: আগে একক ঠিকানা, তারপর নেটওয়ার্ক, তারপর ডিফল্ট রুট।
+Know the router's MAC?	রাউটারের MAC জানা?
+Do I know its MAC?	এর MAC জানা আছে?
+Your PC has the IP of the next box, but a frame needs its MAC. It looks in the ARP table.	আপনার PC-র কাছে পরের যন্ত্রের IP আছে, কিন্তু ফ্রেমের জন্য তার MAC লাগে। সে ARP টেবিলে দেখে।
+Ask: who has this IP?	এই IP কার?
+Every device on the network gets the question. The one that owns the address answers.	নেটওয়ার্কের প্রতিটি ডিভাইস প্রশ্নটি পায়। যার ঠিকানা, সে উত্তর দেয়।
+The router answers	রাউটার উত্তর দেয়
+The other device answers	অন্য ডিভাইসের উত্তর
+The answer goes to your PC only. Both sides store the IP and MAC pair and reuse it until it expires.	উত্তর শুধু আপনার PC-তে যায়। দুই পক্ষই IP ও MAC জোড়াটি রেখে দেয় এবং মেয়াদ শেষ না হওয়া পর্যন্ত ব্যবহার করে।
+Ask the DNS server	DNS সার্ভারকে জিজ্ঞেস করা
+No address came back for this name, so the journey ends here.	এই নামের কোনো ঠিকানা ফেরেনি, তাই যাত্রা এখানেই শেষ।
+Your PC sends the name and gets an address back.	আপনার PC নামটি পাঠায় এবং একটি ঠিকানা ফেরত পায়।
+No way there	সেখানে যাওয়ার পথ নেই
+Windows has no route to this address. Nothing was sent.	এই ঠিকানায় যাওয়ার রুট Windows-এর নেই। কিছুই পাঠানো হয়নি।
+Destination: near or far?	গন্তব্য: কাছে, না দূরে?
+Same network, so your PC delivers it directly. The router isn't needed.	একই নেটওয়ার্ক, তাই আপনার PC সরাসরি পৌঁছে দেয়। রাউটার লাগে না।
+Different network, so it goes to the router. Your PC already knows the router's MAC.	আলাদা নেটওয়ার্ক, তাই এটি রাউটারে যায়। আপনার PC আগে থেকেই রাউটারের MAC জানে।
+Build the packet	প্যাকেট বানানো
+A TCP segment goes inside an IP packet, and the packet goes inside an Ethernet frame.	TCP সেগমেন্ট IP প্যাকেটের ভেতরে যায়, আর প্যাকেটটি Ethernet ফ্রেমের ভেতরে যায়।
+Through the air	বাতাসের মধ্য দিয়ে
+Devices on the same channel take turns. Your PC waits until it is free, sends, and waits for a receipt.	একই চ্যানেলের ডিভাইসগুলো পালা করে কথা বলে। আপনার PC ফাঁকা হওয়ার অপেক্ষা করে, পাঠায়, তারপর প্রাপ্তিস্বীকারের অপেক্ষা করে।
+Access point passes it on	অ্যাক্সেস পয়েন্ট পাঠায়
+The switch passes it on	সুইচ এগিয়ে দেয়
+It looks up the destination MAC and sends the frame out of that port. It doesn't read the IP address.	এটি গন্তব্যের MAC খুঁজে সেই পোর্ট দিয়ে ফ্রেম পাঠায়। IP ঠিকানা পড়ে না।
+Is this frame for me?	ফ্রেমটি কি আমার?
+Your router checks the frame for damage and finds its own MAC on it, so it opens the frame.	আপনার রাউটার দেখে ফ্রেমটি অক্ষত এবং তাতে নিজের MAC আছে, তাই সেটি খোলে।
+Where does it go next?	এরপর কোথায় যাবে?
+The router reads the destination address and looks in its own routing table. On a home router the match is nearly always the provider.	রাউটার গন্তব্যের ঠিকানা পড়ে নিজের রাউটিং টেবিলে দেখে। বাসার রাউটারে মিলটি প্রায় সবসময় ইন্টারনেট সেবাদাতা।
+Swap the address (NAT)	ঠিকানা বদলানো (NAT)
+Your address only works inside your home. The router replaces it with its public one and remembers who asked.	আপনার ঠিকানা শুধু বাসার ভেতরে কাজ করে। রাউটার তার বদলে নিজের পাবলিক ঠিকানা বসায় এবং কে জিজ্ঞেস করেছে মনে রাখে।
+TTL minus one, new frame	TTL এক কম, নতুন ফ্রেম
+Each router lowers the TTL by one, so a lost packet can't circle forever. It then builds a new frame for the next box.	প্রতিটি রাউটার TTL এক কমায়, যাতে হারানো প্যাকেট চিরকাল না ঘোরে। তারপর পরের যন্ত্রের জন্য নতুন ফ্রেম বানায়।
+Into your provider	আপনার সেবাদাতার কাছে
+Into another network	অন্য নেটওয়ার্কে
+Routers without names	নামহীন রাউটার
+Each router repeats what yours did: it opens the frame, looks up the route, lowers the TTL and builds a new frame.	প্রতিটি রাউটার আপনারটির মতোই কাজ করে: ফ্রেম খোলে, রুট খোঁজে, TTL কমায় এবং নতুন ফ্রেম বানায়।
+From router to router	রাউটার থেকে রাউটারে
+The VPN server unpacks it	VPN সার্ভার এটি খোলে
+The last router	শেষ রাউটার
+It decrypts your packet and sends it on from its own address, so the site sees the VPN server's address.	এটি আপনার প্যাকেট ডিক্রিপ্ট করে নিজের ঠিকানা থেকে পাঠায়, তাই সাইটটি VPN সার্ভারের ঠিকানা দেখে।
+The server's network is connected to this router. It asks for the server's MAC, as your PC did for the router's.	সার্ভারের নেটওয়ার্ক এই রাউটারে যুক্ত। এটি সার্ভারের MAC জানতে চায়, যেমন আপনার PC রাউটারেরটি চেয়েছিল।
+The server opens it	সার্ভার এটি খোলে
+The server makes the same checks, then passes the contents up to the program that listens on the port.	সার্ভার একই পরীক্ষা করে, তারপর ভেতরের তথ্য সেই পোর্টে শোনা প্রোগ্রামকে দেয়।
+If the packet got this far, the server makes the same checks. This PC only knows that no connection followed.	প্যাকেট এতদূর এলে সার্ভার একই পরীক্ষা করে। এই PC শুধু জানে যে কোনো সংযোগ হয়নি।
+No connection	সংযোগ নেই
+A refusal came back. Nothing listens on this port, or a firewall turned it down.	প্রত্যাখ্যান ফিরেছে। এই পোর্টে কিছু শুনছে না, অথবা কোনো ফায়ারওয়াল ফিরিয়ে দিয়েছে।
+No answer came back. A firewall may have dropped the packet, and this PC can't tell where.	কোনো উত্তর ফেরেনি। হয়তো কোনো ফায়ারওয়াল প্যাকেটটি ফেলে দিয়েছে, আর কোথায় তা এই PC বলতে পারে না।
+The answer comes back	উত্তর ফিরে আসে
+Sender and destination swap places, and the answer comes straight to your PC.	প্রেরক ও গন্তব্য জায়গা বদলায়, আর উত্তর সরাসরি আপনার PC-তে আসে।
+Sender and destination swap places. The way back can be a different one.	প্রেরক ও গন্তব্য জায়গা বদলায়। ফেরার পথ আলাদা হতে পারে।
+Sender and destination swap places. Your router finds the line in its NAT table and puts your address back.	প্রেরক ও গন্তব্য জায়গা বদলায়। আপনার রাউটার NAT টেবিলে লাইনটি খুঁজে আপনার ঠিকানা ফিরিয়ে বসায়।
+Your PC confirms. After three packets, both sides know they can hear each other.	আপনার PC নিশ্চিত করে। তিনটি প্যাকেটের পর দুই পক্ষই জানে যে তারা একে অপরকে শুনতে পাচ্ছে।
+The secure lock failed, so nothing private was sent. The journey ends here.	নিরাপদ লক ব্যর্থ হয়েছে, তাই ব্যক্তিগত কিছু পাঠানো হয়নি। যাত্রা এখানেই শেষ।
+Ask for the page	পেজটি চাওয়া
+Your PC sends its request. A page can take many packets, and each one makes this same trip.	আপনার PC তার অনুরোধ পাঠায়। একটি পেজে অনেক প্যাকেট লাগতে পারে, আর প্রতিটি এই একই পথ পাড়ি দেয়।
+The check	পরীক্ষা
+The whole journey	পুরো যাত্রা
+Check again to see the whole journey.	পুরো যাত্রা দেখতে আবার পরীক্ষা করুন।
+The frame now (blue = changed)	এখন ফ্রেমটি (নীল = বদলেছে)
+What happens	যা ঘটে
+What happens (this PC can't see it)	যা ঘটে (এই PC তা দেখতে পায় না)
+Read on this PC	এই PC-তে পড়া
+Switch	সুইচ
+to everyone	সবার কাছে
+You and your router	আপনি ও আপনার রাউটার
+the server	সার্ভার
+The server's city isn't known. From its answer time, it is within {0} km (dashed line).	সার্ভারের শহর জানা নেই। উত্তরের সময় অনুযায়ী এটি {0} কিমির মধ্যে (ড্যাশ রেখা)।
+Pick your place in Weather to see yourself here.	এখানে নিজেকে দেখতে আবহাওয়ায় আপনার জায়গা বেছে নিন।
+Cities come from a public address lookup, so they can be wrong. The numbers are the hops.	শহরগুলো ঠিকানার একটি পাবলিক তালিকা থেকে আসে, তাই ভুল হতে পারে। সংখ্যাগুলো হলো হপ।
+Cities come from the routers' own names. The numbers are the hops.	শহরগুলো রাউটারের নিজের নাম থেকে আসে। সংখ্যাগুলো হলো হপ।
+Bits to radio waves	বিট থেকে রেডিও তরঙ্গ
+Bits to volts	বিট থেকে ভোল্ট
+Both sides work out the same secret without sending it. From here on, everything is encrypted.	দুই পক্ষই গোপন সংখ্যাটি না পাঠিয়ে একই মান বের করে। এখান থেকে সবকিছু এনক্রিপ্ট করা।
+Check the certificate	সার্টিফিকেট যাচাই
+Hide the bits	বিট লুকান
+Make keys, lock it	চাবি তৈরি, লক করা
+Out on the line	লাইনে বেরোনো
+Say hello (TLS)	পরিচয় (TLS)
+Show every field, in bits	প্রতিটি ঘর বিটে দেখান
+The bits become a signal again, this time on the line your provider put in.	বিট আবার সংকেতে পরিণত হয়, এবার আপনার সেবাদাতার বসানো লাইনে।
+The certificate says who the server is. Windows follows the signatures up to a root it already trusts.	সার্টিফিকেট বলে সার্ভারটি কে। Windows স্বাক্ষর ধরে ওপরে উঠে এমন একটি রুটে পৌঁছায়, যাকে সে আগে থেকেই বিশ্বাস করে।
+The network card turns the bits into voltage levels on the cable's copper pairs.	নেটওয়ার্ক কার্ড বিটকে তারের তামার জোড়ায় ভোল্টেজের স্তরে বদলে দেয়।
+The radio turns groups of bits into points: each point is one strength and one phase of the wave.	রেডিও বিটের দলকে বিন্দুতে বদলে দেয়: প্রতিটি বিন্দু তরঙ্গের একটি শক্তি ও একটি দশা।
+Windows refused the certificate, so nothing private was sent. The journey ends here.	Windows সার্টিফিকেটটি গ্রহণ করেনি, তাই ব্যক্তিগত কিছু পাঠানো হয়নি। যাত্রা এখানেই শেষ।
+Worked out from that	এগুলো থেকে হিসাব করা
+Your PC and the server agree on how to encrypt, before anything private is sent.	ব্যক্তিগত কিছু পাঠানোর আগে আপনার পিসি ও সার্ভার ঠিক করে নেয় কীভাবে এনক্রিপ্ট করবে।
+{0} points, so each one carries {1} bits. How far from the middle is the wave's strength, the direction is its phase.	{0}টি বিন্দু, তাই প্রতিটি {1} বিট বহন করে। কেন্দ্র থেকে দূরত্ব হলো তরঙ্গের শক্তি, আর দিক হলো তার দশা।
+Every router looks up the sender's address this time, which is now the destination. The way back is often a different one.	এবার প্রতিটি রাউটার প্রেরকের ঠিকানা খোঁজে, যা এখন গন্তব্য। ফেরার পথ প্রায়ই আলাদা হয়।
+From text to a page	লেখা থেকে পাতা
+Page to your eyes	পাতা থেকে চোখে
+It finds the line it wrote in the NAT table, puts your address back and lowers the TTL. Anything nobody asked for is dropped.	এটি NAT টেবিলে লেখা লাইনটি খুঁজে আপনার ঠিকানা ফিরিয়ে বসায় আর TTL কমায়। কেউ যা চায়নি তা ফেলে দেওয়া হয়।
+Open the lock	তালা খোলা
+Radio waves to bits	রেডিও তরঙ্গ থেকে বিট
+The browser reads the page and builds it up. Most pages ask for more files, and each of those makes this whole journey too.	ব্রাউজার পাতাটি পড়ে গড়ে তোলে। বেশির ভাগ পাতা আরও ফাইল চায়, আর তার প্রতিটিও এই পুরো যাত্রা করে।
+The firewall remembers your question, so it lets the answer in. Anything nobody asked for is dropped.	ফায়ারওয়াল আপনার প্রশ্ন মনে রাখে, তাই উত্তর ঢুকতে দেয়। কেউ যা চায়নি তা ফেলে দেওয়া হয়।
+The graphics chip paints the page into memory as pixels, and the screen shows them at its next refresh.	গ্রাফিক্স চিপ পাতাটিকে পিক্সেল হিসেবে মেমরিতে আঁকে, আর স্ক্রিন পরের রিফ্রেশে তা দেখায়।
+The network card measures the voltage on the copper pairs and turns it back into bits.	নেটওয়ার্ক কার্ড তামার জোড়ার ভোল্টেজ মেপে তা আবার বিটে বদলায়।
+The network card puts the packet in memory and tells Windows. Each layer checks its own header, takes it off and passes the rest up.	নেটওয়ার্ক কার্ড প্যাকেটটি মেমরিতে রেখে Windows-কে জানায়। প্রতিটি স্তর নিজের হেডার যাচাই করে, খুলে ফেলে, বাকিটা ওপরে পাঠায়।
+The program finds or makes the page. Then the same layers go on again, this time on the server's side.	প্রোগ্রামটি পাতা খুঁজে আনে বা তৈরি করে। তারপর একই স্তরগুলো আবার যোগ হয়, এবার সার্ভারের দিকে।
+The same key that locked it opens it. If even one bit changed on the way, the check fails and the connection is closed.	যে চাবি দিয়ে বন্ধ করা হয়েছিল, সেটিই খোলে। পথে একটি বিটও বদলালে যাচাই ব্যর্থ হয় আর সংযোগ বন্ধ হয়ে যায়।
+Server builds the answer	সার্ভার উত্তর বানায়
+Volts to bits	ভোল্ট থেকে বিট
+Your PC unpacks it	আপনার পিসি মোড়ক খোলে
+Your PC's antennas pick up the wave. The radio works out which point each one was meant to be.	আপনার পিসির অ্যান্টেনা তরঙ্গ ধরে। রেডিও বের করে প্রতিটি আসলে কোন বিন্দু ছিল।
+Router knows who asked	রাউটার জানে কে চেয়েছে
+Switched off in Task Manager now. Turning it on here switches it back on there.	এখন টাস্ক ম্যানেজারে বন্ধ আছে। এখানে চালু করলে সেখানেও আবার চালু হয়।
+Mobile data	মোবাইল ডেটা
+one packet to a site and back, step by step; 14 or L2 shows those in full, --bits the frame bit by bit	একটি প্যাকেট সাইটে গিয়ে ফেরা, ধাপে ধাপে; 14 বা L2 দিলে সেগুলো পুরো দেখায়, --bits দিলে ফ্রেমের প্রতিটি বিট
+what every check last said, worst first; start runs them all once	প্রতিটি পরীক্ষার শেষ ফল, সবচেয়ে খারাপটি আগে; start দিলে সবগুলো একবার চলে
+Join the mobile network	মোবাইল নেটওয়ার্কে যোগ
+The modem signs in to a cell tower with the SIM card.	মডেম সিম কার্ড দিয়ে মোবাইল টাওয়ারে সাইন ইন করে।
+The mobile network gives your PC its address.	মোবাইল নেটওয়ার্ক আপনার পিসিকে ঠিকানা দেয়।
+The modem turns the bits into radio waves. The tower passes them on to the mobile network.	মডেম বিটগুলোকে রেডিও তরঙ্গে বদলায়। টাওয়ার সেগুলো মোবাইল নেটওয়ার্কে পাঠায়।
+Cell tower	মোবাইল টাওয়ার
+Mobile network	মোবাইল নেটওয়ার্ক
+WEP uses one old key for everyone. It can be broken in minutes, so treat this Wi-Fi as open.	WEP সবার জন্য একটিই পুরোনো কী ব্যবহার করে। কয়েক মিনিটে ভাঙা যায়, তাই এই Wi-Fi-কে খোলা ধরুন।
+There is no password, but both sides make a fresh key, so what your PC sends over the air is encrypted.	পাসওয়ার্ড নেই, তবে দুই পক্ষ নতুন একটি কী বানায়, তাই বাতাসে পাঠানো সব এনক্রিপ্ট থাকে।
+You sign in with an account or a certificate. Both sides get a key from that, and the air is encrypted.	আপনি অ্যাকাউন্ট বা সার্টিফিকেট দিয়ে সাইন ইন করেন। তা থেকে দুই পক্ষ কী পায়, আর বাতাসে সব এনক্রিপ্ট থাকে।

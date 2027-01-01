@@ -1605,7 +1605,7 @@ namespace AdeeboMeter
             catch (ShCancel) { return 130; }
             catch (Exception e) { if (e is OutOfMemoryException || e is ThreadAbortException || e is ShFlow) throw; Err(c, cmd + ": " + e.Message); if (!(e is ShTooBig)) Program.Log("shell " + cmd + ": " + e); return 2; }
         }
-        static readonly string[] ShCmds = { "help", "man", "tools", "am", "capture", "replay", "worldoutages", "whatswrong", "diagnose", "evidence", "checkup", "verdict", "privacy", "ls", "ll", "cd", "home", "pwd", "cat", "head", "tail", "grep", "sort", "uniq", "wc", "cp", "mv", "mkdir", "rm", "touch", "find", "tree", "echo", "printf", "open", "pages", "status", "debug", "log", "history", "clear", "copy", "save", "exit", "lab", "source", "alltools", "parallel", "jobs", "wait", "kill", "sleep", "seq", "date", "whoami", "hostname", "uname", "env", "export", "unset", "set", "read", "test", "[", "true", "false", "time", "basename", "dirname", "which", "type", "tee", "du", "stat", "hash", "nano", "vim", "vi", "iperf3", "df", "du", "free", "uptime", "ps", "top", "htop", "ip", "ifconfig", "route", "ss", "netstat", "lsblk", "lscpu", "gpustat", "hwinfo", "nproc", "id", "who", "w", "watch", "cut", "tr", "sed", "awk", "xargs", "less", "more", "rev", "nl", "shuf", "base64", "md5sum", "sha1sum", "sha256sum", "traceroute", "tracert", "nslookup", "host", "curl", "wget", "rmdir", "realpath", "egrep", "fgrep", "printenv", "declare", "sha512sum", "gawk", "return", "break", "continue", "until", "most", "local", "typeset", "readonly",
+        static readonly string[] ShCmds = { "help", "man", "tools", "am", "capture", "replay", "worldoutages", "whatswrong", "diagnose", "evidence", "checkup", "verdict", "privacy", "journey", "allchecks", "ls", "ll", "cd", "home", "pwd", "cat", "head", "tail", "grep", "sort", "uniq", "wc", "cp", "mv", "mkdir", "rm", "touch", "find", "tree", "echo", "printf", "open", "pages", "status", "debug", "log", "history", "clear", "copy", "save", "exit", "lab", "source", "alltools", "parallel", "jobs", "wait", "kill", "sleep", "seq", "date", "whoami", "hostname", "uname", "env", "export", "unset", "set", "read", "test", "[", "true", "false", "time", "basename", "dirname", "which", "type", "tee", "du", "stat", "hash", "nano", "vim", "vi", "iperf3", "df", "du", "free", "uptime", "ps", "top", "htop", "ip", "ifconfig", "route", "ss", "netstat", "lsblk", "lscpu", "gpustat", "hwinfo", "nproc", "id", "who", "w", "watch", "cut", "tr", "sed", "awk", "xargs", "less", "more", "rev", "nl", "shuf", "base64", "md5sum", "sha1sum", "sha256sum", "traceroute", "tracert", "nslookup", "host", "curl", "wget", "rmdir", "realpath", "egrep", "fgrep", "printenv", "declare", "sha512sum", "gawk", "return", "break", "continue", "until", "most", "local", "typeset", "readonly",
             /* 29 Nov (FullView.ShellMore.cs) */ "tac", "paste", "column", "fold", "comm", "diff", "split", "strings", "expr", "bc", "numfmt", "xxd", "hexdump", "od", "jq", "[[", "alias", "unalias", "tool", "cal", "file",
             "ping", "mtr", "dig", "whois", "nc", "netcat", "telnet", "openssl", "iwconfig", "iw", "nmcli", "ethtool", "resolvectl", "lsof", "pgrep", "lsusb", "lspci", "dmesg", "journalctl", "systemctl", "service",
             "sensors", "vmstat", "iostat", "last", "hostnamectl", "timedatectl", "crontab", "tcpdump", "nmap", "pkill", "killall",
@@ -1729,6 +1729,8 @@ namespace AdeeboMeter
                 case "checkup": return ShCheckup(args, c);
                 case "verdict": return ShVerdict(Checkups.LastVerdict, c);
                 case "privacy": return ShPrivacy(args, c);
+                case "journey": return ShJourney(args, c);
+                case "allchecks": return ShAllChecks(args, c);
                 case "source": case ".": case "sh": case "bash": if (args.Count == 0) { Err(c, "usage: source <file.sh> [args] [--yes]"); return 1; } return Source(args[0], args.Skip(1).ToList(), c, cmd == "source" || cmd == ".");
                 case "alltools": return AllTools(args.Contains("--yes"), c);
                 case "parallel": return Parallel(args, c);
@@ -3117,6 +3119,35 @@ namespace AdeeboMeter
             }
             return rc;
         }
+        // journey: Check a destination's whole journey in words - the same steps, tables and bits as the page
+        int ShJourney(List<string> a, ShCtx c)
+        {
+            bool json = a.Remove("--json"), bits = a.Remove("--bits"); string h, err = "check the name"; int p; bool tls;
+            if (a.Count == 0 || a.Count > 2 || a[0].StartsWith("-", StringComparison.Ordinal)) { Err(c, "usage: journey <site> [step or layer, e.g. 14 or L2] [--bits] [--json]"); return 2; }
+            if (!DestCheck.Parse(a[0], out h, out p, out tls, out err)) { Err(c, "journey: " + err); return 2; }
+            string which = a.Count > 1 ? a[1] : ""; var r = PacketTell.Kept(a[0]);
+            if (r == null)
+            {
+                if (!json) OL(c, "journey: checking " + a[0] + " first, up to " + AdeeboMeter.Within.Dest + " s", ShGreen);
+                var t = new DestResult { Input = a[0] }; bool stopped = false; var job = c.Job;
+                AdeeboMeter.Within.Off = () => stopped = job != null && job.Cancel; try { AdeeboMeter.Within.Run(AdeeboMeter.Within.Dest, "journey", (stop, step) => DestCheck.Run(a[0], t, step, M)); } finally { AdeeboMeter.Within.Off = null; }
+                if (stopped) return 130; if (!t.Done) { Err(c, "journey: the check didn't finish in time - try again in a minute"); return 3; } PacketTell.Keep(a[0], t); r = t;
+            }
+            if (json) { var d = PacketTell.Json(r, which, out err); if (d == null) { Err(c, "journey: " + err); return 2; } OL(c, AdeeboMeter.Json.Write(d)); return 0; }
+            var l = PacketTell.Lines(r, which, bits, out err); if (err != "") { Err(c, "journey: " + err); return 2; }
+            foreach (var x in l) OL(c, x.Key, x.Value == -1 ? ShBlue : x.Value == 1 ? ShDim : x.Value == 2 ? ShRed : ShFg);
+            if (!PacketTell.Full(which)) OL(c, "one in full:  journey " + a[0] + " 14   ·   a layer:  journey " + a[0] + " L2 --bits", ShDim); return 0;
+        }
+        // allchecks: Home's Run all checks - what each one last said; start and stop
+        int ShAllChecks(List<string> a, ShCtx c)
+        {
+            bool json = a.Remove("--json"); string w = a.Count > 0 ? a[0].ToLowerInvariant() : "read"; if (a.Count > 1 || w != "read" && w != "start" && w != "stop") { Err(c, "usage: allchecks [start | stop] [--json]"); return 2; }
+            string no = AllChecks.Do(w); if (no != "") { Err(c, "allchecks: " + no); return 3; } var d = AllChecks.Read();
+            if (json) { OL(c, AdeeboMeter.Json.Write(d)); return 0; } if (w == "stop") { OL(c, "stopping after the check it is on", ShGreen); return 0; }
+            if (SoftRun.Hand) OL(c, "running: " + SoftRun.HandAt + " of " + SoftRun.HandOf + "   (allchecks shows the answers as they come, allchecks stop ends it)", ShGreen);
+            foreach (Dictionary<string, object> x in (List<object>)d["checks"]) { int lv = (int)(double)x["level"]; OL(c, "  " + (lv == 2 ? "x " : lv == 1 ? "! " : lv == 0 ? "ok" : "- ") + " " + ((string)x["check"]).PadRight(30) + "  " + x["says"], lv == 2 ? ShRed : lv == 1 ? ShAmber : lv == 0 ? ShGreen : ShDim); }
+            return 0;
+        }
         // privacy: the Privacy page in words; privacy site x, privacy dns (asks your own DNS server), --json for a script
         int ShPrivacy(List<string> a, ShCtx c)
         {
@@ -3195,6 +3226,8 @@ namespace AdeeboMeter
             h("am help · am <question> [name=value]", L.T("what AdeeboMeter knows and remembers, as JSON for a script or an assistant - am what_happened, am status; --json after a tool, diagnose or checkup gives JSON too"));
             h("evidence", L.T("what AdeeboMeter already knows (outages, routes, History, PC health) and which rules it sets off"));
             h("checkup <id> [x] · checkup list · verdict", L.T("the tools together, one verdict - slow-pc, healthy, slow-net, no-net, calls, game, site, all"));
+            h("journey <site> [step or layer] [--bits]", L.T("one packet to a site and back, step by step; 14 or L2 shows those in full, --bits the frame bit by bit"));
+            h("allchecks [start|stop]", L.T("what every check last said, worst first; start runs them all once"));
             h("privacy · privacy site x · privacy dns", L.T("camera and microphone, unusual app activity, is this site a tracker, what your DNS blocks; --json for a script"));
             h("ping -c 4 host · dig +short x · nc -zv host 443", L.T("Linux's own ping, dig, port check, whois, openssl s_client, telnet"));
             h("iwconfig · nmcli dev wifi · ethtool · resolvectl", L.T("Wi-Fi, adapters and DNS as Linux shows them; cat /etc/hosts, /etc/resolv.conf"));
@@ -3250,6 +3283,7 @@ namespace AdeeboMeter
             O(c, "router   ", ShBlue); OL(c, ms(M.GwPing.Avg(6))); O(c, "internet ", ShBlue); OL(c, ms(M.NetPing.Avg(6))); O(c, "names    ", ShBlue); OL(c, ms(M.NamesMs(6)));
             O(c, "this PC  ", ShBlue); OL(c, "CPU " + (double.IsNaN(s.Cpu) ? "?" : s.Cpu.ToString("0", CultureInfo.InvariantCulture) + "%") + " · memory " + (double.IsNaN(s.Mem) ? "?" : s.Mem.ToString("0", CultureInfo.InvariantCulture) + "%"));
             O(c, "traffic  ", ShBlue); OL(c, Draw.Pair(M.Down.Last, M.Up.Last));
+            if (Cfg.GetAutoStart != null) { bool on = Cfg.GetAutoStart(); O(c, "restart  ", ShBlue); OL(c, on ? "starts with Windows" : "doesn't start with Windows" + (AppCtx.AutoStartOwner != "" ? " - " + AppCtx.AutoStartOwner : ""), on ? ShFg : ShAmber); }
         }
         void Debug(ShCtx c)
         {

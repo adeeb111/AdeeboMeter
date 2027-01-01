@@ -133,9 +133,21 @@ namespace AdeeboMeter
                 if (GetBestInterface(0x08080808u, out idx) == 0) best = up.FirstOrDefault(n => { try { var p4 = n.GetIPProperties().GetIPv4Properties(); return p4 != null && p4.Index == idx; } catch (NetworkInformationException) { return false; } });
                 if (best == null) best = up.OrderByDescending(n => n.Speed).FirstOrDefault();
                 s.Nic = ""; s.NicKind = ""; s.NicMbps = double.NaN;
-                if (best != null) { s.Nic = best.Description; s.NicKind = best.NetworkInterfaceType == NetworkInterfaceType.Wireless80211 ? "Wi-Fi" : "Cable"; if (best.Speed > 0) s.NicMbps = best.Speed / 1e6; }
+                if (best != null) { s.Nic = best.Description; s.NicKind = KindOf(best.NetworkInterfaceType, best.Description, Monitor.IsVpn(best)); if (best.Speed > 0 && s.NicKind != "VPN")   /* a VPN's own speed is a made-up number */ s.NicMbps = best.Speed / 1e6; }
             }
             catch (NetworkInformationException) { } catch (EntryPointNotFoundException) { } catch (DllNotFoundException) { }
+        }
+        // only a real network cable is judged as one: a phone's Bluetooth link at 3 Mb/s was "a damaged cable"
+        internal static string KindOf(NetworkInterfaceType t, string name, bool vpn)
+        {
+            return t == NetworkInterfaceType.Wireless80211 ? "Wi-Fi" : vpn ? "VPN" : t == NetworkInterfaceType.Wwanpp || t == NetworkInterfaceType.Wwanpp2 ? "Mobile data" : (name ?? "").IndexOf("Bluetooth", StringComparison.OrdinalIgnoreCase) >= 0 ? "Bluetooth" : "Cable";
+        }
+        // the processor's own graphics: Intel's by its name and size (a BIOS can set aside 2-3 GB), AMD's by the name alone - a handheld or a
+        // Strix Halo laptop can set aside 4 GB and more, and it is still the PC's memory
+        internal static bool BuiltIn(string name, int vendor, double ownMb)
+        {
+            if (vendor == 0x5143) return true; if (vendor == 0x8086) return ownMb < 4096 && !Regex.IsMatch(name ?? "", @"\bArc\b.*A\d{3}", RegexOptions.IgnoreCase);
+            return Regex.IsMatch(name ?? "", @"Radeon(\(TM\))? ((RX )?Vega \d+ |R\d )?Graphics\b|Radeon(\(TM\))? (\d{3}M|80[4-6]0S)\b", RegexOptions.IgnoreCase);
         }
         // 21 Dec (duplicate reads): one word for MSFT_PhysicalDisk HealthStatus everywhere - 5 is "not reported", never "healthy"
         internal static string HealthWord(int h) { return h == 0 ? "healthy" : h == 1 ? "warning" : h == 2 ? "unhealthy" : "not reported"; }
@@ -185,7 +197,7 @@ namespace AdeeboMeter
         }
         internal static double RamCeilingGBs(Specs s) { int mts = s.Rams.Count > 0 ? s.Rams.Max(r => r.Mts) : 0; return mts <= 0 || s.Channels <= 0 ? double.NaN : mts * 8.0 * s.Channels / 1000; }
         internal static string Fmt(double v) { return double.IsNaN(v) ? "?" : v >= 100 ? v.ToString("#,0", CultureInfo.InvariantCulture) : v.ToString("0.#", CultureInfo.InvariantCulture); }   /* invariant: the pictures read these numbers back */
-        internal static Disk SystemDisk(Specs s) { return s.Disks.FirstOrDefault(d => d.System) ?? s.Disks.FirstOrDefault(d => d.Letters.IndexOf(SystemLetter() + ":", StringComparison.OrdinalIgnoreCase) >= 0) ?? s.Disks.FirstOrDefault(); }
+        internal static Disk SystemDisk(Specs s) { return s.Disks.FirstOrDefault(d => d.System) ?? s.Disks.FirstOrDefault(d => d.Letters.IndexOf(SystemLetter() + ":", StringComparison.OrdinalIgnoreCase) >= 0) ?? (s.Disks.Count == 1 ? s.Disks[0] : null); }   /* several and none matched: not known - the first in the list may be a data disk */
         internal static Disk DiskFor(Specs s, string letter) { letter = (letter ?? "").Trim().TrimEnd(':', '\\').ToUpperInvariant(); return letter == "" || letter == SystemLetter() ? SystemDisk(s) : s.Disks.FirstOrDefault(d => d.Letters.IndexOf(letter + ":", StringComparison.OrdinalIgnoreCase) >= 0); }   /* PC-024: never another disk's ceiling */
 
         // ---------- graphics cards through DXGI (no admin, no DirectX drawing)
@@ -226,7 +238,7 @@ namespace AdeeboMeter
                             AdapterDesc1 d; if (a.GetDesc1(out d) != 0) continue;
                             var g = new Gpu { Name = (d.Description ?? "").Trim(), DedicatedMb = d.DedicatedVideoMemory.ToUInt64() / 1048576.0, SharedMb = d.SharedSystemMemory.ToUInt64() / 1048576.0, Software = (d.Flags & 2) != 0 || d.VendorId == 0x1414, Vendor = (int)d.VendorId, Luid = ((long)d.LuidHigh << 32) | d.LuidLow };
                             // PC-040: small own memory alone doesn't make a card built in - Intel's are, and AMD / Qualcomm ones named as the processor's graphics
-                            g.Integrated = !g.Software && g.DedicatedMb < 4096 && (   /* bug-hunt L-279: a laptop's BIOS can set aside 2-3 GB for the built-in GPU - the name decides; real cards have 4 GB or more */g.Vendor == 0x8086 && !Regex.IsMatch(g.Name, @"\bArc\b.*A\d{3}", RegexOptions.IgnoreCase) || g.Vendor == 0x5143 || Regex.IsMatch(g.Name, @"Radeon\(TM\) Graphics|Radeon Graphics|Vega \d+ Graphics|Radeon \d{3}M\b", RegexOptions.IgnoreCase));
+                            g.Integrated = !g.Software && BuiltIn(g.Name, g.Vendor, g.DedicatedMb);
                             if (!r.Any(x => x.Luid == g.Luid)) r.Add(g);
                         }
                         finally { Marshal.ReleaseComObject(a); }
@@ -291,6 +303,12 @@ namespace AdeeboMeter
         [DllImport("powrprof.dll")] static extern uint PowerGetActiveScheme(IntPtr root, out IntPtr guid);
         [DllImport("powrprof.dll")] static extern uint PowerReadFriendlyName(IntPtr root, IntPtr scheme, IntPtr sub, IntPtr setting, byte[] buf, ref uint size);
         [DllImport("kernel32.dll")] static extern IntPtr LocalFree(IntPtr p);
+        // Windows' own Power saver plan, by its id: its name is translated
+        internal static bool PlanIsSaver()
+        {
+            try { IntPtr g; if (PowerGetActiveScheme(IntPtr.Zero, out g) != 0) return false; try { return (Guid)Marshal.PtrToStructure(g, typeof(Guid)) == new Guid("a1841308-3541-4fab-bc81-f71556f20b4a"); } finally { LocalFree(g); } }
+            catch (EntryPointNotFoundException) { return false; } catch (DllNotFoundException) { return false; }
+        }
         internal static string PowerPlan()
         {
             try
@@ -310,11 +328,18 @@ namespace AdeeboMeter
         // ---------- the battery: design vs full charge, and charge cycles
         internal static void Battery(out double design, out double full, out int cycles)
         {
-            double de = double.NaN, fu = double.NaN; int cy = -1;
-            Wmi(@"\\.\root\wmi", "SELECT DesignedCapacity FROM BatteryStaticData", o => de = D(o["DesignedCapacity"]));
-            Wmi(@"\\.\root\wmi", "SELECT FullChargedCapacity FROM BatteryFullChargedCapacity", o => fu = D(o["FullChargedCapacity"]));
-            Wmi(@"\\.\root\wmi", "SELECT CycleCount FROM BatteryCycleCount", o => cy = (int)D(o["CycleCount"]));
-            design = de; full = fu; cycles = cy;
+            var des = new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase); var fus = new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase); var cys = new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase);
+            Wmi(@"\\.\root\wmi", "SELECT InstanceName, DesignedCapacity FROM BatteryStaticData", o => des[S(o["InstanceName"])] = D(o["DesignedCapacity"]));
+            Wmi(@"\\.\root\wmi", "SELECT InstanceName, FullChargedCapacity FROM BatteryFullChargedCapacity", o => fus[S(o["InstanceName"])] = D(o["FullChargedCapacity"]));
+            Wmi(@"\\.\root\wmi", "SELECT InstanceName, CycleCount FROM BatteryCycleCount", o => cys[S(o["InstanceName"])] = D(o["CycleCount"]));
+            WorstBattery(des, fus, cys, out design, out full, out cycles);
+        }
+        // two batteries: the more worn one is told, and one battery's size is never held against the other's
+        internal static void WorstBattery(Dictionary<string, double> des, Dictionary<string, double> fus, Dictionary<string, double> cys, out double design, out double full, out int cycles)
+        {
+            design = full = double.NaN; cycles = -1; double v; string id = fus.Keys.Where(z => des.TryGetValue(z, out v) && v > 0 && fus[z] > 0).OrderBy(z => fus[z] / des[z]).FirstOrDefault();
+            if (id != null) { design = des[id]; full = fus[id]; if (cys.TryGetValue(id, out v)) cycles = (int)v; else if (cys.Count == 1 && fus.Count == 1) cycles = (int)cys.Values.First(); return; }
+            if (des.Count == 1) design = des.Values.First(); if (fus.Count == 1) full = fus.Values.First(); if (cys.Count == 1) cycles = (int)cys.Values.First();
         }
         // admin only: wear, hours used, temperature, read errors (MSFT_StorageReliabilityCounter); null when Windows says no
         internal static double[] Wear() { return Wear(null); }

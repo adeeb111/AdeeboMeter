@@ -40,11 +40,18 @@ namespace AdeeboMeter
             T("wake-ups: Windows' event read, the power button at night isn't a mystery, modern standby says so", () =>
             {
                 var bad = new List<string>(); Func<DateTime, int, string, PcKnows.Wake> ev = (t, type, text) => PcKnows.ParseWake("<Event><EventData><Data Name='SleepTime'>" + t.AddHours(-4).ToUniversalTime().ToString("o") + "</Data><Data Name='WakeTime'>" + t.ToUniversalTime().ToString("o") + "</Data><Data Name='WakeSourceType'>" + type + "</Data><Data Name='WakeSourceText'>" + text + "</Data></EventData></Event>");
-                var d = new DateTime(2026, 12, 18, 3, 12, 0, DateTimeKind.Local); var w = ev(d, 5, "Mouse &amp; keyboard");
+                var d = new DateTime(2026, 12, 18, 3, 12, 0, DateTimeKind.Local); var w = ev(d, 5, "Mouse &amp; keyboard"); var net = ev(d, 5, "Ethernet adapter");
                 if (w == null || w.Woke != d || w.Text != "Mouse & keyboard" || Math.Abs((w.Woke - w.Slept).TotalHours - 4) > 0.01) bad.Add("parse");
                 if (PcKnows.ParseWake("<Event/>") != null || PcKnows.ParseWake(null) != null) bad.Add("junk");
-                var rows = PcKnows.WakeRows(new List<PcKnows.Wake> { w, ev(d.AddDays(-1), 1, ""), ev(d.AddHours(9), 5, "Mouse") }, false);
+                var rows = PcKnows.WakeRows(new List<PcKnows.Wake> { net, ev(d.AddDays(-1), 1, ""), ev(d.AddHours(9), 5, "Mouse") }, false);
                 if (rows[0][0] != "1" || !rows[0][2].StartsWith("woke 1 time at night", StringComparison.Ordinal)) bad.Add("verdict: " + rows[0][2]);
+                foreach (var dev in new[] { w.Text, "HID-compliant mouse", "USB Root Hub (USB 3.0)", "Intel(R) USB 3.20 eXtensible Host Controller", "HID Keyboard Device", "Souris HID" }) { var q = PcKnows.WakeRows(new List<PcKnows.Wake> { ev(d, 5, dev) }, false); if (q[0][0] != "3" || q[0][2].Contains("by itself") || q.Any(r => r[0] == "1") || !q[1][2].Contains(dev)) bad.Add("maybe you, " + dev + ": " + q[0][2]); }
+                /* Windows names a device and also records the mouse: the device stays, and it was you */
+                Func<int, string, int, List<string[]>> both = (type, dev, sec) => PcKnows.WakeRows(PcKnows.Merge(new List<PcKnows.Wake> { ev(d, type, dev) }, new List<PcKnows.Wake> { PcKnows.ParseExit("<Data Name='Reason'>32</Data>", d.AddSeconds(sec)) }), true);
+                var m = both(5, "Ethernet adapter", 2); if (m.Count != 2 || m[0][0] != "0" || !m[0][2].StartsWith("only you", StringComparison.Ordinal) || !m[1][2].Contains("the mouse") || !m[1][2].Contains("Ethernet adapter") || m[1][0] != "3") bad.Add("named and touched: " + m[0][2] + " | " + m[1][2]);
+                m = both(5, "HID-compliant mouse", 2); if (m.Count != 2 || m[0][0] != "0" || m[1][2] != "the mouse") bad.Add("the mouse twice: " + m[1][2]);
+                m = both(6, "UpdateOrchestrator", 2); if (m[0][0] != "1" || !m[0][2].Contains("a scheduled task")) bad.Add("a task, then you: " + m[0][2]);
+                m = both(5, "Ethernet adapter", 60); if (m.Count != 3 || m[0][0] != "1") bad.Add("touched a minute later: " + m[0][2]);
                 if (PcKnows.WakeRows(new List<PcKnows.Wake>(), true)[0][4] != "i" || PcKnows.WakeRows(new List<PcKnows.Wake> { ev(d.AddDays(-1), 1, "") }, false)[0][0] != "0") bad.Add("quiet nights");
                 end(bad);
             });

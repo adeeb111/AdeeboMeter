@@ -9880,3 +9880,138 @@ Games, video and windows may stutter.	Los juegos, el vídeo y las ventanas puede
 Plugged in	Enchufado
 My router doesn't answer these tests, so I can't tell yet which side it starts on.	Mi router no responde a estas pruebas, así que aún no sé en qué lado empieza.
 not slowing it now	ahora no lo frena
+It never leaves this PC	No sale de este PC
+This address is the PC itself, so Windows hands the packet straight to the program.	Esta dirección es el propio PC, así que Windows entrega el paquete directamente al programa.
+Join the Wi-Fi	Unirse al Wi-Fi
+The access point sends out its name about ten times a second. Your PC hears it and asks to join.	El punto de acceso envía su nombre unas diez veces por segundo. Tu PC lo oye y pide unirse.
+Agree on a key	Acordar una clave
+Both sides prove they know the password without sending it. After this, what your PC sends over the air is encrypted.	Los dos lados demuestran que saben la contraseña sin enviarla. Después, lo que tu PC envía por el aire va cifrado.
+Plug in the cable	Conectar el cable
+Both ends agree on a speed. The switch learns your PC's MAC from the first frame it sends.	Los dos extremos acuerdan una velocidad. El conmutador aprende la MAC de tu PC con la primera trama.
+Get an address	Obtener una dirección
+The router announces the network. Your PC makes its own address inside it.	El router anuncia la red. Tu PC crea su propia dirección dentro de ella.
+Someone typed this address in by hand, so your PC keeps it.	Alguien escribió esta dirección a mano, así que tu PC la conserva.
+Your PC has no address yet, so it asks everyone on the network. The DHCP server, usually the router, lends it one.	Tu PC aún no tiene dirección, así que pregunta a toda la red. El servidor DHCP, normalmente el router, le presta una.
+Name to address	Del nombre a la dirección
+A packet needs a numeric address. Your PC checks the names it remembers, then asks the DNS server.	Un paquete necesita una dirección numérica. Tu PC mira los nombres que recuerda y luego pregunta al servidor DNS.
+DNS server: near or far?	DNS: ¿aquí o lejos?
+Your PC applies its mask to both addresses. If the network matches, it delivers directly. If not, the router takes it.	Tu PC aplica su máscara a las dos direcciones. Si la red coincide, entrega directamente. Si no, se encarga el router.
+Check the routing table	Mirar la tabla de rutas
+Windows picks the longest match: a single address first, then a network, then the default route.	Windows elige la coincidencia más larga: primero una sola dirección, luego una red y luego la ruta predeterminada.
+Know the router's MAC?	¿Conozco la MAC del router?
+Do I know its MAC?	¿Conozco su MAC?
+Your PC has the IP of the next box, but a frame needs its MAC. It looks in the ARP table.	Tu PC tiene la IP del siguiente equipo, pero una trama necesita su MAC. Mira en la tabla ARP.
+Ask: who has this IP?	¿Quién tiene esta IP?
+Every device on the network gets the question. The one that owns the address answers.	Todos los dispositivos de la red reciben la pregunta. Responde el que tiene la dirección.
+The router answers	El router responde
+The other device answers	El otro equipo responde
+The answer goes to your PC only. Both sides store the IP and MAC pair and reuse it until it expires.	La respuesta va solo a tu PC. Los dos lados guardan la pareja de IP y MAC y la reutilizan hasta que caduca.
+Ask the DNS server	Preguntar al servidor DNS
+No address came back for this name, so the journey ends here.	No volvió ninguna dirección para este nombre, así que el viaje termina aquí.
+Your PC sends the name and gets an address back.	Tu PC envía el nombre y recibe una dirección.
+No way there	No hay camino
+Windows has no route to this address. Nothing was sent.	Windows no tiene ruta a esta dirección. No se envió nada.
+Destination: near or far?	Destino: ¿aquí o lejos?
+Same network, so your PC delivers it directly. The router isn't needed.	Misma red: tu PC lo entrega directamente. No hace falta el router.
+Different network, so it goes to the router. Your PC already knows the router's MAC.	Otra red: va al router. Tu PC ya conoce la MAC del router.
+Build the packet	Construir el paquete
+A TCP segment goes inside an IP packet, and the packet goes inside an Ethernet frame.	Un segmento TCP va dentro de un paquete IP, y el paquete va dentro de una trama Ethernet.
+Through the air	Por el aire
+Devices on the same channel take turns. Your PC waits until it is free, sends, and waits for a receipt.	Los dispositivos del mismo canal se turnan. Tu PC espera a que esté libre, envía y espera un acuse de recibo.
+Access point passes it on	El punto de acceso lo pasa
+The switch passes it on	El conmutador lo pasa
+It looks up the destination MAC and sends the frame out of that port. It doesn't read the IP address.	Busca la MAC de destino y envía la trama por ese puerto. No lee la dirección IP.
+Is this frame for me?	¿Esta trama es para mí?
+Your router checks the frame for damage and finds its own MAC on it, so it opens the frame.	Tu router comprueba que la trama no esté dañada y ve en ella su propia MAC, así que la abre.
+Where does it go next?	¿Adónde va ahora?
+The router reads the destination address and looks in its own routing table. On a home router the match is nearly always the provider.	El router lee la dirección de destino y mira en su tabla de rutas. En un router doméstico casi siempre es el proveedor.
+Swap the address (NAT)	Cambiar la dirección (NAT)
+Your address only works inside your home. The router replaces it with its public one and remembers who asked.	Tu dirección solo funciona en tu casa. El router la cambia por su dirección pública y recuerda quién preguntó.
+TTL minus one, new frame	TTL menos uno, otra trama
+Each router lowers the TTL by one, so a lost packet can't circle forever. It then builds a new frame for the next box.	Cada router baja el TTL en uno, para que un paquete perdido no dé vueltas sin fin. Luego construye una trama nueva.
+Into your provider	En tu proveedor
+Into another network	Hacia otra red
+Routers without names	Routers sin nombre
+Each router repeats what yours did: it opens the frame, looks up the route, lowers the TTL and builds a new frame.	Cada router repite lo que hizo el tuyo: abre la trama, busca la ruta, baja el TTL y construye una trama nueva.
+From router to router	De router en router
+The VPN server unpacks it	El servidor VPN lo abre
+The last router	El último router
+It decrypts your packet and sends it on from its own address, so the site sees the VPN server's address.	Descifra tu paquete y lo envía desde su propia dirección, así que el sitio ve la dirección del servidor VPN.
+The server's network is connected to this router. It asks for the server's MAC, as your PC did for the router's.	La red del servidor está conectada a este router. Pregunta por la MAC del servidor, como hizo tu PC con el router.
+The server opens it	El servidor lo abre
+The server makes the same checks, then passes the contents up to the program that listens on the port.	El servidor hace las mismas comprobaciones y pasa el contenido al programa que escucha en ese puerto.
+If the packet got this far, the server makes the same checks. This PC only knows that no connection followed.	Si el paquete llegó hasta aquí, el servidor hace las mismas comprobaciones. Este PC solo sabe que no hubo conexión.
+No connection	Sin conexión
+A refusal came back. Nothing listens on this port, or a firewall turned it down.	Volvió un rechazo. Nada escucha en este puerto, o un cortafuegos lo rechazó.
+No answer came back. A firewall may have dropped the packet, and this PC can't tell where.	No volvió respuesta. Quizá un cortafuegos descartó el paquete, y este PC no puede saber dónde.
+The answer comes back	La respuesta vuelve
+Sender and destination swap places, and the answer comes straight to your PC.	Remitente y destino cambian de lugar, y la respuesta viene directamente a tu PC.
+Sender and destination swap places. The way back can be a different one.	Remitente y destino cambian de lugar. La vuelta puede ir por otro camino.
+Sender and destination swap places. Your router finds the line in its NAT table and puts your address back.	Remitente y destino cambian de lugar. Tu router encuentra la línea en su tabla NAT y vuelve a poner tu dirección.
+Your PC confirms. After three packets, both sides know they can hear each other.	Tu PC confirma. Tras tres paquetes, los dos lados saben que se oyen.
+The secure lock failed, so nothing private was sent. The journey ends here.	El candado seguro falló, así que no se envió nada privado. El viaje termina aquí.
+Ask for the page	Pedir la página
+Your PC sends its request. A page can take many packets, and each one makes this same trip.	Tu PC envía su petición. Una página puede necesitar muchos paquetes, y cada uno hace este mismo viaje.
+The check	La comprobación
+The whole journey	El viaje completo
+Check again to see the whole journey.	Comprueba de nuevo para ver el viaje completo.
+The frame now (blue = changed)	La trama ahora (azul = cambió)
+What happens	Qué pasa
+What happens (this PC can't see it)	Qué pasa (este PC no lo ve)
+Read on this PC	Leído en este PC
+Switch	Conmutador
+to everyone	a todos
+You and your router	Tú y tu router
+the server	el servidor
+The server's city isn't known. From its answer time, it is within {0} km (dashed line).	No se sabe la ciudad del servidor. Por su tiempo de respuesta, está a menos de {0} km (línea discontinua).
+Pick your place in Weather to see yourself here.	Elige tu lugar en Tiempo para verte aquí.
+Cities come from a public address lookup, so they can be wrong. The numbers are the hops.	Las ciudades vienen de una búsqueda pública de direcciones, así que pueden estar mal. Los números son los saltos.
+Cities come from the routers' own names. The numbers are the hops.	Las ciudades vienen de los nombres de los routers. Los números son los saltos.
+Bits to radio waves	De bits a ondas de radio
+Bits to volts	De bits a voltios
+Both sides work out the same secret without sending it. From here on, everything is encrypted.	Los dos lados calculan el mismo secreto sin enviarlo. A partir de aquí, todo va cifrado.
+Check the certificate	Comprobar el certificado
+Hide the bits	Ocultar los bits
+Make keys, lock it	Crear claves y cerrar
+Out on the line	Por la línea
+Say hello (TLS)	Saludarse (TLS)
+Show every field, in bits	Mostrar cada campo, en bits
+The bits become a signal again, this time on the line your provider put in.	Los bits vuelven a ser una señal, esta vez en la línea que instaló tu proveedor.
+The certificate says who the server is. Windows follows the signatures up to a root it already trusts.	El certificado dice quién es el servidor. Windows sigue las firmas hasta una raíz en la que ya confía.
+The network card turns the bits into voltage levels on the cable's copper pairs.	La tarjeta de red convierte los bits en niveles de voltaje en los pares de cobre del cable.
+The radio turns groups of bits into points: each point is one strength and one phase of the wave.	La radio convierte grupos de bits en puntos: cada punto es una fuerza y una fase de la onda.
+Windows refused the certificate, so nothing private was sent. The journey ends here.	Windows rechazó el certificado, así que no se envió nada privado. El viaje termina aquí.
+Worked out from that	Calculado a partir de eso
+Your PC and the server agree on how to encrypt, before anything private is sent.	Tu PC y el servidor acuerdan cómo cifrar antes de enviar nada privado.
+{0} points, so each one carries {1} bits. How far from the middle is the wave's strength, the direction is its phase.	{0} puntos, así que cada uno lleva {1} bits. La distancia al centro es la fuerza de la onda, la dirección es su fase.
+Every router looks up the sender's address this time, which is now the destination. The way back is often a different one.	Esta vez cada router busca la dirección del remitente, que ahora es el destino. El camino de vuelta suele ser otro.
+From text to a page	Del texto a la página
+Page to your eyes	De la página a tus ojos
+It finds the line it wrote in the NAT table, puts your address back and lowers the TTL. Anything nobody asked for is dropped.	Encuentra la línea que escribió en la tabla NAT, vuelve a poner tu dirección y baja el TTL. Lo que nadie pidió se descarta.
+Open the lock	Abrir el candado
+Radio waves to bits	De ondas de radio a bits
+The browser reads the page and builds it up. Most pages ask for more files, and each of those makes this whole journey too.	El navegador lee la página y la construye. La mayoría de las páginas piden más archivos, y cada uno hace también todo este viaje.
+The firewall remembers your question, so it lets the answer in. Anything nobody asked for is dropped.	El cortafuegos recuerda tu pregunta, así que deja entrar la respuesta. Lo que nadie pidió se descarta.
+The graphics chip paints the page into memory as pixels, and the screen shows them at its next refresh.	El chip gráfico pinta la página en memoria como píxeles, y la pantalla los muestra en su siguiente refresco.
+The network card measures the voltage on the copper pairs and turns it back into bits.	La tarjeta de red mide el voltaje en los pares de cobre y lo convierte de nuevo en bits.
+The network card puts the packet in memory and tells Windows. Each layer checks its own header, takes it off and passes the rest up.	La tarjeta de red pone el paquete en memoria y avisa a Windows. Cada capa revisa su cabecera, la quita y pasa el resto hacia arriba.
+The program finds or makes the page. Then the same layers go on again, this time on the server's side.	El programa encuentra o crea la página. Después se añaden otra vez las mismas capas, ahora en el lado del servidor.
+The same key that locked it opens it. If even one bit changed on the way, the check fails and the connection is closed.	La misma clave que lo cerró lo abre. Si cambió un solo bit en el camino, la comprobación falla y la conexión se cierra.
+Server builds the answer	El servidor responde
+Volts to bits	De voltios a bits
+Your PC unpacks it	Tu PC lo desempaqueta
+Your PC's antennas pick up the wave. The radio works out which point each one was meant to be.	Las antenas de tu PC captan la onda. La radio deduce qué punto debía ser cada uno.
+Router knows who asked	El router sabe para quién
+Switched off in Task Manager now. Turning it on here switches it back on there.	Ahora está desactivado en el Administrador de tareas. Al activarlo aquí se vuelve a activar allí.
+Mobile data	Datos móviles
+one packet to a site and back, step by step; 14 or L2 shows those in full, --bits the frame bit by bit	un paquete a un sitio y de vuelta, paso a paso; 14 o L2 los muestra completos, --bits la trama bit a bit
+what every check last said, worst first; start runs them all once	lo último que dijo cada comprobación, lo peor primero; start las ejecuta todas una vez
+Join the mobile network	Unirse a la red móvil
+The modem signs in to a cell tower with the SIM card.	El módem se conecta a una antena con la tarjeta SIM.
+The mobile network gives your PC its address.	La red móvil le da su dirección a tu PC.
+The modem turns the bits into radio waves. The tower passes them on to the mobile network.	El módem convierte los bits en ondas de radio. La antena los pasa a la red móvil.
+Cell tower	Antena
+Mobile network	Red móvil
+WEP uses one old key for everyone. It can be broken in minutes, so treat this Wi-Fi as open.	WEP usa una misma clave antigua para todos. Se rompe en minutos, así que trata esta Wi-Fi como abierta.
+There is no password, but both sides make a fresh key, so what your PC sends over the air is encrypted.	No hay contraseña, pero ambos lados crean una clave nueva, así que lo que tu PC envía por el aire va cifrado.
+You sign in with an account or a certificate. Both sides get a key from that, and the air is encrypted.	Inicias sesión con una cuenta o un certificado. De ahí sale una clave para ambos lados, y el aire va cifrado.

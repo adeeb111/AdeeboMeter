@@ -65,7 +65,7 @@ namespace AdeeboMeter
             { "flow_list", "flows,ready_made,kept_days,note" }, { "flow_results", "runs,note" }, { "flow_run", "started,flow,note" }, { "flow_propose", "saved,flow,on,when,note" },
             { "incidents", "days,not_known,incidents" },
             { "compare", "metric,unit,today,week,usual_this_hour_of_the_week" },
-            { "seen_before", "kind,counted_since,fixes_tried,times_in_the_year,last_7_days,last_time,incidents" },
+            { "seen_before", "kind,counted_since,fixes_tried,times_in_the_year,last_7_days,outages_last_7_days,last_time,incidents" },
             { "differences", "from,to,changes" },
             { "incident_file", "path,bytes,format" },
             { "daily_summary", "days,lines" },
@@ -80,7 +80,7 @@ namespace AdeeboMeter
             { "sites", "sites" },
             { "devices_and_drivers", "usb,screens,drivers" },
             { "security_events", "hours,changes,count,watching,watched,note" },
-            { "privacy_log", "days,uses,note" },
+            { "privacy_log", "days,uses,watching,note" },
             { "privacy", "camera_now,microphone_now,last_24_hours,learning,unusual_7_days,apps_online,dns_filter,site,note" },
             { "app_passport", "app,publisher,version,program,signed_by,worth_a_look,pc_30_days,disk,network,privacy_7_days,online,history,note" },
             { "away_summary", "from,to,minutes_away,minutes_watched,downloaded_mb,uploaded_mb,updates,apps_online_first_time,new_startup_items,dropouts,security_lines,note" },
@@ -178,11 +178,11 @@ namespace AdeeboMeter
                         if (of == null && !Kinds.Contains(kind) && Parts.PartOf(kind) == "") { var had = year.Select(e => e.Kind).Where(k => k != "").Distinct().OrderBy(k => k, StringComparer.Ordinal).ToList(); if (!had.Contains(kind)) return Tuple.Create(false, "No kind \"" + kind + "\" - kinds: " + string.Join(", ", Kinds.Union(had)) + ". inet is the internet, gw the router."); }
                         // a part swapped: only the new one's history counts (an old battery's trouble isn't the new one's)
                         string part = Parts.PartOf(kind); DateTime since = part != "" ? Parts.Since(part) : DateTime.MinValue;
-                        var same = year.Where(e => e.Kind == kind && (e.Lv == 1 || e.Lv == 2) && (of == null || e.Inc != of.Id) && e.T >= since).ToList();
+                        var same = year.Where(e => e.Kind == kind && (e.Lv == 2 || e.Lv == 1 && !(kind == "inet" && e.Text.Contains("while the internet was quiet")))   /* that line closes an outage already counted */ && (of == null || e.Inc != of.Id) && e.T >= since).ToList();
                         var allInc = incs.Where(i => ("," + i.Kinds + ",").Contains("," + kind + ",") && (of == null || i.Id != of.Id) && i.Start >= since).ToList(); var inc = allInc.Take(10).ToList();
                         // what worked before: each fix tried on this kind of trouble, and how often the trouble stopped soon after it
                         var fixes = allInc.Where(i => i.Fix != "").GroupBy(i => i.Fix.Split('(')[0].Trim()).Select(g => (object)new Dictionary<string, object> { { "fix", g.Key }, { "tried", (double)g.Count() }, { "stopped_soon_after", (double)g.Count(i => i.Outcome.StartsWith("gone", StringComparison.Ordinal)) }, { "no_change", (double)g.Count(i => i.Outcome.StartsWith("no change", StringComparison.Ordinal)) } }).ToList();
-                        return Tuple.Create(true, Json.Write(new Dictionary<string, object> { { "kind", kind }, { "counted_since", since == DateTime.MinValue ? Ledger.KnownFrom().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : since.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + " (the " + part + " was replaced then)" }, { "fixes_tried", fixes }, { "times_in_the_year", (double)same.Count }, { "last_7_days", (double)same.Count(e => (DateTime.Now - e.T).TotalDays <= 7) }, { "last_time", same.Count > 0 ? T(same[same.Count - 1].T) : "" },
+                        return Tuple.Create(true, Json.Write(new Dictionary<string, object> { { "kind", kind }, { "counted_since", since == DateTime.MinValue ? Ledger.KnownFrom().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : since.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + " (the " + part + " was replaced then)" }, { "fixes_tried", fixes }, { "times_in_the_year", (double)same.Count }, { "last_7_days", (double)same.Count(e => (DateTime.Now - e.T).TotalDays <= 7) }, { "last_time", same.Count > 0 ? T(same[same.Count - 1].T) : "" }, { "outages_last_7_days", kind == "inet" ? (object)(double)Outages.Last(null, 7).Count : null },
                             { "incidents", inc.Select(i => { DateTime t0; double len; Ledger.Trouble(i, year, out t0, out len); return (object)new Dictionary<string, object> { { "id", (double)i.Id }, { "start", T(t0) }, { "minutes", Math.Round(len, 1) }, { "major", i.Major }, { "fix_tried", i.Fix }, { "after_the_fix", i.Outcome } }; }).ToList() } }));
                     }
                 case "differences":

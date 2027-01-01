@@ -173,12 +173,13 @@ namespace AdeeboMeter
             if (kept != null && kept.Length >= 4 && DateTime.TryParse(kept[0], CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out at) && (now - at).TotalDays >= 0 && (now - at).TotalDays <= 30
                 && int.TryParse(kept[1], NumberStyles.None, CultureInfo.InvariantCulture, out from) && int.TryParse(kept[2], NumberStyles.None, CultureInfo.InvariantCulture, out to) && int.TryParse(kept[3], NumberStyles.None, CultureInfo.InvariantCulture, out mins))
             { past = true; rows.Add(R(1, "While plugged in", "the battery fell from " + from + "% to " + to + "% in " + mins + " min on " + Day(at, DateTime.Now), "", "m")); }
-            bool draining = rates.Count >= 3 && rates.All(r => r > 1);
+            bool losing = rates.Count >= 3 && rates.All(r => r > 1), draining = losing && pct < 70;   /* from 70% up a laptop may be going down to its charge limit on purpose (Drained) */
             if (!plugged) rows.Add(R(3, "Right now", "on battery - plug in and run this again", "", "i"));
             else if (rates.Count < 3) rows.Add(R(3, "Right now", "the battery's meter didn't answer", "", "u"));
+            else if (losing && !draining) rows.Add(R(3, "Right now", "plugged in, using " + F(rates.Average(), "0.#") + " W from the battery at " + pct + "%", "Many laptops do this on purpose to stay at a charge limit. Run this again below 70% to be sure.", "m"));
             else rows.Add(draining ? R(1, "Right now", "plugged in, yet losing " + F(rates.Average(), "0.#") + " W at " + pct + "%", "", "m") : R(0, "Right now", "plugged in, and the battery isn't draining", "", "m"));
             bool weak = draining || past && (!plugged || rates.Count < 3);
-            rows.Insert(0, past && !weak ? R(1, "Verdict", "keeping up now, but it couldn't once in the last 30 days", "If it happens again: " + ChargerHelp, "i") : weak ? R(1, "Verdict", "the charger or its cable can't keep up", ChargerHelp, "i") : !plugged || rates.Count < 3 ? R(3, "Verdict", "no sign of a weak charger so far", "AdeeboMeter also notices it while you work.", "i") : R(0, "Verdict", "the charger keeps up", "", "i"));
+            rows.Insert(0, past && !weak ? R(1, "Verdict", losing ? "it couldn't keep up once in the last 30 days; not clear right now" : "keeping up now, but it couldn't once in the last 30 days", "If it happens again: " + ChargerHelp, "i") : weak ? R(1, "Verdict", "the charger or its cable can't keep up", ChargerHelp, "i") : !plugged || rates.Count < 3 || losing ? R(3, "Verdict", "no sign of a weak charger so far", "AdeeboMeter also notices it while you work.", "i") : R(0, "Verdict", "the charger keeps up", "", "i"));
             return rows;
         }
         static double Drain()
@@ -195,7 +196,7 @@ namespace AdeeboMeter
 
         // ================================================================ what woke this PC?
         // Windows writes one Power-Troubleshooter event per wake-up (when it slept, when it woke, what woke it).
-        internal sealed class Wake { public DateTime Slept, Woke; public int Type; public string Text = ""; public bool You; }   /* You: a key, the lid, the power button, a finger */
+        internal sealed class Wake { public DateTime Slept, Woke; public int Type; public string Text = "", By = ""; public bool You; }   /* Text: what Windows named; You: a key, the lid, the power button, a finger - and By says which */
         public static List<string[]> Woke()
         {
             var l = new List<Wake>(); var out507 = new List<Wake>(); bool modern = false;
@@ -216,16 +217,17 @@ namespace AdeeboMeter
         {
             var c = Regex.Match(xml ?? "", @"<Data Name=['""]Reason['""]>(\d+)</Data>"); int code; if (!c.Success || !int.TryParse(c.Groups[1].Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out code)) return null;
             string by = code == 1 ? "the power button" : code == 15 ? "the lid" : code == 31 ? "the keyboard" : code == 32 ? "the mouse" : code == 33 ? "the touchpad" : code == 44 ? "the fingerprint reader" : ""; if (by == "") return null;
-            var d = Regex.Match(xml, @"<Data Name=['""]DurationInUs['""]>(\d+)</Data>"); double us; var w = new Wake { Woke = at, Text = by, You = true };
+            var d = Regex.Match(xml, @"<Data Name=['""]DurationInUs['""]>(\d+)</Data>"); double us; var w = new Wake { Woke = at, By = by, You = true };
             if (d.Success && double.TryParse(d.Groups[1].Value, NumberStyles.Float, CultureInfo.InvariantCulture, out us) && us > 0 && us < 30 * 86400e6) w.Slept = at.AddMilliseconds(-us / 1000); return w;
         }
-        // one wake-up can be in both lists: the full one gets the reason, the rest are added
+        // one wake-up can be in both lists: the named device stays, and what you touched is added to it. Only a scheduled task keeps
+        // its own verdict: it woke the PC, whoever came after
         internal static List<Wake> Merge(List<Wake> l, List<Wake> exits)
         {
             foreach (var x in exits)
             {
                 var same = l.FirstOrDefault(w => !w.You && Math.Abs((w.Woke - x.Woke).TotalSeconds) <= 10);
-                if (same == null) l.Add(x); else if (same.Text == "" && same.Type != 6) { same.Text = x.Text; same.You = true; }
+                if (same == null) l.Add(x); else if (same.Type != 6) { same.By = x.By; same.You = true; }
             }
             return l;
         }
@@ -239,7 +241,10 @@ namespace AdeeboMeter
             if (d.TryGetValue("WakeSourceText", out v)) w.Text = Program.Plain(v).Trim(); return w;
         }
         // the source in plain words: Windows' own text when it names a device or a task
-        internal static string WakeBy(Wake w) { return w.You && w.Text != "" ? w.Text : w.Type == 1 ? "the power button or lid" : w.Type == 6 ? "a scheduled task" + (w.Text != "" ? ": " + Draw.Trunc(w.Text, 90) : "") : w.Text != "" ? Draw.Trunc(w.Text, 90) : "Windows didn't record what"; }
+        internal static string WakeBy(Wake w) { return w.You && w.By != "" ? w.By + (w.Text != "" && !InputLike(w.Text) ? " (Windows also names " + Draw.Trunc(w.Text, 70) + ")" : "") : w.Type == 1 ? "the power button or lid" : w.Type == 6 ? "a scheduled task" + (w.Text != "" ? ": " + Draw.Trunc(w.Text, 90) : "") : w.Text != "" ? Draw.Trunc(w.Text, 90) : "Windows didn't record what"; }
+        // a mouse, a keyboard, or the USB hub one is plugged into: someone may have touched it, and Windows doesn't say. Never "by itself"
+        static readonly Regex inputLike = new Regex(@"mouse|keyboard|touch\s?(pad|screen)|trackpad|trackpoint|\bHID\b|fingerprint|USB.*(hub|host controller)|hub.*USB|USB (Input|Composite) Device|USB Receiver|(concentrat?eur|concentrador|集线器|হাব|موزع).*USB|USB.*(concentrat?eur|concentrador|集线器|হাব|موزع)|souris|clavier|pavé tactile|rat[oó]n|teclado|panel táctil|ماوس|لوحة (ال)?مفاتيح|মাউস|কীবোর্ড|鼠标|键盘|触摸板", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        internal static bool InputLike(string device) { return inputLike.IsMatch(device ?? ""); }
         static bool Night(DateTime t) { return t.Hour >= 23 || t.Hour < 6; }
         internal static List<string[]> WakeRows(List<Wake> l, bool modern)
         {
@@ -247,9 +252,10 @@ namespace AdeeboMeter
             var rows = new List<string[]>(); var c = CultureInfo.CurrentCulture;
             var odd = l.Where(w => Night(w.Woke) && w.Type != 1 && !w.You).ToList();   /* the button is someone, not a mystery */
             // 22 Dec (numbers): a wake-up Windows gave no cause for may have been you - it is not "by itself", and not an alarm
-            int unknown = odd.RemoveAll(w => w.Type != 6 && w.Text == ""); string also = unknown == 0 ? "" : unknown + (unknown == 1 ? " time" : " times") + " at night with no cause recorded";
+            int unknown = odd.RemoveAll(w => w.Type != 6 && w.Text == ""); int touched = odd.RemoveAll(w => w.Type != 6 && InputLike(w.Text)); Func<int, string> times = n => n + (n == 1 ? " time" : " times") + " at night ";
+            string also = string.Join(" · ", new[] { touched == 0 ? "" : times(touched) + "by a mouse, keyboard or USB hub", unknown == 0 ? "" : times(unknown) + "with no cause recorded" }.Where(z => z != ""));
             string top = odd.Count == 0 ? "" : odd.GroupBy(WakeBy).OrderByDescending(g => g.Count()).First().Key;
-            rows.Add(odd.Count == 0 && unknown > 0 ? R(3, "Verdict", "woke " + also, "Windows didn't record what woke it - it could have been you. The list below says when.", "w")
+            rows.Add(odd.Count == 0 && also != "" ? R(3, "Verdict", "woke " + also, touched > 0 ? "It could have been you: Windows doesn't say if someone touched it. If nobody did, untick \"Allow this device to wake the computer\" for it in Device Manager." : "Windows didn't record what woke it - it could have been you. The list below says when.", "w")
                 : odd.Count == 0 ? R(0, "Verdict", l.Any(w => Night(w.Woke)) ? "only you woke it at night in 14 days" : "nothing woke it at night in 14 days", "", "w") : R(1, "Verdict", "woke " + odd.Count + (odd.Count == 1 ? " time" : " times") + " at night by itself - " + (odd.Count == 1 ? "" : "mostly ") + top + (also == "" ? "" : " · " + also),
                 top.StartsWith("a scheduled task", StringComparison.Ordinal) ? "Settings > Power > Edit plan settings > Change advanced power settings > Sleep > Allow wake timers: Disable." : "Device Manager > that device > Power Management: untick \"Allow this device to wake the computer\".", "w"));
             foreach (var w in l.OrderByDescending(w => w.Woke).Take(30)) rows.Add(R(Night(w.Woke) && odd.Contains(w) ? 1 : 3, PcKnows.Fmt(w.Woke, "ddd d MMM HH:mm"), WakeBy(w), w.Slept > DateTime.MinValue && w.Woke > w.Slept ? "asleep for " + Span(w.Woke - w.Slept) : "", "w"));

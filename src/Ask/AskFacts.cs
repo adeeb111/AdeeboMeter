@@ -52,7 +52,8 @@ namespace AdeeboMeter
         static string Unit(string key) { var m = Measures.FirstOrDefault(x => x[0] == key); return m == null ? "" : m[4]; }
         const string NormRe = @"\b(?:normal|good|bad|ok|okay|fine|high|low|too (?:much|high|low|many|slow|big|little)|a lot|enough|worrying|a problem|healthy|acceptable|unusual|weird|strange|typical|decent|fast|slow|terrible|great)\b";
         static readonly Regex NormAsk = new Regex(@"^(?:and |so |but |ok |hmm )*(?:(?:is|was) (?:that|this|it|those|these)|are (?:those|these|they)|(?:is|was) (?:that|this) (?:number|value|figure))(?: (?:a|an|really|very|considered|too|still|any|number|value|all|supposed to be))* " + NormRe + @"(?: (?:number|value|one|thing|sign|result|speed|ping|for (?:me|this pc|my pc|a pc|this|gaming|games|calls|a laptop)|or (?:not|bad|high|low|too much|what)))*$|^(?:should i (?:worry|be worried)|do i need to worry|what is normal|what should it be|how (?:good|bad) is (?:that|it|this))(?: about (?:that|it|this))?$", Ic);
-        static double Num1(Snap s, string key) { return s == null ? double.NaN : key == "cpu" ? s.Cpu : key == "memory" ? s.Mem : key == "internet" ? s.Ping : key == "router" ? s.GwMs : key == "loss" ? s.LossPct : key == "jitter" ? s.Jitter : key == "disk" ? s.Disk : key == "down" ? s.Down * 8 / 1e6 : key == "up" ? s.Up * 8 / 1e6 : double.NaN; }
+        internal static double Num1(Snap s, string key) { return s == null ? double.NaN : key == "cpu" ? Calm(s.CpuSteady, s.Cpu) : key == "memory" ? s.Mem : key == "internet" ? (s.Offline ? s.Ping : Calm(s.PingSteady, s.Ping)) : key == "router" ? Calm(s.GwSteady, s.GwMs) : key == "loss" ? Loss(s) : key == "jitter" ? s.Jitter : key == "disk" ? s.Disk : key == "down" ? s.Down : key == "up" ? s.Up : double.NaN; }
+        static double Calm(double steady, double last) { return double.IsNaN(steady) ? last : steady; }   /* the middle of the last five, as Home judges: one busy second isn't a busy PC */
         static R Normal(string t, string was, Dictionary<string, object> c, Monitor M)
         {
             bool which = Is(t, @"^(?:and |so |but |ok )*(?:what(?: is| would be| counts as)?|how much is|how (?:high|low|much) (?:is|should (?:it|that) be)) ?(?:an? )?(?:good|normal|bad|okay|ok|healthy)?(?: (?:one|value|number|figure))?$") && Is(t, @"\b(?:good|normal|bad|okay|ok|healthy|should)\b"); if (!which && !NormAsk.IsMatch(t)) return null; var r = new R { Keep = true }; r.Did.Add("normal"); r.Ctx = new Dictionary<string, object>(c); string key = S(c, "metric"), norm = S(c, "norm"), q = S(c, "q"), wt = S(c, "wt");
@@ -67,7 +68,7 @@ namespace AdeeboMeter
             if (wt != "" && Past(w, now)) { int col = int.Parse(m[2], CultureInfo.InvariantCulture); v = Mid(Minutes(w).Select(x => x.V[col]).Where(x => !(key == "wifi" && x < 0))); us = Usual(col, w); at = On(w); }
             else { v = key == "wifi" ? Signal(M) : Num1(M.Latest, key); us = UsualNow(key); at = "now"; }
             if (double.IsNaN(v)) return r.Say(m[3] + " " + at + ": not measured, so I can't judge it. " + RuleOf(key));
-            return Judge(r, key, v, us, at);
+            return Judge(r, key, v, us, at, at == "now", M.VpnUp);
         }
         static double Signal(Monitor M) { int s; lock (M.L) s = M.WifiSignal; return s < 0 ? double.NaN : s; }
         static double UsualNow(string key)
@@ -75,12 +76,25 @@ namespace AdeeboMeter
             double ug, un; if (key == "router" || key == "internet") { Baseline.Usual(Brain.NetKey, out ug, out un); double b = key == "router" ? ug : un; if (!double.IsNaN(b)) return b; }
             int col = int.Parse(Measures.First(x => x[0] == key)[2], CultureInfo.InvariantCulture); if (key == "disk" || key == "jitter") return double.NaN; return Mid(Minutes(DateTime.Now.AddDays(-7), DateTime.Now).Select(x => x.V[col]).Where(x => !(key == "wifi" && x < 0)));
         }
-        static R Judge(R r, string key, double v, double us, string at)
+        static R Judge(R r, string key, double v, double us, string at, bool live = false, bool vpn = false)
         {
-            var m = Measures.First(x => x[0] == key); string word = Judged(key, v); r.Ctx["metric"] = key; r.Chips.Add(Open(key == "cpu" || key == "memory" ? "procs" : key == "wifi" ? "link" : "overview"));
+            var m = Measures.First(x => x[0] == key); string word = Judged(key, v); r.Ctx["metric"] = key;
+            if (live && !double.IsNaN(us) && (key == "internet" || key == "router"))   /* Home's own rule: against what is usual on this line (a satellite line is slow every day) */
+            {
+                bool g = key == "router"; int q = Situation.SlowLv(v, us, g ? Situation.RouterAmber : vpn ? Situation.NetAmberVpn : Situation.NetAmber, g ? Situation.RouterRed : vpn ? Situation.NetRedVpn : Situation.NetRed, g ? Situation.RouterAmber : vpn ? Situation.NetAmberVpn : Situation.NetAmber);
+                word = q == 2 ? "poor" : q == 1 ? "slower than it should be" : word == "poor" ? "slow, but fine for this line" : word;
+            }
+             r.Chips.Add(Open(key == "cpu" || key == "memory" ? "procs" : key == "wifi" ? "link" : "overview"));
             r.Say(m[3] + " " + at + ": " + V(m, v) + (word != "" ? " - that is " + word + "." : "."));
             if (!double.IsNaN(us)) { double tol = Math.Max(m[4] == " ms" ? 8 : key == "loss" ? 0.5 : key == "wifi" ? 8 : 10, Math.Abs(us) * 0.3), d = v - us; r.Say("Usual here is " + V(m, us) + (Math.Abs(d) <= tol ? ", so it is normal for this PC." : ", so it is " + (d > 0 ? "higher" : "lower") + " than usual.")); }
             return r.Say(RuleOf(key));
+        }
+        // the Windows drive by the one rule Health uses (Limits.Drive); a data drive that is full only limits what fits on it
+        static string RoomNorm(string letter)
+        {
+            string sys = HwSpecs.SystemLetter(), rule = "Windows works best with at least 10% of its drive free";
+            try { var d = new DriveInfo(letter == "" ? sys : letter); if (!d.IsReady) return rule + "."; string has = d.Name.TrimEnd('\\') + " has " + Pc(Math.Round(100.0 * d.AvailableFreeSpace / Math.Max(1, d.TotalSize))) + " free"; if (!string.Equals(d.Name.Substring(0, 1), sys, StringComparison.OrdinalIgnoreCase)) return rule + ". " + has + ": Windows isn't on it, so that only limits what fits there."; int lv = Limits.Drive(d.AvailableFreeSpace, d.TotalSize); return rule + "; " + has + ", so that is " + (lv == 0 ? "fine." : lv == 1 ? "getting tight." : "too little."); }
+            catch (IOException) { return rule + "."; } catch (ArgumentException) { return rule + "."; } catch (UnauthorizedAccessException) { return rule + "."; }
         }
         static R Vague() { var r = new R(); r.Did.Add("need:what"); r.Chips.Add(Open("overview")); return r.Say("Which one do you mean? I can judge the ping, lost packets, the Wi-Fi signal, the processor, the memory, the battery, the drive's space or the last outages - for example \"is my ping good\" or \"is my memory use normal\"."); }
         // "what is a good ping", "is 80 ms bad", "is my memory use normal"
@@ -322,7 +336,7 @@ namespace AdeeboMeter
             {
                 var r = one("space", "storage"); if (dry) return r; double low = double.NaN; var wm = Regex.Match(t, @"\b([b-z])(?::|\s+(?:drive|disk)\b)|\b(?:drive|disk) ([b-z])\b"); string want = (wm.Groups[1].Value + wm.Groups[2].Value).ToUpperInvariant();
                 foreach (var d in DriveInfo.GetDrives()) try { if (d.DriveType != DriveType.Fixed || !d.IsReady) continue; if ((d.VolumeLabel ?? "").StartsWith("Google Drive", StringComparison.Ordinal)) continue; /* the same drive once more, under another letter */ if (want != "" && !d.Name.StartsWith(want, StringComparison.OrdinalIgnoreCase) && DriveInfo.GetDrives().Any(x => x.Name.StartsWith(want, StringComparison.OrdinalIgnoreCase))) continue; double p = 100.0 * d.AvailableFreeSpace / Math.Max(1, d.TotalSize); if (double.IsNaN(low) || p < low) low = p; r.Say(d.Name.TrimEnd('\\') + " " + Storage.Size(d.AvailableFreeSpace) + " free of " + Storage.Size(d.TotalSize) + " (" + Pc(Math.Round(100 - p)) + " full)."); } catch (IOException) { } catch (UnauthorizedAccessException) { }
-                r.Ctx["norm"] = "Windows works best with 10 to 15% of its drive free" + (double.IsNaN(low) ? "." : "; the fullest drive here has " + Pc(Math.Round(low)) + " free, so that is " + (low >= 15 ? "fine." : low >= 8 ? "getting tight." : "too little.")); return r.Text.Count == 0 ? null : r;
+                r.Ctx["norm"] = RoomNorm(want); return r.Text.Count == 0 ? null : r;
             }
             if (Is(t, @"\b(?:ram|memory)\b") && !gpu && !uses && !who && !Is(t, @"\b(?:slow|why|leak|top|most|speed test|usual|adeebometer|you|worst|highest|peak|cpu|processor|disk|drive|ping|and|fast)\b") && (Is(t, @"\b(?:how much|free|left|available|total|installed|used|in use|type|kind|size|much|enough|have)\b")) && s != null)
             {

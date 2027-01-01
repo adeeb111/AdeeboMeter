@@ -16,7 +16,7 @@ namespace AdeeboMeter
         internal sealed class Counts
         {
             public DateTime At; public string Err = ""; public bool Capped;
-            public int Whea = -1, WheaWarn = -1, PowerOffs = -1, BlueScreens = -1, GpuResets = -1, DiskErrors = -1, DiskResets = -1;
+            public int Whea = -1, WheaWarn = -1, PowerOffs = -1, BlueScreens = -1, GpuResets = -1, DiskErrors = -1, DiskResets = -1, DiskOther = 0, DiskGone = 0;   /* DiskOther: from a USB stick or a card; DiskGone: from a disk that isn't connected now - a stick, or one inside that dropped out */
             public readonly List<Tuple<DateTime, int, string>> Bsod = new List<Tuple<DateTime, int, string>>();   /* for the bsod tool's rows: (when, 1001 or 41, code text) */
             public readonly List<Tuple<DateTime, string>> When = new List<Tuple<DateTime, string>>();   /* every record: (when, kind) - the diagnosis sequences them */
             public bool Read { get { return Err == ""; } }
@@ -41,10 +41,27 @@ namespace AdeeboMeter
                 catch (Exception e) { if (e is OutOfMemoryException) throw; evs = new EvLog.EvList(); err = Draw.Trunc(e.Message, 80); }
                 try { warn = err != "" ? new EvLog.EvList() : EvLog.Recent("System", QWarn, 24 * 30, 500, out werr); }
                 catch (Exception e) { if (e is OutOfMemoryException) throw; warn = new EvLog.EvList(); werr = e.Message; }
-                l = Classify(evs.Concat(warn).Select(e => Tuple.Create(e.T, e.Id, e.Level, Prov(e.Xml), e.Id == 1001 ? EvLog.Field(e.Xml, "param1") : e.Id == 41 ? EvLog.Field(e.Xml, "BugcheckCode") : "")).ToList(), evs.Capped, err);
+                List<HwSpecs.Disk> here = null; if (evs.Any(e => Prov(e.Xml) == "disk" || Prov(e.Xml) == "Ntfs")) try { here = HwSpecs.Get().Disks; } catch (TimeoutException) { }
+                l = Classify(evs.Concat(warn).Select(e => Tuple.Create(e.T, e.Id, e.Level, Prov(e.Xml) + (Elsewhere(e.Xml, here) ? Out : NotHere(e.Xml, here) ? Gone : ""), e.Id == 1001 ? EvLog.Field(e.Xml, "param1") : e.Id == 41 ? EvLog.Field(e.Xml, "BugcheckCode") : "")).ToList(), evs.Capped, err);
                 if (werr != "") l.WheaWarn = -1;   /* 21 Dec: the corrected-error warnings weren't read - not known, never none */
                 last = l; return l;
             }
+        }
+        const string Out = " (removable)", Gone = " (not connected)";
+        // which disk a "disk" or "Ntfs" record is about. A USB stick pulled out while in use writes the same errors as a dying disk:
+        // true only when the record names a disk that is removable. Not named, or not sure: false. One that isn't here now: NotHere
+        internal static bool Elsewhere(string xml, List<HwSpecs.Disk> here)
+        {
+            string p = Prov(xml); if (here == null || here.Count == 0 || p != "disk" && p != "Ntfs") return false; Func<HwSpecs.Disk, bool> loose = d => !d.System && (d.Bus == "USB" || d.Bus == "SD");
+            var n = Regex.Match(xml, @"\\Device\\Harddisk(\d+)\\", RegexOptions.IgnoreCase);
+            if (n.Success) { var d = here.FirstOrDefault(z => z.DeviceId == n.Groups[1].Value); return d != null && loose(d); }
+            var v = Regex.Match(EvLog.Field(xml, "DriveName") ?? "", @"^([A-Za-z]):"); if (!v.Success) return false; var on = here.FirstOrDefault(z => z.Letters.IndexOf(v.Groups[1].Value + ":", StringComparison.OrdinalIgnoreCase) >= 0); return on != null && loose(on);
+        }
+        // the record names a disk number this PC doesn't have now: a stick taken out, or a disk inside that dropped off its cable. It can't be told which
+        internal static bool NotHere(string xml, List<HwSpecs.Disk> here)
+        {
+            if (here == null || here.Count == 0 || Prov(xml) != "disk") return false; var n = Regex.Match(xml, @"\\Device\\Harddisk(\d+)\\", RegexOptions.IgnoreCase);
+            return n.Success && !here.Any(z => z.DeviceId == n.Groups[1].Value || z.Bus == "RAID" || z.Bus == "Spaces" || z.DeviceId == "");   /* behind RAID the numbers don't match */
         }
         static string Prov(string xml) { var m = Regex.Match(xml ?? "", @"<Provider Name=['""]([^'""]+)['""]"); return m.Success ? m.Groups[1].Value : ""; }
         // pure, for the self-test: (when, id, level, provider, code) -> the counts
@@ -61,6 +78,8 @@ namespace AdeeboMeter
                 if (p == "Microsoft-Windows-WHEA-Logger") { if (e.Item3 == 3) c.WheaWarn++; else { c.Whea++; c.When.Add(Tuple.Create(e.Item1, "whea")); } }
                 else if (e.Item2 == 4101) { c.GpuResets++; c.When.Add(Tuple.Create(e.Item1, "gpureset")); }
                 else if (p == "stornvme" || p == "storahci" || p.StartsWith("iaStor", StringComparison.Ordinal)) { c.DiskResets++; c.When.Add(Tuple.Create(e.Item1, "diskreset")); }
+                else if (p.EndsWith(Out, StringComparison.Ordinal)) c.DiskOther++;
+                else if (p.EndsWith(Gone, StringComparison.Ordinal)) c.DiskGone++;
                 else if (p == "disk" || p == "Ntfs") { c.DiskErrors++; c.When.Add(Tuple.Create(e.Item1, "disk")); }
                 else if (e.Item2 == 1001 || e.Item2 == 41) c.Bsod.Add(Tuple.Create(e.Item1, e.Item2, e.Item5));
             }

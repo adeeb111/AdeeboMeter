@@ -66,6 +66,8 @@ namespace AdeeboMeter
             new[] { "whats_wrong", "Runs AdeeboMeter's 'What's wrong?' check once (about 10-30 s, 60 s at most): what fails first between this PC and the internet, with the evidence for each step and what to do next.", "", "2" },
             new[] { "where_is_the_break", "Runs the 'Where's the break?' ladder (about 10-30 s, 60 s at most): this PC, the router, the provider, name lookups, big public sites, this PC's busiest app servers. Says the first step that fails, and whether that is Confirmed by a direct test or only Likely.", "", "2" },
             new[] { "check_destination", "Checks one site, app server or address end to end (60 s at most): DNS, route, ping, TCP connect, TLS, HTTP, path MTU and the path, with a verdict. Input: target, e.g. github.com, teams.microsoft.com:443 or 10.0.0.5:3389.", "target", "2" },
+            new[] { "packet_journey", "Follows one packet to a site and back, step by step, from this PC's own route table, Wi-Fi, DNS, certificate and path: the address mask sum, MAC tables, NAT, TTL, the radio, TCP, TLS, HTTP and the way back, each on its OSI layer. What was read on this PC is kept apart from how networks work in general. Checks the site first (60 s at most); more questions about the same site within 5 minutes measure nothing. Inputs: target; step (optional): all steps in short without it; 14 or L2 gives that step or layer in full, with the frame bit by bit.", "journey", "2" },
+            new[] { "all_checks", "Home's 'Run all checks': every background check of this PC and its internet once, a few minutes, quietly. Without an action it starts nothing: how far a run is and what each check last said, worst first. Input: action (optional) = read (default), start, stop.", "allch", "2" },
             new[] { "pc_report", "A health report of this Windows PC (about 10-60 s, 60 s at most: what a busy PC didn't give in that time is named): memory, disk space, processor, startup, stability and the busiest programs, each with a level and advice.", "", "1" },
             new[] { "recent_events", "What happened lately: drops, recoveries, network changes and warnings AdeeboMeter noticed, newest first. Input: hours (optional, default 24, at most 72).", "hours", "1" },
             new[] { "my_internet", "Who this PC talks to on the internet now: the apps, the countries the addresses are registered in, the busiest remote addresses with their app and port, and how much is encrypted. From AdeeboMeter's My Internet page (Internet traffic must have been opened or be watching).", "", "1" },
@@ -263,6 +265,8 @@ namespace AdeeboMeter
             if (t[2] == "anom") P("top", "number", "How many, default 5");
             if (t[2] == "cov") P("hours", "number", "How many hours back, default 24");
             if (t[2] == "sech") P("hours", "number", "How many hours back, default 24 (up to 2160)");
+            if (t[2] == "journey") { P("target", "string", "A host name, address or URL, optionally with :port"); P("step", "string", "Optional: a step's number, e.g. 14, or a layer, e.g. L2, in full. Without it all steps in short"); req.Add("target"); }
+            if (t[2] == "allch") P("action", "string", "Optional: read (default), start or stop");
             if (t[2] == "priv") P("site", "string", "Optional: a site name, e.g. doubleclick.net - is it a known tracker");
             if (t[2] == "privd") P("days", "number", "How many days, default 7 (up to 90)");
             if (t[2] == "pass") { P("app", "string", "Part of an installed app's name or its program, e.g. Teams"); req.Add("app"); }
@@ -520,14 +524,14 @@ namespace AdeeboMeter
                 if (alive != null && !alive()) return Tuple.Create(false, "The assistant hung up before it was asked.");   /* hunt 19 H1-13: no card for a conversation that's gone */
                 string why; if (!fromAsk && !Approve(what, out why)) { Program.Log("mcp: " + tool + " not allowed - " + why); return Tuple.Create(false, "The user didn't allow it (" + why + ")."); }
             }
-            if (tool == "check_destination")
+            if (tool == "check_destination" || tool == "packet_journey")
             {
                 string hn = HomeBlocked(Arg(args, "target")); if (hn == Unresolved) return Tuple.Create(true, NoSuchName(Arg(args, "target"))); if (hn != null) return Tuple.Create(false, hn);
                 string h0, e0 = ""; int p0; bool t0; string tg0 = Arg(args, "target").Trim();   /* 20 Dec: a target it can't check is said before it costs one of the 6 */
                 if (tg0 == "" || !DestCheck.Parse(tg0, out h0, out p0, out t0, out e0)) return Tuple.Create(false, "Not a destination AdeeboMeter can check: " + (tg0 == "" ? "give a host name or address" : e0));
             }
             // hunt 19 H1-15: the tools that measure for up to a minute (or scan the PC) share the heavy limit with heavy checks
-            if (Measures(tool))
+            if (Measures(tool) && !(tool == "packet_journey" && PacketTell.Kept(Arg(args, "target")) != null) || tool == "all_checks" && Arg(args, "action") == "start" && !SoftRun.Hand)   /* a second question about a journey measures nothing */
             {
                 lock (heavyAt) { heavyAt.RemoveAll(t => (DateTime.UtcNow - t).TotalMinutes > 10); if (heavyAt.Count(t => (DateTime.UtcNow - t).TotalMinutes <= 10) >= 6) return Tuple.Create(false, "Resource limit: 6 measuring checks (what's wrong, where it breaks, a destination, the PC report) per 10 minutes - try again in a few minutes."); heavyAt.Add(DateTime.UtcNow); }
             }
@@ -593,7 +597,7 @@ namespace AdeeboMeter
         internal static readonly string[] Look = { "status", "recent_events", "my_internet", "history_day", "list_checks" };
         internal static Tuple<bool, string> AskLook(string tool, Dictionary<string, object> args, Monitor m) { var r = Do(tool, args, m); return r.Item1 ? Tuple.Create(true, Trust.Add(tool, args, r.Item2, m)) : r; }
         internal static bool Instant(string tool) { return tool == "capabilities" || tool == "diagnoses" || tool == "status" || tool == "list_checks" || tool == "history_day" || tool == "recent_events" || tool == "my_internet"; }
-        internal static bool Measures(string tool) { return tool == "whats_wrong" || tool == "diagnose" || tool == "where_is_the_break" || tool == "check_destination" || tool == "pc_report"; }
+        internal static bool Measures(string tool) { return tool == "whats_wrong" || tool == "diagnose" || tool == "where_is_the_break" || tool == "check_destination" || tool == "packet_journey" || tool == "pc_report"; }
         // the view's "active" counts are now's: a watch that is running and has its own first sample, or a look that ended seconds ago
         internal static bool OpenIsNow(MyNet.View v, DateTime now) { return v.Old == DateTime.MinValue && v.Samples > 0 && (v.Running || v.Ended != DateTime.MinValue && Math.Abs((now - v.Ended).TotalSeconds) <= 10); }
         static Tuple<bool, string> Do(string tool, Dictionary<string, object> args, Monitor m)
@@ -747,6 +751,12 @@ namespace AdeeboMeter
                         if (rend > 0) said = said.Substring(0, res) + "Result: not finished - stopped after " + Within.Dest + " s, this PC is busy" + said.Substring(rend);
                         return Tuple.Create(true, said.TrimEnd() + "\n\nNot measured: " + (undone.Count > 0 ? string.Join(", ", undone) : "the reading of the results") + "\nTo get the rest: ask check_destination again in a minute, or run_check tcpping, https or mtr for one step.");
                     }
+                case "packet_journey":
+                    {
+                        string jt = Arg(args, "target"); var jr = PacketTell.Get(jt, m); if (jr == null) return Tuple.Create(false, "Not finished in " + Within.Dest + " s: this PC is busy, or the site answers slowly. Try again in a minute.");
+                        string je; var jd = PacketTell.Json(jr, Arg(args, "step"), out je); return jd == null ? Tuple.Create(false, je) : Tuple.Create(true, Json.Write(jd));
+                    }
+                case "all_checks": { string no = AllChecks.Do(Arg(args, "action")); return no != "" ? Tuple.Create(false, no) : Tuple.Create(true, Json.Write(AllChecks.Read())); }
                 case "pc_report":
                     {
                         var run = new Toolkit.Run { Deadline = DateTime.UtcNow.AddSeconds(Within.Report - 3) }; if (askJob != null) askJob.Add(run); if (!fromAsk) lock (inFlight) inFlight.Add(run); List<string[]> rows;
@@ -1019,6 +1029,11 @@ namespace AdeeboMeter
             if (d.Other != "") l.Add(d.Other + " " + d.OtherFree.ToString("0.00", CultureInfo.InvariantCulture) + " GB free of " + d.OtherSize.ToString("0", CultureInfo.InvariantCulture) + " GB");
             return l;
         }
+        // will AdeeboMeter come back after a restart: Settings' own reading, with why not
+        internal static object Starts()
+        {
+            var f = Cfg.GetAutoStart; if (f == null) return null; bool on = f(); return new Dictionary<string, object> { { "on", on }, { "why_not", on ? "" : AppCtx.AutoStartOwner != "" ? AppCtx.AutoStartOwner : "turned off in Settings" } };
+        }
         static Dictionary<string, object> Status(Monitor m)
         {
             var s = m.Latest; string[] words = { "fine", "worth a look", "problem", "not measured" }; int lv0 = s.Waiting && s.Level == 0 ? 3 : s.Level;   /* 22 Dec: "still checking" is not fine */
@@ -1034,9 +1049,9 @@ namespace AdeeboMeter
                 { "verdict", s.Headline ?? "" }, { "level", (double)lv0 }, { "level_means", lv0 >= 0 && lv0 < 4 ? words[lv0] : "" }, { "still_warming_up", s.Waiting }, { "offline", s.Offline },
                 { "path", path },
                 { "network", new Dictionary<string, object> { { "kind", kind }, { "adapter", adapter }, { "wifi_name", ssid }, { "wifi_signal_pct", sig >= 0 ? (object)(double)sig : null }, { "gateway", gw }, { "dns_server", dns }, { "vpn", vpn } } },
-                { "measured", new Dictionary<string, object> { { "router_ms", n(s.GwMs) }, { "internet_ms", n(s.Ping) }, { "jitter_ms", n(s.Jitter) }, { "loss_pct", n(s.LossPct) }, { "dns_ms", n(s.DnsMs) }, { "download_mbps", n(s.Down) }, { "upload_mbps", n(s.Up) } } },
+                { "measured", new Dictionary<string, object> { { "router_ms", n(s.GwMs) }, { "internet_ms", n(s.Ping) }, { "jitter_ms", n(s.Jitter) }, { "loss_pct", n(s.LossPct) }, { "loss_pct_judged", n(double.IsNaN(s.LossSteady) ? s.LossPct : s.LossSteady) }, { "dns_ms", n(s.DnsMs) }, { "download_mbps", n(s.Down) }, { "upload_mbps", n(s.Up) } } },
                 { "pc", new Dictionary<string, object> { { "cpu_pct", n(s.Cpu) }, { "memory_pct", n(s.Mem) }, { "disk_busy_pct", n(s.Disk) }, { "disk_busiest", s.DiskName } } },
-                { "drives_nearly_full", LowDrives(m) },
+                { "drives_nearly_full", LowDrives(m) }, { "starts_with_windows", Starts() },
                 { "hint", s.Hint ?? "" } };
         }
     }

@@ -88,6 +88,8 @@ namespace AdeeboMeter
             {
                 var de = errs.Where(e => (e.Item1 == "disk" || e.Item1 == "reset") && e.Item3 > 0).ToList();
                 if (de.Count == 0 && errs.Any(e => (e.Item1 == "disk" || e.Item1 == "reset") && e.Item3 < 0)) add(3, "Disk errors (30 days)", "couldn't be read", "", "u", "tool:events");   /* review: an unreadable log is never "none" */
+                else if (de.Count == 0 && errs.Any(e => e.Item1 == "diskgone")) add(1, "Disk errors (30 days)", "none from the disks here now · " + errs.First(e => e.Item1 == "diskgone").Item3 + " from a disk that isn't connected now", HwTools.GoneWhy, "w", "tool:events");
+                else if (de.Count == 0 && errs.Any(e => e.Item1 == "diskout")) add(3, "Disk errors (30 days)", "none from this PC's own disks · " + errs.First(e => e.Item1 == "diskout").Item3 + " from a removable one", "A USB stick or card pulled out while in use writes these too. Copy what matters off it.", "w", "tool:events");
                 else add(de.Count > 0 ? 2 : 0, "Disk errors (30 days)", de.Count == 0 ? "none" : string.Join(" · ", de.Select(e => e.Item3 + " " + e.Item2)), de.Count > 0 ? "Back up now: disk errors in Windows' own log come before most disk failures." : "", "w", "tool:events");
             }
             if (stop()) return Done(rows, issues, true);
