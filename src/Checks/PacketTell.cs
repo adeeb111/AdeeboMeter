@@ -83,7 +83,7 @@ namespace AdeeboMeter
         {
             bool on = SoftRun.Hand; var l = SoftRun.Ids().Where(id => !id.StartsWith(PageKeep.Prefix, StringComparison.Ordinal)).Select(id => new { Id = id, R = ToolMemory.Latest(id, 7 * 1440) }).ToList();
             return new Dictionary<string, object> { { "running", on }, { "done", on ? (object)(double)SoftRun.HandAt : null }, { "of", on ? (object)(double)SoftRun.HandOf : null }, { "checking_now", on && !SoftRun.Now.StartsWith(PageKeep.Prefix, StringComparison.Ordinal) ? SoftRun.Now : "" },
-                { "checks", l.Select(z => new { z.Id, z.R, Lv = z.R == null ? 3 : ToolMemory.Level(z.R) }).OrderBy(z => z.Lv == 2 ? 0 : z.Lv == 1 ? 1 : z.Lv == 0 ? 2 : 3).Select(z => (object)new Dictionary<string, object> { { "id", z.Id }, { "check", Title(z.Id) }, { "level", (double)z.Lv }, { "says", z.R == null ? "not checked in the last 7 days" : ToolMemory.Line(z.R) }, { "checked_at", z.R == null ? "" : z.R.At.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) } }).ToList() },
+                { "checks", l.Select(z => new { z.Id, z.R, Lv = z.R == null ? 3 : ToolMemory.Level(z.R) }).OrderBy(z => z.Lv == 2 ? 0 : z.Lv == 1 ? 1 : z.Lv == 0 ? 2 : 3).Select(z => (object)new Dictionary<string, object> { { "id", z.Id }, { "check", Title(z.Id) }, { "level", (double)z.Lv }, { "says", z.R == null ? "not checked in the last 7 days" : ToolMemory.Line(z.R) != "" ? ToolMemory.Line(z.R) : "no clear answer" }, { "checked_at", z.R == null ? "" : z.R.At.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) } }).ToList() },
                 { "note", "Level: 0 fine, 1 worth a look, 2 problem, 3 not known. Each answer is that check's last one: see checked_at." } };
         }
         // "" when done; else why not

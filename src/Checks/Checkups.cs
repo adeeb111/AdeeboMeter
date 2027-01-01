@@ -169,7 +169,7 @@ namespace AdeeboMeter
         {
             if (r == null) return ""; int lv = Level(r); var rows = r.Rows;
             var v = rows.FirstOrDefault(x => x.Length > 2 && x[1] == "Verdict" && !(x.Length > 4 && x[4] == "u")); if (v != null && v[2] != "") return v[2];
-            var w = rows.FirstOrDefault(x => x.Length > 2 && x[0] == lv.ToString(CultureInfo.InvariantCulture) && !(x.Length > 4 && x[4] == "u")); if (w == null && lv == Levels.Unknown) w = rows.FirstOrDefault(x => x.Length > 2 && x[0] != "-1" && x[1] != "");   /* nothing could be measured: its own row says why */ return w == null ? "" : w[1] + (w[2] != "" ? " - " + w[2] : "");
+            var w = rows.FirstOrDefault(x => x.Length > 2 && x[0] == lv.ToString(CultureInfo.InvariantCulture) && !(x.Length > 4 && x[4] == "u")); if (w == null && lv == Levels.Unknown) w = rows.FirstOrDefault(x => x.Length > 2 && x[0] != "-1" && x[1] != "");   /* nothing could be measured: its own row says why */ if (w == null) w = rows.FirstOrDefault(x => x.Length > 2 && x[0] == lv.ToString(CultureInfo.InvariantCulture));   /* the level came from a part that couldn't be read (Level counts it): that row is the line, never an empty one */ return w == null ? "" : w[1] + (w[2] != "" ? " - " + w[2] : "");
         }
         // every kept answer younger than maxHours as rule facts: "<tool>:1" worth a look, "<tool>:2" a problem (decide.txt)
         public static Dictionary<string, string> Facts(double maxHours)

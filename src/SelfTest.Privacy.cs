@@ -136,6 +136,7 @@ namespace AdeeboMeter
                 }
                 finally { L.Use(was); PacketTell.Keep("", null); }
                 foreach (var t in new[] { "packet_journey", "all_checks" }) if (!Mcp.Tools.Any(z => z[0] == t && z[3] == "2")) bad.Add(t + " isn't offered");
+                var part = new ToolMemory.Res { Id = "disk", At = DateTime.Now, Rows = new List<string[]> { new[] { "0", "Drive", "healthy", "", "w" }, new[] { "1", "Temperature", "couldn't be read", "", "u" } } }; if (ToolMemory.Level(part) != 1 || ToolMemory.Line(part) != "Temperature - couldn't be read") bad.Add("a warning without words: " + ToolMemory.Line(part));
                 var ac = AllChecks.Read(); var cs = ((List<object>)ac["checks"]).Cast<Dictionary<string, object>>().ToList(); foreach (var z in cs) if ((string)z["check"] == (string)z["id"] || (string)z["says"] == "") bad.Add("no name or answer: " + z["id"]); if (cs.Count < 20) bad.Add("only " + cs.Count + " checks");
                 if (AllChecks.Do("stop") == "") bad.Add("stopped nothing"); var keepStart = Cfg.GetAutoStart; try { Cfg.GetAutoStart = () => false; if (!AdeeboMeter.Json.Write(Mcp.Starts()).Contains("\"on\":false")) bad.Add("auto start"); } finally { Cfg.GetAutoStart = keepStart; }
                 if (bad.Count > 0) throw new InvalidOperationException(string.Join("; ", bad));

@@ -349,7 +349,7 @@ namespace AdeeboMeter
                     ToolMemory.Put("disk", new string[] { "t1" }, new List<string[]> { new string[] { "ok" } });
                     if (ToolMemory.Get("disk", "t1", 60) == null) throw new InvalidOperationException("a kept answer was dropped after one failed build of the checkup list");
                 }
-                finally { defs[0].Steps = steps; wantedF.SetValue(null, null); }
+                finally { defs[0].Steps = steps; wantedF.SetValue(null, null); ToolMemory.Put("disk", new string[0], new List<string[]> { new[] { "3", "Disk", "not read in this test", "", "w" } }); }   /* no later test reads the odd row */
             });
             T("ping: a run stopped before its first ping says 0 of 0, not 0 of 10", () =>
             {
