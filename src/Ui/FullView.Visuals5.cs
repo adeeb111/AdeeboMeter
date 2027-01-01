@@ -59,7 +59,7 @@ namespace AdeeboMeter
                         if (on) { s.Add(Lk(X(0, 2, L.T("(sealed question)"), how, double.NaN))); s.Add(Lk(X(2, 0, L.T("(sealed answer)"), L.T("nobody on the way can read or change it"), double.NaN))); }
                         else { s.Add(Rd(X(0, 2, L.T("where is example.com?"), L.T("plain DNS · UDP 53 - readable on the way"), double.NaN), 1)); s.Add(Rd(X(2, 0, L.T("its address"), L.T("readable - and changeable - on the way"), double.NaN), 1)); }
                         if (br != "") { var b = X(0, 2, L.T("the browser asks too"), Cut(br, 70), double.NaN); b.Sealed = br.IndexOf(L.T("works"), StringComparison.OrdinalIgnoreCase) >= 0;   /* R2-209 */ s.Add(b); }
-                        cap = on ? Kit.Sent("YOUR PC ASKS IN A SEALED ENVELOPE") : Kit.Sent("YOUR PC ASKS ON A POSTCARD"); foot = Or(enc, "Plain DNS shows every name you look up to anyone on the way; encrypted DNS (DoH/DoT) seals it.");
+                        cap = on ? Kit.Sent("ENCRYPTED DNS WORKS FROM HERE") : tries.Count > 0 ? Kit.Sent("ENCRYPTED DNS IS BLOCKED HERE") : Kit.Sent("YOUR PC ASKS ON A POSTCARD"); foot = Or(enc, "Plain DNS shows every name you look up to anyone on the way; encrypted DNS (DoH/DoT) seals it.");
                     }
                     break;
                 case "dhcp":
@@ -138,8 +138,8 @@ namespace AdeeboMeter
                         else if (noArp) s.Add(Rd(X(1, 0, L.T("(no answer)"), ans.Length > 3 ? Cut(ans[3], 60) : "", double.NaN), 2));
                         else if (ans == null && st == "YOUR RESULT") return y;   /* 19 Dec (T109-3): no ARP was sent (refused) - no made-up reply */
                         else s.Add(Rd(X(1, 0, L.T("me - at") + " " + Or(Regex.Match(ans != null ? ans[2] : "", @"([0-9A-Fa-f]{2}[-:]){5}[0-9A-Fa-f]{2}").Value, "00:11:32:ab:cd:ef"), Or(maker, "ARP reply"), ans != null ? VNum(ans[2], @"\((\d+) ms\)") : double.NaN), Lv(ans)));
-                        cap = clash ? Kit.Sent("TWO DEVICES, ONE ADDRESS") + " (" + me + ")" : Kit.Sent("ASKING THE NETWORK WHO HAS AN ADDRESS");
-                        foot = clash ? "Give the other device an address outside the router's DHCP range, or a reservation." : "ARP turns an IP address into a MAC address - only on your own network; beyond the router it's the router's job.";
+                        cap = none ? Kit.Sent("NOBODY ELSE USES YOUR ADDRESS") + " (" + me + ")" : clash ? Kit.Sent("TWO DEVICES, ONE ADDRESS") + " (" + me + ")" : Kit.Sent("ASKING THE NETWORK WHO HAS AN ADDRESS");
+                        foot = clash && !none ? "Give the other device an address outside the router's DHCP range, or a reservation." : "ARP turns an IP address into a MAC address - only on your own network; beyond the router it's the router's job.";
                     }
                     break;
                 default:   /* httptime */
@@ -457,12 +457,12 @@ namespace AdeeboMeter
             if (dm.Count >= 2 && DateTime.TryParse(dm[0].Value, CultureInfo.InvariantCulture, DateTimeStyles.None, out d0) && DateTime.TryParse(dm[1].Value, CultureInfo.InvariantCulture, DateTimeStyles.None, out d1) && d1 > d0)
             {
                 VText(g, L.T("valid"), Draw.fTiny, Theme.Sub, bx, by - 18 * S); Theme.Fill(g, new RectangleF(bx, by, bw, 12 * S), 6 * S, Theme.Line);
-                float f = (float)Math.Max(0, Math.Min(1, (DateTime.Now - d0).TotalDays / (d1 - d0).TotalDays)); double left = (d1 - DateTime.Now).TotalDays;
-                Theme.Fill(g, new RectangleF(bx, by, bw * f, 12 * S), 6 * S, left < 0 ? Theme.Red : left < 30 ? Theme.Amber : Theme.Green);
+                float f = (float)Math.Max(0, Math.Min(1, (DateTime.Now - d0).TotalDays / (d1 - d0).TotalDays)); double left = (d1 - DateTime.Now).TotalDays; int cl = Limits.CertLv(d0, d1, DateTime.Now);   /* the rule every certificate check uses */
+                Theme.Fill(g, new RectangleF(bx, by, bw * f, 12 * S), 6 * S, Theme.Lv(cl));
                 using (var p = new Pen(Theme.Ink, 2 * S)) g.DrawLine(p, bx + bw * f, by - 4 * S, bx + bw * f, by + 16 * S);
                 VText(g, dm[0].Value, Draw.fTiny, Theme.Sub, bx, by + 18 * S); var e = g.MeasureString(dm[1].Value, Draw.fTiny); VText(g, dm[1].Value, Draw.fTiny, Theme.Sub, bx + bw - e.Width, by + 18 * S);
                 bool notYet = DateTime.Now < d0;   /* T88-4: a certificate that starts later isn't healthy today */
-                VTextC(g, notYet ? L.T("not valid yet") : left < 0 ? L.T("expired") : ((int)left).ToString(CultureInfo.CurrentCulture) + " " + L.T("days left"), Draw.fBodyB, notYet || left < 30 ? Theme.Red : Theme.Ink, bx + bw / 2, by + 40 * S, bw);
+                VTextC(g, notYet ? L.T("not valid yet") : left < 0 ? L.T("expired") : ((int)left).ToString(CultureInfo.CurrentCulture) + " " + L.T("days left"), Draw.fBodyB, notYet || cl == 2 ? Theme.LvText(2) : cl == 1 ? Theme.LvText(1) : Theme.Ink, bx + bw / 2, by + 40 * S, bw);
             }
             else
             {

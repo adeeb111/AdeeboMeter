@@ -146,7 +146,7 @@ namespace AdeeboMeter
         internal void RemoteRun(string id, string[] input, Toolkit.Run run, Action<string, List<string[]>, List<string[]>> done)
         {
             var t = Tools2().FirstOrDefault(z => z.Id == id);
-            if (!RemoteOk(t)) { done(id, new List<string[]> { R4("2", "Not available", "this check runs on the PC only", "") }, null); return; }
+            if (!RemoteOk(t)) { done(id, new List<string[]> { NotRun("Not available", "this check runs on the PC only") }, null); return; }
             // the phone sends only the boxes it was shown (locked ones are left out), so map them back by position
             var a = new string[t.Inputs.Length]; int k = 0; for (int i = 0; i < a.Length; i++) a[i] = Locked(id, i) ? "" : k < input.Length ? (input[k++] ?? "").Trim() : "";
             string gwNow; lock (M.L) gwNow = M.Gateway;
@@ -155,7 +155,7 @@ namespace AdeeboMeter
             Task.Factory.StartNew(() =>
             {
                 List<string[]> res; List<string[]> hops = null;
-                if (!remoteGate.Wait(TimeSpan.FromMinutes(7))) { done(L.T(t.Title), new List<string[]> { R4("2", "Didn't start", "another check from the phone or an assistant is still running - try again in a few minutes", "") }, null); return; }   /* 21 Dec: a timeout everywhere (the longest check, an MTR, is 5 minutes) */
+                if (!remoteGate.Wait(TimeSpan.FromMinutes(7))) { done(L.T(t.Title), new List<string[]> { NotRun("Didn't start", "another check from the phone or an assistant is still running - try again in a few minutes") }, null); return; }   /* 21 Dec: a timeout everywhere (the longest check, an MTR, is 5 minutes) */
                 try
                 {
                     List<string[]> mh = null; if (id == "mtu") { res = Toolkit.Guarded(r0 => RemoteMtu(a.Length > 0 ? a[0] : "", r0, out mh), run, 400); hops = mh; }   /* 21 Dec: a timeout everywhere - a stuck check never holds the gate for later ones */
@@ -163,21 +163,28 @@ namespace AdeeboMeter
                     {
                         res = Toolkit.Guarded(r0 => t.Do(a, r0), run, 400) ?? new List<string[]>();
                         if (!run.Stop) RememberTool(t, a, res);   /* T19-1: a phone or assistant run is kept too */
-                        if (id == "mtr" && mtrHops != null) hops = mtrHops.ToList().Select(h => { double loss = h.Sent > 0 ? 100.0 * h.Lost / h.Sent : 0, avg = h.Sent - h.Lost > 0 ? h.Sum / (h.Sent - h.Lost) : double.NaN; return new[] { h.N.ToString(CultureInfo.InvariantCulture), h.Ip == "" ? "no answer" : h.Ip, double.IsNaN(avg) ? "" : Math.Round(avg).ToString(CultureInfo.InvariantCulture), h.Ip == "" ? "" : Math.Round(loss).ToString(CultureInfo.InvariantCulture) + "% lost", h.Ip == "" ? "-1" : loss >= 5 ? "1" : "0" }; }).ToList();
+                        if (id == "mtr" && mtrHops != null) { var all = mtrHops.ToList(); hops = all.Select((h, hi) => { double loss = h.Sent > 0 ? 100.0 * h.Lost / h.Sent : 0, avg = h.Sent - h.Lost > 0 ? h.Sum / (h.Sent - h.Lost) : double.NaN; return new[] { h.N.ToString(CultureInfo.InvariantCulture), h.Ip == "" ? "no answer" : h.Ip, double.IsNaN(avg) ? "" : Math.Round(avg).ToString(CultureInfo.InvariantCulture), h.Ip == "" ? "" : Math.Round(loss).ToString(CultureInfo.InvariantCulture) + "% lost", h.Ip == "" ? "-1" : HopLoses(all, hi) ? "1" : "0" }; }).ToList(); }
                     }
                 }
-                catch (Exception e) { if (e is OutOfMemoryException) throw; res = new List<string[]> { R4("2", "Didn't finish", e.Message, "") }; }
+                catch (Exception e) { if (e is OutOfMemoryException) throw; res = new List<string[]> { NotRun("Didn't finish", e.Message) }; }
                 finally { remoteGate.Release(); }
                 done(L.T(t.Title), res.Where(o => o != null && !IsSecretRow(o)).ToList(), hops);
             }, TaskCreationOptions.LongRunning);
+        }
+        // whole: the last hop that answers was measured too - stopped early, a full size so far says nothing about the rest
+        internal static string[] MtuSaid(int min, bool whole)
+        {
+            if (min < 0) return NotRun("Biggest packet all the way", "not measured");
+            if (min < 1500) return R4("1", "Biggest packet all the way", min + " bytes - " + PathTools.Kind(min), "Something on the way wraps your packets (a VPN, PPPoE or a tunnel).");
+            return whole ? R4("0", "Biggest packet all the way", min + " bytes - full size", "") : NotRun("Biggest packet all the way", min + " bytes as far as it was measured - the last stretch wasn't");
         }
         // MTU per hop without the desktop's two-step screen (AM-CG-292): trace, then the biggest packet at every hop
         List<string[]> RemoteMtu(string target, Toolkit.Run run, out List<string[]> hopsOut)
         {
             hopsOut = null; var rows = new List<string[]>();
-            if (target == "") { rows.Add(R4("2", "Destination", "type a site or address", "")); return rows; }
-            var dst = Icmp.Resolve4(target); if (dst == null) { rows.Add(R4("2", "Destination", "couldn't find " + target, "")); return rows; }
-            run.Status = L.T("Tracing..."); var hops = PathTools.Trace(dst, 30, () => run.Stop); if (hops == null || hops.Count == 0) { rows.Add(R4("2", "Path", "no route found", "")); return rows; }
+            if (target == "") { rows.Add(NotRun("Destination", "type a site or address")); return rows; }
+            var dst = Icmp.Resolve4(target); if (dst == null) { rows.Add(NotRun("Destination", "couldn't find " + target)); return rows; }
+            run.Status = L.T("Tracing..."); var hops = PathTools.Trace(dst, 30, () => run.Stop); if (hops == null || hops.Count == 0) { rows.Add(NotRun("Path", "no route found")); return rows; }
             int local; lock (M.L) local = M.PrimaryMtu; if (local < 576) local = 1500;
             foreach (var h in hops.Where(z => z.Ip != ""))
             {
@@ -186,11 +193,13 @@ namespace AdeeboMeter
                 try { PathTools.MtuAt(dst, h, hi); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("mtu: " + e.Message); }
             }
             int min = hops.Where(z => z.Mtu > 0).Select(z => z.Mtu).DefaultIfEmpty(-1).Min();
-            rows.Add(R4(min < 0 ? "3" : min < 1500 ? "1" : "0", "Biggest packet all the way", min < 0 ? "not measured" : min + " bytes" + (min < 1500 ? " - " + PathTools.Kind(min) : " - full size"), min > 0 && min < 1500 ? "Something on the way wraps your packets (a VPN, PPPoE or a tunnel)." : ""));
+            var far = hops.LastOrDefault(z => z.Ip != ""); rows.Add(MtuSaid(min, far != null && far.Mtu > 0));
             int prev = Math.Min(9216, local);
             hopsOut = hops.Select(h => { bool drop = h.Mtu > 0 && h.Mtu < prev; if (h.Mtu > 0) prev = h.Mtu; return new[] { h.N.ToString(CultureInfo.InvariantCulture), h.Ip == "" ? "no answer" : h.Ip, "", h.Mtu > 0 ? h.Mtu + " bytes" + (drop ? " - drops here" : "") : h.Ip == "" ? "" : "not measured", h.Ip == "" ? "-1" : drop ? "1" : "0" }; }).ToList();
             return rows;
         }
+        // nothing was measured: level 3 with the "u" mark, so neither the phone nor an assistant reads it as a problem found (1 Jan 2027)
+        internal static string[] NotRun(string name, string why) { return new[] { "3", name, why, "", "u" }; }
         static string[] R4(string a, string b, string c, string d) { return new[] { a, b, c, d }; }
 
         // the full checkup, the same one the Guide runs, without opening anything on the PC
@@ -207,7 +216,7 @@ namespace AdeeboMeter
                     lock (r.Observed) foreach (var o in r.Observed.Take(60)) rows.Add(R4(o.Length > 1 ? o[1] : "3", o.Length > 2 ? o[2] : "", o.Length > 3 ? Reach.HideSecrets(o[3]) : "", ""));   /* L-21: these rows carry no "k" marker, so anything named like a secret is hidden here */
                     if (r.Next.Count > 1) { rows.Add(R4("-1", "Next steps", "", "")); foreach (var n in r.Next.Take(6)) rows.Add(R4("3", "Next", n, "")); }
                 }
-                catch (Exception e) { if (e is OutOfMemoryException) throw; rows.Add(R4("2", "Didn't finish", e.Message, "")); }
+                catch (Exception e) { if (e is OutOfMemoryException) throw; rows.Add(NotRun("Didn't finish", e.Message)); }
                 done(r.Title != "" ? r.Title : "Full checkup", rows, null);
             }, TaskCreationOptions.LongRunning);
         }

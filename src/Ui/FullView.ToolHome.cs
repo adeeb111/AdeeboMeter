@@ -270,7 +270,7 @@ namespace AdeeboMeter
                             px = pr.X - 10 * S;
                         }
                     }
-                    if (tbLast.ContainsKey(t.Id)) { using (var db = new SolidBrush(Theme.Green)) g.FillEllipse(db, px - 6 * S, r.Y + (r.Height - 6 * S) / 2, 6 * S, 6 * S); px -= 14 * S; }   /* run this session */
+                    PrevRun lastRun; if (tbLast.TryGetValue(t.Id, out lastRun) && lastRun.Rows != null) { Draw.LvDot(g, ToolMemory.Level(new ToolMemory.Res { Rows = lastRun.Rows }), px - 8 * S, r.Y + (r.Height - 8 * S) / 2, 8 * S, 8 * S); px -= 16 * S; }   /* run this session: what it found, the rule of Every tool */
                     float ty = r.Y + (r.Height - (where != "" ? 36 * S : 18 * S)) / 2;
                     Draw.Str(g, title, Draw.fBodyB, ink, new RectangleF(r.X + 14 * S, ty, px - r.X - 20 * S, 22 * S), nowrap);
                     if (where != "") Draw.Str(g, where, Draw.fSmall, muted, new RectangleF(r.X + 14 * S, ty + 20 * S, px - r.X - 20 * S, 18 * S), nowrap);
@@ -309,7 +309,7 @@ namespace AdeeboMeter
                 // all questions
                 /* design 3: the page header ("Toolbox", its count) sits above the search now, for every view (tbPageHead, 2 Dec) */
                 var sn = snap;
-                if (sn != null && sn.Level >= 1 && !string.IsNullOrEmpty(sn.Headline))
+                if (sn != null && (sn.Level == 1 || sn.Level == 2) && !string.IsNullOrEmpty(sn.Headline))
                 {
                     // "Right now": only when something is off - the headline and the question that fits it
                     string fit = sn.Path != null && sn.Path.Length > 1 && sn.Path[1] == 2 ? "join" : "slow"; var fq = Questions.First(z => z[0] == fit);

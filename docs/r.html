@@ -83,11 +83,11 @@ textarea{width:100%;min-height:150px;border:1px solid var(--line);border-radius:
   function grade(k, x) {
     if (isNaN(x)) return [3, "not measured"];
     switch (k) {
-      case "gw": return x < 10 ? [0, "your home network is quick"] : x < 40 ? [1, "slow for a home network"] : [2, "your home network is struggling"];
-      case "ping": return x < 40 ? [0, "great for calls and games"] : x < 100 ? [1, "fine for browsing, laggy for games"] : [2, "slow - calls and games suffer"];
+      case "gw": return x < 25 ? [0, "your home network is quick"] : x < 50 ? [1, "slow for a home network"] : [2, "your home network is struggling"];
+      case "ping": return x < 100 ? [0, "good for calls and games"] : x < 150 ? [1, "fine for browsing, laggy for games"] : [2, "slow - calls and games suffer"];
       case "jit": return x < 10 ? [0, "steady"] : x < 30 ? [1, "wobbly - calls may stutter"] : [2, "very unsteady"];
-      case "loss": return x < 0.5 ? [0, "nothing lost"] : x < 2 ? [1, "a little lost"] : [2, "packets are being lost"];
-      case "dns": return x < 50 ? [0, "names answer fast"] : x < 200 ? [1, "names are slow"] : [2, "names are very slow"];
+      case "loss": return x < 0.5 ? [0, "nothing lost"] : x <= 2 ? [1, "a little lost"] : [2, "packets are being lost"];
+      case "dns": return x < 300 ? [0, "names answer well"] : x < 1000 ? [1, "names are slow"] : [2, "names are very slow"];
       case "wifi": return x >= 60 ? [0, "strong signal"] : x >= 40 ? [1, "weak - move closer"] : [2, "very weak signal"];
       case "cpu": case "mem": return x < 80 ? [0, "room to spare"] : x < 95 ? [1, "busy"] : [2, "maxed out"];
       default: return [3, ""];
@@ -120,8 +120,9 @@ textarea{width:100%;min-height:150px;border:1px solid var(--line);border-radius:
     series.forEach(function (x, i) {
       var X = pad + i * bw + 1;
       if (x !== null && isNaN(x)) return;
+      if (x == null && lossSeries) return;   /* the router, per minute: an empty minute was not measured (the PC slept), not lost */
       if (x == null) { s += '<rect x="' + X + '" y="' + (H - 16) + '" width="' + Math.max(2, bw - 2) + '" height="16" rx="2" fill="var(--red)"/>'; return; }
-      var h = Math.max(2, (H - 10) * x / max), c = lossSeries && lossSeries[i] >= 2 ? "var(--red)" : x > max * 0.6 && maxFloor < 100 ? "var(--amber)" : color;
+      var h = Math.max(2, (H - 10) * x / max), c = lossSeries && lossSeries[i] >= 10 ? "var(--red)" : x > max * 0.6 && maxFloor < 100 ? "var(--amber)" : color;
       s += '<rect x="' + X + '" y="' + (H - h) + '" width="' + Math.max(2, bw - 2) + '" height="' + h + '" rx="2" fill="' + c + '"/>';
     });
     if (vals.some(function (v) { return v >= 990; })) s += '<text x="' + W + '" y="12" font-size="11" fill="var(--muted)" text-anchor="end">top = 1 s or more</text>';

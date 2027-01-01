@@ -85,7 +85,7 @@ namespace AdeeboMeter
             what = what.Trim(); if (what != "" && !what.EndsWith(".", StringComparison.Ordinal)) what += ".";
             string q = (group ?? "").Trim(); if (q != "") q = " Use it for: " + q.Substring(0, 1) + q.Substring(1).ToLowerInvariant().TrimEnd('?', ' ') + ".";
             var ex = Examples.Get(id); var fields = ex == null ? new List<string>() : ex.Rows.Where(r => r.Length > 1 && r[0] != "-1" && r[1] != "").Select(r => r[1]).Distinct().Take(8).ToList();
-            string back = fields.Count > 0 ? " Returns rows (level, name, value, advice): " + string.Join(", ", fields) + "." : " Returns rows: level (0 fine, 1 worth a look, 2 problem), name, value, advice.";
+            string back = fields.Count > 0 ? " Returns rows (level, name, value, advice): " + string.Join(", ", fields) + "." : " Returns rows: level (0 fine, 1 worth a look, 2 problem, 3 information or not known), name, value, advice.";
             return what + q + back;
         }
         // an input's choices from its hint: "Type - A, AAAA, MX or TXT" -> A, AAAA, MX, TXT; "files (default), server or client" ->

@@ -21,13 +21,13 @@ namespace AdeeboMeter
                 int lv; int.TryParse(r[0], out lv); Color col = lv == 2 ? ShRed : lv == 1 ? ShAmber : r[1] == "Verdict" && lv == 0 ? ShGreen : ShFg;
                 O(c, ("  " + r[1].Trim() + ":").PadRight(30), ShBlue); OL(c, r[2], col);
             }
-            ToolLevel(null, rows, -1);
+            if (AgentInput.Measured(rows)) ToolLevel(null, rows, -1); else NoLevel();
         }
         int GpuStat(List<string> a, ShCtx c)
         {
             if (a.Contains("--help") || a.Contains("-h")) { OL(c, "gpustat [who|hist] [-j] - the graphics card now: busy per engine, its memory and who holds it, temperature, power, clocks, what holds it back. who: the programs on it. hist: the last 24 hours (one line a minute). -j: JSON. Reads only."); return 0; }
             var s = GpuNow.Get(2);
-            if (a.Contains("-j") || a.Contains("--json")) { OL(c, AdeeboMeter.Json.Write(GpuNow.ToDict(s))); int lj; GpuNow.Verdict(s, out lj); lock (Env.Vars) Env.Vars["LEVEL"] = (lj == 3 ? 0 : lj).ToString(CultureInfo.InvariantCulture); return 0; }
+            if (a.Contains("-j") || a.Contains("--json")) { OL(c, AdeeboMeter.Json.Write(GpuNow.ToDict(s))); int lj; GpuNow.Verdict(s, out lj); lock (Env.Vars) Env.Vars["LEVEL"] = (lj == 3 ? -1 : lj).ToString(CultureInfo.InvariantCulture); return 0; }
             if (a.Contains("who"))
             {
                 if (s == null || !s.Real) { OL(c, "no graphics card was read", ShDim); return 1; }

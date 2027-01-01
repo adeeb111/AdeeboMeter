@@ -1657,7 +1657,7 @@ namespace AdeeboMeter
                 text = chgBadgeText; lv = chgBadgeLv;
             }
             else if (t == "live") { text = live.Running ? "REC" : ""; lv = 2; }
-            else if (t == "link") { var ls = linkSnap; text = ls != null && ls.Level > 0 ? "!" : ""; lv = ls != null ? ls.Level : -1; }
+            else if (t == "link") { var ls = linkSnap; text = ls != null && (ls.Level == 1 || ls.Level == 2) ? "!" : ""; lv = ls != null ? ls.Level : -1; }
             else if (t == "dest") { text = pinRunning || destRunning ? "..." : ""; lv = 4; }
             else if (t == "guide") { text = guideBusy ? "..." : ""; lv = 4; }
         }
@@ -1709,7 +1709,7 @@ namespace AdeeboMeter
             Task.Factory.StartNew(() =>
             { var __bz = Busy.Begin(L.T("Checking the destination")); try { 
                 try { DestCheck.Run(input, r, delegate { }, M); }
-                catch (Exception e) { r.Verdict = "Check failed: " + e.Message; r.Level = 1; r.Done = true; Program.Log("dest: " + e); }
+                catch (Exception e) { r.Verdict = "Check failed: " + e.Message; r.Level = 3; r.Done = true; Program.Log("dest: " + e); }
                 finally
                 {
                     destRunning = false;

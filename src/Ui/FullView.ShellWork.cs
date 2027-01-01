@@ -205,6 +205,15 @@ namespace AdeeboMeter
             @"|(?<time>\b\d{4}[-/]\d\d[-/]\d\d(?:[T ]\d\d:\d\d(?::\d\d(?:\.\d+)?)?)?\b|\b\d\d:\d\d:\d\d(?:\.\d+)?\b)" +
             @"|(?<num>\b\d+(?:\.\d+)?\s?(?:ms|us|%|[KMGT]i?B|[kMG]bps|bps|dBm|dB|pps)\b)",
             RegexOptions.IgnoreCase | RegexOptions.Compiled | RegexOptions.CultureInvariant);
+        // a bad word that says there is none of it ("0% packet loss", "no errors", "drops: 0") or a speed ("Down 45 Mb/s") isn't red (1 Jan 2027)
+        static readonly Regex HlNo = new Regex(@"(?:(?<![\d.,])0(?:[.,]0+)?\s?%?|\b(?:no|none|without|zero|never))\s+(?:packets?\s+|replies\s+)?$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(200));
+        static readonly Regex HlZero = new Regex(@"^\s*[:=]?\s*(?:0(?:[.,]0+)?\s*%?(?![\d.,])|none\b)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(200));
+        static readonly Regex HlSpeed = new Regex(@"^\s*:?\s*[\d.,]+\s?(?:[kMGT]?i?[bB](?:it)?(?:ps|/s)?)\b", RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(200));
+        static bool HlNone(string t, Match m)
+        {
+            string before = t.Substring(Math.Max(0, m.Index - 24), Math.Min(24, m.Index)), after = t.Substring(m.Index + m.Length, Math.Min(24, t.Length - m.Index - m.Length));
+            return HlNo.IsMatch(before) || HlZero.IsMatch(after) || m.Value.Equals("down", StringComparison.OrdinalIgnoreCase) && HlSpeed.IsMatch(after);
+        }
         internal List<TermView.Seg> ShHighlight(string t)
         {
             var ms = HlRx.Matches(t); if (ms.Count == 0) return null;
@@ -212,7 +221,7 @@ namespace AdeeboMeter
             foreach (Match m in ms)
             {
                 if (m.Index > at) o.Add(new TermView.Seg(t.Substring(at, m.Index - at), ShFg));
-                Color col = m.Groups["bad"].Success ? ShRed : m.Groups["warn"].Success ? ShAmber : m.Groups["ok"].Success ? ShGreen : m.Groups["ip"].Success ? ShCyan : m.Groups["time"].Success ? ShPurple : ShBlue;
+                Color col = m.Groups["bad"].Success ? (HlNone(t, m) ? ShFg : ShRed) : m.Groups["warn"].Success ? ShAmber : m.Groups["ok"].Success ? ShGreen : m.Groups["ip"].Success ? ShCyan : m.Groups["time"].Success ? ShPurple : ShBlue;
                 o.Add(new TermView.Seg(m.Value, col)); at = m.Index + m.Length;
             }
             if (at < t.Length) o.Add(new TermView.Seg(t.Substring(at), ShFg));
