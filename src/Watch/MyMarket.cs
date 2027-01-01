@@ -201,10 +201,17 @@ namespace AdeeboMeter
         // the exchange's time, or null on a full day. London: 12:30 on the last weekday before Christmas and New Year (LSE
         // business days, 24/31 Dec 2026 and 22/29 Dec 2028). Sydney: 14:10 on 24 and 31 December (ASX Trade calendar 2026).
         // Madrid: 14:00 on 24 and 31 December (BME session calendars 2025 and 2026). Paris: 14:05 on 24 and 31 December
-        // (Euronext half trading days, 2026 and 2027 calendars).
+        // (Euronext half trading days, 2026 and 2027 calendars). Stockholm: 13:00 on the day before Epiphany, before Good Friday,
+        // before Labour Day, before Ascension Day and before All Saints' Day (Nasdaq Stockholm half days 2026 and 2027).
         public static TimeSpan? EarlyClose(string exchange, DateTime day)
         {
-            var d = day.Date; if (d.Month != 12 || d.DayOfWeek == DayOfWeek.Saturday || d.DayOfWeek == DayOfWeek.Sunday) return null;
+            var d = day.Date; if (d.DayOfWeek == DayOfWeek.Saturday || d.DayOfWeek == DayOfWeek.Sunday) return null;
+            if (exchange == "Stockholm")
+            {
+                var ea = Markets.Easter(d.Year); bool saints = d.DayOfWeek == DayOfWeek.Friday && d >= new DateTime(d.Year, 10, 30) && d <= new DateTime(d.Year, 11, 5);   /* All Saints' is the Saturday from 31 Oct to 6 Nov */
+                return d.Month == 1 && d.Day == 5 || d == ea.AddDays(-3) || d.Month == 4 && d.Day == 30 || d == ea.AddDays(38) || saints ? new TimeSpan(13, 0, 0) : (TimeSpan?)null;
+            }
+            if (d.Month != 12) return null;
             Func<int, DateTime> lastWeekday = dd => { var t = new DateTime(d.Year, 12, dd); while (t.DayOfWeek == DayOfWeek.Saturday || t.DayOfWeek == DayOfWeek.Sunday) t = t.AddDays(-1); return t; };
             switch (exchange)
             {

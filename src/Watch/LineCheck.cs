@@ -74,7 +74,12 @@ namespace AdeeboMeter
             r.Days = days.Select(d => d.Start.Date).Distinct().Count();
             r.DaysClean = days.GroupBy(d => d.Start.Date).Count(g => g.All(s => s.Dips.Count == 0));
             if (!hasBroker) { r.Verdict = "Pick your broker"; r.Line = "Choose your broker below and AdeeboMeter checks the line to it."; return r; }
-            if (far.Count == 0 && lost == 0)
+            // the internet answers, the broker never did: some brokers ignore such a knock. One that used to answer and now doesn't is a fault
+            if (far.Count == 0 && lost > 0 && !double.IsNaN(net) && double.IsNaN(r.Usual))
+            {
+                r.Verdict = "Can't time your broker"; r.Line = string.Format(L.T("None of {0} knocks were answered, but the internet works ({1} ms). Some brokers ignore them, so this can't be judged."), lost, net.ToString("0", CultureInfo.InvariantCulture));
+            }
+            else if (far.Count == 0 && lost == 0)
             {
                 r.Verdict = double.IsNaN(net) ? "Not checked yet" : "Not watching right now";
                 r.Line = double.IsNaN(net) ? L.T("Press Check my line for a 20-second look.") : string.Format(L.T("The internet answers in {0} ms. Press Check my line to time your broker itself."), net.ToString("0", CultureInfo.InvariantCulture));
@@ -105,7 +110,7 @@ namespace AdeeboMeter
             int provDips = dips.Count(d => d.Blame == "provider");
             if (provDips > 0) { var last = dips.Where(d => d.Blame == "provider").OrderByDescending(d => d.T).First(); tips.Add(new StreamCheck.Tip { Title = provDips == 1 ? "Your provider had a dip this week." : string.Format(L.T("Your provider had {0} dips this week."), provDips), Body = "If it happens again, make a report: it shows where the loss started.", Seen = last.T.ToString(AdeeboMeter.Draw.Loc("ddd d, h:mm tt"), CultureInfo.CurrentCulture) }); }
             int farDips = dips.Count(d => d.Blame == "far");
-            if (farDips > 0) tips.Add(new StreamCheck.Tip { Title = farDips == 1 ? "Your broker's side was slow once this week." : string.Format(L.T("Your broker's side was slow {0} times this week."), farDips), Body = "That part isn't your line. Their status page may say why.", Seen = L.T("this week's sessions") });
+            if (farDips > 0) tips.Add(new StreamCheck.Tip { Title = farDips == 1 ? "Your broker's side was slow once this week." : string.Format(L.T("Your broker's side was slow {0} times this week."), farDips), Body = "Your own line showed no trouble then. Their status page may say why.", Seen = L.T("this week's sessions") });
             if (!double.IsNaN(cpu) && cpu > 85) tips.Add(new StreamCheck.Tip { Title = "This PC is very busy.", Body = "Close what's using the processor before the open: a busy PC delays everything you click.", Seen = "CPU " + cpu.ToString("0", CultureInfo.InvariantCulture) + "%" });
             else if (!double.IsNaN(cpu) && cpu <= 50) tips.Add(new StreamCheck.Tip { Title = "This PC is ready.", Body = "Nothing heavy is running.", Seen = "CPU " + cpu.ToString("0", CultureInfo.InvariantCulture) + "%" });
             for (int i = 0; i < tips.Count; i++) tips[i].Rank = i + 1;

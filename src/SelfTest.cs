@@ -2093,7 +2093,7 @@ namespace AdeeboMeter
                 Func<WatchKit.Sample> ok = () => new WatchKit.Sample { T = DateTime.Now, Router = 3, Net = 20, Far = 40, Down = 8, Cpu = 10, Wifi = true, Signal = 80 };
                 var s = ok(); if (WatchKit.Judge(s, 40) != null) throw new InvalidOperationException("a healthy path got a verdict");
                 s = ok(); s.Router = 200; s.Net = 400; s.Far = 900; if (WatchKit.Judge(s, 40) != "wifi") throw new InvalidOperationException("slow router on Wi-Fi must blame Wi-Fi, not " + WatchKit.Judge(s, 40));
-                s = ok(); s.Wifi = false; s.RouterLost = true; if (WatchKit.Judge(s, 40) != "home") throw new InvalidOperationException("lost router on a cable must blame the home network");
+                s = ok(); s.Wifi = false; s.RouterLost = true; s.Net = s.Far = double.NaN; s.NetLost = s.FarLost = true; /* 1 Jan: with the internet still answering, a router that misses a ping is only busy */ if (WatchKit.Judge(s, 40) != "home") throw new InvalidOperationException("lost router on a cable must blame the home network");
                 s = ok(); s.NetLost = true; s.Far = 900; if (WatchKit.Judge(s, 40) != "provider") throw new InvalidOperationException("internet loss with a fine router must blame the provider");
                 s = ok(); s.Far = 400; if (WatchKit.Judge(s, 40) != "far") throw new InvalidOperationException("only the server slow must blame the server");
                 s = ok(); s.Far = 100; if (WatchKit.Judge(s, 40) != null) throw new InvalidOperationException("100 ms against a 40 ms normal is not a dip (needs 150 and 3x)");
@@ -2102,7 +2102,7 @@ namespace AdeeboMeter
                 // three bad samples 5 s apart are one dip; a gap of a minute starts another
                 var mk = new WatchKit.DipMaker(); var t0 = new DateTime(2026, 11, 11, 21, 10, 0); var dips = new List<WatchKit.Dip>();
                 Action<int, string> feed = (sec, b) => { var x = ok(); x.T = t0.AddSeconds(sec); if (b == "far") x.Far = 400; if (b == "provider") x.NetLost = true; var d = mk.Add(x, WatchKit.Judge(x, 40), 5, "the stream's server"); if (d != null) dips.Add(d); };
-                feed(0, "far"); feed(5, "far"); feed(10, "provider"); feed(15, null); feed(20, null); feed(80, "provider"); feed(85, null); feed(100, null);
+                feed(0, "far"); feed(5, "far"); feed(10, "provider"); feed(15, null); feed(20, null); feed(75, "provider"); feed(80, "provider"); feed(85, null); /* 1 Jan: two lost - one alone is no dip */ feed(100, null);
                 var last = mk.Close("the stream's server"); if (last != null) dips.Add(last);
                 if (dips.Count != 2 || dips[0].Blame != "far" || dips[0].Secs != 10 || dips[1].Blame != "provider") throw new InvalidOperationException("dips merged wrong: " + string.Join(", ", dips.Select(d => d.Blame + "/" + d.Secs)));
                 if (dips[0].Evidence.IndexOf("The stream's server", StringComparison.Ordinal) < 0) throw new InvalidOperationException("evidence must name the server: " + dips[0].Evidence);
@@ -2184,7 +2184,7 @@ namespace AdeeboMeter
                 var tr = new List<WatchKit.Session> { sess("trade", "wealthsimple.com", new[] { "wifi" }) };
                 var gm = new List<GameHistory.Row> { new GameHistory.Row { T = t0, Game = "valorant", Server = "NA", Avg = 40, P95 = 200, Loss = 0, Gw = 5 }, new GameHistory.Row { T = t0.AddMinutes(1), Game = "valorant", Server = "NA", Avg = 40, P95 = 45, Loss = 0, Gw = 4 } };
                 var outs = new List<Outages.O> { new Outages.O { From = t0, To = t0.AddMinutes(12) } };
-                var r = Weekly.Build(st, tr, gm, outs, t0.Date.AddDays(-6), t0);
+                var r = Weekly.Build(st, tr, gm, outs, t0.Date.AddDays(-6), t0, t => 1 /* 1 Jan: the internet check was bad that minute too */);
                 if (r.Parts.Count != 4 || r.Blame["wifi"] != 3 || r.Blame["provider"] != 2 || Weekly.TopBlame(r) != "wifi") throw new InvalidOperationException("weekly tally: " + string.Join(",", r.Blame.Select(kv => kv.Key + kv.Value)));
                 if (r.Head.IndexOf("Wi-Fi", StringComparison.Ordinal) < 0 || r.Head.IndexOf("3 of 5", StringComparison.Ordinal) < 0) throw new InvalidOperationException("weekly headline: " + r.Head);
                 if (Weekly.Text(r).Split('\n').Length < 5) throw new InvalidOperationException("weekly text");

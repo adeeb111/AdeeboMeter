@@ -771,7 +771,7 @@ tag: A wrong clock breaks the padlock before the network does.
 check: Your PC thinks it's the year 2000. What happens to HTTPS? | Every certificate looks "not yet valid" | Pages load faster | Nothing - the clock doesn't matter | Only video breaks
 line: Certificates have a start and an end date. Your PC checks them against its own clock - so a clock that's far off fails every site at once.
 breaks: All sites showing certificate errors at the same time? Check the clock first (Toolbox › Clock check).
-ladder: Server > Your PC: my certificate, valid Nov 2026 - Nov 2027 | Your PC > Your PC: my clock says 2000 - not valid yet | Your PC > You: certificate error on every site
+ladder: Server > Your PC: my certificate, valid Nov 2026 - May 2027 | Your PC > Your PC: my clock says 2000 - not valid yet | Your PC > You: certificate error on every site
 order: yes
 
 # ---------- Streaming (1.1.5): how video reaches you and why it buffers

@@ -21,16 +21,18 @@ namespace AdeeboMeter
         {
             public DateTime T; public double Router = double.NaN, Net = double.NaN, Far = double.NaN, Down = double.NaN, Cpu = double.NaN;
             public bool RouterLost, NetLost, FarLost, Wifi, NoProbe, Refused;   /* Refused: the host said nothing listens on that port (T167-2) */   /* NoProbe: the far end couldn't be tried (its name didn't resolve) - not a reply, not a loss */ public int Signal = -1; public string Busy = "";
+            public long RouterId, NetId;   /* which ping this is (its time): one answer is looked at many times until the next, and it must count once. 0 = its own */
         }
         public sealed class Dip { public DateTime T; public int Secs; public string Blame = "", Evidence = ""; }
         public sealed class Session
         {
             public string Mode = "", What = "", Via = "", Far = ""; public DateTime Start, End; public double AvgDown = double.NaN, FarNormal = double.NaN;
             public List<Dip> Dips = new List<Dip>();
+            public List<Dip> Pauses = new List<Dip>();   /* no video for a while with the service still connected: you paused, it had enough buffered, or it got stuck. Nothing here can tell which, so they are kept beside the dips and never counted as one */
             public List<float[]> Line = new List<float[]>();   /* one point a minute: minute index, download Mb/s, far ms (NaN as -1) */
             public TimeSpan Length { get { return End - Start; } }
             // a reader's own copy, taken under the writer's lock - never a list that grows while it's read (AM-CG-131/148)
-            public Session Copy() { return new Session { Mode = Mode, What = What, Via = Via, Far = Far, Start = Start, End = End, AvgDown = AvgDown, FarNormal = FarNormal, Dips = Dips.ToList(), Line = Line.Select(p => (float[])p.Clone()).ToList() }; }
+            public Session Copy() { return new Session { Mode = Mode, What = What, Via = Via, Far = Far, Start = Start, End = End, AvgDown = AvgDown, FarNormal = FarNormal, Dips = Dips.ToList(), Pauses = Pauses.ToList(), Line = Line.Select(p => (float[])p.Clone()).ToList() }; }
             public Dictionary<string, int> Tally() { var d = Blames.ToDictionary(b => b, b => 0); foreach (var x in Dips) { int c; if (d.TryGetValue(x.Blame, out c)) d[x.Blame] = c + 1; } return d; }
         }
         public static readonly string[] Blames = { "pc", "wifi", "home", "provider", "far", "unsure" };
@@ -61,13 +63,17 @@ namespace AdeeboMeter
 
         // The verdict for one sample: null = fine. Earliest broken hop wins - a slow router makes everything after it slow
         // too, so it's never the provider's fault when the router itself is struggling.
-        public static string Judge(Sample s, double farNormal)
+        // A router too busy to answer a ping still passes traffic on: when something beyond it answers well, the way through it works.
+        // netNormal: this line's own usual (NaN = not known) - satellite is always far over 250 ms, and that is no fault.
+        public static string Judge(Sample s, double farNormal, double netNormal = double.NaN)
         {
             if (!double.IsNaN(s.Cpu) && s.Cpu >= 92) return "pc";
-            if (s.RouterLost || (!double.IsNaN(s.Router) && s.Router > 80)) return s.Wifi ? "wifi" : "home";
+            double netMax = Math.Max(250, double.IsNaN(netNormal) ? 0 : netNormal * 2), farMax = Math.Max(150, (double.IsNaN(farNormal) ? 50 : farNormal) * 3);
+            bool past = s.Net <= netMax || s.Far <= farMax, quick = s.Net <= 80 || s.Far <= 80;   /* NaN is neither */
+            if (s.RouterLost && !past || s.Router > 80 && !quick) return s.Wifi ? "wifi" : "home";
             if (s.Wifi && s.Signal >= 0 && s.Signal < 30) return "wifi";
-            if (s.NetLost || (!double.IsNaN(s.Net) && s.Net > 250)) return "provider";
-            if (s.FarLost || (!double.IsNaN(s.Far) && s.Far > Math.Max(150, (double.IsNaN(farNormal) ? 50 : farNormal) * 3))) return "far";
+            if (s.NetLost || s.Net > netMax) return "provider";
+            if (s.FarLost || s.Far > farMax) return "far";
             return null;
         }
         static string Cap(string t) { return string.IsNullOrEmpty(t) ? t : char.ToUpperInvariant(t[0]) + t.Substring(1); }
@@ -86,10 +92,26 @@ namespace AdeeboMeter
             }
         }
 
-        // Bad samples close together become one dip; its verdict is the most common one inside it.
+        // Bad samples close together become one dip; its verdict is the most common one inside it. One lost reply alone is
+        // ordinary on any line: loss makes a dip when two pings or more went missing close together, or three within 5 minutes.
         public sealed class DipMaker
         {
-            readonly List<Tuple<Sample, string>> run = new List<Tuple<Sample, string>>(); DateTime lastBad = DateTime.MinValue;
+            readonly List<Tuple<Sample, string>> run = new List<Tuple<Sample, string>>(), lone = new List<Tuple<Sample, string>>(); DateTime lastBad = DateTime.MinValue; const int LoneSec = 300;
+            // the pings that went missing in it, each once; solid: something was measured bad, not only silent
+            static List<string> Lost(List<Tuple<Sample, string>> l, out bool solid)
+            {
+                var ids = new List<string>(); solid = false; Func<long, Sample, string> id = (x, s) => (x != 0 ? x : s.T.Ticks).ToString(CultureInfo.InvariantCulture);
+                foreach (var r in l)
+                {
+                    var s = r.Item1; bool any = false; if (r.Item2 == "pc") { solid = true; continue; }
+                    if (r.Item2 == "far") { if (s.FarLost) { ids.Add("f" + id(0, s)); any = true; } }
+                    else { if (s.NetLost && (r.Item2 == "provider" || s.RouterLost)) { ids.Add("n" + id(s.NetId, s)); any = true; } if (s.RouterLost && r.Item2 != "provider") { ids.Add("r" + id(s.RouterId, s)); any = true; } }
+                    solid |= !any;
+                }
+                return ids.Distinct().ToList();
+            }
+            static bool Real(List<Tuple<Sample, string>> l, int atLeast) { bool solid; int n = Lost(l, out solid).Count; return solid || n >= atLeast; }
+            public bool Seen { get { return run.Count > 0 && Real(run, 2); } }   /* the run going on now is more than one lost reply */
             public Dip Add(Sample s, string blame, int gapSec, string farName)
             {
                 Dip done = null;
@@ -103,11 +125,16 @@ namespace AdeeboMeter
             }
             public Dip Close(string farName)
             {
-                if (run.Count == 0) return null;
-                string b = run.GroupBy(r => r.Item2).OrderByDescending(gr => gr.Count()).ThenBy(gr => Array.IndexOf(Blames, gr.Key)).First().Key;
-                var worst = run.Where(r => r.Item2 == b).Last().Item1;
-                var d = new Dip { T = run[0].Item1.T, Secs = Math.Max(1, (int)(lastBad - run[0].Item1.T).TotalSeconds), Blame = b, Evidence = Evidence(worst, b, farName) };
-                run.Clear(); return d;
+                if (run.Count == 0) return null; var l = run.ToList(); run.Clear(); bool solid, apart = false;
+                if (!Real(l, 2))
+                {
+                    lone.AddRange(l); lone.RemoveAll(r => Math.Abs((lastBad - r.Item1.T).TotalSeconds) > LoneSec); if (!Real(lone, 3)) return null;
+                    l = lone.OrderBy(r => r.Item1.T).ToList(); lone.Clear(); apart = true;
+                }
+                string b = l.GroupBy(r => r.Item2).OrderByDescending(gr => gr.Count()).ThenBy(gr => Array.IndexOf(Blames, gr.Key)).First().Key;
+                var worst = l.Where(r => r.Item2 == b).Last().Item1; string ev = Evidence(worst, b, farName); int n = Lost(l.Where(r => r.Item2 == b).ToList(), out solid).Count(x => x[0] == (b == "provider" ? 'n' : b == "far" ? 'f' : 'r'));
+                if (n > 1) { string many = n.ToString(CultureInfo.InvariantCulture) + " replies"; ev = ev.Replace(" lost a reply", " lost " + many); if (apart) ev = ev.Replace(" stopped answering", " missed " + many); }
+                return new Dip { T = l[0].Item1.T, Secs = Math.Max(1, (int)(l[l.Count - 1].Item1.T - l[0].Item1.T).TotalSeconds), Blame = b, Evidence = ev };
             }
             public bool Open { get { return run.Count > 0; } }
         }
@@ -126,8 +153,13 @@ namespace AdeeboMeter
               .Append(N(s.AvgDown)).Append('\t').Append(N(s.FarNormal)).Append('\t');
             sb.Append(string.Join(";", s.Dips.Select(d => d.T.ToString("o", CultureInfo.InvariantCulture) + "|" + d.Secs + "|" + d.Blame + "|" + Clean(d.Evidence)))).Append('\t');
             sb.Append(string.Join(";", s.Line.Select(p => p[0].ToString("0", CultureInfo.InvariantCulture) + "~" + p[1].ToString("0.#", CultureInfo.InvariantCulture) + "~" + p[2].ToString("0", CultureInfo.InvariantCulture))));
+            if (s.Pauses.Count > 0) sb.Append('\t').Append(string.Join(";", s.Pauses.Select(d => d.T.ToString("o", CultureInfo.InvariantCulture) + "|" + d.Secs)));
             return sb.ToString();
         }
+        // kept before pauses had their own place, and when one lost reply still made a dip
+        static bool OldPause(Dip d) { return d.Blame == "unsure" && d.Evidence.StartsWith("no video arrived", StringComparison.Ordinal); }
+        static bool OldLone(Dip d) { return d.Secs <= 1 && (d.Evidence.Contains(" lost a reply") || d.Evidence.Contains(" stopped answering")); }
+        internal const string PauseSays = "Paused or buffered: no video arrived, and the service stayed connected.";
         public static Session Decode(string line)
         {
             var f = line.Split('\t'); if (f.Length < 11 || f[0] != "1") return null;
@@ -139,7 +171,13 @@ namespace AdeeboMeter
             {
                 var p = d.Split('|'); DateTime t; int secs;
                 if (p.Length < 4 || !DateTime.TryParse(p[0], CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out t) || !int.TryParse(p[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out secs) || secs < 0) continue;
-                s.Dips.Add(new Dip { T = t, Secs = secs, Blame = Blames.Contains(p[2]) ? p[2] : "unsure", Evidence = p[3] });
+                var dip = new Dip { T = t, Secs = secs, Blame = Blames.Contains(p[2]) ? p[2] : "unsure", Evidence = p[3] };
+                if (OldPause(dip)) { dip.Evidence = PauseSays; s.Pauses.Add(dip); } else if (!OldLone(dip)) s.Dips.Add(dip);
+            }
+            if (f.Length > 11) foreach (var d in f[11].Split(Semi, StringSplitOptions.RemoveEmptyEntries).Take(2000))
+            {
+                var p = d.Split('|'); DateTime t; int secs;
+                if (p.Length >= 2 && DateTime.TryParse(p[0], CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out t) && int.TryParse(p[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out secs) && secs >= 0) s.Pauses.Add(new Dip { T = t, Secs = secs, Blame = "unsure", Evidence = PauseSays });
             }
             foreach (var pt in f[10].Split(Semi, StringSplitOptions.RemoveEmptyEntries).Take(2000))
             {
@@ -227,6 +265,7 @@ namespace AdeeboMeter
                     sb.AppendLine(d.T.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) + "  " + d.Secs + " s  " + d.Evidence);
                 if (prov.Count > 500) sb.AppendLine("...and " + (prov.Count - 500) + " more (the History page has them all).");
             }
+            int rests = ss.Sum(s => s.Pauses.Count); if (rests > 0) sb.AppendLine(rests + (rests == 1 ? " time" : " times") + " no video arrived for a while: paused or buffered, not counted as a dip.");
             if (past == 0 && dips.Count == 0) sb.AppendLine("No dips this month.");
             return sb.ToString();
         }

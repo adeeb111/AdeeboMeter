@@ -61,7 +61,7 @@ namespace AdeeboMeter
             if (norm != "") return r.Say(norm); if (which) return RuleOf(key) != "" ? r.Say(RuleOf(key)) : Vague();
             if (was.StartsWith("past:net", StringComparison.Ordinal) || was == "fact:outages" || was == "past:all")
             {
-                var o = Outages.Last(M, 30); r.Chips.Add(Open("outages")); return r.Say("A line that works has no outages. In the last 30 days yours has " + N(o.Count) + " on record" + (o.Count == 0 ? "" : ", " + Dur(o.Sum(x => x.Len.TotalMinutes)) + " in all") + ". " + (o.Count == 0 ? "So that is as it should be." : o.Count <= 2 ? "One or two short ones in a month happen on most lines." : "That is more than a good line has: Report for my provider puts them in order."));
+                var o = Outages.Last(M, 30); r.Chips.Add(Open("outages")); return r.Say("A line that works has no outages. In the last 30 days yours has " + N(o.Count) + " on record" + (o.Count == 0 ? "" : ", " + Dur(o.Sum(x => x.Len.TotalMinutes)) + " in all") + ". " + (o.Count == 0 ? AsShould(History.Days().Count(d => d > DateTime.Today.AddDays(-30) && d <= DateTime.Today)) : o.Count <= 2 ? "One or two short ones in a month happen on most lines." : "That is more than a good line has: Report for my provider puts them in order."));
             }
             if (key == "" || Measures.All(x => x[0] != key)) return was == "" ? Vague() : r.Say("I have nothing to compare that with. I can judge a ping, lost packets, jitter, the Wi-Fi signal, the processor, the memory and the battery: ask for example \"is my ping normal\".");
             var m = Measures.First(x => x[0] == key); var now = DateTime.Now; var w = wt == "" ? new When() : WhenIn(wt, now); double v, us; string at;
@@ -265,6 +265,7 @@ namespace AdeeboMeter
         internal static string Ends(Outages.O x) { return NoEnd(x) ? ", end not seen" : " to " + (x.Ongoing ? "now" : Clk(x.To)); }
         internal static string Took(Outages.O x) { return NoEnd(x) ? "" : " (" + Dur(x.Len.TotalMinutes) + ")"; }
         static string Line1(Outages.O x, bool day) { return (day ? DayName(x.From) + ", " : "") + Clk(x.From) + Ends(x) + (day ? "" : Took(x)); }
+        internal static string AsShould(int kept) { return kept >= 30 ? "So that is as it should be." : kept == 0 ? "But nothing was recorded in that time, so it isn't known." : "AdeeboMeter recorded " + N(kept) + " of those 30 days, and on those it was as it should be; the rest isn't known."; }
         static string Days1(List<DateTime> kept, DateTime from, DateTime to) { int all = Math.Max(1, (int)Math.Ceiling((to - from.Date).TotalDays)); return kept.Count >= all ? "" : "AdeeboMeter recorded " + N(kept.Count) + " of those " + N(all) + " days; the rest isn't known."; }
         // every day a sentence names: "thursday or friday", "from monday to wednesday"
         static List<When> DaysIn(string t, DateTime now)

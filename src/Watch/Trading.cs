@@ -93,9 +93,10 @@ namespace AdeeboMeter
             if (hostIp != null) { s.Far = GamePing.TcpMs(hostIp, port, 1500); s.FarLost = double.IsNaN(s.Far); if (!s.FarLost) Status = ""; else if (GamePing.LastRefused) { s.Refused = true; s.NoProbe = true; Status = hn + " refused on port " + port + " - nothing listens there; check the port in Trading."; } }   /* 19 Dec (T169-1): refused is not a lost packet */
             lock (m.L)
             {
-                s.Router = m.GwPing.Last; s.RouterLost = m.GwEverReplied && double.IsNaN(s.Router); s.Net = m.NetPing.Last; s.NetLost = m.NetEverReplied && double.IsNaN(s.Net);
+                s.Router = m.GwPing.Last; s.RouterLost = m.GwEverReplied && double.IsNaN(s.Router); s.Net = m.NetPing.Last; s.NetLost = m.NetEverReplied && double.IsNaN(s.Net); s.RouterId = m.GwAt.Ticks; s.NetId = m.NetAt.Ticks;
                 s.Cpu = m.Cpu.Last; s.Wifi = m.AdapterKind == "Wi-Fi"; s.Signal = m.WifiSignal;
             }
+            double ug, un; Baseline.Usual(Brain.NetKey, out ug, out un);
             lock (k)
             {
                 if (Day == null) return;
@@ -103,12 +104,13 @@ namespace AdeeboMeter
                 if (Day.Start.Date != DateTime.Today || Day.Far != host) { Close(); Day = new WatchKit.Session { Mode = "trade", What = host, Via = "", Far = host, Start = DateTime.Now, End = DateTime.Now }; }
                 Samples.Add(s); while (Samples.Count > 600 / Sec) Samples.RemoveAt(0);   /* the last 10 minutes */
                 var farOk = Samples.Where(z => !double.IsNaN(z.Far)).Select(z => z.Far).ToList(); double normal = Streams.Median(farOk);
-                // the trader's own rule: over 100 ms to the broker, or a lost reply, is a moment to wait
-                string blame = WatchKit.Judge(s, normal);
-                if (blame == null && (!double.IsNaN(s.Far) && s.Far > 100)) blame = "far";
+                // the trader's own rule: over 100 ms to the broker is a moment to wait. A broker that is always that far away
+                // isn't having a slow moment: the headline says it, no dip and no alert is made of it
+                string blame = WatchKit.Judge(s, normal, un);
+                if (blame == null && SlowNow(s.Far, UsualFar(normal))) blame = "far";
                 if (blame == "far" && s.FarLost && farOk.Count == 0) blame = null;
                 var d = maker.Add(s, blame, Sec, FarName); if (d != null) Day.Dips.Add(d);
-                if (blame != null && Cfg.TradeAlert) Alerts.Raise("broker", "trade", 1, "Slow connection to your broker", WatchKit.BlameName(blame, FarName) + ": " + WatchKit.Evidence(s, blame, FarName), "trade", "", 2);
+                if (blame != null && maker.Seen && Cfg.TradeAlert) Alerts.Raise("broker", "trade", 1, "Slow connection to your broker", WatchKit.BlameName(blame, FarName) + ": " + WatchKit.Evidence(s, blame, FarName), "trade", "", 2);
                 int mi = (int)(s.T - Day.Start).TotalMinutes;
                 // AM-CG-118: one point a minute, the WORST of that minute (a lost reply beats any time), not the first
                 float fv = s.NoProbe ? float.NaN : double.IsNaN(s.Far) ? -1f : (float)s.Far;
@@ -128,6 +130,8 @@ namespace AdeeboMeter
             Day = null; Samples.Clear(); sessionFar.Clear();
         }
         static readonly List<double> sessionFar = new List<double>();
+        static double UsualFar(double lately) { return sessionFar.Count >= 6 ? Streams.Median(sessionFar) : lately; }   /* caller holds k */
+        internal static bool SlowNow(double far, double usual) { return far > 100 && !(far <= usual * 1.5); }
         static readonly List<WatchKit.Session> unsaved = new List<WatchKit.Session>();
         static void Flush() { WatchKit.Session[] l; lock (unsaved) { l = unsaved.ToArray(); unsaved.Clear(); } foreach (var s in l) WatchKit.Save(s); }
         // the verdict line at the top of the panel
@@ -142,7 +146,10 @@ namespace AdeeboMeter
                 if (last.NoProbe) return Status != "" ? Status : "Can't reach the broker's name - no reading";
                 var recent = Samples.Skip(Math.Max(0, Samples.Count - 5)).ToList();
                 bool heard = Samples.Any(z => !double.IsNaN(z.Far));   /* 21 Dec: a broker that never answered a knock (some block it) is not a slow line - Step gives no verdict on it either */
-                bool bad = recent.Any(z => (z.FarLost && heard) || (!double.IsNaN(z.Far) && z.Far > 100) || z.RouterLost || z.NetLost);
+                // the router or the internet check missing one ping says nothing about the broker while the broker answers
+                bool lost = recent.Any(z => z.FarLost && heard) || recent.Count(z => z.FarLost && (z.RouterLost || z.NetLost)) >= 2, slow = recent.Any(z => z.Far > 100), bad = lost || slow;
+                double usual = UsualFar(Streams.Median(Samples.Where(z => !double.IsNaN(z.Far)).Select(z => z.Far).ToList()));
+                if (slow && !lost && !recent.Any(z => SlowNow(z.Far, usual))) { lv = 2; return "Your broker always takes over 100 ms from here: slow for quick orders"; }
                 if (!bad && double.IsNaN(last.Far)) { lv = 3; return Status != "" ? Status : "Waiting for " + FarName + " to answer..."; }
                 lv = bad ? 2 : 0;
                 // AM-CG-105: what was measured is the connection, not whether orders go through - the words say so

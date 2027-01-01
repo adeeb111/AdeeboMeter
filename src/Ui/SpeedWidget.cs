@@ -169,7 +169,7 @@ namespace AdeeboMeter
                 if (apps)
                 {
                     using (var hb = new SolidBrush(Theme.Muted)) g.DrawString(Kit.Sent("BUSIEST APPS (CPU)"), fTiny, hb, pad, y + 4 * S); y += 22 * S;
-                    if (top.Count == 0) { g.DrawString(L.T("Nothing busy."), fSmall, muted, pad, y); y += 19 * S; }
+                    if (top.Count == 0) { g.DrawString(L.T(s.TopCpu == null || s.TopCpu.Count == 0 ? "Not measured yet" : "Nothing busy."), fSmall, muted, pad, y); y += 19 * S; }
                     foreach (var a in top)
                     {
                         using (var sf = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })

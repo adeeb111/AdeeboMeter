@@ -23,7 +23,7 @@ namespace AdeeboMeter
             new[] { "site", "A site or app won't open", "site", "open load loading reach website site page app won't wont cannot can't error", "open-website" },
             new[] { "vpn", "Trouble on VPN or the work network", "vpn", "vpn work office corporate remote", "mtu" },
             new[] { "trade", "Broker or trading app lags", "slow", "broker trade trading order orders quotes stock", "inv-connection" },
-            new[] { "pc", "My PC is slow", "pc", "pc computer laptop freeze frozen hot fan cpu memory slow", "background-chatter" },   /* 19 Dec (T3-9): "my PC is slow" opens the PC case - "pc" and "slow" both count here */
+            new[] { "pc", "My PC is slow", "pc", "pc computer laptop windows screen freeze freezes freezing frozen hot fan cpu memory slow", "background-chatter" },   /* 19 Dec (T3-9): "my PC is slow" opens the PC case - "pc" and "slow" both count here */
             new[] { "full", "Check everything", "full", "everything full checkup check all whole", "apps-internet" } };
         static readonly char[] Sep = { ' ', ',', '.', '!', '?', '-', '/' };
         // the best symptom for what someone typed, or null: at least one meaningful word must hit, and plain tool names
