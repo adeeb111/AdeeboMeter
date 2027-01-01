@@ -613,22 +613,38 @@ namespace AdeeboMeter
 
         // ================================================================== MTR / MTU: the path, one stop per router
         sealed class VHop { public string N = "", Ip = "", Val = ""; public int Lv = -1; public bool Dest; }
+        // each router's level as the path's verdict reads it: loss counts from the router where it starts and carries on to the end. One
+        // in the middle that ignores pings is fine, whatever it "loses" (it was red under "No real loss")
+        internal static List<int> HopLvs(List<PathTools.Hop> hops)
+        {
+            int start = PathTools.LossStart(hops), vlv; PathTools.MtrVerdict(hops, out vlv); int last = hops.FindLastIndex(h => h.Sent > 0 && h.Lost < h.Sent);
+            return hops.Select((h, i) =>
+            {
+                if (h.Ip == "") return -1; if (h.Sent <= 0) return 3; double loss = 100.0 * h.Lost / h.Sent;
+                if (last < 0 || h.Reached && loss >= 95) return 2;   /* everything went dark, or the far end did */
+                if (start >= 0 && i >= start) return loss >= 10 ? 2 : loss >= 3 ? 1 : 0;
+                return i == last && loss >= 3 ? (vlv == 3 ? 3 : 1) : 0;
+            }).ToList();
+        }
+        // a packet size on the way: 1492 and the like are an ordinary line (PPPoE), 1280 and up a normal tunnel (as Check a destination says), under that worth a look, red only where big packets vanish
+        internal static int MtuLv(int mtu, bool hole) { return hole ? 2 : mtu <= 0 ? 3 : mtu < 1280 ? 1 : 0; }
         List<VHop> HopsNow()
         {
             var list = new List<VHop>(); bool ex = VisEx();
             if (!ex && tbSel == "mtr" && mtrHops != null)
-                foreach (var h in mtrHops.ToList())
+            {
+                var mh = mtrHops.ToList(); var ml = HopLvs(mh); int mi = 0;
+                foreach (var h in mh)
                 {
                     double loss = h.Sent > 0 ? 100.0 * h.Lost / h.Sent : 0, avg = h.Sent - h.Lost > 0 ? h.Sum / (h.Sent - h.Lost) : double.NaN;
-                    list.Add(new VHop { N = h.N.ToString(CultureInfo.InvariantCulture), Ip = h.Ip, Dest = h.Reached, Val = h.Ip == "" ? "" : PathTools.F(avg) + " ms · " + loss.ToString("0", CultureInfo.CurrentCulture) + "%", Lv = h.Ip == "" ? -1 : loss >= 10 ? 2 : loss >= 3 ? 1 : 0 });
+                    list.Add(new VHop { N = h.N.ToString(CultureInfo.InvariantCulture), Ip = h.Ip, Dest = h.Reached, Val = h.Ip == "" ? "" : PathTools.F(avg) + " ms · " + loss.ToString("0", CultureInfo.CurrentCulture) + "%", Lv = ml[mi++] });
                 }
+            }
             else if (!ex && tbSel == "mtu" && mtuHops != null)
             {
-                int prev = 99999;
                 foreach (var h in mtuHops.ToList())
                 {
-                    bool drop = h.Mtu > 0 && prev < 99999 && h.Mtu < prev; if (h.Mtu > 0) prev = Math.Min(prev, h.Mtu);
-                    list.Add(new VHop { N = h.N.ToString(CultureInfo.InvariantCulture), Ip = h.Ip, Dest = h.Reached, Val = h.Mtu > 0 ? h.Mtu.ToString(CultureInfo.InvariantCulture) : "", Lv = h.Ip == "" ? -1 : h.Mtu <= 0 ? 3 : drop || h.BlackHole ? 2 : h.Mtu < 1500 ? 1 : 0 });
+                    list.Add(new VHop { N = h.N.ToString(CultureInfo.InvariantCulture), Ip = h.Ip, Dest = h.Reached, Val = h.Mtu > 0 ? h.Mtu.ToString(CultureInfo.InvariantCulture) : "", Lv = h.Ip == "" ? -1 : MtuLv(h.Mtu, h.BlackHole) });
                 }
             }
             else
@@ -638,7 +654,7 @@ namespace AdeeboMeter
                     string ipPart = m.Groups[2].Value; var ip2 = Regex.Match(ipPart, @"\(([^)]+)\)"); string shown = ip2.Success ? ipPart.Substring(0, ip2.Index).Trim() : ipPart;
                     double loss = VNum(o[2], @"loss\s*([0-9.]+)%"); string v = o[2];
                     double avg = VNum(v, @"avg\s*([0-9.]+)"); if (!double.IsNaN(avg)) v = avg.ToString("0", CultureInfo.CurrentCulture) + " ms" + (!double.IsNaN(loss) ? " · " + loss.ToString("0", CultureInfo.CurrentCulture) + "%" : "");
-                    int lv = o[0] == "2" ? 2 : o[0] == "1" ? 1 : 0; if (!double.IsNaN(loss) && loss >= 3 && lv == 0) lv = 1;
+                    int lv = o[0] == "2" ? 2 : o[0] == "1" ? 1 : 0;   /* the row's own level: loss at a middle router that doesn't carry on is fine */
                     list.Add(new VHop { N = m.Groups[1].Value, Ip = shown, Val = v, Lv = lv });
                 }
             // 22 Dec (R119 Mika): the last router that answered is the destination only when the trace says it got there

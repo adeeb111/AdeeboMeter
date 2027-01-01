@@ -16,7 +16,7 @@ namespace AdeeboMeter
             {
                 var bad = new List<string>(); var r = FullView.NotRun("Didn't finish", "x"); var rows = new List<string[]> { r };
                 if (r[0] != "3" || r[4] != "u" || AgentInput.Measured(rows) || ToolMemory.Level(new ToolMemory.Res { Rows = rows }) != 3) bad.Add("a check that didn't run");
-                if (FullView.MtuSaid(1500, true)[0] != "0" || FullView.MtuSaid(1500, false)[0] != "3" || FullView.MtuSaid(1420, false)[0] != "1" || FullView.MtuSaid(-1, false)[0] != "3") bad.Add("the biggest packet");
+                if (FullView.MtuSaid(1500, true)[0] != "0" || FullView.MtuSaid(1500, false)[0] != "3" || FullView.MtuSaid(1420, false)[0] != "0" || FullView.MtuSaid(1200, false)[0] != "1" || FullView.MtuSaid(1500, true, true)[0] != "2" || FullView.MtuSaid(-1, false)[0] != "3") bad.Add("the biggest packet");
                 done(bad);
             });
             T("leaf pages2: the phone's loss is the judge's, and real loss still shows", () =>
@@ -53,8 +53,8 @@ namespace AdeeboMeter
             });
             T("leaf pages2: a hop's loss counts only when it carries on", () =>
             {
-                var bad = new List<string>(); Func<int[], string> amber = lost => { var h = lost.Select((l, i) => new PathTools.Hop { N = i + 1, Ip = "192.0.2." + (i + 1), Sent = 100, Lost = l }).ToList(); return string.Join("", h.Select((z, i) => FullView.HopLoses(h, i) ? "1" : "0")); };
-                string a = amber(new[] { 0, 60, 0, 0 }), b = amber(new[] { 0, 30, 32, 31 }), c = amber(new[] { 0, 0, 0, 20 }); if (a != "0000") bad.Add("a router that limits pings: " + a); if (b != "0111") bad.Add("real loss: " + b); if (c != "0001") bad.Add("the last one: " + c);
+                var bad = new List<string>(); Func<int[], bool, string> amber = (lost, end) => { var h = lost.Select((l, i) => new PathTools.Hop { N = i + 1, Ip = "192.0.2." + (i + 1), Sent = 100, Lost = l, Reached = end && i == lost.Length - 1 }).ToList(); return string.Join("", h.Select((z, i) => FullView.HopLoses(h, i) ? "1" : "0")); };
+                string a = amber(new[] { 0, 60, 0, 0 }, true), b = amber(new[] { 0, 30, 32, 31 }, true), c = amber(new[] { 0, 0, 0, 20 }, true), d = amber(new[] { 0, 0, 0, 20 }, false); if (d != "0000") bad.Add("the last router seen, the destination silent - nobody can tell: " + d); if (a != "0000") bad.Add("a router that limits pings: " + a); if (b != "0111") bad.Add("real loss: " + b); if (c != "0001") bad.Add("the last one: " + c);
                 done(bad);
             });
             T("leaf pages2: the Terminal's colours - no loss and a download speed aren't red", () =>

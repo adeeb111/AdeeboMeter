@@ -236,7 +236,7 @@ namespace AdeeboMeter
         float PaintStreamPatterns(Graphics g, List<WatchKit.Session> all, float x, float y, float w)
         {
             var last30 = all.Where(s => s.Start >= DateTime.Now.AddDays(-30)).ToList();
-            var grid = WatchKit.DipGrid(last30); int total = last30.Sum(s => s.Dips.Count);
+            var grid = WatchKit.DipGrid(last30); int total = last30.Sum(s => s.Dips.Count); bool heard = last30.Any(Heard);
             using (var ink = new SolidBrush(Theme.Ink)) using (var sub = new SolidBrush(Theme.Sub)) using (var muted = new SolidBrush(Theme.Muted))
             {
                 float half = (w - 16 * S) / 2, h = 250 * S;
@@ -254,11 +254,11 @@ namespace AdeeboMeter
                     for (int hh = h0; hh < h1; hh++)
                     {
                         int n = grid[d, hh]; var cr = new RectangleF(ax + 40 * S + (hh - h0) * cw, ay, cw - 3 * S, ch - 3 * S);
-                        Theme.Fill(g, cr, 4 * S, n == 0 ? Theme.LvSoft(0) : Color.FromArgb(Math.Min(255, 70 + 185 * n / max), Theme.Amber));
+                        Theme.Fill(g, cr, 4 * S, n == 0 ? Theme.LvSoft(heard ? 0 : 3) : Color.FromArgb(Math.Min(255, 70 + 185 * n / max), Theme.Amber));
                     }
                     ay += ch;
                 }
-                string pat = total == 0 ? L.T("No dips in the last 30 days.") : PatternLine(last30);
+                string pat = total == 0 ? L.T(heard ? "No dips in the last 30 days." : last30.Count == 0 ? "Nothing yet" : "Not measured - the stream's server never answered") : PatternLine(last30);
                 Draw.Str(g, pat, Draw.fSmall, sub, new RectangleF(ax, a.Bottom - 46 * S, half - 40 * S, 40 * S));
                 // the monthly report
                 var b = new RectangleF(x + half + 16 * S, y, half, h); Kit.Box(g, b);
@@ -281,12 +281,13 @@ namespace AdeeboMeter
                 return a.Bottom + 20 * S;
             }
         }
-        static string PatternLine(List<WatchKit.Session> ss)
+        internal static string PatternLine(List<WatchKit.Session> ss)
         {
             var dips = ss.SelectMany(s => s.Dips).ToList(); if (dips.Count == 0) return "";
             int peak = dips.GroupBy(d => d.T.Hour).OrderByDescending(g => g.Count()).First().Key;
             int past = dips.Count(d => d.Blame == "provider" || d.Blame == "far"), home = dips.Count(d => d.Blame == "wifi" || d.Blame == "home" || d.Blame == "pc");
-            return L.T("Most dips around ") + peak.ToString("00", CultureInfo.InvariantCulture) + ":00. " + (past > home ? past + L.T(" of ") + dips.Count + L.T(" were past your router - your provider's or the service's busy hours, not your home.") : home + L.T(" of ") + dips.Count + L.T(" were in your home or PC - Wi-Fi first."));
+            return L.T("Most dips around ") + peak.ToString("00", CultureInfo.InvariantCulture) + ":00. " + (past * 2 > dips.Count ? past + L.T(" of ") + dips.Count + L.T(" were past your router - your provider's or the service's busy hours, not your home.")
+                : home * 2 > dips.Count ? home + L.T(" of ") + dips.Count + L.T(dips.Count(d => d.Blame == "wifi") * 2 > home ? " were in your home or PC - Wi-Fi first." : " were in your home or PC.") : L.T("No single cause stands out."));   /* a side is named only when most of the dips were on it: three nobody could place read "0 of 3 were in your home" */
         }
 
         // ---------- one record: who caused the dips
@@ -350,7 +351,7 @@ namespace AdeeboMeter
                     y += 18 * S;
                 }
                 // in one line + copy
-                string one = s.Dips.Count == 0 ? L.T("Your connection held up the whole time.") : OneLine(s, farName);
+                string one = s.Dips.Count == 0 ? L.T(Heard(s) ? "Your connection held up the whole time." : "Not measured - the stream's server never answered") : OneLine(s, farName);
                 var or = new RectangleF(x, y, w, 44 * S); Theme.Fill(g, or, 12 * S, Kit.Soft("stream"));
                 using (var ob = new SolidBrush(Kit.Ink("stream"))) Draw.Str(g, L.T("In one line: ") + one, Draw.fBody, ob, new RectangleF(or.X + 16 * S, or.Y + 12 * S, w - 32 * S, 24 * S));
                 y = or.Bottom + 14 * S;
@@ -375,7 +376,7 @@ namespace AdeeboMeter
         {
             var sb = new System.Text.StringBuilder(); string farName = Streams.FarName;
             sb.AppendLine((s.Via == "you said so" ? "A stream" : s.What) + " on " + s.Start.ToString(AdeeboMeter.Draw.Loc("ddd d MMM yyyy, HH:mm"), CultureInfo.CurrentCulture) + " - " + s.End.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) + " (" + Dur(s.Length) + "), measured by AdeeboMeter on my PC");
-            sb.AppendLine(s.Dips.Count == 0 ? "No dips." : OneLine(s, farName));
+            sb.AppendLine(s.Dips.Count == 0 ? (Heard(s) ? "No dips." : "Not measured - the stream's server never answered.") : OneLine(s, farName));
             foreach (var d in s.Dips) sb.AppendLine(d.T.ToString("HH:mm:ss", CultureInfo.InvariantCulture) + "  " + d.Secs + " s  " + WatchKit.BlameName(d.Blame, farName) + ": " + d.Evidence);
             return sb.ToString();
         }

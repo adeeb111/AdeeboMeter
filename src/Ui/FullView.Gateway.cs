@@ -145,7 +145,7 @@ namespace AdeeboMeter
             add("dest", "dns", "dest", "Check a destination", "Name, route, door, lock and answer for any site.", delegate { OpenNav("dest"); });
             add("time", "clock", "time", "History", Cfg.History ? "Replay any minute, what changed, the week." : "History is off - turn it on to replay.", delegate { OpenNav("time"); });
             add("board", "board", "q.reach", "Service board", down.Count > 0 ? down.Count + " " + (down.Count == 1 ? "host is" : "hosts are") + " down now" : "Your hosts and ports, watched.", delegate { OpenToolFromHome("board"); });
-            add("certcal", "cert", "q.padlock", "Certificates", certs.Count > 0 ? certs.Count + " ending within 30 days" : certAt == DateTime.MinValue ? "When your sites' certificates end." : "None ending within 30 days.", delegate { OpenToolFromHome("certcal"); });
+            add("certcal", "cert", "q.padlock", "Certificates", certs.Count > 0 ? certs.Count + " ending within 30 days" : certAt == DateTime.MinValue || (DateTime.Now - certAt).TotalDays > 7 ? /* an old look says nothing about today */ "When your sites' certificates end." : "None ending within 30 days.", delegate { OpenToolFromHome("certcal"); });
             add("security", "shield", "security", "My Security", "This PC's locks, what changed, privacy and the world.", delegate { OpenNav("sec"); });
             add("learn", "book", "learn", "Learn", "Protocols, Windows inside, every term.", delegate { OpenNav("learn"); });
             add("netlab", "lab", "learn", "Network Lab", "Draw a network, break one thing. " + done + " of " + LabLink.Faults.Length + " faults seen.", delegate { OpenNav("lab"); });
@@ -211,7 +211,7 @@ namespace AdeeboMeter
                 new object[] { "internet", L.T("Internet") + " " + (M.NetPing.Values(6).Length == 0 ? L.T("not yet") : ms(net)), Levels.Combine(new[] { LvNet(net), PathLv(2, 4) }) } };   /* 17 Dec: Max(3 unknown, 2) hid the problem */   /* 2 Dec UX fix: a fast ping with failing DNS (or a slow provider) isn't green - the verdict's path counts too */
             if (kind == "Wi-Fi") items.Add(new object[] { "wifi", "Wi-Fi " + (sig >= 0 ? sig + "%" : L.T("on")), sig < 0 ? Levels.Unknown : sig < 40 ? 1 : 0 });   /* T14-5: a signal Windows hides isn't green */
             else if (string.IsNullOrEmpty(kind)) items.Add(new object[] { "switch", L.T("not yet"), Levels.Unknown });   /* 17 Dec: no adapter known isn't a green "Cable" */
-            else items.Add(new object[] { "switch", L.T("Cable"), 0 });
+            else items.Add(new object[] { kind == "Mobile" ? "tower" : "switch", LinkWord(kind), 0 });
             items.Add(new object[] { "pc", L.T("PC busy") + " " + (double.IsNaN(cpu) ? "-" : cpu.ToString("0", CultureInfo.CurrentCulture) + "%"), double.IsNaN(cpu) ? 3 : M.Latest.PcLv });
             var bar = new RectangleF(x, y, w, 40 * S); Theme.Fill(g, bar, 12 * S, Theme.Card);
             // kept live on its own by NowTick, the page around it isn't redrawn - and it draws itself (perf hunt M1: a narrow Invalidate

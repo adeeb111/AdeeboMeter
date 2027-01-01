@@ -150,14 +150,26 @@ namespace AdeeboMeter
                 look = d.Locks.Count(v => v == 1) + d.Fix.Count(t => t.Item1 == "" && t.Item2[0] == "1");
             }
             look += msChanges.Count(e => (e.Lv == 1 || e.Lv == 2) && !SecWatch.Acked(e));
-            if (fix > 0) { say = string.Format(L.T("{0} to fix"), fix); return 2; }
+            if (fix > 0) { say = string.Format(L.T("{0} to fix"), fix); return SecFixes().Any(t => t.Item2[0] == "2") || d != null && d.Locks.Contains(2) ? 2 : 1; }   /* red only for a red one, as on the Checkup: ten things worth a look aren't a danger */
             if (look > 0) { say = string.Format(L.T("{0} worth a look"), look); return 1; }
             if (none) { say = L.T("Not checked yet"); return 3; }
             if (SecPart(d)) { say = L.T("Fine so far"); return 3; }
             say = L.T("Nothing to look at"); return 0;
         }
-        // some of this PC's checks haven't run, or its Windows fixes and apps aren't read in
-        bool SecPart(SecVisualData d) { int have; lock (secRes) have = Security.All.Count(c => SecPcOnly(c) && secRes.ContainsKey(c.Id)); return d.Waiting || have < Security.All.Count(SecPcOnly); }
+        // some of this PC's checks haven't run, a lock couldn't be read, or its Windows fixes and apps aren't read in
+        bool SecPart(SecVisualData d) { int have; lock (secRes) have = Security.All.Count(c => SecPcOnly(c) && secRes.ContainsKey(c.Id)); return d.Waiting || d.Locks.Contains(3) || have < Security.All.Count(SecPcOnly); }
+        internal void TestSecSeen() { msVer = 1; msSess = new List<SecWatch.Sess>(); msChanges = new List<Ledger.E>(); }   /* self-test: the day was read and holds nothing */
+        // self-test (1 Jan 2027): this page's level and words, and the Summary's head, for made-up locks and things to fix ("2" or "1")
+        internal string TestSecLocks(int[] locks, string[] fixes)
+        {
+            var was = secVis; var ch = msChanges; Dictionary<string, List<string[]>> res; lock (secRes) { res = new Dictionary<string, List<string[]>>(secRes); secRes.Clear(); foreach (var c in Security.All.Where(SecPcOnly)) secRes[c.Id] = new List<string[]>(); }
+            try
+            {
+                msChanges = new List<Ledger.E>(); var d = new SecVisualData { At = DateTime.Now }; for (int i = 0; i < d.Locks.Length; i++) d.Locks[i] = i < locks.Length ? locks[i] : 0;
+                foreach (var f in fixes) d.Fix.Add(Tuple.Create("", new[] { f, "Made up", "for the test", "" })); secVis = d; string s; int lv = SecSay(out s); var h = HeadSec(); return lv + s + "|" + h.Lv + h.Head;
+            }
+            finally { secVis = was; msChanges = ch; lock (secRes) { secRes.Clear(); foreach (var z in res) secRes[z.Key] = z.Value; } }
+        }
         // self-test: the verdict for nothing checked, a change worth a look, a lock worth a look, and a checkup that isn't whole
         internal string TestSecSay()
         {
@@ -235,6 +247,7 @@ namespace AdeeboMeter
                 MsLabel(g, "clock", L.T("What changed in 24 hours"), cl.X + 16 * S, cl.Y + 14 * S);
                 float ry = cl.Y + 44 * S;
                 if (!Cfg.SecWatch) MsLink(g, secviewCanvas, L.T("Watch my security is off - turn it on") + " ›", cl.X + 16 * S, ry + 8 * S, delegate { OpenSettingsAt("History & data"); });
+                else if (shown == 0 && !SecWatch.Watching) Txt(g, L.T(!Cfg.History ? "History is off" : "Recording is paused") + " \u00b7 " + L.T("Not being watched"), Draw.fSmall, muted, new RectangleF(cl.X + 16 * S, ry + 6 * S, cl.Width - 32 * S, 40 * S));
                 else if (shown == 0) Txt(g, msVer < 0 || MsOld && msBusy ? L.T("Reading...") : FirstDay(SecWatch.FirstSeen("base|start"), DateTime.Now) ? L.T("It started watching less than a day ago. Changes from now on show here.") : L.T("Nothing changed. Watching new apps online, ports, start-up, proxy, hosts file, camera and microphone."), Draw.fSmall, muted, new RectangleF(cl.X + 16 * S, ry + 6 * S, cl.Width - 32 * S, 40 * S));
                 foreach (var many in like.Take(shown))
                 {
@@ -276,7 +289,7 @@ namespace AdeeboMeter
                 var tc = new RectangleF(rx, qy, rw, 150 * S); Kit.Box(g, tc, 14 * S);
                 MsLabel(g, "pc", L.T("Today on this PC"), tc.X + 16 * S, tc.Y + 14 * S);
                 float by = tc.Y + 44 * S, bw = tc.Width - 32 * S; int today = ch.Count(e => e.T >= DateTime.Today);
-                var bars = new[] { Tuple.Create(L.T("Apps online"), msOnline, 40, Theme.Blue, "conn"), Tuple.Create(L.T("Waiting for connections"), msListen, 40, Theme.Blue, "conn"), Tuple.Create(L.T("Changes today"), today, 10, today > 0 ? Theme.Amber : Theme.Blue, "changes") };
+                var bars = new[] { Tuple.Create(L.T("Apps online"), msOnline, 40, Theme.Blue, "conn"), Tuple.Create(L.T("Waiting for connections"), msListen, 40, Theme.Blue, "conn"), Tuple.Create(L.T("Changes today"), today, 10, ch.Any(e => e.T >= DateTime.Today && (e.Lv == 1 || e.Lv == 2)) ? Theme.Amber : Theme.Blue, "changes") };
                 foreach (var b in bars)
                 {
                     Txt(g, b.Item1, Draw.fSmall, ink, tc.X + 16 * S, by); string v = b.Item2 < 0 ? "…" : b.Item2.ToString(CultureInfo.CurrentCulture); var vs = g.MeasureString(v, Draw.fBodyB); Txt(g, v, Draw.fBodyB, ink, tc.Right - 16 * S - vs.Width, by - 1 * S);
@@ -290,7 +303,7 @@ namespace AdeeboMeter
                 MsDayStrip(g, cc.X + 16 * S, cc.Y + 44 * S, cc.Width - 32 * S, "webcam", L.T("Camera"), muted);
                 MsDayStrip(g, cc.X + 16 * S, cc.Y + 66 * S, cc.Width - 32 * S, "microphone", L.T("Microphone"), muted);
                 var apps = msSess.Where(s => (s.Open ? DateTime.Now : s.Stop) >= DateTime.Today).Select(s => s.App).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-                Txt(g, apps.Count == 0 ? L.T("Not used today") : string.Join(", ", apps.Take(4)), Draw.fSmall, muted, new RectangleF(cc.X + 16 * S, cc.Y + 90 * S, cc.Width - 32 * S, 18 * S), nowrap);
+                Txt(g, apps.Count == 0 ? L.T(SecWatch.Watching ? "Not used today" : "Not being watched") : string.Join(", ", apps.Take(4)), Draw.fSmall, muted, new RectangleF(cc.X + 16 * S, cc.Y + 90 * S, cc.Width - 32 * S, 18 * S), nowrap);
                 ActNamed(secviewCanvas, cc, delegate { MsGo("privacy"); }, L.T("Microphone"));
                 // the PC checks that moved here from PC Care (their kept answers; a click runs one again)
                 var pc = new RectangleF(rx, cc.Bottom + 14 * S, rw, 46 * S + 3 * 30 * S); Kit.Box(g, pc, 14 * S);
@@ -302,7 +315,7 @@ namespace AdeeboMeter
                     Draw.LvDot(g, lv, pc.X + 16 * S, py + 5 * S, 8 * S, 8 * S);
                     Txt(g, L.T(t[1]), Draw.fSmall, ink, new RectangleF(pc.X + 32 * S, py, pc.Width * 0.36f, 18 * S), nowrap);
                     string line = kept == null ? L.T("not run yet - click to run it") : ToolMemory.Line(kept) != "" ? ToolMemory.Line(kept) : L.T("Nothing to do");
-                    int pf; if (t[0] == "pcsecure" && kept != null && SecNums(out pf) != null && pf > 0) line = Count1(pf, "One thing to fix on this PC.", "{0} things to fix on this PC.");   /* 26 Dec: "13 things to fix" sat under this page's own "4 to fix" */
+                    int pf; if (t[0] == "pcsecure" && kept != null && SecNums(out pf) != null && pf > 0) line = FixHead(pf, SecFixes());   /* 26 Dec: "13 things to fix" sat under this page's own "4 to fix" */
                     using (var lb = new SolidBrush(lv == 1 || lv == 2 ? Theme.LvText(lv) : Theme.Muted)) Txt(g, line, Draw.fSmall, lb, new RectangleF(pc.X + 32 * S + pc.Width * 0.36f, py, pc.Width * 0.64f - 48 * S, 18 * S), nowrap);
                     string id = t[0]; ActNamed(secviewCanvas, new RectangleF(pc.X + 10 * S, py - 4 * S, pc.Width - 20 * S, 26 * S), delegate { FixGo("run:" + id); }, L.T(t[1]) + ": " + line);
                     py += 30 * S;

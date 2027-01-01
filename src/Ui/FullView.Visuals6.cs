@@ -335,6 +335,12 @@ namespace AdeeboMeter
             using (var b = new SolidBrush(Theme.Sub)) Draw.Str(g, L.T("It opens adeebometer.com/r. Your numbers ride in the link after the # - that part never leaves the phone, so the site never sees them. Names and addresses are left out."), Draw.fSmall, b, new RectangleF(tx, ty + 8 * S, tw, 60 * S));
             return r.Bottom + 14 * S;
         }
+        // what the hash check said of the pasted one: 0 the same, 2 another, 1 not a hash it can compare, -1 nothing said
+        internal static int HashLv(List<string[]> rows)
+        {
+            foreach (var o in rows) if (o.Length > 1) { if (o[1] == "Matches") return 0; if (o[1] == "DOESN'T MATCH") return 2; if (o[1] == "Not a hash" || o[1] == "Can't compare") return 1; }
+            return -1;
+        }
         // a file's fingerprint: change one byte and the whole hash changes; compare it with the one the site published
         float HashPic(Graphics g, float x, float y, float w, string st)
         {
@@ -349,7 +355,8 @@ namespace AdeeboMeter
                 Theme.Fill(g, new RectangleF(hx + i * cw, doc.Y + 30 * S, cw - 2 * S, 26 * S), 3 * S, Color.FromArgb(255, 60 + v / 3, 90 + v / 4, 200 - v / 3));
             }
             VText(g, Cut(h, 70), Draw.fSmall, Theme.Ink, hx, doc.Y + 62 * S);
-            if (want != "") { bool same = Regex.Replace(want, @"\s", "").Equals(Regex.Replace(RV("SHA-256"), @"\s", ""), StringComparison.OrdinalIgnoreCase); VText(g, (same ? L.T("matches the published one") : L.T("does NOT match what you pasted")), Draw.fBodyB, same ? Theme.Green : Theme.Red, hx, doc.Y + 84 * S); }
+            /* the tool's own answer: it knows SHA-1, MD5 and SHA-512 too, and a hash pasted with words around it - the picture compared text with SHA-256 and said no to a match */
+            int hl = HashLv(Res()); if (want != "" && hl >= 0) VText(g, hl == 0 ? L.T("matches the published one") : hl == 2 ? L.T("does NOT match what you pasted") : L.T("what you pasted can't be compared"), Draw.fBodyB, hl == 0 ? Theme.Green : hl == 2 ? Theme.Red : Theme.LvText(1), hx, doc.Y + 84 * S);
             VFoot(g, r, "Change one byte of the file and every colour above changes. Compare with the hash the download page publishes."); return r.Bottom + 14 * S;
         }
         // two runs, two PCs, two chains, two formats: side by side, the differences marked

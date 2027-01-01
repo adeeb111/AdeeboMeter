@@ -247,6 +247,7 @@ namespace AdeeboMeter
             if (level != 0 || waiting || pcLive != 0 || (care != 1 && care != 2)) return null;
             return headline == Voice.P("All quiet. Nothing to fix - go get coffee.", "All quiet.") ? L.T("The connection is fine. Your PC is worth a look.") : headline;
         }
+        int homeDiskLv = 1;   /* a full drive is red here as on My storage */
         float PaintHomeDisk(Graphics g, float x, float y, float w)
         {
             if (!homeDiskBusy && ((DateTime.UtcNow - homeDiskAt).TotalMinutes > 10 || homeDiskLang != L.Code))   /* Rosa 8: another language writes the line again */
@@ -254,7 +255,7 @@ namespace AdeeboMeter
                 homeDiskLang = L.Code; homeDiskBusy = true; homeDiskAt = DateTime.UtcNow;
                 Task.Factory.StartNew(() =>
                 {
-                    string t = ""; float f = 0;
+                    string t = ""; float f = 0; int hl = 1;
                     try
                     {
                         int top = -1; foreach (var d in Storage.Drives())   /* the one in most need, then the fullest - not the first letter */
@@ -266,22 +267,22 @@ namespace AdeeboMeter
                             int need = Limits.Drive(free, tot); if (need < top || need == top && used <= f) continue; top = need;
                             string fc = fill != null ? HomeDiskForecast(fill.Weeks) : "";
                             t = string.Format(L.T("{0} {1}% full"), d.Name.TrimEnd('\\'), ((int)Math.Round(used * 100)).ToString(CultureInfo.CurrentCulture)) + (fc != "" ? " · " + fc : "");
-                            f = (float)used;
+                            f = (float)used; hl = Math.Max(1, need);
                         }
                     }
                     catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("home disk: " + e.Message); }
-                    try { BeginInvoke((Action)delegate { homeDiskBusy = false; bool changed = t != homeDisk; homeDisk = t; homeDiskFrac = f; if (changed && tab == "overview") overviewCanvas.Invalidate(); }); } catch (InvalidOperationException) { homeDiskBusy = false; }
+                    try { BeginInvoke((Action)delegate { homeDiskBusy = false; bool changed = t != homeDisk; homeDisk = t; homeDiskFrac = f; if (homeDiskLv != hl) { homeDiskLv = hl; changed = true; } if (changed && tab == "overview") overviewCanvas.Invalidate(); }); } catch (InvalidOperationException) { homeDiskBusy = false; }
                 });
             }
             if (homeDisk == "" || !Cfg.Off("pc") && HeadPc(true).Line.StartsWith(L.T("Storage") + ":", StringComparison.Ordinal)) return y;   /* 26 Dec: My PC's row above already says it */
             var r = new RectangleF(x, y - 8 * S, w, 34 * S);
             Theme.Fill(g, r, 10 * S, Theme.Card);
-            Draw.LvDot(g, 1, r.X + 14 * S, r.Y + 11 * S, 11 * S, 11 * S);
+            Draw.LvDot(g, homeDiskLv, r.X + 14 * S, r.Y + 11 * S, 11 * S, 11 * S);
             float bw = Math.Min(160 * S, w * 0.22f);
             using (var tb = new SolidBrush(Theme.Ink)) using (var nw = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
                 Draw.Str(g, homeDisk + "  ›", Draw.fBody, tb, new RectangleF(r.X + 34 * S, r.Y + (r.Height - 20 * S) / 2, r.Width - 54 * S - bw - 12 * S, 22 * S), nw);
             var bar = new RectangleF(r.Right - 20 * S - bw, r.Y + 15 * S, bw, 5 * S); Theme.Fill(g, bar, 2.5f * S, Theme.Track);
-            Theme.Fill(g, new RectangleF(bar.X, bar.Y, Math.Max(3 * S, bar.Width * homeDiskFrac), bar.Height), 2.5f * S, Theme.Amber);
+            Theme.Fill(g, new RectangleF(bar.X, bar.Y, Math.Max(3 * S, bar.Width * homeDiskFrac), bar.Height), 2.5f * S, Theme.Lv(homeDiskLv));
             ActNamed(overviewCanvas, r, delegate { tab = "storage"; ShowTab(); SyncNav(); }, homeDisk);
             return y + r.Height + 10 * S;
         }
@@ -380,11 +381,11 @@ namespace AdeeboMeter
                     new[] { "The internet", netOff || M.NetPing.Values(6).Length == 0 ? none(netOff) : ms(net), plain(lvNet, "the internet answers quickly", "a little slow to answer", "very slow or not answering"), lvNet.ToString(CultureInfo.InvariantCulture), "path.Internet", "internet" } };
                 // 25 Dec: the judge's verdict on each leg counts too (loss, the provider, names) - the pings alone said "Fine" under a headline that named a problem
                 string way = M.Adapter == "" ? "" : kind; JudgeStops(tiles, s0.Path, SumLoss(s0));
-                if (!Cfg.Details) tiles = PlainStops(tiles, way, sig, gate == "" && !vpn, held || diskHot || memHot ? pcMain : "");
+                if (!Cfg.Details) tiles = PlainStops(tiles, way, sig, NoLink(gate, vpn, s0.Path), held || diskHot || memHot ? pcMain : "");
                 var rects = PaintStops(g, tiles, ix, ty, iw, th);
                 if (rects.Length > 0) { var pr = rects[0]; ActNamed(overviewCanvas, pr, delegate { if (pcHidden) UnhideProblem(); else { tab = "procs"; ShowTab(); } }, L.T("This PC")); }
-                string netLine = (kind == "Wi-Fi" ? L.T("On Wi-Fi") + (ssid != "" ? " \"" + ssid + "\"" : " " + L.T("(name hidden - location is off)")) + (sig >= 0 ? " · " + L.T("signal") + " " + sig + "%" : "") : L.T("On") + " " + kind) + (speed != "" ? " · " + L.T("link") + " " + speed : "") + (vpn ? " · " + L.T("VPN on") : "");
-                if (gate == "" && !vpn) netLine = L.T("Not connected.").TrimEnd('.', '。');   /* 3 Dec (Wi-Fi off): it said "On Wi-Fi (name hidden...)" with no Wi-Fi at all */
+                string netLine = (kind == "Wi-Fi" ? L.T("On Wi-Fi") + (ssid != "" ? " \"" + ssid + "\"" : " " + L.T("(name hidden - location is off)")) + (sig >= 0 ? " · " + L.T("signal") + " " + sig + "%" : "") : L.T("On") + " " + (kind == "Mobile" ? LinkWord(kind) : kind)) + (speed != "" ? " · " + L.T("link") + " " + speed : "") + (vpn ? " · " + L.T("VPN on") : "");
+                if (NoLink(gate, vpn, s0.Path)) netLine = L.T("Not connected.").TrimEnd('.', '。');   /* 3 Dec (Wi-Fi off): it said "On Wi-Fi (name hidden...)" with no Wi-Fi at all */
                 netLine += ". " + (gwOff || netOff ? L.T("A check that says off is off in Settings › Background checks.") : ""); netLine = netLine.TrimEnd().TrimEnd('.');
                 if (!Cfg.Details && !gwOff && !netOff && !vpn) return;   /* 25 Dec (2.0): the Wi-Fi's name and link speed are on My Internet; here only what explains a grey stop, or a VPN */
                 bool nrtl = L.RunsRtl(netLine);   /* 28 Nov: Arabic read left to right had "1.2" and "Gb/s" split apart - right to left, still starting at the card's edge */
@@ -392,6 +393,7 @@ namespace AdeeboMeter
             }
         }
         // the level of each reading is the worse of its own number and what the shared judgement says of that leg (path: PC, router, provider, names, internet)
+        internal static bool NoLink(string gate, bool vpn, int[] path) { return gate == "" && !vpn && !(path != null && path.Length > 4 && path[4] == 0); }   /* a dial-up or mobile line has no router address: while the internet answers, it is connected */
         internal static void JudgeStops(string[][] rd, int[] path, double loss)
         {
             if (path == null || path.Length < 5) return; Func<int, bool> bad = v => v == 1 || v == 2;

@@ -163,7 +163,7 @@ namespace AdeeboMeter
                     {
                         res = Toolkit.Guarded(r0 => t.Do(a, r0), run, 400) ?? new List<string[]>();
                         if (!run.Stop) RememberTool(t, a, res);   /* T19-1: a phone or assistant run is kept too */
-                        if (id == "mtr" && mtrHops != null) { var all = mtrHops.ToList(); hops = all.Select((h, hi) => { double loss = h.Sent > 0 ? 100.0 * h.Lost / h.Sent : 0, avg = h.Sent - h.Lost > 0 ? h.Sum / (h.Sent - h.Lost) : double.NaN; return new[] { h.N.ToString(CultureInfo.InvariantCulture), h.Ip == "" ? "no answer" : h.Ip, double.IsNaN(avg) ? "" : Math.Round(avg).ToString(CultureInfo.InvariantCulture), h.Ip == "" ? "" : Math.Round(loss).ToString(CultureInfo.InvariantCulture) + "% lost", h.Ip == "" ? "-1" : HopLoses(all, hi) ? "1" : "0" }; }).ToList(); }
+                        if (id == "mtr" && mtrHops != null) { var mrh = mtrHops.ToList(); var ml = HopLvs(mrh); hops = mrh.Select((h, hi) => { double loss = h.Sent > 0 ? 100.0 * h.Lost / h.Sent : 0, avg = h.Sent - h.Lost > 0 ? h.Sum / (h.Sent - h.Lost) : double.NaN; return new[] { h.N.ToString(CultureInfo.InvariantCulture), h.Ip == "" ? "no answer" : h.Ip, double.IsNaN(avg) ? "" : Math.Round(avg).ToString(CultureInfo.InvariantCulture), h.Ip == "" ? "" : Math.Round(loss).ToString(CultureInfo.InvariantCulture) + "% lost", ml[hi].ToString(CultureInfo.InvariantCulture) }; }).ToList(); }
                     }
                 }
                 catch (Exception e) { if (e is OutOfMemoryException) throw; res = new List<string[]> { NotRun("Didn't finish", e.Message) }; }
@@ -172,10 +172,10 @@ namespace AdeeboMeter
             }, TaskCreationOptions.LongRunning);
         }
         // whole: the last hop that answers was measured too - stopped early, a full size so far says nothing about the rest
-        internal static string[] MtuSaid(int min, bool whole)
+        internal static string[] MtuSaid(int min, bool whole, bool hole = false)
         {
             if (min < 0) return NotRun("Biggest packet all the way", "not measured");
-            if (min < 1500) return R4("1", "Biggest packet all the way", min + " bytes - " + PathTools.Kind(min), "Something on the way wraps your packets (a VPN, PPPoE or a tunnel).");
+            if (min < 1500 || hole) return R4(MtuLv(min, hole).ToString(CultureInfo.InvariantCulture), "Biggest packet all the way", min + " bytes - " + PathTools.Kind(min), "Something on the way wraps your packets (a VPN, PPPoE or a tunnel).");
             return whole ? R4("0", "Biggest packet all the way", min + " bytes - full size", "") : NotRun("Biggest packet all the way", min + " bytes as far as it was measured - the last stretch wasn't");
         }
         // MTU per hop without the desktop's two-step screen (AM-CG-292): trace, then the biggest packet at every hop
@@ -193,9 +193,9 @@ namespace AdeeboMeter
                 try { PathTools.MtuAt(dst, h, hi); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("mtu: " + e.Message); }
             }
             int min = hops.Where(z => z.Mtu > 0).Select(z => z.Mtu).DefaultIfEmpty(-1).Min();
-            var far = hops.LastOrDefault(z => z.Ip != ""); rows.Add(MtuSaid(min, far != null && far.Mtu > 0));
+            var far = hops.LastOrDefault(z => z.Ip != ""); rows.Add(MtuSaid(min, far != null && far.Mtu > 0, hops.Any(z => z.BlackHole)));
             int prev = Math.Min(9216, local);
-            hopsOut = hops.Select(h => { bool drop = h.Mtu > 0 && h.Mtu < prev; if (h.Mtu > 0) prev = h.Mtu; return new[] { h.N.ToString(CultureInfo.InvariantCulture), h.Ip == "" ? "no answer" : h.Ip, "", h.Mtu > 0 ? h.Mtu + " bytes" + (drop ? " - drops here" : "") : h.Ip == "" ? "" : "not measured", h.Ip == "" ? "-1" : drop ? "1" : "0" }; }).ToList();
+            hopsOut = hops.Select(h => { bool drop = h.Mtu > 0 && h.Mtu < prev; if (h.Mtu > 0) prev = h.Mtu; return new[] { h.N.ToString(CultureInfo.InvariantCulture), h.Ip == "" ? "no answer" : h.Ip, "", h.Mtu > 0 ? h.Mtu + " bytes" + (drop ? " - drops here" : "") : h.Ip == "" ? "" : "not measured", h.Ip == "" ? "-1" : MtuLv(h.Mtu, h.BlackHole).ToString(CultureInfo.InvariantCulture) }; }).ToList();
             return rows;
         }
         // nothing was measured: level 3 with the "u" mark, so neither the phone nor an assistant reads it as a problem found (1 Jan 2027)

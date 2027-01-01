@@ -34,7 +34,13 @@ namespace AdeeboMeter
             var ps = SystemInformation.PowerStatus; bool has = ps.BatteryLifePercent >= 0 && ps.BatteryLifePercent <= 1 && (ps.BatteryChargeStatus & BatteryChargeStatus.NoSystemBattery) == 0 && ps.BatteryChargeStatus != BatteryChargeStatus.Unknown;
             if (has) { x.Battery = ps.BatteryLifePercent * 100; x.Unplugged = ps.PowerLineStatus == PowerLineStatus.Offline; x.Saver = PcKnows.SaverOn(); }
             if (Clock.Mono >= restartAt) { restartAt = Clock.Mono.AddMinutes(2); restartDue = HwSpecs.RestartDue(); } x.Restart = restartDue;
-            x.Parts = ToolMemory.Level(ToolMemory.Latest("fullspeed", ToolMemory.View)); x.Clock = ToolMemory.Level(ToolMemory.Latest("clock", 2 * 1440)); return PcFit.Judge(use, x);
+            x.Parts = ToolMemory.Level(ToolMemory.Latest("fullspeed", ToolMemory.View)); x.Clock = ToolMemory.Level(ToolMemory.Latest("clock", 2 * 1440)); return CapMem(PcFit.Judge(use, x), pf != null && (pf.K == Situation.Kind.Memory) && s.Path.Length > 0 && s.Path[0] == 2);
+        }
+        // memory is red only when the judge says this PC struggles because of it: 91% that nobody feels is worth a look, as on Home
+        internal static List<PcFit.Find> CapMem(List<PcFit.Find> l, bool judgedRed)
+        {
+            if (!judgedRed) foreach (var f in l) if (f.Id == "mem" && f.Lv == 2) f.Lv = 1;
+            return l.OrderBy(f => f.Soft ? 1 : 0).ThenByDescending(f => f.Lv).ToList();
         }
         static string FindLine(PcFit.Find f) { return f.App == "" ? L.T(f.Line) : L.F(f.Line, f.App); }
         Action FindGo(PcFit.Find f) { string go = f.Go; return delegate { if (go.StartsWith("tool:", StringComparison.Ordinal)) FixGo(go); else GoTab(go); }; }
@@ -92,8 +98,8 @@ namespace AdeeboMeter
             var all = WatchKit.Recent("stream"); var week = all.Where(s => s.Start >= DateTime.Now.AddDays(-7)).ToList(); var last = all.FirstOrDefault(); Action go = delegate { GoTab("stream"); }; int dips = week.Sum(s => s.Dips.Count);
             var why = week.SelectMany(s => s.Dips).GroupBy(d => d.Blame).OrderByDescending(z => z.Count()).FirstOrDefault(); var sc = StreamCheck.Last;
             return new List<SayCard> { FilmCard(),
-                Card("camera", "This week", week.Count == 0 ? L.T("Nothing yet") : Count1(week.Count, "One stream", "{0} streams"), week.Count == 0 ? "" : dips == 0 ? L.T("No dips.") : Count1(dips, "One dip", "{0} dips"), "", week.Count == 0 ? 3 : dips > 0 ? 1 : 0, go),
-                Card("bulb", "Usual cause", why == null ? L.T("None") : L.T(WatchKit.BlameName(why.Key, Streams.FarName)), why == null ? L.T("Nothing dipped this week.") : L.T("Who caused most dips."), "", why == null ? 3 : 1, go),
+                Card("camera", "This week", week.Count == 0 ? L.T("Nothing yet") : Count1(week.Count, "One stream", "{0} streams"), week.Count == 0 ? "" : dips == 0 ? L.T(week.Any(Heard) ? "No dips." : "Not measured") : Count1(dips, "One dip", "{0} dips"), "", week.Count == 0 || dips == 0 && !week.Any(Heard) ? 3 : dips > 0 ? 1 : 0, go),
+                Card("bulb", "Usual cause", why == null ? L.T(week.Count > 0 && !week.Any(Heard) ? "Not measured" : "None") : L.T(WatchKit.BlameName(why.Key, Streams.FarName)), why == null ? (week.Any(Heard) ? L.T("Nothing dipped this week.") : "") : L.T("Who caused most dips."), "", why == null ? 3 : 1, go),
                 Card("internet", "Your stream link", sc == null ? L.T("Not tested") : L.T(sc.Verdict), sc == null ? L.T("Paste a link to test it.") : MsWhen(sc.When), "", sc == null || sc.Score < 0 ? 3 : sc.Score >= 80 ? 0 : sc.Score >= 55 ? 1 : 2, delegate { GoTab("strcheck"); }) };
         }
         List<SayRow> RowsStream()
@@ -113,15 +119,16 @@ namespace AdeeboMeter
             if (pg != null) { int lv; string ms = GameNow(pg, out lv); return new SayRow { Lv = lv, Head = L.F(lv == 0 ? "{0} is running well." : lv == 1 ? "{0} has a small delay." : lv == 2 ? "{0} is lagging." : "You're playing {0}.", pg.Name), Line = ms, Btn = L.T("Show me"), Go = page }; }
             var s = snap; int g = GameLv(SumPing(s), s.Jitter, SumLoss(s)); bool win = WinUpdating(HudBackground());
             if (g == 0 && (win || LineBusy(s))) return new SayRow { Lv = 1, Head = L.T("Wait a moment before you play."), Line = L.T(win ? "Windows is installing updates." : "Something is using your internet."), Btn = L.T("Get ready to play"), Go = delegate { FixGo("run:prematch"); } };   /* as Your games says */
-            return new SayRow { Lv = g, Head = L.T(g == 3 ? "Checking your internet..." : g == 0 ? "Ready to play." : g == 1 ? "Fine for most games." : "Games will lag right now."), Line = L.T(g == 0 ? "Your internet answers fast and steady." : g == 1 ? "Fast shooters may feel a little slow." : g == 2 ? "Your internet is too slow or loses too much." : ""), Btn = L.T("Get ready to play"), Go = delegate { FixGo("run:prematch"); } };
+            return new SayRow { Lv = g, Head = g == 3 ? NotKnownSay(s) : L.T(g == 0 ? "Ready to play." : g == 1 ? "Fine for most games." : "Games will lag right now."), Line = L.T(g == 0 ? "Your internet answers fast and steady." : g == 1 ? "Fast shooters may feel a little slow." : g == 2 ? "Your internet is too slow or loses too much." : ""), Btn = L.T("Get ready to play"), Go = delegate { FixGo("run:prematch"); } };
         }
         List<SayCard> CardsGamer() { return BothCards(CardsGamerNet(), "game"); }
         List<SayCard> CardsGamerNet()
         {
             var s = snap; double p = s.Offline ? double.NaN : SumPing(s), j = s.Offline ? double.NaN : s.Jitter; Action page = delegate { GoTab("gamer"); }; List<Spike> sp; lock (GamePing.Me.Spikes) sp = GamePing.Me.Spikes.Where(z => z.T >= DateTime.Today).ToList(); int mon = Games.MonitoredCount();
+            double lost = s.Offline ? double.NaN : SumLoss(s); int ll = double.IsNaN(lost) || lost < 1 ? 0 : lost < 3 ? 1 : 2;   /* lost packets are lag too: "Steady" stood over 5% lost */
             return new List<SayCard> {
                 Card("clock", "Delay", double.IsNaN(p) ? NotYet : L.T(p < 60 ? "Quick" : p < 150 ? "A bit slow" : "Slow"), L.T("How long a move takes to arrive."), double.IsNaN(p) ? "" : Draw.Fmt(Math.Round(p / 2) * 2, "0", " ms"), double.IsNaN(p) ? 3 : p < 60 ? 0 : p < 150 ? 1 : 2, page),
-                Card("pulse", "Steady", double.IsNaN(j) ? NotYet : L.T(j < 20 ? "Steady" : "It jumps around"), L.T("Jumps feel like lag."), double.IsNaN(j) ? "" : Draw.Fmt(Math.Round(j / 2) * 2, "0", " ms"), double.IsNaN(j) ? 3 : j < 20 ? 0 : 1, page),
+                Card("pulse", "Steady", ll > 0 ? L.T(ll == 2 ? "Too much lost" : "A little lost") : double.IsNaN(j) ? NotYet : L.T(j < 20 ? "Steady" : "It jumps around"), L.T("Jumps feel like lag."), double.IsNaN(j) ? "" : Draw.Fmt(Math.Round(j / 2) * 2, "0", " ms"), ll == 2 ? 2 : double.IsNaN(j) ? (ll == 1 ? 1 : 3) : j < 20 ? ll : 1, page),
                 Card("bolt", "Lag spikes", sp.Count == 0 ? L.T("None today") : Count1(sp.Count, "One today", "{0} today"), sp.Count == 0 ? "" : sp[0].Blame, "", sp.Count > 0 ? 1 : mon > 0 ? 0 : 3, page) };
         }
         List<SayRow> RowsGamer()
@@ -176,7 +183,7 @@ namespace AdeeboMeter
         List<SayRow> RowsWatch()
         {
             var rows = PcRows("video"); var k = StreamKept();
-            if (k != null && k.Tried > 0) rows.Add(new SayRow { Icon = "server", Lv = k.Ms < 0 ? 2 : k.Lost > 0 || k.Ms > 150 ? 1 : 0, Head = L.T(k.Ms < 0 ? "Your stream's server doesn't answer." : k.Lost > 0 || k.Ms > 150 ? "Your stream's server answers slowly." : "Your stream's server answers quickly."), Line = k.Host + "  \u00b7  " + L.F("Checked {0}", Checkups.Ago(dayStreamR.At)), Num = k.Ms < 0 ? "" : k.Ms.ToString("0", CultureInfo.CurrentCulture) + " ms", Go = delegate { GoTab("strcheck"); } });
+            if (k != null && k.Tried > 0) rows.Add(new SayRow { Icon = "server", Lv = k.Ms < 0 ? 2 : k.Lost > 0 || k.Ms > 150 ? 1 : 0, Head = L.T(k.Ms < 0 ? "Your stream's server doesn't answer." : k.Ms > 150 ? "Your stream's server answers slowly." : k.Lost > 0 ? "Your stream's server didn't answer every time." : "Your stream's server answers quickly."), Line = k.Host + "  \u00b7  " + L.F("Checked {0}", Checkups.Ago(dayStreamR.At)), Num = k.Ms < 0 ? "" : k.Ms.ToString("0", CultureInfo.CurrentCulture) + " ms", Go = delegate { GoTab("strcheck"); } });
             rows.Add(new SayRow { Icon = "internet", Head = L.T("Test a stream link"), Line = L.T("Which quality will play, and how to make it better."), Btn = L.T("Test"), Go = delegate { GoTab("strcheck"); } });
             if (!Cfg.Off("stream"))
             {
@@ -217,7 +224,7 @@ namespace AdeeboMeter
             // 25 Dec (Adeeb: "they look unrelated to our app"): four things about the connection - prices are on their own tab
             var s = snap; double loss = s.Offline ? double.NaN : SumLoss(s); var wk = WatchKit.Recent("trade").Where(z => z.Start >= DateTime.Now.AddDays(-7)).ToList(); int dips = wk.Sum(z => z.Dips.Count); Action page = delegate { GoTab("trline"); };
             l.Add(Card("pulse", "Steady", double.IsNaN(loss) ? NotYet : L.T(loss < 1 ? "Nothing lost" : loss < 3 ? "A little lost" : "Too much lost"), L.T("A lost piece holds an order up."), "", double.IsNaN(loss) ? 3 : loss < 1 ? 0 : loss < 3 ? 1 : 2, delegate { GoTab("link"); }));
-            l.Add(Card("time", "This week", wk.Count == 0 ? L.T("Nothing yet") : dips == 0 ? L.T("No dips.") : Count1(dips, "One dip", "{0} dips"), wk.Count == 0 ? L.T("Not watched yet.") : "", "", wk.Count == 0 ? 3 : dips > 0 ? 1 : 0, page));
+            l.Add(Card("time", "This week", wk.Count == 0 ? L.T("Nothing yet") : dips == 0 ? L.T(wk.Any(Heard) ? "No dips." : "Not measured") : Count1(dips, "One dip", "{0} dips"), wk.Count == 0 ? L.T("Not watched yet.") : "", "", wk.Count == 0 || dips == 0 && !wk.Any(Heard) ? 3 : dips > 0 ? 1 : 0, page));
             return l;
         }
         List<SayRow> RowsTrade()

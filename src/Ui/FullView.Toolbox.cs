@@ -1399,9 +1399,9 @@ namespace AdeeboMeter
                     Draw.Str(g, h.Ip == "" ? "·  no answer" : h.Ip + (h.Reached ? "  (destination)" : ""), Draw.fBody, h.Ip == "" ? sub : ink, x + 40 * S, y + 6 * S);
                     if (h.Mtu > 0)
                     {
-                        bool drop = prev < 99999 && h.Mtu < prev;   /* the first measured hop has nothing before it to drop from */ float bw = barW * Math.Min(1f, (h.Mtu - 500) / (h.Mtu > 1500 ? 8716f : 1000f));
-                        Theme.Fill(g, new RectangleF(barX, y + 9 * S, Math.Max(4, bw), 12 * S), 4 * S, drop ? Theme.Amber : Theme.Green);
-                        using (var vb = new SolidBrush(drop ? Theme.LvText(1) : Theme.Ink)) Draw.Str(g, h.Mtu + (drop ? "  ← drops here: " : "  ") + (drop || h.BlackHole ? h.MtuNote : ""), drop ? Draw.fBodyB : Draw.fBody, vb, new RectangleF(barX + barW + 10 * S, y + 6 * S, w - (barX - x) - barW - 10 * S, 20 * S));
+                        bool drop = prev < 99999 && h.Mtu < prev;   /* the first measured hop has nothing before it to drop from */ int dl = MtuLv(h.Mtu, h.BlackHole); float bw = barW * Math.Min(1f, (h.Mtu - 500) / (h.Mtu > 1500 ? 8716f : 1000f));
+                        Theme.Fill(g, new RectangleF(barX, y + 9 * S, Math.Max(4, bw), 12 * S), 4 * S, Theme.Lv(dl));
+                        using (var vb = new SolidBrush(dl > 0 ? Theme.LvText(dl) : Theme.Ink)) Draw.Str(g, h.Mtu + (drop ? "  ← drops here: " : "  ") + (drop || h.BlackHole ? h.MtuNote : ""), drop ? Draw.fBodyB : Draw.fBody, vb, new RectangleF(barX + barW + 10 * S, y + 6 * S, w - (barX - x) - barW - 10 * S, 20 * S));
                         prev = Math.Min(prev, h.Mtu);
                     }
                     else if (h.MtuNote != "") Draw.Str(g, h.MtuNote, Draw.fBody, sub, barX, y + 6 * S);
@@ -1414,7 +1414,7 @@ namespace AdeeboMeter
                 var low = measured.OrderBy(h => h.Mtu).First();
                 string sum = low.Mtu >= 1500 ? (low.Mtu > 1500 ? "Jumbo packets (" + low.Mtu + ") get" : "Full-size packets (1500) get") + " as far as hop " + measured.Max(h => h.N) + " - no MTU problem so far." : "The path shrinks to " + low.Mtu + " at hop " + low.N + " - " + PathTools.Kind(low.Mtu) + "." + (low.BlackHole ? " That hop drops big packets silently: apps that send full-size packets hang (pages half-load, VPN stalls) until something lowers the size." : "");
                 y += 10 * S; float sh = Draw.Measure(sum, Draw.fBody, (int)(w - 28 * S)).Height; var sr = new RectangleF(x, y, w, sh + 20 * S);
-                Theme.Fill(g, sr, 10 * S, Theme.LvSoft(low.Mtu >= 1500 ? 0 : low.BlackHole ? 2 : 1)); using (var ib = new SolidBrush(Theme.Ink)) Draw.Str(g, sum, Draw.fBody, ib, new RectangleF(x + 14 * S, y + 10 * S, w - 28 * S, sh + 4));
+                Theme.Fill(g, sr, 10 * S, Theme.LvSoft(MtuLv(low.Mtu, low.BlackHole))); using (var ib = new SolidBrush(Theme.Ink)) Draw.Str(g, sum, Draw.fBody, ib, new RectangleF(x + 14 * S, y + 10 * S, w - 28 * S, sh + 4));
                 y += sr.Height + 10 * S;
             }
             return y + 6 * S;
@@ -1431,17 +1431,20 @@ namespace AdeeboMeter
                 for (int i = 0; i < head.Length; i++) Draw.Str(g, head[i] + (i >= 2 ? " ms" : ""), Draw.fTiny, muted, new RectangleF(c0 + i * cw, y, cw - 8 * S, 16 * S), right);
                 y += 22 * S;
                 using (var ink = new SolidBrush(Theme.Ink)) using (var sub = new SolidBrush(Theme.Sub)) using (var line = new Pen(Theme.Line2))
-                    foreach (var h in hops.ToList())
+                {
+                    var mh = hops.ToList(); var ml = HopLvs(mh); int mi = 0;
+                    foreach (var h in mh)
                     {
-                        double loss = h.Sent > 0 ? 100.0 * h.Lost / h.Sent : 0; double avg = h.Sent - h.Lost > 0 ? h.Sum / (h.Sent - h.Lost) : double.NaN;
+                        int hl = ml[mi++]; double loss = h.Sent > 0 ? 100.0 * h.Lost / h.Sent : 0; double avg = h.Sent - h.Lost > 0 ? h.Sum / (h.Sent - h.Lost) : double.NaN;
                         Draw.Str(g, h.N.ToString(CultureInfo.CurrentCulture), Draw.fMono, sub, x, y + 5 * S);
                         Draw.Str(g, h.Ip == "" ? "·  no answer" : h.Ip + (h.Owner != "" ? "  " + h.Owner : ""), Draw.fBody, h.Ip == "" ? sub : ink, new RectangleF(x + 40 * S, y + 5 * S, c0 - x - 44 * S, 20 * S));
                         var cells = new[] { loss.ToString("0", CultureInfo.CurrentCulture) + "%", h.Sent.ToString(CultureInfo.CurrentCulture), PathTools.F(h.Last), PathTools.F(avg), PathTools.F(h.Best), PathTools.F(h.Worst), PathTools.F(h.Jit) };
                         for (int i = 0; i < cells.Length; i++)
-                            using (var cb = new SolidBrush(i == 0 && loss >= 3 ? Theme.LvText(loss >= 10 ? 2 : 1) : i == 0 ? Theme.Ink : Theme.Sub))
+                            using (var cb = new SolidBrush(i == 0 && (hl == 1 || hl == 2) ? Theme.LvText(hl) : i == 0 ? Theme.Ink : Theme.Sub))
                                 Draw.Str(g, cells[i], Draw.fMono, cb, new RectangleF(c0 + i * cw, y + 5 * S, cw - 8 * S, 20 * S), right);
                         y += 26 * S; g.DrawLine(line, x, y, x + w, y);
                     }
+                }
             }
             return y + 12 * S;
         }

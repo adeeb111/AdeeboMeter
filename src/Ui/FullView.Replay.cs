@@ -276,7 +276,7 @@ namespace AdeeboMeter
                 Func<double, string> ms = v => double.IsNaN(v) ? "not measured" : v.ToString("0", CultureInfo.CurrentCulture) + " ms";
                 double pd0 = replayIdx < data.Pc.Count ? data.Pc[replayIdx][0] : double.NaN, pf0 = replayIdx < data.Pc.Count ? data.Pc[replayIdx][1] : double.NaN;
                 int pcLv = (cpu > 90 || Limits.Short(mem, double.NaN, pf0)) ? 2 : (cpu > 75 || mem > 85 || pd0 > 15) ? 1 : /* 22 Dec: pages read back only count with a memory that is nearly full */ double.IsNaN(cpu) || double.IsNaN(mem) ? 3 : 0;   /* 17 Dec: fine only when CPU and memory were both measured */
-                int lanLv = double.IsNaN(gw) ? 3 : gw > Situation.RouterRed ? 2 : gw > Situation.RouterAmber ? 1 : (wifi >= 0 && wifi < 35) ? 1 : 0;
+                int lanLv = double.IsNaN(gw) ? 3 : gw > Situation.RouterRed ? 2 : gw > Situation.RouterAmber ? 1 : (wifi >= 0 && wifi < 40) ? 1 : 0;
                 int netLv = double.IsNaN(net) ? 3 : (net > Situation.NetRed || loss > 5) ? 2 : (net > Situation.NetAmber || loss > 1) ? 1 : double.IsNaN(loss) ? 3 : 0;   /* 17 Dec: loss not measured isn't fine */
                 double whyPct; var why = ReplayWhy(replayIdx < data.Why.Count ? data.Why[replayIdx] : "", out whyPct); int lvSay = ReplayDots(lvAll, why, ref pcLv, ref lanLv, ref netLv);
                 var snapAt = new Snap { Level = lvAll };
@@ -321,7 +321,7 @@ namespace AdeeboMeter
                         new[] { "Your router", L.T(ms(gw)), dayOf(replayMed[5], " ms"), lanLv.ToString(CultureInfo.InvariantCulture), "path.LAN" },
                         new[] { "The internet", L.T(ms(net)), dayOf(replayMed[6], " ms"), netLv.ToString(CultureInfo.InvariantCulture), "path.Internet" },
                         new[] { "Lost replies", double.IsNaN(loss) ? "-" : loss.ToString("0.#", CultureInfo.CurrentCulture) + "%", dayOf(replayMed[11], "%"), (double.IsNaN(loss) ? 3 : loss > 5 ? 2 : loss > 1 ? 1 : 0).ToString(CultureInfo.InvariantCulture), "" },
-                        new[] { "Wi-Fi signal", wifi >= 0 ? wifi.ToString("0", CultureInfo.CurrentCulture) + "%" : L.T("not on Wi-Fi"), wifi >= 0 ? dayOf(replayMed[7], "%") : "", (wifi < 0 ? 3 : wifi < 35 ? 1 : 0).ToString(CultureInfo.InvariantCulture), "" } };
+                        new[] { "Wi-Fi signal", wifi >= 0 ? wifi.ToString("0", CultureInfo.CurrentCulture) + "%" : L.T("not on Wi-Fi"), wifi >= 0 ? dayOf(replayMed[7], "%") : "", (wifi < 0 ? 3 : wifi < 40 ? 1 : 0).ToString(CultureInfo.InvariantCulture), "" } };
                     int cols = iw > 700 * S ? 5 : 3; float tilesH = (cols >= 5 ? 1 : 2) * (th + 8 * S) - 8 * S;
                     var mr = new RectangleF(x, mY, w, 18 * S + plh + 14 * S + tilesH + 14 * S);
                     Kit.Box(g, mr, 14 * S);

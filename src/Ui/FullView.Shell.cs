@@ -3387,20 +3387,15 @@ namespace AdeeboMeter
             }
             finally { if (exclusive) System.Threading.Monitor.Exit(shExLock); }
         }
-        // a hop's loss counts only when it carries on to the end (PathTools.LossStart); the last one counts by itself. A router in the middle that answers few pings is normal
-        internal static bool HopLoses(List<PathTools.Hop> hops, int i)
-        {
-            var h = hops[i]; double loss = h.Sent > 0 ? 100.0 * h.Lost / h.Sent : 0; int from = PathTools.LossStart(hops);
-            return from >= 0 ? i >= from && loss >= 3 : i == hops.Count - 1 && h.Lost > 1 && loss >= 5;
-        }
+        internal static bool HopLoses(List<PathTools.Hop> hops, int i) { int l = HopLvs(hops)[i]; return l == 1 || l == 2; }
         List<List<TermView.Seg>> MtrRows(List<PathTools.Hop> hops)
         {
             var r = new List<List<TermView.Seg>> { new List<TermView.Seg> { new TermView.Seg("hop  router                                  loss  sent   avg  best worst jitter", ShBlue) } };
-            hops = hops.ToList(); int hi = 0;
-            foreach (var hp in hops)
+            var mh = hops.ToList(); var ml = HopLvs(mh); int mi = 0;
+            foreach (var hp in mh)
             {
-                double loss = hp.Sent > 0 ? 100.0 * hp.Lost / hp.Sent : 0, avg = hp.Sent - hp.Lost > 0 ? hp.Sum / (hp.Sent - hp.Lost) : double.NaN;
-                r.Add(new List<TermView.Seg> { new TermView.Seg(hp.N.ToString(CultureInfo.InvariantCulture).PadRight(5) + (hp.Ip == "" ? "*" : hp.Ip).PadRight(40) + (loss.ToString("0", CultureInfo.InvariantCulture) + "%").PadLeft(5) + hp.Sent.ToString(CultureInfo.InvariantCulture).PadLeft(6) + PathTools.F(avg).PadLeft(6) + PathTools.F(hp.Best).PadLeft(6) + PathTools.F(hp.Worst).PadLeft(6) + PathTools.F(hp.Jit).PadLeft(7), HopLoses(hops, hi++) ? ShAmber : ShFg) });
+                int hl = ml[mi++]; double loss = hp.Sent > 0 ? 100.0 * hp.Lost / hp.Sent : 0, avg = hp.Sent - hp.Lost > 0 ? hp.Sum / (hp.Sent - hp.Lost) : double.NaN;
+                r.Add(new List<TermView.Seg> { new TermView.Seg(hp.N.ToString(CultureInfo.InvariantCulture).PadRight(5) + (hp.Ip == "" ? "*" : hp.Ip).PadRight(40) + (loss.ToString("0", CultureInfo.InvariantCulture) + "%").PadLeft(5) + hp.Sent.ToString(CultureInfo.InvariantCulture).PadLeft(6) + PathTools.F(avg).PadLeft(6) + PathTools.F(hp.Best).PadLeft(6) + PathTools.F(hp.Worst).PadLeft(6) + PathTools.F(hp.Jit).PadLeft(7), hl == 1 || hl == 2 ? ShAmber : ShFg) });
             }
             return r;
         }

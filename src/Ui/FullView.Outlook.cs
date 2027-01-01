@@ -33,7 +33,7 @@ namespace AdeeboMeter
             if (k != outlookKey) { outlookKey = k; olLiveKey = ""; outlookCanvas.Invalidate(); return; }
             // 29 Nov: the two live cards only when a number on them changed - drawn every tick, they read 2.5 pages in 5 s idle
             // (the self-test's limit) on a quiet PC
-            string lk; lock (M.L) { var h = M.NetPing.Values(30); lk = R0(M.GwPing.Avg(10)) + "|" + R0(M.NetPing.Avg(10)) + "|" + R0(M.Loss.Avg(20) * 1000) + "|" + R0(M.Cpu.Avg(10)) + "|" + R0(M.Mem.Last) + "|" + h.Length + "|" + (h.Length > 0 ? R0(h[h.Length - 1]) : ""); }
+            string lk; lock (M.L) { var h = M.NetPing.Values(30); lk = R0(M.GwPing.Avg(10)) + "|" + R0(M.NetPing.Avg(10)) + "|" + R0(SumLoss(M.Latest) * 10) + "|" + NetLv(M.Latest) + M.Latest.PcLv + "|" + R0(M.Cpu.Avg(10)) + "|" + R0(M.Mem.Last) + "|" + h.Length + "|" + (h.Length > 0 ? R0(h[h.Length - 1]) : ""); }
             lk += "|" + OlFree(); try { lk += "|" + SystemInformation.PowerStatus.BatteryLifePercent.ToString(CultureInfo.InvariantCulture); } catch (Exception e) { if (e is OutOfMemoryException) throw; }
             if (lk == olLiveKey) return; olLiveKey = lk;
             if (!RedrawSpots(outlookCanvas, "ol.live")) outlookCanvas.Invalidate();   /* not painted yet: the page draws them */
@@ -214,8 +214,8 @@ namespace AdeeboMeter
         {
             // your network
             var nr = new RectangleF(nx, y, cw, ch); Kit.Box(g, nr);
-            double gw, net, loss; double[] hist; lock (M.L) { gw = M.GwPing.Avg(10); net = M.NetPing.Avg(10); loss = M.Loss.Avg(20) * 100; hist = M.NetPing.Values(30); }
-            int nlv = double.IsNaN(net) ? 3 : (!double.IsNaN(loss) && loss >= 2) || net > 100 ? 2 : net > 60 ? 1 : double.IsNaN(loss) ? 3 : 0;   /* 19 Dec (T4-6): Steady needs the loss read too */
+            double gw, net, loss = SumLoss(M.Latest); double[] hist; lock (M.L) { gw = M.GwPing.Avg(10); net = M.NetPing.Avg(10); hist = M.NetPing.Values(30); }
+            int nlv = NetLv(M.Latest);
             OlText(g, L.T("Your network"), Draw.fName, Theme.Ink, nx + 20 * S, y + 16 * S); OlChip(g, nlv == 0 ? L.T("Steady") : nlv == 1 ? L.T("Busy") : nlv == 2 ? L.T("Unsteady") : L.T("Checking"), nr.Right - 20 * S, y + 16 * S, nlv);
             float ny = y + 56 * S;
             foreach (var kv in new[] { new[] { L.T("Router"), double.IsNaN(gw) ? "-" : gw.ToString("0", CultureInfo.CurrentCulture) + " ms" }, new[] { L.T("Internet"), double.IsNaN(net) ? "-" : net.ToString("0", CultureInfo.CurrentCulture) + " ms" }, new[] { L.T("Loss, recent"), double.IsNaN(loss) ? "-" : loss.ToString("0.0", CultureInfo.CurrentCulture) + "%" }, new[] { L.T("Drops this week"), LineHours.Drops7 < 0 ? (Cfg.History ? "..." : "-") : LineHours.Drops7 == 0 ? L.T("none") : LineHours.Drops7.ToString(CultureInfo.CurrentCulture) } })
@@ -230,7 +230,7 @@ namespace AdeeboMeter
             foreach (var bar in new[] { new object[] { "CPU", cpu }, new object[] { L.T("Memory"), mem } })
             {
                 double v = (double)bar[1]; OlText(g, (string)bar[0], Draw.fSmall, Theme.Muted, cx + 20 * S, cy); OlTextR(g, double.IsNaN(v) ? "-" : v.ToString("0", CultureInfo.CurrentCulture) + "%", Draw.fBodyB, Theme.Ink, cr.Right - 20 * S, cy - 1 * S);
-                var tr = new RectangleF(cx + 20 * S, cy + 22 * S, cw - 40 * S, 6 * S); Theme.Fill(g, tr, 3 * S, Theme.Track); if (!double.IsNaN(v)) Theme.Fill(g, new RectangleF(tr.X, tr.Y, tr.Width * (float)Math.Min(1, v / 100), tr.Height), 3 * S, v > 85 ? Theme.Red : Theme.Blue); cy += 40 * S;
+                var tr = new RectangleF(cx + 20 * S, cy + 22 * S, cw - 40 * S, 6 * S); Theme.Fill(g, tr, 3 * S, Theme.Track); if (!double.IsNaN(v)) Theme.Fill(g, new RectangleF(tr.X, tr.Y, tr.Width * (float)Math.Min(1, v / 100), tr.Height), 3 * S, v > 85 && (clv == 1 || clv == 2) ? Theme.Lv(clv) : Theme.Blue); /* red is the judge's word, never a number's */ cy += 40 * S;
             }
             OlText(g, L.T("Disk"), Draw.fSmall, Theme.Muted, cx + 20 * S, cy); OlTextR(g, OlFree(), Draw.fBodyB, Theme.Ink, cr.Right - 20 * S, cy - 1 * S); cy += 28 * S;
             PowerStatus pw = null; try { pw = SystemInformation.PowerStatus; } catch (Exception e) { if (e is OutOfMemoryException) throw; }   /* review: a call that throws mustn't take Home down */

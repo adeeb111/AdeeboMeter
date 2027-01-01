@@ -1663,8 +1663,8 @@ namespace AdeeboMeter
         }
         void UpdateBadges()
         {
-            bool wifi; lock (M.L) wifi = M.AdapterKind == "Wi-Fi";
-            var names = wifi ? new[] { "Your Wi-Fi", "Wi-Fi" } : new[] { "Your cable", "Cable" };
+            string kind; lock (M.L) kind = M.AdapterKind;
+            var names = kind == "Wi-Fi" ? new[] { "Your Wi-Fi", "Wi-Fi" } : kind == "Mobile" ? new[] { "Mobile data", "Mobile data" } : new[] { "Your cable", "Cable" };
             if (tabNames["link"][0] != names[0]) tabNames["link"] = names;
             foreach (Control c in subTabs.Controls)
             {
