@@ -65,7 +65,7 @@ namespace AdeeboMeter
                 // 25 Dec (Adeeb: "shouldn't it also be done during the soft run like security"): the line a stream needs, and the line to your broker
                 l.Add(J(PageKeep.Prefix + "stream", 45, (m, r) => Recorded() ? PageRows(PageKeep.ReadStream(r)) : null));
                 l.Add(J("clock", 30, (m, r) => WhyFails.Clock(false)));   /* orders are stamped with it; asks only what the sign-in page check asks, and only if that is on */
-                l.Add(J(PageKeep.Prefix + "line", 40, (m, r) => PageRows(PageKeep.ReadLine(() => r.Stop))));
+                l.Add(J(PageKeep.Prefix + "line", 40, (m, r) => PageRows(PageKeep.ReadLine(() => r.Stop, () => { var x = SituationNow.Of(m); return x.NetSent > 0 && x.NetMiss == 0 && !x.NetStale; }))));
                 return jobs = l;
             }
         }

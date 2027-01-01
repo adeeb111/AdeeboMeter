@@ -37,7 +37,7 @@ namespace AdeeboMeter
             public double DriverPct() { return double.IsNaN(Dpc) ? double.NaN : Dpc + (double.IsNaN(Intr) ? 0 : Intr); }   /* DPC + interrupt, as the Toolbox */
             public bool Held() { return Slowed(Limit, PerfPct) && !(Busy <= 50); }   /* an idle processor slows down by itself */
             // the speed a busy processor is held to, by Home's rule (PcRecord.HeldTo): what it measures when that is low, else the firmware's limit
-            public double HeldTo() { return Busy > 50 && PerfPct < Limits.PerfLow ? PerfPct : Held() ? Limit : double.NaN; }
+            public double HeldTo() { return Busy > 50 && PerfPct > 0 && PerfPct < Limits.PerfLow ? PerfPct : Held() ? Limit : double.NaN; }
             // a limit on paper isn't a slow processor: one that runs above its rated speed under it isn't held back (1 Jan 2027: 77% "allowed", 146% measured)
             internal static bool Slowed(double limit, double perf) { return !double.IsNaN(limit) && limit > 0 && limit < Limits.FwLimit && !(perf > 100); }   /* % Performance Limit is what the firmware allows (100 = no limit); 0 = not reported */
             // pages read back only mean memory is short when memory or what Windows promised programs is nearly full (on their own
@@ -191,7 +191,7 @@ namespace AdeeboMeter
             public int Slots; public double MaxGb; public readonly List<Stick> Sticks = new List<Stick>(); public int MemIntegrity = -1;
             public int Uefi = -1, SecureBoot = -1, GameMode = -1, Hags = -1, Usb = -1;
             public readonly List<Screen> Screens = new List<Screen>();
-            public int Whea = -1, PowerOffs = -1, BlueScreens = -1, GpuResets = -1, DiskErrors = -1;
+            public int Whea = -1, PowerOffs = -1, BlueScreens = -1, GpuResets = -1, DiskErrors = -1, DiskResets = -1;
             public double BatDesign = double.NaN, BatFull = double.NaN; public int BatCycles = -1;
         }
         static volatile Facts facts; static readonly object fk = new object();
@@ -213,7 +213,7 @@ namespace AdeeboMeter
             var hs = Specs();
             if (hs != null)
             {
-                f.L2Kb = hs.L2Kb; f.L3Kb = hs.L3Kb; f.Family = hs.Family; f.Virt = hs.Virt; f.Board = hs.Board; f.BiosVer = hs.BiosVer; f.BiosDate = hs.Bios;
+                f.L2Kb = hs.L2Kb; f.L3Kb = hs.L3Kb; f.Family = hs.Family; f.Virt = hs.Virt; f.Board = hs.Board; f.BiosVer = hs.BiosVer; f.BiosDate = hs.Bios; f.Slots = hs.Slots; f.MaxGb = hs.MaxGb;
                 foreach (var r in hs.Rams) f.Sticks.Add(new Stick { Gb = r.Gb, Rated = r.RatedMts, Mts = r.Mts, Slot = r.Locator != "" ? r.Locator : r.Slot, Maker = r.Maker, Part = r.Part });   /* a running speed Windows didn't report shows the rated one, as ramcheck */
             }
             try
@@ -222,11 +222,6 @@ namespace AdeeboMeter
                 if (f.Virt < 0 && IsProcessorFeaturePresent(21)) f.Virt = 1;
             }
             catch (EntryPointNotFoundException) { }
-            HwSpecs.Wmi(@"\\.\root\cimv2", "SELECT MaxCapacity, MaxCapacityEx, MemoryDevices FROM Win32_PhysicalMemoryArray", o =>
-            {
-                double kb = HwSpecs.D(o["MaxCapacityEx"]); if (kb <= 0) kb = HwSpecs.D(o["MaxCapacity"]);
-                f.MaxGb = Math.Max(f.MaxGb, kb / 1048576.0); f.Slots += (int)HwSpecs.D(o["MemoryDevices"]);
-            });
             try { int ft; if (GetFirmwareType(out ft)) f.Uefi = ft == 2 ? 1 : ft == 1 ? 0 : -1; } catch (EntryPointNotFoundException) { }
             f.SecureBoot = Reg(Registry.LocalMachine, @"SYSTEM\CurrentControlSet\Control\SecureBoot\State", "UEFISecureBootEnabled", -1);
             f.MemIntegrity = Reg(Registry.LocalMachine, @"SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity", "Enabled", 0);
@@ -235,7 +230,7 @@ namespace AdeeboMeter
             try { f.Usb = HwEvents.Read().Count(x => x[0] == "usb"); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("hw usb: " + e.Message); }   /* 21 Dec: the same devices devices_and_drivers lists (no hubs, no composite parents) */
             Screens(f);
             {   /* 21 Dec: the one hardware-error reader (HwErrors) */
-                var he = HwErrors.Get(); if (he != null && he.Read) { f.Whea = he.Whea; f.PowerOffs = he.PowerOffs; f.BlueScreens = he.BlueScreens; f.GpuResets = he.GpuResets; f.DiskErrors = he.DiskErrors + he.DiskResets; }
+                var he = HwErrors.Get(); if (he != null && he.Read) { f.Whea = he.Whea; f.PowerOffs = he.PowerOffs; f.BlueScreens = he.BlueScreens; f.GpuResets = he.GpuResets; f.DiskErrors = he.DiskErrors; f.DiskResets = he.DiskResets; }
             }
             try { double de, fu; int cy; HwSpecs.Battery(out de, out fu, out cy); f.BatDesign = de; f.BatFull = fu; f.BatCycles = cy; } catch (Exception e) { if (e is OutOfMemoryException) throw; }
             return f;
@@ -295,6 +290,8 @@ namespace AdeeboMeter
         internal static string ConnName(long t) { return t == 5 ? "HDMI" : t == 10 ? "DisplayPort" : t == 4 ? "DVI" : t == 0 ? "VGA" : t == 15 ? "Miracast" : t == 0x80000000L || t == -2147483648L || t == 6 || t == 11 || t == 13 ? "built in" : t == 16 ? "USB display adapter" : t == 18 ? "USB-C" : ""; }   /* D3DKMDT_VIDEO_OUTPUT_TECHNOLOGY: 6 LVDS, 11 and 13 embedded panels, 16 indirect wired (DisplayLink), 18 DisplayPort through USB4 */
 
         // ---------------------------------------------------------------- what holds this PC back (the top line, the Terminal, the assistants)
+        // Unread: nothing live could be read, so "nothing holds it back" isn't known
+        internal sealed class Finds : List<Find> { public bool Unread; public Finds(IEnumerable<Find> l) : base(l) { } }
         internal sealed class Find { public int Lv; public string Text = "", Where = ""; }
         // has the processor been held back for a while, as Home asks (a quarter of the last two minutes)? Nothing recorded yet: this look alone.
         // On battery a slower processor is how it's meant, unless it is very slow
@@ -302,6 +299,7 @@ namespace AdeeboMeter
         {
             double to = l.HeldTo(); if (double.IsNaN(to)) return false; if (to >= 60 && OnBattery()) return false; var x = new Situation.In(); PcRecord.Into(x, PcRecord.Last(120)); return !(x.HeldShare < 0.25);
         }
+        internal static bool HasBattery() { return (System.Windows.Forms.SystemInformation.PowerStatus.BatteryChargeStatus & System.Windows.Forms.BatteryChargeStatus.NoSystemBattery) == 0; }   /* a laptop: its card is often wired with 8 lanes, by design. Unknown (255) counts as no battery */
         internal static bool OnBattery() { return System.Windows.Forms.SystemInformation.PowerStatus.PowerLineStatus == System.Windows.Forms.PowerLineStatus.Offline; }
         public static List<Find> Holding(HwSpecs.Specs s, Facts f, Live l, GpuNow.Snap g)
         {
@@ -311,11 +309,12 @@ namespace AdeeboMeter
                 var slow = f.Sticks.Where(z => z.Rated > 0 && z.Mts > 0 && z.Mts + 100 < z.Rated).ToList();
                 if (slow.Count > 0) r.Add(new Find { Lv = 1, Where = "memory", Text = "Memory runs at " + slow[0].Mts.ToString("#,0", CultureInfo.InvariantCulture) + " of " + slow[0].Rated.ToString("#,0", CultureInfo.InvariantCulture) + " MT/s - below its rated speed (a board or processor limit, or XMP/EXPO off)" });
                 foreach (var sc in f.Screens.Where(z => z.MaxHz > z.Hz + 5 && z.Hz > 0)) r.Add(new Find { Lv = 1, Where = "screens", Text = sc.Name + " is set to " + sc.Hz + " of " + sc.MaxHz + " Hz - Settings › Display › Advanced display" });
-                int errs = Math.Max(0, f.Whea) + Math.Max(0, f.GpuResets);   /* 21 Dec (Ines): a blue screen is Windows stopping, often a driver - said as that, not as a hardware error */
-                if (errs > 0) r.Add(new Find { Lv = f.Whea > 0 ? 2 : 1, Where = "errors", Text = errs + " hardware error" + (errs == 1 ? "" : "s") + " in 30 days" });
-                if (f.BlueScreens > 0) r.Add(new Find { Lv = 2, Where = "errors", Text = "Windows crashed " + (f.BlueScreens == 1 ? "once" : f.BlueScreens + " times") + " in 30 days (blue screen) - the Blue screens tool says why" });
+                int errs = Math.Max(0, f.Whea);   /* 21 Dec (Ines): a blue screen is Windows stopping, often a driver - said as that, not as a hardware error */
+                if (errs > 0) r.Add(new Find { Lv = 2, Where = "errors", Text = errs + " hardware error" + (errs == 1 ? "" : "s") + " in 30 days" });
+                if (f.GpuResets > 0) r.Add(new Find { Lv = 1, Where = "errors", Text = "The graphics driver restarted " + (f.GpuResets == 1 ? "once" : f.GpuResets + " times") + " in 30 days" });
+                if (f.BlueScreens > 0) r.Add(new Find { Lv = Limits.BlueScreens(f.BlueScreens), Where = "errors", Text = "Windows crashed " + (f.BlueScreens == 1 ? "once" : f.BlueScreens + " times") + " in 30 days (blue screen) - the Blue screens tool says why" });
             }
-            if (s != null && s.Channels == 1 && !s.Soldered && s.RamSticks >= 1) r.Add(new Find { Lv = 1, Where = "memory", Text = "Memory runs on one channel - a second matching stick doubles its speed" });
+            if (s != null && s.Channels == 1 && HwSpecs.StickFits(s) && !(f != null && f.Slots > 0 && f.Slots <= s.RamSticks)) r.Add(new Find { Lv = 1, Where = "memory", Text = "Memory runs on one channel - a second matching stick doubles its speed" });
             if (l != null)
             {
                 if (!Lasting(l)) { }   /* one look: Home asks for a quarter of two minutes too */
@@ -326,11 +325,11 @@ namespace AdeeboMeter
             }
             if (g != null && g.Real)
             {
-                if (!g.Integrated && g.MemPct() >= Limits.GpuMemFull) r.Add(new Find { Lv = 1, Where = "gpu", Text = "Graphics memory is nearly full (" + GpuNow.Gb(g.DedUsedMb) + " of " + GpuNow.Gb(g.DedTotalMb) + ")" });
-                if (g.Hot()) r.Add(new Find { Lv = 1, Where = "gpu", Text = "The graphics card is held back by heat" });
-                if (g.MaxWidth > 0 && g.Busy >= 30 && (g.LinkWidth < g.MaxWidth || g.LinkGen < g.MaxGen)) r.Add(new Find { Lv = 1, Where = "gpu", Text = "The graphics card runs on a narrower slot link than it can use" });
+                if (g.Short()) r.Add(new Find { Lv = 1, Where = "gpu", Text = "Graphics memory is nearly full (" + GpuNow.Gb(g.DedUsedMb) + " of " + GpuNow.Gb(g.DedTotalMb) + ")" });
+                if (g.Hot()) r.Add(new Find { Lv = 1, Where = "gpu", Text = "The graphics card is held back by heat" }); else if (g.Held == "hardware") r.Add(new Find { Lv = 1, Where = "gpu", Text = "The graphics card slows itself down (heat or power)" });
+                if (g.Narrow(HasBattery())) r.Add(new Find { Lv = 1, Where = "gpu", Text = "The graphics card runs on fewer lanes than it can use (x" + g.LinkWidth + " of x" + g.MaxWidth + ")" });
             }
-            return r.OrderBy(z => z.Where == "errors" ? 1 : 0).ToList();   /* 22 Dec: what slows it now first - "1 thing holds it back" was followed by a past blue screen */
+            return new Finds(r.OrderBy(z => z.Where == "errors" ? 1 : 0)) { Unread = (l == null || double.IsNaN(l.Busy) && double.IsNaN(l.UsedMb()) && double.IsNaN(l.CommitMb)) && (g == null || !g.Real || double.IsNaN(g.Busy)) };   /* 22 Dec: what slows it now first - "1 thing holds it back" was followed by a past blue screen */
         }
         // 22 Dec: the one reason a held-back processor gets, wherever it is said. What the person can change comes first; the plan is
         // blamed only when its name says it saves power, as a whole word ("ASUS Recommended" has "eco" in it)
@@ -353,6 +352,7 @@ namespace AdeeboMeter
         public static string Headline(List<Find> h, out int lv)
         {
             lv = h.Count == 0 ? 0 : h.Max(z => z.Lv);
+            var hf = h as Finds; if (h.Count == 0 && hf != null && hf.Unread) { lv = 3; return "Couldn't read enough to say what holds this PC back"; }
             if (h.Count == 0) return "Nothing is holding this PC back right now";
             int slow = Slowing(h); if (slow == 0) return "Nothing slows this PC right now, but it had errors in the last 30 days";
             return slow == 1 ? "1 thing is holding this PC back" : slow + " things are holding this PC back";
@@ -369,6 +369,7 @@ namespace AdeeboMeter
         {
             var r = new List<string[]>(); Func<int, string, string, string[]> R = (lv, n, v) => new[] { lv.ToString(CultureInfo.InvariantCulture), n, v, "", "m" };
             Func<double, string> P = v => double.IsNaN(v) ? "?" : Math.Round(v).ToString(CultureInfo.InvariantCulture) + "%";
+            Func<double, int, int> L3 = (v, lv) => double.IsNaN(v) ? 3 : lv;   /* not read is never green */
             var h = Holding(s, f, l, g); int hl; string head = Headline(h, out hl);
             if (part == "")
             {
@@ -382,13 +383,13 @@ namespace AdeeboMeter
                 {
                     var lq = l; string note = CpuNote(l, DateTime.Now, true); if (note != "") { r.Add(R(3, "Processor details", note)); l = l.ForCpu(DateTime.Now) ?? l; }
                     double ghz = l.GhzNow(s.BaseMhz);
-                    r.Add(R(0, "Speed now", double.IsNaN(ghz) ? "not reported" : ghz.ToString("0.0#", CultureInfo.InvariantCulture) + " GHz (" + P(l.PerfPct) + " of base)"));
-                    r.Add(R(lq.Busy >= 90 ? 1 : 0, "Busy", P(lq.Busy) + (l.Threads.Length > 0 && note == "" ? " · busiest thread " + P(l.Threads.Max()) : "")));
-                    r.Add(R(0, "Resting (C-states)", P(l.Resting) + " of the time"));
-                    r.Add(R(l.DriverPct() >= Limits.DriverAmber ? 1 : 0, "Driver time (DPC)", double.IsNaN(l.Dpc) ? "?" : l.Dpc.ToString("0.#", CultureInfo.InvariantCulture) + "%" + (double.IsNaN(l.Intr) ? "" : " · interrupts " + l.Intr.ToString("0.#", CultureInfo.InvariantCulture) + "%")));
-                    r.Add(R(lq.Queue > s.Threads * 2 ? 1 : 0, "Waiting to run", double.IsNaN(lq.Queue) ? "?" : Math.Round(lq.Queue) + " thread" + (Math.Round(lq.Queue) == 1 ? "" : "s")));
-                    r.Add(R(0, "Switches", double.IsNaN(lq.Switches) ? "?" : Math.Round(lq.Switches).ToString("#,0", CultureInfo.InvariantCulture) + " /s"));
-                    r.Add(R(l.Held() ? 1 : 0, "Heat / power limit", double.IsNaN(l.Limit) || l.Limit <= 0 ? "not reported" : l.Limit >= 99.5 ? "not used" : l.Held() ? P(100 - l.Limit) + " held back" : "not slowing it now"));
+                    r.Add(R(L3(ghz, 0), "Speed now", double.IsNaN(ghz) ? "not reported" : ghz.ToString("0.0#", CultureInfo.InvariantCulture) + " GHz (" + P(l.PerfPct) + " of base)"));
+                    r.Add(R(L3(lq.Busy, lq.Busy >= 90 ? 1 : 0), "Busy", P(lq.Busy) + (l.Threads.Length > 0 && note == "" ? " · busiest thread " + P(l.Threads.Max()) : "")));
+                    r.Add(R(L3(l.Resting, 0), "Resting (C-states)", P(l.Resting) + " of the time"));
+                    r.Add(R(L3(l.Dpc, l.DriverPct() >= Limits.DriverAmber ? 1 : 0), "Driver time (DPC)", double.IsNaN(l.Dpc) ? "?" : l.Dpc.ToString("0.#", CultureInfo.InvariantCulture) + "%" + (double.IsNaN(l.Intr) ? "" : " · interrupts " + l.Intr.ToString("0.#", CultureInfo.InvariantCulture) + "%")));
+                    r.Add(R(L3(lq.Queue, lq.Queue > s.Threads * 2 ? 1 : 0), "Waiting to run", double.IsNaN(lq.Queue) ? "?" : Math.Round(lq.Queue) + " thread" + (Math.Round(lq.Queue) == 1 ? "" : "s")));
+                    r.Add(R(L3(lq.Switches, 0), "Switches", double.IsNaN(lq.Switches) ? "?" : Math.Round(lq.Switches).ToString("#,0", CultureInfo.InvariantCulture) + " /s"));
+                    r.Add(R(double.IsNaN(l.Limit) || l.Limit <= 0 ? 3 : l.Held() ? 1 : 0, "Heat / power limit", double.IsNaN(l.Limit) || l.Limit <= 0 ? "not reported" : l.Limit >= 99.5 ? "not used" : l.Held() ? P(100 - l.Limit) + " held back" : "not slowing it now"));
                     if (l.Parked >= 0) r.Add(R(3, "Parked threads", l.Parked.ToString(CultureInfo.InvariantCulture)));
                     l = lq;
                 }
@@ -399,9 +400,9 @@ namespace AdeeboMeter
                 r.Add(new[] { "-1", "MEMORY", "", "", "" });
                 if (l != null)
                 {
-                    r.Add(R(0, "In use", GpuNow.Gb(l.UsedMb()) + " of " + GpuNow.Gb(l.TotalMb) + (double.IsNaN(l.CompressedMb) ? "" : " · " + GpuNow.Gb(l.CompressedMb) + " compressed") + (double.IsNaN(l.CacheMb) ? "" : " · " + GpuNow.Gb(l.CacheMb) + " cache")));
-                    r.Add(R(l.MemShort() ? 1 : 0, "Hard page reads", double.IsNaN(l.PagesIn) ? "?" : Math.Round(l.PagesIn) + " /s" + (l.PagesIn < Limits.PagesAmber ? " · not swapping" : "")));
-                    r.Add(R(l.CommitMb > l.CommitLimitMb * Limits.CommitRed ? 2 : l.CommitMb > l.CommitLimitMb * Limits.CommitAmber ? 1 : 0, "Committed", GpuNow.Gb(l.CommitMb) + " of " + GpuNow.Gb(l.CommitLimitMb)));
+                    r.Add(R(L3(l.UsedMb(), 0), "In use", GpuNow.Gb(l.UsedMb()) + " of " + GpuNow.Gb(l.TotalMb) + (double.IsNaN(l.CompressedMb) ? "" : " · " + GpuNow.Gb(l.CompressedMb) + " compressed") + (double.IsNaN(l.CacheMb) ? "" : " · " + GpuNow.Gb(l.CacheMb) + " cache")));
+                    r.Add(R(L3(l.PagesIn, l.MemShort() ? 1 : 0), "Hard page reads", double.IsNaN(l.PagesIn) ? "?" : Math.Round(l.PagesIn) + " /s" + (l.PagesIn < Limits.PagesAmber ? " · not swapping" : "")));
+                    r.Add(R(L3(l.CommitMb + l.CommitLimitMb, l.CommitMb > l.CommitLimitMb * Limits.CommitRed ? 2 : l.CommitMb > l.CommitLimitMb * Limits.CommitAmber ? 1 : 0), "Committed", GpuNow.Gb(l.CommitMb) + " of " + GpuNow.Gb(l.CommitLimitMb)));
                 }
                 if (f != null)
                 {
@@ -415,7 +416,7 @@ namespace AdeeboMeter
                 foreach (var d in s.Disks)
                 {
                     double[] v = null; if (l != null && d.Letters != "") foreach (var lt in d.Letters.Split(',')) { double[] x; if (l.Disks.TryGetValue(lt.Trim(), out x)) { v = x; break; } }
-                    r.Add(R(d.Health == 0 ? 0 : d.Health == 5 ? 3 : 1, d.Name, d.WinGb() + " GB · " + d.Bus + (d.Media != "" ? " " + d.Media : "") + (d.Letters != "" ? " · " + d.Letters : "") + (v != null ? " · busy " + P(v[0]) + " · " + (double.IsNaN(v[1]) ? "?" : v[1].ToString("0.#", CultureInfo.InvariantCulture)) + " ms" : "") + " · " + HwSpecs.HealthWord(d.Health)));
+                    r.Add(R(d.Health == 0 ? 0 : d.Health == 1 ? 1 : d.Health == 2 ? 2 : 3, d.Name, d.WinGb() + " GB · " + d.Bus + (d.Media != "" ? " " + d.Media : "") + (d.Letters != "" ? " · " + d.Letters : "") + (v != null ? " · busy " + P(v[0]) + " · " + (double.IsNaN(v[1]) ? "?" : v[1].ToString("0.#", CultureInfo.InvariantCulture)) + " ms" : "") + " · " + HwSpecs.HealthWord(d.Health)));
                 }
             }
             if ((part == "" || part == "board") && f != null)
@@ -439,7 +440,7 @@ namespace AdeeboMeter
             {
                 r.Add(new[] { "-1", "HARDWARE ERRORS · 30 DAYS", "", "", "" });
                 Action<string, int, int> E = (n, v, lv) => r.Add(R(v < 0 ? 3 : v > 0 ? lv : 0, n, v < 0 ? "couldn't read" : v.ToString(CultureInfo.InvariantCulture)));
-                E("Errors the hardware reported (WHEA)", f.Whea, 2); E("Sudden power-offs", f.PowerOffs, 1); E("Blue screens", f.BlueScreens, 2); E("Graphics driver resets", f.GpuResets, 1); E("Disk errors", f.DiskErrors, 1);
+                E("Errors the hardware reported (WHEA)", f.Whea, 2); E("Sudden power-offs", f.PowerOffs, 1); E("Blue screens", f.BlueScreens, Limits.BlueScreens(f.BlueScreens)); E("Graphics driver resets", f.GpuResets, 1); E("Disk errors", f.DiskErrors, 2); E("Disk controller resets", f.DiskResets, 1);   /* a reset alone is often the driver, a cable or power saving */
             }
             if (part == "") r.Add(R(3, "Not read", "CPU and case fans, CPU core temperature and voltage, CPU watts, memory timings and disk wear need a kernel driver (admin)"));
             return r;

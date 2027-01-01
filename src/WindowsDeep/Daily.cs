@@ -49,21 +49,21 @@ namespace AdeeboMeter
         public static List<string> Note(string check, List<string[]> rows)
         {
             var made = new List<string>(); if (rows == null) return made;
-            var now = DateTime.Now; var sb = new StringBuilder(); var cur = new Dictionary<string, string[]>();
+            var now = DateTime.Now; var sb = new StringBuilder(); var cur = new Dictionary<string, string[]>(); bool unread = false, lists = Listy.Contains(check); int seen = 0;
             foreach (var r in rows)
             {
                 if (r.Length < 3 || r[0] == "-1" || string.IsNullOrWhiteSpace(r[1])) continue;
-                string name = One(r[1], 80), val = One(r[2], 100); if (cur.ContainsKey(name)) continue;
-                cur[name] = new[] { r[0], val };
+                string name = One(r[1], 80), val = One(r[2], 100); if (cur.ContainsKey(name)) continue; seen++;
+                if (lists && r.Length > 4 && r[4] == "u") unread = true; else cur[name] = new[] { r[0], val };   /* a list that couldn't be read is not an empty one, and the line that says so is not a new app */
                 sb.Append(now.ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture)).Append(',').Append(check).Append(',').Append(r[0]).Append(',').Append(name).Append(',').Append(val).Append("\r\n");
             }
-            if (cur.Count == 0) return made;
+            if (seen == 0) return made;
             if (!Testing && Cfg.History) try { Directory.CreateDirectory(Ledger.Dir); File.AppendAllText(FileOf(now), sb.ToString(), new UTF8Encoding(false)); } catch (IOException e) { Program.Log("daily: " + e.Message); }
             Dictionary<string, string[]> before;
-            lock (k) { Ensure(); last.TryGetValue(check, out before); last[check] = cur; }
+            lock (k) { Ensure(); last.TryGetValue(check, out before); if (cur.Count == 0) return made; last[check] = unread ? Kept(before, cur) : cur; }
             if (before != null)
             {
-                bool listy = Listy.Contains(check), sec = check.StartsWith(SoftRun.SecPrefix, StringComparison.Ordinal);
+                bool listy = lists, sec = check.StartsWith(SoftRun.SecPrefix, StringComparison.Ordinal);
                 foreach (var kv in cur)
                 {
                     string[] was; int lv = Lv(kv.Value[0]);
@@ -73,11 +73,13 @@ namespace AdeeboMeter
                     else if (listy && !SameThings(was[1], kv.Value[1])) made.Add(Say(check, lv, Named(kv.Key) + was[1] + " -> " + kv.Value[1], null));
                     if (made.Count >= 10) break;
                 }
-                if (listy && made.Count < 10) foreach (var kv in before) if (!cur.ContainsKey(kv.Key)) { made.Add(Say(check, 0, "Gone: " + kv.Key, null)); if (made.Count >= 10) break; }
+                if (listy && !unread && made.Count < 10) foreach (var kv in before) if (!cur.ContainsKey(kv.Key)) { made.Add(Say(check, 0, "Gone: " + kv.Key, null)); if (made.Count >= 10) break; }
             }
             if (!Testing) lock (k) SaveLast();
             return made;
         }
+        // part of the list couldn't be read: what was there before stays, until a full look
+        static Dictionary<string, string[]> Kept(Dictionary<string, string[]> before, Dictionary<string, string[]> cur) { var d = new Dictionary<string, string[]>(cur); if (before != null) foreach (var kv in before) if (!d.ContainsKey(kv.Key)) d[kv.Key] = kv.Value; return d; }
         static int Lv(string s) { int v; return int.TryParse(s, NumberStyles.Integer, CultureInfo.InvariantCulture, out v) ? v : 3; }
         static string Level(int lv) { return lv == 0 ? "fine" : lv == 1 ? "worth a look" : lv == 2 ? "a problem" : "no reading"; }
         internal static string Named(string name) { return name.EndsWith(":", StringComparison.Ordinal) ? name + " " : name + ": "; }   /* "Disk C:" already ends in one */
@@ -99,12 +101,12 @@ namespace AdeeboMeter
             {
                 try
                 {
-                    if (d.DriveType != DriveType.Fixed || !d.IsReady || d.TotalSize <= 0 || Storage.CloudDrive(d)) continue;   /* 21 Dec: Google Drive's G: only repeats another drive's space */
+                    if (d.DriveType != DriveType.Fixed || !d.IsReady || d.TotalSize <= 0 || Storage.CloudDrive(d) || Monitor.MakersOwn(d.VolumeLabel)) continue;   /* 21 Dec: Google Drive's G: only repeats another drive's space */
                     string name = "Disk " + d.Name.TrimEnd('\\'); double pct = 100.0 * (d.TotalSize - d.AvailableFreeSpace) / d.TotalSize;
-                    rows.Add(new[] { Limits.Drive(d.AvailableFreeSpace, d.TotalSize).ToString(CultureInfo.InvariantCulture), name, pct.ToString("0", CultureInfo.InvariantCulture) + "% full (" + Storage.Size(d.AvailableFreeSpace) + " free)" });
+                    rows.Add(new[] { PcHealth.SpaceLv(d).ToString(CultureInfo.InvariantCulture), name, pct.ToString("0", CultureInfo.InvariantCulture) + "% full (" + Storage.Size(d.AvailableFreeSpace) + " free)" });
                     keep.RemoveAll(r => r[0] == today && r[1] == name); keep.Add(new[] { today, name, d.AvailableFreeSpace.ToString(CultureInfo.InvariantCulture) });
                     int days = DaysLeft(keep.Where(r => r[1] == name).ToList(), d.AvailableFreeSpace);
-                    if (days >= 0 && days < 7) { if (!keep.Any(r => r[0] == "said" && r[1] == name && r[2] == today)) { Ledger.Major("disk", 2, "disk", name + " will be full in about " + days + (days == 1 ? " day" : " days") + " at the rate of the last week", "storage"); keep.Add(new[] { "said", name, today }); } }
+                    if (days >= 0 && days < 7) { if (!keep.Any(r => r[0] == "said" && r[1] == name && r[2] == today)) { Ledger.Major("disk", name == "Disk " + HwSpecs.SystemLetter() + ":" ? 2 : 1, "disk", name + " will be full in about " + days + (days == 1 ? " day" : " days") + " at the rate of the last week", "storage"); keep.Add(new[] { "said", name, today }); } }
                 }
                 catch (Exception e) { if (e is OutOfMemoryException) throw; }
             }
@@ -113,14 +115,16 @@ namespace AdeeboMeter
             Store.Write("daily-disk.txt", keep);
             Note("drives", rows);
         }
-        // days until full at the rate between the oldest reading within the last 7 days and now; -1 when not shrinking or unknown
+        // days until full at the rate between the oldest reading within the last 7 days and now, with its largest single fall left out: one big
+        // download isn't a trend (1 Jan 2027). -1 when not shrinking or unknown
         internal static int DaysLeft(List<string[]> rows, long freeNow)
         {
             var pts = rows.Where(r => r[0] != "said").Select(r => { DateTime t; long f; return DateTime.TryParseExact(r[0], "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out t) && long.TryParse(r[2], NumberStyles.Integer, CultureInfo.InvariantCulture, out f) ? Tuple.Create(t, f) : null; })
-                .Where(p => p != null && (DateTime.Today - p.Item1).TotalDays <= 7 && (DateTime.Today - p.Item1).TotalDays >= 3).OrderBy(p => p.Item1).ToList();
+                .Where(p => p != null && (DateTime.Today - p.Item1).TotalDays <= 7 && (DateTime.Today - p.Item1).TotalDays >= 1).OrderBy(p => p.Item1).ToList();
             if (pts.Count == 0) return -1;
             double days = (DateTime.Today - pts[0].Item1).TotalDays, used = pts[0].Item2 - freeNow;
-            if (days < 3 || used <= (1L << 28)) return -1;   /* less than 256 MB a few days: no trend */
+            if (days < 3 || pts.Count < 2) return -1; pts.Add(Tuple.Create(DateTime.Today, freeNow)); int at = Enumerable.Range(1, pts.Count - 1).OrderByDescending(i => pts[i - 1].Item2 - pts[i].Item2).First();
+            used -= Math.Max(0, pts[at - 1].Item2 - pts[at].Item2); days -= (pts[at].Item1 - pts[at - 1].Item1).TotalDays; if (days <= 0 || used <= (1L << 28)) return -1;   /* less than 256 MB a few days: no trend */
             return (int)Math.Floor(freeNow / (used / days));
         }
         // the dated lines, for History and the agents: newest first, from 'from'

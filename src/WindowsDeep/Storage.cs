@@ -1031,7 +1031,17 @@ namespace AdeeboMeter
         {
             string label = "", fs = "";
             try { label = d.VolumeLabel ?? ""; fs = d.DriveFormat ?? ""; } catch (Exception e) { if (e is OutOfMemoryException) throw; return false; }
-            return CloudLabel(label) || CloudFs(fs);
+            return CloudLike(label, fs) && !DiskVolume(DosName(d.Name));
+        }
+        internal static bool CloudLike(string label, string fs) { return CloudLabel(label) || CloudFs(fs); }
+        // 1 Jan 2027: what Windows itself says is behind the letter. A partition of a disk is \Device\HarddiskVolume5; a cloud app's drive never is, whatever
+        // file system it claims. So a disk somebody called "OneDrive backup", or one with a Linux file system, is checked like any other
+        internal static bool DiskVolume(string dosName) { return (dosName ?? "").StartsWith(@"\Device\HarddiskVolume", StringComparison.OrdinalIgnoreCase); }
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern uint QueryDosDevice(string name, StringBuilder target, int max);
+        static string DosName(string drive)
+        {
+            try { var b = new StringBuilder(260); return QueryDosDevice((drive ?? "").TrimEnd('\\'), b, b.Capacity) == 0 ? "" : b.ToString(); }
+            catch (DllNotFoundException) { return ""; } catch (EntryPointNotFoundException) { return ""; }
         }
         // 21 Dec: the ordinary words only as the whole label - a real disk named "Sync backup" or "Box of photos" was never checked
         internal static bool CloudLabel(string label)

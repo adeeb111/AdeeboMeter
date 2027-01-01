@@ -107,13 +107,13 @@ namespace AdeeboMeter
                     if (d.DriveType != DriveType.Fixed || !d.IsReady || d.TotalSize < (2L << 30)) continue;
                     if (Storage.CloudDrive(d)) continue;   /* 21 Dec PC test: Google Drive's G: reports the C: drive's space - "Drive G: is getting full" was C: said twice */
                     double pct = 100.0 * d.AvailableFreeSpace / d.TotalSize;
-                    int lv = Limits.Drive(d.AvailableFreeSpace, d.TotalSize);
+                    int lv = PcHealth.SpaceLv(d); bool win = d.Name.TrimEnd('\\').Equals(HwSpecs.SystemLetter() + ":", StringComparison.OrdinalIgnoreCase);
                     string name = d.Name.TrimEnd('\\'); int was;
                     lock (diskLv) { if (!diskLv.TryGetValue(name, out was)) was = 0; diskLv[name] = lv; }
-                    if (lv == 0 || lv == was) continue;
+                    if (lv == 0 || lv == 3 || lv == was) continue;
                     /* 21 Dec PC test: diskLv lives in memory, so each start of the app said it again (17 times in a day) - the key keeps it to once a day per drive and level */
-                    Notes.LogAt(DateTime.Now, "disk|" + name + "|" + lv + "|" + DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), "disk", lv, "Drive " + name + (lv == 2 ? " is almost full" : " is getting full"),
-                        Draw.MemStr(d.AvailableFreeSpace) + " free of " + Draw.MemStr(d.TotalSize) + " (" + pct.ToString("0", CultureInfo.CurrentCulture) + "%). Windows and apps slow down or fail when a drive fills up.", "storage");
+                    Notes.LogAt(DateTime.Now, "disk|" + name + "|" + lv + "|" + DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), "disk", lv, "Drive " + name + (lv == 2 || !win ? " is almost full" : " is getting full"),
+                        Draw.MemStr(d.AvailableFreeSpace) + " free of " + Draw.MemStr(d.TotalSize) + " (" + pct.ToString("0", CultureInfo.CurrentCulture) + "%). " + (win ? "Windows and apps slow down or fail when this drive fills up." : "Saving to this drive may fail."), "storage");
                 }
                 catch (IOException) { } catch (UnauthorizedAccessException) { }
             }

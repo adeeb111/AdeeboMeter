@@ -85,7 +85,7 @@ namespace AdeeboMeter
         static double HeldTo(Pt p)
         {
             if (!(p.Cpu > 50)) return double.NaN;   /* with little to do it slows down by itself */
-            if (!double.IsNaN(p.Perf) && p.Perf < Limits.PerfLow) return p.Perf;
+            if (p.Perf > 0 && p.Perf < Limits.PerfLow) return p.Perf;   /* 0 = not reported */
             return HwLive.Live.Slowed(p.Limit, p.Perf) ? p.Limit : double.NaN;
         }
         static string Most(IEnumerable<string> names) { return names.Where(n => !string.IsNullOrEmpty(n)).GroupBy(n => n).OrderByDescending(g => g.Count()).Select(g => g.Key).FirstOrDefault() ?? ""; }
@@ -102,8 +102,8 @@ namespace AdeeboMeter
             var c = new Capture { T = at, Pts = pts };
             if (pts.Count < 3) { c.Who = "unknown"; c.Lv = 3; c.Text = L.T("Not enough of a record yet - AdeeboMeter keeps the last minutes once it has run for a little while. Press it again next time it feels slow."); return c; }
             // i18n ML-5: the verdict is shown in the tray note and the tool - every sentence is one table line, the numbers as {0}
-            // PC-003: memory pressure is a full memory; pages read back only count with it (on their own they're often files being opened)
-            double memS = Share(pts, p => !double.IsNaN(p.Mem) || !double.IsNaN(p.Commit), p => p.Mem > 90 || p.Commit > 92), pageS = Share(pts, p => !double.IsNaN(p.Faults), p => p.Faults > Limits.PagesRed && Limits.Short(p.Mem, p.Commit, p.Faults)), cpuS = Share(pts, p => !double.IsNaN(p.Cpu), p => p.Cpu > 90);
+            // PC-003: memory pressure is a full memory, by Home's rule (1 Jan 2027: 92% used with nothing read back is memory well used); pages read back only count with it (on their own they're often files being opened)
+            double memS = Share(pts, p => !double.IsNaN(p.Mem) || !double.IsNaN(p.Commit), p => Limits.Short(p.Mem, p.Commit, p.Faults)), pageS = Share(pts, p => !double.IsNaN(p.Faults), p => p.Faults > Limits.PagesRed && Limits.Short(p.Mem, p.Commit, p.Faults)), cpuS = Share(pts, p => !double.IsNaN(p.Cpu), p => p.Cpu > 90);
             Func<Pt, bool> diskBusy = DiskBusy;
             double diskS = Share(pts, p => !double.IsNaN(p.Busy) || !double.IsNaN(p.DiskMs), diskBusy), heldS = Share(pts, p => !double.IsNaN(HeldTo(p)) && p.Cpu > 50), dpcS = Share(pts, p => p.Dpc > Limits.DriverRed);
             // PC-004: the internet and the router are judged each against its own readings
@@ -131,7 +131,7 @@ namespace AdeeboMeter
             if (dpcS > 0) pc.Add(Tuple.Create(dpcS, string.Format(L.T("a driver kept the processor busy ({0}% on interrupts) - stutter, crackling sound, mouse lag"), HwSpecs.Fmt(Peak(pts, p => p.Dpc))), "", L.T("update the Wi-Fi, audio and graphics drivers"), 0.0));
             // the line first, then the order: a nudge can't lift a part over the line (PC-003)
             var best = pc.Where(t => t.Item1 >= 0.25).OrderByDescending(t => t.Item1 + t.Item5).FirstOrDefault(); bool pcBad = best != null;
-            bool pcBlind = Share(pts, p => double.IsNaN(p.Busy) && double.IsNaN(p.Faults) && double.IsNaN(p.Mem) && double.IsNaN(p.Cpu)) > 0.5;
+            bool pcBlind = Share(pts, p => double.IsNaN(p.Busy) && double.IsNaN(p.DiskMs) && double.IsNaN(p.Faults)) > 0.5;   /* the processor and the memory in use come without Windows' counters: they don't clear the disk */
             string when = string.Format(L.T("At {0}:"), at.ToString("t", CultureInfo.CurrentCulture)) + " ";
             // PC-005: replies that never came are loss, not "? ms"
             double netAvg = Avg(pts, p => p.Net);
@@ -290,7 +290,7 @@ namespace AdeeboMeter
                 Func<double, bool, int> lvOf = (pk, bad) => double.IsNaN(pk) ? 3 : bad ? 1 : 0;
                 rows.Add(R(lvOf(Peak(pts, p => p.Cpu), Peak(pts, p => p.Cpu) > 90), "Processor", "average " + HwSpecs.Fmt(Avg(pts, p => p.Cpu)) + "% · peak " + HwSpecs.Fmt(Peak(pts, p => p.Cpu)) + "%" + (Most(pts.Select(p => p.TopCpu)) != "" ? " · busiest: " + Most(pts.Select(p => p.TopCpu)) : ""), "", "m"));
                 rows.Add(R(double.IsNaN(Peak(pts, p => p.Busy)) && double.IsNaN(Peak(pts, p => p.DiskMs)) ? 3 : Peak(pts, p => p.Busy) > 90 || Peak(pts, p => p.DiskMs) > 50 ? 1 : 0, "Disk", "busy " + HwSpecs.Fmt(Avg(pts, p => p.Busy)) + "% on average · up to " + HwSpecs.Fmt(Peak(pts, p => p.DiskMs)) + " ms per request" + (Most(pts.Select(p => p.TopIo)) != "" ? " · busiest: " + Most(pts.Select(p => p.TopIo)) : ""), "", "m"));
-                rows.Add(R(double.IsNaN(Peak(pts, p => p.Faults)) && double.IsNaN(Peak(pts, p => p.Mem)) ? 3 : pts.Any(p => Limits.Short(p.Mem, p.Commit, p.Faults)) || Peak(pts, p => p.Mem) > 90 ? 1 : 0, "Memory", HwSpecs.Fmt(Avg(pts, p => p.Mem)) + "% in use (peak " + HwSpecs.Fmt(Peak(pts, p => p.Mem)) + "%) · read back from disk up to " + HwSpecs.Fmt(Peak(pts, p => p.Faults)) + " pages/s", "", "m"));
+                rows.Add(R(double.IsNaN(Peak(pts, p => p.Faults)) && double.IsNaN(Peak(pts, p => p.Mem)) ? 3 : pts.Any(p => Limits.Short(p.Mem, p.Commit, p.Faults)) ? 1 : 0, "Memory", HwSpecs.Fmt(Avg(pts, p => p.Mem)) + "% in use (peak " + HwSpecs.Fmt(Peak(pts, p => p.Mem)) + "%) · read back from disk up to " + HwSpecs.Fmt(Peak(pts, p => p.Faults)) + " pages/s", "", "m"));
                 var work = pts.Where(p => p.Cpu > 50).ToList(); double perf = Avg(work.Count > 0 ? work : pts, p => p.Perf); if (!double.IsNaN(perf)) rows.Add(R(PcHealth.SpeedLv(perf, work.Count > 0 ? 100 : 0), "Processor speed", HwSpecs.Fmt(perf) + "% of its rated speed" + (work.Count == 0 && perf < Limits.PerfLow ? " - it had little to do" : ""), "", "m"));
                 double dpc = Peak(pts, p => p.Dpc); if (!double.IsNaN(dpc)) rows.Add(R(dpc > 15 ? 1 : 0, "Driver interrupts", "up to " + HwSpecs.Fmt(dpc) + "% of the processor", "", "m"));
                 int lostN = pts.Count(p => p.Lost); double netA = Avg(pts, p => p.Net), gwA = Avg(pts, p => p.Gw);

@@ -90,7 +90,7 @@ namespace AdeeboMeter
                 if (de.Count == 0 && errs.Any(e => (e.Item1 == "disk" || e.Item1 == "reset") && e.Item3 < 0)) add(3, "Disk errors (30 days)", "couldn't be read", "", "u", "tool:events");   /* review: an unreadable log is never "none" */
                 else if (de.Count == 0 && errs.Any(e => e.Item1 == "diskgone")) add(1, "Disk errors (30 days)", "none from the disks here now · " + errs.First(e => e.Item1 == "diskgone").Item3 + " from a disk that isn't connected now", HwTools.GoneWhy, "w", "tool:events");
                 else if (de.Count == 0 && errs.Any(e => e.Item1 == "diskout")) add(3, "Disk errors (30 days)", "none from this PC's own disks · " + errs.First(e => e.Item1 == "diskout").Item3 + " from a removable one", "A USB stick or card pulled out while in use writes these too. Copy what matters off it.", "w", "tool:events");
-                else add(de.Count > 0 ? 2 : 0, "Disk errors (30 days)", de.Count == 0 ? "none" : string.Join(" · ", de.Select(e => e.Item3 + " " + e.Item2)), de.Count > 0 ? "Back up now: disk errors in Windows' own log come before most disk failures." : "", "w", "tool:events");
+                else add(HwTools.DiskErrLv(errs), "Disk errors (30 days)", de.Count == 0 ? "none" : string.Join(" · ", de.Select(e => e.Item3 + " " + e.Item2)), HwTools.DiskErrSay(errs), "w", "tool:events");
             }
             if (stop()) return Done(rows, issues, true);
 
@@ -144,7 +144,7 @@ namespace AdeeboMeter
             if (run != null) run.Status = L.T("Checking the network link, USB and screens...");
             sec("CONNECTIONS");
             var nl = HwTools.NetLinkIssue(m, s);
-            add(nl == null ? 0 : Lv(nl), nl == null ? "Network link" : nl[1], nl == null ? (s.NicKind == "" ? "nothing holding your internet back here" : s.NicKind + (s.NicMbps > 0 ? " · " + F(s.NicMbps) + " Mbps" : "") + " - not what's holding your internet back") : nl[2], nl == null ? "" : nl[3], "w", "tool:netcap");
+            if (nl == null) { var sp = SpeedTest.Last; nl = NetFine(s, sp == null ? double.NaN : sp.Down); } add(Lv(nl), nl[1], nl[2], nl[3], nl[4], "tool:netcap");
             try { var u = Within.Part(run, "my pc usb", r => PcInside.Usb()).FirstOrDefault(); if (u != null && u[1] == "Power budget") add(Lv(u), "USB power", u[2], u[3], u[4], "tool:usbtree"); }
             catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("my pc usb: " + e.Message); add(3, "USB power", "couldn't be read", "", "u", "tool:usbtree"); }
             try { foreach (var sc in Within.Part(run, "my pc screens", r => PcInside.Edids()).Where(x => x[0] == "0").OrderByDescending(x => x[3] != "" ? 1 : 0).Take(3)) add(   /* T97-1: a screen with advice is never the one cut */sc[3] != "" ? 1 : 0, "Screen: " + sc[1], sc[2], sc[3], sc[4], "tool:edid"); }
@@ -160,6 +160,12 @@ namespace AdeeboMeter
         }
 
         // the answer first: how it is, the biggest thing, and where to go - then everything else
+        // no fault in the link: cleared only when its speed was read and a speed test says what the internet does
+        internal static string[] NetFine(HwSpecs.Specs s, double test)
+        {
+            string what = s.NicKind == "" ? "" : s.NicKind + (s.NicMbps > 0 ? " · " + F(s.NicMbps) + " Mbps" : ""); bool known = s.NicMbps > 0 && !double.IsNaN(test);
+            return new[] { known ? "0" : "3", "Network link", (what == "" ? "" : what + " - ") + (known ? "not what's holding your internet back" : double.IsNaN(test) ? "not judged: no speed test yet" : "not judged: Windows didn't say its speed"), known ? "" : "Run a speed test, then this compares the two.", known ? "w" : "u" };
+        }
         static bool Hard(Tuple<string, string, int> e) { return e.Item1 == "whea" || e.Item1 == "power" || e.Item1 == "bsod"; }
         internal static string ErrSaid(Tuple<string, string, int> e) { return e.Item3 + " " + (e.Item3 != 1 ? e.Item2 : e.Item1 == "whea" ? "hardware error (WHEA)" : e.Item2.EndsWith("s", StringComparison.Ordinal) ? e.Item2.Substring(0, e.Item2.Length - 1) : e.Item2); }
         internal static List<string[]> Done(List<string[]> rows, List<Tuple<int, string, string>> issues, bool stopped)
