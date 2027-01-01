@@ -1707,7 +1707,8 @@ namespace AdeeboMeter
                 case "log": Log(args.Count > 0 ? args[0] : "20", c); return 0;
                 case "history": for (int k = 0; k < shHist.Count; k++) OL(c, (k + 1).ToString(CultureInfo.InvariantCulture).PadLeft(5) + "  " + shHist[k], ShDim); return 0;
                 case "clear": case "cls": Ui(delegate { if (args.Contains("-x")) term.Clear(); else term.ClearScreen(); }); return 0;   /* hunters11 shell ML-7: clear -x wipes the scrollback too */
-                case "copy": if (shLast == "") { Err(c, "nothing to copy yet - run a tool first (or select text and press Ctrl+C)"); return 1; } Ui(delegate { try { Clipboard.SetText(shLast); } catch (Exception e) { if (!(e is System.Runtime.InteropServices.ExternalException || e is ThreadStateException)) throw; } }); OL(c, "copied the last result", ShGreen); return 0;
+                case "copy": if (shLast == "") { Err(c, "nothing to copy yet - run a tool first (or select text and press Ctrl+C)"); return 1; } { bool put = false; using (var did = new ManualResetEvent(false)) { Ui(delegate { try { Clipboard.SetText(shLast); put = true; } catch (Exception e) { if (!(e is System.Runtime.InteropServices.ExternalException || e is ThreadStateException)) throw; } try { did.Set(); } catch (ObjectDisposedException) { } }); did.WaitOne(5000); }
+                    if (!put) { Err(c, "copy: the clipboard is busy - try again"); return 1; } OL(c, "copied the last result", ShGreen); return 0; }
                 case "save": { if (shLast == "") { Err(c, "nothing to save yet - or run it with  > file.txt"); return 1; } string f = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Terminal-" + DateTime.Now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture) + ".txt"); for (int k = 2; File.Exists(f) && k < 100; k++) f = Regex.Replace(f, @"(-\d+)?\.txt$", "-" + k + ".txt");   /* hunters11 shell L-18 */ File.WriteAllText(f, shLast); OL(c, "saved: " + f, ShGreen); return 0; }
                 // #6: exit / return stop the script (with their code); typed at the prompt, exit also leaves the shell page
                 case "exit": case "quit": case "logout": case "return":
@@ -3029,9 +3030,12 @@ namespace AdeeboMeter
         }
         // 22 Dec: how a diagnosis ends, the same as every tool: 0 fine, 1 it found something ($LEVEL says 1 worth a look or 2 problem),
         // 3 nothing could be measured; 2 stays for a wrong question. It never set $LEVEL, so a flow called a problem it had found "didn't work"
+        // nothing measured: $LEVEL -1, so neither "is it fine" (-eq 0) nor "is it a problem" (-ge 1) is true, and the last command's level never
+        // answers for this one; the flow's step takes its state from the exit code (1 Jan 2027)
+        void NoLevel() { lock (Env.Vars) Env.Vars["LEVEL"] = "-1"; }
         internal int ShLevel(int lv, string name, string said)
         {
-            if (lv < 0 || lv > 2) return 3; ToolLevel(null, new List<string[]> { new[] { lv.ToString(CultureInfo.InvariantCulture), name, said ?? "", "" } }, -1); return lv > 0 ? 1 : 0;
+            if (lv < 0 || lv > 2) { NoLevel(); return 3; } ToolLevel(null, new List<string[]> { new[] { lv.ToString(CultureInfo.InvariantCulture), name, said ?? "", "" } }, -1); return lv > 0 ? 1 : 0;
         }
         // --json where it wasn't known: any Toolbox check, status, tools, evidence and verdict. int.MinValue: the command reads it itself
         int ShJson(string low, List<string> args, ShCtx c)
@@ -3043,7 +3047,7 @@ namespace AdeeboMeter
                 var f = Decide.Facts(M); var hit = Decide.Rules().Where(z => DiagFlows.Any(fl => Decide.Matches(z, fl, f))).Select(z => (object)new Dictionary<string, object> { { "rule", z.Id }, { "level", (double)z.Lv }, { "finding", Decide.Fill(z.Finding, f) } }).ToList();
                 OL(c, AdeeboMeter.Json.Write(new Dictionary<string, object> { { "facts", f.OrderBy(z => z.Key).ToDictionary(z => z.Key, z => (object)(z.Value == "1" ? "yes" : z.Value)) }, { "rules_that_fire", hit }, { "note", "What AdeeboMeter already knew (outages, routes, History, PC health); nothing was measured now." } })); return 0;
             }
-            if (low == "verdict") { var v = Checkups.LastVerdict; if (v == null) { Err(c, "verdict: no checkup has run yet - checkup list"); return 3; } OL(c, AdeeboMeter.Json.Write(Dx.ToDict(v))); return ShLevel(v.Lv, v.Title, v.Sentence); }
+            if (low == "verdict") { var v = Checkups.LastVerdict; if (v == null) { NoLevel(); Err(c, "verdict: no checkup has run yet - checkup list"); return 3; } OL(c, AdeeboMeter.Json.Write(Dx.ToDict(v))); return ShLevel(v.Lv, v.Title, v.Sentence); }
             if (low == "tools")
             {
                 string w = string.Join(" ", a); OL(c, AdeeboMeter.Json.Write(shTools.Where(t0 => w == "" || (t0.Id + " " + t0.Title + " " + GroupName(t0.Group)).IndexOf(w, StringComparison.OrdinalIgnoreCase) >= 0).Select(t0 => (object)new Dictionary<string, object> { { "id", t0.Id }, { "title", t0.Title }, { "group", GroupName(t0.Group) }, { "inputs", t0.Inputs.Where(z => z != "").Cast<object>().ToList() } }).ToList())); return 0;
@@ -3166,7 +3170,7 @@ namespace AdeeboMeter
         }
         int ShVerdict(Checkups.Verdict v, ShCtx c)
         {
-            if (v == null) { Err(c, "verdict: no checkup has run yet - checkup list"); return 3; }
+            if (v == null) { NoLevel(); Err(c, "verdict: no checkup has run yet - checkup list"); return 3; }
             Func<int, Color> col = l => l == 2 ? ShRed : l == 1 ? ShAmber : l == 0 ? ShGreen : ShDim;
             OL(c, ""); OL(c, Kit.Sent("VERDICT") + " · " + L.T(v.Title) + " · " + v.At.ToString("HH:mm", CultureInfo.CurrentCulture) + (v.Stopped ? " (stopped early)" : ""), ShBlue);
             OL(c, "  " + v.Sentence, col(v.Lv)); if (v.Also != "") OL(c, "  " + v.Also, ShDim);
@@ -3214,7 +3218,7 @@ namespace AdeeboMeter
             h("where · allow <folder>", L.T("what you can read and write · make a folder writable (asked once)")); h("peek <pattern> <file> · redact <file>", L.T("matches with line numbers · passwords and keys masked (the file isn't changed)"));
             h("numbers on|off", L.T("line numbers on the right"));
             OL(c, L.T("Ready-made scripts"), ShBlue);
-            foreach (var r in ShReadyScripts) h("sh /data/scripts/" + r[0], r[1]); h("sh /data/scripts/health-check.sh", "the 10-second look: router, internet, names - stops at the first broken one"); h("sh /data/scripts/five-at-a-time.sh", "five pings at once, merged into one file");
+            foreach (var r in ShReadyScripts) h("sh /data/scripts/" + r[0], r[1]); h("sh /data/scripts/health-check.sh", "the 10-second look: router, internet, names - stops when nothing at all answers"); h("sh /data/scripts/five-at-a-time.sh", "five pings at once, merged into one file");
             h("open /data", L.T("your own: paste a .sh there, or nano my-check.sh; keep any output with > file.txt"));
             OL(c, L.T("THIS PC (read only)"), ShBlue);
             h("df -h · du -sh * · lsblk · free -h", L.T("disks, folder sizes, drives, memory")); h("ps --sort=cpu · top · uptime · lscpu", L.T("what's running and what it costs (nothing is stopped from here)")); h("gpustat · gpustat who · hwinfo · hwinfo mem", L.T("the graphics card and what's inside the PC (reads only)"));
@@ -3278,9 +3282,9 @@ namespace AdeeboMeter
         }
         void Status(ShCtx c)
         {
-            var s = snap; Func<double, string> ms = v => double.IsNaN(v) ? "no answer" : v.ToString("0", CultureInfo.InvariantCulture) + " ms";
+            var s = snap; Func<double, bool, string> ms = (v, asked) => double.IsNaN(v) ? (asked ? "no answer" : "not measured yet") : v.ToString("0", CultureInfo.InvariantCulture) + " ms"; bool dnsNo; lock (M.L) dnsNo = M.DnsFailedLast;
             OL(c, s.Headline, s.Shown == 2 ? ShRed : s.Shown == 1 ? ShAmber : s.Shown == 0 ? ShGreen : ShDim);   /* 17 Dec: grey while checking */
-            O(c, "router   ", ShBlue); OL(c, ms(M.GwPing.Avg(6))); O(c, "internet ", ShBlue); OL(c, ms(M.NetPing.Avg(6))); O(c, "names    ", ShBlue); OL(c, ms(M.NamesMs(6)));
+            O(c, "router   ", ShBlue); OL(c, ms(M.GwPing.Avg(6), M.GwPing.Values(1).Length > 0)); O(c, "internet ", ShBlue); OL(c, ms(M.NetPing.Avg(6), M.NetPing.Values(1).Length > 0)); O(c, "names    ", ShBlue); OL(c, ms(M.NamesMs(6), dnsNo || M.Dns.Values(1).Length > 0));
             O(c, "this PC  ", ShBlue); OL(c, "CPU " + (double.IsNaN(s.Cpu) ? "?" : s.Cpu.ToString("0", CultureInfo.InvariantCulture) + "%") + " · memory " + (double.IsNaN(s.Mem) ? "?" : s.Mem.ToString("0", CultureInfo.InvariantCulture) + "%"));
             O(c, "traffic  ", ShBlue); OL(c, Draw.Pair(M.Down.Last, M.Up.Last));
             if (Cfg.GetAutoStart != null) { bool on = Cfg.GetAutoStart(); O(c, "restart  ", ShBlue); OL(c, on ? "starts with Windows" : "doesn't start with Windows" + (AppCtx.AutoStartOwner != "" ? " - " + AppCtx.AutoStartOwner : ""), on ? ShFg : ShAmber); }
@@ -3309,7 +3313,7 @@ namespace AdeeboMeter
         static readonly object shExLock = new object();
         int RunTool(Tool t, List<string> args, ShCtx c)
         {
-            bool yesArg = args.Remove("--yes") | args.Remove("-y"), json = args.Remove("--json");
+            NoLevel(); bool yesArg = args.Remove("--yes") | args.Remove("-y"), json = args.Remove("--json");
             if (t.Do == null)
             {
                 if (c.Script || c.Job.Bg || !c.Out.Screen) { Err(c, t.Id + (t.Id == "mtu" ? " runs in the Toolbox" : " draws a picture") + " - not run inside a script or a pipe"); return 1; }
@@ -3366,8 +3370,8 @@ namespace AdeeboMeter
                     Ui(delegate { term.Live(rows); });
                 }
                 if (live) Ui(delegate { term.EndLive(); });
-                if (err != null) { ToolLevel(t, null, 2); Err(c, t.Id + ": couldn't finish - " + Draw.Trunc(err.Message, 140)); Program.Log("shell tool " + t.Id + ": " + err); return 3; }
-                ToolLevel(t, res, -1);   /* 21 Dec: $LEVEL (0 fine, 1 worth a look, 2 problem) for the next line - a flow's If reads it */
+                if (err != null) { Err(c, t.Id + ": couldn't finish - " + Draw.Trunc(err.Message, 140)); Program.Log("shell tool " + t.Id + ": " + err); return 3; }
+                if (AgentInput.Measured(res)) ToolLevel(t, res, -1);   /* 21 Dec: $LEVEL (0 fine, 1 worth a look, 2 problem) for the next line - a flow's If reads it */
                 if (t.Id == "mtr" && mtrHops != null && c.Out.Screen) foreach (var r in MtrRows(mtrHops)) { foreach (var sg in r) O(c, sg.T, sg.C); O(c, "\n", ShFg); }
                 if (json)
                 {
@@ -3383,13 +3387,20 @@ namespace AdeeboMeter
             }
             finally { if (exclusive) System.Threading.Monitor.Exit(shExLock); }
         }
+        // a hop's loss counts only when it carries on to the end (PathTools.LossStart); the last one counts by itself. A router in the middle that answers few pings is normal
+        internal static bool HopLoses(List<PathTools.Hop> hops, int i)
+        {
+            var h = hops[i]; double loss = h.Sent > 0 ? 100.0 * h.Lost / h.Sent : 0; int from = PathTools.LossStart(hops);
+            return from >= 0 ? i >= from && loss >= 3 : i == hops.Count - 1 && h.Lost > 1 && loss >= 5;
+        }
         List<List<TermView.Seg>> MtrRows(List<PathTools.Hop> hops)
         {
             var r = new List<List<TermView.Seg>> { new List<TermView.Seg> { new TermView.Seg("hop  router                                  loss  sent   avg  best worst jitter", ShBlue) } };
-            foreach (var hp in hops.ToList())
+            hops = hops.ToList(); int hi = 0;
+            foreach (var hp in hops)
             {
                 double loss = hp.Sent > 0 ? 100.0 * hp.Lost / hp.Sent : 0, avg = hp.Sent - hp.Lost > 0 ? hp.Sum / (hp.Sent - hp.Lost) : double.NaN;
-                r.Add(new List<TermView.Seg> { new TermView.Seg(hp.N.ToString(CultureInfo.InvariantCulture).PadRight(5) + (hp.Ip == "" ? "*" : hp.Ip).PadRight(40) + (loss.ToString("0", CultureInfo.InvariantCulture) + "%").PadLeft(5) + hp.Sent.ToString(CultureInfo.InvariantCulture).PadLeft(6) + PathTools.F(avg).PadLeft(6) + PathTools.F(hp.Best).PadLeft(6) + PathTools.F(hp.Worst).PadLeft(6) + PathTools.F(hp.Jit).PadLeft(7), loss > 20 ? ShAmber : ShFg) });
+                r.Add(new List<TermView.Seg> { new TermView.Seg(hp.N.ToString(CultureInfo.InvariantCulture).PadRight(5) + (hp.Ip == "" ? "*" : hp.Ip).PadRight(40) + (loss.ToString("0", CultureInfo.InvariantCulture) + "%").PadLeft(5) + hp.Sent.ToString(CultureInfo.InvariantCulture).PadLeft(6) + PathTools.F(avg).PadLeft(6) + PathTools.F(hp.Best).PadLeft(6) + PathTools.F(hp.Worst).PadLeft(6) + PathTools.F(hp.Jit).PadLeft(7), HopLoses(hops, hi++) ? ShAmber : ShFg) });
             }
             return r;
         }
@@ -3738,6 +3749,13 @@ namespace AdeeboMeter
             new[] { "all-tools.sh", "every tool with its example, one after another, with a transcript (about 12 min)",
                 "# all-tools.sh - every tool with its example, one after another (about 12 minutes); the transcript is saved as alltools.out.txt\n# run it:  ./all-tools.sh\n# the test-traffic tools only run when you type  alltools --yes  yourself at the prompt (your own network only)\n# every-tool.sh is the same list one line per tool - copy it and keep only what you need\n\nalltools\n" },
         };
+        // 1 Jan 2027: ping -c ends well when any reply came (the ping tool ends 1 on one lost reply, so a good router was "NOT answering"), and a router that
+        // doesn't answer ping isn't called broken while something behind it answers
+        internal const string ShHealth = "# health-check.sh - the quick look, in order; stops when nothing at all answers\n# run it:  ./health-check.sh\n\nstatus\nR=no; I=no; N=no\nping -q -c 4 $GATEWAY > /dev/null && R=yes\nping -q -c 4 1.1.1.1 > /dev/null && I=yes\ndig example.com > /dev/null && N=yes\n" +
+            "if [ $R = yes ]; then echo \"router: ok\"\nelif [ $I = yes ] || [ $N = yes ]; then echo \"router: ok - it doesn't answer ping, but what's behind it does\"\nelse echo \"router: NOT answering - start there\"; exit 1; fi\n" +
+            "if [ $I = yes ]; then echo \"internet: ok\"\nelif [ $N = yes ]; then echo \"internet: 1.1.1.1 doesn't answer ping, but names work\"\nelse echo \"internet: NOT answering\"; fi\n" +
+            "if [ $N = yes ]; then echo \"names: ok\"; else echo \"names: NOT working\"; fi\n";
+        const string ShHealthOld = "# health-check.sh - the quick look, in order; stops at the first thing that's broken\n# run it:  ./health-check.sh\n\nstatus\nif ping $GATEWAY 4 > /dev/null; then echo \"router: ok\"; else echo \"router: NOT answering - start there\"; exit 1; fi\nping 1.1.1.1 4 > /dev/null && echo \"internet: ok\" || echo \"internet: NOT answering\"\ndig example.com > /dev/null && echo \"names: ok\" || echo \"names: NOT working\"\n";
         void ShStarterScripts()
         {
             try
@@ -3752,7 +3770,8 @@ namespace AdeeboMeter
                 // #92: an earlier version is replaced only when it's exactly as we wrote it - never one you changed
                 try { if (File.Exists(f1)) { string have = File.ReadAllText(f1), v2 = five.Replace("grep -iE \"loss|average\"", "grep -i \"loss|average\""), v1 = five.Replace("grep -iE \"loss|average\"", "grep -i \"loss\\|average\""); if (have == v1 || have == v2) File.WriteAllText(f1, five); } } catch (IOException) { }
                 if (!File.Exists(f1) && !done.Contains("five-at-a-time.sh")) File.WriteAllText(f1, five);
-                if (!File.Exists(f3) && !done.Contains("health-check.sh")) File.WriteAllText(f3, "# health-check.sh - the quick look, in order; stops at the first thing that's broken\n# run it:  ./health-check.sh\n\nstatus\nif ping $GATEWAY 4 > /dev/null; then echo \"router: ok\"; else echo \"router: NOT answering - start there\"; exit 1; fi\nping 1.1.1.1 4 > /dev/null && echo \"internet: ok\" || echo \"internet: NOT answering\"\ndig example.com > /dev/null && echo \"names: ok\" || echo \"names: NOT working\"\n");
+                try { if (File.Exists(f3) && File.ReadAllText(f3) == ShHealthOld) File.WriteAllText(f3, ShHealth); } catch (IOException) { }   /* the first one, never edited: the new one takes its place */
+                if (!File.Exists(f3) && !done.Contains("health-check.sh")) File.WriteAllText(f3, ShHealth);
                 // 1.1.6: ready-made checks for power users - each one is plain Terminal, so they can be read, copied and changed
                 foreach (var kv in ShReadyScripts) { string f = Path.Combine(d, kv[0]); if (!File.Exists(f) && !done.Contains(kv[0])) File.WriteAllText(f, kv[2]); done.Add(kv[0]); }
                 foreach (var nm in new[] { "five-at-a-time.sh", "health-check.sh", "every-tool.sh" }) if (File.Exists(Path.Combine(d, nm))) done.Add(nm);

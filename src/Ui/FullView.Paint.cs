@@ -547,6 +547,8 @@ namespace AdeeboMeter
             return y + card.Height + 14 * S;
         }
 
+        // packets sent again are normal in small numbers: amber from three, and two in a hundred of the conversation; 3 draws it plain
+        internal static int RetxLv(int again, long packets) { return again == 0 ? 0 : again >= 3 && again * 50L >= packets ? 1 : 3; }
         void PaintLive(Graphics g)
         {
             g.TranslateTransform(liveCanvas.AutoScrollPosition.X, liveCanvas.AutoScrollPosition.Y);
@@ -649,7 +651,7 @@ namespace AdeeboMeter
                     string rate = c.Rate >= 0.05 ? c.Rate.ToString("0.0", CultureInfo.CurrentCulture) + " Mb/s" : (c.Rate * 1000).ToString("0", CultureInfo.CurrentCulture) + " kb/s";
                     var rs = g.MeasureString(rate, Draw.fMono); Draw.Str(g, rate, Draw.fMono, ink, c2.Right - 130 * S - rs.Width, yy + 6 * S);
                     string flag = c.Retx > 0 ? c.Retx + " retrans" : "clean";
-                    using (var fb = new SolidBrush(c.Retx > 0 ? Theme.LvText(1) : Theme.LvText(0))) { var fs = g.MeasureString(flag, Draw.fSmall); Draw.Str(g, flag, Draw.fSmall, fb, c2.Right - 14 * S - fs.Width, yy + 7 * S); }
+                    using (var fb = new SolidBrush(Theme.LvText(RetxLv(c.Retx, c.Pkts)))) { var fs = g.MeasureString(flag, Draw.fSmall); Draw.Str(g, flag, Draw.fSmall, fb, c2.Right - 14 * S - fs.Width, yy + 7 * S); }
                     yy += 36 * S;
                 }
                 y += c2.Height + 20 * S;

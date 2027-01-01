@@ -66,10 +66,10 @@ namespace AdeeboMeter
                 string file = dlg.FileName;
                 System.Threading.ThreadPool.QueueUserWorkItem(delegate
                 {
-                    string note;
-                    try { int n = LabLink.ExportDiagrams(file); note = n < 0 ? L.T("Couldn't read your diagrams just now - try again in a moment.") : n + " " + L.T("diagrams saved to") + " " + file; }
+                    string note; bool saved = false;
+                    try { int n = LabLink.ExportDiagrams(file); saved = n > 0; note = n < 0 ? L.T("Couldn't read your diagrams just now - try again in a moment.") : n + " " + L.T("diagrams saved to") + " " + file; }
                     catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; note = L.T("Couldn't save:") + " " + e.Message; }
-                    try { BeginInvoke((Action)delegate { labNote = note; if (labCanvas != null) labCanvas.Invalidate(); }); } catch (InvalidOperationException) { }
+                    try { BeginInvoke((Action)delegate { labNote = note; labNoteOk = saved ? note : ""; if (labCanvas != null) labCanvas.Invalidate(); }); } catch (InvalidOperationException) { }
                 });
             }
         }
@@ -103,7 +103,7 @@ namespace AdeeboMeter
         {
             g.TranslateTransform(0, labCanvas.AutoScrollPosition.Y); float x = 24 * S, y = 18 * S, w = labCanvas.ClientSize.Width - 48 * S, gap = 14 * S;
             y = PaintLabPlate(g, x, y, w);
-            if (!string.IsNullOrEmpty(labNote)) using (var nb = new SolidBrush(Theme.LvText(1))) { float nh = Draw.Measure(labNote, Draw.fBodyB, (int)w).Height; using (var nf = Reads(labNote)) Txt(g, labNote, Draw.fBodyB, nb, new RectangleF(x + 4 * S, y, w, nh + 4), nf); y += nh + 12 * S; }
+            if (!string.IsNullOrEmpty(labNote)) using (var nb = new SolidBrush(Theme.LvText(labNote == labNoteOk ? 0 : 1))) { float nh = Draw.Measure(labNote, Draw.fBodyB, (int)w).Height; using (var nf = Reads(labNote)) Txt(g, labNote, Draw.fBodyB, nb, new RectangleF(x + 4 * S, y, w, nh + 4), nf); y += nh + 12 * S; }
             bool two = w > 860 * S; float cw = two ? (w - gap) / 2 : w, y1 = y, y2;
             y1 = PaintSayRows(g, labCanvas, x, LabCap(g, "Your network, drawn for you", x, y1), cw, LabNetRows(), 60 * S);
             float x2 = two ? x + cw + gap : x; y2 = two ? y : y1;

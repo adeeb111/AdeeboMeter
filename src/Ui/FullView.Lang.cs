@@ -129,7 +129,7 @@ namespace AdeeboMeter
             catch (Exception e)
             {
                 if (!(e is System.ComponentModel.Win32Exception || e is InvalidOperationException || e is WaitHandleCannotBeOpenedException || e is UnauthorizedAccessException)) throw;
-                Program.Log("restart: " + e.Message); Toast(L.T("Couldn't restart - close AdeeboMeter from the tray icon and open it again"));
+                Program.Log("restart: " + e.Message); Toast(L.T("Couldn't restart - close AdeeboMeter from the tray icon and open it again"), 1);
             }
         }
 

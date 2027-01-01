@@ -131,7 +131,7 @@ namespace AdeeboMeter
             var r = new RectangleF(x, y, w, 196 * S); Paper.Desk(g, r);
             Paper.DeskTitle(g, x + 16 * S, y + 12 * S, match ? "Weather at Kick-off" : "Weather now", Cfg.WeatherOn && Cfg.WeatherPlace != "" ? "(" + Weather.PlaceName() + ")" : null);
             var h = Weather.HourAt(at.ToUniversalTime());
-            if (!Cfg.WeatherOn || h == null) { using (var ib = new SolidBrush(Paper.Ink)) Draw.Str(g, L.T(match ? "Turn on Weather in Settings to see the weather for your place at kick-off." : "Turn on Weather in Settings to see the weather for your place."), Paper.Body, ib, new RectangleF(x + 16 * S, y + 56 * S, w - 32 * S, 80 * S)); return r.Bottom + 16 * S; }
+            if (!Cfg.WeatherOn || h == null) { using (var ib = new SolidBrush(Paper.Ink)) Draw.Str(g, Cfg.WeatherOn && Cfg.WeatherPlace != "" ? (match ? L.T("No forecast for kick-off time yet.") : L.T("No forecast just now.")) : L.T(match ? "Turn on Weather in Settings to see the weather for your place at kick-off." : "Turn on Weather in Settings to see the weather for your place."), Paper.Body, ib, new RectangleF(x + 16 * S, y + 56 * S, w - 32 * S, 80 * S)); return r.Bottom + 16 * S; }
             Paper.WeatherGlyph(g, h.Code, new RectangleF(x + 16 * S, y + 58 * S, 64 * S, 64 * S), Weather.DayAt(h.Utc));
             MkSpText(g, Weather.Temp(h.Temp), Paper.Num, Paper.Head, x + 92 * S, y + 60 * S); MkSpText(g, L.T(Weather.Words(h.Code)), Paper.Body, Paper.Ink, x + 92 * S, y + 100 * S);
             float dx = x + w * 0.62f, dy = y + 60 * S;
@@ -217,16 +217,18 @@ namespace AdeeboMeter
             { Paper.Tick(g, new RectangleF(ox, ty + 1 * S, 16 * S, 16 * S), lossy && t.StartsWith(L.T("Some"), StringComparison.Ordinal) ? Paper.Amber : Paper.Green); using (var ib = new SolidBrush(Paper.Ink)) Draw.Str(g, t, Paper.Small, ib, new RectangleF(ox + 22 * S, ty, w * 0.34f - 30 * S, 36 * S)); ty += 34 * S; }
             return r.Bottom + 16 * S;
         }
+        // the stream link's last test: 1 good, 2 tested and poor, 0 not tested (or too long ago, or a page with nothing to score)
+        internal static int SpTested(int score, double hours) { return !(hours < 12) || score < 0 ? 0 : score >= 55 ? 1 : 2; }
         float SpChecklist(Graphics g, float x, float y, float w, Sports.Game next)
         {
             var r = new RectangleF(x, y, w, 250 * S); Paper.Desk(g, r);
             float ty = Paper.DeskTitle(g, x + 16 * S, y + 12 * S, "Before Kick-off", L.T("what to prepare")) + 8 * S;
             double net, jit, loss, cpu; bool issue; int nlv = SpLine(out net, out jit, out loss, out issue); lock (M.L) cpu = M.Cpu.Avg(10);
-            var last = StreamCheck.Last; bool tested = last != null && Clock.Age(last.When).TotalHours < 12 && last.Score >= 55;
+            var last = StreamCheck.Last; int link = SpTested(last == null ? -1 : last.Score, last == null ? 99 : Clock.Age(last.When).TotalHours);
             var items = new List<Tuple<int, string, Action>> {
                 Tuple.Create(nlv == 3 ? -1 : nlv == 0 ? 1 : 0, nlv == 3 ? L.T("Checking your network...") : nlv == 0 ? L.T("Your network is stable - no action needed.") : L.T(issue ? "Your network has a problem right now." : "Your network is slow right now."), (Action)null),
                 Tuple.Create(double.IsNaN(cpu) ? -1 : cpu < 70 ? 1 : 0, double.IsNaN(cpu) ? L.T("Checking your PC...") : cpu < 70 ? L.T("Your PC is ready for streaming.") : L.T("Your PC is busy: close heavy apps."), (Action)null),
-                Tuple.Create(tested ? 1 : 0, tested ? L.T("Your stream link is tested.") : L.T("Test your stream link (recommended)."), (Action)delegate { GoTab("strcheck"); }),
+                Tuple.Create(link == 1 ? 1 : 0, link == 1 ? L.T("Your stream link is tested.") : link == 2 ? L.T("Your stream link was tested and isn't good enough yet.") : L.T("Test your stream link (recommended)."), (Action)delegate { GoTab("strcheck"); }),
                 Tuple.Create(Cfg.KickoffRemind ? 1 : 0, L.T("Remind me in the corner 15 minutes before kick-off") + (Cfg.KickoffRemind ? "" : "  " + L.T("(off)")), (Action)delegate { Cfg.KickoffRemind = !Cfg.KickoffRemind; Cfg.Save(); sportsCanvas.Invalidate(); }) };
             foreach (var it in items)
             {

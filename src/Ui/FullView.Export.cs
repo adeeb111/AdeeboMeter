@@ -44,15 +44,17 @@ namespace AdeeboMeter
             finally { try { if (File.Exists(tmp)) File.Delete(tmp); } catch (IOException) { } catch (UnauthorizedAccessException) { } }
         }
         // a short note beside the links after a save or a copy
-        string barNote = ""; DateTime barAt;
-        void Toast(string t) { barNote = t; barAt = DateTime.Now; tbCanvas.Invalidate(); }
+        string barNote = ""; DateTime barAt; int barLv;
+        void Toast(string t) { Toast(t, 0); }
+        void Toast(string t, int lv) { barLv = lv; barNote = t; barAt = DateTime.Now; tbCanvas.Invalidate(); }
         // 1.1.6: the far end a tool measured, for the Network Lab - the go-live check's ingest server, or the service board's
         // worst host:port (a down one first). null when the result has none.
+        internal static int RowBad(string lv) { return lv == "2" ? 3 : lv == "1" ? 2 : lv == "0" ? 1 : 0; }   /* not known (3) is never worse than down */
         string[] LabRow()
         {
             var rows = tbRows; if (rows == null) return null;
             if (tbSel == "golive") return rows.FirstOrDefault(r => r.Length > 2 && r[1].EndsWith(" ingest", StringComparison.Ordinal));
-            if (tbSel == "board") return rows.Where(r => r.Length > 2 && r[1].Contains(":") && r[2] != "not a host name or address").OrderByDescending(r => r[0]).FirstOrDefault();
+            if (tbSel == "board") return rows.Where(r => r.Length > 2 && r[1].Contains(":") && r[2] != "not a host name or address").OrderByDescending(r => RowBad(r[0])).FirstOrDefault();
             return null;
         }
         void ToolPath()
@@ -84,7 +86,7 @@ namespace AdeeboMeter
             if (barNote != "" && (DateTime.Now - barAt).TotalSeconds < 8)
             {
                 var ns = g.MeasureString(barNote, Draw.fSmall); if (lx + ns.Width > x + w) { lx = x + 4 * S; y += 26 * S; }
-                using (var b = new SolidBrush(Theme.LvText(0))) Draw.Str(g, barNote, Draw.fSmall, b, new RectangleF(lx, y + 2 * S, x + w - lx, 40 * S));
+                using (var b = new SolidBrush(Theme.LvText(barLv))) Draw.Str(g, barNote, Draw.fSmall, b, new RectangleF(lx, y + 2 * S, x + w - lx, 40 * S));
             }
             return y + 30 * S;
         }
@@ -170,7 +172,7 @@ namespace AdeeboMeter
                     bmp.Save(d.FileName, ImageFormat.Png); Toast(L.T("Saved") + " " + Path.GetFileName(d.FileName));
                 }
             }
-            catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("save picture: " + e.Message); Toast(L.T("Couldn't save the picture")); }
+            catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("save picture: " + e.Message); Toast(L.T("Couldn't save the picture"), 1); }
         }
         // Save picture ...: PNG, a draw.io diagram (real boxes and arrows to edit), or the data behind it (JSON, CSV)
         void SaveMenu() { SaveMenuAt(Cursor.Position); }
@@ -198,7 +200,7 @@ namespace AdeeboMeter
                     WriteSafe(d.FileName, make(), ext == "csv"); Toast(L.T("Saved") + " " + Path.GetFileName(d.FileName) + (ext == "drawio" ? " - open it at app.diagrams.net or in draw.io" : ""));
                 }
             }
-            catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("save " + ext + ": " + e.Message); Toast(L.T("Couldn't save it")); }
+            catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("save " + ext + ": " + e.Message); Toast(L.T("Couldn't save it"), 1); }
         }
         // draw the picture once off-screen so PhoneKind and its data describe what's on screen now
         void CapturePicture()
@@ -335,17 +337,18 @@ namespace AdeeboMeter
         static readonly char[] CsvSpecial = { ',', ';', '"', '\n', '\r' };
         // Excel splits a double-clicked CSV on Windows' list separator: ',' in English, ';' in much of Europe
         internal static char CsvSep { get { var ls = CultureInfo.CurrentCulture.TextInfo.ListSeparator; return ls != null && ls.Length == 1 && ls[0] != '"' && !char.IsLetterOrDigit(ls[0]) ? ls[0] : ','; } }
+        internal static string CsvLv(string[] o) { return o[0] == "-1" ? "section" : o.Length > 4 && o[4] == "u" ? "not measured" : o[0] == "0" ? "ok" : o[0] == "1" ? "watch" : o[0] == "2" ? "problem" : "info"; }
         internal string Csv()
         {
             char sp = CsvSep; var sb = new StringBuilder("level" + sp + "name" + sp + "value" + sp + "advice\r\n");
-            foreach (var o in ResRows()) sb.Append(Cv(o[0] == "0" ? "ok" : o[0] == "1" ? "watch" : o[0] == "2" ? "problem" : o[0] == "-1" ? "section" : "info")).Append(sp).Append(Cv(o[1])).Append(sp).Append(Cv(o[2])).Append(sp).Append(Cv(o.Length > 3 ? o[3] : "")).Append("\r\n");
+            foreach (var o in ResRows()) sb.Append(Cv(CsvLv(o))).Append(sp).Append(Cv(o[1])).Append(sp).Append(Cv(o[2])).Append(sp).Append(Cv(o.Length > 3 ? o[3] : "")).Append("\r\n");
             return sb.ToString();
         }
         void CopyPicture()
         {
             if (ExampleBlocked()) return;
             try { using (var bmp = PictureBitmap()) Clipboard.SetDataObject(new DataObject(DataFormats.Bitmap, bmp), true, 6, 150); Toast(L.T("Picture copied - paste it into a chat, a mail or a document")); }
-            catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("copy picture: " + e.Message); Toast(L.T("Couldn't copy the picture")); }
+            catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("copy picture: " + e.Message); Toast(L.T("Couldn't copy the picture"), 1); }
         }
         // no internet on this PC? Windows' own Bluetooth sender takes the picture to another PC or an Android phone (iPhones don't
         // take Bluetooth files - use Open on my phone). AdeeboMeter never listens: Windows does the sending and the receiving.
@@ -362,7 +365,7 @@ namespace AdeeboMeter
                 Program.Explorer("/select,\"" + file + "\"");
                 Toast(L.T("Saved - in the Bluetooth window pick the device and Browse to the selected file. On Android, tap Accept - it lands in Downloads"));
             }
-            catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("bluetooth send: " + e.Message); Toast(L.T("Couldn't start Bluetooth - is it on? Settings > Bluetooth & devices")); }
+            catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("bluetooth send: " + e.Message); Toast(L.T("Couldn't start Bluetooth - is it on? Settings > Bluetooth & devices"), 1); }
         }
         // Android: Google's Quick Share for Windows (if installed) - Bluetooth finds the phone, Wi-Fi carries the file, so it's fast
         static string qsExe; static DateTime qsAt;
@@ -392,7 +395,7 @@ namespace AdeeboMeter
                 if (tbBoxes.Count > 1) { tbBoxes[0].Box.Text = file; tbBoxes[1].Box.Text = ""; tbBoxes[1].Box.Focus(); }
                 Toast(L.T("Type code (or a person's name) in For, press Run, then send the .adeebo file - the PNG stays in Documents\\AdeeboMeter"));
             }
-            catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("encrypt picture: " + e.Message); Toast(L.T("Couldn't save the picture")); }
+            catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("encrypt picture: " + e.Message); Toast(L.T("Couldn't save the picture"), 1); }
         }
         void SendQuickShare()
         {
@@ -406,7 +409,7 @@ namespace AdeeboMeter
                 Program.Explorer("/select,\"" + file + "\"");
                 Toast(L.T(qs != null ? "Saved - drag the selected file onto Quick Share, then accept it on your Android phone" : "Saved - open Quick Share yourself from the Start menu (AdeeboMeter only starts it when Google's signature checks out)"));
             }
-            catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("quick share: " + e.Message); Toast(L.T("Couldn't start Quick Share")); }
+            catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("quick share: " + e.Message); Toast(L.T("Couldn't start Quick Share"), 1); }
         }
         // AM-CG-219: before the code shows, the exact lines the link carries (anyone with the link can read them) - once a session
         // AM-CG-286: the preview is the link itself, decoded - every line and hop it carries, nothing else - and it's asked again

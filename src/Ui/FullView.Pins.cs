@@ -95,7 +95,7 @@ namespace AdeeboMeter
             var tasks = list2.Select(r => Task.Factory.StartNew(() =>
             {
                 try { DestCheck.Run(r.Input, r, delegate { }, M); }
-                catch (Exception e) { r.Verdict = "Check failed: " + e.Message; r.Level = 1; r.Done = true; Program.Log("pin: " + e.Message); }
+                catch (Exception e) { r.Verdict = "Check failed: " + e.Message; r.Level = 3; r.Done = true; Program.Log("pin: " + e.Message); }
             }, TaskCreationOptions.LongRunning)).ToArray();
             Task.Factory.ContinueWhenAll(tasks, delegate { try { BeginInvoke((Action)delegate { pinRunning = false; destCanvas.Invalidate(); }); } catch { } });
         }
@@ -129,19 +129,21 @@ namespace AdeeboMeter
             return y + h + 16 * S;
         }
             // the all-day watch of the first pinned destination: one ping every 30 s, last 24 hours
+        // not one answer in the whole watch: the site may simply not answer ping. One answer ever, and a missing one is a lost one (1 Jan 2027)
+        internal static bool PingMute(double[] v) { return v.Length > 0 && v.All(double.IsNaN); }
         float PaintPinWatch(Graphics g, float x, float y, float w)
         {
             var v = Pinned.Ms.Values(2880); var card = new RectangleF(x, y, w, 120 * S);
             Kit.Box(g, card);
             int lost = v.Count(double.IsNaN); var ok = v.Where(a => !double.IsNaN(a)).ToList();
-            string head = "WATCHING " + Pinned.Host.ToUpperInvariant() + " ALL DAY  ·  " + (Pinned.Unresolved ? "THE NAME DOESN'T RESOLVE RIGHT NOW - NOT COUNTED AS LOST  ·  " : "") + (v.Length == 0 ? "FIRST PING IN A MOMENT" : (ok.Count > 0 ? "TYPICAL " + ok.OrderBy(a => a).ElementAt(ok.Count / 2).ToString("0", CultureInfo.CurrentCulture) + " MS  ·  " : "") + "LOST " + lost + " OF THE LAST " + v.Length + " PINGS");   /* 19 Dec (T102-4): the ring keeps no times - it says how many pings, never minutes it can't vouch for (sleep, slow rounds) */
+            string head = "WATCHING " + Pinned.Host.ToUpperInvariant() + " ALL DAY  ·  " + (Pinned.Unresolved ? "THE NAME DOESN'T RESOLVE RIGHT NOW - NOT COUNTED AS LOST  ·  " : "") + (v.Length == 0 ? "FIRST PING IN A MOMENT" : (PingMute(v) ? "NO PING ANSWERED YET - MANY SITES NEVER ANSWER PING, SO THIS DOESN'T SHOW IF IT'S DOWN  ·  " : ok.Count > 0 ? "TYPICAL " + ok.OrderBy(a => a).ElementAt(ok.Count / 2).ToString("0", CultureInfo.CurrentCulture) + " MS  ·  " : "") + "LOST " + lost + " OF THE LAST " + v.Length + " PINGS");   /* 19 Dec (T102-4): the ring keeps no times - it says how many pings, never minutes it can't vouch for (sleep, slow rounds) */
             using (var mb = new SolidBrush(Theme.Muted)) Draw.Str(g, head, Draw.fTiny, mb, x + 14 * S, y + 12 * S);
             Hint(destCanvas, new RectangleF(x, y, w, 26 * S), "dest.PINWATCH");
             if (v.Length >= 2)
             {
                 var r = new RectangleF(x + 14 * S, y + 34 * S, w - 28 * S, 72 * S);
                 Theme.Spark(g, v.Select(a => double.IsNaN(a) ? 0 : a).ToArray(), r, Theme.Blue, 0, true);
-                using (var red = new SolidBrush(Theme.Red)) for (int i = 0; i < v.Length; i++) if (double.IsNaN(v[i])) g.FillRectangle(red, r.X + (float)i / (v.Length - 1) * r.Width - 1, r.Bottom - 6 * S, 2 * S, 6 * S);
+                using (var red = new SolidBrush(PingMute(v) ? Theme.Grey : Theme.Red)) for (int i = 0; i < v.Length; i++) if (double.IsNaN(v[i])) g.FillRectangle(red, r.X + (float)i / (v.Length - 1) * r.Width - 1, r.Bottom - 6 * S, 2 * S, 6 * S);
             }
             return y + card.Height + 14 * S;
         }

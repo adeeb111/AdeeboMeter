@@ -559,13 +559,13 @@ namespace AdeeboMeter
             Mcp.CheckAllowed = id => OnUi(() => runner().RemoteAllowed(id) && !FullView.McpPhoneOnly(id), 15000);   /* the phone's own flows */
             Mcp.CheckRun = (id, a, run, done) =>
             {
-                if (!OnUi(() => runner().RemoteAllowed(id), 15000)) { done(id, new List<string[]> { new[] { "2", "Not available", "this check isn't offered to assistants", "" } }); return; }
+                if (!OnUi(() => runner().RemoteAllowed(id), 15000)) { done(id, new List<string[]> { FullView.NotRun("Not available", "this check isn't offered to assistants") }); return; }
                 System.Threading.Interlocked.Increment(ref runnerBusy); int once = 0;
                 Action<string, List<string[]>, List<string[]>> fin = (t, res, hops) => { if (System.Threading.Interlocked.Exchange(ref once, 1) == 0) System.Threading.Interlocked.Decrement(ref runnerBusy); done(t, res); };
                 try { marshal.BeginInvoke((Action)delegate { runner().RemoteRun(id, a, run, fin); }); } catch (InvalidOperationException) { fin(id, new List<string[]> { (string[])NotStarted.Clone() }, null); }
             };
         }
-        static readonly string[] NotStarted = { "2", "Didn't start", "the PC is closing", "" };
+        static readonly string[] NotStarted = { "3", "Didn't start", "the PC is closing", "", "u" };
         void OpenRemote()
         {
             if (quitting) return;

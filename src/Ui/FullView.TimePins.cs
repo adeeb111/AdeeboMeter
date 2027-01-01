@@ -117,12 +117,12 @@ namespace AdeeboMeter
             Func<double[], int, double> V = (r, i) => r != null && i < r.Length ? r[i] : double.NaN;
             Func<double, string, string> F = (v, u) => double.IsNaN(v) ? "-" : v.ToString("0", CultureInfo.CurrentCulture) + u;
             var rows = new List<string[]> {
-                new[] { "Router answered in", F(V(row, 5), " ms"), F(V(now, 5), " ms"), TmWorse(V(row, 5), V(now, 5), 10, true) },
-                new[] { "Internet answered in", F(V(row, 6), " ms"), F(V(now, 6), " ms"), TmWorse(V(row, 6), V(now, 6), 20, true) },
-                new[] { "Lost replies", F(V(row, 11), "%"), F(V(now, 11), "%"), TmWorse(V(row, 11), V(now, 11), 1, true) },
-                new[] { "Wi-Fi signal", V(row, 7) >= 0 ? F(V(row, 7), "%") : "-", V(now, 7) >= 0 ? F(V(now, 7), "%") : "-", TmWorse(V(row, 7), V(now, 7), 10, false) },
-                new[] { "Wi-Fi link rate", F(V(row, 12), " Mb/s"), F(V(now, 12), " Mb/s"), TmWorse(V(row, 12), V(now, 12), 50, false) },
-                new[] { "Processor", F(V(row, 2), "%"), F(V(now, 2), "%"), TmWorse(V(row, 2), V(now, 2), 20, true) } };
+                new[] { "Router answered in", F(V(row, 5), " ms"), F(V(now, 5), " ms"), TmMark(V(row, 5), V(now, 5), 10, true, 25) },
+                new[] { "Internet answered in", F(V(row, 6), " ms"), F(V(now, 6), " ms"), TmMark(V(row, 6), V(now, 6), 20, true, 100) },
+                new[] { "Lost replies", F(V(row, 11), "%"), F(V(now, 11), "%"), TmMark(V(row, 11), V(now, 11), 1, true, 5) },
+                new[] { "Wi-Fi signal", V(row, 7) >= 0 ? F(V(row, 7), "%") : "-", V(now, 7) >= 0 ? F(V(now, 7), "%") : "-", TmMark(V(row, 7), V(now, 7), 10, false, 50) },
+                new[] { "Wi-Fi link rate", F(V(row, 12), " Mb/s"), F(V(now, 12), " Mb/s"), TmMark(V(row, 12), V(now, 12), 50, false, 0) },
+                new[] { "Processor", F(V(row, 2), "%"), F(V(now, 2), "%"), TmMark(V(row, 2), V(now, 2), 20, true, 80) } };
             if (Cfg.Details) rows.Add(new[] { "Network", Draw.Trunc(netName ?? "", 22), Draw.Trunc(netNow, 22), (netName ?? "") != netNow && netName != "" && netNow != "" ? "c" : "" });
             using (var mb = new SolidBrush(Theme.Muted)) Draw.Str(g, Kit.Sent("PINNED") + " " + m.ToString(AdeeboMeter.Draw.Loc("d MMM HH:mm"), CultureInfo.CurrentCulture) + "  ·  " + Kit.Sent("NOW") + " " + nowAt.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture), Draw.fTiny, mb, x, y); y += 22 * S;
             Kit.Box(g, new RectangleF(x, y, w, rows.Count * 28 * S + 10 * S)); y += 5 * S;
@@ -138,6 +138,8 @@ namespace AdeeboMeter
                 }
             return y + 14 * S;
         }
+        // red only when the value now is itself past the limit the judge uses: 12 ms to 33 ms changed, it isn't worse in a way anyone feels. "c" = changed
+        internal static string TmMark(double then, double now, double step, bool higherIsWorse, double limit) { string m = TmWorse(then, now, step, higherIsWorse); return m == "w" && !(higherIsWorse ? now > limit : now < limit) ? "c" : m; }
         // "w" worse now, "b" better now, "" about the same (a change smaller than the step doesn't count)
         internal static string TmWorse(double then, double now, double step, bool higherIsWorse)
         {

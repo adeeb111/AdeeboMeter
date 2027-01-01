@@ -782,6 +782,8 @@ namespace AdeeboMeter
         }
         // worldoutages [refresh]: internet outages around the world (the Outages page): countries, networks and services, and
         // whether this PC's provider or country is among them. Reads the kept list; refresh asks the Live service once.
+        // null when it isn't known: no provider or country to look for, or a country left out of the list
+        internal static object Listed(string mine, bool found, bool leftOut) { return found ? (object)true : string.IsNullOrEmpty(mine) || leftOut ? null : (object)false; }
         int WorldOutCmd(List<string> a, ShCtx c)
         {
             if (!WorldOutages.Allowed) { Err(c, "worldoutages: off - the Outages map is turned off in Settings" + (Policy.NoOnline ? " (your IT team turned online lookups off)" : "")); return 1; }
@@ -790,7 +792,7 @@ namespace AdeeboMeter
             var s = WorldOutages.Last(); if (s == null) { Err(c, "worldoutages: no list yet"); return 1; }
             Func<WorldOutages.Ev, object> ev = e => new Dictionary<string, object> { { "code", e.Code }, { "name", e.Name }, { "start", e.Start.ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture) }, { "minutes", (double)e.Min }, { "score", (double)e.Score } };
             var mine = WorldOutages.Mine(s.Nets, asn); var home = WorldOutages.Mine(s.Countries, cc);
-            var d = new Dictionary<string, object> { { "fetched", s.Fetched.ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture) }, { "my_provider_listed", mine != null }, { "my_country_listed", home != null },
+            var d = new Dictionary<string, object> { { "fetched", s.Fetched.ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture) }, { "my_provider_listed", Listed(asn, mine != null, false) }, { "my_country_listed", Listed(cc, home != null, WorldOutages.Mine(s.Odd, cc) != null) },
                 { "countries", s.Countries.Take(40).Select(ev).ToList() }, { "countries_left_out", s.Odd.Take(100).Select(e => (object)e.Name).ToList() }, { "networks", s.Nets.Take(40).Select(ev).ToList() },
                 { "services", s.Services.Take(40).Select(x => (object)new Dictionary<string, object> { { "service", x.Name }, { "state", x.Ind }, { "what", x.Desc } }).ToList() },
                 { "note", "From AdeeboMeter's Live service (public outage reports); a listed place is having trouble now; countries_left_out all began in the same minute, a fault of the source, so nothing is known about them - not a verdict on this PC's line (whatswrong is)." } };
@@ -1007,7 +1009,7 @@ namespace AdeeboMeter
                         if (leaf != null)
                         {
                             OL(c, "---"); OL(c, "subject=" + leaf.Subject); OL(c, "issuer=" + leaf.Issuer);
-                            OL(c, "notBefore=" + leaf.NotBefore.ToUniversalTime().ToString("MMM d HH:mm:ss yyyy", CultureInfo.InvariantCulture) + " GMT"); OL(c, "notAfter=" + leaf.NotAfter.ToUniversalTime().ToString("MMM d HH:mm:ss yyyy", CultureInfo.InvariantCulture) + " GMT", leaf.NotAfter < DateTime.Now.AddDays(14) ? ShAmber : ShFg);
+                            OL(c, "notBefore=" + leaf.NotBefore.ToUniversalTime().ToString("MMM d HH:mm:ss yyyy", CultureInfo.InvariantCulture) + " GMT"); OL(c, "notAfter=" + leaf.NotAfter.ToUniversalTime().ToString("MMM d HH:mm:ss yyyy", CultureInfo.InvariantCulture) + " GMT", Limits.CertLv(leaf.NotBefore, leaf.NotAfter, DateTime.Now) == 2 ? ShRed : Limits.CertLv(leaf.NotBefore, leaf.NotAfter, DateTime.Now) == 1 ? ShAmber : ShFg);
                             var san = leaf.Extensions.Cast<X509Extension>().FirstOrDefault(x => x.Oid != null && x.Oid.Value == "2.5.29.17"); if (san != null) OL(c, "subjectAltName=" + san.Format(false));
                         }
                         OL(c, "---"); OL(c, "Protocol  : " + (ssl.SslProtocol.ToString().Replace("Tls", "TLSv1.").Replace("TLSv1.1.", "TLSv1.").Replace("TLSv1.12", "TLSv1.2").Replace("TLSv1.13", "TLSv1.3").Replace("TLSv1.11", "TLSv1.1")));
@@ -1087,7 +1089,7 @@ namespace AdeeboMeter
         }
         int Resolvectl(ShCtx c)
         {
-            OL(c, "Global", ShCyan); OL(c, "       Protocols: " + (DohOn() ? "+DNSOverHTTPS" : "-DNSOverHTTPS")); int k = 0;
+            OL(c, "Global", ShCyan); OL(c, "       Protocols: " + (DohOn() ? "+DNSOverHTTPS" : "DNSOverHTTPS not set for the whole PC (one adapter can still have it)")); int k = 0;
             foreach (var n in Nics().Where(z => z.OperationalStatus == OperationalStatus.Up))
             {
                 IPInterfaceProperties p; try { p = n.GetIPProperties(); } catch (NetworkInformationException) { continue; }
@@ -1210,11 +1212,13 @@ namespace AdeeboMeter
             if (since != null) { var sm = Regex.Match(since, @"^(\d+)\s*(h|hour|hours|d|day|days|m|min|minutes)?(\s+ago)?$"); if (since == "today") hours = (DateTime.Now - DateTime.Today).TotalHours; else if (since == "yesterday") hours = (DateTime.Now - DateTime.Today.AddDays(-1)).TotalHours; else if (sm.Success) { double v = double.Parse(sm.Groups[1].Value, CultureInfo.InvariantCulture); string u = sm.Groups[2].Value; hours = u.StartsWith("d", StringComparison.Ordinal) ? v * 24 : u.StartsWith("m", StringComparison.Ordinal) ? v / 60 : v; } else { Err(c, "journalctl: --since today, yesterday, 2h, 3d or 30m"); return 2; } }
             int maxLevel = 5; if (pr != null) { var pm = Regex.Match(pr.ToLowerInvariant(), @"^(emerg|alert|crit|err|error|warning|warn|notice|info|debug|[0-7])"); if (!pm.Success) { Err(c, "journalctl: -p err, warning, info (or 0-7)"); return 2; } string p = pm.Value; int lv = p.Length == 1 ? int.Parse(p, CultureInfo.InvariantCulture) : p.StartsWith("em", StringComparison.Ordinal) || p == "alert" || p == "crit" ? 2 : p.StartsWith("err", StringComparison.Ordinal) ? 3 : p.StartsWith("warn", StringComparison.Ordinal) ? 4 : 6; maxLevel = lv <= 2 ? 1 : lv == 3 ? 2 : lv == 4 ? 3 : 5; }
             string cond = maxLevel < 5 ? "(Level>=1 and Level<=" + maxLevel + ")" : "";
-            var all = new List<KeyValuePair<string, EvLog.Ev>>(); string err;
-            foreach (var log in kern ? new[] { "System" } : new[] { "System", "Application" }) { var l = EvLog.Recent(log, cond, hours, Math.Min(2000, n * 4 + 50), out err); if (l != null) all.AddRange(l.Select(e => new KeyValuePair<string, EvLog.Ev>(log, e))); }
+            var all = new List<KeyValuePair<string, EvLog.Ev>>(); string err, readErr = "";
+            foreach (var log in kern ? new[] { "System" } : new[] { "System", "Application" }) { var l = EvLog.Recent(log, cond, hours, Math.Min(2000, n * 4 + 50), out err); if (l == null || !string.IsNullOrEmpty(err)) readErr = string.IsNullOrEmpty(err) ? log : log + ": " + err; if (l != null) all.AddRange(l.Select(e => new KeyValuePair<string, EvLog.Ev>(log, e))); }
             Func<EvLog.Ev, string> src = e => { var m = Regex.Match(e.Xml ?? "", "Provider Name=['\"]([^'\"]+)"); return m.Success ? m.Groups[1].Value.Replace("Microsoft-Windows-", "") : "Windows"; };
             var rows = all.Where(z => unit == null || src(z.Value).IndexOf(unit, StringComparison.OrdinalIgnoreCase) >= 0).OrderByDescending(z => z.Value.T).Take(n).ToList(); if (!rev) rows.Reverse();
+            if (rows.Count == 0 && readErr != "") { Err(c, (dmesg ? "dmesg" : "journalctl") + ": couldn't read the log (" + readErr + ")"); return 1; }
             if (rows.Count == 0) { OL(c, "-- No entries --"); return 0; }
+            if (readErr != "") Err(c, (dmesg ? "dmesg" : "journalctl") + ": a part of the log couldn't be read (" + readErr + ")");
             string host = Environment.MachineName.ToLowerInvariant();
             foreach (var r in rows)
             {
@@ -1320,6 +1324,16 @@ namespace AdeeboMeter
             return 0;
         }
         // last: the boots and shutdowns the System log remembers (who logged on is in the Security log, which needs admin)
+        // how boot k ended (boots: newest first). Event 6008, "the last shutdown was unexpected", is written when the PC starts again, beside that start's
+        // 6005: it belongs to the boot before, and says nothing about when the power went - so a crash has no length (-1) here (1 Jan 2027)
+        internal static Tuple<string, TimeSpan> LastEnd(List<EvLog.Ev> ev, List<EvLog.Ev> boots, int k)
+        {
+            var b = boots[k]; bool crash = k > 0 && ev.Any(e => e.Id == 6008 && boots.OrderBy(z => Math.Abs((z.T - e.T).TotalSeconds)).First() == boots[k - 1]);
+            var end = ev.Where(e => (e.Id == 6006 || e.Id == 1074) && e.T > b.T && (k == 0 || e.T < boots[k - 1].T)).OrderBy(e => e.T).FirstOrDefault();
+            if (crash) return Tuple.Create("crash", TimeSpan.FromSeconds(-1));
+            if (end == null) return k == 0 ? Tuple.Create("still running", DateTime.UtcNow - b.T) : Tuple.Create("end not logged", TimeSpan.FromSeconds(-1));
+            return Tuple.Create(end.T.ToLocalTime().ToString("HH:mm", CultureInfo.InvariantCulture), end.T - b.T);
+        }
         int Last(ShCtx c)
         {
             string err; var ev = EvLog.Recent("System", "EventID=6005 or EventID=6006 or EventID=6008 or EventID=1074", 24 * 60, 80, out err) ?? new List<EvLog.Ev>();
@@ -1327,10 +1341,8 @@ namespace AdeeboMeter
             if (boots.Count == 0) { OL(c, "wtmp: no boots recorded" + (err != "" ? " (" + err + ")" : "")); return 1; }
             for (int k = 0; k < boots.Count; k++)
             {
-                var b = boots[k]; var end = ev.Where(e => e.Id != 6005 && e.T > b.T && (k == 0 || e.T < boots[k - 1].T)).OrderBy(e => e.T).FirstOrDefault();
-                string upTo = k == 0 && end == null ? "still running" : end == null ? "crash" : end.T.ToLocalTime().ToString("HH:mm", CultureInfo.InvariantCulture) + (end.Id == 6008 ? " (crash)" : "");
-                TimeSpan dur = (end != null ? end.T : DateTime.UtcNow) - b.T;
-                OL(c, "reboot   system boot  " + b.T.ToLocalTime().ToString("ddd MMM dd HH:mm", CultureInfo.InvariantCulture) + " - " + upTo.PadRight(14) + "(" + (dur.Days > 0 ? dur.Days + "+" : "") + dur.ToString(@"hh\:mm", CultureInfo.InvariantCulture) + ")", k == 0 ? ShGreen : ShFg);
+                var b = boots[k]; var end = LastEnd(ev, boots, k); string upTo = end.Item1; TimeSpan dur = end.Item2;
+                OL(c, "reboot   system boot  " + b.T.ToLocalTime().ToString("ddd MMM dd HH:mm", CultureInfo.InvariantCulture) + " - " + upTo.PadRight(14) + (dur < TimeSpan.Zero ? "" : "(" + (dur.Days > 0 ? dur.Days + "+" : "") + dur.ToString(@"hh\:mm", CultureInfo.InvariantCulture) + ")"), k == 0 ? ShGreen : ShFg);
             }
             if (c.Out.Screen) OL(c, "(sign-ins are in the Security log, which needs admin - these are the boots)", ShDim);
             return 0;

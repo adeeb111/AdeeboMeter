@@ -240,6 +240,8 @@ namespace AdeeboMeter
         }
 
         // ---------- the last 24 hours as lanes, then each event tagged by where it was seen
+        // can "nothing reported" be said? Only with a list, fetched after it began, and a provider to look for (1 Jan 2027)
+        internal static bool OutKnown(WorldOutages.Snap snap, string asn, DateTime began) { return snap != null && !string.IsNullOrEmpty(asn) && snap.Fetched > began; }
         float PaintOutDay(Graphics g, float x, float y, float w, WorldOutages.Snap snap, Brush ink, Brush sub, Brush muted, StringFormat nowrap)
         {
             string asn = WorldOutages.MyAsn(M), cc = WorldOutages.MyCountry(M); DateTime to = DateTime.Now, from = to.AddHours(-24);
@@ -270,19 +272,19 @@ namespace AdeeboMeter
             foreach (var o in here)
             {
                 bool rep = prov.Concat(ctry).Any(e => e.Start <= (o.Ongoing ? to : o.To) && e.End >= o.From);
-                evs.Add(Tuple.Create(rep ? 0 : 1, o.From, o.From.ToString(Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) + (o.Ongoing ? " - " + L.T("no internet, now") : "-" + o.To.ToString(Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) + " - " + L.T("no internet")), rep ? L.T("Reported at the same time - probably not your side") : L.T("Nothing reported - it may be your line, router or Wi-Fi")));
+                evs.Add(Tuple.Create(rep ? 0 : OutKnown(snap, asn, o.From) ? 1 : 3, o.From, o.From.ToString(Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) + (o.Ongoing ? " - " + L.T("no internet, now") : "-" + o.To.ToString(Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) + " - " + L.T("no internet")), rep ? L.T("Reported at the same time - probably not your side") : OutKnown(snap, asn, o.From) ? L.T("Nothing reported - it may be your line, router or Wi-Fi") : L.T("No list of reported outages for that time yet, so it can't be compared")));
             }
             foreach (var e in prov.Concat(ctry).Where(e => !here.Any(o => e.Start <= (o.Ongoing ? to : o.To) && e.End >= o.From)))
                 evs.Add(Tuple.Create(2, e.Start, OutWhen(e.Start) + " - " + e.Name, L.T("This PC didn't notice")));
             if (snap != null) foreach (var s2 in snap.Services) evs.Add(Tuple.Create(2, snap.At, s2.Name + " - " + s2.Desc, L.T("from its status page")));
             if (evs.Count == 0) { Draw.Str(g, snap == null && !WorldOutages.Allowed ? L.T("Nothing seen here in the last 24 hours. Turn on the outage map to see what was reported.") : L.T("Nothing in the last 24 hours."), Draw.fBody, muted, x, y); return y + 30 * S; }
             float rowH = 44 * S; var card = new RectangleF(x, y, w, Math.Min(12, evs.Count) * rowH); Kit.Box(g, card, 14 * S); float ry = y;
-            string[] tags = { L.T("Seen here + reported"), L.T("Seen here only"), L.T("Reported only") };
+            string[] tags = { L.T("Seen here + reported"), L.T("Seen here only"), L.T("Reported only"), L.T("Seen here") };
             using (var lp = new Pen(Theme.Line2))
                 foreach (var e in evs.OrderByDescending(v => v.Item2).Take(12))
                 {
                     var ts = g.MeasureString(tags[e.Item1], Draw.fSmall); var tg = new RectangleF(x + 14 * S, ry + (rowH - 24 * S) / 2, ts.Width + 16 * S, 24 * S);
-                    Color tc = e.Item1 == 0 ? Theme.Red : e.Item1 == 1 ? Theme.Blue : OutPurple;
+                    Color tc = e.Item1 == 0 ? Theme.Red : e.Item1 == 1 || e.Item1 == 3 ? Theme.Blue : OutPurple;
                     Theme.Fill(g, tg, 12 * S, Color.FromArgb(Theme.Dark ? 50 : 26, tc)); using (var tb = new SolidBrush(e.Item1 == 0 ? Theme.LvText(2) : tc)) Draw.Str(g, tags[e.Item1], Draw.fSmall, tb, tg.X + 8 * S, tg.Y + (24 * S - ts.Height) / 2);
                     float lx = tg.Right + 12 * S; Draw.Str(g, e.Item3, Draw.fBodyB, ink, new RectangleF(lx, ry + 4 * S, w - (lx - x) - 14 * S, 20 * S), nowrap);
                     Draw.Str(g, e.Item4, Draw.fSmall, muted, new RectangleF(lx, ry + 24 * S, w - (lx - x) - 14 * S, 18 * S), nowrap);
@@ -292,6 +294,12 @@ namespace AdeeboMeter
         }
 
         // ---------- Compare my connections: History by network and how the PC reached it
+        // the line under a connection: what a VPN adds says nothing good or bad by itself, how steady it is does
+        internal static int OutLv(string verdict, double fine, double minutes)
+        {
+            if (verdict == "Best for calls and games" || verdict == "Steady") return 0; if (verdict == "Mostly steady" || verdict == "Often unsteady") return 1;
+            return fine * 100.0 / Math.Max(1, minutes) >= 95 ? 3 : 1;
+        }
         float PaintOutCompare(Graphics g, float x, float y, float w, Brush ink, Brush sub, Brush muted, StringFormat nowrap)
         {
             Draw.Str(g, L.T("The last 30 days, for each connection this PC used."), Draw.fSmall, muted, new RectangleF(x, y, w, 20 * S), nowrap); y += 28 * S;
@@ -326,7 +334,7 @@ namespace AdeeboMeter
                     using (var rf = new StringFormat(nowrap) { Alignment = StringAlignment.Far }) Draw.Str(g, it.Item3, Draw.fSmall, ink, new RectangleF(r.Right - 14 * S - vw, my, vw, 18 * S), rf);
                     my += 24 * S;
                 }
-                using (var vb = new SolidBrush(best || v == "Steady" ? Theme.LvText(0) : Theme.LvText(1))) Draw.Str(g, L.T(v), Draw.fSmall, vb, new RectangleF(r.X + 14 * S, r.Bottom - 30 * S, r.Width - 28 * S, 18 * S), nowrap);
+                using (var vb = new SolidBrush(Theme.LvText(OutLv(v, c.Fine, c.Minutes)))) Draw.Str(g, L.T(v), Draw.fSmall, vb, new RectangleF(r.X + 14 * S, r.Bottom - 30 * S, r.Width - 28 * S, 18 * S), nowrap);
             }
             y += ((l.Count + cols - 1) / cols) * (ch + gap);
             Draw.Str(g, L.T("Wi-Fi or cable and VPN are noted from 1.1.8 on - older minutes count under the network alone."), Draw.fSmall, muted, new RectangleF(x, y, w, 20 * S), nowrap);

@@ -9,7 +9,8 @@ namespace AdeeboMeter
 {
     sealed partial class FullView
     {
-        string labNote;   /* what went wrong opening the lab (no Edge, the data folder not writable) - shown on the page, never a pop-up */
+        string labNote, labNoteOk = "";   /* labNoteOk: the last note that says something went well - drawn green */
+           /* what went wrong opening the lab (no Edge, the data folder not writable) - shown on the page, never a pop-up */
 
         // json: a measured path (LabLink.PathJson), or null for the lab as it was left
         // json null: the lab's start page, with its ready-made drawings (See my LAN, Path, Wi-Fi, Phone vs PC, VPN split) made
@@ -124,7 +125,7 @@ namespace AdeeboMeter
         void LabDone(string note)
         {
             labNote = note;
-            if (labNote != null) Toast(labNote);
+            if (labNote != null) Toast(labNote, 1);
             if (learnInfo != null) learnInfo.Invalidate();
             if (labCanvas != null) labCanvas.Invalidate();
         }
@@ -146,7 +147,7 @@ namespace AdeeboMeter
             y = Lead2(g, "Your own path: in Packet journey, Gamer, Trading, Streaming or the Service board, press \"Show my path\" - the stops AdeeboMeter measured are drawn white, the provider's equipment it can't see is grey and dashed.", x, y, w);
             int done = LabLink.Faults.Count(f => Points.Me.Has("nlab." + f[0]));
             if (Cfg.Points) y = Lead2(g, "Break it: " + done + " of " + LabLink.Faults.Length + " faults watched to the end · +" + Points.Value("nlab.dns") + " points each, the first time.", x, y + 4 * S, w);
-            if (labNote != null) using (var mb = new SolidBrush(Theme.LvText(1))) { Draw.Str(g, labNote, Draw.fSmall, mb, x, y + 4 * S); y += 22 * S; }
+            if (labNote != null) using (var mb = new SolidBrush(Theme.LvText(labNote == labNoteOk ? 0 : 1))) { Draw.Str(g, labNote, Draw.fSmall, mb, x, y + 4 * S); y += 22 * S; }
             return y;
         }
     }

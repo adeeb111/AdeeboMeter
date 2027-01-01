@@ -27,7 +27,7 @@ namespace AdeeboMeter
                     if (tbTool != null) { var run = new Toolkit.Run(); var pr = new System.Threading.Timer(delegate { if (run.Status != "") progress(run.Status); }, null, 300, 500); try { res = tbTool.Do(NoInputs(), run); } finally { pr.Dispose(); } if (!run.Stop) RememberTool(tbTool, NoInputs(), res); }   /* 19 Dec (T19-1): kept like a Toolbox run, so tiles lead with the newest answer */
                     else res = which == "precall" ? Tools.PreCall(M, progress) : which == "dns" ? Tools.DnsBench(M, progress) : which == "vpn" ? Tools.VpnMap(M) : Tools.Visibility(M);
                 }
-                catch (Exception e) { Program.Log("tool " + which + ": " + e); res = new List<string[]> { new[] { "2", "Couldn't finish", Draw.Trunc(e.Message, 60), "" } }; }
+                catch (Exception e) { Program.Log("tool " + which + ": " + e); res = new List<string[]> { new[] { "3", "Couldn't finish", Draw.Trunc(e.Message, 60), "", "u" } }; }
                 try { BeginInvoke((Action)delegate { toolRows = res; toolAt = DateTime.Now; toolBusy = false; if (tbTool != null) EarnPts(tbTool.Id, exOpened.Contains(tbTool.Id), Points.Completed(res, false)); /* the same rule as the Toolbox: its Example first */ healthCanvas.Invalidate(); }); } catch { toolBusy = false; }
             }, TaskCreationOptions.LongRunning);
         }
