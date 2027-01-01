@@ -154,7 +154,7 @@ namespace AdeeboMeter
             var cp = m != null ? m.Cpu.Values(10).Where(v => !double.IsNaN(v)).ToArray() : new double[0]; x.Cpu = Ring.Middle(cp); x.CpuSamples = cp.Length;   /* 21 Dec: the middle of the last readings - one busy second said "wait" */
             var card = AppTrack.GpuCard(); x.VramFree = !double.IsNaN(card[0]) && !double.IsNaN(card[1]) ? (card[1] - card[0]) / 1024 : double.NaN;
             try { var root = Path.GetPathRoot(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)); x.Disk = new DriveInfo(root).AvailableFreeSpace / 1073741824.0; } catch (Exception e) { if (e is OutOfMemoryException) throw; }
-            var snap = m != null ? m.Latest : null; if (snap != null) { x.Net = snap.Ping; x.Loss = snap.LossPct; x.Offline = snap.Offline; }
+            var snap = m != null ? m.Latest : null; if (snap != null) { x.Net = snap.Ping; x.Loss = snap.LossSteady; x.Offline = snap.Offline; }
             return Tuple.Create(true, Json.Write(Decide(work, sizeGb, workers, x)));
         }
         static readonly string[] Rank = { "ready", "unknown", "reduce", "wait", "no" };
@@ -242,11 +242,11 @@ namespace AdeeboMeter
         static Snap0 Measure(Monitor m)
         {
             var s = new Snap0 { At = DateTime.Now }; var snap = m != null ? m.Latest : null;
-            s.V["cpu_pct"] = m != null ? m.Cpu.Last : double.NaN;
+            s.V["cpu_pct"] = m != null ? Ring.Middle(m.Cpu.Values(5)) : double.NaN;   /* the middle of the last readings, not one second */
             var ms = new Native.MEMORYSTATUSEX(); try { if (Native.GlobalMemoryStatusEx(ms)) { s.V["memory_used_pct"] = 100.0 * (ms.ullTotalPhys - ms.ullAvailPhys) / Math.Max(1, ms.ullTotalPhys); s.V["memory_free_gb"] = ms.ullAvailPhys / 1073741824.0; } } catch (Exception e) { if (e is OutOfMemoryException) throw; }
             try { var root = Path.GetPathRoot(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)); s.V["disk_free_gb"] = new DriveInfo(root).AvailableFreeSpace / 1073741824.0; } catch (Exception e) { if (e is OutOfMemoryException) throw; }
             var card = AppTrack.GpuCard(); if (!double.IsNaN(card[0]) && !double.IsNaN(card[1])) s.V["gpu_memory_free_gb"] = (card[1] - card[0]) / 1024;
-            if (snap != null) { s.V["internet_ms"] = snap.Ping; s.V["internet_lost_pct"] = snap.LossPct; s.V["router_ms"] = snap.GwMs; s.V["dns_ms"] = snap.DnsMs; }
+            if (snap != null) { s.V["internet_ms"] = snap.PingSteady; s.V["internet_lost_pct"] = snap.LossSteady; s.V["router_ms"] = snap.GwSteady; s.V["dns_ms"] = snap.DnsSteady; }
             return s;
         }
         // per measure: better, worse or same - each with its own tolerance (4 points of loss matters; 4 points of CPU doesn't).

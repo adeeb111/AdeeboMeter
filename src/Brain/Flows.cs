@@ -234,7 +234,7 @@ namespace AdeeboMeter
         // { name, when, what it does, the script }
         public static readonly string[][] Ready = {
             new[] { "morning-health", "daily 08:00", "Internet, PC, storage and security in one report.",
-                "# Morning health - the router, the internet, names, then the PC, its space and its security\nping $GATEWAY 10\nif [ $LEVEL -ge 2 ]; then\n  echo \"Your router isn't answering well - restart it, then run this again\"\nelse\n  ping 1.1.1.1 10\n  dig example.com\nfi\nmypc\nspace\npcsecure\n" },
+                "# Morning health - the router, the internet, names, then the PC, its space and its security\nping 1.1.1.1 10\nif [ $LEVEL -ge 2 ]; then\n  ping $GATEWAY 10\n  echo \"The internet isn't answering well. If the router's lines just above are bad too, start with the router: restart it. If they are fine, it's the line or your provider. A router that never answers pings says nothing here.\"\nelse\n  dig example.com\nfi\nmypc\nspace\npcsecure\n" },
             new[] { "weekly-isp-report", "weekly fri 17:00", "Your provider's week: dropouts, delay and speed.",
                 "# Weekly provider report - the month so far, and a speed test now\nmonth\nspeedtest\n" },
             new[] { "game-ready", "game", "Delay, loss and what runs in the background.",
@@ -254,7 +254,7 @@ namespace AdeeboMeter
             new[] { "gpu-memory-full", "gpumem", "When the graphics card's memory is nearly full: who holds it, and the PC's memory.",
                 "# Graphics memory full - who holds it\ngpustat who\ngpustat\nhwinfo mem\n" },
             new[] { "why-did-it-drop", "drop", "Router, internet and names right after a dropout.",
-                "# Why did it drop? - right after History records a dropout\nping $GATEWAY 10\nif [ $LEVEL -ge 2 ]; then\n  echo \"The router stopped answering - the problem is at home\"\nelse\n  ping 1.1.1.1 10\n  dig example.com\nfi\nroams\n" } };
+                "# Why did it drop? - right after History records a dropout\nping 1.1.1.1 10\nif [ $LEVEL -ge 2 ]; then\n  ping $GATEWAY 10\n  echo \"The internet isn't answering. If the router's lines just above are bad too, the problem is probably at home. If they are fine, it's the line or your provider. A router that never answers pings says nothing here.\"\nelse\n  echo \"The internet answers again now.\"\n  dig example.com\nfi\nroams\n" } };
         public static string ReadyTitle(string name) { switch (name) { case "morning-health": return "Morning health"; case "weekly-isp-report": return "Weekly provider report"; case "game-ready": return "Game ready"; case "call-ready": return "Call ready"; case "storage-guard": return "Storage guard"; case "security-evening": return "Security evening"; case "vpn-before-after": return "VPN before and after"; case "why-did-it-drop": return "Why did it drop?"; case "lag-spike": return "Lag spike"; case "call-trouble": return "Call trouble"; case "gpu-memory-full": return "Graphics memory full"; } return name; }
         // a copy of a ready-made flow under a free name; returns its name
         public static string UseReady(string id)
@@ -368,7 +368,7 @@ namespace AdeeboMeter
                             string atWords = (at.Date == now.Date ? "" : at.ToString("ddd ", CultureInfo.InvariantCulture)) + at.ToString("HH:mm", CultureInfo.InvariantCulture);
                             if (late <= 20) why = t.Text();
                             else if (f.M.Missed == "run") why = t.Text() + " (missed at " + atWords + (wasBusy ? ", you were in a game or a call" : "") + ")";
-                            else { s.Key = key; s.Said = "skipped the " + atWords + " run (" + (wasBusy ? "you were in a game or a call" : "the PC was off") + ")"; dirty = true; continue; }   /* 21 Dec review: the real reason */
+                            else { s.Key = key; s.Said = "skipped the " + atWords + " run (" + (wasBusy ? "you were in a game or a call" : "the PC or AdeeboMeter was off, or the PC was asleep") + ")"; dirty = true; continue; }   /* 21 Dec review: the real reason */
                             s.Key = key; dirty = true;
                         }
                         else if (g.Busy == "" && (s.Last == DateTime.MinValue || (now - s.Last).TotalMinutes >= t.Every - 0.5)) why = t.Text();

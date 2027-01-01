@@ -30,6 +30,7 @@ namespace AdeeboMeter
     static class HealthCheck
     {
         [System.Runtime.InteropServices.DllImport("kernel32.dll")] static extern ulong GetTickCount64();
+        internal static int Beside(int mine, IEnumerable<int> channels) { return channels.Count(c => c != mine && c > 0 && c <= 14 && Math.Abs(c - mine) < 5); }
         static double UptimeDays() { try { return GetTickCount64() / 86400000.0; } catch (EntryPointNotFoundException) { return (uint)Environment.TickCount / 86400000.0; } }
         public static List<string[]> Run(Monitor m)
         {
@@ -96,9 +97,10 @@ namespace AdeeboMeter
                     var chans = bss.Count > 0 ? bss.Select(b => b.Channel).ToList() : Regex.Matches(outp, @"^\s*Channel\s*:\s*(\d+)", RegexOptions.Multiline).Cast<Match>().Select(x => int.Parse(x.Groups[1].Value, CultureInfo.InvariantCulture)).ToList();
                     if (chans.Count == 0 || chN <= 0) { add(3, "Wi-Fi", "signal " + (sig >= 0 ? sig + "%" : "?") + " · channel neighbours couldn't be read", ""); goto doneWifi; }
                     int same = Math.Max(0, chans.Count(x => x == chN) - 1);
+                    int beside = bss.Count > 0 && chN <= 14 && bss.Any(b => b.Channel == chN && b.FreqMHz < 2500) ? Beside(chN, bss.Where(b => b.FreqMHz < 2500).Select(b => b.Channel)) : 0;   /* 2.4 GHz: channels closer than 5 apart share the air */
                     int lv = (sig >= 0 && sig < 40) || same >= 5 ? 1 : sig < 0 ? 3 : 0;   /* hunt 19 T3-3: a signal Windows hides isn't calm */
-                    add(lv, "Wi-Fi", "signal " + (sig >= 0 ? sig + "%" : "?") + " · ch " + ch + " · " + same + " other AP" + (same == 1 ? "" : "s") + " on it",
-                        lv == 1 ? Voice.P("Crowded or weak. Move closer, or switch band (5 GHz near the router, 2.4 GHz far away).", "Crowded or weak channel; move closer or change band.") : lv == 3 ? "Windows doesn't share the signal strength, so it can't be judged." : Voice.P("Your channel is calm.", "Channel is clear."));
+                    add(lv, "Wi-Fi", "signal " + (sig >= 0 ? sig + "%" : "?") + " · ch " + ch + " · " + same + " other AP" + (same == 1 ? "" : "s") + " on it" + (beside > 0 ? ", " + beside + " more overlap it" : ""),
+                        lv == 1 ? Voice.P("Crowded or weak. Move closer, or switch band (5 GHz near the router, 2.4 GHz far away).", "Crowded or weak channel; move closer or change band.") : lv == 3 ? "Windows doesn't share the signal strength, so it can't be judged." : beside >= 3 ? "Few share your exact channel, but " + beside + " on the channels beside it use the same air. 5 GHz is usually calmer." : Voice.P("Your channel is calm.", "Channel is clear."));
                     doneWifi:;
                 }
             }

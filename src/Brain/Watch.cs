@@ -46,16 +46,18 @@ namespace AdeeboMeter
         static DateTime routerSilentAt = DateTime.MinValue;
         internal static bool RouterNoted(DateTime gwNoteAt, DateTime inetAt) { double s = (inetAt - gwNoteAt).TotalSeconds; return s >= 0 && s <= 5; }
         internal static string InetDownText(bool routerSilent) { return routerSilent ? "Your router isn't answering either. Check the Wi-Fi or cable first, then the router." : "No trouble seen at your router, so it's more likely the line or your provider. Check the modem's lights."; }
+        // 1 Jan 2027: a router that never answers pings, isn't checked or went silent only just now is not "no trouble seen"
+        internal static string InetDownText(bool routerSilent, bool answering) { return routerSilent || answering ? InetDownText(routerSilent) : "Whether it's your router or the line isn't clear: your router's answer isn't known. Look at the router first, then at the modem's lights."; }
         public static bool OnEvent(Timeline.Ev e)   /* true when it raised a notification (the history then has that line already) */
         {
             bool said = false;
             if (e.Kind == "wifi" && e.Lv == 2)
             {
-                lock (drops) { drops.Add(e.T); drops.RemoveAll(t => (e.T - t).TotalMinutes > 10); if (drops.Count >= 3) said = Raise("drops", "wifi", 1, "Wi-Fi dropped " + drops.Count + " times in 10 minutes", "Move closer to the router, or switch to 5 GHz if your router offers it.", "link", "", 30); }
+                lock (drops) { drops.Add(e.T); drops.RemoveAll(t => (e.T - t).TotalMinutes > 10); if (drops.Count >= 3) said = Raise("drops", "wifi", 1, "Wi-Fi dropped " + drops.Count + " times in 10 minutes", "Move closer to the router. If you are already near it, try its other band: 2.4 GHz reaches farther, 5 GHz is often less crowded.", "link", "", 30); }
             }
             else if (e.Kind == "net" && e.Lv == 2 && (e.Text.IndexOf("hardware address", StringComparison.OrdinalIgnoreCase) >= 0 || e.Text.IndexOf("ARP spoofing", StringComparison.OrdinalIgnoreCase) >= 0)) /* both voices: the serious text is worded differently */ said = Raise("arp", "net", 2, "Your router's hardware address keeps changing", "Two devices may be answering as your router. A backup router does this, and so does someone posing as it. On a network you don't trust, disconnect or use a VPN.", "security", "", 60);
             else if (e.Kind == "gw" && e.Lv == 2) routerSilentAt = e.T;   /* Monitor's "your router isn't answering either": a home router, 3 misses in a row */
-            else if (e.Kind == "inet" && e.Lv == 2) { said = Raise("inet", "net", 2, "The internet went quiet", InetDownText(RouterNoted(routerSilentAt, e.T)), "", "", 20); inetDownSaid |= said; }
+            else if (e.Kind == "inet" && e.Lv == 2) { said = Raise("inet", "net", 2, "The internet went quiet", InetDownText(RouterNoted(routerSilentAt, e.T), Cfg.GwSec > 0 && Monitor.GwAnswering), "", "", 20); inetDownSaid |= said; }
             else if (e.Kind == "inet" && e.Lv == 0 && e.Text.StartsWith("Internet back", StringComparison.Ordinal)) { if (inetDownSaid) { inetDownSaid = false; said = Raise("inetback", "net", 0, e.Text, "Every outage of the last 7 days is listed on this page.", "", "", 1); } }   /* round 6: "back" only follows a "went quiet" that was shown */
             return said;
         }
@@ -68,7 +70,7 @@ namespace AdeeboMeter
     // flight recorder (Recorder.cs) keeps those minutes' numbers with the incident like any other - numbers only, nothing else.
     static class Calls
     {
-        sealed class S { public DateTime T; public double Gw, Net, Down, Up, Cpu = double.NaN; public int Sig, Rate; }
+        internal sealed class S { public DateTime T; public double Gw = double.NaN, Net = double.NaN, Down, Up, Cpu = double.NaN; public int Sig = -1, Rate; }
         static Monitor mon;   /* 21 Dec (diagnosis): who was uploading, read when the call ends */
         static readonly List<S> rows = new List<S>(); static readonly List<Timeline.Ev> evs = new List<Timeline.Ev>();
         static bool inCall; static DateTime started, startedUtc;   /* Hunt5: the length from UTC - a call across a clock change isn't an hour longer or shorter */
@@ -92,31 +94,48 @@ namespace AdeeboMeter
         internal static string LossWhere(int lost, int bothLost, bool routerSeen) { return !routerSeen ? "your router doesn't answer pings, so where it was lost can't be told." : bothLost * 2 > lost ? "the router was silent too, so the trouble was between this PC and the router." : "the trouble was past your router (provider or VPN)."; }
         // 21 Dec: a call without one internet answer (the check off, or nothing came back) is not "a clean network"
         internal static string Unmeasured(bool routerSeen) { return routerSeen ? ": the link to your router was fine, but there is no internet measurement for it." : ": the network wasn't measured, so nothing can be said about it."; }
+        // the sentence, from the call's seconds alone (1 Jan 2027: the internet's delay and how it jumps are judged too, checks are counted and not seconds,
+        // an upload is named only when the delay rose with it, a roam only for the seconds around it). gwPace, netPace: seconds between two checks
+        internal static string Say(List<S> rows, List<Timeline.Ev> evs, DateTime started, int mins, bool checking, double drv, int gwPace, int netPace, Func<string> uploader, out int lv)
+        {
+            lv = 0; var ci = CultureInfo.CurrentCulture; string hm = AdeeboMeter.Draw.Loc("HH:mm"), when = started.ToString(hm, ci), call = "Your " + mins + "-minute call"; Func<IEnumerable<double>, double> mid = v => { var a = v.Where(z => !double.IsNaN(z)).ToArray(); return a.Length == 0 ? double.NaN : Ring.Middle(a); };
+            var worst = rows.Where(r => !double.IsNaN(r.Gw)).OrderByDescending(r => r.Gw).FirstOrDefault(); var drop = evs.FirstOrDefault(e => e.Lv == 2);
+            if (drop != null) { lv = 2; return call + " at " + when + " broke at " + drop.T.ToString(hm, ci) + ": " + drop.Text; }
+            foreach (var roam in evs.Where(e => Monitor.IsRoamText(e.Text)))
+                if (rows.Any(r => r.Gw > 80 && r.T >= roam.T.AddSeconds(-5) && r.T <= roam.T.AddSeconds(20))) { lv = 1; return "Audio likely broke at " + roam.T.ToString(hm, ci) + " - Wi-Fi roamed to another access point mid-call."; }
+            // what was lost: a check's answer stands until the next one, so the seconds are divided by the pace
+            Func<S, bool> up = r => r.Up > 3; int lost = rows.Count(r => double.IsNaN(r.Net)); double lossPct = checking ? 100.0 * lost / rows.Count : 0, upBusy = rows.Count(up) * 100.0 / rows.Count;
+            if (lossPct > 2 && Math.Round(lost / (double)netPace) >= 2)
+            {
+                lv = 1; int busy = rows.Count(up), lostBusy = rows.Count(r => up(r) && double.IsNaN(r.Net)); bool withUp = busy >= 20 && rows.Count - busy >= 20 && lostBusy / (double)busy > 2.0 * (lost - lostBusy) / (rows.Count - busy);
+                return call + " lost " + lossPct.ToString("0.#", ci) + "% of internet checks - " + LossWhere(lost, rows.Count(r => double.IsNaN(r.Net) && double.IsNaN(r.Gw)), worst != null) + (withUp ? " Most were lost while this PC was uploading, so the upload may have filled the line." : "");
+            }
+            // an upload beside the call: only when the internet got slower with it. The call's own picture can be 3 Mb/s too
+            double netBusy = mid(rows.Where(up).Select(r => r.Net)), netRest = mid(rows.Where(r => !up(r)).Select(r => r.Net));
+            if (checking && upBusy > 20 && rows.Count(r => !up(r) && !double.IsNaN(r.Net)) >= 20 && netBusy >= netRest * 1.5 && netBusy - netRest >= 30)
+            {
+                lv = 1; string who = uploader(); return "While something was uploading (" + upBusy.ToString("0", ci) + "% of the call, more than 3 Mb/s) the internet took " + netBusy.ToString("0", ci) + " ms to answer, instead of " + netRest.ToString("0", ci) + " ms. " + (who != "" ? "Likely " + who + "." : "It can be the call's own picture, or a backup such as OneDrive.");
+            }
+            double spikes = Math.Round(rows.Count(r => r.Gw > 100) / (double)gwPace);
+            if (spikes >= 3) { lv = 1; return "The link to your router slowed down " + spikes.ToString("0", ci) + " times, to " + worst.Gw.ToString("0", ci) + " ms at " + worst.T.ToString(AdeeboMeter.Draw.Loc("HH:mm:ss"), ci) + (rows.Any(r => r.Sig >= 0) ? " - Wi-Fi trouble around then." : " - the cable, the Wi-Fi or the router was slow around then."); }
+            double net = mid(rows.Select(r => r.Net)); var jumps = new List<double>(); for (int i = netPace; i < rows.Count; i += netPace) if (!double.IsNaN(rows[i].Net) && !double.IsNaN(rows[i - netPace].Net)) jumps.Add(Math.Abs(rows[i].Net - rows[i - netPace].Net)); double jump = jumps.Count >= 10 ? mid(jumps) : double.NaN;
+            if (checking && jump > 30) { lv = 1; return call + " at " + when + " had an unsteady line: the delay kept jumping by about " + jump.ToString("0", ci) + " ms, so the sound may have broken up."; }
+            if (checking && net > 300) { lv = 1; return call + " at " + when + " had a slow line: the internet took about " + net.ToString("0", ci) + " ms to answer, so people may have talked over each other."; }
+            // 21 Dec (diagnosis): this PC's side of the call - the processor flat out, a driver stalling it
+            var cpuRead = rows.Where(r => !double.IsNaN(r.Cpu)).ToList(); double cpuHot = cpuRead.Count < 20 ? 0 : cpuRead.Count(r => r.Cpu >= 95) * 100.0 / cpuRead.Count;
+            if (cpuHot > 20) { lv = 1; return "This PC's processor was flat out for " + cpuHot.ToString("0", ci) + "% of the call. That alone can make sound and video stutter."; }
+            if (drv >= Limits.DriverAmber) { lv = 1; return "A driver kept this PC busy during the call (" + drv.ToString("0.#", ci) + "% on interrupts) - that crackles and stutters even on a clean network."; }
+            if (!checking) { lv = 3; return call + " at " + when + Unmeasured(worst != null); }
+            return call + " at " + when + " had a clean network " + (mins > 240 ? "for its last 4 hours." : "the whole way.");
+        }
         static void Summarise()
         {
             if (rows.Count < 20) return;
             var mins = Math.Max(1, (int)Math.Round((DateTime.UtcNow - startedUtc).TotalMinutes));   /* never a "0-minute call" */
             // loss only when the internet check really ran: with it off (Settings or policy) every sample is empty, which says nothing
             bool checking = Cfg.NetSec > 0 && !Policy.NoInternetCheck && rows.Any(r => !double.IsNaN(r.Net));
-            var lost = rows.Count(r => double.IsNaN(r.Net)); double lossPct = checking ? 100.0 * lost / rows.Count : 0;
-            var worst = rows.Where(r => !double.IsNaN(r.Gw)).OrderByDescending(r => r.Gw).FirstOrDefault();
-            string when = started.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture);
-            string s; int lv = 0;
-            var roam = evs.FirstOrDefault(e => Monitor.IsRoamText(e.Text));
-            // 21 Dec (diagnosis): this PC's side of the call - the processor flat out, a driver stalling it
-            var cpuRead = rows.Where(r => !double.IsNaN(r.Cpu)).ToList(); double cpuHot = cpuRead.Count < 20 ? 0 : cpuRead.Count(r => r.Cpu >= 95) * 100.0 / cpuRead.Count;
             var dp = PcRecord.Last(Math.Min(900, mins * 60 + 30)).Where(p => !double.IsNaN(p.Dpc)).Select(p => p.Dpc).ToList(); double drv = dp.Count >= 3 ? dp.Average() : double.NaN;
-            var drop = evs.FirstOrDefault(e => e.Lv == 2);
-            double upBusy = rows.Count(r => r.Up > 3) * 100.0 / rows.Count;
-            if (drop != null) { lv = 2; s = "Your " + mins + "-minute call at " + when + " broke at " + drop.T.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) + ": " + drop.Text; }
-            else if (roam != null && worst != null && worst.Gw > 80) { lv = 1; s = "Audio likely broke at " + roam.T.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture) + " - Wi-Fi roamed to another access point mid-call."; }
-            else if (upBusy > 20) { lv = 1; string who = Dx.Uploader(mon); s = "Something was uploading for " + upBusy.ToString("0", CultureInfo.CurrentCulture) + "% of the call (more than 3 Mb/s) - " + (who != "" ? "likely " + who + "," : "OneDrive or a backup") + " competing with your call."; }
-            else if (lossPct > 2) { lv = 1; s = "Your " + mins + "-minute call lost " + lossPct.ToString("0.#", CultureInfo.CurrentCulture) + "% of internet checks - " + LossWhere(lost, rows.Count(r => double.IsNaN(r.Net) && double.IsNaN(r.Gw)), worst != null); }
-            else if (worst != null && worst.Gw > 100) { lv = 1; s = "The link to your router spiked to " + worst.Gw.ToString("0", CultureInfo.CurrentCulture) + " ms at " + worst.T.ToString(AdeeboMeter.Draw.Loc("HH:mm:ss"), CultureInfo.CurrentCulture) + " - Wi-Fi trouble around then."; }
-            else if (cpuHot > 20) { lv = 1; s = "This PC's processor was flat out for " + cpuHot.ToString("0", CultureInfo.CurrentCulture) + "% of the call. That alone can make sound and video stutter."; }
-            else if (drv >= Limits.DriverAmber) { lv = 1; s = "A driver kept this PC busy during the call (" + drv.ToString("0.#", CultureInfo.CurrentCulture) + "% on interrupts) - that crackles and stutters even on a clean network."; }
-            else if (!checking) { lv = 3; s = "Your " + mins + "-minute call at " + when + Unmeasured(worst != null); }
-            else s = "Your " + mins + "-minute call at " + when + " had a clean network " + (mins > 240 ? "for its last 4 hours." : "the whole way.");
+            int lv; string s = Say(rows, evs, started, mins, checking, drv, Math.Max(1, mon == null ? Cfg.GwSec : mon.GwSecNow), Math.Max(1, mon == null ? Cfg.NetSec : mon.NetSecNow), () => Dx.Uploader(mon), out lv);
             lock (Summaries)   /* readers lock the list itself (History page, Investigate) - so must the writer */
             {
                 Summaries.Insert(0, new[] { DateTime.Now.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture), s, lv.ToString(CultureInfo.InvariantCulture) });
@@ -222,15 +241,15 @@ namespace AdeeboMeter
                         seen[path] = DateTime.UtcNow; changed = true;
                         string[] facts = Explain.FileFacts(realPath); string where = Explain.Where(realPath);
                         bool odd = where == "downloads" || where == "temp" || path.IndexOf("\\Downloads\\", StringComparison.OrdinalIgnoreCase) >= 0 || path.IndexOf("\\Temp\\", StringComparison.OrdinalIgnoreCase) >= 0;
-                        bool noPublisher = facts.Length > 1 && string.IsNullOrEmpty(facts[1]);
+                        bool noName = facts.Length > 1 && string.IsNullOrEmpty(facts[1]); string signer = odd || Learning ? "" : SecWatch.SignerOf(realPath); string said; bool red = Unsigned(signer, noName, out said);
                         // temp-folder updaters are normal while it's still learning this PC: amber then, red afterwards
                         if (odd) Add(Learning ? 1 : 2, c0.Proc, path, (c0.Proc.StartsWith("pid ", StringComparison.Ordinal) ? Path.GetFileName(path) : c0.Proc) + " went online from " + (path.IndexOf("Downloads", StringComparison.OrdinalIgnoreCase) >= 0 ? "your Downloads folder" : "a temporary folder"), "Installed programs run from Program Files. If you didn't just download it, check what it is.", HowToBlock(path), "procs");
-                        else if (!Learning) Add(noPublisher ? 2 : 1, c0.Proc, path, c0.Proc + " went online for the first time", "It talked to " + Draw.Trunc(c0.Host != "" ? c0.Host : c0.RemoteIp, 40) + "." + (noPublisher ? " Its file isn't signed by a publisher." : "") + " Expected if you just installed or updated it. If not, look it up before you trust it.", HowToBlock(path), "procs");
+                        else if (!Learning) Add(red ? 2 : 1, c0.Proc, path, c0.Proc + " went online for the first time", "It talked to " + Draw.Trunc(c0.Host != "" ? c0.Host : c0.RemoteIp, 40) + "." + said + " Expected if you just installed or updated it. If not, look it up before you trust it.", HowToBlock(path), "procs");
                     }
                     if (atNight && !night.Contains(path))
                     {
                         night.Add(path); changed = true;
-                        if (!Learning && known) Add(1, c0.Proc, path, c0.Proc + " was online at " + now.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture), "The first time at night. Updates do this. A program you don't know shouldn't.", HowToBlock(path), "procs");
+                        if (!Learning && known) Add(1, c0.Proc, path, c0.Proc + " was online at " + now.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture), "The first time AdeeboMeter saw it online at night. Updates do this. A program you don't know shouldn't.", HowToBlock(path), "procs");
                     }
                 }
                 if (pidPath.Count > livePids.Count) { foreach (var gone in pidPath.Keys.Where(x => !livePids.Contains(x)).ToList()) pidPath.Remove(gone); }   /* memory hunt 13 Dec: a closed program's pid is forgotten (pid reuse) */
@@ -239,6 +258,12 @@ namespace AdeeboMeter
         }
         // memory hunt 13 Dec: pid -> { exe path, unversioned key } for the programs connected last pass (guarded by k)
         static readonly Dictionary<int, string[]> pidPath = new Dictionary<int, string[]>(); static readonly HashSet<int> livePids = new HashSet<int>();
+        // 1 Jan 2027: from the file's signature, not from the company name written in it. signer: "" none, null couldn't be read. Red only when
+        // the file neither is signed nor says who made it
+        internal static bool Unsigned(string signer, bool noName, out string said)
+        {
+            said = signer == "" ? noName ? " Its file isn't signed, and doesn't say who made it." : " Its file isn't signed by a publisher." : ""; return signer == "" && noName;
+        }
         // a big upload you didn't start (not during a call): flagged with the programs that were connected
         static int busySec; static DateTime upWarned = DateTime.MinValue; static bool dirty;   /* dirty: seen/night changed but not saved yet (guarded by k) */
         public static void Upload(Monitor m, double upMbps, bool call)

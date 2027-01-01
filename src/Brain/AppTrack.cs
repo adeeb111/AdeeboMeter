@@ -152,13 +152,13 @@ namespace AdeeboMeter
                 /* 21 Dec PC test: two programs called claude.exe (Claude desktop 2.1.x, Claude Code 19.x) took turns in one row -
                    "claude updated: 19.39161.4 -> 2.1.353.0". The product and company in the exe tell them apart */
                 string prod = ((vi.CompanyName ?? "").Trim() + "/" + (vi.ProductName ?? "").Trim()).Replace(',', ' '); if (prod.Length > 80) prod = prod.Substring(0, 80);
-                var known = Store.Read("app-versions.txt", 3000);
-                Func<string[], bool> same = r => r.Length >= 3 && string.Equals(r[0], s.Name, StringComparison.OrdinalIgnoreCase) && (r.Length < 4 || string.Equals(r[3], prod, StringComparison.Ordinal));
+                string place = Watch.Unversioned(path); var known = Store.Read("app-versions.txt", 3000);   /* place: two copies of a program in two folders keep a line each (1 Jan 2027: they took turns as "updated") */
+                Func<string[], bool> same = r => r.Length >= 3 && string.Equals(r[0], s.Name, StringComparison.OrdinalIgnoreCase) && (r.Length < 4 || string.Equals(r[3], prod, StringComparison.Ordinal)) && (r.Length < 5 || string.Equals(r[4], place, StringComparison.OrdinalIgnoreCase));
                 var row = known.FirstOrDefault(same);
-                if (row != null && row[1] == v && row.Length >= 4) return;
+                if (row != null && row[1] == v && row.Length >= 5) return;
                 if (row != null && row[1] != v && row.Length >= 4) Notes.Log("change", 0, s.Name + " updated: " + row[1] + " -> " + v, "", "changes");   /* a row from before 21 Dec has no product: it's learnt again, quietly */
                 known.RemoveAll(r => same(r));
-                known.Add(new[] { s.Name, v, DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), prod });
+                known.Add(new[] { s.Name, v, DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), prod, place });
                 Store.Write("app-versions.txt", known.Skip(Math.Max(0, known.Count - 2000)));
             }
             catch (Exception e) { if (e is OutOfMemoryException) throw; }

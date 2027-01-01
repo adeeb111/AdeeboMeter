@@ -82,7 +82,8 @@ namespace AdeeboMeter
             var events = Ledger.Events(inc.Start.AddMinutes(-10)).Where(e => e.T <= inc.Last.AddMinutes(2) && e.Inc != inc.Id).OrderBy(e => e.T).Take(15).Select(e => (object)(e.T.ToString("HH:mm:ss", CultureInfo.InvariantCulture) + " " + e.Text)).ToList();
             var ranked = measures.Where(x => x.Item4 > 0).OrderByDescending(x => x.Item4).ToList();
             string cant = routerGone ? "" : CantTell(before.Count, during.Count, measures.Count(x => !double.IsNaN(x.Item2) && !double.IsNaN(x.Item3)));
-            string probable = cant != "" ? cant : ranked.Count == 0 && !routerGone ? "Nothing measured moved clearly." : Probable(ranked.Select(x => x.Item1).ToList(), measures.ToDictionary(x => x.Item1, x => x), routerGone, SpeedTest.Last == null ? double.NaN : SpeedTest.Last.Down, SpeedTest.Last == null ? double.NaN : SpeedTest.Last.Up);
+            var sp = SpeedTest.LastHere; string hop = Brain.GwNow; bool homeHop = hop == "" || NetWatch.HomeRouter(hop);
+            string probable = cant != "" ? cant : ranked.Count == 0 && !routerGone ? "Nothing measured moved clearly." : Probable(ranked.Select(x => x.Item1).ToList(), measures.ToDictionary(x => x.Item1, x => x), routerGone, sp == null ? double.NaN : sp.Down, sp == null ? double.NaN : sp.Up, homeHop);
             return new Dictionary<string, object> { { "incident", (double)inc.Id }, { "title", inc.Title }, { "start", inc.Start.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture) },
                 { "measures", measures.Select(x => (object)new Dictionary<string, object> { { "measure", x.Item1 }, { "before", R(x.Item2, 1) }, { "during", R(x.Item3, 1) }, { "result", routerGone && x.Item1 == "router_ms" ? "stopped answering" : double.IsNaN(x.Item2) || double.IsNaN(x.Item3) ? "not measured" : x.Item4 > 0 ? "moved" : "stable" } }).ToList() },
                 { "moved_most", ranked.Take(3).Select(x => (object)x.Item1).ToList() }, { "probable", probable }, { "programs_busiest_then", apps }, { "sessions_then", sessions }, { "agents_then", agents }, { "events_around", events },
@@ -123,11 +124,16 @@ namespace AdeeboMeter
             return silent(before) <= 0.2 && silent(during) >= 0.5;
         }
         // the plain-words reading of what moved: the network layer it points at
-        internal static string Probable(List<string> moved, Dictionary<string, Tuple<string, double, double, double>> m, bool routerGone = false, double lineDown = double.NaN, double lineUp = double.NaN)
+        internal static string Probable(List<string> moved, Dictionary<string, Tuple<string, double, double, double>> m, bool routerGone = false, double lineDown = double.NaN, double lineUp = double.NaN, bool homeRouter = true)
         {
             Func<string, bool> Up = k => moved.Contains(k) && m[k].Item3 > m[k].Item2; Func<string, bool> Down = k => moved.Contains(k) && m[k].Item3 < m[k].Item2;
+            // 1 Jan 2027: a first hop that isn't a home router (a modem in bridge mode, a provider's or a public address) is never called "your home"
+            if (routerGone && !homeRouter) return "The first stop after this PC stopped answering too. On this network that isn't a router in your home, so it may be your provider's equipment, or the modem.";
             if (routerGone) return "Inside your home: the router stopped answering too" + (Down("wifi_signal_pct") ? ", and the Wi-Fi signal dropped" : "") + " - the router, or the cable or Wi-Fi to it, not your provider.";
-            if (Up("router_ms") || Down("wifi_signal_pct") || Down("link_mbps")) return "Inside your home: the router or Wi-Fi got slower together with everything else (" + string.Join(", ", new[] { Up("router_ms") ? "router time up" : "", Down("wifi_signal_pct") ? "signal down" : "", Down("link_mbps") ? "link speed down" : "" }.Where(x => x != "")) + ").";
+            // 1 Jan 2027: the signal or link speed moved but the router answered as fast as before: the Wi-Fi didn't slow anything down by itself
+            Tuple<string, double, double, double> rs; bool steady = m.TryGetValue("router_ms", out rs) && !double.IsNaN(rs.Item2) && !double.IsNaN(rs.Item3) && !Up("router_ms"), weaker = Down("wifi_signal_pct") || Down("link_mbps");
+            if (steady && weaker && (Up("internet_ms") || Up("internet_lost_pct")) && !(Up("up_mbps") || Up("down_mbps"))) return "Probably beyond your router: the internet got slower or lost checks while the router answered as fast as before. The " + (Down("wifi_signal_pct") ? "Wi-Fi signal" : "link speed") + " also dropped, so the Wi-Fi may have a part in it.";
+            if (!steady) if (Up("router_ms") || Down("wifi_signal_pct") || Down("link_mbps")) return "Inside your home: the router or Wi-Fi got slower together with everything else (" + string.Join(", ", new[] { Up("router_ms") ? "router time up" : "", Down("wifi_signal_pct") ? "signal down" : "", Down("link_mbps") ? "link speed down" : "" }.Where(x => x != "")) + ").";
             if ((Up("internet_ms") || Up("internet_lost_pct")) && (Up("up_mbps") || Up("down_mbps")))
             {
                 // 1 Jan 2027: 3 Mbps more on a 500 Mbps line fills nothing - a full line is half of what the speed test measured, or it is only a maybe
@@ -143,6 +149,7 @@ namespace AdeeboMeter
             if (Up("cpu_limit_pct")) return "This PC itself: the processor was held back (heat, power plan or charger) at that time.";
             if (Up("disk_ms")) return "This PC itself: the disk got much slower to answer at that time.";
             if (Up("cpu_pct") || Up("memory_pct")) return "This PC itself: the CPU or memory got much busier at that time.";
+            if (weaker) return "The " + (Down("wifi_signal_pct") ? "Wi-Fi signal" : "link speed") + " dropped, but the router answered as fast as before.";
             return "Some measures moved: " + string.Join(", ", moved.Take(3)) + ".";
         }
 
@@ -151,7 +158,7 @@ namespace AdeeboMeter
         {
             var snap = m != null ? m.Latest : null; var now = DateTime.Now;
             var hist = Hourly.Read(now.AddDays(-28), now.AddHours(-1)).Where(h => h.T.Hour == now.Hour).ToList();
-            var cur = new Dictionary<string, double> { { "router_ms", snap != null ? snap.GwMs : double.NaN }, { "internet_ms", snap != null ? snap.Ping : double.NaN }, { "internet_lost_pct", snap != null ? snap.LossPct : double.NaN }, { "cpu_pct", m != null ? m.Cpu.Last : double.NaN }, { "memory_pct", m != null ? m.Mem.Last : double.NaN } };
+            var cur = new Dictionary<string, double> { { "router_ms", snap != null ? snap.GwSteady : double.NaN }, { "internet_ms", snap != null ? snap.PingSteady : double.NaN }, { "internet_lost_pct", snap != null ? snap.LossSteady : double.NaN }, { "cpu_pct", m != null ? m.Cpu.Avg(10) : double.NaN }, { "memory_pct", m != null ? m.Mem.Avg(10) : double.NaN } };
             var norm = new Dictionary<string, double> { { "router_ms", Mid(hist.Select(h => h.Gw).ToList()) }, { "internet_ms", Mid(hist.Select(h => h.Net).ToList()) }, { "internet_lost_pct", Mid(hist.Select(h => h.Loss).ToList()) }, { "cpu_pct", Mid(hist.Select(h => h.Cpu).ToList()) }, { "memory_pct", Mid(hist.Select(h => h.Mem).ToList()) } };
             var found = new List<Tuple<double, string, object, object>>();
             foreach (var k in cur.Keys) { double mv = Moved(k, norm[k], cur[k]); if (mv > 0) found.Add(Tuple.Create(mv, k + " " + (cur[k] > norm[k] ? "up" : "down") + ": " + R(cur[k], 1) + " now, " + R(norm[k], 1) + " usual at this hour", R(cur[k], 1), R(norm[k], 1))); }
@@ -161,7 +168,12 @@ namespace AdeeboMeter
             try { var root = Path.GetPathRoot(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)); var di = new DriveInfo(root); double pct = 100.0 * di.AvailableFreeSpace / Math.Max(1, di.TotalSize); if (pct < 10) found.Add(Tuple.Create(4 + (10 - pct), root + " has " + pct.ToString("0", CultureInfo.InvariantCulture) + "% free", (object)Math.Round(di.AvailableFreeSpace / 1073741824.0, 1), (object)"")); }
             catch (Exception e) { if (e is OutOfMemoryException) throw; }
             var list = found.OrderByDescending(x => x.Item1).Take(top).Select((x, i) => (object)new Dictionary<string, object> { { "rank", (double)(i + 1) }, { "finding", x.Item2 } }).ToList();
-            return new Dictionary<string, object> { { "anomalies", list }, { "normal_from", (double)hist.Count + " hours like this one (same hour, last 4 weeks)" }, { "normal_hours", (double)hist.Count }, { "note", hist.Count < Trust.Medium ? "Only " + hist.Count + " earlier hour" + (hist.Count == 1 ? "" : "s") + " like this one: too few to know what is usual here." : list.Count == 0 ? "Nothing unusual compared with this hour's normal." : "Ranked by how far from its own normal - unusual, not necessarily wrong." } };
+            return new Dictionary<string, object> { { "anomalies", list }, { "normal_from", (double)hist.Count + " hours like this one (same hour, last 4 weeks)" }, { "normal_hours", (double)hist.Count }, { "note", NormalNote(hist.Count, cur.Values.Count(v => !double.IsNaN(v)), cur.Count, list.Count) } };
+        }
+        // 1 Jan 2027: nothing read now is not "nothing unusual"
+        internal static string NormalNote(int hours, int read, int all, int found)
+        {
+            return read == 0 && found == 0 ? "Not measured: this PC has no current readings yet, so nothing can be compared." : (hours < Trust.Medium ? "Only " + hours + " earlier hour" + (hours == 1 ? "" : "s") + " like this one: too few to know what is usual here." : found == 0 ? "Nothing unusual compared with this hour's normal." : "Ranked by how far from its own normal - unusual, not necessarily wrong.") + (read > 0 && read < all ? " " + (all - read) + " of " + all + " measures aren't being read now." : "");
         }
 
         // ---------- coverage: how much of a time was recorded, and what this PC can't measure
@@ -208,7 +220,7 @@ namespace AdeeboMeter
             };
             return new Dictionary<string, object> { { "asked_minutes", (double)asked }, { "recorded_minutes", (double)got }, { "coverage_pct", Math.Round(pct) }, { "gap_minutes", (double)gap }, { "longest_gap_minutes", (double)longest }, { "gaps", gaps },
                 { "by_kind", kinds }, { "conclusion", pct >= 90 ? "good" : pct >= 50 ? "partial_evidence" : "little_evidence" },
-                { "note", "A gap is time AdeeboMeter wasn't running or the PC was off or asleep - nothing seen there doesn't mean nothing happened. \"now\" means today's setting; earlier settings aren't kept." } };
+                { "note", "A gap is time nothing was recorded: the PC was off or asleep, AdeeboMeter wasn't running, or recording was paused or off - nothing seen there doesn't mean nothing happened. \"now\" means today's setting; earlier settings aren't kept." } };
         }
         // the history answers get it too: events_since, differences, compare, daily_summary, incidents, sessions, agent_history
         internal static string WithCoverage(string tool, Dictionary<string, object> a, string json)

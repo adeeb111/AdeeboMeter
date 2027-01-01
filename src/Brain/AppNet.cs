@@ -190,7 +190,7 @@ namespace AdeeboMeter
                 case "quiet": return "{0} talked again after {1} quiet days";
                 case "burst": return "{0} held {1} connections at once, usually about {2}";
                 case "back": return "{0} now talks with its window closed or behind";
-                case "country": return "{0} reached a new country: {1}";
+                case "country": return "{0} reached an address registered in a new country: {1}";
                 case "tracker": return "{0} reached an address used by a tracker: {1}";
             }
             return "{0}";

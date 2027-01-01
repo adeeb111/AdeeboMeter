@@ -17,7 +17,7 @@ namespace AdeeboMeter
     {
         // ---------- the network we're on (told apart by the router's hardware address - works with location off)
         public static volatile string NetKey = "", NetLabel = "";
-        static DateTime lastKey = DateTime.MinValue; static readonly Dictionary<string, string> gwMacs = new Dictionary<string, string>(); static string lastGw = "", lastSsid = "";
+        static DateTime lastKey = DateTime.MinValue; static readonly Dictionary<string, string> gwMacs = new Dictionary<string, string>(); static string lastGw = "", lastSsid = ""; internal static string GwNow { get { return lastGw ?? ""; } }
         static void LearnNetwork(Monitor m)
         {
             string gw, ssid, kind; lock (m.L) { gw = m.Gateway; ssid = m.Ssid; kind = m.AdapterKind; }
@@ -26,7 +26,7 @@ namespace AdeeboMeter
             if ((Clock.Mono - lastKey).TotalSeconds < 60 && NetKey != "" && gw == lastGw && ssid == lastSsid) return;
             lastKey = Clock.Mono; lastGw = gw; lastSsid = ssid;
             // hunt 19 T5-1: an IPv6-only network has its router in Gateway6 - learned as itself, not as "offline"
-            if (gw == "") { string g6; lock (m.L) g6 = m.Gateway6 ?? ""; if (g6 != "") { gw = g6; } else { NetKey = "offline"; NetLabel = "Offline"; return; } }
+            if (gw == "") { string g6; lock (m.L) g6 = m.Gateway6 ?? ""; string ad; bool direct; lock (m.L) { ad = m.Adapter; direct = m.OnLink; } if (g6 != "") { gw = g6; } else if (direct) { NetKey = "direct@" + ad.Replace('\t', ' ').Replace('|', ' '); NetLabel = ad; return; } else { NetKey = "offline"; NetLabel = "Offline"; return; } }
             string mac = ""; try { mac = Arp.MacOf(gw); } catch { }
             // one missed ARP read must not split a network into two rows: remember the router's MAC per gateway address
             // 19 Dec: remembered per router address AND Wi-Fi name/link kind - another network with the same 192.168.1.1 never borrows it
@@ -42,7 +42,7 @@ namespace AdeeboMeter
         }
 
         // ---------- one-minute accumulation
-        static int minute = -1, n, worst, knownS; static double cpu, mem, down, up, gw, net, wifi, rx, gwMax, netMax, mbDown, mbUp; static int gwN, netN, wifiN, rxN, lossN, lossBad, cpuN, memN, downN, upN;   /* each average over its own real samples */
+        static int minute = -1, n, worst, knownS; static double cpu, mem, down, up, gw, net, wifi, rx, gwMax, netMax, mbDown, mbUp; static int gwBad, gwN, netN, wifiN, rxN, lossN, lossBad, cpuN, memN, downN, upN;   /* each average over its own real samples */
         static string minuteKey = "", minuteLabel = "", minuteLink = "", minuteWhy = ""; static bool mixed;   /* the network the minute's samples belong to (19 Dec) */
         static DateTime lastGwAt, lastNetAt, minuteAt, lastNetAtTrack; static DateTime lastSecond = DateTime.MinValue;   /* a new sample = a new probe (by its time), never "the value changed"; minuteAt: the minute the samples belong to */
         public static void Second(Monitor m)
@@ -66,7 +66,7 @@ namespace AdeeboMeter
                 if (!double.IsNaN(u)) { up += u; upN++; mbUp += u / 8 * dt; }
                 double g = m.GwPing.Last, t = m.NetPing.Last;
                 DateTime gAt = m.GwAt, tAt = m.NetAt;
-                if (gAt != lastGwAt) { if (!double.IsNaN(g)) { gw += g; gwN++; gwMax = Math.Max(gwMax, g); Bloat.Sample(g, d, u, NetKey); } lastGwAt = gAt; }
+                if (gAt != lastGwAt) { if (!double.IsNaN(g)) { gw += g; gwN++; gwMax = Math.Max(gwMax, g); Bloat.Sample(g, d, u, NetKey); } else if (m.GwEverReplied) gwBad++; lastGwAt = gAt; }
                 if (tAt != lastNetAt) { if (double.IsNaN(t)) lossBad++; else { net += t; netN++; netMax = Math.Max(netMax, t); } lossN++; lastNetAt = tAt; }
                 int sig, rate; bool call; lock (m.L) { sig = m.WifiSignal; rate = m.RxRate; call = m.CallLikely; }
                 if (sig >= 0) { wifi += sig; wifiN++; }
@@ -114,9 +114,9 @@ namespace AdeeboMeter
             }
             bgGo.Set();
         }
-        static void Reset() { lock (pcLock) { diskMs = faults = 0; diskN = faultN = 0; } n = 0; worst = 0; minuteWhy = ""; knownS = 0; cpu = mem = down = up = gw = net = wifi = rx = gwMax = netMax = mbDown = mbUp = 0; gwN = netN = wifiN = rxN = lossN = lossBad = cpuN = memN = downN = upN = 0; }
-        // 1.1.8 Compare my connections: how this minute reached the router (w Wi-Fi, e cable) and whether a VPN was up (v)
-        internal static string LinkCode(Monitor m) { string k; bool v; lock (m.L) { k = m.AdapterKind; v = m.VpnUp && m.VpnWay != 0; }   /* a split VPN carries company traffic only: these minutes are the line's own */ return (k == "Wi-Fi" ? "w" : "e") + (v ? "v" : ""); }
+        static void Reset() { lock (pcLock) { diskMs = faults = 0; diskN = faultN = 0; } n = 0; worst = 0; minuteWhy = ""; knownS = 0; cpu = mem = down = up = gw = net = wifi = rx = gwMax = netMax = mbDown = mbUp = 0; gwBad = gwN = netN = wifiN = rxN = lossN = lossBad = cpuN = memN = downN = upN = 0; }
+        // 1.1.8 Compare my connections: how this minute reached the router (w Wi-Fi, m mobile, e cable) and whether a VPN was up (v)
+        internal static string LinkCode(Monitor m) { string k; bool v; lock (m.L) { k = m.AdapterKind; v = m.VpnUp && m.VpnWay != 0; }   /* a split VPN carries company traffic only: these minutes are the line's own */ return (k == "Wi-Fi" ? "w" : k == "Mobile" ? "m" : "e") + (v ? "v" : ""); }
         // what the judge named, with its figure: "Held:75"
         internal static string WhyCode(Situation.Result r) { var f = r == null ? null : r.Top; return f == null ? "" : f.K + (double.IsNaN(f.Pct) ? "" : ":" + Math.Round(f.Pct).ToString(CultureInfo.InvariantCulture)); }
         static void Flush(Monitor m, DateTime t)
@@ -128,14 +128,14 @@ namespace AdeeboMeter
             if (rec)
             {
                 try { Agents.Tick(m); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("agents: " + e.Message); }   /* 21 Dec: the AI agents (each minute; every 5 s while their page is open) */
-                try { SiteHist.Tick(); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("site history: " + e.Message); }
+                try { SiteHist.Tick(m); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("site history: " + e.Message); }
                 try { SecWatch.Minute(m); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("security watch: " + e.Message); }   /* 21 Dec: My Security's watchers */
                 try { AppTrack.Minute(m); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("sessions: " + e.Message); }   /* 21 Dec: each program's sessions */
                 try { AppHistory.Minute(m.Latest); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("app history: " + e.Message); }   /* 20 Dec: the busiest programs, kept by the hour */
             }
             double dAvg, fAvg; lock (pcLock) { dAvg = diskN > 0 ? diskMs / diskN : double.NaN; fAvg = faultN > 0 ? faults / faultN : double.NaN; }   /* 19 Dec: read under the lock the PC job writes them with */
             double gwAvg = gwN > 0 ? gw / gwN : double.NaN, netAvg = netN > 0 ? net / netN : double.NaN, loss = lossN > 0 ? 100.0 * lossBad / lossN : double.NaN;
-            if (rec) History.Minute(t, new[] { knownS > 0 ? worst : 3, cpuN > 0 ? cpu / cpuN : double.NaN, memN > 0 ? mem / memN : double.NaN, downN > 0 ? down / downN : double.NaN, gwAvg, netAvg, wifiN > 0 ? wifi / wifiN : -1, upN > 0 ? up / upN : double.NaN,   /* AM-CG-266: not measured stays empty, never a 0 */ gwN > 0 ? gwMax : double.NaN, netN > 0 ? netMax : double.NaN, loss, rxN > 0 ? rx / rxN : double.NaN, mbDown, mbUp }, minuteKey != "" ? minuteKey : NetKey, dAvg, fAvg, mixed || minuteLink == "" ? LinkCode(m) : minuteLink, minuteWhy);
+            if (rec) History.Minute(t, new[] { knownS > 0 ? worst : 3, cpuN > 0 ? cpu / cpuN : double.NaN, memN > 0 ? mem / memN : double.NaN, downN > 0 ? down / downN : double.NaN, gwAvg, netAvg, wifiN > 0 ? wifi / wifiN : -1, upN > 0 ? up / upN : double.NaN,   /* AM-CG-266: not measured stays empty, never a 0 */ gwN > 0 ? gwMax : double.NaN, netN > 0 ? netMax : double.NaN, loss, rxN > 0 ? rx / rxN : double.NaN, mbDown, mbUp }, minuteKey != "" ? minuteKey : NetKey, dAvg, fAvg, mixed || minuteLink == "" ? LinkCode(m) : minuteLink, minuteWhy, gwN + gwBad > 0 ? 100.0 * gwBad / (gwN + gwBad) : double.NaN);
             string fk = mixed || minuteKey == "" ? NetKey : minuteKey, fl = mixed || minuteKey == "" ? NetLabel : minuteLabel;
             Usage.Add(minuteKey != "" ? minuteKey : NetKey, minuteKey != "" ? minuteLabel : NetLabel, mbDown, mbUp, t);   /* data used counts for the network the minute began on */
             if (!mixed) Baseline.Minute(m, fk, fl, gwAvg, netAvg, loss);   /* a minute that spans two networks teaches neither what's normal */
@@ -201,7 +201,7 @@ namespace AdeeboMeter
             if (Cfg.CapGB > 0)
             {
                 double month = Month(null) / 1000;
-                if (month >= Cfg.CapGB * 0.8 && !capWarned) { capWarned = true; Alerts.Raise("cap", "usage", 1, "You've used " + month.ToString("0.#", CultureInfo.CurrentCulture) + " GB of your " + Cfg.CapGB + " GB this month", "That's 80% of the monthly cap you set in Settings. Data usage is on this page.", "", "", 24 * 60); }
+                if (month >= Cfg.CapGB * 0.8 && !capWarned) { capWarned = true; Alerts.Raise("cap", "usage", 1, "You've used " + month.ToString("0.#", CultureInfo.CurrentCulture) + " GB of your " + Cfg.CapGB + " GB this month", "That's " + Math.Floor(100 * month / Cfg.CapGB).ToString("0", CultureInfo.CurrentCulture) + "% of the monthly cap you set in Settings. Data usage is on this page.", "", "", 24 * 60); }
                 if (month < Cfg.CapGB * 0.8) capWarned = false;
             }
         }

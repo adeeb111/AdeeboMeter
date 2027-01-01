@@ -151,7 +151,7 @@ namespace AdeeboMeter
             foreach (var x in now)
                 if (Fresh(x.key, "listen") && x.c.LocalPort < 49152 && x.c.Pid != Program.MyPid && !WindowsPort(x.c.Proc, x.c.LocalPort))
                     Say("security", 1, string.Format(CultureInfo.InvariantCulture, "{0} is waiting for connections on port {1}", Unnamed(x.c.Proc) ? "A program Windows won't name without admin" : x.c.Proc, x.c.LocalPort),
-                        "Open to your network, not just this PC. Normal for a server or a game you host; otherwise look at what it is.", "conn");
+                        "It listens for your network, not just this PC; Windows' firewall may still keep others out. Normal for a server or a game you host. Otherwise look at what it is.", "conn");
             Based("listen");
         }
 
@@ -171,7 +171,7 @@ namespace AdeeboMeter
         internal static string ReadHosts()
         {
             string f = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), @"drivers\etc\hosts");
-            var fi = new FileInfo(f); if (!fi.Exists || fi.Length > 4 << 20) return "";
+            var fi = new FileInfo(f); if (!fi.Exists) return ""; if (fi.Length > 4 << 20) return null;   /* too big to read: not known, never "0 names" */
             return File.ReadAllText(f);
         }
         // the lines that do something: comments and blank lines left out, spaces made one
@@ -182,16 +182,17 @@ namespace AdeeboMeter
         }
         internal static void Hosts(string text)
         {
+            if (text == null) return;
             var lines = HostsLines(text); string hash;
             using (var sha = SHA256.Create()) hash = BitConverter.ToString(sha.ComputeHash(Encoding.UTF8.GetBytes(string.Join("\n", lines)))).Replace("-", "").Substring(0, 16);
             string was = seen.Keys.FirstOrDefault(z => z.StartsWith("hosts|", StringComparison.Ordinal));
             if (was == "hosts|" + hash) return;
             bool known = seen.ContainsKey("base|hosts"); int had = 0;
-            if (was != null) { seen.Remove(was); had = seen.Count(z => z.Key.StartsWith("hostline|", StringComparison.Ordinal)); }
-            foreach (var old in seen.Keys.Where(z => z.StartsWith("hostline|", StringComparison.Ordinal)).ToList()) seen.Remove(old);
+            if (was != null) { seen.Remove(was); had = seen.Count(z => z.Key.StartsWith("hostline|", StringComparison.Ordinal)); string n0 = seen.Keys.FirstOrDefault(z => z.StartsWith("hostcount|", StringComparison.Ordinal)); int n1; if (n0 != null && int.TryParse(n0.Substring(10), NumberStyles.Integer, CultureInfo.InvariantCulture, out n1)) had = n1; else if (had >= 200) had = -1;   /* only 200 lines are kept: how many there were isn't known from an older version's list */ }
+            foreach (var old in seen.Keys.Where(z => z.StartsWith("hostline|", StringComparison.Ordinal) || z.StartsWith("hostcount|", StringComparison.Ordinal)).ToList()) seen.Remove(old); seen["hostcount|" + lines.Count.ToString(CultureInfo.InvariantCulture)] = DateTime.UtcNow;
             seen["hosts|" + hash] = DateTime.UtcNow; foreach (var l in lines.Take(200)) seen["hostline|" + l] = DateTime.UtcNow; dirty = true; Based("hosts");
             if (!known) return;
-            Say("security", 1, "The hosts file changed", string.Format(CultureInfo.InvariantCulture, "It now sends {0} names to fixed addresses (was {1}). Ad blockers and some apps do this; a site that goes to the wrong place starts here.", lines.Count, had), "secview");
+            Say("security", 1, "The hosts file changed", string.Format(CultureInfo.InvariantCulture, "It now sends {0} names to fixed addresses (was {1}). Ad blockers and some apps do this; a site that goes to the wrong place starts here.", lines.Count, had < 0 ? "200 or more" : had.ToString(CultureInfo.InvariantCulture)), "secview");
         }
 
         // ---------------------------------------------------------------- start-up items
@@ -306,12 +307,18 @@ namespace AdeeboMeter
         internal static void Signers(List<Conn> all)
         {
             var paths = all.Where(c => c.State == "ESTABLISHED" && Watch.IsPublic(c.RemoteIp) && c.Pid != Program.MyPid && c.Pid > 4).Select(c => c.Pid).Distinct().Take(60).Select(pid => { try { return Native.ExePath(pid); } catch (Exception e) { if (e is OutOfMemoryException) throw; return ""; } }).Where(p => p != "").Distinct(StringComparer.OrdinalIgnoreCase).Take(40).ToList();
-            foreach (var p in paths) { string stamp; try { var fi = new FileInfo(p); if (!fi.Exists) continue; stamp = fi.Length.ToString(CultureInfo.InvariantCulture) + "|" + fi.LastWriteTimeUtc.Ticks.ToString(CultureInfo.InvariantCulture); } catch (IOException) { continue; } catch (UnauthorizedAccessException) { continue; } SignerSeen(p, stamp, () => Signed.Name(p)); }
+            foreach (var p in paths) { string stamp; try { var fi = new FileInfo(p); if (!fi.Exists) continue; stamp = fi.Length.ToString(CultureInfo.InvariantCulture) + "|" + fi.LastWriteTimeUtc.Ticks.ToString(CultureInfo.InvariantCulture); } catch (IOException) { continue; } catch (UnauthorizedAccessException) { continue; } SignerSeen(p, stamp, () => SignerOf(p)); }
         }
+        // who signed it; "" = nobody, null = the file couldn't be read now (another program holds it, an update is being written) - never "unsigned"
+        internal static string SignerOf(string path)
+        {
+            string s = Signed.Name(path); if (s != "") return s; if (!Readable(path)) return null; return Signed.Name(path);   /* read once more: it may have been busy a moment ago */
+        }
+        internal static bool Readable(string path) { try { using (var f = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete)) return f.Length == 0 || f.ReadByte() >= 0; } catch (IOException) { return false; } catch (UnauthorizedAccessException) { return false; } }
         internal static void SignerSeen(string path, string stamp, Func<string> signer)
         {
             Sig s; lock (k) { LoadSigs(); if (sigs.TryGetValue(path, out s) && s.Stamp == stamp) return; }
-            string now = signer() ?? "", app = Path.GetFileName(path);   /* reading a signature is slow: outside the lock */
+            string now = signer(), app = Path.GetFileName(path);   /* reading a signature is slow: outside the lock */ if (now == null) return;   /* couldn't be read: nothing is noted, and it is looked at again next time */
             lock (k) SignerNote(path, stamp, now, app, s);
         }
         static void SignerNote(string path, string stamp, string now, string app, Sig s)

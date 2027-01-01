@@ -22,7 +22,7 @@ namespace AdeeboMeter
             if (f != null) foreach (var r in f.Rows.Where(r => V(r, 0) == "1"))
             {
                 string n = V(r, 1), v = V(r, 2);
-                if (n == PcKnows.SpCable) add(f, "cable", L.T("Your network cable runs at a tenth of the usual speed. It's often just a bad cable."));
+                if (n == PcKnows.SpCable) add(f, "cable", L.T("Your network cable runs at a tenth of the usual speed. It's often a bad cable, or a port on the router or this PC that can't go faster."));
                 else if (n.StartsWith(PcKnows.SpScreen, StringComparison.Ordinal)) { var m = Regex.Match(v, @"at (\d+) Hz.*?(\d+) Hz"); if (m.Success) add(f, "screen:" + m.Groups[1].Value + ">" + m.Groups[2].Value, string.Format(L.T("Your screen runs at {0} Hz. It can do {1} Hz."), m.Groups[1].Value, m.Groups[2].Value)); }
                 else if (n == PcKnows.SpUsb) { int cut = v.IndexOf(" is in a slow port", StringComparison.Ordinal); string d = cut > 0 ? v.Substring(0, cut) : v; add(f, "usb:" + d, string.Format(L.T("{0} is plugged in where it runs slow."), d)); }
                 else if (n == PcKnows.SpRam) add(f, "ram", L.T("Your memory runs at about half speed: one stick instead of two."));

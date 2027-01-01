@@ -26,7 +26,7 @@ namespace AdeeboMeter
             for (int i = 0; i < n; i++)
             {
                 var q = by[i].ToList(); a.Append(Sign(q.Where(m => !double.IsNaN(m.Net) || m.Loss > 0).Select(m => double.IsNaN(m.Net) ? 2 : m.Loss >= 20 || m.Net > Math.Max(net0 * 3, net0 + 80) ? 1 : 0).ToList()));
-                b.Append(double.IsNaN(gw0) ? '.' : Sign(q.Select(m => double.IsNaN(m.Gw) ? 2 : m.Gw > Math.Max(gw0 * 4, gw0 + 40) ? 1 : 0).ToList())); c.Append(Step(q.Select(m => double.IsNaN(m.Down) ? 0 : m.Down).OrderByDescending(v => v).Skip(2).FirstOrDefault()));
+                b.Append(double.IsNaN(gw0) ? '.' : Sign(q.Where(m => !double.IsNaN(m.Gw) || double.IsNaN(m.Net) && m.Loss > 0).Select(m => double.IsNaN(m.Gw) ? 2 : m.Gw > Math.Max(gw0 * 4, gw0 + 40) ? 1 : 0).ToList())); c.Append(Step(q.Select(m => double.IsNaN(m.Down) ? 0 : m.Down).OrderByDescending(v => v).Skip(2).FirstOrDefault()));
             }
             return Report1.Map("from", Report1.At(from), "net", a.ToString(), "gw", b.ToString(), "load", c.ToString());
         }

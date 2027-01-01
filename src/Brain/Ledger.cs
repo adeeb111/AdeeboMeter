@@ -23,7 +23,7 @@ namespace AdeeboMeter
         public sealed class Inc
         {
             public long Id; public DateTime Start, Last; public bool Major, Open; public int Count; public string Kinds = "", Title = "", Fix = "", Outcome = "", Rec = "";
-            public DateTime FixAt = DateTime.MinValue; public bool ProblemAfterFix;
+            public DateTime FixAt = DateTime.MinValue, GoneAt = DateTime.MinValue; /* GoneAt: the first recovery after the fix, of a kind that was in trouble here */ public bool ProblemAfterFix;
             internal Inc Copy() { return (Inc)MemberwiseClone(); }
         }
         // the six kinds a switch can move (Settings > Alerts); the reason a line is major carries one of these
@@ -243,7 +243,7 @@ namespace AdeeboMeter
                 if (e.Sev == "" && problem && recent && live && week.Count(o => o.Kind == e.Kind && (o.Lv == 1 || o.Lv == 2) && (t - o.T).TotalDays < 7 && o.T <= t) >= 2 && KindOn("repeat")) { e.Sev = "M"; e.Why = "repeat"; }
                 if (kind == "app" && !quiet && e.Sev == "") e.Sev = "n";   /* an app reaching the internet for the first time: shown, not major */
                 if (kind == "inet" && lv == 2) { inetDownAt = t; var gone = DateTime.Now - t; inetDownMono = Clock.Mono - (gone > TimeSpan.Zero && gone.TotalMinutes < 10 ? gone : TimeSpan.Zero); inetDownId = e.Id; inetMajor = false; }
-                if (kind == "inet" && lv == 0) inetDownAt = DateTime.MinValue;
+                if (kind == "inet" && (lv == 0 || lv == 1)) inetDownAt = DateTime.MinValue;   /* 1: checked afresh (after sleep, on another network) - how long it was down isn't known */
                 // the incident: problems within 10 minutes are one; a recovery joins the open one; an old reading opens none
                 bool joins = JoinKinds.Contains(e.Kind) && problem;   /* 21 Dec (diagnosis): a diagnosis or a hardware finding joins the open incident, never opens one */
                 if ((live || joins) && forced == null && recent && open != null && (t - open.Last).TotalMinutes <= 10 && (problem || lv == 0)) { Join(open, e); }
@@ -261,6 +261,7 @@ namespace AdeeboMeter
         static void Join(Inc i, E e)
         {
             e.Inc = i.Id; i.Count++; if (e.T > i.Last) i.Last = e.T;
+            if (e.Lv == 0 && i.FixAt != DateTime.MinValue && e.T > i.FixAt && i.GoneAt == DateTime.MinValue && ("," + i.Kinds + ",").IndexOf("," + e.Kind + ",", StringComparison.Ordinal) >= 0) i.GoneAt = e.T;
             if (i.Title == "" || (e.Lv == 2 && i.Title.IndexOf("[2]", StringComparison.Ordinal) < 0)) i.Title = e.Text;
             if (("," + i.Kinds + ",").IndexOf("," + e.Kind + ",", StringComparison.Ordinal) < 0) i.Kinds = i.Kinds == "" ? e.Kind : i.Kinds + "," + e.Kind;
             if (i.FixAt != DateTime.MinValue && e.T > i.FixAt && (e.Lv == 1 || e.Lv == 2)) i.ProblemAfterFix = true;
@@ -286,10 +287,13 @@ namespace AdeeboMeter
         public static void FixDone(string what) { try { Fix(what, FixBy ?? "you"); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("ledger fix: " + e.Message); } }
         public static void Fix(string what, string by)
         {
-            lock (k) { if (open != null) { open.Fix = what + " (" + by + ")"; open.FixAt = DateTime.Now; open.ProblemAfterFix = false; } }
+            lock (k) { if (open != null) { open.Fix = what + " (" + by + ")"; open.FixAt = DateTime.Now; open.GoneAt = DateTime.MinValue; open.ProblemAfterFix = false; } }
             Record(DateTime.Now, "fix", 0, what, "run by " + by, true);
         }
 
+        // the seconds this PC slept aren't part of an outage: a drop just before sleep was "over 2 minutes" at the first second awake (1 Jan 2027)
+        static DateTime tickMono = DateTime.MinValue;
+        internal static void Slept(DateTime mono) { if (tickMono != DateTime.MinValue && (mono - tickMono).TotalSeconds > 30 && inetDownAt != DateTime.MinValue && inetDownMono <= tickMono) inetDownMono += mono - tickMono; tickMono = mono; }
         // ---------------------------------------------------------------- every second, from the sampler (cheap: a few compares)
         public static void Tick()
         {
@@ -298,7 +302,7 @@ namespace AdeeboMeter
             lock (k)
             {
                 if (week == null) return;
-                var now = DateTime.Now;
+                var now = DateTime.Now; var mono = Clock.Mono; Slept(mono);
                 if (inetDownAt != DateTime.MinValue && !inetMajor && (Clock.Mono - inetDownMono).TotalMinutes >= 2)
                 {
                     inetMajor = true;
@@ -317,7 +321,7 @@ namespace AdeeboMeter
         {
             if (open == null) return null;
             var c = open; open = null; c.Open = false;
-            if (c.FixAt != DateTime.MinValue) c.Outcome = c.ProblemAfterFix ? "no change after it" : c.Last <= c.FixAt ? "nothing seen after it - no new problem, no recovery either" /* 21 Dec: silence is not "gone" */ : "gone " + Math.Max(0, (int)(c.Last - c.FixAt).TotalMinutes) + " min after it";
+            if (c.FixAt != DateTime.MinValue) c.Outcome = c.ProblemAfterFix ? "no change after it" : c.GoneAt == DateTime.MinValue ? "nothing seen after it - no new problem, no recovery either" /* 21 Dec: silence is not "gone" */ : "gone " + Math.Max(0, (int)(c.GoneAt - c.FixAt).TotalMinutes) + " min after it";
             if (!Testing) c.Rec = Recorder.FileOf(c.Id);
             closedRecent.Add(c); if (closedRecent.Count > 50) closedRecent.RemoveAt(0);
             Version++;
@@ -401,6 +405,7 @@ namespace AdeeboMeter
                 foreach (var f in Files(kind)) { DateTime m; if (DateTime.TryParseExact(Path.GetFileName(f).Substring(kind.Length + 1, 7), "yyyy-MM", CultureInfo.InvariantCulture, DateTimeStyles.None, out m) && m.AddMonths(1) < cut) try { File.Delete(f); } catch (IOException) { } catch (UnauthorizedAccessException) { } }
             Hourly.Prune();
         }
+        internal static bool SlowDay(double times, double moreMs) { return times >= 1.5 && moreMs >= 15; }   /* 1 Jan 2027: 5 ms that became 8 is half as much again, and nobody feels it */
         // Slower than usual for 7 days in a row: each of the last 7 days against the same hours of the week, days 8-35 back
         // (the 168-slot normal for this PC). Said once; again only after it got better.
         static void SlowWeek()
@@ -410,10 +415,10 @@ namespace AdeeboMeter
             int slowDays = 0; double worst = 0;
             for (int d = 1; d <= 7; d++)
             {
-                var day = DateTime.Today.AddDays(-d); var hours = Hourly.Day(day); var ratios = new List<double>();
-                foreach (var h in hours) { double n; if (!double.IsNaN(h.Value) && norm.TryGetValue(Hourly.Slot(day.AddHours(h.Key)), out n) && n > 0) ratios.Add(h.Value / n); }
+                var day = DateTime.Today.AddDays(-d); var hours = Hourly.Day(day); var ratios = new List<double>(); var more = new List<double>();
+                foreach (var h in hours) { double n; if (!double.IsNaN(h.Value) && norm.TryGetValue(Hourly.Slot(day.AddHours(h.Key)), out n) && n > 0) { ratios.Add(h.Value / n); more.Add(h.Value - n); } }
                 if (ratios.Count < 4) return;   /* a day with too little measured: not a week in a row */
-                double mid = Ring.Middle(ratios.ToArray()); if (mid >= 1.5) { slowDays++; worst = Math.Max(worst, mid); }
+                double mid = Ring.Middle(ratios.ToArray()); if (SlowDay(mid, Ring.Middle(more.ToArray()))) { slowDays++; worst = Math.Max(worst, mid); }
             }
             string flag = Store.Read("ledger-state.txt").Where(r => r.Length > 1 && r[0] == "slow").Select(r => r[1]).FirstOrDefault() ?? "";
             if (slowDays == 7 && flag != "1") { Major("slow", 1, "slow", "The internet has been slower than your usual for 7 days in a row (about " + worst.ToString("0.0", CultureInfo.InvariantCulture) + "x on the same hours)", "guide:whats"); Store.Write("ledger-state.txt", new[] { new[] { "slow", "1" } }); }

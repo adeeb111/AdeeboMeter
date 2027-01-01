@@ -9,7 +9,7 @@ namespace AdeeboMeter
     // ================================================================== what's normal for each network ("slower than usual")
     static class Baseline
     {
-        sealed class B { public string Key, Label; public double Gw = double.NaN, Net = double.NaN, Loss = double.NaN; public int N, NN; }   /* N: minutes the router was measured; NN: the internet (19 Dec: router-only minutes no longer make one internet minute "normal") */   /* NaN: never measured here (a router that never answers stays "unknown", never "0 ms") */
+        sealed class B { public string Key, Label; public double Gw = double.NaN, Net = double.NaN, Loss = double.NaN; public int N, NN, GN; }   /* GN: minutes the router itself was measured */   /* N: minutes the router was measured; NN: the internet (19 Dec: router-only minutes no longer make one internet minute "normal") */   /* NaN: never measured here (a router that never answers stays "unknown", never "0 ms") */
         static volatile List<B> list; static readonly object k = new object(), w = new object(); static long saveSeq, wroteSeq; static DateTime saved = DateTime.UtcNow, warned = DateTime.MinValue;
         public static void Forget() { lock (k) { list = new List<B>(); lock (w) wroteSeq = ++saveSeq; } Store.Delete("baselines.txt"); }
         public static void Rename(string from, string to)
@@ -23,7 +23,7 @@ namespace AdeeboMeter
                 else
                 {   /* hunt 19 H1-16: both rows learned the same network - merged by how much each saw, never left split */
                     Func<double, int, double, int, double> mix = (a, na, b, nb) => double.IsNaN(a) ? b : double.IsNaN(b) ? a : (a * na + b * nb) / Math.Max(1, na + nb);
-                    t.Gw = mix(t.Gw, t.N, f.Gw, f.N); t.Net = mix(t.Net, t.NN, f.Net, f.NN); t.NN += f.NN; t.Loss = mix(t.Loss, t.N, f.Loss, f.N); t.N += f.N; list.Remove(f);
+                    t.Gw = mix(t.Gw, t.GN, f.Gw, f.GN); t.Net = mix(t.Net, t.NN, f.Net, f.NN); t.NN += f.NN; t.GN += f.GN; t.Loss = mix(t.Loss, t.N, f.Loss, f.N); t.N += f.N; list.Remove(f);
                 }
                 saved = DateTime.MinValue;
             }
@@ -33,7 +33,7 @@ namespace AdeeboMeter
         static void Ensure()
         {
             if (list != null) return;
-            var l = Store.Read("baselines.txt").Where(r => r.Length >= 6).Select(r => new B { Key = r[0], Label = r[1], Gw = Store.D(r[2]), Net = Store.D(r[3]), Loss = Store.D(r[4]), N = (int)Store.D(r[5]), NN = r.Length >= 7 ? (int)Store.D(r[6]) : (int)Store.D(r[5]) }).ToList();
+            var l = Store.Read("baselines.txt").Where(r => r.Length >= 6).Select(r => new B { Key = r[0], Label = r[1], Gw = Store.D(r[2]), Net = Store.D(r[3]), Loss = Store.D(r[4]), N = (int)Store.D(r[5]), NN = r.Length >= 7 ? (int)Store.D(r[6]) : (int)Store.D(r[5]), GN = r.Length >= 8 ? (int)Store.D(r[7]) : (int)Store.D(r[5]) }).ToList();
             lock (k) if (list == null) list = l;
         }
         // the name a network goes by (its Wi-Fi name, or "Ethernet via 192.168.1.1") - "" when not known (20 Dec: profiles, passport)
@@ -59,7 +59,7 @@ namespace AdeeboMeter
                 if (b.N >= 120 && recentGw.Count >= 4 && (DateTime.UtcNow - warned).TotalMinutes > 30)
                 {
                     double g5 = Avg(recentGw), n5 = Avg(recentNet);
-                    if (!double.IsNaN(g5) && !double.IsNaN(b.Gw) && g5 > Math.Max(b.Gw * 2.5, b.Gw + 15))
+                    if (b.GN >= 120 && !double.IsNaN(g5) && !double.IsNaN(b.Gw) && g5 > Math.Max(b.Gw * 2.5, b.Gw + 15))
                     { warned = DateTime.UtcNow; m.Events.Add(1, "base", "Slower than usual for " + label + ": your router answers in " + g5.ToString("0", CultureInfo.CurrentCulture) + " ms (normally " + b.Gw.ToString("0", CultureInfo.CurrentCulture) + " ms)."); Alerts.Raise("base", "net", 1, "Slower than usual on " + label, "The link to your router is " + (g5 / Math.Max(1, b.Gw)).ToString("0", CultureInfo.CurrentCulture) + "x slower than normal.", "link", "", 60); }
                     else if (b.NN >= 120 && !double.IsNaN(n5) && !double.IsNaN(b.Net) && n5 > Math.Max(b.Net * 2.5, b.Net + 40))
                     { warned = DateTime.UtcNow; m.Events.Add(1, "base", "Slower than usual for " + label + ": the internet answers in " + n5.ToString("0", CultureInfo.CurrentCulture) + " ms (normally " + b.Net.ToString("0", CultureInfo.CurrentCulture) + " ms)."); }
@@ -75,8 +75,8 @@ namespace AdeeboMeter
                 if (!double.IsNaN(net)) b.Net = double.IsNaN(b.Net) ? net : b.Net + (net - b.Net) * an;
                 if (!double.IsNaN(loss)) b.Loss = double.IsNaN(b.Loss) ? loss : b.Loss + (loss - b.Loss) * a;
                 if (!double.IsNaN(gw) || !double.IsNaN(net)) b.N++;   /* only minutes that measured something teach "normal" */
-                if (!double.IsNaN(net)) b.NN++;
-                if (Clock.Since(saved).TotalMinutes >= 10) { saved = DateTime.UtcNow; copy = list.Select(x => new[] { x.Key, x.Label, Store.S(x.Gw), Store.S(x.Net), Store.S(x.Loss), x.N.ToString(CultureInfo.InvariantCulture), x.NN.ToString(CultureInfo.InvariantCulture) }).ToList(); seq = ++saveSeq; }
+                if (!double.IsNaN(net)) b.NN++; if (!double.IsNaN(gw)) b.GN++;
+                if (Clock.Since(saved).TotalMinutes >= 10) { saved = DateTime.UtcNow; copy = list.Select(x => new[] { x.Key, x.Label, Store.S(x.Gw), Store.S(x.Net), Store.S(x.Loss), x.N.ToString(CultureInfo.InvariantCulture), x.NN.ToString(CultureInfo.InvariantCulture), x.GN.ToString(CultureInfo.InvariantCulture) }).ToList(); seq = ++saveSeq; }
             }
             if (copy != null && Cfg.History) lock (w) { if (seq >= wroteSeq) { Store.Write("baselines.txt", copy); wroteSeq = seq; } }   /* T8-7 */
         }
@@ -86,7 +86,7 @@ namespace AdeeboMeter
         public static void Usual(string key, out double gw, out double net)
         {
             gw = net = double.NaN; Ensure();
-            lock (k) { var b = list.FirstOrDefault(x => x.Key == key); if (b == null || b.N < 120) return; gw = b.Gw; net = b.NN >= 120 ? b.Net : double.NaN; }
+            lock (k) { var b = list.FirstOrDefault(x => x.Key == key); if (b == null || b.N < 120) return; gw = b.GN >= 120 ? b.Gw : double.NaN; net = b.NN >= 120 ? b.Net : double.NaN; }
         }
         // "normally 4 ms to your router, 21 ms to the internet" for the current network, or "" while still learning
         internal static string Say(bool shown, string en, params object[] a) { return shown ? L.F(en, a) : string.Format(en, a); }   /* shown = on a page, in your language; checks and reports stay English */
@@ -97,10 +97,10 @@ namespace AdeeboMeter
             {
                 var b = list.FirstOrDefault(x => x.Key == key);
                 if (b == null || b.N < 120) return b == null ? "" : Say(shown, L.N("Still learning what's normal here ({0} of 120 minutes)."), b.N);
-                double bn = b.NN >= 120 ? b.Net : double.NaN;
-                if (double.IsNaN(b.Gw) && double.IsNaN(bn)) return "";
-                string gw = b.Gw.ToString("0", CultureInfo.CurrentCulture), inet = bn.ToString("0", CultureInfo.CurrentCulture);
-                return double.IsNaN(bn) ? Say(shown, L.N("Normally {0} ms to your router on {1}."), gw, b.Label) : double.IsNaN(b.Gw) ? Say(shown, L.N("Normally {0} ms to the internet on {1}."), inet, b.Label) : Say(shown, L.N("Normally {0} ms to your router and {1} ms to the internet on {2}."), gw, inet, b.Label);
+                double bn = b.NN >= 120 ? b.Net : double.NaN, bg = b.GN >= 120 ? b.Gw : double.NaN;
+                if (double.IsNaN(bg) && double.IsNaN(bn)) return "";
+                string gw = bg.ToString("0", CultureInfo.CurrentCulture), inet = bn.ToString("0", CultureInfo.CurrentCulture);
+                return double.IsNaN(bn) ? Say(shown, L.N("Normally {0} ms to your router on {1}."), gw, b.Label) : double.IsNaN(bg) ? Say(shown, L.N("Normally {0} ms to the internet on {1}."), inet, b.Label) : Say(shown, L.N("Normally {0} ms to your router and {1} ms to the internet on {2}."), gw, inet, b.Label);
             }
         }
     }
@@ -131,7 +131,7 @@ namespace AdeeboMeter
         {
             int nb; double x = Extra(out nb);
             if (double.IsNaN(x)) return Baseline.Say(shown, L.N("Not measured yet - it needs a few minutes of both busy and quiet traffic ({0} busy samples so far)."), nb);
-            if (x < 20) return Baseline.Say(shown, L.N("Your router keeps up: your own downloads and uploads add only {0} ms. Calls won't stutter because of it."), x.ToString("0", CultureInfo.CurrentCulture));
+            if (x < 20) return Baseline.Say(shown, L.N("Your own downloads and uploads add only {0} ms on the way to your router. A queue further on, in the modem or the line, can't be seen here."), x.ToString("0", CultureInfo.CurrentCulture));
             if (x < 80) return Baseline.Say(shown, L.N("Your own traffic adds {0} ms at the router - noticeable in games and calls during big uploads."), x.ToString("0", CultureInfo.CurrentCulture));
             return Baseline.Say(shown, L.N("Your router adds {0} ms when your PC is busy uploading or downloading, so calls can stutter during big ones. A router with \"SQM\" or \"smart queue\" usually helps."), x.ToString("0", CultureInfo.CurrentCulture));
         }

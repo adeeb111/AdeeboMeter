@@ -1,6 +1,6 @@
 # The decisions (src/Checks/Decide.cs): what AdeeboMeter already knows, matched after every investigation.
 # id | flows (whats slow site calls drops vpn pc full, or *) | when (facts: comma = and, ! = not) | level 0-3 | lead or - | finding | next
-# Facts: out_now out_today out_week_many world_stale provider_reported country_reported service_reported route_changed vpn_on
+# Facts: out_now out_today out_week_many world_stale provider_reported country_reported service_reported service_at route_changed vpn_on
 #        on_wifi wifi_weak dns_failing gw_moved roams_many history_off evening_worse bufferbloat fixes_missing pc_risky
 #        gpu_mem_full gpu_holder gpu_hot gpu_maxed gpu_reset_recent driver_time fw_limit ram_slow mem_grower hw_errors uploader uploading_now
 #        ai_on_cpu ai_slower wifi_after_driver vpn_after_wifi single_channel screen_slow (21 Dec: the PC's own evidence - src/Checks/Dx.cs)
@@ -19,7 +19,7 @@ out-not-reported | whats,drops,slow,full | out_now,!provider_reported,!country_r
 out-unknown | whats,drops,full | out_now,world_stale | 3 | - | Whether others are down too isn't known yet (outage list: {world_stale}). | My Internet › World outages, Refresh: one look at whether your provider has a reported outage.
 provider-reported | * | provider_reported,!out_now,!link_dead | 1 | - | Your provider has a reported outage ({provider_reported}) - it hasn't reached this PC, but it might. | If things get worse, it's probably that - My Internet › World outages.
 country-reported | whats,slow,site,full | country_reported,!out_now | 1 | - | An outage is reported in your country ({country_reported}) - some sites and services may be slow or out. |
-services-reported | site,whats,calls,full | service_reported | 1 | - | Big services with a problem right now: {service_reported}. If yours is one of them, it's on their side. | Their status pages are in My Internet › World outages.
+services-reported | site,whats,calls,full | service_reported,service_at | 1 | - | Big services with a problem, on the list of {service_at}: {service_reported}. If yours is one of them, it's on their side. | Their status pages are in My Internet › World outages.
 outages-many | drops,whats,slow,full | out_week_many | 1 | - | {out_week_many} internet outages in the last 7 days on this PC - more than a line should have. | Toolbox › Report for my provider puts the times together.
 outages-today | drops,whats | out_today,!out_now | 1 | - | {out_today} outage(s) earlier today - the line came back by itself. | If it keeps happening, Toolbox › Report for my provider has the times.
 #
@@ -48,7 +48,7 @@ slowpc-crashes | slow-pc,healthy,all | crash:2 | 1 | - | Apps or drivers crash: 
 slowpc-background | slow-pc,slow-net,calls,game | bg:1 | 1 | - | Something is busy in the background: {bg:1}. | It usually finishes by itself; Background jobs shows what it is.
 healthy-security | healthy,all | pcsecure:2 | 2 | lead | Fix this first: {pcsecure:2}. | My Security › Checkup has the Windows page for each fix.
 healthy-drive | healthy,all | disk[-latency/-busy/-space]:2,!pcsecure:2 | 2 | lead | The drive needs attention: {disk[-latency/-busy/-space]:2}. | Back up what matters, then look at Disk: who, health, space.
-net-pc-bottleneck | slow-net,calls,game | pressure[memory]:2,!net_fault,!area.network:2,!area.wi-fi:2,!area.network:1,!area.wi-fi:1 | 2 | lead | This PC is the bottleneck, not the internet: {pressure[memory]:2}. | Close what's using memory, then try again.
+net-pc-bottleneck | slow-net,calls,game | pressure[memory]:2,!net_fault,!area.network:2,!area.wi-fi:2,!area.network:1,!area.wi-fi:1,!area.call_quality:2,!area.call_quality:1,!area.game:2,!area.game:1 | 2 | lead | This PC is the bottleneck, not the internet: {pressure[memory]:2}. | Close what's using memory, then try again.
 game-server | game | lag[server]:2,!lag[router/provider]:2,!net_fault,!area.network:2,!area.wi-fi:2 | 2 | lead | The lag looks like the game's side: {lag[server]:2}. | Nothing to fix at home - try another server or region.
 #
 # ---- 2 Dec: any tool's kept answer (2 hours at most, ToolMemory.Facts) - the tools people ran tell What's wrong what they saw
@@ -62,7 +62,7 @@ driver-changed | drops,whats,slow,full,after-update,all | changed:1 | 1 | - | So
 usb-changed | drops,whats,no-net | usb[~dropped/~unplugged]:1 | 1 | - | A USB device came or went: {usb[~dropped/~unplugged]:1}. | A USB network adapter or dock unplugged takes the connection with it.
 woke-drops | drops,whats,full | wakeup:1 | 1 | - | {wakeup:1}. | Drops right after waking are the adapter coming back slowly - Device Manager › the adapter › Power Management.
 service-failed | whats,site,full,after-update,healthy,all | svcfail:1 | 1 | - | A Windows service failed: {svcfail:1}. | Services that fail again and again usually come back after a restart or the next update.
-pc-not-net | slow,slow-net,calls,game,full | feltslow[who]:2,!net_fault,!area.network:2,!area.wi-fi:2,!area.network:1,!area.wi-fi:1 | 2 | lead | When it felt slow, it was {feltslow[who]:2}. | It felt slow shows what was busy at that moment.
+pc-not-net | slow,slow-net,calls,game,full | feltslow[who]:2,!net_fault,!area.network:2,!area.wi-fi:2,!area.network:1,!area.wi-fi:1,!area.call_quality:2,!area.call_quality:1,!area.game:2,!area.game:1 | 2 | lead | When it felt slow, it was {feltslow[who]:2}. | It felt slow shows what was busy at that moment.
 v6-half | site,slow,full | ipv6score[readiness]:1 | 1 | - | IPv6 is only half set up ({ipv6score[readiness]:1}) - some sites try it first and wait. | Toolbox › IPv6 readiness names the part that's missing.
 roams-kept | drops,calls | roams[hours]:1 | 1 | - | Wi-Fi keeps changing access point: {roams[hours]:1}. | Fix this PC to the nearest access point, or use a cable.
 update-failed | after-update,healthy,pc,all | winupdate[verdict]:2 | 2 | lead | {winupdate[verdict]:2}. | What did Windows Update break? compares each install day with the days before it.
@@ -84,7 +84,7 @@ screen-slow | game,healthy,all | screen_slow | 1 | - | {screen_slow} - a game ca
 mem-grower | slow-pc,pc,all | mem_grower | 1 | - | One program's memory kept growing for hours: {mem_grower}. | Restarting it gives the memory back.
 hw-errors | healthy,slow-pc,after-update,all | hw_errors | 1 | - | Windows recorded {hw_errors}. | My PC › Hardware lists them with times.
 uploader-load | slow-net,calls,game,before-call,slow | bufferbloat,uploader,uploading_now | 1 | lead | Your own upload is filling the line - likely {uploader}. Delay grows by about {bufferbloat} ms while it sends. | Pause {uploader}, then run this again to see if the delay clears.
-ai-on-cpu | ai | ai_on_cpu | 1 | lead | {ai_on_cpu} of the model runs on the processor - that's why it's slow. | Close what holds the graphics card, or use a smaller model.
+ai-on-cpu | ai | ai_on_cpu | 1 | lead | {ai_on_cpu} of the model runs on the processor - that's why it's slow. | Use a smaller model. If this PC has a graphics card for AI, close what fills its memory; without one a model always runs on the processor.
 ai-slower | ai | ai_slower,!ai_on_cpu | 1 | lead | The last speed test was slower than usual: {ai_slower}. | Run AI & Agents › Speed test again after a fix.
 ai-holder | ai | gpu_holder | 1 | - | {gpu_holder} also holds the graphics card - the model has less room. | Close it, then run the speed test again.
 wifi-after-driver | drops,slow-net,calls,game,no-net,all,whats,slow | wifi_after_driver | 1 | lead | The Wi-Fi started dropping after a driver update: {wifi_after_driver}. | Roll the driver back (Device Manager › the Wi-Fi adapter › Driver › Roll Back Driver), or get the maker's newer one.

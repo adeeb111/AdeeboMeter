@@ -157,6 +157,13 @@ namespace AdeeboMeter
         }
 
         // of two readings of one change: the one with a step at it, else the stronger one, else the later day (as before)
+        // nothing found: said only when everything was read and every change is old enough to compare (1 Jan 2027)
+        internal static string NoSuspect(bool drops, bool logErr, bool fresh)
+        {
+            if (drops) return "Things went wrong, but no change came just before it. This can't tell the Wi-Fi, the router and the line apart.";
+            if (logErr) return "Can't tell yet: the Windows event log couldn't be read, so a change may be missing from this list.";
+            return fresh ? "Can't tell yet: the newest change is too recent to compare the days before and after it. Look again in two days." : "No change lines up with a worse network - nothing to suspect.";
+        }
         internal static UpdateBreak.Finding Likelier(UpdateBreak.Finding early, UpdateBreak.Finding late)
         {
             if (early == null) return late; if (late == null) return early;
@@ -211,9 +218,10 @@ namespace AdeeboMeter
             r.Suspect = worst == null ? null : r.Changes.First(c => c.F == worst);            int dataDays = r.Days.Count(d => !double.IsNaN(d.Ping)); r.DataDays = dataDays;
             const string fewDays = "Not enough history yet: {0} of the 4 days it needs. The Doctor compares a few days before and after a change.";
             if (Cfg.History && dataDays < 4) r.WhyT = fewDays;
+            bool drops = r.Days.Skip(Math.Max(0, r.Days.Count - 3)).Any(d => d.Drops > 0), fresh = r.Changes.Any(c => c.Kind != "restart" && (DateTime.Now - c.T).TotalDays < 2);
             r.Why = !Cfg.History ? "History is off, so there's nothing to compare changes with. Turn it on in Settings › History & data."
                   : dataDays < 4 ? fewDays.Replace("{0}", dataDays.ToString(CultureInfo.InvariantCulture))
-                  : r.Suspect == null ? (r.Days.Skip(Math.Max(0, r.Days.Count - 3)).Any(d => d.Drops > 0) ? "Things went wrong, but no change came just before it. This can't tell the Wi-Fi, the router and the line apart." : "No change lines up with a worse network - nothing to suspect.")
+                  : r.Suspect == null ? NoSuspect(drops, r.LogErr, fresh)
                   : "";
             return r;
         }

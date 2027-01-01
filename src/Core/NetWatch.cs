@@ -38,7 +38,7 @@ namespace AdeeboMeter
         public Ring GwPing = new Ring(30), NetPing = new Ring(30), Loss = new Ring(20), Dns = new Ring(12); internal readonly Ring NetLate = new Ring(20), GwLong = new Ring(120), NetLong = new Ring(120), GwHist = new Ring(3200), NetMark = new Ring(120), NetWhen = new Ring(120), OtherUp = new Ring(30); internal double GwSeq; internal DateTime NetOkAt = DateTime.MinValue, NamesFailAt = DateTime.MinValue, NamesBadAt = DateTime.MinValue, PageAt = DateTime.MinValue; internal int PageState; protected int tcpRun; internal bool ViaTcpNow;   /* the last 120 answers of each hop, for loss too thin for a short count */
         public long NetTries, NetLostN; protected int icmpMiss;   /* internet probes and lost ones since the network last changed (the Loss lab needs more than 20) */
         public string Adapter = "", AdapterKind = "LAN" /* until LinkRead */, LinkSpeed = "", Gateway = "", DnsServer = "", IfaceId = "", Gateway6 = "";   /* Gateway6: an IPv6-only network's router (no IPv4 gateway at all) */
-        public bool VpnUp; public string VpnName = "", VpnSet = ""; public int VpnMtu, PrimaryMtu; public bool PhysUp = true;   /* VpnSet: every VPN adapter that's up (an always-on one like Tailscale hid a work VPN connecting); PhysUp: a real cable or Wi-Fi adapter is up */
+        public bool VpnUp; public string VpnName = "", VpnSet = ""; public int VpnMtu, PrimaryMtu; public bool PhysUp = true; internal bool OnLink;   /* OnLink (Windows only): a dial-up, PPPoE or mobile link that is the way out and has no router address */   /* VpnSet: every VPN adapter that's up (an always-on one like Tailscale hid a work VPN connecting); PhysUp: a real cable or Wi-Fi adapter is up */
         protected DateTime linkReadAt = DateTime.MinValue; public bool LinkRead; /* 21 Dec: the adapters were read once - before that the kind isn't known (a Wi-Fi PC said "LAN - fine") */ public bool HasWifi; public int WifiSignal = -1; public string Ssid = "", WifiChannel = "";
         public bool GwEverReplied, NetEverReplied, DnsFailedLast; public int NetNeverN; /* probes in a row with no answer, on a network that has never answered */ public string Apipa = "";   /* an adapter that is up with only a 169.254 address: no answer from DHCP */
         // networks that block ping (many company and hotel networks): the internet check falls back to timing a TCP connection
@@ -359,7 +359,7 @@ namespace AdeeboMeter
         // before the judge: is there a way out at all, did it only just start, is the internet confirmed
         protected bool Before(string gwAddr, bool vpn, bool physUp, string apipaNow, bool netEver, bool dnsFail, out bool joining, out bool proxied, out bool tcpOnly)
         {
-            bool offline = Offline(gwAddr, vpn, physUp);   /* no way out at all: Wi-Fi off, cable out, airplane mode */
+            bool offline = !OnLink && Offline(gwAddr, vpn, physUp);   /* no way out at all: Wi-Fi off, cable out, airplane mode */
             joining = offline && InJoinGrace && pAdapter == null;   /* D1-A1: just started, never been online yet - give Windows a moment */
             if (joining) offline = false;
             if (offline && !offlineNow) Events.Add(1, "net", NoNetworkText);   /* 1.1.8: Outages.CauseOf - a gap you made isn't an outage */

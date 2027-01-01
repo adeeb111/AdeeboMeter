@@ -439,13 +439,10 @@ namespace AdeeboMeter
                         string dir = reverse ? "Download (server → you)" : sHave ? "Upload (you → server)" : "Upload (you → server) - sent, not confirmed";
                         if (!reverse && !sHave) rows.Add(R(1, "Server's figure", "the server didn't say how much arrived", "This is what left this PC. What reached the server is unknown - an older or unusual iperf3 server.", "m"));
                         else if (!reverse && sentMbps > 0 && Math.Abs(sentMbps - mbps) / sentMbps > 0.05) rows.Add(R(mbps < sentMbps * 0.5 ? 2 : 1, "Sent vs arrived", sentMbps.ToString("0.0", CultureInfo.CurrentCulture) + " Mb/s sent · " + mbps.ToString("0.0", CultureInfo.CurrentCulture) + " Mb/s arrived", "The difference was lost or held up on the way.", "m"));
-                        rows.Add(R(0, dir, mbps.ToString("0.0", CultureInfo.CurrentCulture) + " Mb/s" + (par > 1 ? " over " + par + " streams" : "") + (udp ? "" : " (TCP)"), udp ? (mbps >= udpRate / 1e6 * 0.95 ? "The rate you asked for (-b) - raise it to find the limit; loss below shows when the line can't keep up." : "Less than the " + (udpRate / 1e6).ToString("0.#", CultureInfo.CurrentCulture) + " Mb/s asked for - this PC, the line or the server couldn't send that fast.") : Explain(mbps), "m"));
+                        rows.Add(R(mbps <= 0 && (reverse || sHave) ? 2 : 0, dir, mbps.ToString("0.0", CultureInfo.CurrentCulture) + " Mb/s" + (par > 1 ? " over " + par + " streams" : "") + (udp ? "" : " (TCP)"), udp ? (mbps >= udpRate / 1e6 * 0.95 ? "The rate you asked for (-b) - raise it to find the limit; loss below shows when the line can't keep up." : "Less than the " + (udpRate / 1e6).ToString("0.#", CultureInfo.CurrentCulture) + " Mb/s asked for - this PC, the line or the server couldn't send that fast.") : Explain(mbps), "m"));
                         if (udp)
                         {
-                            double lossPk = reverse ? lost : sErr, total = reverse ? pkts + lost : Math.Max(sPk, 1), jms = (reverse ? jit : sJit) * 1000;
-                            if (!reverse && sPk > 0) total = sPk;
-                            double lossPct = total > 0 ? 100 * lossPk / total : 0;
-                            rows.Add(R(lossPct > 2 ? 2 : lossPct > 0.5 ? 1 : 0, "UDP loss / jitter", lossPct.ToString("0.##", CultureInfo.CurrentCulture) + "% lost · jitter " + jms.ToString("0.0", CultureInfo.CurrentCulture) + " ms at " + (udpRate / 1e6).ToString("0", CultureInfo.CurrentCulture) + " Mb/s", lossPct > 0.5 ? "Loss at this rate means the path can't carry it cleanly - lower the rate to find what it can (e.g. mode 'udp 20m')." : "Clean at this rate.", "m"));
+                            rows.Add(UdpRow(reverse, pkts, lost, jit, sHave, sPk, sErr, sJit, udpRate));
                         }
                     }
                     else if (st == 14) { cs.WriteByte(16); break; }   /* DISPLAY_RESULTS -> IPERF_DONE */
@@ -880,7 +877,7 @@ namespace AdeeboMeter
             {
                 using (var tc = Toolkit.Open(host, port, 5000))
                 {
-                    if (tc == null) { rows.Add(R(2, "Revocation", "couldn't connect to " + host, "", "m")); return rows; }
+                    if (tc == null) { rows.Add(NoWay("Revocation", "couldn't connect to " + host, Proxied(host))); return rows; }
                     using (var ssl = new SslStream(tc.GetStream(), false, (s, c, ch, e) => { if (cert == null && c != null) cert = new X509Certificate2(c); return e == SslPolicyErrors.None; }))
                     { ssl.ReadTimeout = 5000; var hs = System.Threading.Tasks.Task.Factory.StartNew(() => ssl.AuthenticateAsClient(sni)); bool hd; try { hd = hs.Wait(8000); } catch (AggregateException) { hd = cert != null; } if (!hd) { tc.Close(); try { hs.Wait(1000); } catch (AggregateException) { } } if (!hd && cert == null) { rows.Add(R(2, "Revocation", "no TLS answer in 8 s", "", "m")); return rows; } }
                 }
@@ -905,6 +902,18 @@ namespace AdeeboMeter
             catch (Exception e) { rows.Add(R(2, "Revocation", Draw.Trunc(e.Message, 100), "", "m")); }
             return rows;
         }
+        // no connection past a proxy: on a network where only the proxy gets out a direct test fails on a site that opens fine (1 Jan 2027)
+        internal static string[] NoWay(string what, string said, bool proxied) { return proxied ? R(3, what, "can't be tested here: this network sends web pages through a proxy, and a direct connection doesn't get out", "Your browser goes through the proxy, so the site can still open.", "m") : R(2, what, said, "", "m"); }
+        static bool Proxied(string host) { return Monitor.ProxyFor("https://" + (host.IndexOf(':') >= 0 ? "[" + host + "]" : host) + "/"); }
+        // a UDP test's loss. Nothing arrived is never "0% lost" (1 Jan 2027). reverse: the server sends and this PC counts (pkts, lost, jit); else the server's own figures
+        internal static string[] UdpRow(bool reverse, double pkts, double lost, double jit, bool served, double sPk, double sErr, double sJit, double rate)
+        {
+            var ci = CultureInfo.CurrentCulture; string at = " at " + (rate / 1e6).ToString("0", ci) + " Mb/s";
+            if (reverse ? pkts <= 0 : served && sPk <= 0) return R(2, "UDP loss / jitter", "nothing arrived" + at, "The test's own connection works, but not one UDP packet came through. A firewall or router on the way probably blocks UDP on this port.", "m");
+            if (!reverse && !served) return R(3, "UDP loss / jitter", "not known - the server didn't say what arrived", "", "m");
+            double total = reverse ? pkts + lost : sPk, pct = total > 0 ? 100 * (reverse ? lost : sErr) / total : 0;
+            return R(pct > 2 ? 2 : pct > 0.5 ? 1 : 0, "UDP loss / jitter", pct.ToString("0.##", ci) + "% lost · jitter " + ((reverse ? jit : sJit) * 1000).ToString("0.0", ci) + " ms" + at, pct > 0.5 ? "Loss at this rate means the path can't carry it cleanly - lower the rate to find what it can (e.g. mode 'udp 20m')." : "Clean at this rate.", "m");
+        }
         static List<string[]> Tls(string host, int port, string sni)
         {
             host = (host ?? "").Trim('[', ']'); sni = (sni ?? "").Trim('[', ']');
@@ -918,7 +927,7 @@ namespace AdeeboMeter
                 {
                     using (var tc = Toolkit.Open(host, port, 5000))
                     {
-                        if (tc == null) { rows.Add(R(2, proto.Item1, "couldn't connect", "", "m")); continue; }
+                        if (tc == null) { rows.Add(NoWay(proto.Item1, "couldn't connect", Proxied(host))); continue; }
                         at = ((IPEndPoint)tc.Client.RemoteEndPoint).Address;
                         using (var ssl = new SslStream(tc.GetStream(), false, (s, c, ch, e) => { if (cert == null && c != null) cert = new X509Certificate2(c); if (chainRows == null && ch != null) chainRows = Chain(ch); if (sentAll == null && ch != null) sentAll = ch.ChainPolicy.ExtraStore.Cast<X509Certificate2>().Select(x => new X509Certificate2(x.RawData)).ToList(); errs = e; return e == SslPolicyErrors.None; }))
                         { ssl.ReadTimeout = 5000; var hs = System.Threading.Tasks.Task.Factory.StartNew(() => ssl.AuthenticateAsClient(sni, null, proto.Item2, false)); bool hd; try { hd = hs.Wait(8000); } catch (AggregateException ae) { throw ae.InnerException ?? ae; } if (!hd) { tc.Close(); try { hs.Wait(1000); } catch (AggregateException) { } throw new TimeoutException("no TLS answer in 8 s"); } rows.Add(R(0, proto.Item1, "supported · " + ssl.CipherAlgorithm + " " + ssl.CipherStrength + "-bit", "", "m")); }
@@ -931,7 +940,7 @@ namespace AdeeboMeter
                 using (cert)
                 {
                     double days = (cert.NotAfter - DateTime.Now).TotalDays;
-                    rows.Add(R(days < 0 || trustBad != SslPolicyErrors.None ? 2 : days < 14 ? 1 : 0, "Certificate",   /* review 1.1.6 P3 #8: an untrusted certificate is red, whatever its date */ cert.GetNameInfo(X509NameType.SimpleName, false) + " · from " + cert.GetNameInfo(X509NameType.SimpleName, true) + " · expires " + cert.NotAfter.ToString(AdeeboMeter.Draw.Loc("d MMM yyyy"), CultureInfo.CurrentCulture) + (days < 0 ? " (EXPIRED)" : " (" + CertChain.Until(cert.NotAfter - DateTime.Now) + ")"), trustBad != SslPolicyErrors.None ? "Windows doesn't trust it: " + Why(cert, sentAll, trustBad, sni) + ". " + TlsWhy.Read(cert, sentAll, trustBad, sni).Do : "", "m"));
+                    rows.Add(R(days < 0 || trustBad != SslPolicyErrors.None ? 2 : Limits.CertLv(cert.NotBefore, cert.NotAfter, DateTime.Now), "Certificate",   /* review 1.1.6 P3 #8: an untrusted certificate is red, whatever its date */ cert.GetNameInfo(X509NameType.SimpleName, false) + " · from " + cert.GetNameInfo(X509NameType.SimpleName, true) + " · expires " + cert.NotAfter.ToString(AdeeboMeter.Draw.Loc("d MMM yyyy"), CultureInfo.CurrentCulture) + (days < 0 ? " (EXPIRED)" : " (" + CertChain.Until(cert.NotAfter - DateTime.Now) + ")"), trustBad != SslPolicyErrors.None ? "Windows doesn't trust it: " + Why(cert, sentAll, trustBad, sni) + ". " + TlsWhy.Read(cert, sentAll, trustBad, sni).Do : "", "m"));
                     var san = cert.Extensions.Cast<X509Extension>().FirstOrDefault(x => x.Oid != null && x.Oid.Value == "2.5.29.17");
                     if (san != null) rows.Add(R(3, "Names it covers", Draw.Trunc(san.Format(false).Replace("DNS Name=", ""), 200), "", "m"));
                     string ins = ""; try { ins = Inspection.InspectedBy(cert, sentAll ?? new List<X509Certificate2>()); } catch (Exception e) { Program.Log("inspect: " + e.Message); }
@@ -968,9 +977,18 @@ namespace AdeeboMeter
             new[] { "Microsoft 365 (Outlook)", "outlook.office365.com" }, new[] { "Teams", "teams.microsoft.com" }, new[] { "Microsoft sign-in", "login.microsoftonline.com" },
             new[] { "Google", "www.google.com" }, new[] { "Cloudflare", "1.1.1.1" }, new[] { "AWS Canada (Montreal)", "ec2.ca-central-1.amazonaws.com" },
             new[] { "AWS US East (Virginia)", "ec2.us-east-1.amazonaws.com" }, new[] { "AWS US West (Oregon)", "ec2.us-west-2.amazonaws.com" }, new[] { "AWS Europe (Ireland)", "ec2.eu-west-1.amazonaws.com" } };
+        // which are far, past what this line itself takes: on a satellite or mobile line everything takes long, and that isn't a detour (1 Jan 2027)
+        internal static void Far(List<string[]> rows, List<double> times)
+        {
+            var ok = times.Where(t => !double.IsNaN(t)).ToList(); if (ok.Count == 0) return; double near = ok.Min(); var ci = CultureInfo.CurrentCulture;
+            for (int i = 0; i < rows.Count && i < times.Count; i++) if (times[i] > 100 && times[i] - near > 50) rows[i][0] = "1";
+            var m365 = times.Take(3).Where(t => !double.IsNaN(t)).ToList(); double avg = m365.Count == 0 ? double.NaN : m365.Average();
+            if (near > 100) rows.Insert(0, R(1, "This line", "at least " + near.ToString("0", ci) + " ms to every one of them", "The delay is in the line itself (satellite, mobile, a busy line or a VPN), not in how far the services are.", "i"));
+            if (avg > 60 && avg - near > 45) rows.Insert(0, R(1, "Microsoft 365", "far away (" + avg.ToString("0", ci) + " ms, the nearest service here takes " + near.ToString("0", ci) + " ms)", "Microsoft's front doors are usually within 10-30 ms in a city. Far can mean your traffic leaves elsewhere, for example through a VPN or a company proxy in another city. Outlook and Teams feel it.", "i"));
+        }
         public static List<string[]> Nearest(Run run)
         {
-            var rows = new List<string[]>();
+            var rows = new List<string[]>(); var times = new List<double>();
             // 19 Dec (H3-17): every name looked up at once, 6 s for all of them - not 5 s each, one after another, on a dead DNS
             var look = Clouds.Select(c => System.Threading.Tasks.Task.Factory.StartNew(() => { try { return Resolve.Addresses(c[1]).FirstOrDefault(x => x.AddressFamily == AddressFamily.InterNetwork); } catch (Exception e) { if (e is OutOfMemoryException) throw; return null; } })).ToArray();
             try { System.Threading.Tasks.Task.WaitAll(look, 6000); } catch (AggregateException) { }
@@ -981,10 +999,9 @@ namespace AdeeboMeter
                 if (run.Stop) break; run.Status = string.Format(L.T("Timing {0}..."), c[0]);
                 double best = double.NaN; IPAddress a = lk.Status == System.Threading.Tasks.TaskStatus.RanToCompletion ? lk.Result : null;
                 if (a != null) for (int i = 0; i < 3; i++) { double t = PathTools.Connect(a, 443, 3000); if (!double.IsNaN(t) && (double.IsNaN(best) || t < best)) best = t; }
-                rows.Add(R(double.IsNaN(best) ? 2 : best > 100 ? 1 : 0, c[0], double.IsNaN(best) ? "couldn't connect" : best.ToString("0", CultureInfo.CurrentCulture) + " ms (" + a + ")", "", "m"));
+                times.Add(best); rows.Add(double.IsNaN(best) ? NoWay(c[0], a == null ? "its address wasn't found" : "couldn't connect", Proxied(c[1])) : R(0, c[0], best.ToString("0", CultureInfo.CurrentCulture) + " ms (" + a + ")", "", "m"));
             }
-            var m365 = rows.Take(3).Select(r => { double v; return double.TryParse(r[2].Split(' ')[0], NumberStyles.Float, CultureInfo.CurrentCulture, out v) ? v : double.NaN; }).Where(v => !double.IsNaN(v)).ToList();
-            if (m365.Count > 0 && m365.Average() > 60) rows.Insert(0, R(1, "Microsoft 365", "far away (" + m365.Average().ToString("0", CultureInfo.CurrentCulture) + " ms)", "Microsoft's front doors are usually within 10-30 ms in a city. Far means your traffic leaves elsewhere - typically a VPN or a company proxy in another city. Outlook and Teams feel it.", "i"));
+            Far(rows, times);
             return rows;
         }
 
@@ -1201,13 +1218,13 @@ namespace AdeeboMeter
                 int back = PathTools.BackHops(h.ReplyTtl);
                 string note = h.Ip == "" ? "no answer" : h.Ip + " · out " + h.N + " hops, back ~" + back;
                 int lv = h.Ip != "" && back > 0 && Math.Abs(back - h.N) >= 3 ? 1 : 3;
-                rows.Add(R(lv, "hop " + h.N, note + (lv == 1 ? "  ← the way back differs here" : ""), "", "m"));
+                rows.Add(R(lv, "hop " + h.N, note + (lv == 1 ? "  ← the way back may differ here" : ""), "", "m"));
             }
             var asym = hops.Where(h => h.Ip != "" && PathTools.BackHops(h.ReplyTtl) > 0).ToList();
             if (asym.Count > 0)
             {
                 int diffs = asym.Count(h => Math.Abs(PathTools.BackHops(h.ReplyTtl) - h.N) >= 3);
-                rows.Insert(0, R(diffs > 0 ? 1 : 0, "Reading the reply TTLs", diffs > 0 ? "From " + diffs + " hop(s) the replies come back over a clearly different number of routers - the way back is a different road." : "Replies come back over about as many routers as the way out - probably the same road.", "Each reply starts with a TTL of 64, 128 or 255 and loses one per router; what's left tells how far it travelled back.", "i"));
+                rows.Insert(0, R(diffs > 0 ? 1 : 0, "Reading the reply TTLs", diffs > 0 ? "From " + diffs + " hop(s) the replies come back over a clearly different number of routers - the way back may be a different road." : "Replies come back over about as many routers as the way out - probably the same road.", "Each reply starts with a TTL of 64, 128 or 255 and loses one per router; what's left tells about how far it travelled back. Some devices start from another number, so this is a guess.", "i"));
             }
             run.Status = L.T("Record Route...");
             rows.Add(R(3, "Record Route to " + a, "", "", "m")); rows.AddRange(PathTools.RecordRoute(a));

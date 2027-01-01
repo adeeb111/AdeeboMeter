@@ -69,6 +69,19 @@ namespace AdeeboMeter
         }
 
         // ---------- the facts: what's already known, read from what the app keeps (a few files and the live monitor)
+        internal static bool OlderThan(DateTime fetched, DateTime outFrom) { return outFrom != DateTime.MinValue && fetched < outFrom; }
+        // are this network's evenings (18 to 24) worse than its days (7 to 18)? From the line's own numbers only: its lost or slow minutes, and how
+        // long the internet takes. The PC's red minutes counted before (1 Jan 2027). One bad evening isn't "evenings"
+        internal static bool EveningsWorse(List<KeyValuePair<DateTime, double[]>> rows, double usualNet)
+        {
+            Func<KeyValuePair<DateTime, double[]>, int> hour = r => (int)(r.Value[0] / 3600); Func<KeyValuePair<DateTime, double[]>, bool> read = r => r.Value.Length >= 12 && (!double.IsNaN(r.Value[6]) || !double.IsNaN(r.Value[11]));
+            var ev = rows.Where(r => read(r) && hour(r) >= 18).ToList(); var day = rows.Where(r => read(r) && hour(r) >= 7 && hour(r) < 18).ToList();
+            if (ev.Select(r => r.Key.AddHours(hour(r))).Distinct().Count() < 6 || day.Select(r => r.Key.AddHours(hour(r))).Distinct().Count() < 12) return false;
+            Func<List<KeyValuePair<DateTime, double[]>>, double> bad = l => l.Count(r => Passport.LineBad(r.Value, usualNet)) / (double)l.Count, mid = l => { var v = l.Select(r => r.Value[6]).Where(z => !double.IsNaN(z)).ToArray(); return v.Length == 0 ? double.NaN : Ring.Middle(v); };
+            var nights = ev.GroupBy(r => r.Key).ToList(); double be = bad(ev), bd = bad(day), me = mid(ev), md = mid(day);
+            if (be >= 0.05 && be >= 2 * bd + 0.02 && nights.Count(g => bad(g.ToList()) >= 0.05) >= Math.Max(2, nights.Count / 2)) return true;
+            return me >= md * 1.5 && me - md >= 15 && nights.Count >= 2;
+        }
         public static Dictionary<string, string> Facts(Monitor m)
         {
             var f = new Dictionary<string, string>(StringComparer.Ordinal); DateTime outFrom = DateTime.MinValue; Func<DateTime, string> hm = t => t.ToString(Draw.Loc("HH:mm"), CultureInfo.CurrentCulture);
@@ -83,7 +96,7 @@ namespace AdeeboMeter
             {
                 // fresh by this PC's own clock at the fetch (the server's time can be off from it)
                 var s = WorldOutages.Last(); bool fresh = s != null && Clock.Age(s.Fetched).TotalHours < 6 && s.Fetched <= DateTime.Now.AddMinutes(5);
-                if (!fresh) f["world_stale"] = s == null ? L.T("never fetched") : hm(s.Fetched);
+                if (!fresh || OlderThan(s.Fetched, outFrom)) f["world_stale"] = s == null ? L.T("never fetched") : hm(s.Fetched);   /* 1 Jan 2027: a list from before this outage can't know about it */
                 if (fresh)
                 {
                     // only an event that overlaps now, or this PC's own outage - not one that ended this morning
@@ -91,7 +104,7 @@ namespace AdeeboMeter
                     var p = WorldOutages.MineAt(s.Nets, WorldOutages.MyAsn(m), from, to, s.Fetched); if (p != null) f["provider_reported"] = p.Name + " · " + hm(p.Start);
                     var c = WorldOutages.MineAt(s.Countries, WorldOutages.MyCountrySaved(m), from, to, s.Fetched); if (c != null) f["country_reported"] = c.Name + " · " + hm(c.Start);
                     if (p == null && c == null && (WorldOutages.Mine(s.Odd, WorldOutages.MyCountrySaved(m)) != null || WorldOutages.Mine(s.OddNets, WorldOutages.MyAsn(m)) != null)) f["world_stale"] = L.T("not known");   /* its country or provider was left out of the list: "none is reported" would be made up */
-                    if (s.Services.Count > 0) f["service_reported"] = string.Join(", ", s.Services.Take(4).Select(x => x.Name));
+                    if (s.Services.Count > 0) { f["service_reported"] = string.Join(", ", s.Services.Take(4).Select(x => x.Name)); f["service_at"] = hm(s.Fetched); }
                 }
             });
             Try(() => { var rc = WorldPath.RecentChanges(48); if (rc.Count > 0) { var last = rc.OrderBy(x => x.Value).Last(); f["route_changed"] = last.Key + " · " + last.Value.ToString(Draw.Loc("d MMM HH:mm"), CultureInfo.CurrentCulture); } });
@@ -113,9 +126,9 @@ namespace AdeeboMeter
             Try(() =>
             {
                 if (!Cfg.History) { f["history_off"] = "1"; return; }
-                double[,] gw; var w = History.Week(out gw); double ev = 0, rest = 0; int ne = 0, nr = 0;
-                for (int d = 0; d < w.GetLength(0); d++) for (int h = 0; h < 24; h++) { int lv = w[d, h]; if (lv < 0) continue; if (h >= 18 && h <= 23) { ev += lv; ne++; } else if (h >= 7) { rest += lv; nr++; } }
-                if (ne >= 6 && nr >= 12 && ev / ne >= rest / nr + 0.4) f["evening_worse"] = "1";
+                string key = Brain.NetKey ?? ""; if (key == "" || key == "offline") return; double ug, un; Baseline.Usual(key, out ug, out un); var l = new List<KeyValuePair<DateTime, double[]>>();
+                for (int i = 0; i < 7; i++) { var at = DateTime.Today.AddDays(-i); var d = History.Load(at); for (int r = 0; r < d.M.Count; r++) if (IspReport.OnLine(d, r, key)) l.Add(new KeyValuePair<DateTime, double[]>(at, d.M[r])); }
+                if (EveningsWorse(l, un)) f["evening_worse"] = "1";
             });
             Try(() => { int nb; double b = Bloat.Extra(out nb); if (!double.IsNaN(b) && b >= 60 && nb >= 3) f["bufferbloat"] = Math.Round(b).ToString(CultureInfo.CurrentCulture); });
             Try(() =>
