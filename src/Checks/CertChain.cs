@@ -432,7 +432,7 @@ namespace AdeeboMeter
             bool nameBad = (errs & SslPolicyErrors.RemoteCertificateNameMismatch) != 0, chainBad = (errs & SslPolicyErrors.RemoteCertificateChainErrors) != 0;
             var now = DateTime.Now; bool expired = cert != null && now > cert.NotAfter, early = cert != null && now < cert.NotBefore;
             List<string[]> clock = null; if (expired || early) clock = WhyFails.Clock();
-            bool clockOff = clock != null && clock.Count > 0 && clock[0][0] == "2";
+            bool clockOff = clock != null && clock.Count > 0 && clock[0][0] == "2" && WhyFails.ClockExplains(cert.NotBefore, cert.NotAfter, DateTime.Now, WhyFails.OffS);
             int soon = cert == null ? 0 : Limits.CertLv(cert.NotBefore, cert.NotAfter, now);
             string verdict; int vlv;
             if (legacy) { verdict = Voice.P("This server is living in 2010: it only speaks " + none.Ver + ", which Windows no longer allows.", "The server only speaks " + none.Ver + " - Windows no longer allows it."); vlv = 2; }

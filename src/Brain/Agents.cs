@@ -359,7 +359,7 @@ namespace AdeeboMeter
         }
         static void Health(Now nw)
         {
-            if (!double.IsNaN(nw.GpuUsedMb) && !double.IsNaN(nw.GpuTotalMb) && nw.GpuTotalMb > 0 && nw.GpuUsedMb / nw.GpuTotalMb >= Limits.GpuMemFull / 100 && nw.AgentsGpuMb > 0)
+            if (!double.IsNaN(nw.GpuUsedMb) && !double.IsNaN(nw.GpuTotalMb) && nw.GpuTotalMb > 0 && nw.GpuUsedMb / nw.GpuTotalMb >= Limits.GpuMemFull / 100 && nw.AgentsGpuMb > 0 && (GpuNow.Last == null || GpuNow.Last.Short()))
             {
                 var top = nw.List.OrderByDescending(a => a.GpuMb).First(); top.Problems.Add("GPU memory " + Math.Round(100 * nw.GpuUsedMb / nw.GpuTotalMb) + "% full");
                 /* 21 Dec: History hears "graphics memory nearly full" once, from GpuNow.Keep - not a second note from here */

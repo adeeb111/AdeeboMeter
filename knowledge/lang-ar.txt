@@ -3657,7 +3657,6 @@ Nothing - the clock doesn't matter	لا شيء - الساعة ليست مهمة
 Only video breaks	يتعطل الفيديو فقط
 Certificates have a start and an end date. Your PC checks them against its own clock - so a clock that's far off fails every site at once.	للشهادات تاريخ بداية وتاريخ نهاية. يقارنها جهازك بساعته - فساعة بعيدة عن الصواب تُفشل كل المواقع معًا.
 All sites showing certificate errors at the same time? Check the clock first (Toolbox › Clock check).	كل المواقع تعرض أخطاء شهادات في الوقت نفسه؟ افحص الساعة أولًا (صندوق الأدوات › فحص الساعة).
-my certificate, valid Nov 2026 - Nov 2027	شهادتي، سارية من نوفمبر 2026 إلى نوفمبر 2027
 my clock says 2000 - not valid yet	ساعتي تقول 2000 - غير صالحة بعد
 certificate error on every site	خطأ في الشهادة على كل المواقع
 How a video stream works	كيف يعمل بث الفيديو
@@ -10015,3 +10014,47 @@ Mobile network	شبكة الهاتف
 WEP uses one old key for everyone. It can be broken in minutes, so treat this Wi-Fi as open.	يستخدم WEP مفتاحًا قديمًا واحدًا للجميع. يمكن كسره في دقائق، فاعتبر هذه الشبكة مفتوحة.
 There is no password, but both sides make a fresh key, so what your PC sends over the air is encrypted.	لا توجد كلمة مرور، لكن الطرفين ينشئان مفتاحًا جديدًا، فيكون ما يرسله جهازك عبر الهواء مشفّرًا.
 You sign in with an account or a certificate. Both sides get a key from that, and the air is encrypted.	تسجّل الدخول بحساب أو شهادة، ويحصل الطرفان منها على مفتاح، فيصبح الهواء مشفّرًا.
+Mobile	شبكة الهاتف
+mixed	مختلط
+worse	أسوأ
+Your network cable runs at a tenth of the usual speed. It's often a bad cable, or a port on the router or this PC that can't go faster.	كابل الشبكة يعمل بعُشر السرعة المعتادة. غالبًا السبب كابل تالف، أو منفذ في الراوتر أو في هذا الكمبيوتر لا يستطيع العمل أسرع.
+Your own downloads and uploads add only {0} ms on the way to your router. A queue further on, in the modem or the line, can't be seen here.	تنزيلاتك ورفعك يضيفان {0} مللي ثانية فقط في الطريق إلى الراوتر. الازدحام بعد ذلك، في المودم أو الخط، لا يمكن رؤيته هنا.
+{0} reached an address registered in a new country: {1}	{0} اتصل بعنوان مسجَّل في بلد جديد: {1}
+Can't tell yet: the Windows event log couldn't be read, so a change may be missing from this list.	لا يمكن الحكم بعد: تعذّرت قراءة سجل أحداث Windows، وقد ينقص هذه القائمة تغيير ما.
+Can't tell yet: the newest change is too recent to compare the days before and after it. Look again in two days.	لا يمكن الحكم بعد: أحدث تغيير قريب جدًا، فلا يمكن مقارنة الأيام قبله وبعده. انظر مرة أخرى بعد يومين.
+Your Wi-Fi is good where it could be measured. Not measured: {0}	شبكة Wi-Fi جيدة حيث أمكن قياسها. لم يتم قياس: {0}
+Walk those rooms again.	مرّ بتلك الغرف مرة أخرى.
+No problem found on this connection.	لم يتم العثور على مشكلة في هذا الاتصال.
+One thing to fix.	أمر واحد لإصلاحه.
+{0} things to fix.	{0} أمور تحتاج إلى إصلاح.
+Your stream's server didn't answer every time.	لم يجب خادم بثك في كل مرة.
+ were in your home or PC.	 كانت في شبكتك المنزلية أو جهازك.
+No single cause stands out.	لا يبرز سبب واحد بعينه.
+what you pasted can't be compared	لا يمكن مقارنة ما لصقته
+Lost packets: not measured at this hour	الحزم المفقودة: لم تُقَس في هذه الساعة
+NOBODY ELSE USES YOUR ADDRESS	لا أحد غيرك يستخدم عنوانك
+ENCRYPTED DNS WORKS FROM HERE	يعمل DNS المشفّر من هنا
+ENCRYPTED DNS IS BLOCKED HERE	DNS المشفّر محظور هنا
+No list of reported outages for that time yet, so it can't be compared	لا توجد بعد قائمة بالانقطاعات المبلّغ عنها لذلك الوقت، لذا لا يمكن المقارنة
+No forecast for kick-off time yet.	لا توجد توقعات لوقت انطلاق المباراة بعد.
+No forecast just now.	لا توجد توقعات الآن.
+Your stream link was tested and isn't good enough yet.	تم اختبار رابط البث ولم يصبح جيدًا بما يكفي بعد.
+app	تطبيق
+Settings › Apps › Installed apps › the app › Uninstall.	الإعدادات › التطبيقات › التطبيقات المثبتة › التطبيق › إلغاء التثبيت.
+Only the outages below were seen; nothing else was watched.	لم تُرصد سوى الانقطاعات أدناه؛ ولم يُراقَب شيء آخر.
+% against the Canadian dollar on {0}.	% مقابل الدولار الكندي في {0}.
+None of {0} knocks were answered, but the internet works ({1} ms). Some brokers ignore them, so this can't be judged.	لم تتم الإجابة عن أي من المحاولات الـ{0}، لكن الإنترنت يعمل ({1} ms). بعض الوسطاء يتجاهلونها، لذا لا يمكن الحكم.
+Can't time your broker	تعذّر قياس زمن وسيطك
+Your broker always takes over 100 ms from here: slow for quick orders	يستغرق وسيطك دائمًا أكثر من 100 ms من هنا: بطيء للأوامر السريعة
+Your own line showed no trouble then. Their status page may say why.	لم يظهر خطك أي مشكلة حينها. قد توضّح صفحة حالتهم السبب.
+This PC is offline, so the server's name couldn't be looked up.	هذا الكمبيوتر غير متصل، لذا تعذّر البحث عن اسم الخادم.
+Get this PC online first.	صِل هذا الكمبيوتر بالإنترنت أولًا.
+Then check the link again.	ثم افحص الرابط مرة أخرى.
+Your Wi-Fi may be the weak link: the test had a dip.	قد تكون شبكة Wi-Fi هي الحلقة الأضعف: حدث هبوط في الاختبار.
+Your Wi-Fi may be the weak link.	قد تكون شبكة Wi-Fi هي الحلقة الأضعف.
+Paused or buffered: no video arrived, and the service stayed connected.	متوقف مؤقتًا أو قيد التخزين: لم يصل أي فيديو وبقيت الخدمة متصلة.
+my certificate, valid Nov 2026 - May 2027	شهادتي، سارية من نوفمبر 2026 إلى مايو 2027
+Couldn't read enough to say what holds this PC back	تعذّرت قراءة ما يكفي لمعرفة ما يبطئ هذا الكمبيوتر
+Disk controller resets	مرات إعادة ضبط وحدة تحكم القرص
+On this PC ({0}) - check its version	على هذا الكمبيوتر ({0}) - تحقّق من إصداره
+Paused or buffered: {0}. That isn't counted as a dip.	إيقاف مؤقت أو تخزين مؤقت: {0}. لا يُحسب ذلك انخفاضًا.

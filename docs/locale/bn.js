@@ -2668,7 +2668,7 @@
  "A wrong clock breaks the padlock before the network does.": "পিসির ঘড়ি ভুল হলে নেটওয়ার্ক ঠিক থাকলেও HTTPS-এর তালা কাজ করে না।",
  "Certificates have a start and an end date. Your PC checks them against its own clock - so a clock that's far off fails every site at once.": "সার্টিফিকেটের শুরু আর শেষের তারিখ থাকে। পিসি নিজের ঘড়ি দিয়ে সে তারিখ মেলায়। ঘড়ি অনেকটা ভুল হলে একসঙ্গে সব সাইটে সমস্যা হয়।",
  "Messages between Server and Your PC, in order": "সার্ভার ও আপনার পিসির মধ্যে বার্তার ক্রম",
- "my certificate, valid Nov 2026 - Nov 2027": "আমার সার্টিফিকেট, নভেম্বর 2026 থেকে নভেম্বর 2027 পর্যন্ত বৈধ",
+ "my certificate, valid Nov 2026 - May 2027": "আমার সার্টিফিকেট, নভেম্বর 2026 থেকে মে 2027 পর্যন্ত বৈধ",
  "Your PC to Your PC:": "আপনার পিসি থেকে নিজের কাছে:",
  "my clock says 2000 - not valid yet": "আমার ঘড়িতে 2000 সাল। সার্টিফিকেট এখনও বৈধ নয়।",
  "Your PC → You: certificate error on every site": "আপনার পিসি → আপনি: সব সাইটেই সার্টিফিকেট ত্রুটি",

@@ -317,7 +317,7 @@ namespace AdeeboMeter
                 var c = l[i]; var r = new RectangleF(x + (i % cols) * (cw + gap), y + (i / cols) * (ch + gap), cw, ch); string v = WorldOutages.Verdict(c, l); bool best = v == "Best for calls and games";
                 Kit.Box(g, r, 14 * S); if (best) Theme.Stroke(g, r, 14 * S, Theme.Blue, 2 * S);
                 bool wifi = c.Link.StartsWith("w", StringComparison.Ordinal), vpn = c.Link.EndsWith("v", StringComparison.Ordinal);
-                Glyphs.Draw(g, vpn ? "shield" : wifi ? "wifi" : c.Link == "" ? "house" : "switch", new RectangleF(r.X + 14 * S, r.Y + 14 * S, 20 * S, 20 * S), Theme.BlueText);
+                Glyphs.Draw(g, vpn ? "shield" : wifi ? "wifi" : c.Link == "" ? "house" : c.Link.StartsWith("m", StringComparison.Ordinal) ? "tower" : "switch", new RectangleF(r.X + 14 * S, r.Y + 14 * S, 20 * S, 20 * S), Theme.BlueText);
                 string kind = vpn ? L.T("VPN on") : wifi ? L.T("Wi-Fi") : c.Link == "" ? "" : c.Link.StartsWith("m", StringComparison.Ordinal) ? L.T("Mobile data") : L.T("Cable");
                 Draw.Str(g, c.Label, Draw.fBodyB, ink, new RectangleF(r.X + 40 * S, r.Y + 14 * S, r.Width - 54 * S, 20 * S), nowrap);
                 Draw.Str(g, (kind != "" ? kind + " · " : "") + string.Format(L.T("{0} hours"), (c.Minutes / 60).ToString(CultureInfo.CurrentCulture)), Draw.fSmall, muted, new RectangleF(r.X + 40 * S, r.Y + 36 * S, r.Width - 54 * S, 18 * S), nowrap);

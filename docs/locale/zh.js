@@ -1420,7 +1420,7 @@
  "They use DNS to sign in": "它们使用 DNS 登录",
  "A wrong clock breaks the padlock before the network does.": "系统时间错误，可能比网络问题更早让安全锁失效。",
  "Certificates have a start and an end date. Your PC checks them against its own clock - so a clock that's far off fails every site at once.": "证书有生效和到期日期，电脑根据本地时间验证。时间差得太远，会让所有网站同时验证失败。",
- "my certificate, valid Nov 2026 - Nov 2027": "我的证书，有效期为 2026 年 11 月至 2027 年 11 月",
+ "my certificate, valid Nov 2026 - May 2027": "我的证书，有效期为 2026 年 11 月至 2027 年 5 月",
  "my clock says 2000 - not valid yet": "电脑时间为 2000 年，尚未生效",
  "All sites showing certificate errors at the same time? Check the clock first (Toolbox › Clock check).": "所有网站同时报证书错误？先检查时间（工具箱 › 时间检查）。",
  "Your PC thinks it's the year 2000. What happens to HTTPS?": "电脑认为当前是 2000 年，HTTPS 会怎样？",

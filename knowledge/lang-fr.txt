@@ -5079,7 +5079,6 @@ Nothing - the clock doesn't matter	Rien - l'horloge n'a aucune importance
 Only video breaks	Seule la vidéo casse
 Certificates have a start and an end date. Your PC checks them against its own clock - so a clock that's far off fails every site at once.	Les certificats ont une date de début et une date de fin. Votre PC les compare à sa propre horloge - une horloge très décalée fait donc échouer tous les sites d'un coup.
 All sites showing certificate errors at the same time? Check the clock first (Toolbox › Clock check).	Tous les sites affichent des erreurs de certificat en même temps? Vérifiez d'abord l'horloge (Boîte à outils › Vérification de l'horloge).
-my certificate, valid Nov 2026 - Nov 2027	mon certificat, valide de nov. 2026 à nov. 2027
 my clock says 2000 - not valid yet	mon horloge dit 2000 - pas encore valide
 certificate error on every site	erreur de certificat sur chaque site
 How a video stream works	Comment fonctionne un flux vidéo
@@ -10022,3 +10021,47 @@ Mobile network	Réseau mobile
 WEP uses one old key for everyone. It can be broken in minutes, so treat this Wi-Fi as open.	WEP utilise une même vieille clé pour tous. Elle se casse en quelques minutes : considérez ce Wi-Fi comme ouvert.
 There is no password, but both sides make a fresh key, so what your PC sends over the air is encrypted.	Pas de mot de passe, mais les deux côtés créent une clé neuve : ce que votre PC envoie dans l'air est chiffré.
 You sign in with an account or a certificate. Both sides get a key from that, and the air is encrypted.	Vous vous connectez avec un compte ou un certificat. Les deux côtés en tirent une clé, et l'air est chiffré.
+Mobile	Mobile
+mixed	mitigé
+worse	pire
+Your network cable runs at a tenth of the usual speed. It's often a bad cable, or a port on the router or this PC that can't go faster.	Votre câble réseau tourne au dixième de la vitesse habituelle. C'est souvent un mauvais câble, ou un port du routeur ou de ce PC qui ne peut pas aller plus vite.
+Your own downloads and uploads add only {0} ms on the way to your router. A queue further on, in the modem or the line, can't be seen here.	Vos téléchargements et envois n'ajoutent que {0} ms jusqu'à votre routeur. Une file d'attente plus loin, dans le modem ou la ligne, ne se voit pas ici.
+{0} reached an address registered in a new country: {1}	{0} a contacté une adresse enregistrée dans un nouveau pays : {1}
+Can't tell yet: the Windows event log couldn't be read, so a change may be missing from this list.	Impossible à dire pour l'instant : le journal d'événements de Windows n'a pas pu être lu, un changement peut donc manquer dans cette liste.
+Can't tell yet: the newest change is too recent to compare the days before and after it. Look again in two days.	Impossible à dire pour l'instant : le dernier changement est trop récent pour comparer les jours d'avant et d'après. Revenez dans deux jours.
+Your Wi-Fi is good where it could be measured. Not measured: {0}	Votre Wi-Fi est bon là où il a pu être mesuré. Non mesuré : {0}
+Walk those rooms again.	Refaites le tour de ces pièces.
+No problem found on this connection.	Aucun problème trouvé sur cette connexion.
+One thing to fix.	Un point à corriger.
+{0} things to fix.	{0} choses à corriger.
+Your stream's server didn't answer every time.	Le serveur de votre flux n'a pas répondu à chaque fois.
+ were in your home or PC.	 étaient chez vous ou sur le PC.
+No single cause stands out.	Aucune cause ne ressort.
+what you pasted can't be compared	le texte collé ne peut pas être comparé
+Lost packets: not measured at this hour	Paquets perdus : non mesurés à cette heure
+NOBODY ELSE USES YOUR ADDRESS	PERSONNE D'AUTRE N'UTILISE VOTRE ADRESSE
+ENCRYPTED DNS WORKS FROM HERE	LE DNS CHIFFRÉ FONCTIONNE D'ICI
+ENCRYPTED DNS IS BLOCKED HERE	LE DNS CHIFFRÉ EST BLOQUÉ ICI
+No list of reported outages for that time yet, so it can't be compared	Pas encore de liste des pannes signalées pour cette heure, donc pas de comparaison possible
+No forecast for kick-off time yet.	Pas encore de prévisions pour l'heure du coup d'envoi.
+No forecast just now.	Pas de prévisions pour l'instant.
+Your stream link was tested and isn't good enough yet.	Votre lien de diffusion a été testé et n'est pas encore assez bon.
+app	application
+Settings › Apps › Installed apps › the app › Uninstall.	Paramètres › Applications › Applications installées › l'application › Désinstaller.
+Only the outages below were seen; nothing else was watched.	Seules les coupures ci-dessous ont été vues ; rien d'autre n'a été surveillé.
+% against the Canadian dollar on {0}.	% par rapport au dollar canadien le {0}.
+None of {0} knocks were answered, but the internet works ({1} ms). Some brokers ignore them, so this can't be judged.	Aucun des {0} essais n'a eu de réponse, mais Internet fonctionne ({1} ms). Certains courtiers les ignorent : impossible d'en juger.
+Can't time your broker	Impossible de chronométrer votre courtier
+Your broker always takes over 100 ms from here: slow for quick orders	Votre courtier met toujours plus de 100 ms d'ici : lent pour des ordres rapides
+Your own line showed no trouble then. Their status page may say why.	Votre propre ligne n'avait aucun problème à ce moment-là. Leur page d'état dira peut-être pourquoi.
+This PC is offline, so the server's name couldn't be looked up.	Ce PC est hors ligne : le nom du serveur n'a pas pu être recherché.
+Get this PC online first.	Connectez d'abord ce PC à Internet.
+Then check the link again.	Puis vérifiez de nouveau le lien.
+Your Wi-Fi may be the weak link: the test had a dip.	Votre Wi-Fi est peut-être le maillon faible : le test a connu une baisse.
+Your Wi-Fi may be the weak link.	Votre Wi-Fi est peut-être le maillon faible.
+Paused or buffered: no video arrived, and the service stayed connected.	En pause ou en mémoire tampon : aucune vidéo n'est arrivée et le service est resté connecté.
+my certificate, valid Nov 2026 - May 2027	mon certificat, valide de nov. 2026 à mai 2027
+Couldn't read enough to say what holds this PC back	Pas assez de données lues pour dire ce qui freine ce PC
+Disk controller resets	Réinitialisations du contrôleur de disque
+On this PC ({0}) - check its version	Sur ce PC ({0}) - vérifiez sa version
+Paused or buffered: {0}. That isn't counted as a dip.	En pause ou en mise en mémoire tampon : {0}. Ce n'est pas compté comme une baisse.

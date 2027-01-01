@@ -106,7 +106,7 @@ namespace AdeeboMeter
             var rows = new List<string[]>(); var s = m.Latest; int warn = 0;
             string kind; int sig; lock (m.L) { kind = m.Adapter == "" ? "" : m.AdapterKind;   /* 21 Dec: no network - not "cable" */ sig = m.WifiSignal; }
             if (kind == "Wi-Fi") { bool weak = sig >= 0 && sig < 40; if (weak) warn++; rows.Add(R(weak ? 1 : sig < 0 ? 3 : 0, "Connection", "Wi-Fi · signal " + (sig < 0 ? "hidden by Windows" : sig + "%"), weak ? "Weak. A cable is the single best fix for lag; or move closer to the router." : "A cable is still steadier for games.", "w")); }
-            else rows.Add(R(kind == "" ? 3 : 0, "Connection", kind == "" ? "no network connection found" : "cable - the best there is", "", "w"));
+            else rows.Add(R(kind == "" || kind == "Mobile" ? 3 : 0, "Connection", kind == "" ? "no network connection found" : kind == "Mobile" ? "mobile network - its delay changes more than a cable's" : "cable - the best there is", "", "w"));
             double gw = m.GwPing.Avg(10), net = m.NetPing.Avg(10);
             bool gwSlow = !double.IsNaN(gw) && gw > 15; if (gwSlow) warn++;
             rows.Add(R(double.IsNaN(gw) ? 3 : gwSlow ? 1 : 0, "Router right now", Ms(gw), double.IsNaN(gw) ? "Not measured yet (or the router doesn't answer pings) - give it a minute." : gwSlow ? "Slow for a home network - something on it is busy, or the Wi-Fi is." : "", "m"));   /* bug-hunt ML-51: never green for "-" */

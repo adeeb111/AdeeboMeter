@@ -3657,7 +3657,6 @@ Nothing - the clock doesn't matter	কিছুই হবে না। ঘড়
 Only video breaks	শুধু ভিডিও চলবে না
 Certificates have a start and an end date. Your PC checks them against its own clock - so a clock that's far off fails every site at once.	সার্টিফিকেটের শুরু আর শেষের তারিখ থাকে। পিসি নিজের ঘড়ি দিয়ে সে তারিখ মেলায়। ঘড়ি অনেকটা ভুল হলে একসঙ্গে সব সাইটে সমস্যা হয়।
 All sites showing certificate errors at the same time? Check the clock first (Toolbox › Clock check).	একসঙ্গে সব সাইটে সার্টিফিকেট ত্রুটি দেখাচ্ছে? আগে ঘড়ি দেখুন (টুলবক্স › ঘড়ি পরীক্ষা)।
-my certificate, valid Nov 2026 - Nov 2027	আমার সার্টিফিকেট, নভেম্বর 2026 থেকে নভেম্বর 2027 পর্যন্ত বৈধ
 my clock says 2000 - not valid yet	আমার ঘড়িতে 2000 সাল। সার্টিফিকেট এখনও বৈধ নয়।
 certificate error on every site	প্রতিটি সাইটে সার্টিফিকেটের ত্রুটি
 How a video stream works	ভিডিও স্ট্রিম কীভাবে চলে
@@ -10015,3 +10014,47 @@ Mobile network	মোবাইল নেটওয়ার্ক
 WEP uses one old key for everyone. It can be broken in minutes, so treat this Wi-Fi as open.	WEP সবার জন্য একটিই পুরোনো কী ব্যবহার করে। কয়েক মিনিটে ভাঙা যায়, তাই এই Wi-Fi-কে খোলা ধরুন।
 There is no password, but both sides make a fresh key, so what your PC sends over the air is encrypted.	পাসওয়ার্ড নেই, তবে দুই পক্ষ নতুন একটি কী বানায়, তাই বাতাসে পাঠানো সব এনক্রিপ্ট থাকে।
 You sign in with an account or a certificate. Both sides get a key from that, and the air is encrypted.	আপনি অ্যাকাউন্ট বা সার্টিফিকেট দিয়ে সাইন ইন করেন। তা থেকে দুই পক্ষ কী পায়, আর বাতাসে সব এনক্রিপ্ট থাকে।
+Mobile	মোবাইল
+mixed	মিশ্র
+worse	আরও খারাপ
+Your network cable runs at a tenth of the usual speed. It's often a bad cable, or a port on the router or this PC that can't go faster.	আপনার নেটওয়ার্ক তার স্বাভাবিকের দশ ভাগের এক ভাগ গতিতে চলছে। প্রায়ই কারণ খারাপ তার, অথবা রাউটার বা এই পিসির এমন পোর্ট যা এর বেশি গতিতে চলতে পারে না।
+Your own downloads and uploads add only {0} ms on the way to your router. A queue further on, in the modem or the line, can't be seen here.	আপনার ডাউনলোড আর আপলোড রাউটার পর্যন্ত মাত্র {0} ms যোগ করে। এর পরে মডেম বা লাইনে জট থাকলে তা এখানে দেখা যায় না।
+{0} reached an address registered in a new country: {1}	{0} একটি নতুন দেশে নিবন্ধিত ঠিকানায় পৌঁছেছে: {1}
+Can't tell yet: the Windows event log couldn't be read, so a change may be missing from this list.	এখনও বলা যাচ্ছে না: Windows-এর ইভেন্ট লগ পড়া যায়নি, তাই এই তালিকায় কোনো পরিবর্তন বাদ পড়ে থাকতে পারে।
+Can't tell yet: the newest change is too recent to compare the days before and after it. Look again in two days.	এখনও বলা যাচ্ছে না: সবচেয়ে নতুন পরিবর্তনটি খুব সাম্প্রতিক, তাই আগের ও পরের দিন তুলনা করা যায় না। দুই দিন পরে আবার দেখুন।
+Your Wi-Fi is good where it could be measured. Not measured: {0}	যেখানে মাপা গেছে সেখানে আপনার Wi-Fi ভালো। মাপা হয়নি: {0}
+Walk those rooms again.	ওই ঘরগুলোতে আবার হেঁটে দেখুন।
+No problem found on this connection.	এই সংযোগে কোনো সমস্যা পাওয়া যায়নি।
+One thing to fix.	একটি জিনিস ঠিক করতে হবে।
+{0} things to fix.	{0}টি জিনিস ঠিক করতে হবে।
+Your stream's server didn't answer every time.	আপনার স্ট্রিমের সার্ভার প্রতিবার সাড়া দেয়নি।
+ were in your home or PC.	 আপনার বাড়ির নেটওয়ার্ক বা পিসিতে ছিল।
+No single cause stands out.	আলাদা করে কোনো একটি কারণ চোখে পড়ে না।
+what you pasted can't be compared	পেস্ট করা তথ্য তুলনা করা যায় না
+Lost packets: not measured at this hour	হারানো প্যাকেট: এই সময়ে মাপা হয়নি
+NOBODY ELSE USES YOUR ADDRESS	আপনার ঠিকানা আর কেউ ব্যবহার করছে না
+ENCRYPTED DNS WORKS FROM HERE	এখান থেকে এনক্রিপ্ট করা DNS কাজ করে
+ENCRYPTED DNS IS BLOCKED HERE	এখানে এনক্রিপ্ট করা DNS আটকানো আছে
+No list of reported outages for that time yet, so it can't be compared	ওই সময়ের জন্য জানানো বিভ্রাটের তালিকা এখনও নেই, তাই তুলনা করা যাচ্ছে না
+No forecast for kick-off time yet.	খেলা শুরুর সময়ের পূর্বাভাস এখনও নেই।
+No forecast just now.	এই মুহূর্তে কোনো পূর্বাভাস নেই।
+Your stream link was tested and isn't good enough yet.	আপনার স্ট্রিম লিংক পরীক্ষা করা হয়েছে, এখনও যথেষ্ট ভালো নয়।
+app	অ্যাপ
+Settings › Apps › Installed apps › the app › Uninstall.	সেটিংস › অ্যাপস › ইনস্টল করা অ্যাপ › অ্যাপটি › আনইনস্টল।
+Only the outages below were seen; nothing else was watched.	শুধু নিচের বিভ্রাটগুলো দেখা গেছে; আর কিছু নজরে রাখা হয়নি।
+% against the Canadian dollar on {0}.	{0} তারিখে কানাডিয়ান ডলারের বিপরীতে %।
+None of {0} knocks were answered, but the internet works ({1} ms). Some brokers ignore them, so this can't be judged.	{0}টি চেষ্টার একটিরও উত্তর আসেনি, তবে ইন্টারনেট চলছে ({1} ms)। কিছু ব্রোকার এগুলো উপেক্ষা করে, তাই বিচার করা যায় না।
+Can't time your broker	আপনার ব্রোকারের সময় মাপা যাচ্ছে না
+Your broker always takes over 100 ms from here: slow for quick orders	এখান থেকে আপনার ব্রোকারের সবসময় 100 ms-এর বেশি লাগে: দ্রুত অর্ডারের জন্য ধীর
+Your own line showed no trouble then. Their status page may say why.	তখন আপনার নিজের লাইনে কোনো সমস্যা দেখা যায়নি। তাদের স্ট্যাটাস পেজে কারণ থাকতে পারে।
+This PC is offline, so the server's name couldn't be looked up.	এই পিসি অফলাইন, তাই সার্ভারের নাম খোঁজা যায়নি।
+Get this PC online first.	আগে এই পিসিকে ইন্টারনেটে যুক্ত করুন।
+Then check the link again.	তারপর লিঙ্কটি আবার পরীক্ষা করুন।
+Your Wi-Fi may be the weak link: the test had a dip.	আপনার Wi-Fi দুর্বল অংশ হতে পারে: পরীক্ষায় একবার গতি কমেছিল।
+Your Wi-Fi may be the weak link.	আপনার Wi-Fi দুর্বল অংশ হতে পারে।
+Paused or buffered: no video arrived, and the service stayed connected.	থামানো বা বাফার হচ্ছিল: কোনো ভিডিও আসেনি, তবে সেবাটি সংযুক্ত ছিল।
+my certificate, valid Nov 2026 - May 2027	আমার সার্টিফিকেট, নভেম্বর 2026 থেকে মে 2027 পর্যন্ত বৈধ
+Couldn't read enough to say what holds this PC back	এই পিসিকে কী আটকে রাখছে তা বলার মতো যথেষ্ট তথ্য পড়া যায়নি
+Disk controller resets	ডিস্ক কন্ট্রোলার রিসেট
+On this PC ({0}) - check its version	এই পিসিতে আছে ({0}) - এর সংস্করণ দেখুন
+Paused or buffered: {0}. That isn't counted as a dip.	থামানো বা বাফার হচ্ছিল: {0}। এটিকে কমতি হিসেবে ধরা হয় না।

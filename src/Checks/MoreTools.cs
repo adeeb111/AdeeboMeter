@@ -136,7 +136,7 @@ namespace AdeeboMeter
             else { IPAddress ob; if (!IPAddress.TryParse(o, out ob)) { rows.Add(R(2, "Other server", "an IP like 1.1.1.1, or a DoH address", "", "u")); return rows; } b4 = Toolkit.Query(ob, name, 1, true); b6 = Toolkit.Query(ob, name, 28, true); where = ob.ToString(); }
             var A = (ans(a4) ?? new List<string>()).Concat(ans(a6) ?? new List<string>()).Distinct().ToList(); var B = (ans(b4) ?? new List<string>()).Concat(ans(b6) ?? new List<string>()).Distinct().ToList();
             if (a4 == null && a6 == null) { rows.Add(R(2, "Your DNS (" + mine + ")", "no answer", "", "m")); return rows; }
-            if (b4 == null && b6 == null) { rows.Add(R(2, where, "no answer", "Blocked here (company networks often allow only their own DNS), or the server is down.", "m")); return rows; }
+            if (b4 == null && b6 == null) { rows.Add(R(3, where, "no answer", "Blocked here (company networks often allow only their own DNS), or the server is down.", "m")); return rows; }
             /* 19 Dec (T114-1): a server that failed (SERVFAIL / REFUSED) isn't an answer, and "no such name" isn't the same as an empty answer */
             Func<Toolkit.Msg[], bool> failed = xs => xs.Where(z => z != null).All(z => z.Rcode == 2 || z.Rcode == 5);
             Func<Toolkit.Msg[], bool> nx = xs => xs.Where(z => z != null).All(z => z.Rcode == 3);
@@ -144,7 +144,7 @@ namespace AdeeboMeter
             if (failed(new[] { a4, a6 }) || failed(new[] { b4, b6 }))
             {
                 string who2 = failed(new[] { a4, a6 }) ? "Your DNS (" + mine + ") said " + code(new[] { a4, a6 }) : where + " said " + code(new[] { b4, b6 });
-                rows.Add(R(2, name, "couldn't compare - " + who2, "A DNS server that fails for a name can't be compared with one that answers. Try again. If it stays, either that server has a problem, or it is the one that noticed a problem with the name (broken DNSSEC, its own servers down) - Email and domain DNS shows which.", "m"));
+                rows.Add(R(3, name, "couldn't compare - " + who2, "A DNS server that fails for a name can't be compared with one that answers. Try again. If it stays, either that server has a problem, or it is the one that noticed a problem with the name (broken DNSSEC, its own servers down) - Email and domain DNS shows which.", "m"));
                 return rows;
             }
             bool same = A.SequenceEqual(B) && nx(new[] { a4, a6 }) == nx(new[] { b4, b6 }), overlap = A.Intersect(B).Any();

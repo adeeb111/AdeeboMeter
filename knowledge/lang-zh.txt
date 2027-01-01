@@ -3656,7 +3656,6 @@ Nothing - the clock doesn't matter	没影响，时间不重要
 Only video breaks	只有视频出问题
 Certificates have a start and an end date. Your PC checks them against its own clock - so a clock that's far off fails every site at once.	证书有生效和到期日期，电脑根据本地时间验证。时间差得太远，会让所有网站同时验证失败。
 All sites showing certificate errors at the same time? Check the clock first (Toolbox › Clock check).	所有网站同时报证书错误？先检查时间（工具箱 › 时间检查）。
-my certificate, valid Nov 2026 - Nov 2027	我的证书，有效期为 2026 年 11 月至 2027 年 11 月
 my clock says 2000 - not valid yet	电脑时间为 2000 年，尚未生效
 certificate error on every site	每个网站都报证书错误
 How a video stream works	视频播放如何工作
@@ -10014,3 +10013,47 @@ Mobile network	移动网络
 WEP uses one old key for everyone. It can be broken in minutes, so treat this Wi-Fi as open.	WEP 让所有人共用一个旧密钥，几分钟就能破解，请把这个 Wi-Fi 当作开放网络。
 There is no password, but both sides make a fresh key, so what your PC sends over the air is encrypted.	没有密码，但双方会生成新密钥，所以电脑在空中发送的内容是加密的。
 You sign in with an account or a certificate. Both sides get a key from that, and the air is encrypted.	你用账号或证书登录，双方由此得到密钥，空中的内容被加密。
+Mobile	移动网络
+mixed	有好有坏
+worse	变差
+Your network cable runs at a tenth of the usual speed. It's often a bad cable, or a port on the router or this PC that can't go faster.	网线只有常规速度的十分之一，多半是线坏了，或者路由器或这台电脑的网口本身跑不了更快。
+Your own downloads and uploads add only {0} ms on the way to your router. A queue further on, in the modem or the line, can't be seen here.	你自己的下载和上传在到路由器这一段只增加 {0} 毫秒。再往后，调制解调器或线路里的排队在这里看不到。
+{0} reached an address registered in a new country: {1}	{0} 连接了一个注册在新国家的地址：{1}
+Can't tell yet: the Windows event log couldn't be read, so a change may be missing from this list.	暂时无法判断：无法读取 Windows 事件日志，所以这份列表里可能漏了某项更改。
+Can't tell yet: the newest change is too recent to compare the days before and after it. Look again in two days.	暂时无法判断：最近一次更改太新，还无法比较前后几天。两天后再看看。
+Your Wi-Fi is good where it could be measured. Not measured: {0}	能测到的地方 Wi-Fi 都很好。未测到：{0}
+Walk those rooms again.	请再走一遍这些房间。
+No problem found on this connection.	未发现此连接有问题。
+One thing to fix.	有一处要修复。
+{0} things to fix.	有 {0} 项需要修复。
+Your stream's server didn't answer every time.	你的流服务器并非每次都有响应。
+ were in your home or PC.	 次发生在家中网络或电脑。
+No single cause stands out.	没有哪个原因特别突出。
+what you pasted can't be compared	你粘贴的内容无法比较
+Lost packets: not measured at this hour	丢包：此时段未测量
+NOBODY ELSE USES YOUR ADDRESS	没有其他设备使用你的地址
+ENCRYPTED DNS WORKS FROM HERE	此处可以使用加密 DNS
+ENCRYPTED DNS IS BLOCKED HERE	此处加密 DNS 被阻止
+No list of reported outages for that time yet, so it can't be compared	还没有该时段的已报告中断列表，无法比较
+No forecast for kick-off time yet.	还没有开赛时间的天气预报。
+No forecast just now.	目前没有天气预报。
+Your stream link was tested and isn't good enough yet.	你的直播链接已测试，目前还不够好。
+app	应用
+Settings › Apps › Installed apps › the app › Uninstall.	设置 › 应用 › 已安装的应用 › 该应用 › 卸载。
+Only the outages below were seen; nothing else was watched.	只看到下面这些断网；其他内容没有监测。
+% against the Canadian dollar on {0}.	%，{0} 对加元。
+None of {0} knocks were answered, but the internet works ({1} ms). Some brokers ignore them, so this can't be judged.	{0} 次尝试都没有回应，但网络正常（{1} ms）。有些券商会忽略它们，因此无法判断。
+Can't time your broker	无法测量您的券商
+Your broker always takes over 100 ms from here: slow for quick orders	从这里到您的券商总是超过 100 ms：对快速下单来说偏慢
+Your own line showed no trouble then. Their status page may say why.	当时您自己的线路没有问题。对方的状态页也许会说明原因。
+This PC is offline, so the server's name couldn't be looked up.	这台电脑处于离线状态，因此无法查询服务器名称。
+Get this PC online first.	请先让这台电脑联网。
+Then check the link again.	然后再检查一次链接。
+Your Wi-Fi may be the weak link: the test had a dip.	您的 Wi-Fi 可能是薄弱环节：测试中出现过下降。
+Your Wi-Fi may be the weak link.	您的 Wi-Fi 可能是薄弱环节。
+Paused or buffered: no video arrived, and the service stayed connected.	已暂停或在缓冲：没有视频到达，服务仍保持连接。
+my certificate, valid Nov 2026 - May 2027	我的证书，有效期为 2026 年 11 月至 2027 年 5 月
+Couldn't read enough to say what holds this PC back	读取到的信息不足，无法判断是什么拖慢了这台电脑
+Disk controller resets	磁盘控制器重置
+On this PC ({0}) - check its version	在这台电脑上（{0}）- 请检查其版本
+Paused or buffered: {0}. That isn't counted as a dip.	暂停或缓冲：{0} 次。不计为波动。

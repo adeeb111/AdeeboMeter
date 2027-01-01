@@ -66,7 +66,7 @@ namespace AdeeboMeter
         {
             if (double.IsNaN(mbps) || mbps <= 0) return R(3, SpCable, "Windows doesn't say its speed", "", "u");
             string v = mbps >= 1000 ? F(mbps / 1000, "0.#") + " Gb/s" : F(mbps, "0") + " Mb/s";
-            return mbps <= 100 ? R(1, SpCable, "linked at " + v + " - most do 1 Gb/s", "Usually the cable: one damaged pair is enough. Try another cable (Cat 5e or better), then another port on the router.", "w", "link") : R(0, SpCable, "linked at " + v, "", "w");
+            return mbps <= 100 ? R(1, SpCable, "linked at " + v + " - most do 1 Gb/s", "Often the cable: one damaged pair is enough. Or the port: some routers, switches and adapters can't go faster. Try another cable (Cat 5e or better), then another port.", "w", "link") : R(0, SpCable, "linked at " + v, "", "w");
         }
         static string[] WifiBand()
         {

@@ -543,7 +543,7 @@ namespace AdeeboMeter
 
     sealed class LinkSnap
     {
-        public bool Wifi, LocationBlocked, Advice; public string Verdict = "", Adapter = ""; public int Level;
+        public bool Wifi, Mobile, LocationBlocked, Advice; public string Verdict = "", Adapter = ""; public int Level;
         public List<string[]> Radio = new List<string[]>(), Quality = new List<string[]>(), Address = new List<string[]>(), Traffic = new List<string[]>();
         public int LanMore;   /* T113-2: devices past the 40 listed */
         public List<Ap> Aps = new List<Ap>(); public int MyChannel = -1; public string MyBand = "", MyBssid = "";
@@ -575,7 +575,7 @@ namespace AdeeboMeter
                 {
                     nic = AdeeboMeter.Nics.All().Where(n => n.OperationalStatus == OperationalStatus.Up && n.NetworkInterfaceType != NetworkInterfaceType.Loopback && n.NetworkInterfaceType != NetworkInterfaceType.Tunnel && !Monitor.IsVpn(n))
                         .OrderByDescending(n => n.NetworkInterfaceType == NetworkInterfaceType.Wireless80211).FirstOrDefault();
-                    if (nic != null) { noGw = true; kind = nic.NetworkInterfaceType == NetworkInterfaceType.Wireless80211 ? "Wi-Fi" : "LAN"; }
+                    if (nic != null) { noGw = true; kind = Monitor.KindOf(nic.NetworkInterfaceType); }
                 }
                 catch { nic = null; }
             }
@@ -748,7 +748,7 @@ namespace AdeeboMeter
         {
             var s = new LinkSnap(); string kind, gw; bool noGw; var nic = NicOf(m, out kind, out gw, out noGw);
             if (nic == null) { s.Verdict = Voice.P("No network connection at all, boss. Plug in a cable or pick a Wi-Fi network.", "Not connected."); s.Level = 2; return s; }
-            s.Wifi = kind == "Wi-Fi"; s.Adapter = nic.Description;
+            s.Wifi = kind == "Wi-Fi"; s.Mobile = kind == "Mobile"; s.Adapter = nic.Description;
             int lv = 0; var notes = new List<string>(); bool unknownAir = false; string wired = "";
             var a0 = air != null && air.Nic == nic.Id && air.Wifi == s.Wifi ? air : ReadAir(nic.Id, s.Wifi); s.Air = a0;
 

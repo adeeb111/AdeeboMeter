@@ -3856,7 +3856,7 @@
  "Teams → Teams service: call Alex (HTTPS)": "Teams → خدمة Teams: اتصل بـ Alex عبر HTTPS",
  "Only TCP port 25": "منفذ TCP 25 فقط",
  "Certificates have a start and an end date. Your PC checks them against its own clock - so a clock that's far off fails every site at once.": "للشهادات تاريخ بداية وتاريخ نهاية. يقارنها جهازك بساعته - فساعة بعيدة عن الصواب تُفشل كل المواقع معًا.",
- "my certificate, valid Nov 2026 - Nov 2027": "شهادتي، سارية من نوفمبر 2026 إلى نوفمبر 2027",
+ "my certificate, valid Nov 2026 - May 2027": "شهادتي، سارية من نوفمبر 2026 إلى مايو 2027",
  "Your PC thinks it's the year 2000. What happens to HTTPS?": "يعتقد جهازك أن السنة هي 2000. ماذا يحدث لاتصالات HTTPS؟",
  "Bears have always ended so far, but some took years to recover - money you need soon doesn't belong in shares.": "انتهت كل الأسواق الهابطة حتى الآن، لكن بعضها استغرق سنوات للتعافي - والمال الذي تحتاجه قريبًا لا مكان له في الأسهم.",
  "Fallen 1% in a day": "هبطت 1% في يوم",

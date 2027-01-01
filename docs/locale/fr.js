@@ -2531,7 +2531,7 @@
  "A wrong clock breaks the padlock before the network does.": "Une heure incorrecte peut faire échouer tous les certificats.",
  "Certificates have a start and an end date. Your PC checks them against its own clock - so a clock that's far off fails every site at once.": "Le PC compare les dates des certificats à son horloge. Une heure très incorrecte bloque plusieurs sites à la fois.",
  "Messages between Server and Your PC, in order": "Échanges entre serveur et votre PC, dans l’ordre",
- "my certificate, valid Nov 2026 - Nov 2027": "mon certificat, valide de novembre 2026 à novembre 2027",
+ "my certificate, valid Nov 2026 - May 2027": "mon certificat, valide de novembre 2026 à mai 2027",
  "Your PC to Your PC:": "Votre PC vers lui-même :",
  "my clock says 2000 - not valid yet": "mon horloge indique 2000 : pas encore valide",
  "Your PC → You: certificate error on every site": "Votre PC → vous : erreur de certificat sur chaque site",

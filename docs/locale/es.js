@@ -1643,7 +1643,7 @@
  "They use DNS to sign in": "Usan DNS para iniciar sesión",
  "A wrong clock breaks the padlock before the network does.": "Un reloj incorrecto rompe el candado antes que la red.",
  "Certificates have a start and an end date. Your PC checks them against its own clock - so a clock that's far off fails every site at once.": "Los certificados tienen inicio y fin de validez. El PC compara con su reloj. Si está muy desviado, fallan todos los sitios a la vez.",
- "my certificate, valid Nov 2026 - Nov 2027": "mi certificado, válido nov. 2026 - nov. 2027",
+ "my certificate, valid Nov 2026 - May 2027": "mi certificado, válido nov. 2026 - may. 2027",
  "my clock says 2000 - not valid yet": "mi reloj indica 2000: aún no es válido",
  "All sites showing certificate errors at the same time? Check the clock first (Toolbox › Clock check).": "¿Errores de certificados en todas las webs? Revisa primero el reloj (Herramientas › Comprobación del reloj).",
  "Your PC thinks it's the year 2000. What happens to HTTPS?": "Tu PC cree que es el año 2000. ¿Qué ocurre con HTTPS?",

@@ -66,7 +66,7 @@ namespace AdeeboMeter
             {
                 var hs = HwSpecs.Get(); var slow = hs.Rams.FirstOrDefault(r => !r.MtsGuessed && r.RatedMts > 0 && r.Mts > 0 && r.Mts + 100 < r.RatedMts);
                 if (slow != null) f["ram_slow"] = slow.Mts.ToString("#,0", CultureInfo.InvariantCulture) + " of " + slow.RatedMts.ToString("#,0", CultureInfo.InvariantCulture) + " MT/s";
-                if (hs.Channels == 1 && !hs.Soldered && hs.RamSticks >= 1) f["single_channel"] = hs.RamSticks + " stick" + (hs.RamSticks == 1 ? "" : "s");   /* 21 Dec: a ceiling, never the lead for a sudden slowdown */
+                if (hs.Channels == 1 && HwSpecs.StickFits(hs)) f["single_channel"] = hs.RamSticks + " stick" + (hs.RamSticks == 1 ? "" : "s");   /* 21 Dec: a ceiling, never the lead for a sudden slowdown */
             });
             Try(() => { var hf = HwLive.FactsNow; if (hf == null) return; var sc = hf.Screens.FirstOrDefault(z => z.Hz > 0 && z.MaxHz > z.Hz + 5); if (sc != null) f["screen_slow"] = sc.Name + " at " + sc.Hz + " of " + sc.MaxHz + " Hz"; });
             Try(() => { var g = AppTrack.Grower(); if (g != null) f["mem_grower"] = g; });

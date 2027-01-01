@@ -261,7 +261,7 @@ namespace AdeeboMeter
 
                 // ---- four tiles
                 bool four = w >= 820 * S; int cols = four ? 4 : 2; float tg = 12 * S, tw2 = (w - (cols - 1) * tg) / cols, th = 98 * S;
-                double mp = s.MemPct(); bool memHigh = !s.Integrated && mp >= 90;
+                double mp = s.MemPct(); bool memHigh = s.Short();
                 for (int i = 0; i < 4; i++)
                 {
                     var r = new RectangleF(x + (i % cols) * (tw2 + tg), y + (i / cols) * (th + tg), tw2, th); Kit.Box(g, r, 14 * S);

@@ -165,9 +165,9 @@ namespace AdeeboMeter
             var g = GpuNow.Get(5);
             if (g != null && g.Real)
             {
-                r.Add(R(!g.Integrated && g.MemPct() >= Limits.GpuMemFull ? 1 : 0, "Graphics card memory", g.Integrated ? GpuNow.Gb(g.SharedUsedMb) + " borrowed from the PC" : GpuNow.Gb(g.DedUsedMb) + " of " + GpuNow.Gb(g.DedTotalMb) + " used", ""));
+                r.Add(R(g.Short() ? 1 : 0, "Graphics card memory", g.Integrated ? GpuNow.Gb(g.SharedUsedMb) + " borrowed from the PC" : GpuNow.Gb(g.DedUsedMb) + " of " + GpuNow.Gb(g.DedTotalMb) + " used", ""));
                 var o = g.Apps.FirstOrDefault(a => a.DedMb >= 1024 && a.Name.IndexOf("ollama", StringComparison.OrdinalIgnoreCase) < 0);
-                if (o != null) r.Add(R((!g.Integrated && g.MemPct() >= Limits.GpuMemFull) || oc >= 20 ? 1 : 0, "Also on the card", o.Name + " holds " + GpuNow.Gb(o.DedMb), "Closing it gives the model that room."));
+                if (o != null) r.Add(R(g.Short() || oc >= 20 ? 1 : 0, "Also on the card", o.Name + " holds " + GpuNow.Gb(o.DedMb), "Closing it gives the model that room."));
             }
             else r.Add(new[] { "3", "Graphics card", "not readable on this PC", "", "u" });
             string sl = Slower(); var sp = Speeds();
