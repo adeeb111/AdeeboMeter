@@ -26,6 +26,18 @@ M=/usr/local/lib/adeebometer/adeebometer-tools
 tool() { as env AB_TRACE=1 timeout 90 $M run "$1" <<<"$2" > "$WORK/tool-$1.txt" 2>&1; grep -q "$3" "$WORK/tool-$1.txt" && ! grep -q "didn't work\|^WINDOWS" "$WORK/tool-$1.txt"; say $? "tool $1" "$(head -c 600 "$WORK/tool-$1.txt")"; }
 as /usr/local/lib/adeebometer/am subnet 10.0.0.0/24 > "$WORK/am.txt" 2>&1; grep -q "10.0.0.255" "$WORK/am.txt"; say $? "am, in a terminal" "$(tail -3 "$WORK/am.txt")"
 as $M lab path /home/$U/Documents/AdeeboMeter/lab.html </dev/null > "$WORK/lab.txt" 2>&1; as grep -q '"path":{' /home/$U/Documents/AdeeboMeter/lab.html; say $? "Network Lab's page with the path in it" "$(cat "$WORK/lab.txt")"
+as $M selftest > "$WORK/tools-test.txt" 2>&1; say $? "the tools program's own test" "$(grep -v ^PASS "$WORK/tools-test.txt" | head -5)"
+# the whole journey: for the window, in a terminal, for an assistant (it reuses the check), and every check at once
+tool dest '["cloudflare.com","journey"]' '"!journey"'; as env AB_TRACE=1 timeout 90 /usr/local/lib/adeebometer/am journey cloudflare.com > "$WORK/journey.txt" 2>&1 && grep -q TTL "$WORK/journey.txt" && ! grep -q "Windows\|^WINDOWS" "$WORK/journey.txt"; say $? "am journey" "$(head -20 "$WORK/journey.txt")"
+as timeout 90 /usr/local/lib/adeebometer/am journey cloudflare.com L3 --bits --json 2>&1 | python3 -c 'import json,sys; d=json.load(sys.stdin); sys.exit(not d)'; say $? "am journey, one layer in bits, as JSON"
+printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"packet_journey","arguments":{"target":"cloudflare.com","step":"L2"}}}' '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"all_checks","arguments":{}}}' | as timeout 90 adeebometer mcp > "$WORK/mcp.txt" 2>&1
+python3 - "$WORK/mcp.txt" <<'P'
+import json, sys
+a = {d["id"]: d["result"] for d in map(json.loads, open(sys.argv[1]))}; n = [t["name"] for t in a[1]["tools"]]
+sys.exit(not (n[-2:] == ["packet_journey", "all_checks"] and "status" in n and not a[2]["isError"] and json.loads(a[2]["content"][0]["text"]) and "checks" in json.loads(a[3]["content"][0]["text"])))
+P
+say $? "an assistant is told the journey and the checks" "$(cut -c1-400 "$WORK/mcp.txt")"
+as /usr/local/lib/adeebometer/am allchecks start > "$WORK/all.txt" 2>&1; for i in $(seq 40); do sleep 3; as /usr/local/lib/adeebometer/am allchecks --json > "$WORK/all.json" 2>&1; python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); sys.exit(d["running"] or not any(c["level"]<3 for c in d["checks"]))' "$WORK/all.json" 2>/dev/null && break; done; [ "$i" -lt 40 ]; say $? "every check at once comes to its end" "$(cat "$WORK/all.txt") $(head -c 600 "$WORK/all.json")"
 tool dest '["cloudflare.com"]' "is reachable"; tool subnet '["10.1.2.3/20"]' 10.1.15.255; tool dig '["cloudflare.com","A"]' NOERROR; tool https '["cloudflare.com"]' "good padlock"; tool gateway '[]' "Your gateway"; tool ping '["127.0.0.1","10","50"]' "0 of 10"; tool manyports '["cloudflare.com","web"]' "443 HTTPS"
 as timeout 60 adeebometer-window services; say $? "a second start hands over to the first" "runtime ${XDG_RUNTIME_DIR:-none}, settings ${XDG_CONFIG_HOME:-none}, $(as env | grep XDG | tr '\n' ' ')"; [ "$(pgrep -u $U -xc adeebometer-win)" = 1 ]; say $? "still one window"
 M=$(awk '/VmRSS/{print int($2/1024)}' "/proc/$W/status" 2>/dev/null || echo 999); a=$(awk '{print $14+$15}' "/proc/$W/stat"); sleep 20; b=$(awk '{print $14+$15}' "/proc/$W/stat"); echo "      memory $M MB, processor $(((b - a) * 5)) hundredths of a percent"

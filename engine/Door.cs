@@ -237,6 +237,7 @@ namespace AdeeboMeter
             string here = Mcp.Handle(s, (t, a) => Tuple.Create(false, "")); if (s == null) { Tell(o, here); return; }
             if (here == null) { l.Tell(s); return; }   /* a notification: nobody waits for an answer */
             if (s.TrimStart().Length == 0 || s.TrimStart()[0] != '{' && s.TrimStart()[0] != '[') { Tell(o, here); return; }   /* the window's own plain words are no question of an assistant */
+            string desk = Mcp.AtDesk(s, here, l.Ask); if (desk != null) { Tell(o, desk); return; }   /* the two questions the desktop answers */
             string answer = l.Ask(s); if (answer == null) { string why = l.Why; answer = Mcp.Handle(s, (t, a) => Tuple.Create(false, why)); }   /* the engine isn't there: who we are and what can be asked is still said */
             Tell(o, answer);
         }

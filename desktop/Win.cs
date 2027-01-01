@@ -34,7 +34,7 @@ namespace AdeeboMeter
             new object[] { "time", "History", "time", new[] { "history", "What's happened", "replay", "Replay a day", "report", "Report for my provider" } }, new object[] { "learn", "Learn", "learn", new[] { "learn", "Lessons", "games", "Games", "terms", "Terms" } }, new object[] { "settings", "Settings", "settings", new[] { "settings", "Settings" } } };
         static object[] SecOf(string tab) { return Secs.First(s => Array.IndexOf((string[])s[3], tab) >= 0); }
         static readonly Dictionary<string, string> lastIn = new Dictionary<string, string>();
-        public static void Go(string tab) { lastIn[(string)SecOf(tab)[0]] = tab; if (tab == "toolbox" && Tab == "toolbox") { tool = null; shelf = ""; } if (tab == "learn" && Tab == "learn") { card = lesson = ""; } if (tab == Tab) { plan = null; oneApp = null; oneProg = ""; play = ""; } if (tab != "world" && map != null) { map.Dispose(); map = null; } Tab = tab; field = null; focus = tab == "shell" ? "terminal" : ""; finding = false; picking = false; Repaint(); }
+        public static void Go(string tab) { lastIn[(string)SecOf(tab)[0]] = tab; if (tab == "toolbox" && Tab == "toolbox") { tool = null; shelf = ""; } if (tab == "learn" && Tab == "learn") { card = lesson = ""; } if (tab == Tab) { plan = null; oneApp = null; oneProg = ""; play = ""; } if (Tab == "dest") walk.Leave(); if (tab != "world" && map != null) { map.Dispose(); map = null; } Tab = tab; field = null; focus = tab == "shell" ? "terminal" : ""; finding = false; picking = false; Repaint(); }
 
         // ---------- what the pages paint with
         static bool Hot(RectangleF r) { var p = new PointF(mouse.X - ox, mouse.Y - oy); return r.Contains(p) && view.Contains(mouse); }
@@ -141,12 +141,12 @@ namespace AdeeboMeter
         public static bool Hand { get { int i = At(mouse); return i >= 0 && hits[i].F == null && hits[i].Name != ""; } } public static bool Beam { get { int i = At(mouse); return i >= 0 && hits[i].F != null; } }
         public static bool Move(float x, float y)
         {
-            moved = moved || Math.Abs(mouse.X - x) + Math.Abs(mouse.Y - y) > 0.5f; mouse = new PointF(x, y); if (TermMove(x, y)) return true; if (!float.IsNaN(grab)) { float used = need[Tab]; scroll[Tab] = Math.Max(0, Math.Min(used - view.Height, (y - grab - view.Y) * (used - view.Height) / Math.Max(1, view.Height - bar.Height))); return true; }
+            moved = moved || Math.Abs(mouse.X - x) + Math.Abs(mouse.Y - y) > 0.5f; mouse = new PointF(x, y); if (TermMove(x, y)) return true; if (walk.Drag(x, y)) return false; if (!float.IsNaN(grab)) { float used = need[Tab]; scroll[Tab] = Math.Max(0, Math.Min(used - view.Height, (y - grab - view.Y) * (used - view.Height) / Math.Max(1, view.Height - bar.Height))); return true; }
             int i = At(mouse) * 2 + (RectangleF.Inflate(bar, 5, 0).Contains(mouse) ? 1 : 0); if (i == hotAt) return false; hotAt = i; return true;
         }
-        public static void Down(float x, float y) { mouse = new PointF(x, y); if (!bar.IsEmpty && RectangleF.Inflate(bar, 5, 0).Contains(mouse) && !finding) { grab = y - bar.Y; return; } if (TermDown(x, y)) return; int i = At(mouse); var f = i < 0 ? null : hits[i].F; if (f == null && !finding) { field = null; focus = ""; } if (i >= 0) { var h = hits[i]; if (f != null) { Into(f); if (f.Text != "") f.All = true; } else h.Go(); } Repaint(); }
-        public static void Up() { grab = float.NaN; picking = false; }
-        public static void Wheel(float d) { if (finding || TermWheel(d)) return; Scroll(-d * 90 * S); }
+        public static void Down(float x, float y) { mouse = new PointF(x, y); if (!bar.IsEmpty && RectangleF.Inflate(bar, 5, 0).Contains(mouse) && !finding) { grab = y - bar.Y; return; } if (TermDown(x, y)) return; if (OnWalk && walk.Down(x, y)) { field = null; focus = ""; return; } int i = At(mouse); var f = i < 0 ? null : hits[i].F; if (f == null && !finding) { field = null; focus = ""; } if (i >= 0) { var h = hits[i]; if (f != null) { Into(f); if (f.Text != "") f.All = true; } else h.Go(); } Repaint(); }
+        public static void Up() { grab = float.NaN; picking = false; walk.Up(); }
+        public static void Wheel(float d) { if (finding || TermWheel(d) || OnWalk && walk.Wheel(mouse.X, mouse.Y, d)) return; Scroll(-d * 90 * S); }
         static void Scroll(float d) { float used, at; if (!need.TryGetValue(Tab, out used)) return; scroll.TryGetValue(Tab, out at); float to = Math.Max(0, Math.Min(Math.Max(0, used - view.Height), at + d)); if (to == at) return; scroll[Tab] = to; Repaint(); }
         public static void Type(string s)
         {
@@ -172,6 +172,7 @@ namespace AdeeboMeter
                 }
                 Repaint(); return;
             }
+            if ((k == Key.Left || k == Key.Right) && Tab == "dest" && walk.Live) { walk.Turn(k == Key.Left ? -1 : 1); return; }   /* a step back or on */
             switch (k) { case Key.Enter: var h = hits.LastOrDefault(z => z.Name == focus && focus != ""); if (h != null) { h.Go(); Repaint(); } break; case Key.Up: Scroll(-50 * S); break; case Key.Down: Scroll(50 * S); break; case Key.PageUp: Scroll(-view.Height * 0.9f); break; case Key.PageDown: Scroll(view.Height * 0.9f); break; case Key.Home: Scroll(-1e7f); break; case Key.End: Scroll(1e7f); break; }
         }
         public static bool Typing { get { return field != null; } }

@@ -9,7 +9,7 @@ using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
 
-namespace System.Windows.Forms { static class SystemInformation { public static bool HighContrast; } }
+namespace System.Windows.Forms { static class SystemInformation { public static bool HighContrast, TerminalServerSession, UIEffectsEnabled = true; } }
 namespace System.Management { }
 namespace Microsoft.Win32 { }
 

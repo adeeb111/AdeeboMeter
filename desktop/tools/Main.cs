@@ -19,11 +19,12 @@ namespace AdeeboMeter
         // id, title, boxes ("Name - e.g. ...|..."), which of them are secret
         internal static List<string[]> Listed(out string missing) { var g = Good(); var l = One.Tools2().Where(t => g.Contains(t.Id) && t.Do != null).ToList(); missing = string.Join(" ", g.Except(l.Select(t => t.Id))); return l.Select(t => new[] { t.Id, t.Title, string.Join("|", t.Id == "board" ? t.Inputs.Take(1) : t.Inputs).Replace("empty uses Windows' own stores", "empty uses this system's own list").Replace(@"C:\...", "/home/...").Replace(@"\\server\share\...", "/mnt/..."), string.Concat(t.Inputs.Select(i => SecretInput(i) ? '1' : '0')) }).ToList(); }
         // the page Check a destination: what it says, each step, then the details
-        static List<string[]> Dest(string to, Toolkit.Run run)
+        static List<string[]> Dest(string to, bool whole, Toolkit.Run run)
         {
             var d = new DestResult(); var t = new Thread(() => DestCheck.Run(to, d, () => { int i = d.Running; run.Status = d.Note ?? (i >= 0 && i < 8 ? DestResult.Steps[i] + "..." : ""); }, M)) { IsBackground = true }; t.Start(); while (!t.Join(200)) if (run.Stop) return new List<string[]>(); var l = new List<string[]>(); if (d.Verdict != "") l.Add(new[] { Math.Max(0, d.Level).ToString(CultureInfo.InvariantCulture), "In plain words", d.Verdict, "" });
             var f = d.Findings; if (f != null) foreach (var x in f) if (x.Length > 1 && x[0] != "") l.Add(new[] { x[1], "Found", x[0], "" }); l.Add(new[] { "-1", "Step by step", "", "" }); for (int i = 0; i < 8; i++) if (d.Lv[i] >= 0) l.Add(new[] { d.Lv[i].ToString(CultureInfo.InvariantCulture), DestResult.Steps[i], d.Val[i] ?? "", "" });
-            foreach (var c in d.CardsCopy()) { l.Add(new[] { "-1", c.Key, "", "" }); foreach (var x in c.Value) if (x.Length > 1 && x[1] != "?") l.Add(new[] { x.Length > 2 && x[2] != "" ? x[2] : "3", x[0], x[1], "" }); } return l;
+            foreach (var c in d.CardsCopy()) { l.Add(new[] { "-1", c.Key, "", "" }); foreach (var x in c.Value) if (x.Length > 1 && x[1] != "?") l.Add(new[] { x.Length > 2 && x[2] != "" ? x[2] : "3", x[0], x[1], "" }); }
+            if (d.Done) { Trek.Save(to, d); if (whole && d.Net != null) l.Add(new[] { "3", "!journey", Json.Write(Whole.Put(d)), "" }); } return l;   /* for the window: the same check, to follow the packet through */
         }
         // an IPv6 address, or an IPv6 tool, on a PC without IPv6: that is the answer - not a firewall, not a dead server
         static readonly HashSet<string> talks = new HashSet<string> { "dest", "ping", "ping6", "mtr", "port", "manyports", "tcpping", "http", "https", "httptime", "httpreq", "ssh", "udpmtu", "icmpb" };
@@ -57,7 +58,7 @@ namespace AdeeboMeter
             if (No6(id, a)) return new List<string[]> { new[] { "1", "This PC has no IPv6", "it has no IPv6 address of its own, so nothing was asked", "Most of the internet still answers over IPv4: try the name or the IPv4 address." } };
             if (id == "games") return Games.BuiltIn().Where(z => !z.Soon).Select(z => new[] { "3", z.Name, z.Id, z.Note.Replace(" until Find my match server finds yours", "") }).ToList();
             if (id == "game") return Play(a.Length > 0 ? a[0] : "", r); if (id == "world") return World(r);
-            if (id == "dest") return Dest(a.Length > 0 ? a[0] : "", r);
+            if (id == "dest") return Dest(a.Length > 0 ? a[0] : "", a.Length > 1 && a[1] == "journey", r);
             var t = One.Tools2().FirstOrDefault(x => x.Id == id && x.Do != null && Good().Contains(id)); if (t == null) return Bad("there is no tool \"" + id + "\" here"); if (Asks.Contains(id)) Online.Start();
             var b = new string[Math.Max(5, t.Inputs.Length)]; for (int i = 0; i < b.Length; i++) b[i] = i < a.Length ? a[i] ?? "" : ""; return t.Do(b, r);
         }
@@ -92,8 +93,8 @@ namespace AdeeboMeter
         {
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolderOption.Create);   /* a new account has no ~/.local/share yet: without it the app's files would land in whatever folder this was started from */
             Sweep.Old(); if (a.Length == 1 && a[0] == "list") { string none; var l = FullView.Listed(out none); foreach (var t in l) Console.WriteLine(string.Join("\t", t)); if (none != "") { Console.Error.WriteLine("not in the app any more: " + none); return 1; } return 0; }
-            if (a.Length > 0 && a[0] == "am") return Am.Go(a.Skip(1).ToArray()); if (a.Length == 3 && a[0] == "lab") return LabPage(a[1], a[2]);
-            if (a.Length != 2 || a[0] != "run") { Console.Error.WriteLine("adeebometer-tools list | run <tool>   (the boxes on stdin: [\"example.com\",\"443\"])"); return 2; }
+            if (a.Length > 0 && a[0] == "am") return Am.Go(a.Skip(1).ToArray()); if (a.Length == 3 && a[0] == "lab") return LabPage(a[1], a[2]); if (a.Length == 2 && a[0] == "ask") return Trek.Ask(a[1]); if (a.Length == 1 && a[0] == "allchecks") return Checks.Work(); if (a.Length == 1 && a[0] == "selftest") return Check.Run();
+            if (a.Length != 2 || a[0] != "run") { Console.Error.WriteLine("adeebometer-tools list | run <tool> | ask packet_journey | ask all_checks   (the boxes on stdin: [\"example.com\",\"443\"])"); return 2; }
             // AB_TRACE=1: every try to call Windows is said, also one the tool swallows - a "no" that was really a call that isn't there is a wrong answer
             if (Environment.GetEnvironmentVariable("AB_TRACE") == "1") { NativeLibrary.SetDllImportResolver(typeof(ToolsProgram).Assembly, (n, a1, p) => { if (n != "libc") Console.Error.WriteLine("WINDOWS " + n + " " + Where()); return IntPtr.Zero; }); AppDomain.CurrentDomain.FirstChanceException += (o, e) => { if (e.Exception is PlatformNotSupportedException || e.Exception is NullReferenceException) Console.Error.WriteLine("WINDOWS " + e.Exception.GetType().Name + " " + Where()); }; }
             var given = Json.Parse(Console.In.ReadToEnd()) as List<object>; var q = given == null ? new string[0] : given.Select(o => Convert.ToString(o, CultureInfo.InvariantCulture)).ToArray();

@@ -31,7 +31,7 @@
     <EmbeddedResource Include="tools/names.txt" LogicalName="AdeeboMeter.names.txt" />
     <!-- the Windows app's own files, never changed here -->
     <Compile Include="../src/Look/*.cs" LinkBase="Shared" />
-    <Compile Include="../src/Ui/WorldMap.cs;../src/Labs/LearnRounds.cs;../src/Labs/LearnGames.cs" LinkBase="Shared" />
+    <Compile Include="../src/Ui/WorldMap.cs;../src/Labs/LearnRounds.cs;../src/Labs/LearnGames.cs;../src/Checks/PacketBits.cs" LinkBase="Shared" />
     <Compile Include="../src/Lang.cs;../src/Core/Json.cs;../src/Core/Report1.cs;../src/Core/Together.cs" LinkBase="Shared" />
   </ItemGroup>
   <!-- fonts and languages, packed as in the Windows exe -->
@@ -43,6 +43,6 @@
   <Target Name="PickLessonArt" BeforeTargets="BeforeBuild;CoreCompile">
     <MakeDir Directories="$(IntermediateOutputPath)pick" />
     <Exec Command="python3 pick-learn.py &quot;$(IntermediateOutputPath)pick&quot;" />
-    <ItemGroup><Compile Include="$(IntermediateOutputPath)pick/LessonArt.cs" /></ItemGroup>
+    <ItemGroup><Compile Include="$(IntermediateOutputPath)pick/LessonArt.cs;$(IntermediateOutputPath)pick/PacketWalk.cs;$(IntermediateOutputPath)pick/WalkView.cs;$(IntermediateOutputPath)pick/Walked.cs" /></ItemGroup>
   </Target>
 </Project>

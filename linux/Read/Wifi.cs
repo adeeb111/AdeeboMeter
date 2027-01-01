@@ -10,14 +10,14 @@ namespace AdeeboMeter
 {
     static class Wifi
     {
-        public sealed class Now { public string Ssid = "", Bssid = ""; public int Pct = -1, Dbm, Mhz; public double Mbps = double.NaN; }
+        public sealed class Now { public string Ssid = "", Bssid = ""; public int Pct = -1, Dbm, Mhz; public double Mbps = double.NaN, TxMbps = double.NaN; public int Width, Gen; }   /* Width: of the channel, in MHz; Gen: Wi-Fi 4 to 7, 0 = nobody said */
         [DllImport("libc", SetLastError = true)] static extern int socket(int f, int t, int p);
         [DllImport("libc", SetLastError = true)] static extern int bind(int fd, byte[] a, int n);
         [DllImport("libc", SetLastError = true)] static extern nint send(int fd, byte[] b, nint n, int flags);
         [DllImport("libc", SetLastError = true)] static extern nint recv(int fd, byte[] b, nint n, int flags);
         [DllImport("libc", SetLastError = true)] static extern int setsockopt(int fd, int l, int o, long[] v, int n);
         [DllImport("libc")] static extern int close(int fd);
-        const int Genl = 16, CtrlId = 0x10, GetFamily = 3, GetInterface = 5, GetStation = 17, GetScan = 32, ABss = 47, BInfo = 6, BStatus = 9, BBeacon = 11, AIfindex = 3, AMac = 6, AStaInfo = 21, AFreq = 38, ASsid = 52, SSignal = 7, SAvg = 13, SRx = 14, RBit = 1, RBit32 = 5;
+        const int Genl = 16, CtrlId = 0x10, GetFamily = 3, GetInterface = 5, GetStation = 17, GetScan = 32, ABss = 47, BInfo = 6, BStatus = 9, BBeacon = 11, AIfindex = 3, AMac = 6, AStaInfo = 21, AFreq = 38, ASsid = 52, SSignal = 7, SAvg = 13, SRx = 14, STx = 8, RBit = 1, RBit32 = 5, AWidth = 159;
         static int family;
 
         // Windows' own scale, so a percent means the same on both: -100 dBm is 0, -50 is 100
@@ -45,7 +45,7 @@ namespace AdeeboMeter
             }
             finally { close(fd); }
         }
-        internal static void About(Dictionary<int, byte[]> m, Now r) { byte[] v; if (m.TryGetValue(ASsid, out v)) r.Ssid = Clean(v); if (m.TryGetValue(AFreq, out v) && v.Length >= 4) r.Mhz = BitConverter.ToInt32(v, 0); }
+        internal static void About(Dictionary<int, byte[]> m, Now r) { byte[] v; if (m.TryGetValue(ASsid, out v)) r.Ssid = Clean(v); if (m.TryGetValue(AFreq, out v) && v.Length >= 4) r.Mhz = BitConverter.ToInt32(v, 0); if (m.TryGetValue(AWidth, out v) && v.Length >= 4) { int w = BitConverter.ToInt32(v, 0); r.Width = w == 0 || w == 1 ? 20 : w == 2 ? 40 : w == 3 ? 80 : w == 4 || w == 5 ? 160 : w == 13 ? 320 : 0; } }
         internal static void Joined(Dictionary<int, byte[]> m, Now r)
         {
             byte[] v, st, ie; if (!m.TryGetValue(ABss, out v)) return; var b = Attrs(v, 0, v.Length); if (!b.TryGetValue(BStatus, out st) || st.Length < 4 || BitConverter.ToInt32(st, 0) != 1 || !b.TryGetValue(BInfo, out ie) && !b.TryGetValue(BBeacon, out ie)) return;
@@ -54,8 +54,13 @@ namespace AdeeboMeter
         internal static void Station(Dictionary<int, byte[]> m, Now r)
         {
             byte[] v; if (!m.TryGetValue(AStaInfo, out v)) return; var s = Attrs(v, 0, v.Length); byte[] g; if ((s.TryGetValue(SAvg, out g) || s.TryGetValue(SSignal, out g)) && g.Length >= 1) { int d = (sbyte)g[0]; if (d < 0) { r.Dbm = d; r.Pct = Pct(d); } }
-            if (s.TryGetValue(SRx, out g)) { var q = Attrs(g, 0, g.Length); byte[] b; if (q.TryGetValue(RBit32, out b) && b.Length >= 4) r.Mbps = BitConverter.ToUInt32(b, 0) / 10.0; else if (q.TryGetValue(RBit, out b) && b.Length >= 2) r.Mbps = BitConverter.ToUInt16(b, 0) / 10.0; }
+            if (s.TryGetValue(SRx, out g)) r.Mbps = Rate(g, r); if (s.TryGetValue(STx, out g)) r.TxMbps = Rate(g, r);
             if (m.TryGetValue(AMac, out v) && v.Length == 6) r.Bssid = string.Join(":", v.Select(x => x.ToString("x2", CultureInfo.InvariantCulture)));
+        }
+        // a speed, and with it the kind of Wi-Fi that speaks it: 2 = Wi-Fi 4's own number, 6 = 5's, 13 = 6's, 19 = 7's
+        static double Rate(byte[] g, Now r)
+        {
+            var q = Attrs(g, 0, g.Length); byte[] b; int gen = q.ContainsKey(19) ? 7 : q.ContainsKey(13) ? 6 : q.ContainsKey(6) ? 5 : q.ContainsKey(2) ? 4 : 0; if (gen > r.Gen) r.Gen = gen; return q.TryGetValue(RBit32, out b) && b.Length >= 4 ? BitConverter.ToUInt32(b, 0) / 10.0 : q.TryGetValue(RBit, out b) && b.Length >= 2 ? BitConverter.ToUInt16(b, 0) / 10.0 : double.NaN;
         }
         // ---------- everyone around (the tool wifi_nearby)
         public sealed class Seen { public string Ssid = "", Bssid = "", Lock = ""; public int Dbm = -100, Mhz; public double Ago; public bool Joined; }
@@ -74,6 +79,12 @@ namespace AdeeboMeter
                 if (fresh) stop.WaitHandle.WaitOne(1500);   /* the last channels */ r = read(); return r;
             }
             finally { close(fd); }
+        }
+        // the network this device is on, out of the kernel's own list: no new look. null = it isn't in it
+        public static Seen Mine(string iface)
+        {
+            long ix = Sys.Num("/sys/class/net/" + iface + "/ifindex"); if (ix <= 0 || family == 0) return null; int fd = socket(16, 3 | 0x80000, Genl); if (fd < 0) return null;
+            try { setsockopt(fd, 1, 20, new long[] { 2, 0 }, 16); var me = new byte[12]; me[0] = 16; return bind(fd, me, 12) != 0 ? null : Talk(fd, Message(family, 0x301, GetScan, 5, Attr(AIfindex, BitConverter.GetBytes((int)ix)))).Select(One).FirstOrDefault(x => x != null && x.Joined); } finally { close(fd); }
         }
         static bool Trigger(int fd, byte[] id) { var q = Message(family, 5, 33, 9, id); if (send(fd, q, q.Length, 0) < 0) return false; var b = new byte[4096]; int n = (int)recv(fd, b, b.Length, 0); return n >= 20 && BitConverter.ToUInt16(b, 4) == 2 && BitConverter.ToInt32(b, 16) == 0; }
         static bool Manager(string iface)

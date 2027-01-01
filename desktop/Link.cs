@@ -25,7 +25,7 @@ namespace AdeeboMeter
     {
         public static volatile Now Now = new Now(); public static Action Fresh = delegate { }; public static string Dir = "/run/adeebometer", Demo = "";
         static volatile bool on = true, end; static readonly AutoResetEvent wake = new AutoResetEvent(false); static Socket s; static readonly object k = new object();
-        public static bool On { set { on = value; if (value) wake.Set(); } }
+        public static bool On { set { on = value; if (value) wake.Set(); } } public static bool Seen { get { return on; } }
         public static void Start() { new Thread(Go) { IsBackground = true, Name = "engine" }.Start(); }
         public static void Stop() { end = true; wake.Set(); }
         // once a second while the window can be seen, never while it can't
