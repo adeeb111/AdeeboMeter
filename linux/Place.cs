@@ -4,7 +4,7 @@ namespace AdeeboMeter
 {
     static class Place
     {
-        public const string Version = "2.1.0-linux.1", Name = "Linux";
+        public const string Version = "2.1.0-linux.2", Name = "Linux";
         public const string DataDir = "/var/lib/adeebometer", RunDir = "/run/adeebometer", Conf = "/etc/adeebometer.conf";
         public const string Start = "sudo systemctl start adeebometer", LetIn = "sudo usermod -aG adeebometer <user>";   /* what the owner types */
     }

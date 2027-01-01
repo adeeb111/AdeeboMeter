@@ -23,7 +23,7 @@ namespace AdeeboMeter
 {
     static partial class Program
     {
-        public const string Version = "2.1.0-linux.1"; static Socket alone; public static bool Hidden;
+        public const string Version = "2.1.0-linux.2"; static Socket alone; public static bool Hidden;
         const string Help = "AdeeboMeter's window. Start it from the menu, or: adeebometer-window [page]\n\n  pages: today, wrong, traffic, outages, health, storage, services, history, replay, report, toolbox, shell, lab, gamer, stream, trade, ai, world, learn, games, settings\n  --corner        only the corner widget, no window\n  --run DIR       where the engine's door is (/run/adeebometer)\n  --shot FILE     one picture of the page and out again\n  --icon FILE     the icon as a PNG\n  --selftest | --version | --help";
         [STAThread]
         static int Main(string[] a)

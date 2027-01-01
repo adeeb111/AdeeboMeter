@@ -133,6 +133,28 @@ jobs:
             diff "$W/win-$1.net" "$W/linux-$1.net" > "$W/diff-$1.txt" || { echo "the verdicts differ:"; head -c 4000 "$W/diff-$1.txt"; exit 1; }
             echo "seeds $2-$3: $(wc -l < "$W/linux-$1.net") lines, the same on both"
           done
+      - name: Pack what was tested (kept a week; publishing is done by hand)
+        if: ${{ success() }}
+        run: |
+          V=$(out/${{ matrix.rid }}/adeebometer version | grep -oE '[0-9]+\.[0-9]+\.[0-9]+-linux\.[0-9]+' | head -1); [ -n "$V" ]; A=${{ matrix.rid }}; A=${A#linux-}
+          pack() {   # the folder is filled: the list of sums, then one file
+            chmod 0755 "pack/$1"/*.sh "pack/$1"/adeebometer; chmod 0644 "pack/$1"/*.md "pack/$1"/*.service "pack/$1"/*.conf "pack/$1"/LICENSE
+            (cd "pack/$1" && sha256sum $(ls | grep -v SHA256SUMS) > ../sums && mv ../sums SHA256SUMS)
+            tar --owner=0 --group=0 --numeric-owner -C pack -czf "pack/$1.tar.gz" "$1"; rm -rf "pack/$1"
+          }
+          E=adeebometer-engine-$V-$A; mkdir -p "pack/$E"; cp out/${{ matrix.rid }}/adeebometer linux/service/* LICENSE "pack/$E/"; pack "$E"
+          D=adeebometer-desktop-$V-$A; mkdir -p "pack/$D"; cp out/${{ matrix.rid }}/adeebometer linux/service/* out/window/adeebometer-window out/tools/adeebometer-tools desktop/tools/am desktop/package/* LICENSE "pack/$D/"
+          chmod 0755 "pack/$D"/adeebometer-window "pack/$D"/adeebometer-tools "pack/$D"/am; chmod 0644 "pack/$D"/adeebometer.desktop; pack "$D"
+          for f in "$E" "$D"; do tar -xzf "pack/$f.tar.gz" -C "$RUNNER_TEMP"; (cd "$RUNNER_TEMP/$f" && sha256sum -c SHA256SUMS); done
+          sudo "$RUNNER_TEMP/$E/install.sh"; adeebometer status; sudo "$RUNNER_TEMP/$E/uninstall.sh" --purge   # the very files people get
+          sudo "$RUNNER_TEMP/$D/install-desktop.sh"; sudo "$RUNNER_TEMP/$D/uninstall-desktop.sh" --purge
+          (cd pack && sha256sum *.tar.gz)
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9   # v7.0.2
+        if: ${{ success() }}
+        with:
+          name: packages-${{ matrix.rid }}
+          path: pack
+          retention-days: 7
       - name: Make the logs readable
         if: failure()
         run: |
