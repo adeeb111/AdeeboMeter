@@ -133,8 +133,8 @@ namespace AdeeboMeter
                 Func<int, int, double[]> game = (lost, sent) => Enumerable.Range(0, sent).Select(i => i % 7 == 3 && i / 7 < lost ? double.NaN : 20.0).ToArray();
                 want("game, one lost of 60", Draw.GameGrade(game(1, 60)), "Competitive"); want("game, two lost of 60", Draw.GameGrade(game(2, 60)), "Casual"); want("game, eight lost of 60", Draw.GameGrade(game(8, 60)), "Laggy"); want("game, never answered", Draw.GameGrade(game(0, 0)), "Waiting");
                 want("overlay, one lost of six", StreamOverlay.Lv(line("..x..."), false), 0); want("overlay, silent game server", StreamOverlay.Lv(line("xxxxxx"), true), 3); want("overlay, no internet", StreamOverlay.Lv(line("xxxxxx"), false), 2); want("overlay, game stops answering", StreamOverlay.Lv(line("....xxxx"), true), 2); want("overlay, just one missing", StreamOverlay.Lv(line(".......x"), false), 1); want("overlay, half lost", StreamOverlay.Lv(line(".x.x.x.x.x."), false), 2);
-                var s = new Snap { Cpu = 97, Mem = 88 }; s.Sit = new Situation.Result(); want("processor busy for a second", WidgetPlus.PcTileLv(s, Situation.Kind.Cpu, s.Cpu), 0); want("processor not read", WidgetPlus.PcTileLv(s, Situation.Kind.Cpu, double.NaN), 3);
-                s.Sit.Found.Add(new Situation.Finding { K = Situation.Kind.Cpu, Lv = 1 }); want("processor Home calls busy", WidgetPlus.PcTileLv(s, Situation.Kind.Cpu, s.Cpu), 1);
+                var s = new Snap { Cpu = 97, Mem = 88 }; s.Sit = new Situation.Result(); want("processor busy for a second", Draw.PcTileLv(s, Situation.Kind.Cpu, s.Cpu), 0); want("processor not read", Draw.PcTileLv(s, Situation.Kind.Cpu, double.NaN), 3);
+                s.Sit.Found.Add(new Situation.Finding { K = Situation.Kind.Cpu, Lv = 1 }); want("processor Home calls busy", Draw.PcTileLv(s, Situation.Kind.Cpu, s.Cpu), 1);
                 LwSay(bad);
             });
             T("leaf words: the assistant never says cable, or location off, when it isn't known", () =>
