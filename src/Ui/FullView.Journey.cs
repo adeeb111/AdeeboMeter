@@ -134,6 +134,15 @@ namespace AdeeboMeter
         }
 
         // ---------- 2. where the time goes: latency split by leg, and what jitter is
+        // the sentence under the bar: about the biggest part of it, and about distance only when that part was worked out
+        internal static string JSay(bool local, double jit, double router, double provider, double dist, double wait, bool blind)
+        {
+            if (jit > 15) return "That much jitter is felt in calls and fast games - the queues are the part to fix, not the distance.";
+            double way = router + provider + dist; if (wait > way) return "Most of the time is waiting, not distance.";
+            if (local) return "It never leaves your own network."; if (blind) return "How it splits isn't known: the router or the internet check has no reading.";
+            double top = Math.Max(Math.Max(router, provider), Math.Max(dist, wait));
+            return top == dist ? "Most of it is distance - that's physics, not a fault." : top == router ? "The biggest part is between this PC and your router." : top == provider ? "The biggest part is your provider's." : "The biggest part is waiting, not distance.";
+        }
         float PaintJTime(Graphics g, float x, float y, float w, Journey.Flow f)
         {
             y = Head(g, AdeeboMeter.Kit.Sent("WHERE THE TIME GOES"), x, y, w, "travel.JTIME");
@@ -151,7 +160,7 @@ namespace AdeeboMeter
             if (v.Count == 0) return Lead(g, AdeeboMeter.L.T("The server didn't answer pings - many game and call servers ignore them. Capture the conversation instead: its own packets show the rhythm and the stalls."), x, y, w, true);
             double tMin = v.Min(), tAvg = v.Average(); double jit = 0; for (int i = 1; i < v.Count; i++) jit += Math.Abs(v[i] - v[i - 1]); jit = v.Count > 1 ? jit / (v.Count - 1) : 0;
             double a = double.IsNaN(gwMin) ? 0 : Math.Min(gwMin, tMin), b = double.IsNaN(netMin) ? 0 : Math.Max(0, Math.Min(netMin, tMin) - a), c = Math.Max(0, tMin - a - b), q = Math.Max(0, tAvg - tMin);
-            var parts = new[] { Tuple.Create(kind == "Wi-Fi" ? "Your Wi-Fi to the router" : "Your cable to the router", a, LayerCol[4], "The first hop. Wi-Fi adds a few ms and is where most home jitter starts."),
+            var parts = new[] { Tuple.Create(kind == "Wi-Fi" ? "Your Wi-Fi to the router" : kind == "LAN" ? "Your cable to the router" : "This PC to the first router", a, LayerCol[4], "The first hop. Wi-Fi adds a few ms and is where most home jitter starts."),
                                 Tuple.Create("Your provider", b, LayerCol[3], "From your router into the internet. Evening slowdowns usually live here."),
                                 Tuple.Create("Distance to the server", c, LayerCol[1], "Light in fibre covers about 200 km per ms - this part only shrinks with a closer server."),
                                 Tuple.Create("Waiting in queues", q, LayerCol[5], "Packets queued behind others somewhere (a busy upload, Wi-Fi airtime, a crowded link). It changes from packet to packet - that change is jitter.") };
@@ -170,7 +179,7 @@ namespace AdeeboMeter
                     float hh = Draw.Measure(p.Item4, Draw.fSmall, (int)(w - 300 * S)).Height;
                     Draw.Str(g, p.Item4, Draw.fSmall, sub, new RectangleF(x + 290 * S, y + 1 * S, w - 300 * S, hh + 2)); y += Math.Max(22 * S, hh + 6 * S);
                 }
-                string verdict = "Round trip " + tMin.ToString("0", CultureInfo.CurrentCulture) + " ms at best, " + tAvg.ToString("0", CultureInfo.CurrentCulture) + " ms on average; jitter " + jit.ToString("0.#", CultureInfo.CurrentCulture) + " ms. " + (jit > 15 ? "That much jitter is felt in calls and fast games - the queues are the part to fix, not the distance." : q > tMin ? "Most of the time is waiting, not distance." : "Most of it is distance - that's physics, not a fault.");
+                string verdict = "Round trip " + tMin.ToString("0", CultureInfo.CurrentCulture) + " ms at best, " + tAvg.ToString("0", CultureInfo.CurrentCulture) + " ms on average; jitter " + jit.ToString("0.#", CultureInfo.CurrentCulture) + " ms. " + JSay(JLocal(f), jit, a, b, c, q, double.IsNaN(gwMin) || double.IsNaN(netMin));
                 y = Lead(g, verdict, x, y + 4 * S, w, false);
             }
             // 1.1.6: the same path drawn in the Network Lab - measured stops white, the provider's unseen equipment grey; Break it from there

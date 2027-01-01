@@ -144,9 +144,9 @@ namespace AdeeboMeter
         // counts when it is the network's; a busy PC is not one (26 Dec: "Problem" stood beside "Your network is stable")
         int SpLine(out double net, out double jit, out double loss, out bool issue)
         {
-            double[] hist; lock (M.L) { net = M.NetPing.Avg(30); loss = M.Loss.Avg(20) * 100; hist = M.NetPing.Values(30); }
+            double[] hist; lock (M.L) { net = M.NetPing.Avg(30); hist = M.NetPing.Values(30); }
             var okv = hist.Where(v => !double.IsNaN(v)).ToList(); jit = okv.Count >= 3 ? Enumerable.Range(1, okv.Count - 1).Average(i => Math.Abs(okv[i] - okv[i - 1])) : double.NaN;
-            int lv = double.IsNaN(net) ? 3 : (!double.IsNaN(loss) && loss >= 2) || net > 100 ? 2 : net > 50 || jit > 20 ? 1 : 0;
+            int lv = NetLv(snap); loss = SumLoss(snap);
             int ilv; issue = LiveIssue(out ilv) != ""; var sit = snap.Sit;
             if (issue && sit != null && sit.Found.Any(f => f.Lv > 0)) { var mine = sit.Found.Where(f => f.Lv > 0 && f.P != Situation.Part.Pc).ToList(); issue = mine.Count > 0; if (issue) ilv = Math.Min(2, mine.Max(f => f.Lv)); }
             if (issue && (lv == 3 || ilv > lv)) lv = ilv;   /* ping can be fine while names fail; a live problem beats "not measured" too */
@@ -169,7 +169,7 @@ namespace AdeeboMeter
             Paper.DeskTitle(g, x + 16 * S, y + 12 * S, "PC Outlook", L.T("(this computer)"));
             double cpu, mem; lock (M.L) { cpu = M.Cpu.Avg(10); mem = M.Mem.Last; }
             var snap = M.Latest;
-            int lv = double.IsNaN(cpu) ? 3 : snap.PcLv;
+            int lv = double.IsNaN(cpu) || double.IsNaN(mem) ? 3 : snap.PcLv;   /* healthy needs the memory read too, as on Outlook */
             Paper.Pill(g, lv == 0 ? L.T("Healthy") : lv == 1 ? L.T("Busy") : lv == 2 ? L.T("Struggling") : L.T("Checking"), x + w / 2, y + 50 * S, lv == 0 ? Paper.Green : Paper.Lv(lv));
             float dy = y + 88 * S;
             foreach (var kv in new[] { new[] { "CPU:", double.IsNaN(cpu) ? "-" : cpu.ToString("0", CultureInfo.CurrentCulture) + "%" }, new[] { Kit.Sent("RAM:"), double.IsNaN(mem) ? "-" : mem.ToString("0", CultureInfo.CurrentCulture) + "%" } }) { MkSpText(g, kv[0], Paper.BodyB, Paper.Head, x + 16 * S, dy); MkSpText(g, kv[1], Paper.Body, Paper.Ink, x + 120 * S, dy); dy += 24 * S; }
@@ -210,22 +210,23 @@ namespace AdeeboMeter
             }
             // the outlook beside it: from those weeks only
             double med = Ring.Middle(ok.Select(s => s.Ms).ToArray());   /* QA 21 Dec (BUG-14): even count - mean of the two middles */ bool lossy = slots.Any(s => !double.IsNaN(s.Loss) && s.Loss >= 2) || slots.Any(s => double.IsNaN(s.Ms) && !double.IsNaN(s.Loss));   /* 19 Dec (T114-2): a week the line was down at this hour (no answers, loss recorded) counts as a drop */
+            bool lossKnown = slots.Any(s => !double.IsNaN(s.Loss)); string third = lossy ? L.T("Some weeks lost packets at this hour") : lossKnown ? L.T("No drops at this hour") : L.T("Lost packets: not measured at this hour");
             float ox = x + w * 0.66f; MkSpText(g, L.T("Outlook for kick-off"), Paper.Head3, Paper.Head, ox, y + 58 * S);
             Paper.Pill(g, ok.Count < 3 ? L.T("Too little history") : lossy ? L.T("Watch out") : med < 50 ? L.T("Good") : L.T("Fair"), ox + 80 * S, y + 88 * S, ok.Count < 3 ? Paper.Muted : lossy ? Paper.Amber : med < 50 ? Paper.Green : Paper.Amber);
             float ty = y + 128 * S;
-            foreach (var t in new[] { L.T("Delay is usually around") + " " + med.ToString("0", CultureInfo.CurrentCulture) + " ms", L.T("Based on") + " " + ok.Count + " " + L.T("of the last 6 weeks"), lossy ? L.T("Some weeks lost packets at this hour") : L.T("No drops at this hour") })
-            { Paper.Tick(g, new RectangleF(ox, ty + 1 * S, 16 * S, 16 * S), lossy && t.StartsWith(L.T("Some"), StringComparison.Ordinal) ? Paper.Amber : Paper.Green); using (var ib = new SolidBrush(Paper.Ink)) Draw.Str(g, t, Paper.Small, ib, new RectangleF(ox + 22 * S, ty, w * 0.34f - 30 * S, 36 * S)); ty += 34 * S; }
+            foreach (var t in new[] { L.T("Delay is usually around") + " " + med.ToString("0", CultureInfo.CurrentCulture) + " ms", L.T("Based on") + " " + ok.Count + " " + L.T("of the last 6 weeks"), third })
+            { Paper.Tick(g, new RectangleF(ox, ty + 1 * S, 16 * S, 16 * S), t != third ? Paper.Green : lossy ? Paper.Amber : lossKnown ? Paper.Green : Paper.Muted); using (var ib = new SolidBrush(Paper.Ink)) Draw.Str(g, t, Paper.Small, ib, new RectangleF(ox + 22 * S, ty, w * 0.34f - 30 * S, 36 * S)); ty += 34 * S; }
             return r.Bottom + 16 * S;
         }
         float SpChecklist(Graphics g, float x, float y, float w, Sports.Game next)
         {
             var r = new RectangleF(x, y, w, 250 * S); Paper.Desk(g, r);
             float ty = Paper.DeskTitle(g, x + 16 * S, y + 12 * S, "Before Kick-off", L.T("what to prepare")) + 8 * S;
-            double net, jit, loss, cpu; bool issue; int nlv = SpLine(out net, out jit, out loss, out issue); lock (M.L) cpu = M.Cpu.Avg(10);
+            double net, jit, loss; bool issue; int nlv = SpLine(out net, out jit, out loss, out issue), pcl = snap.PcLv;   /* the judge's answer: a processor at 30% said "ready" while the memory was full */
             var last = StreamCheck.Last; bool tested = last != null && Clock.Age(last.When).TotalHours < 12 && last.Score >= 55;
             var items = new List<Tuple<int, string, Action>> {
                 Tuple.Create(nlv == 3 ? -1 : nlv == 0 ? 1 : 0, nlv == 3 ? L.T("Checking your network...") : nlv == 0 ? L.T("Your network is stable - no action needed.") : L.T(issue ? "Your network has a problem right now." : "Your network is slow right now."), (Action)null),
-                Tuple.Create(double.IsNaN(cpu) ? -1 : cpu < 70 ? 1 : 0, double.IsNaN(cpu) ? L.T("Checking your PC...") : cpu < 70 ? L.T("Your PC is ready for streaming.") : L.T("Your PC is busy: close heavy apps."), (Action)null),
+                Tuple.Create(pcl == 3 ? -1 : pcl == 0 ? 1 : 0, pcl == 3 ? L.T("Checking your PC...") : pcl == 0 ? L.T("Your PC is ready for streaming.") : L.T("Your PC is busy: close heavy apps."), (Action)null),
                 Tuple.Create(tested ? 1 : 0, tested ? L.T("Your stream link is tested.") : L.T("Test your stream link (recommended)."), (Action)delegate { GoTab("strcheck"); }),
                 Tuple.Create(Cfg.KickoffRemind ? 1 : 0, L.T("Remind me in the corner 15 minutes before kick-off") + (Cfg.KickoffRemind ? "" : "  " + L.T("(off)")), (Action)delegate { Cfg.KickoffRemind = !Cfg.KickoffRemind; Cfg.Save(); sportsCanvas.Invalidate(); }) };
             foreach (var it in items)

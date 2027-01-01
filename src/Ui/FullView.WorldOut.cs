@@ -275,6 +275,8 @@ namespace AdeeboMeter
             foreach (var e in prov.Concat(ctry).Where(e => !here.Any(o => e.Start <= (o.Ongoing ? to : o.To) && e.End >= o.From)))
                 evs.Add(Tuple.Create(2, e.Start, OutWhen(e.Start) + " - " + e.Name, L.T("This PC didn't notice")));
             if (snap != null) foreach (var s2 in snap.Services) evs.Add(Tuple.Create(2, snap.At, s2.Name + " - " + s2.Desc, L.T("from its status page")));
+            bool first = !Outages.Ready, off = Cfg.NetSec == 0;   /* not read yet, or never looked: not a quiet day */
+            if (evs.Count == 0 && (first || off || !Cfg.History)) { Draw.Str(g, L.T(first ? "Reading History..." : off ? "The internet check is off in Settings, so outages can't be noticed." : "History is off: only what was seen since AdeeboMeter started"), Draw.fBody, muted, x, y); return y + 30 * S; }
             if (evs.Count == 0) { Draw.Str(g, snap == null && !WorldOutages.Allowed ? L.T("Nothing seen here in the last 24 hours. Turn on the outage map to see what was reported.") : L.T("Nothing in the last 24 hours."), Draw.fBody, muted, x, y); return y + 30 * S; }
             float rowH = 44 * S; var card = new RectangleF(x, y, w, Math.Min(12, evs.Count) * rowH); Kit.Box(g, card, 14 * S); float ry = y;
             string[] tags = { L.T("Seen here + reported"), L.T("Seen here only"), L.T("Reported only") };
@@ -308,7 +310,7 @@ namespace AdeeboMeter
                 Kit.Box(g, r, 14 * S); if (best) Theme.Stroke(g, r, 14 * S, Theme.Blue, 2 * S);
                 bool wifi = c.Link.StartsWith("w", StringComparison.Ordinal), vpn = c.Link.EndsWith("v", StringComparison.Ordinal);
                 Glyphs.Draw(g, vpn ? "shield" : wifi ? "wifi" : c.Link == "" ? "house" : "switch", new RectangleF(r.X + 14 * S, r.Y + 14 * S, 20 * S, 20 * S), Theme.BlueText);
-                string kind = vpn ? L.T("VPN on") : wifi ? L.T("Wi-Fi") : c.Link == "" ? "" : L.T("Cable");
+                string kind = vpn ? L.T("VPN on") : wifi ? L.T("Wi-Fi") : c.Link == "" ? "" : c.Link.StartsWith("m", StringComparison.Ordinal) ? L.T("Mobile data") : L.T("Cable");
                 Draw.Str(g, c.Label, Draw.fBodyB, ink, new RectangleF(r.X + 40 * S, r.Y + 14 * S, r.Width - 54 * S, 20 * S), nowrap);
                 Draw.Str(g, (kind != "" ? kind + " · " : "") + string.Format(L.T("{0} hours"), (c.Minutes / 60).ToString(CultureInfo.CurrentCulture)), Draw.fSmall, muted, new RectangleF(r.X + 40 * S, r.Y + 36 * S, r.Width - 54 * S, 18 * S), nowrap);
                 var m = new[] {

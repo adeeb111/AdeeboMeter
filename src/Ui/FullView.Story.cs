@@ -103,6 +103,9 @@ namespace AdeeboMeter
             if (Math.Abs(storyH[k] - r.Height) < 1) return; bool first = storyH[k] == 0; storyH[k] = r.Height; if (first) Kit.Frame(g, r, 14 * S);
             if (travelCanvas.IsHandleCreated) travelCanvas.BeginInvoke((Action)travelCanvas.Invalidate);
         }
+        // a leg with no number: a problem only when the judge says that leg is down - a router that never answers pings, or a check that is
+        // off, has none either and was drawn red
+        internal static int SilentLv(Snap s, int leg) { return s != null && (s.Offline || s.Path != null && s.Path.Length > leg && s.Path[leg] == 2) ? 2 : 3; }
         float PaintStory(Graphics g, float x, float y, float w)
         {
             if (storyTarget == "")
@@ -117,8 +120,8 @@ namespace AdeeboMeter
             var r = dest != null && (dest.Input == storyTarget || dest.Done && storyIp != "" && dest.Ip == storyIp) ? dest : null;   /* the same server, checked */
             string gw, kind, ssid, ch, localIp; int rx, sig; bool vpn; NetworkInterface nic;
             lock (M.L) { gw = M.Gateway; kind = M.AdapterKind; ssid = M.Ssid; ch = M.WifiChannel; rx = M.RxRate; sig = M.WifiSignal; vpn = M.VpnUp; nic = M.Primary; localIp = M.LocalIp; }
-            double gms = M.GwPing.Avg(6), nms = M.NetPing.Avg(6);
-            Func<double, string> ms = v => double.IsNaN(v) ? "no answer" : v.ToString("0", CultureInfo.CurrentCulture) + " ms";
+            double gms = M.GwPing.Avg(6), nms = M.NetPing.Avg(6); int gmLv = SilentLv(snap, 1), nmLv = SilentLv(snap, 4);
+            Func<double, int, string> ms = (v, lv) => double.IsNaN(v) ? (lv == 2 ? "no answer" : "not measured") : v.ToString("0", CultureInfo.CurrentCulture) + " ms";
             var mine = storyApp == null ? new List<Conn>() : connSnap.Where(c => c.Proc == storyApp).ToList();
             var conv = mine.FirstOrDefault(c => c.RemoteIp == storyIp && c.RemotePort == storyPort);
             int open = mine.Count(c => c.State != "LISTEN" && c.RemotePort > 0);   /* 19 Dec (T148-1): listening and unbound sockets aren't connections */
@@ -128,10 +131,10 @@ namespace AdeeboMeter
             var box = new[] {
                 new[] { storyApp ?? "Your app", storyApp != null ? open + " connection" + (open == 1 ? "" : "s") : "you asked for it", "3" },
                 new[] { conv != null ? conv.Proto.Split(' ')[0] : "a socket", conv != null ? "port " + conv.LocalPort + " → " + conv.RemotePort : "port " + (storyPort > 0 ? storyPort : 443), "3" },
-                new[] { kind == "Wi-Fi" ? (ch != "" ? "channel " + ch : "radio") : (nic != null && nic.Speed > 0 ? (nic.Speed / 1e6).ToString("0", CultureInfo.CurrentCulture) + " Mb/s" : kind), kind == "Wi-Fi" ? (sig >= 0 ? sig + "% signal" : rx > 0 ? rx + " Mb/s link" : "signal hidden") : "to the switch", kind == "Wi-Fi" && sig >= 0 && sig < 40 ? "1" : "0" },
-                new[] { ms(gms), gw != "" ? gw : "router", double.IsNaN(gms) ? "2" : gms > Situation.RouterRed ? "2" : gms > Situation.RouterAmber ? "1" : "0" },
-                new[] { double.IsNaN(nms) || double.IsNaN(gms) ? "-" : "+" + Math.Max(0, nms - gms).ToString("0", CultureInfo.CurrentCulture) + " ms", vpn ? "VPN" : "router → internet gap", double.IsNaN(nms) ? "2" : double.IsNaN(gms) ? "3" : nms - gms > 120 ? "1" : "0" },   /* 19 Dec (T59-3): no router time = the gap is unknown, not green */
-                new[] { hops > 0 ? hops + " networks" : ms(nms), hops > 0 ? "on the way" : "to the internet", "3" },
+                new[] { kind == "Wi-Fi" ? (ch != "" ? "channel " + ch : "radio") : (nic != null && nic.Speed > 0 ? (nic.Speed / 1e6).ToString("0", CultureInfo.CurrentCulture) + " Mb/s" : kind), kind == "Wi-Fi" ? (sig >= 0 ? sig + "% signal" : rx > 0 ? rx + " Mb/s link" : "signal hidden") : kind == "Mobile" ? "to the mobile network" : "to the switch", kind == "Wi-Fi" && sig >= 0 && sig < 40 ? "1" : "0" },
+                new[] { ms(gms, gmLv), gw != "" ? gw : "router", double.IsNaN(gms) ? (gmLv == 2 ? "2" : "3") : gms > Situation.RouterRed ? "2" : gms > Situation.RouterAmber ? "1" : "0" },
+                new[] { double.IsNaN(nms) || double.IsNaN(gms) ? "-" : "+" + Math.Max(0, nms - gms).ToString("0", CultureInfo.CurrentCulture) + " ms", vpn ? "VPN" : "router → internet gap", double.IsNaN(nms) ? (nmLv == 2 ? "2" : "3") : double.IsNaN(gms) ? "3" : nms - gms > 120 ? "1" : "0" },   /* 19 Dec (T59-3): no router time = the gap is unknown, not green */
+                new[] { hops > 0 ? hops + " networks" : ms(nms, nmLv), hops > 0 ? "on the way" : "to the internet", "3" },
                 new[] { ShortIp(conv != null && conv.Host != "" ? conv.Host : storyTarget, 22), role != "" ? Draw.Trunc(role, 24) : storyIp != "" ? ShortIp(storyIp, 24) : "", r != null && r.Level >= 0 ? r.Level.ToString(CultureInfo.InvariantCulture) : "3" } };
             cardTop = y; StoryCard(g, 1, new RectangleF(ox, cardTop, ow, 0), false); x += 18 * S; w -= 36 * S; y += 16 * S;
             using (var ib = new SolidBrush(Theme.Ink)) using (var nw0 = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap }) Draw.Str(g, L.T("The way to") + " " + (storyApp ?? Draw.Trunc(storyTarget, 40)), Draw.fHead, ib, new RectangleF(x, y, w, 24 * S), nw0);
@@ -175,8 +178,8 @@ namespace AdeeboMeter
                 string[] two = {
                     "The app asks Windows for a connection - it never touches the network itself." + (storyApp != null ? " " + storyApp + " has " + open + " open right now." : ""),
                     "Windows wraps the data: TCP or UDP with port numbers, then the IP addresses " + (localIp != "" ? localIp : "of your PC") + " → " + (storyIp != "" ? storyIp : storyTarget) + ".",
-                    kind == "Wi-Fi" ? "The packet goes over the radio to your access point" + (ssid != "" ? " (" + ssid + ")" : "") + ". Signal and channel decide how fast and how reliably." : "The packet goes over the cable to the switch and your router.",
-                    "Your router picks the way out (the default route) and swaps your private address for its public one (NAT). It answers in " + ms(gms) + ".",
+                    kind == "Wi-Fi" ? "The packet goes over the radio to your access point" + (ssid != "" ? " (" + ssid + ")" : "") + ". Signal and channel decide how fast and how reliably." : kind == "Mobile" ? "The packet goes over the radio to your mobile provider's tower." : "The packet goes over the cable to the switch and your router.",
+                    "Your router picks the way out (the default route) and swaps your private address for its public one (NAT)." + (double.IsNaN(gms) ? "" : " It answers in " + ms(gms, gmLv) + "."),
                     vpn ? "The VPN wraps the packet again and sends it to the VPN's server first." : "Your provider carries it into the internet" + (isp != "" ? " (" + isp + ")" : "") + ". The internet test answers about " + (double.IsNaN(nms) || double.IsNaN(gms) ? "?" : Math.Max(0, nms - gms).ToString("0", CultureInfo.CurrentCulture)) + " ms later than the router - that gap covers your provider and everything past it, so it isn't the provider's share alone.",
                     "Each network hands it to the next; where two meet, BGP decides the route.",
                     "The server unwraps every layer and answers the same way back." + (role != "" ? " For " + (storyApp ?? "this app") + " this server is: " + role + "." : "") };

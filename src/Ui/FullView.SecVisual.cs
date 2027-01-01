@@ -151,7 +151,7 @@ namespace AdeeboMeter
                 bool more = SecFixes().GroupBy(t => t.Item1).Any(z => z.Key == "" || z.Count() > 1);   /* more findings than checks: "14 of 34 checks" would be untrue */
                 string tally = bad + look == 0 ? L.T("Nothing to fix") : string.Join(" · ", new[] { bad > 0 ? string.Format(L.T("{0} to fix"), bad) : "", look > 0 ? string.Format(L.T("{0} worth a look"), look) : "" }.Where(z => z != ""));
                 int of; lock (secRes) of = secRes.Count; if (!more && bad > 0 && look == 0 && of >= bad && of > d.Locks.Length) tally = SecTally(bad, of);   /* 22 Dec: "12/12" over "4 to fix" read as a contradiction - the ring is Windows' locks, this line is every check */
-                using (var tb = new SolidBrush(bad > 0 ? Theme.LvText(2) : look > 0 ? Theme.LvText(1) : Theme.LvText(0))) using (var ctr = new StringFormat { Alignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisWord, FormatFlags = StringFormatFlags.LineLimit | (L.RunsRtl(tally) ? StringFormatFlags.DirectionRightToLeft : 0) })
+                using (var tb = new SolidBrush(bad > 0 ? Theme.LvText(d.Locks.Contains(2) || SecFixes().Any(t => t.Item2[0] == "2") ? 2 : 1) : look > 0 ? Theme.LvText(1) : Theme.LvText(0))) using (var ctr = new StringFormat { Alignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisWord, FormatFlags = StringFormatFlags.LineLimit | (L.RunsRtl(tally) ? StringFormatFlags.DirectionRightToLeft : 0) })
                     Draw.Str(g, tally, Draw.fBodyB, tb, new RectangleF(b1.X + 8 * S, cy + rr + 12 * S, b1.Width - 16 * S, Math.Max(22 * S, Math.Min(44 * S, b1.Bottom - 4 * S - (cy + rr + 12 * S)))), ctr);
 
                 // ---- the locks: chips, a click checks that one again

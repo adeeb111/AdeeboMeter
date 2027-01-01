@@ -163,7 +163,7 @@ namespace AdeeboMeter
                     {
                         res = Toolkit.Guarded(r0 => t.Do(a, r0), run, 400) ?? new List<string[]>();
                         if (!run.Stop) RememberTool(t, a, res);   /* T19-1: a phone or assistant run is kept too */
-                        if (id == "mtr" && mtrHops != null) hops = mtrHops.ToList().Select(h => { double loss = h.Sent > 0 ? 100.0 * h.Lost / h.Sent : 0, avg = h.Sent - h.Lost > 0 ? h.Sum / (h.Sent - h.Lost) : double.NaN; return new[] { h.N.ToString(CultureInfo.InvariantCulture), h.Ip == "" ? "no answer" : h.Ip, double.IsNaN(avg) ? "" : Math.Round(avg).ToString(CultureInfo.InvariantCulture), h.Ip == "" ? "" : Math.Round(loss).ToString(CultureInfo.InvariantCulture) + "% lost", h.Ip == "" ? "-1" : loss >= 5 ? "1" : "0" }; }).ToList();
+                        if (id == "mtr" && mtrHops != null) { var mrh = mtrHops.ToList(); var ml = HopLvs(mrh); hops = mrh.Select((h, hi) => { double loss = h.Sent > 0 ? 100.0 * h.Lost / h.Sent : 0, avg = h.Sent - h.Lost > 0 ? h.Sum / (h.Sent - h.Lost) : double.NaN; return new[] { h.N.ToString(CultureInfo.InvariantCulture), h.Ip == "" ? "no answer" : h.Ip, double.IsNaN(avg) ? "" : Math.Round(avg).ToString(CultureInfo.InvariantCulture), h.Ip == "" ? "" : Math.Round(loss).ToString(CultureInfo.InvariantCulture) + "% lost", ml[hi].ToString(CultureInfo.InvariantCulture) }; }).ToList(); }
                     }
                 }
                 catch (Exception e) { if (e is OutOfMemoryException) throw; res = new List<string[]> { R4("2", "Didn't finish", e.Message, "") }; }
@@ -186,9 +186,9 @@ namespace AdeeboMeter
                 try { PathTools.MtuAt(dst, h, hi); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("mtu: " + e.Message); }
             }
             int min = hops.Where(z => z.Mtu > 0).Select(z => z.Mtu).DefaultIfEmpty(-1).Min();
-            rows.Add(R4(min < 0 ? "3" : min < 1500 ? "1" : "0", "Biggest packet all the way", min < 0 ? "not measured" : min + " bytes" + (min < 1500 ? " - " + PathTools.Kind(min) : " - full size"), min > 0 && min < 1500 ? "Something on the way wraps your packets (a VPN, PPPoE or a tunnel)." : ""));
+            rows.Add(R4(hops.Any(z => z.BlackHole) ? "2" : MtuLv(min, false).ToString(CultureInfo.InvariantCulture), "Biggest packet all the way", min < 0 ? "not measured" : min + " bytes" + (min < 1500 ? " - " + PathTools.Kind(min) : " - full size"), min > 0 && min < 1500 ? "Something on the way wraps your packets (a VPN, PPPoE or a tunnel)." : ""));
             int prev = Math.Min(9216, local);
-            hopsOut = hops.Select(h => { bool drop = h.Mtu > 0 && h.Mtu < prev; if (h.Mtu > 0) prev = h.Mtu; return new[] { h.N.ToString(CultureInfo.InvariantCulture), h.Ip == "" ? "no answer" : h.Ip, "", h.Mtu > 0 ? h.Mtu + " bytes" + (drop ? " - drops here" : "") : h.Ip == "" ? "" : "not measured", h.Ip == "" ? "-1" : drop ? "1" : "0" }; }).ToList();
+            hopsOut = hops.Select(h => { bool drop = h.Mtu > 0 && h.Mtu < prev; if (h.Mtu > 0) prev = h.Mtu; return new[] { h.N.ToString(CultureInfo.InvariantCulture), h.Ip == "" ? "no answer" : h.Ip, "", h.Mtu > 0 ? h.Mtu + " bytes" + (drop ? " - drops here" : "") : h.Ip == "" ? "" : "not measured", h.Ip == "" ? "-1" : MtuLv(h.Mtu, h.BlackHole).ToString(CultureInfo.InvariantCulture) }; }).ToList();
             return rows;
         }
         static string[] R4(string a, string b, string c, string d) { return new[] { a, b, c, d }; }

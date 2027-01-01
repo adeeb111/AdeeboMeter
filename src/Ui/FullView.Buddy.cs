@@ -106,8 +106,17 @@ namespace AdeeboMeter
                         var mr = rows.FirstOrDefault(o => o.Length > 2 && Regex.IsMatch(o[1], "biggest|MTU|largest", RegexOptions.IgnoreCase) && Regex.IsMatch(o[2], @"\b\d{3,4}\s*bytes\b"));
                         var m = mr != null ? Regex.Match(mr[2], @"\b(\d{3,4})\s*bytes\b") : Match.Empty; v = m.Success ? m.Groups[1].Value : null; return "mtu.small";
                     }
-                case "speedtest": { var d = row("Download"); if (d != null) v = Regex.Match(d[2], @"[0-9.,]+\s*[kMG]bps").Value;   /* L-149: kbps too */ if (v == "") v = null; return worst >= 1 ? "speed.bloat" : "speed.great"; }
-                case "bloat": return worst >= 1 ? "speed.bloat" : null;
+                case "speedtest": { var d = row("Download"); if (d != null) v = Regex.Match(d[2], @"[0-9.,]+\s*[kMG]bps").Value;   /* L-149: kbps too */ if (v == "") v = null;
+                    /* "fast, but the delay jumps" only when the full line was what scored badly - an upload that couldn't be measured said it too; its number is the delay it adds */
+                    var full = row("Stays quick"); if (full != null && (full[0] == "1" || full[0] == "2"))
+                    {
+                        Func<string, double> msOf = n => { var r = row(n); var m = r == null ? Match.Empty : Regex.Match(r[2], @"^(\d+) ms"); return m.Success ? double.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture) : double.NaN; };
+                        double idle = msOf("Ping when idle"), top = new[] { msOf("Ping while downloading"), msOf("Ping while uploading") }.Where(z => !double.IsNaN(z)).DefaultIfEmpty(double.NaN).Max();
+                        v = double.IsNaN(idle) || double.IsNaN(top) || top <= idle ? null : (top - idle).ToString("0", CultureInfo.CurrentCulture) + " ms"; return "speed.bloat";
+                    }
+                    return worst == 0 && d != null ? "speed.great" : null; }
+                case "bloat":
+                    { var gr = rows.FirstOrDefault(o => o.Length > 2 && o[1] == "Bufferbloat grade" && (o[0] == "1" || o[0] == "2")); var m = gr == null ? Match.Empty : Regex.Match(gr[2], @"rises up to (\d+ ms)"); if (!m.Success) return null; v = m.Groups[1].Value; return "speed.bloat"; }   /* a grade that was given - a server that didn't answer has none */
                 case "http": case "certlive": case "https": case "chain":
                     { var ex = rows.FirstOrDefault(o => o.Length > 2 && o[0] == "2" && o[2].IndexOf("expired", StringComparison.OrdinalIgnoreCase) >= 0);
                       if (ex != null) { var m = Regex.Match(ex[2], @"\d{4}-\d{2}-\d{2}|\d{1,2} \w+ \d{4}"); v = m.Success ? m.Value : null; return "cert.expired"; }
@@ -116,10 +125,11 @@ namespace AdeeboMeter
                 case "inventory": case "arp": case "sweep": { int n = rows.Count(o => o.Length > 2 && o[0] != "-1" && Regex.IsMatch(o[1], @"\d+\.\d+\.\d+\.\d+|[0-9a-f]{2}[:-][0-9a-f]{2}", RegexOptions.IgnoreCase)); if (n == 0) return null; v = n.ToString(CultureInfo.CurrentCulture); return "devices.found"; }
                 case "encrypt": return worst == 0 ? "encrypt.done" : null;
                 case "decrypt": return worst == 0 ? "decrypt.done" : null;
-                case "lag": case "gamecompare": case "prematch": return worst >= 1 ? "game.lag" : "game.good";
-                case "vpn": return worst >= 1 ? "vpn.slow" : "vpn.on";
-                case "winupdate": case "changed": return worst >= 1 ? "update.suspect" : null;
-                case "dig": case "dnsrace": return worst >= 1 ? "dns.slow" : null;
+                /* the line blames the Wi-Fi ("the server isn't the cause"): only when the check did */
+                case "lag": case "gamecompare": case "prematch": { var vr = row("Verdict"); return worst == 0 ? "game.good" : tool == "lag" && vr != null && vr[0] != "0" && vr[2].StartsWith("Your Wi-Fi", StringComparison.Ordinal) ? "game.lag" : null; }
+                case "vpn": { var mean = row("What it means"); if (mean != null && mean[0] == "1") { var m = Regex.Match(mean[2], @"\b(\d+ ms)"); if (m.Success) v = m.Groups[1].Value; return "vpn.slow"; } return worst == 0 && mean != null ? "vpn.on" : null; }   /* a slow router isn't the VPN's doing, and no VPN isn't one that is on */
+                case "winupdate": { var vr = row("Verdict"); return vr != null && (vr[0] == "1" || vr[0] == "2") ? "update.suspect" : null; }
+                case "dnsrace": { var win = row("Winner"); return win != null && (win[0] == "1" || win[0] == "2") ? "dns.slow" : null; }   /* a name that doesn't exist (dig), or a server that didn't race, isn't a slow one */
             }
             return null;
         }

@@ -311,7 +311,7 @@ namespace AdeeboMeter
                 {
                     var card = new RectangleF(x, y, w, 104 * S); Kit.Box(g, card, 14 * S);
                     MsLabel(g, "gpu", L.T("Who holds the graphics memory"), card.X + 16 * S, card.Y + 14 * S);
-                    double free = s.FreeMb(); string lead = Gb1(s.DedUsedMb) + " " + L.T("of") + " " + Gb1(s.DedTotalMb) + (free < 6144 ? " · " + string.Format(L.T("{0} free - a game starting now may spill into shared memory"), Gb1(free)) : " · " + string.Format(L.T("{0} free"), Gb1(free)));
+                    double free = s.FreeMb(); string lead = Gb1(s.DedUsedMb) + " " + L.T("of") + " " + Gb1(s.DedTotalMb) + (s.MemPct() >= Limits.GpuMemFull /* a share of this card: 6 GB free of 8 is nearly all of it */ ? " · " + string.Format(L.T("{0} free - a game starting now may spill into shared memory"), Gb1(free)) : " · " + string.Format(L.T("{0} free"), Gb1(free)));
                     float lx = card.X + 16 * S + g.MeasureString(L.T("Who holds the graphics memory"), Draw.fBodyB).Width + 34 * S;
                     var top = s.Apps.FirstOrDefault(a => a.DedMb >= 64);
                     float linkW = 0; if (top != null) { string lt = L.T("Open an app's passport") + " ›"; linkW = g.MeasureString(lt, Draw.fSmall).Width; string tn = top.Name; MsLink(g, gpuCanvas, lt, card.Right - 16 * S - linkW, card.Y + 15 * S, delegate { OpenPassportByName(tn); }); }
@@ -398,6 +398,7 @@ namespace AdeeboMeter
         }
 
         // ================================================================== My PC › Hardware
+        static bool NoBattery() { try { return (SystemInformation.PowerStatus.BatteryChargeStatus & BatteryChargeStatus.NoSystemBattery) != 0; } catch (Exception e) { if (e is OutOfMemoryException) throw; return false; } }   /* "desktop" only when Windows says there is none: a laptop whose battery wasn't read said it too */
         void PaintHwPage(Graphics g)
         {
             g.TranslateTransform(hwCanvas.AutoScrollPosition.X, hwCanvas.AutoScrollPosition.Y);
@@ -535,7 +536,7 @@ namespace AdeeboMeter
                         new[] { L.T("Secure Boot"), f == null ? "—" : f.SecureBoot == 1 ? L.T("on") : f.SecureBoot == 0 ? L.T("off") : L.T("not reported"), "" },
                         new[] { L.T("Power plan"), hs == null || hs.Power == "" ? "—" : hs.Power, "" },
                         new[] { L.T("Up since"), hs == null ? "—" : MsWhen(hs.Boot), hs == null ? "" : UpFor(DateTime.Now - hs.Boot) },
-                        new[] { L.T("Battery"), f == null ? "—" : !bat ? L.T("none") : Math.Round(100 * f.BatFull / f.BatDesign) + "% " + L.T("health"), f == null ? "" : !bat ? L.T("desktop") : f.BatCycles > 0 ? string.Format(L.T("{0} cycles"), f.BatCycles) : "" },
+                        new[] { L.T("Battery"), f == null ? "—" : !bat ? (NoBattery() ? L.T("none") : "—") : Math.Round(100 * f.BatFull / f.BatDesign) + "% " + L.T("health"), f == null ? "" : !bat ? (NoBattery() ? L.T("desktop") : L.T("not reported")) : f.BatCycles > 0 ? string.Format(L.T("{0} cycles"), f.BatCycles) : "" },
                         new[] { L.T("Game Mode"), f == null ? "—" : f.GameMode == 1 ? L.T("on") : L.T("off"), "" },
                         new[] { L.T("GPU scheduling"), f == null ? "—" : f.Hags == 1 ? L.T("on") : f.Hags == 0 ? L.T("off") : L.T("not offered"), "" },
                         new[] { L.T("Resizable BAR"), gs == null || gs.Rebar < 0 ? "—" : gs.Rebar == 1 ? L.T("on") : L.T("off"), gs == null || gs.Rebar < 0 ? L.T("NVIDIA only") : "" } };

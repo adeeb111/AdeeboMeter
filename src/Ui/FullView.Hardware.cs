@@ -171,23 +171,25 @@ namespace AdeeboMeter
             return r.Bottom + 14 * S;
         }
 
+        internal static Color DiskCol(string[] row) { string l = row == null || row.Length == 0 ? "" : row[0]; return l == "2" ? Theme.Red : l == "1" ? Theme.Amber : l == "0" ? Theme.Green : Theme.Blue; }
         // ---------- disk: read and write against the ceiling, the write curve with its cliff, one small read on a log scale
         float DiskPic(Graphics g, float x, float y, float w, string st)
         {
             double ceil = HN(RV("Ceiling"), @"([\d,.]+)\s*MB/s"), rd = HN(RV("Read"), @"([\d,.]+)\s*MB/s"), wr = HN(RV("Write"), @"([\d,.]+)\s*MB/s"), lat = HN(RV("One small read"), @"([\d.]+)\s*ms");
             var series = Regex.Matches(RV("Write speed each"), @"\d+").Cast<Match>().Select(m => double.Parse(m.Value, CultureInfo.InvariantCulture)).ToList();
             if (double.IsNaN(rd) && double.IsNaN(wr) && st == "YOUR RESULT") return y;   /* nothing was read or written: no bars */
-            if (double.IsNaN(ceil)) ceil = 3500;
+            bool mine = st == "YOUR RESULT", noCeil = mine && double.IsNaN(ceil); if (noCeil) ceil = Math.Max(1, Math.Max(double.IsNaN(rd) ? 0 : rd, double.IsNaN(wr) ? 0 : wr)); else if (double.IsNaN(ceil)) ceil = 3500;   /* a link that couldn't be read has no ceiling: the bars are against the faster of the two, and no share is said */
+            Func<string, double, Color> col = (n, v) => double.IsNaN(v) ? Theme.Track : DiskCol(RRow(n));   /* the row's own answer: a fast SSD's 19% of its link was a red bar over a green row */
             var r = VisCard(g, x, y, w, 400 * S, "THIS DISK AGAINST ITS OWN CEILING", st);
             float bx = r.X + 110 * S, bw = r.Width - 260 * S, by = r.Y + 46 * S;
             foreach (var t in new[] { Tuple.Create("Read", rd), Tuple.Create("Write", wr) })
             {
                 VText(g, L.T(t.Item1), Draw.fBodyB, Theme.Ink, r.X + 18 * S, by); Theme.Fill(g, new RectangleF(bx, by + 2 * S, bw, 16 * S), 5 * S, Theme.Soft);
-                double f = double.IsNaN(t.Item2) ? 0 : Math.Min(1, t.Item2 / ceil); Color c = f < 0.2 ? Theme.Red : f < 0.4 ? Theme.Amber : Theme.Green;
+                double f = double.IsNaN(t.Item2) ? 0 : Math.Min(1, t.Item2 / ceil); Color c = col(t.Item1, t.Item2);
                 Theme.Fill(g, new RectangleF(bx, by + 2 * S, Math.Max(4 * S, bw * (float)f), 16 * S), 5 * S, c);
-                VText(g, double.IsNaN(t.Item2) ? "-" : HwSpecs.Fmt(t.Item2) + " MB/s · " + (100 * f).ToString("0", CultureInfo.CurrentCulture) + "%", Draw.fSmall, Theme.Sub, bx + bw + 10 * S, by + 1 * S); by += 30 * S;
+                VText(g, double.IsNaN(t.Item2) ? "-" : HwSpecs.Fmt(t.Item2) + " MB/s" + (noCeil ? "" : " · " + (100 * f).ToString("0", CultureInfo.CurrentCulture) + "%"), Draw.fSmall, Theme.Sub, bx + bw + 10 * S, by + 1 * S); by += 30 * S;
             }
-            VText(g, L.T("ceiling") + " " + HwSpecs.Fmt(ceil) + " MB/s", Draw.fTiny, Theme.Sub, bx + bw - 90 * S, by - 4 * S);
+            if (!noCeil) VText(g, L.T("ceiling") + " " + HwSpecs.Fmt(ceil) + " MB/s", Draw.fTiny, Theme.Sub, bx + bw - 90 * S, by - 4 * S);
             // the write curve
             var gr = new RectangleF(r.X + 60 * S, by + 20 * S, r.Width - 340 * S, 150 * S);
             using (var p = new Pen(Theme.Line, 1 * S)) g.DrawRectangle(p, gr.X, gr.Y, gr.Width, gr.Height);
@@ -198,7 +200,7 @@ namespace AdeeboMeter
             {
                 double smax = Math.Max(series.Max(), 1) * 1.1; var pts = series.Select((v, i) => new PointF(gr.X + gr.Width * i / (series.Count - 1), gr.Bottom - gr.Height * (float)(v / smax))).ToArray();
                 using (var p = new Pen(VPurple, 2.5f * S)) g.DrawLines(p, pts);
-                string cliff = RV("Write cache runs out"); if (cliff != "") VText(g, "↓ " + L.T("cache full") + ": " + Cut(cliff, 60), Draw.fSmall, Theme.Red, gr.X + 10 * S, gr.Bottom + 6 * S);
+                string cliff = RV("Write cache runs out"); if (cliff != "") VText(g, "↓ " + L.T("cache full") + ": " + Cut(cliff, 60), Draw.fSmall, DiskCol(RRow("Write cache runs out")), gr.X + 10 * S, gr.Bottom + 6 * S);
                 VText(g, HwSpecs.Fmt(smax / 1.1) + " MB/s", Draw.fTiny, Theme.Sub, r.X + 14 * S, gr.Y);
             }
             // one small read on a log scale: SSD 0.1 ms, eMMC 1 ms, spinning disk 10 ms
@@ -207,7 +209,7 @@ namespace AdeeboMeter
             using (var p = new Pen(Theme.Line, 6 * S) { StartCap = LineCap.Round, EndCap = LineCap.Round }) g.DrawLine(p, lx, ly, lx + lw, ly);
             Func<double, float> LX = ms => lx + lw * (float)((Math.Log10(Math.Max(0.02, Math.Min(50, ms))) + 1.7) / 3.4);
             foreach (var t in new[] { Tuple.Create(0.1, "SSD"), Tuple.Create(1.0, "eMMC"), Tuple.Create(10.0, "spinning") }) { VTextC(g, t.Item2, Draw.fTiny, Theme.Sub, LX(t.Item1), ly + 10 * S, 60 * S); VTextC(g, t.Item1.ToString("0.#", CultureInfo.CurrentCulture) + " ms", Draw.fTiny, Theme.Sub, LX(t.Item1), ly + 24 * S, 60 * S); }
-            if (!double.IsNaN(lat)) { Color c = lat > 2.5 ? Theme.Red : lat > 0.6 ? Theme.Amber : Theme.Green; using (var b = new SolidBrush(c)) g.FillEllipse(b, LX(lat) - 8 * S, ly - 8 * S, 16 * S, 16 * S); VTextC(g, HwSpecs.Fmt(lat) + " ms", Draw.fBodyB, c, LX(lat), ly - 30 * S, 80 * S); }
+            if (!double.IsNaN(lat)) { Color c = col("One small read", lat); using (var b = new SolidBrush(c)) g.FillEllipse(b, LX(lat) - 8 * S, ly - 8 * S, 16 * S, 16 * S); VTextC(g, HwSpecs.Fmt(lat) + " ms", Draw.fBodyB, c, LX(lat), ly - 30 * S, 80 * S); }
             VFoot(g, r, Cut(Or(RV("Verdict"), "Bars: how close it gets to the most its kind and link allow. The curve: a sudden drop = the SSD's write cache filled."), 230));
             return r.Bottom + 14 * S;
         }
@@ -382,7 +384,7 @@ namespace AdeeboMeter
                     catch (Exception e) { if (e is OutOfMemoryException) throw; rows.Add(R(3, "Camera", "couldn't open the Camera app: " + e.Message, "")); }
                     int lv = rows.Max(o => o[0] == "3" ? 0 : int.Parse(o[0], CultureInfo.InvariantCulture));
                     bool noMic = double.IsNaN(peak);   /* 19 Dec (T22-2): a microphone not found is never said to work */
-                    rows.Insert(0, R(lv == 0 && noMic ? 3 : lv, "Verdict", lv != 0 ? "Something didn't work - see below." : noMic ? "Both speakers work - no microphone was found to test." : "Both speakers and the microphone work.", ""));
+                    rows.Insert(0, R(lv == 0 && noMic ? 3 : lv, "Verdict", lv == 1 ? "The sound works, but the microphone is very quiet - see below." : lv != 0 ? "Something didn't work - see below." : noMic ? "Both speakers work - no microphone was found to test." : "Both speakers and the microphone work.", ""));
                 }
             }
             catch (Exception e) { if (e is OutOfMemoryException) throw; rows.Add(R(3, "Verdict", "The test couldn't open: " + e.Message, "")); }
