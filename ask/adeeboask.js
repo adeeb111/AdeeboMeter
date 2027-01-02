@@ -39,7 +39,7 @@ export function appMapOf(reg) {
 
 /** What AdeeboMeter's checks are, for MindBot to find them by (Host.can): each with all the Toolbox says of it. The registry's own words, none written for this. */
 export function canOf(reg) {
-  return (reg.checks || []).map(c => ({ id: c.id, title: c.title, called: c.called || '', about: [String(c.what || '').replace(/\s*Use it for: [^.]*\./, '').replace(/Returns rows[^:]*:/, '').replace(/Pure arithmetic, nothing sent\./, ''), c.about || '', ...(c.inputs || []).map(i => `${i.label} ${i.hint}`)] }));
+  return (reg.checks || []).map(c => ({ id: c.id, title: c.title, called: c.called || '', finds: c.finds || [], of: c.of || [], about: [String(c.what || '').replace(/\s*Use it for: [^.]*\./, '').replace(/Returns rows[^:]*:/, '').replace(/Pure arithmetic, nothing sent\./, ''), c.about || '', ...(c.inputs || []).map(i => `${i.label} ${i.hint}`)] }));
 }
 
 /** The best entries of the registry for some words, by how many of their words match. */

@@ -503,8 +503,8 @@ namespace AdeeboMeter
             return l ?? new List<object>();
         }
 
-        // the checks for the page, each with what the Toolbox says of it besides its title: MindBot finds a check by these words
-        static List<object> WithAbout(List<object> l) { return (l ?? new List<object>()).OfType<Dictionary<string, object>>().Select(c => (object)new Dictionary<string, object>(c) { { "called", FullView.AskCalled(S(c, "id")) }, { "about", FullView.AskAbout(S(c, "id")) } }).ToList(); }
+        // the checks for the page, each with what it finds out and of what (AskChecks: MindBot finds it by these two), and what the Toolbox says of it besides its title
+        static List<object> WithAbout(List<object> l) { return (l ?? new List<object>()).OfType<Dictionary<string, object>>().Select(c => (object)new Dictionary<string, object>(c) { { "called", FullView.AskCalled(S(c, "id")) }, { "about", FullView.AskAbout(S(c, "id")) }, { "finds", FullView.AskStates(S(c, "id"))[0].Select(x => (object)x).ToList() }, { "of", FullView.AskStates(S(c, "id"))[1].Select(x => (object)x).ToList() } }).ToList(); }
         // ---------- what MindBot is given: AdeeboMeter's own registry, nothing written for it
         Dictionary<string, object> Registry()
         {
