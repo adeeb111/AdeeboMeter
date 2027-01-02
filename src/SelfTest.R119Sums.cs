@@ -19,6 +19,14 @@ namespace AdeeboMeter
             /* the examples and the wanted texts are written with a dot and a comma, so the numbers are printed that way here */
             Action<Action> us = f => { var was = Thread.CurrentThread.CurrentCulture; try { Thread.CurrentThread.CurrentCulture = CultureInfo.GetCultureInfo("en-US"); f(); } finally { Thread.CurrentThread.CurrentCulture = was; } };
 
+            T("checks state what they find out and of what", () =>
+            {
+                /* Ask finds a check by these two fields (AskChecks): one that states nothing is never offered, and a sentence in them would be an example question */
+                var bad = new List<string>(); var ids = new HashSet<string>(FullView.AskChecksStated());
+                foreach (var id in ids) { var s = FullView.AskStates(id); if (s[0].Length == 0 || s[1].Length == 0) bad.Add(id + " leaves a field empty"); foreach (var x in s[0].Concat(s[1])) if (x.Split(' ').Length > 3 || x.IndexOf('?') >= 0) bad.Add(id + ": \"" + x + "\" is no name of a thing or a finding"); if (Explain.Term("tb." + id) == null) bad.Add(id + " is no check"); }
+                var l = Mcp.CheckList != null ? Mcp.CheckList() : null; if (l != null) foreach (var c in l.OfType<Dictionary<string, object>>()) if (c.ContainsKey("id") && !ids.Contains(c["id"] as string)) bad.Add((c["id"] as string) + " states nothing (src/Ask/AskChecks.cs)");
+                done(ids.Count + " checks state both", bad);
+            });
             T("r119 sums: futures take the price as quote pages show it", () => us(() =>
             {
                 var bad = new List<string>(); Func<string, string, List<string[]>> fut = (c, p) => Calc.Door("futures", new[] { c, p, "1", "" }, a => Calc.FuturesCalc(a[0], a[1], a[2], a[3]));

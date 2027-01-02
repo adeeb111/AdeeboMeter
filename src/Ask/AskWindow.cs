@@ -203,7 +203,7 @@ namespace AdeeboMeter
                 case "checks": Off(id, () => WithAbout(Checks() as List<object>)); return;   /* off this thread: the checks list asks the window thread itself */
                 case "environment": Off(id, () => Machine(M)); return;
                 case "diagnose": Reply(id, true, Diagnose(S(args, "text"), S(args, "kind"), S(args, "sure") == "1")); return;
-                case "askapp": { string q1 = S(args, "text"), c1 = S(args, "ctx"), s1 = S(args, "said"), u1 = S(args, "use"); Off(id, () => (object)AskApp(q1, c1, s1, u1)); return; }   /* what AdeeboMeter can do, in plain words (AskDo): its readings, checks, pages and settings */
+                case "askapp": { string q1 = S(args, "text"), c1 = S(args, "ctx"), s1 = S(args, "said"), u1 = S(args, "use"), h1 = S(args, "compares"); Off(id, () => (object)AskApp(q1, c1, s1, u1, h1)); return; }   /* what AdeeboMeter can do, in plain words (AskDo): its readings, checks, pages and settings */
                 case "notnow":   /* "no, wait": the page can say Not now for the person, never Run - and a running check of this chat is stopped */
                     {
                         bool any = showing != null; while (showing != null) Answer(false); var stop = StopJobs(); bool quick = going > 0;
@@ -232,11 +232,11 @@ namespace AdeeboMeter
         internal void GoForTest(string call, Dictionary<string, object> a) { Go(-2.0, call, a); }
         internal int JobsNow { get { return jobs.Count; } }
         protected override void Dispose(bool disposing) { if (disposing) StopJobs(); base.Dispose(disposing); }
-        internal Dictionary<string, object> AskApp(string text, string ctx, string said = "", string use = "")
+        internal Dictionary<string, object> AskApp(string text, string ctx, string said = "", string use = "", string compares = "")
         {
             var l = checksKept; if (l == null) l = Checks() as List<object>;
             if (use != "") return AskDo.Use(use, text, M, l) ?? new Dictionary<string, object>();
-            return AskDo.Answer(text, ctx, M, l, lastDone, said) ?? new Dictionary<string, object>();
+            AskDo.Holds(compares); try { return AskDo.Answer(text, ctx, M, l, lastDone, said) ?? new Dictionary<string, object>(); } finally { AskDo.Holds(""); }   /* what it holds against what, as MindBot read it */
         }
         static string S(Dictionary<string, object> m, string k) { object v; return m != null && m.TryGetValue(k, out v) && v is string ? (string)v : ""; }
 

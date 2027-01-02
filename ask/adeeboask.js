@@ -145,10 +145,6 @@ function ownWhy(why) {
   why.splice(0, why.length, ...kept);
 }
 
-/* a sentence that asks to forget something: taken widely, as all it costs is this page's own few words */
-const FORGETS = /\b(?:forg[eo]t\w*|erase\w*|delete\w*|remove\w*|wipe\w*|take (?:it|that|this) back|undo)\b/i;
-/* ... and one that asks it to forget what it was told: only then does the copy made before an update go ("remove an app" is no such thing) */
-const TOLD_GONE = /\bforget\b|\b(?:erase|wipe|delete|remove)\b.*\b(?:memory|everything|what (?:i|you)|i (?:said|told)|that|my name)\b|\btake (?:it|that|this) back\b/i;
 const takesAway = c => !!c && Object.keys(c).some(k => /^(?:forget|correct|reject|merge|rename|edit)/.test(k));
 /** Who wrote an answer, in one line under "How I got this". by: 'mindbot', 'measure' (MindBot read the sentence, AdeeboMeter's
  *  numbers answered), 'app' (AdeeboMeter, chosen by MindBot among all that was found) or 'adapter' (a yes to what was offered). */
@@ -188,6 +184,7 @@ function journal(R, text) {
 export function askBot({ mindbot, registry, bridge, store }) {
   let measured = null, lastProblem = '';
   const host = makeHost(registry, bridge, m => { measured = m; lastProblem = m.intent || ''; }, bridge && (m => hears(m)), bridge && ((id, m) => uses(id, m)));
+  host.onForgot = all => letGo(all);   /* MindBot says when something really was forgotten, in whatever words: no word of a message decides it ("how do I forget a Wi-Fi network" forgets nothing) */
   const bot = mindbot.createMindBot({ host, space: 'adeebometer', autoStudy: false, ...(store ? { store } : {}) });
   const knows = { docs: [], code: [], commands: [], packages: [] };
   const infos = new WeakMap();
@@ -201,18 +198,15 @@ export function askBot({ mindbot, registry, bridge, store }) {
     life++; told = ctx = lastProblem = ''; lastOffer = lastFlow = measured = null;
     if (bridge && bridge.forgot) bridge.forgot(!!all);   /* the page drops what it keeps beside MindBot, and the copy made before an update */
   };
-  const dropWords = () => { life++; told = ctx = lastProblem = ''; lastOffer = lastFlow = measured = null; };
   async function respond(text, s) {
     /* Journey asks a question once more, to compare: it only looks, so this chat's own thread is put back after it */
     if (s && s.looks) {
-      const was = [told, ctx, lastProblem, lastOffer, lastFlow];
-      try { return await answer(text, s); } finally { [told, ctx, lastProblem, lastOffer, lastFlow] = was; }
+      const was = [told, ctx, lastProblem, lastOffer, lastFlow], at = life;
+      try { return await answer(text, s); } finally { [told, ctx, lastProblem, lastOffer, lastFlow] = at === life ? was : ['', '', '', null, null]; }   /* (what was forgotten meanwhile does not come back) */
     }
     /* a thing told, put right in Journey: MindBot's alone */
     if (s && s.chat === 'journey') return bot.respond(text, s);
-    const forgets = FORGETS.test(text || ''); if (forgets) dropWords();
     const at = life, out = await answer(text, s), info = infos.get(out) || {};
-    if (forgets && TOLD_GONE.test(text || '')) letGo(/\b(?:everything|all)\b/i.test(text));
     if (at !== life) { told = ctx = ''; lastOffer = lastFlow = null; }   /* forgotten while this was being answered */
     else if (info.by !== 'mindbot' && !info.mixed) told = (told + '\n' + ((out && (mindbot.replyText ? mindbot.replyText(out) : out.text)) || '')).slice(-4000);
     if (s && Array.isArray(s.why)) s.why.push(whoSays(info));
@@ -236,7 +230,7 @@ export function askBot({ mindbot, registry, bridge, store }) {
       if (Array.isArray(lines) && lines.length) return has('netfacts', { text: lines.join('\n'), covers: text.match(MY_NET)[0], live: true }, { ctx: JSON.stringify({ did: 'netfacts', q: text.slice(0, 200) }), read: true });
     }
     /* (a message that was put right stands by itself: the words of the answer before would be added a second time. Asked to dig something up or to show it, AdeeboMeter looks for that thing by itself too: an answer goes before an offer, and the asking words, "find out", are no part of it) */
-    const ask = async (q, c) => { const a = await bridge.call('askapp', { text: q, ctx: c, said: told }); return (a && a.ok && a.data) || {}; };
+    const h = m.compares, compares = h ? [h.part, h.than || '', h.from || '', h.to || ''].join('|') : '', ask = async (q, c) => { const a = await bridge.call('askapp', { text: q, ctx: c, said: told, ...(compares ? { compares } : {}) }); return (a && a.ok && a.data) || {}; };
     const kind = x => (typeof x.text === 'string' && x.text ? (OFFERS.test(didOf(x)) ? 1 : 2) + (x.strange ? 0 : 0.5) : x.problem ? 0.5 : 0);
     let d = await ask(text, m.typed.trim() === text.trim() ? ctx : '');
     if (m.of) { const e = await ask(m.of, ''); if (kind(e) > kind(d) || kind(e) === 2.5) d = e; }

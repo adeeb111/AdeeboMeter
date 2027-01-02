@@ -1,6 +1,7 @@
 /* Builds Ask's page from a MindBot checkout, and pins it.
      node tools/ask/build.mjs <MindBot checkout>          the whole thing, moving the pin to that commit, with MindBot's small package (mindbot)
      node tools/ask/build.mjs --plus <MindBot checkout>   the same with the package that has the 27 MB reading model (mindbot-plus)
+     node tools/ask/build.mjs --check                     whether ask/mindbot matches the pin, and ask/app.js the sources it is built from
      node tools/ask/build.mjs --page <MindBot checkout>   app.js and mindbot.css only, from the pinned commit; package and pin stay
    Adeeb, 1 Jan 2027: "I think I will let it try both the sdks". --plus is the one switch: nothing else of AdeeboMeter differs. What the model needs follows
    the package: the page may compile WebAssembly only with it (ask/index.html), and V8's lite mode is off only with it (WebView2Host.LeanArgs).
@@ -32,11 +33,21 @@ function treeOf() {
   const list = files.map(rel).sort().map(r => createHash('sha256').update(readFileSync(join(ask, 'mindbot', r))).digest('hex') + '  ' + r + '\n').join('');
   return { tree: createHash('sha256').update(list).digest('hex').slice(0, 16), count: files.length };
 }
+/* what the page is built from in this repo, and the page itself: both stand in the first line of ask/app.js, so that an app.js older than its sources, merged by hand
+   or edited is found (2 Jan 2027: it was older than ask/adeeboask.js, and nothing said so). The line ends of a checkout don't count */
+const SOURCES = ['ask/adeeboask.js', 'tools/ask/main.ts', 'tools/ask/build.mjs', 'tools/ask/ahead.mjs'];
+const hashOf = text => createHash('sha256').update(text.replace(/\r\n/g, '\n')).digest('hex').slice(0, 16);
+const sourcesNow = () => hashOf(SOURCES.map(f => f + '\n' + readFileSync(join(repo, f), 'utf8')).join('\n'));
+function pageMatches() {
+  const [first, ...rest] = readFileSync(join(ask, 'app.js'), 'utf8').replace(/\r\n/g, '\n').split('\n'), said = /\bMindBot ([0-9a-f]{7}) .*\bsources ([0-9a-f]{16}), page ([0-9a-f]{16})/.exec(first) || [], pinned = (/^commit ([0-9a-f]{7})/m.exec(readFileSync(join(ask, 'MINDBOT-PIN.txt'), 'utf8')) || [])[1];
+  return !said[2] ? 'it does not say what it was built from' : said[2] !== sourcesNow() ? 'it is older than its sources (' + SOURCES.join(', ') + ')' : said[3] !== hashOf(rest.join('\n')) ? 'it was edited or merged by hand' : said[1] !== pinned ? `it was built from MindBot ${said[1]}, and ${pinned} is pinned` : '';
+}
 if (process.argv[2] === '--check') {
   const want = (/^tree .*: ([0-9a-f]{16})$/m.exec(readFileSync(join(ask, 'MINDBOT-PIN.txt'), 'utf8')) || [])[1];
   const { tree, count } = treeOf();
   console.log(tree === want ? `ask/mindbot matches the pin (${count} files, ${tree})` : `ask/mindbot does NOT match the pin: ${tree}, pinned ${want}`);
-  process.exit(tree === want ? 0 : 1);
+  const old = pageMatches(); console.log(old ? `ask/app.js does NOT match: ${old}. Merge the sources, then run tools/ask/build.mjs again; never merge app.js` : 'ask/app.js matches its sources');
+  process.exit(tree === want && !old ? 0 : 1);
 }
 const flags = process.argv.slice(2).filter(a => a.startsWith('--')), odd = flags.filter(f => f !== '--page' && f !== '--plus');
 if (odd.length || flags.length > 1) throw new Error('One of --plus, --page or --check, or none: ' + flags.join(' '));
@@ -143,6 +154,8 @@ await build({
 /* 21 Dec PC bench: the Memory map drew black circles with unreadable names - since MindBot 31449b9 the Memory and Academy
    styles live with those screens in its SDK, and MindBot's own site build puts them into style.css at its @screens mark
    (scripts/screen-styles.mjs). Done the same way here; a MindBot from before that has them in style.css already */
+{ /* (the first line says what the page is made of: see pageMatches) */
+  const page = join(ask, 'app.js'), [first, ...rest] = readFileSync(page, 'utf8').split('\n'); writeFileSync(page, [first.replace(/ \*\/$/, ` sources ${sourcesNow()}, page ${hashOf(rest.join('\n'))} */`), ...rest].join('\n')); }
 const screens = join(mb, 'scripts', 'screen-styles.mjs'), siteCss = readFileSync(join(mb, 'site', 'style.css'), 'utf8');
 writeFileSync(join(ask, 'mindbot.css'), withoutAcademy(existsSync(screens) ? (await import(pathToFileURL(screens).href)).styled(siteCss) : siteCss));
 /* Journey is the package's (ask/mindbot/journey.js and journey.css): this stops when it is older than Ask needs, or when app.js has one built in */

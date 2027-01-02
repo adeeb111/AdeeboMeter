@@ -11,7 +11,7 @@ namespace AdeeboMeter
     //   second   what it finds out: a property, a state, a verdict or a result that it really reports, one to three words each
     //   third    of what: the thing, in the words the Toolbox has for it; all the words of one name have to be in the question
     // They say what the check does. No question and no wording that somebody used goes in here: a question that is not found is found by
-    // reading it better (MindBot), or the check says too little of itself. Every check in the list has to be here (SelfTest: "checks state").
+    // reading it better (MindBot), or the check says too little of itself. Every check in the list has to be here (SelfTest: "checks state what they find out").
     sealed partial class FullView
     {
         static readonly string[][] ToolStates = {
@@ -182,6 +182,7 @@ namespace AdeeboMeter
             var d = toolStates; if (d == null) { d = ToolStates.ToDictionary(x => x[0], x => new[] { Listed(x[1]), Listed(x[2]) }); toolStates = d; }
             string[][] s; return d.TryGetValue(id ?? "", out s) ? s : new[] { new string[0], new string[0] };
         }
+        internal static IEnumerable<string> AskChecksStated() { return ToolStates.Select(x => x[0]); }
         static string[] Listed(string s) { return s.Split(',').Select(x => x.Trim()).Where(x => x != "").ToArray(); }
     }
 }
