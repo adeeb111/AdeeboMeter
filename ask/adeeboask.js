@@ -37,6 +37,11 @@ export function appMapOf(reg) {
   return out;
 }
 
+/** What AdeeboMeter's checks are, for MindBot to find them by (Host.can): each with all the Toolbox says of it. The registry's own words, none written for this. */
+export function canOf(reg) {
+  return (reg.checks || []).map(c => ({ id: c.id, title: c.title, called: c.called || '', about: [String(c.what || '').replace(/\s*Use it for: [^.]*\./, '').replace(/Returns rows[^:]*:/, '').replace(/Pure arithmetic, nothing sent\./, ''), c.about || '', ...(c.inputs || []).map(i => `${i.label} ${i.hint}`)] }));
+}
+
 /** The best entries of the registry for some words, by how many of their words match. */
 function bestOf(list, text, wordsOf, most) {
   const q = new Set(words(text)); if (!q.size) return [];
@@ -45,7 +50,7 @@ function bestOf(list, text, wordsOf, most) {
 }
 
 /** MindBot's host: what only AdeeboMeter has. onMeasured(m) hears each measurement AdeeboMeter gave; hear(m) is its part in every message. */
-export function makeHost(reg, bridge, onMeasured, hear) {
+export function makeHost(reg, bridge, onMeasured, hear, use) {
   const persona = text => {
     const t = text.toLowerCase();
     if (!/\b(talk|speak|be|mode|persona|voice|switch|change|set|use)\b/.test(t)) return null;
@@ -53,14 +58,8 @@ export function makeHost(reg, bridge, onMeasured, hear) {
     for (const m of reg.moods || []) if (new RegExp(`\\b${m.id}\\b`).test(t) || t.includes(m.name.toLowerCase())) return { step: 'mood', id: m.id, label: 'Mood: ' + m.name };
     return null;
   };
-  const run = text => {
-    const t = text.toLowerCase();
-    if (!/^(please |can you |could you |pls )?(run|start|do|check|test|measure|scan|ping|trace)\b/.test(t)) return null;
-    const c = bestOf(reg.checks || [], text, x => words(x.title + ' ' + x.id), 1)[0];
-    return c ? { step: 'check', id: c.id, label: c.title, level: 2 } : null;
-  };
   const read = async text => {
-    const s = persona(text) || run(text);
+    const s = persona(text);   /* (a check is found by MindBot in the app's own list: can) */
     return { steps: s ? [s] : [], heard: [], fixed: [], questions: [], notes: [], name: s ? s.label : '', followUp: false };
   };
   return {
@@ -70,7 +69,7 @@ export function makeHost(reg, bridge, onMeasured, hear) {
     /* a network app: addresses and names are what it's about, so answers show them (MindBot hides them otherwise) */
     notPrivate: ['IP address', 'MAC address', 'host name'],
     actsOnFiles: false,
-    ...(hear ? { hear } : {}),
+    ...(hear ? { hear } : {}), ...(hear && use ? { use, can: canOf(reg) } : {}),
     /* MindBot held the page's thread 3 s or more: a line in AdeeboMeter's log */
     onHang: h => { void bridge.call('hang', { ms: String(Math.round(h.lateMs)), doing: String(h.doing || '').slice(0, 120) }); },
     /* a problem or a what's-wrong question: AdeeboMeter reads it and its live numbers; null when it isn't sure */
@@ -188,34 +187,33 @@ function journal(R, text) {
  *  what MindBot really keeps. info(reply) says who answered, and the check to offer. */
 export function askBot({ mindbot, registry, bridge, store }) {
   let measured = null, lastProblem = '';
-  const host = makeHost(registry, bridge, m => { measured = m; lastProblem = m.intent || ''; }, bridge && (m => hears(m)));
+  const host = makeHost(registry, bridge, m => { measured = m; lastProblem = m.intent || ''; }, bridge && (m => hears(m)), bridge && ((id, m) => uses(id, m)));
   const bot = mindbot.createMindBot({ host, space: 'adeebometer', autoStudy: false, ...(store ? { store } : {}) });
   const knows = { docs: [], code: [], commands: [], packages: [] };
   const infos = new WeakMap();
-  /* ctx: the few words AdeeboMeter gave with its last answer, handed back so "and yesterday?" keeps the subject.
-     maybe: the sentence it asked about ("Did you mean ...?") */
-  let lastOffer = null, lastFlow = null, ctx = '', maybe = '', told = '';
+  /* ctx: the few words AdeeboMeter gave with its last answer, handed back so "and yesterday?" keeps the subject */
+  let lastOffer = null, lastFlow = null, ctx = '', told = '';
   const flowIn = l => (l || []).find(c => c && /^flow_ready:/.test(c.call || '')) || null;
   /* told: AdeeboMeter's own answers in this chat, the newest 4,000 letters, so "you said ..." can be checked against its
      readings. Never MindBot's: those can hold what the person told it, and a copy here outlived a "forget" (1 Jan 2027) */
   let life = 0;
   const letGo = all => {
-    life++; told = ctx = maybe = lastProblem = ''; lastOffer = lastFlow = measured = null;
+    life++; told = ctx = lastProblem = ''; lastOffer = lastFlow = measured = null;
     if (bridge && bridge.forgot) bridge.forgot(!!all);   /* the page drops what it keeps beside MindBot, and the copy made before an update */
   };
-  const dropWords = () => { life++; told = ctx = maybe = lastProblem = ''; lastOffer = lastFlow = measured = null; };
+  const dropWords = () => { life++; told = ctx = lastProblem = ''; lastOffer = lastFlow = measured = null; };
   async function respond(text, s) {
     /* Journey asks a question once more, to compare: it only looks, so this chat's own thread is put back after it */
     if (s && s.looks) {
-      const was = [told, ctx, maybe, lastProblem, lastOffer, lastFlow];
-      try { return await answer(text, s); } finally { [told, ctx, maybe, lastProblem, lastOffer, lastFlow] = was; }
+      const was = [told, ctx, lastProblem, lastOffer, lastFlow];
+      try { return await answer(text, s); } finally { [told, ctx, lastProblem, lastOffer, lastFlow] = was; }
     }
     /* a thing told, put right in Journey: MindBot's alone */
     if (s && s.chat === 'journey') return bot.respond(text, s);
     const forgets = FORGETS.test(text || ''); if (forgets) dropWords();
     const at = life, out = await answer(text, s), info = infos.get(out) || {};
     if (forgets && TOLD_GONE.test(text || '')) letGo(/\b(?:everything|all)\b/i.test(text));
-    if (at !== life) { told = ctx = maybe = ''; lastOffer = lastFlow = null; }   /* forgotten while this was being answered */
+    if (at !== life) { told = ctx = ''; lastOffer = lastFlow = null; }   /* forgotten while this was being answered */
     else if (info.by !== 'mindbot' && !info.mixed) told = (told + '\n' + ((out && (mindbot.replyText ? mindbot.replyText(out) : out.text)) || '')).slice(-4000);
     if (s && Array.isArray(s.why)) s.why.push(whoSays(info));
     return out;
@@ -255,14 +253,16 @@ export function askBot({ mindbot, registry, bridge, store }) {
       const r = await bridge.call('diagnose', { text, kind: d.problem, sure: '1' }), x = r && r.ok && r.data;
       if (x && x.sure && Array.isArray(x.lines) && x.lines.length) return has('problem', { text: [x.lead, ...x.lines].filter(Boolean).join('\n'), covers, live: true, unsure: true }, { offer: x.offer || null, chips: x.next ? [x.next] : [], ctx: JSON.stringify({ did: 'problem:' + (x.intent || d.problem), q: text.slice(0, 200) }) });
     }
-    if (typeof d.maybe === 'string' && d.maybe) return has('maybe', { text: `Did you mean "${d.maybe}"? Say yes, or ask it that way.`, covers: d.maybe, is: 'offer' }, { maybe: d.maybe });
     return null;
+  }
+  /* one of its checks, which MindBot found by what the Toolbox says of it: worked out at once where it is a sum and the message has all it takes, else offered */
+  async function uses(id, m) {
+    const a = await bridge.call('askapp', { text: m.text, ctx: '', said: '', use: id }), d = (a && a.ok && a.data) || {}; if (typeof d.text !== 'string' || !d.text) return null;
+    return has('use:' + id, { text: d.text, covers: Array.isArray(d.covers) ? d.covers : [], ...(OFFERS.test(didOf(d)) ? { is: 'offer' } : {}), ...(d.offer ? { offers: [{ call: d.offer.call, label: d.offer.label }] } : {}) }, d);
   }
   const byApp = r => (r && r.app && heard.has(r.app) ? r : r && r.kind === 'multi' ? (r.parts || []).map(p => byApp(p.reply)).find(Boolean) : undefined);
   async function turn(text, s, J) {
     const t0 = performance.now(), why = s && Array.isArray(s.why) ? s.why : [];
-    if (maybe && YES.test(text || '')) text = maybe;
-    maybe = '';
     /* a yes to what was just offered: its Run card comes up (the person still presses Run) */
     const go = (offer, say, line) => {
       const out = { kind: 'say', text: offer.label.replace(/\s*\(.*\)\s*$/, '') + say }; lastOffer = lastFlow = null;
@@ -282,12 +282,11 @@ export function askBot({ mindbot, registry, bridge, store }) {
         const c = await bridge.call('notnow', {}); lastOffer = null;
         if (c && c.ok && c.data && typeof c.data.say === 'string' && c.data.say && out.kind === 'say') out = { ...out, text: c.data.say };
       } else { lastFlow = flowIn(chips) || (d.keep ? lastFlow : null); lastOffer = d.offer || (d.keep ? lastOffer : null); if (typeof d.ctx === 'string') ctx = d.ctx; }
-      if (d.maybe) maybe = d.maybe;
       Object.assign(info, { offer: d.offer || null, chips, go: !!(d.go && d.offer), mixed: out.kind === 'multi' });
     } else {
       ctx = measured && lastProblem ? JSON.stringify({ did: 'problem:' + lastProblem, q: String(text || '').slice(0, 200) }) : '';
       /* (its offer stands under MindBot's own answer: "the printer will not print" is kept, and the check is there to run) */
-      const under = reply.offers && reply.offers[0] && (heard.get('app') || {}).offer; if (under) lastFlow = null;
+      const label = reply.offers && reply.offers[0] && reply.offers[0].label, under = label && [...heard.values()].map(d => d.offer).find(o => o && o.label === label); if (under) lastFlow = null;
       Object.assign(info, { offer: under || reply.offer || (measured && measured.offer) || null, chips: measured && measured.next ? [measured.next] : [] });
       if (out.kind === 'none' && !(out.text || '').trim()) out = { ...out, text: NOT_UNDERSTOOD };
       lastOffer = info.offer; lastFlow = flowIn(info.chips);

@@ -56,4 +56,13 @@ const { journeyOf } = await import('../../ask/mindbot/journey.js'), J = journeyO
 await J.settled(); const rec = (await J.source.answers()).find(x => x.id === J.of(r)) || { steps: [] };
 is('each place that was asked has its time', rec.ms > 0 && rec.steps.some(s => s.k === 'handed') && rec.steps.every(s => s.k !== 'handed' || s.ms >= 0), JSON.stringify(rec.steps.map(s => [s.k, s.ms])));
 is('... and the answer has its memory, against the limit', !!rec.memory && rec.memory.limit > 0 && rec.memory.after > 0, JSON.stringify(rec.memory));
+/* its checks: MindBot finds them by what the Toolbox says of them, and asks for one by its id */
+{
+  const used = [], checks = [{ id: 'kettle', title: 'Kettle time', called: 'how long until the water boils', what: 'Watts and litres give the minutes. Use it for: tea. Returns rows: minutes.', about: 'Hard water takes no longer.', inputs: [{ label: 'Litres', hint: 'l' }] }, { id: 'lamp', title: 'Lamp check', called: 'a bulb that flickers', what: 'Looks at each bulb.', about: '', inputs: [] }, { id: 'door', title: 'Door log', called: 'who came in', what: 'Lists each opening.', about: '', inputs: [] }];
+  const hand = { forgot: () => {}, call: async (name, a) => { if (name !== 'askapp' || !a.use) return { ok: true, data: {} }; used.push(a.use); return { ok: true, data: a.use === 'kettle' ? { text: 'Boils in: 4 min', did: ['sum:kettle'], covers: ['Kettle time'] } : { text: 'Looks at each bulb.', did: ['check:' + a.use], covers: [], offer: { call: 'run_check', label: 'Run Lamp check', args: { id: a.use } } } }; } };
+  const two = askBot({ mindbot, registry: { ...registry, checks }, bridge: hand, store: { getItem: () => null, setItem: () => {}, removeItem: () => {}, keys: () => [] } }), say = async q => { const r = await two.bot.respond(q, { docs: async () => [], attached: [], model: false, why: [], now: new Date() }); return { text: mindbot.replyText(r), by: two.info(r) }; };
+  let b = await say('How long until the water boils?'); is('a sum it found by the Toolbox\'s words is the answer', /4 min/.test(b.text) && b.by.by === 'app', JSON.stringify(b));
+  b = await say('Why does this bulb flicker?'); is('a check it found is offered, with its Run card', used.at(-1) === 'lamp' && !!b.by.offer, JSON.stringify([b, used]));
+  const n = used.length; b = await say('Who painted the Mona Lisa?'); is('what is about something else asks for none', used.length === n, JSON.stringify(used));
+}
 console.log(bad.length ? bad.length + ' FAILED' : 'ALL PASSED'); process.exit(bad.length ? 1 : 0);

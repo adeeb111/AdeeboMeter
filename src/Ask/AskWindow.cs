@@ -198,10 +198,10 @@ namespace AdeeboMeter
             {
                 case "forgot": Off(id, () => { AskFiles.DropKept(Path.Combine(Program.DataDir, "ask-webview")); return new Dictionary<string, object>(); }); return;   /* nothing forgotten lives on in the copy made before an update */
                 case "registry": Off(id, () => Registry()); return;
-                case "checks": Off(id, () => Checks()); return;   /* off this thread: the checks list asks the window thread itself */
+                case "checks": Off(id, () => WithAbout(Checks() as List<object>)); return;   /* off this thread: the checks list asks the window thread itself */
                 case "environment": Off(id, () => Machine(M)); return;
                 case "diagnose": Reply(id, true, Diagnose(S(args, "text"), S(args, "kind"), S(args, "sure") == "1")); return;
-                case "askapp": { string q1 = S(args, "text"), c1 = S(args, "ctx"), s1 = S(args, "said"); Off(id, () => (object)AskApp(q1, c1, s1)); return; }   /* what AdeeboMeter can do, in plain words (AskDo): its readings, checks, pages and settings */
+                case "askapp": { string q1 = S(args, "text"), c1 = S(args, "ctx"), s1 = S(args, "said"), u1 = S(args, "use"); Off(id, () => (object)AskApp(q1, c1, s1, u1)); return; }   /* what AdeeboMeter can do, in plain words (AskDo): its readings, checks, pages and settings */
                 case "notnow":   /* "no, wait": the page can say Not now for the person, never Run - and a running check of this chat is stopped */
                     {
                         bool any = showing != null; while (showing != null) Answer(false); var stop = StopJobs(); bool quick = going > 0;
@@ -230,9 +230,10 @@ namespace AdeeboMeter
         internal void GoForTest(string call, Dictionary<string, object> a) { Go(-2.0, call, a); }
         internal int JobsNow { get { return jobs.Count; } }
         protected override void Dispose(bool disposing) { if (disposing) StopJobs(); base.Dispose(disposing); }
-        internal Dictionary<string, object> AskApp(string text, string ctx, string said = "")
+        internal Dictionary<string, object> AskApp(string text, string ctx, string said = "", string use = "")
         {
             var l = checksKept; if (l == null) l = Checks() as List<object>;
+            if (use != "") return AskDo.Use(use, text, M, l) ?? new Dictionary<string, object>();
             return AskDo.Answer(text, ctx, M, l, lastDone, said) ?? new Dictionary<string, object>();
         }
         static string S(Dictionary<string, object> m, string k) { object v; return m != null && m.TryGetValue(k, out v) && v is string ? (string)v : ""; }
@@ -500,6 +501,8 @@ namespace AdeeboMeter
             return l ?? new List<object>();
         }
 
+        // the checks for the page, each with what the Toolbox says of it besides its title: MindBot finds a check by these words
+        static List<object> WithAbout(List<object> l) { return (l ?? new List<object>()).OfType<Dictionary<string, object>>().Select(c => (object)new Dictionary<string, object>(c) { { "called", FullView.AskCalled(S(c, "id")) }, { "about", FullView.AskAbout(S(c, "id")) } }).ToList(); }
         // ---------- what MindBot is given: AdeeboMeter's own registry, nothing written for it
         Dictionary<string, object> Registry()
         {
@@ -513,7 +516,7 @@ namespace AdeeboMeter
             return new Dictionary<string, object> {
                 { "about", "Ask: the chat inside AdeeboMeter. It reads the numbers of your PC, your network and your internet line and runs AdeeboMeter's checks when you say so." },
                 { "help", "Ask what's wrong (slow internet, Wi-Fi drops, a slow PC, game lag, call quality), ask what a page or check does, or say \"run a speed test\". I only understand English." },
-                { "pages", pages }, { "checks", checks ?? new List<object>() }, { "problems", AdeeboMeter.Ask.Problems().Select(p => (object)new Dictionary<string, object> { { "id", p.Key }, { "examples", p.Value.Select(x => (object)x).ToList() } }).ToList() }, { "calls", calls }, { "personas", personas }, { "moods", moods },
+                { "pages", pages }, { "checks", WithAbout(checks) }, { "problems", AdeeboMeter.Ask.Problems().Select(p => (object)new Dictionary<string, object> { { "id", p.Key }, { "examples", p.Value.Select(x => (object)x).ToList() } }).ToList() }, { "calls", calls }, { "personas", personas }, { "moods", moods },
                 { "greeting", Lines.Line("app.open", null) }, { "persona", Lines.Who() }, { "bench", Bench },
                 { "colors", new Dictionary<string, object> { { "bg", hex(Theme.Bg) }, { "card", hex(Theme.Card) }, { "ink", hex(Theme.Ink) }, { "muted", hex(Theme.Muted) }, { "line", hex(Theme.Line) }, { "blue", hex(Theme.Blue) }, { "soft", hex(Theme.Soft) } } } };
         }

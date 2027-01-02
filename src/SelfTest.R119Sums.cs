@@ -53,12 +53,7 @@ namespace AdeeboMeter
             }));
             T("r119 sums: every calculator's example is what the tool gives", () => us(() =>
             {
-                var run = new Dictionary<string, Func<string[], List<string[]>>> {
-                    { "stack", a => Calc.Stack(a[0], a[1], a[2]) }, { "vlsm", a => Calc.Vlsm(a[0], a[1]) }, { "bandwidth", a => Calc.Bandwidth(a[0], a[1], a[2]) }, { "binhex", a => Calc.Number(a[0]) }, { "wildcard", a => Calc.Wildcard(a[0]) }, { "v6split", a => Calc.V6Split(a[0], a[1]) },
-                    { "bdp", a => Calc.Bdp(a[0], a[1], a[2]) }, { "units", a => Calc.Units(a[0]) }, { "cellular", a => Calc.Cellular(a[0], a[1], a[2], a[3]) }, { "wifirate", a => Calc.WifiRate(a[0], a[1], a[2]) }, { "linkbudget", a => Calc.LinkBudget(a[0], a[1], a[2], a[3]) }, { "raid", a => Calc.Raid(a[0], a[1], a[2]) },
-                    { "backup", a => Calc.Backup(a[0], a[1], a[2]) }, { "ups", a => Calc.Ups(a[0], a[1], a[2]) }, { "sla", a => Calc.Sla(a[0]) }, { "growth", a => Calc.Growth(a[0], a[1], a[2]) }, { "stream", a => Calc.Stream(a[0], a[1], a[2]) }, { "datause", a => Calc.DataUse(a[0], a[1], a[2]) }, { "plan", a => Calc.Plan(a[0], a[1], a[2]) },
-                    { "tdm", a => Calc.Tdm(a[0], a[1]) }, { "jitterbuf", a => Calc.JitterBuf(a[0], a[1], a[2]) }, { "pnl", a => Calc.Pnl(a[0], a[1], a[2], a[3]) }, { "possize", a => Calc.PosSize(a[0], a[1], a[2], a[3]) }, { "avgcost", a => Calc.AvgCost(a[0], a[1]) }, { "compound", a => Calc.CompoundCalc(a[0], a[1], a[2], a[3]) },
-                    { "pctback", a => Calc.PctBack(a[0]) }, { "tradelat", a => Calc.TradeLat(a[0], a[1], a[2]) }, { "comunits", a => Calc.ComConv(a[0], a[1], a[2]) }, { "futures", a => Calc.FuturesCalc(a[0], a[1], a[2], a[3]) }, { "perunit", a => Calc.PerUnit(a[0], a[1], a[2], a[3]) }, { "tickrate", a => Calc.TickRate(a[0], a[1], a[2]) } };
+                var run = Calc.Sums;
                 var bad = new List<string>(); int n = 0;
                 foreach (var kv in run)
                 {
@@ -73,6 +68,15 @@ namespace AdeeboMeter
                     }
                 }
                 done(n + " example rows of " + run.Count + " calculators are the tool's own", bad);
+            }));
+            T("r119 sums: a sentence in Ask fills a calculator, and what it can't place is never guessed", () => us(() =>
+            {
+                var bad = new List<string>(); Func<string, string, string> ask = (id, q) => { string[] b; var rows = FullView.AskSum(id, q, new List<string>(), new List<string>(), out b); return rows == null ? "" : string.Join(" / ", rows); };
+                foreach (var w in new[] { "raid|How much space do I get from four 8 TB disks in RAID 5?|24 TB", "units|How many megabytes a second is 500 Mbps?|62.5 MB/s", "growth|I have 4 TB of 10 TB used and it grows 20% a year, when is it full?|5.1 years", "plan|Is 100 Mbps enough for two 4K streams and three video calls?|62 Mbps",
+                    "ups|How long will a 600 Wh battery run a 200 W load?|about 2 h", "possize|With a 10000 account, 1% risk, entry 50 and stop 48, how many shares?|Shares: 50", "compound|What does 10000 become in 10 years at 8%?|$21,589", "sla|How much downtime a year is 99.9%?|8.8 h", "comunits|How many bushels of wheat are in a metric tonne?|36.74" })
+                { var p = w.Split('|'); string got = ask(p[0], p[1]); if (got.IndexOf(p[2], StringComparison.Ordinal) < 0) bad.Add(p[0] + ": \"" + Draw.Trunc(got, 120) + "\" has no " + p[2]); }
+                foreach (var w in new[] { "futures|What is one ES contract worth at 6000?", "stack|What's the MTU left inside WireGuard on a 1500 link?", "raid|What is RAID?", "growth|Is my drive full?" }) { var p = w.Split('|'); string got = ask(p[0], p[1]); if (got != "") bad.Add(p[0] + " guessed: " + Draw.Trunc(got, 120)); }
+                done("nine sums asked in a sentence are worked out, four it can't know are not", bad);
             }));
             T("r119 sums: the order game only has lessons with an order", () =>
             {

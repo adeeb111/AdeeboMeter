@@ -36,6 +36,13 @@ namespace AdeeboMeter
             { "avgcost", "-:x|-:x" }, { "compound compoundcalc", "Start with:n|Add each month:n|Rate:%|Years:n" }, { "pctback", "Change:%" },
             { "tradelat", "Round trip:n|Price:p|Volatility:%" }, { "comunits comconv", "Amount:n|-:x|-:x" }, { "futures futurescalc", "-:x|Price:p|Contracts:n|Move:%" },
             { "perunit", "Price:p|-:x|-:x|-:x" }, { "tickrate", "Tick rate:n|Ping:n|Interpolation:n" } };
+        /* every calculator by its name, as the Toolbox runs it: for Ask, which fills the boxes from a sentence, and for the self-test */
+        internal static readonly Dictionary<string, Func<string[], List<string[]>>> Sums = new Dictionary<string, Func<string[], List<string[]>>> {
+            { "stack", a => Calc.Stack(a[0], a[1], a[2]) }, { "vlsm", a => Calc.Vlsm(a[0], a[1]) }, { "bandwidth", a => Calc.Bandwidth(a[0], a[1], a[2]) }, { "binhex", a => Calc.Number(a[0]) }, { "wildcard", a => Calc.Wildcard(a[0]) }, { "v6split", a => Calc.V6Split(a[0], a[1]) },
+            { "bdp", a => Calc.Bdp(a[0], a[1], a[2]) }, { "units", a => Calc.Units(a[0]) }, { "cellular", a => Calc.Cellular(a[0], a[1], a[2], a[3]) }, { "wifirate", a => Calc.WifiRate(a[0], a[1], a[2]) }, { "linkbudget", a => Calc.LinkBudget(a[0], a[1], a[2], a[3]) }, { "raid", a => Calc.Raid(a[0], a[1], a[2]) },
+            { "backup", a => Calc.Backup(a[0], a[1], a[2]) }, { "ups", a => Calc.Ups(a[0], a[1], a[2]) }, { "sla", a => Calc.Sla(a[0]) }, { "growth", a => Calc.Growth(a[0], a[1], a[2]) }, { "stream", a => Calc.Stream(a[0], a[1], a[2]) }, { "datause", a => Calc.DataUse(a[0], a[1], a[2]) }, { "plan", a => Calc.Plan(a[0], a[1], a[2]) },
+            { "tdm", a => Calc.Tdm(a[0], a[1]) }, { "jitterbuf", a => Calc.JitterBuf(a[0], a[1], a[2]) }, { "pnl", a => Calc.Pnl(a[0], a[1], a[2], a[3]) }, { "possize", a => Calc.PosSize(a[0], a[1], a[2], a[3]) }, { "avgcost", a => Calc.AvgCost(a[0], a[1]) }, { "compound", a => Calc.CompoundCalc(a[0], a[1], a[2], a[3]) },
+            { "pctback", a => Calc.PctBack(a[0]) }, { "tradelat", a => Calc.TradeLat(a[0], a[1], a[2]) }, { "comunits", a => Calc.ComConv(a[0], a[1], a[2]) }, { "futures", a => Calc.FuturesCalc(a[0], a[1], a[2], a[3]) }, { "perunit", a => Calc.PerUnit(a[0], a[1], a[2], a[3]) }, { "tickrate", a => Calc.TickRate(a[0], a[1], a[2]) } };
         static readonly Regex Three = new Regex(@"(^|[^0-9.,A-Za-z])([1-9][0-9]{0,2})([.,])([0-9]{3})(?![0-9]|[.,][0-9]|[eE][+-]?[0-9])(\s*%|\s*(?:ghz|km|mi)(?![a-z]))?", RegexOptions.IgnoreCase);
         static string Unsure(char kind, string t, List<string> notes)   /* null: nothing in doubt */
         {

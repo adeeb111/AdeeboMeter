@@ -210,7 +210,21 @@ namespace AdeeboMeter
             chat = said ?? ""; if (string.IsNullOrWhiteSpace(q) || q.Length > 300 || Is(Tidy(q), ProviderAsk) && (M == null || string.IsNullOrEmpty(M.Isp))) return null;
             Dictionary<string, object> c = null; if (!string.IsNullOrEmpty(ctx) && ctx.Length < 4000) try { c = Json.ParseWhole(ctx) as Dictionary<string, object>; } catch (FormatException) { }
             var r = Turn(Tidy(q), c ?? new Dictionary<string, object>(), M, checks, lastCall ?? "", 0); if (r != null) { var o = r.Out(); o["covers"] = Took(Tidy(q), r.Problem != "" ? r.Problem : r.Did.FirstOrDefault() ?? "", M, checks); if (Strange(q, M, checks, r.Problem != "" ? "" : r.Did.FirstOrDefault() ?? "")) o["strange"] = true; return o; }
-            string near = MoreAsk.IsMatch(Tidy(q)) ? "" : Near(q, M, checks); return near == "" ? null : new Dictionary<string, object> { { "maybe", near } };
+            return null;
+        }
+        // one check by its id, whatever Ask itself made of the sentence: MindBot found it by what the Toolbox says of it (FullView.AskAbout). A calculator works it out at once where the sentence has all it takes; any other check is offered. null: it isn't one of them
+        internal static Dictionary<string, object> Use(string id, string q, Monitor M, List<object> checks)
+        {
+            string t = Tidy(q); if (string.IsNullOrWhiteSpace(q) || q.Length > 300) return null; var def = (checks ?? new List<object>()).OfType<Dictionary<string, object>>().FirstOrDefault(x => S(x, "id") == id); if (def == null) return null;
+            List<string> took = new List<string>(), taken = new List<string>(); string[] boxes; var rows = FullView.AskSum(id, q, took, taken, out boxes); if (taken.Count > 1) rows = null;   /* two choices nobody made: that is no answer yet, the tool is offered with what was said filled in */ var r = new R(); r.Did.Add((rows != null ? "sum:" : "check:") + id); r.Ctx = Args("did", "check:" + id, "q", Cut(t, 200));
+            if (rows != null)
+            {
+                foreach (var l in rows) r.Say(l); if (taken.Count > 0) r.Say("Not said, so taken as usual: " + string.Join(", ", taken.Select(Low)) + ".");
+                r.Offer = Chip("Open " + S(def, "title").TrimEnd('?', ' '), "run_check", Args("id", id, "inputs", boxes.Cast<object>().ToList())); r.Chips.Add(r.Offer);
+            }
+            else if (boxes != null && boxes.Any(x => x != "")) { var args = Args("id", id, "inputs", boxes.Cast<object>().ToList()); string title = S(def, "title"); r.Offer = Chip("Run " + title.TrimEnd('?', ' '), "run_check", args); r.Chips.Add(r.Offer); r.Say(title.TrimEnd('?') + " with " + string.Join(", ", took) + ".").Say("It starts when you press Run."); }
+            else if (Check(id, t, r, M, checks, "") == null) return null;
+            var o = r.Out(); o["covers"] = new List<object> { S(def, "title"), string.Join(", ", took) }; return o;
         }
         // words its examples never had, or a sentence hardly like any example of what it was taken for: MindBot reads the sentence first, and what is about the person, the talk or the world is its to answer (ask/adeeboask.js)
         static bool Strange(string q, Monitor M, List<object> checks, string id)
@@ -230,18 +244,6 @@ namespace AdeeboMeter
             if (l.Count == 0) { int cut = id.IndexOf(':'); string kind = cut > 0 ? id.Substring(0, cut) : ""; if (kind == "def" || kind == "about") l.Add(t); else { l.Add(id.Substring(cut + 1)); foreach (Match x in Regex.Matches(t, @"[a-z][a-z-]+")) if (MetricIn(x.Value) != "") l.Add(x.Value); foreach (Match x in Regex.Matches(t, DayRe + "|" + ClockRe, Ic)) l.Add(x.Value); if (app != "") l.Add(app); } }
             if (asks.StartsWith("page:", StringComparison.Ordinal)) l.Add("open show " + PageName(asks.Substring(5))); if (TakesTime.Contains(asks)) { foreach (Match m in Regex.Matches(t, DayRe + "|" + ClockRe, Ic)) l.Add(m.Value); }
             return l;
-        }
-        // nothing clear: the nearest thing it can do, as a sentence it understands - said only when MindBot has no answer either
-        static string Near(string q, Monitor M, List<object> checks)
-        {
-            var g = Read(q, M, checks); if (g.Intent == "" || g.Score < 0.3 || g.Intent.StartsWith("no:", StringComparison.Ordinal)) return "";
-            if (g.Intent.StartsWith("check:", StringComparison.Ordinal)) { var d = (checks ?? new List<object>()).OfType<Dictionary<string, object>>().FirstOrDefault(x => S(x, "id") == g.Intent.Substring(6)); if (d == null) return ""; }
-            bool on = false; foreach (var l0 in (Knowledge.RawText("ask-do") ?? "").Split('\n'))
-            {
-                string l = l0.Trim(); if (l.StartsWith("=?", StringComparison.Ordinal)) { on = l.Substring(2).Trim() == g.Intent; continue; }
-                if (on && l != "" && l[0] != '#') return l.Replace("dayword", "yesterday").Replace("appname", "chrome").Replace("hostname", "example.com");
-            }
-            return "";
         }
         static readonly Regex Cancel = new Regex(@"^(?:(?:no|nope|nah|wait|stop|oh)[ ,]*)*(?:no|nope|nah|never ?mind|cancel(?: (?:it|that))?|stop(?: (?:it|that))?|forget (?:it|that)|do not|do not do (?:it|that)|not now|leave it|wait|(?:please )?(?:stop|cancel|abort|end) (?:it|that|this|(?:(?:the|this|that|my|your) )?(?:running )?(?:check|checks|checkup|test|tests|speed ?test|diagnosis|scan|measurement|run))(?: (?:now|please|running))?|stop (?:running|checking|testing|measuring)(?: (?:it|that|now|please))?)$", Ic);
         static readonly Regex Fix = new Regex(@"^(?:(?:no|nope|nah|sorry|actually|wait|oops|oh|not that|hold on|i mean|i meant|make that|rather)[ ,]+)+(?=\S)", Ic);
