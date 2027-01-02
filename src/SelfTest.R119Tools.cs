@@ -137,6 +137,7 @@ namespace AdeeboMeter
             });
             T("r119 tools: DNS - a stray packet is passed over, a cut answer is counted, a wrong ID is said", () =>
             {
+                NeedsLocalUdp();
                 Func<Func<byte[], List<byte[]>>, Func<int, Toolkit.Msg>, Toolkit.Msg> serve = (reply, ask) =>
                 {
                     using (var u = new UdpClient(new IPEndPoint(IPAddress.Loopback, 0)))

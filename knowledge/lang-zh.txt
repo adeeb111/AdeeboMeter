@@ -5290,6 +5290,7 @@ Off: the widget keeps your style while you play.	关闭：游戏时保留你的�
 Oil	原油
 On the widget	在小组件上
 On: when you point at the widget after a while, a blue line says what changed - a goal, a price move, the rain moving, a network event.	开启：隔一段时间再指向小组件，会用蓝色文字说明变化，例如进球、价格变动、降雨时间调整或网络事件。
+Lost replies	丢失的回复
 Packet loss	丢包
 Pick one in Settings › Widget	在设置 › 小组件中选择
 Right now	当前

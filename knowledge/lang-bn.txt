@@ -5292,6 +5292,7 @@ Off: the widget keeps your style while you play.	বন্ধ: খেলার �
 Oil	তেল
 On the widget	উইজেটে আছে
 On: when you point at the widget after a while, a blue line says what changed - a goal, a price move, the rain moving, a network event.	চালু: কিছুক্ষণ পর উইজেটে পয়েন্ট করলে একটা নীল লাইন বলে কী বদলেছে - একটা গোল, দামের ওঠানামা, বৃষ্টির সময় সরে যাওয়া, নেটওয়ার্কের কোনো ঘটনা।
+Lost replies	হারানো উত্তর
 Packet loss	প্যাকেট লস
 Pick one in Settings › Widget	সেটিংস › উইজেট থেকে একটা বেছে নিন
 Right now	এই মুহূর্তে

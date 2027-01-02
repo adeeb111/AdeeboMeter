@@ -162,22 +162,22 @@ namespace AdeeboMeter
             T("r119 gaps4: a server sending a byte now and then can't hold the HTTPS chain, HTTP timing or SSH check", () =>
             {
                 var bad = new List<string>(); int hello = CertChain.HelloMs, req = Protocols.HttpReqMs, ban = Protocols.BannerMs; Func<int, string> S = p => "127.0.0.1:" + p.ToString(CultureInfo.InvariantCulture);
-                Func<System.Diagnostics.Stopwatch, bool> slow = w => w.ElapsedMilliseconds > 6000;
+                bool filtered = false; Func<System.Diagnostics.Stopwatch, bool> slow = w => w.ElapsedMilliseconds > 6000;
                 try
                 {
                     CertChain.HelloMs = Protocols.HttpReqMs = Protocols.BannerMs = 700;
                     bad.AddRange(drip(new byte[] { 22, 3, 3, 0x40, 0 }, 1, p => { var w = System.Diagnostics.Stopwatch.StartNew(); var h = CertChain.ReadHello(IPAddress.Loopback, p, "localhost", 0x0303); return slow(w) || !h.Error.Contains("too long") ? new List<string> { "TLS record: " + w.ElapsedMilliseconds + " ms, " + h.Error } : new List<string>(); }));
                     bad.AddRange(drip(new byte[0], 22, p => { var w = System.Diagnostics.Stopwatch.StartNew(); var h = CertChain.ReadHello(IPAddress.Loopback, p, "localhost", 0x0303); return slow(w) || h.Error == "" ? new List<string> { "TLS header: " + w.ElapsedMilliseconds + " ms, " + h.Error } : new List<string>(); }));
-                    bad.AddRange(drip(new byte[0], (byte)'H', p => { var w = System.Diagnostics.Stopwatch.StartNew(); var r = Protocols.HttpTiming("http://" + S(p) + "/", "1", new Toolkit.Run()); return slow(w) || !r.Any(x => x[0] == "2" && x[2].Contains("didn't arrive")) || r.Any(x => x[1] == "Total") ? new List<string> { "HTTP header: " + w.ElapsedMilliseconds + " ms, " + string.Join(" | ", r.Select(x => x[1] + " " + x[2])) } : new List<string>(); }));
+                    bad.AddRange(drip(new byte[0], (byte)'H', p => { var w = System.Diagnostics.Stopwatch.StartNew(); var r = Protocols.HttpTiming("http://" + S(p) + "/", "1", new Toolkit.Run()); /* this server only ever says H: a whole 502 came from a filter on this PC */ if (!slow(w) && r.Any(x => x[1] == "Answer" && x[2].Contains(" 502 "))) { filtered = true; return new List<string>(); } return slow(w) || !r.Any(x => x[0] == "2" && x[2].Contains("didn't arrive")) || r.Any(x => x[1] == "Total") ? new List<string> { "HTTP header: " + w.ElapsedMilliseconds + " ms, " + string.Join(" | ", r.Select(x => x[1] + " " + x[2])) } : new List<string>(); }));
                     var ok = Encoding.ASCII.GetBytes("HTTP/1.1 200 OK\r\n\r\n");
                     bad.AddRange(drip(ok, (byte)'x', p => { var w = System.Diagnostics.Stopwatch.StartNew(); var r = Protocols.HttpTiming("http://" + S(p) + "/", "1", new Toolkit.Run()); return slow(w) || !r.Any(x => x[1] == "Answer" && x[2].Contains("200")) || !r.Any(x => x[1] == "Total") ? new List<string> { "HTTP body: " + w.ElapsedMilliseconds + " ms, " + string.Join(" | ", r.Select(x => x[1] + " " + x[2])) } : new List<string>(); }));
                     Protocols.HttpReqMs = 20000;
                     foreach (var first in new[] { new byte[0], ok })
-                        bad.AddRange(drip(first, (byte)'x', p => { var run = new Toolkit.Run(); var w = System.Diagnostics.Stopwatch.StartNew(); using (new Timer(_ => run.Stop = true, null, 400, Timeout.Infinite)) { var r = Protocols.HttpTiming("http://" + S(p) + "/", "5", run); return slow(w) || !r.Any(x => x[1] == "Stopped") || r.Any(x => x[0] == "2") ? new List<string> { "Stop: " + w.ElapsedMilliseconds + " ms, " + string.Join(" | ", r.Select(x => x[1] + " " + x[2])) } : new List<string>(); } }));
+                        bad.AddRange(drip(first, (byte)'x', p => { var run = new Toolkit.Run(); var w = System.Diagnostics.Stopwatch.StartNew(); using (new Timer(_ => run.Stop = true, null, 400, Timeout.Infinite)) { var r = Protocols.HttpTiming("http://" + S(p) + "/", "5", run); if (!slow(w) && first.Length == 0 && r.Any(x => x[1] == "Answer" && x[2].Contains(" 502 "))) { filtered = true; return new List<string>(); } return slow(w) || !r.Any(x => x[1] == "Stopped") || r.Any(x => x[0] == "2") ? new List<string> { "Stop: " + w.ElapsedMilliseconds + " ms, " + string.Join(" | ", r.Select(x => x[1] + " " + x[2])) } : new List<string>(); } }));
                     bad.AddRange(drip(new byte[0], (byte)'S', p => { var w = System.Diagnostics.Stopwatch.StartNew(); var r = Protocols.Ssh(S(p)); return slow(w) || !r.Any(x => x[2].Contains("isn't SSH")) ? new List<string> { "SSH: " + w.ElapsedMilliseconds + " ms, " + string.Join(" | ", r.Select(x => x[1] + " " + x[2])) } : new List<string>(); }));
                 }
                 finally { CertChain.HelloMs = hello; Protocols.HttpReqMs = req; Protocols.BannerMs = ban; }
-                end(bad);
+                end(bad); if (filtered) Filtered("the rest passed, but a local web request was answered by someone else (502)");
             });
             T("r119 gaps4: Terminal - ${ } nests as deep as bash, and too big a { } list stops with a message", () =>
             {

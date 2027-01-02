@@ -4014,6 +4014,7 @@ Off: the widget keeps your style while you play.	Désactivé : le widget garde v
 Oil	Pétrole
 On the widget	Sur le widget
 On: when you point at the widget after a while, a blue line says what changed - a goal, a price move, the rain moving, a network event.	Activé : quand vous pointez le widget après un moment, une ligne bleue indique ce qui a changé - un but, un mouvement de prix, la pluie qui se décale, un événement réseau.
+Lost replies	Réponses perdues
 Packet loss	Perte de paquets
 Pick one in Settings › Widget	Choisissez-en un dans Paramètres › Widget
 Right now	En ce moment

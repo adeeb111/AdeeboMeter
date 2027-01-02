@@ -15,6 +15,15 @@ body { grid-template-rows: auto minmax(0, 1fr) auto; grid-template-columns: minm
 @media (max-width: 400px) { .ask textarea { padding-inline: 6px; } .ask textarea::placeholder { font-size: 14px; } }
 .pick-row { margin-top: 12px; }
 
+/* an answer that takes longer than 0.3 s: the question box's edge lights up once and stays lit, still, until the answer is there. It is only
+   seen, never the only sign: the dots and the face say it too. data-motion="off": Settings > General > Motion (AskWindow.cs) */
+.ask { position: relative; }
+.ask::before { content: ""; position: absolute; inset: -2px; border-radius: 26px; pointer-events: none; opacity: 0; transition: opacity 150ms ease-out;
+  border: 2px solid var(--accent); box-shadow: 0 1px 10px color-mix(in srgb, var(--accent) 38%, transparent); }
+body:has(.typing) .ask::before { opacity: 0.85; transition: opacity 220ms ease-out 300ms; }
+:root[data-motion="off"] .ask::before { transition-duration: 0s; } :root[data-motion="off"] .typing i { animation: none; opacity: 0.6; }
+@media (forced-colors: active) { .ask::before { border-color: Highlight; box-shadow: none; } }
+
 /* Journey: its button lines up with "How I got this", and a replay opens with the four parts still whole above it */
 .j-show { margin-inline-start: 0; padding-inline-start: 0; justify-content: flex-start; }
 .j-asked { scroll-margin-top: 72px; }

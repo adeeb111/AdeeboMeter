@@ -100,7 +100,9 @@ namespace AdeeboMeter
             void _23(); void _24();
             [PreserveSig] int add_ProcessFailed(IOnFailed h, out long token);
             [PreserveSig] int remove_ProcessFailed(long token);
-            void _27(); void _28(); void _29(); void _30(); void _31(); void _32();
+            void _27(); void _28();
+            [PreserveSig] int ExecuteScript([MarshalAs(UnmanagedType.LPWStr)] string js, IntPtr done);
+            void _30(); void _31(); void _32();
             [PreserveSig] int PostWebMessageAsString([MarshalAs(UnmanagedType.LPWStr)] string s);
             [PreserveSig] int add_WebMessageReceived(IOnMessage h, out long token);
             [PreserveSig] int remove_WebMessageReceived(long token);
@@ -386,6 +388,9 @@ namespace AdeeboMeter
 
         // to the page, as a string it JSON.parses
         public bool Post(string json) { return wv != null && !Closed && wv.PostWebMessageAsString(json) >= 0; }
+
+        // how much may move on the page: the app's own Motion setting (a fixed word, never anything a page or a person wrote)
+        public bool Motion(bool off) { return wv != null && !Closed && wv.ExecuteScript("document.documentElement.dataset.motion='" + (off ? "off" : "on") + "'", IntPtr.Zero) >= 0; }
 
         // closes the view and lets go of the runtime: the browser processes end once nothing holds them
         public void Dispose()

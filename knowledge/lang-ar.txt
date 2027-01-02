@@ -5292,6 +5292,7 @@ Off: the widget keeps your style while you play.	معطّل: تحتفظ الأد
 Oil	النفط
 On the widget	على الأداة
 On: when you point at the widget after a while, a blue line says what changed - a goal, a price move, the rain moving, a network event.	مفعّل: عندما تشير إلى الأداة بعد مدة، يقول سطر أزرق ما الذي تغيّر - هدف، تحرك سعر، تأخر المطر، حدث في الشبكة.
+Lost replies	ردود مفقودة
 Packet loss	فقدان الحزم
 Pick one in Settings › Widget	اختر واحدًا في الإعدادات › الأداة
 Right now	الآن

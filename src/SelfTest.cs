@@ -90,6 +90,20 @@ namespace AdeeboMeter
             return (!double.IsNaN(cpu) && cpu > 50) || (!double.IsNaN(mem) && mem > 85);
         }
         // a check with nothing to judge (a timing check on a busy PC): written as SKIP with its numbers, not counted as a failure
+        // a local packet to ourselves: a web filter or firewall on the PC can drop those, and then a check that plays both sides has nothing
+        // to judge. Said, never passed; on GitHub's own machine there is no such filter, so there it fails
+        internal static void NeedsLocalUdp()
+        {
+            for (int i = 0; i < 2; i++)
+                using (var a = new System.Net.Sockets.UdpClient(new System.Net.IPEndPoint(System.Net.IPAddress.Loopback, 0)))
+                using (var b = new System.Net.Sockets.UdpClient(new System.Net.IPEndPoint(System.Net.IPAddress.Loopback, 0)))
+                {
+                    b.Send(new byte[] { 1, 2, 3 }, 3, (System.Net.IPEndPoint)a.Client.LocalEndPoint); a.Client.ReceiveTimeout = 500; var from = new System.Net.IPEndPoint(System.Net.IPAddress.Any, 0);
+                    try { a.Receive(ref from); return; } catch (System.Net.Sockets.SocketException) { }
+                }
+            Filtered("a plain UDP packet from this PC to itself never arrives");
+        }
+        internal static void Filtered(string what) { string s = what + ": something on this PC filters local traffic"; if (Environment.GetEnvironmentVariable("GITHUB_ACTIONS") == "true") throw new InvalidOperationException(s); throw new SkipCheck(s + ", so this can't be judged here"); }
         sealed class SkipCheck : Exception { public SkipCheck(string m) : base(m) { } public SkipCheck() { } public SkipCheck(string m, Exception inner) : base(m, inner) { } }
         // a timing line was crossed: on a PC busy with other work that's no verdict - SKIP with the numbers (Adeeb's rule: an idle
         // PC's rerun is the real verdict); on an idle PC it fails. busyWhy: the busy reading taken before, or null to look now.
@@ -2877,7 +2891,7 @@ namespace AdeeboMeter
                 if (!Program.IsWine && (gdi == 0 || user == 0)) throw new InvalidOperationException("couldn't read the GDI / USER counts");
                 if (gdi > 2000 || user > 2000) throw new InvalidOperationException("GDI " + gdi + " / USER " + user + " - something isn't freed");
             });
-            sb.AppendLine(fails == 0 ? "ALL PASSED" + (skips > 0 ? " - " + skips + " timing check(s) SKIPPED: the PC was busy with other work, rerun on an idle PC for their verdict" : "") : fails + " FAILED" + (skips > 0 ? " (and " + skips + " timing check(s) skipped on a busy PC)" : ""));
+            sb.AppendLine(fails == 0 ? "ALL PASSED" + (skips > 0 ? " - " + skips + " check(s) SKIPPED: each line says why (a busy PC needs a rerun when idle)" : "") : fails + " FAILED" + (skips > 0 ? " (and " + skips + " check(s) skipped, each line says why)" : ""));
             try { File.WriteAllText(Path.Combine(Program.WriteDir, "AdeeboMeter-selftest.txt"), sb.ToString()); } catch { }
             M.Stop();
             return fails;

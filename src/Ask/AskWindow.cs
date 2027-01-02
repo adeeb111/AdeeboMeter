@@ -158,7 +158,7 @@ namespace AdeeboMeter
         string kept; bool resting, waking; int working;   /* working: calls the page made that haven't had their reply yet */
         public bool Resting { get { return resting; } }
         protected override void OnDeactivate(EventArgs e) { base.OnDeactivate(e); if (view != null && !Bench) { idle.Stop(); idle.Start(); } }
-        protected override void OnActivated(EventArgs e) { base.OnActivated(e); idle.Stop(); if (resting) Wake(); }
+        protected override void OnActivated(EventArgs e) { base.OnActivated(e); idle.Stop(); if (resting) Wake(); else if (view != null && ReadyMs >= 0) view.Motion(Motion.Level == 0); }
         protected override void OnMouseDown(MouseEventArgs e) { base.OnMouseDown(e); if (resting) Wake(); }
         public void Rest()
         {
@@ -187,7 +187,7 @@ namespace AdeeboMeter
             var m = Json.ParseWhole(raw) as Dictionary<string, object>; if (m == null) return;
             string t = S(m, "t");
             if (t == "ready" && pendingAsk != null) { string q0 = pendingAsk; pendingAsk = null; BeginInvoke((Action)delegate { Post(new Dictionary<string, object> { { "t", "type" }, { "text", q0 } }); }); }   /* Ctrl+K: the question waiting for the page */
-            if (t == "ready") { object ms; ReadyMs = Since.Elapsed.TotalMilliseconds; if (m.TryGetValue("ms", out ms) && ms is double) Program.Log("ask: page ready in " + ((double)ms).ToString("0", CultureInfo.InvariantCulture) + " ms"); }
+            if (t == "ready") { view.Motion(Motion.Level == 0); object ms; ReadyMs = Since.Elapsed.TotalMilliseconds; if (m.TryGetValue("ms", out ms) && ms is double) Program.Log("ask: page ready in " + ((double)ms).ToString("0", CultureInfo.InvariantCulture) + " ms"); }
             if (t == "turn") { trim.Stop(); trim.Start(); object tm; Program.Log("ask: answered by " + AskFiles.Plain(S(m, "by")) + ", MindBot " + AskFiles.Plain(S(m, "mind")) + (m.TryGetValue("ms", out tm) && tm is double ? ", " + ((double)tm).ToString("0", CultureInfo.InvariantCulture) + " ms" : "")); }   /* 4 s after the last answer, the browser drops what it cached for it */
             var fp = FromPage; if (fp != null && t != "call") fp(m);
             if (t != "call") return;

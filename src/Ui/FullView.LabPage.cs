@@ -46,10 +46,12 @@ namespace AdeeboMeter
                 {
                     BeginInvoke((Action)delegate
                     {
+                        var had = labSaved;
                         // finding 25: an empty read while Edge is mid-write isn't "none yet" - keep what we had and look again soon
                         if ((l == null || l.Count == 0) && labSaved != null && labSaved.Count > 0) labSavedAt = DateTime.UtcNow.AddSeconds(-4);
                         else { labSaved = l ?? new List<string[]>(); if (labSaved.Count == 0) labSavedAt = DateTime.UtcNow.AddSeconds(-4); }
-                        labSavedBusy = false; if (labCanvas != null) labCanvas.Invalidate();
+                        labSavedBusy = false; bool same = had != null && labSaved != null && had.Count == labSaved.Count && had.Zip(labSaved, (x, y) => x.SequenceEqual(y)).All(z => z);   /* looked again and found the same: nothing to paint */
+                        if (!same && labCanvas != null) labCanvas.Invalidate();
                         /* T83-6: "look again soon" needs something to look - one quiet retry in 1.5 s while the page stays open, at most 5 in a row */
                         if (l == null || l.Count == 0) { if (labRetry < 5) { labRetry++; var rt = new Timer { Interval = 1500 }; rt.Tick += delegate { rt.Stop(); rt.Dispose(); if (tab == "lab" && !IsDisposed) LabPageShown(); }; rt.Start(); } }
                         else labRetry = 0;

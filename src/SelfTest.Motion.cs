@@ -31,6 +31,15 @@ namespace AdeeboMeter
             T("motion, Packet Journey: every step half way, the keyboard instant, sliding, letting go, the bits, Reduced, Off", () => { using (var icon = Theme.MakeIcon(32)) using (var v = new FullView(icon, M)) { string s = v.WalkMotionCheck(); if (s != "") throw new Exception(s); } });
             T("motion, Home: a ring, the needle, a count, waiting shapes and the map lines start, rest, and rest where Motion off does", () => { var v = new FullView(null, M); try { v.WindowState = FormWindowState.Normal; v.Opacity = 0; v.ShowInTaskbar = false; v.Size = new System.Drawing.Size(1180, 800); v.Show(); Application.DoEvents(); string s = v.HomeMotionCheck(); if (s != "") throw new Exception(s); } finally { v.Close(); v.Dispose(); } });
             T("motion, History: a day turns into another, the knob, the reading, flicking the days; they rest where Motion off does", () => { var v = new FullView(null, M); try { v.WindowState = FormWindowState.Normal; v.Opacity = 0; v.ShowInTaskbar = false; v.Size = new System.Drawing.Size(1180, 800); v.Show(); Application.DoEvents(); string s = v.HistoryMotionCheck(); if (s != "") throw new Exception(s); } finally { v.Close(); v.Dispose(); } });
+            T("motion, Ask: the question box lights up only after 0.3 s, and Motion off reaches the page", () =>
+            {
+                string dir = AskFiles.Folder; if (dir == null) throw new Exception("this version's Ask page isn't beside the program");
+                string css = System.IO.File.ReadAllText(System.IO.Path.Combine(dir, "adeeboask.css")), app = System.IO.File.ReadAllText(System.IO.Path.Combine(dir, "app.js")), own = System.IO.File.ReadAllText(System.IO.Path.Combine(dir, "mindbot.css"));
+                if (!css.Contains("body:has(.typing) .ask::before { opacity: 0.85; transition: opacity 220ms ease-out 300ms; }")) throw new Exception("the 0.3 s wait");
+                if (!css.Contains(":root[data-motion=\"off\"] .ask::before { transition-duration: 0s; }")) throw new Exception("Motion off");
+                /* MindBot's own names: the sign it puts up while it works, and the box itself */
+                if (!app.Contains("typing") || !own.Contains(".typing i") || !own.Contains(".ask {")) throw new Exception("MindBot's page names its waiting sign or its box differently now");
+            });
             T("motion, everyday: the side bar, tabs, hover, press, done, hold, Undo; keyboard instant, Off the same picture", () => { var v = new FullView(null, M); try { v.WindowState = FormWindowState.Normal; v.Opacity = 0; v.ShowInTaskbar = false; v.Show(); Application.DoEvents(); string s = v.EverydayCheck(); if (s != "") throw new Exception(s); } finally { v.Close(); v.Dispose(); } });
         }
     }

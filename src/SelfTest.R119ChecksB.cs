@@ -116,7 +116,7 @@ namespace AdeeboMeter
             });
             T("r119 checksB: SNMP walk - a device that repeats itself is said, not 'stopped at 2000 values'", () =>
             {
-                var bad = new List<string>(); string e; const string b = "1.3.6.1.2.1.2.";
+                NeedsLocalUdp(); var bad = new List<string>(); string e; const string b = "1.3.6.1.2.1.2.";
                 var l = WalkAgent(new[] { b + "1", b + "2", b + "3" }, new[] { b + "3" }, 2000, out e);
                 if (l == null || l.Count != 3 || !e.Contains("stopped moving forward")) bad.Add("repeats: " + (l == null ? "nothing" : l.Count + " values") + ", " + e);
                 l = WalkAgent(new[] { b + "1", b + "2" }, new string[0], 2000, out e);
