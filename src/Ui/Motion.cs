@@ -29,8 +29,10 @@ namespace AdeeboMeter
         }
         public static bool On { get { return Level == 2; } }
         // true while a key press is being answered: what the keyboard starts is instant, however it is set
-        public static bool ByKey;
-        public static void Key(Action a) { bool was = ByKey; ByKey = true; try { a(); } finally { ByKey = was; } }
+        public static bool ByKey { get { return byKey || keyAt != 0 && unchecked(Environment.TickCount - keyAt) < 250; } } static bool byKey; static int keyAt;
+        public static void Key(Action a) { bool was = byKey; byKey = true; try { a(); } finally { byKey = was; } }
+        // the window's own message filter (Touch.cs) says whether the last input was a key or the mouse: a menu or a page opened by a shortcut is instant too
+        internal static void Input(bool key) { keyAt = key ? Environment.TickCount | 1 : 0; }
 
         // the speeds, in milliseconds: the same everywhere
         public const double Press = 120, Hover = 100, Menu = 180, Fade = 150, Step = 900;

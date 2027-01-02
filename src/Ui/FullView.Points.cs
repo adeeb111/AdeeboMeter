@@ -119,7 +119,7 @@ namespace AdeeboMeter
                 try { using (var bmp = HallOfFame.Card(name, total, date, code, st)) bmp.Save(d.FileName, System.Drawing.Imaging.ImageFormat.Png); }
                 catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("award card: " + e.Message); pointsFlash = L.T("Couldn't save the card") + " - " + e.Message; pointsFlashUntil = DateTime.Now.AddSeconds(8); SyncPointsBtn(); return; }
                 awardFile = d.FileName; awardCode = code; awardName = name; awardTotal = total; awardDate = date;
-                try { Clipboard.SetText(HallOfFame.Text(name, total, date, code)); awardCopied = DateTime.Now; } catch (Exception ce) { CopyFailed(ce); }
+                try { Clip.Text(HallOfFame.Text(name, total, date, code)); awardCopied = DateTime.Now; } catch (Exception ce) { CopyFailed(ce); }
                 Program.Log("award card saved (" + (code != "" ? "official" : "unofficial build") + ")");
             }
             pointsCanvas.Invalidate();

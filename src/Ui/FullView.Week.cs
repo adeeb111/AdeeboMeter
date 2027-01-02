@@ -40,7 +40,7 @@ namespace AdeeboMeter
                 cy += 8 * S;
                 string ct = L.T((DateTime.Now - weekCopied).TotalSeconds < 3 ? "Copied" : "Copy my week"); var cs = g.MeasureString(ct, Draw.fBodyB);
                 var cr = new RectangleF(x + 20 * S, cy, cs.Width + 30 * S, 34 * S); Kit.Btn(g, cr, false); Draw.Str(g, ct, Draw.fBodyB, ink, cr.X + 15 * S, cr.Y + (34 * S - cs.Height) / 2);
-                var rep = r; ActNamed(overviewCanvas, cr, delegate { try { Clipboard.SetText(Weekly.Text(rep)); weekCopied = DateTime.Now; } catch (Exception e) { if (!(e is System.Runtime.InteropServices.ExternalException || e is System.Threading.ThreadStateException)) throw; } overviewCanvas.Invalidate(); }, ct);
+                var rep = r; ActNamed(overviewCanvas, cr, delegate { try { Clip.Text(Weekly.Text(rep)); weekCopied = DateTime.Now; } catch (Exception e) { if (!(e is System.Runtime.InteropServices.ExternalException || e is System.Threading.ThreadStateException)) throw; } overviewCanvas.Invalidate(); }, ct);
                 string tb = Weekly.TopBlame(r); float lx = cr.Right + 16 * S;
                 if (tb == "provider")
                 {

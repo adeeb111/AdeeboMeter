@@ -50,7 +50,7 @@ namespace AdeeboMeter
             else
             {
                 string h; int pt; bool tl; string err = "";
-                if (Cfg.Pins.Count >= 5 || !DestCheck.Parse(t, out h, out pt, out tl, out err)) { SyncPinBtn(); if (Cfg.Pins.Count < 5) pinBtn.Text = L.T("Can't pin:") + " " + Draw.Trunc(L.T(string.IsNullOrEmpty(err) ? "not a site or address" : err), 34); return; }   /* bug-hunt L-331: says why (i18n L-10: in the app's language) */
+                if (Cfg.Pins.Count >= 5 || !DestCheck.Parse(t, out h, out pt, out tl, out err)) { SyncPinBtn(); if (Cfg.Pins.Count < 5) pinBtn.Text = L.T("Can't pin:") + " " + Draw.Trunc(L.T(string.IsNullOrEmpty(err) ? "not a site or address" : err), 34); destBox.Wrong(); return; }   /* bug-hunt L-331: says why (i18n L-10: in the app's language) */
                 lock (Cfg.Pins) Cfg.Pins.Add(t);
             }
             Cfg.Save(); BuildPinBar(); SyncPinBtn();

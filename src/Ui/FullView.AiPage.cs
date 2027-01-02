@@ -349,7 +349,7 @@ namespace AdeeboMeter
         }
         void AiChip(Graphics g, RectangleF r, string text, bool on, StringFormat nowrap)
         {
-            Theme.Fill(g, r, 12 * S, on ? AiSoft : Theme.Card); if (!on) Theme.Stroke(g, r, 12 * S, Theme.Line, 1);
+            Theme.Fill(g, r, 12 * S, on ? AiSoft : Theme.Card); Areas.Tint(g, r, 12 * S, Theme.Ink); if (!on) Theme.Stroke(g, r, 12 * S, Theme.Line, 1);
             using (var b = new SolidBrush(on ? AiText : Theme.Ink)) Txt(g, text, on ? Draw.fBodyB : Draw.fSmall, b, new RectangleF(r.X + 9 * S, r.Y + 4 * S, r.Width - 12 * S, 18 * S), nowrap);
         }
         // a box over the page where its field is painted (mirrored in Arabic); the Flow editor's own inline box

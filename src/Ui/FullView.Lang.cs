@@ -182,7 +182,7 @@ namespace AdeeboMeter
             }
             langHover = null; langKey = -1; langArrow = false; SetTipKey(null);
             langSheet.BackColor = Theme.Bg; PlaceLangSheet();
-            langSheet.Visible = true; langSheet.BringToFront(); langSheet.Focus(); langSheet.Invalidate();
+            langSheet.Visible = true; Reveal.Open(langSheet, false); langSheet.BringToFront(); langSheet.Focus(); langSheet.Invalidate();
             langBtn.Selected = true;
             if (langFilter == null) langFilter = new LangFilter(this);
             Application.AddMessageFilter(langFilter);
@@ -360,10 +360,11 @@ namespace AdeeboMeter
     sealed class LangButton : Control
     {
         protected override AccessibleObject CreateAccessibilityInstance() { return new PressAccess(this, () => OnClick(EventArgs.Empty)); }
-        string code = "en", name = "English"; bool hot, sel, down;
-        public bool Selected { get { return sel; } set { if (sel != value) { sel = value; Invalidate(); } } }
+        string code = "en", name = "English"; bool sel; readonly Feel feel; readonly Ease turn;
+        public bool Selected { get { return sel; } set { if (sel != value) { sel = value; turn.Go(value ? 1 : 0, Motion.Menu, true); Invalidate(); } } }
         public LangButton()
         {
+            feel = new Feel(this); turn = new Ease(this, "turn", Invalidate);
             SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.ResizeRedraw | ControlStyles.SupportsTransparentBackColor, true);
             Cursor = Cursors.Hand; TabStop = true; AccessibleRole = AccessibleRole.ButtonDropDown;
         }
@@ -379,11 +380,11 @@ namespace AdeeboMeter
         public bool Short { get { return sh; } set { if (sh == value) return; sh = value; Width = sh ? ShortWidth : FullWidth; Invalidate(); } }
         internal static string ShortName(string c) { return (c ?? "").ToUpperInvariant(); }
         internal static int WidthFor(string c, string n) { return (int)(Draw.Measure(n, FullView.LangFont(c, 13f * Draw.S, true), 0).Width + 64 * Draw.S); }
-        protected override void OnMouseDown(MouseEventArgs e) { down = true; Invalidate(); base.OnMouseDown(e); }
-        protected override void OnMouseUp(MouseEventArgs e) { down = false; Invalidate(); base.OnMouseUp(e); }
-        protected override void OnMouseEnter(EventArgs e) { hot = true; Invalidate(); base.OnMouseEnter(e); }
-        protected override void OnMouseLeave(EventArgs e) { hot = down = false; Invalidate(); base.OnMouseLeave(e); }
-        protected override void OnKeyDown(KeyEventArgs e) { if (e.KeyCode == Keys.Enter || e.KeyCode == Keys.Space || e.KeyCode == Keys.Down) { OnClick(EventArgs.Empty); e.Handled = true; } base.OnKeyDown(e); }
+        protected override void OnMouseDown(MouseEventArgs e) { feel.Press(); base.OnMouseDown(e); }
+        protected override void OnMouseUp(MouseEventArgs e) { feel.Lift(); base.OnMouseUp(e); }
+        protected override void OnMouseEnter(EventArgs e) { feel.Enter(); base.OnMouseEnter(e); }
+        protected override void OnMouseLeave(EventArgs e) { feel.Leave(); base.OnMouseLeave(e); }
+        protected override void OnKeyDown(KeyEventArgs e) { if (e.KeyCode == Keys.Enter || e.KeyCode == Keys.Space || e.KeyCode == Keys.Down) { Motion.Key(() => OnClick(EventArgs.Empty)); e.Handled = true; } base.OnKeyDown(e); }
         protected override void OnPaint(PaintEventArgs e)
         {
             var g = e.Graphics; g.SmoothingMode = SmoothingMode.AntiAlias; g.TextRenderingHint = Draw.WindowText; g.TextContrast = Draw.Contrast;
@@ -391,7 +392,7 @@ namespace AdeeboMeter
             g.Clear(Parent != null ? Parent.BackColor : BackColor);   /* not FillRectangle: with anti-aliasing on, its top and left pixel rows were only half painted - a grey frame (5 Dec, "grid visible") */
             // 24 Nov (Adeeb: "it should be treated like the website's calm one"): the site bar's language button - a quiet outlined
             // button, a line globe, the name and a chevron; no gradient, no rainbow
-            Kit.BarFrame(g, this, Theme.Card, hot, down, sel, false);
+            Kit.BarFrame(g, this, Theme.Card, feel.Hot, feel.Down, sel, false);
             var gr = new RectangleF(12 * S, (Height - 16 * S) / 2, 16 * S, 16 * S);
             using (var pen = new Pen(Theme.Ink, 1.5f * S) { StartCap = LineCap.Round, EndCap = LineCap.Round })
             {
@@ -401,9 +402,7 @@ namespace AdeeboMeter
             var f = FullView.LangFont(code, 13f * S, true); string shown = sh ? ShortName(code) : name;
             var ts = g.MeasureString(shown, f);
             using (var nb = new SolidBrush(Theme.Ink)) Draw.Str(g, shown, f, nb, gr.Right + 8 * S, (Height - ts.Height) / 2);
-            float cx = Width - 18 * S, cy = Height / 2f + (sel ? -1 : 1) * 1.5f * S, d = 4 * S;
-            using (var pen = new Pen(Theme.Sub, 1.6f * S) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round })
-                g.DrawLines(pen, sel ? new[] { new PointF(cx - d, cy + d / 2), new PointF(cx, cy - d / 2), new PointF(cx + d, cy + d / 2) } : new[] { new PointF(cx - d, cy - d / 2), new PointF(cx, cy + d / 2), new PointF(cx + d, cy - d / 2) });
+            Kit.Turn(g, Width - 18 * S, Height / 2f, 4 * S, turn.V, Theme.Sub, 1.6f * S);
             if (Focused && ShowFocusCues) Theme.Stroke(g, new RectangleF(1.5f, 1.5f, Width - 4, Height - 4), 9 * S, Theme.BlueDark, 2);
         }
     }

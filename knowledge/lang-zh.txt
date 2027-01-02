@@ -10084,3 +10084,7 @@ Reduced: short fades, nothing travels across the screen.	减少：只有短暂�
 Off: every change is instant. Nothing is left out.	关闭：所有变化立即完成，功能不减少。
 Follow Windows: moves when "Animation effects" is on in Windows. Never in Penny mode, over Remote Desktop or from the keyboard.	跟随 Windows：Windows 的“动画效果”开启时才有动画。Penny 模式、远程桌面或键盘操作时从不播放。
 a drawing, slowed down	示意图，已放慢
+{0} is unpinned.	已取消固定 {0}。
+{0} is removed.	已移除 {0}。
+{0} is deleted.	已删除 {0}。
+Next time, hold the button down to skip this question.	下次按住按钮即可跳过此问题。

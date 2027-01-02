@@ -117,7 +117,7 @@ namespace AdeeboMeter
                 navStrip.Select(onBar ? cur : more ? "more" : null);
                 if (moreItem != null) { moreItem.Accent = more ? NavAccent(cur) : null; navStrip.SetText(moreItem, L.T(more ? NavName(cur) : "More") + "  ▾"); }
             }
-            if (sideNav != null && sideNav.Visible) sideNav.Invalidate();
+            if (sideNav != null && sideNav.Visible) { NavSlide(); sideNav.Invalidate(); }
             if (SideLook && header != null && headShown != HeadTitle() + "|" + (tab == "toolbox")) { headShown = HeadTitle() + "|" + (tab == "toolbox"); PlaceTop(); }   /* the top line starts with the page's name */
         }
         string headShown = "";
@@ -213,9 +213,41 @@ namespace AdeeboMeter
             return new[] { pc == 1 || pc == 2 ? pc : care == 1 || care == 2 ? 1 : 0, net };
         }
         // the small arrow of something that opens in place: down = closed, up = open
-        static void Chevron(Graphics g, PointF c, bool up, Color col)
+        static void Chevron(Graphics g, PointF c, bool up, Color col) { Chevron(g, c, up ? 1f : 0f, col); }
+        static void Chevron(Graphics g, PointF c, float t, Color col) { Kit.Turn(g, c.X, c.Y, 4.5f * S, t, col, 1.8f * S); }
+        // ---------- what moves here (2 Jan 2027): the blue row slides to the page you open, More's arrow turns and its rows come in, a new warning dot too
+        readonly Dictionary<string, RectangleF> navR = new Dictionary<string, RectangleF>(StringComparer.Ordinal); string navAt; RectangleF navA, navB; Ease navGo, navMore; float navMoreY, navMoreEnd;
+        readonly Dictionary<string, KeyValuePair<int, Ease>> navDot = new Dictionary<string, KeyValuePair<int, Ease>>(StringComparer.Ordinal);
+        string NavRow() { string c = tab == "settings" || tab == "phone" ? tab : NavOf(tab); return !navR.ContainsKey(c) && NavMore().Contains(c) ? "more" : c; }
+        bool NavSlides { get { return navGo != null && navGo.Moving; } }
+        RectangleF NavMark { get { float t = navGo.V; return new RectangleF(navA.X + (navB.X - navA.X) * t, navA.Y + (navB.Y - navA.Y) * t, navA.Width + (navB.Width - navA.Width) * t, navA.Height + (navB.Height - navA.Height) * t); } }
+        void NavPaintPart(float top, float bottom) { if (sideNav != null && !sideNav.IsDisposed) sideNav.Invalidate(new Rectangle(0, (int)top - 2, sideNav.Width, (int)(bottom - top) + 5)); }
+        // after a page was opened: from the row it was on (or from where it is now, turned round half way) to the new one
+        void NavSlide()
         {
-            float a = 4.5f * S, k = up ? -1 : 1; using (var p = new Pen(col, 1.8f * S) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round }) g.DrawLines(p, new[] { new PointF(c.X - a, c.Y - a / 2 * k), new PointF(c.X, c.Y + a / 2 * k), new PointF(c.X + a, c.Y - a / 2 * k) });
+            if (navWas != null) { string t = tab; tab = navWas; try { navAt = NavRow(); } finally { tab = t; } } navWas = tab;
+            string to = NavRow(); if (to == navAt) return; bool ok = navAt != null && navR.ContainsKey(navAt) && navR.ContainsKey(to) && !Theme.HighContrast;   /* About and a few more have no row */
+            string was = navAt; navAt = to; if (navGo == null) navGo = new Ease(sideNav, "navrow", delegate { var m = NavMark; NavPaintPart(Math.Min(m.Y, navLastY), Math.Max(m.Bottom, navLastY + m.Height)); navLastY = m.Y; });
+            if (!ok) { navGo.Set(1); return; } var from = NavSlides ? NavMark : navR[was]; navGo.Set(1); navA = from; navB = navR[to]; navLastY = from.Y; navGo.Set(0); navGo.Go(1, Motion.Menu, true);
+        }
+        float navLastY;
+        // the words of a row the marker is half over: each side of its edge in its own colour, readable in every theme
+        void NavInk(Graphics g, RectangleF rr, float on, Color off, Action<Color> draw)
+        {
+            if (!g.IsVisible(rr)) return;   /* outside the part being repainted */
+            if (on <= 0 || on >= 1) { draw(on >= 1 ? Theme.OnBlue : off); return; }
+            var m = NavMark; var st = g.Save(); g.SetClip(m, CombineMode.Exclude); draw(off); g.Restore(st); st = g.Save(); g.SetClip(m, CombineMode.Intersect); draw(Theme.OnBlue); g.Restore(st);
+        }
+        string navWas;   /* the page it stood on: More opened or closed since may have moved its row */
+        void NavUnfold() { if (navMore == null) navMore = new Ease(sideNav, "navmore", delegate { NavPaintPart(navMoreY, Math.Max(navMoreEnd, navMoreY + 40 * S)); }); navMore.Set(0); navMore.Go(1, Motion.Menu, true); }
+        // how much of a row is blue: all or nothing at rest, what the sliding one covers on its way
+        float NavOn(string id, RectangleF rr, bool sel) { navR[id] = rr; if (!NavSlides) return sel ? 1 : 0; if (sel) navB = rr; var m = NavMark; return Math.Max(0, Math.Min(1, (Math.Min(m.Bottom, rr.Bottom) - Math.Max(m.Y, rr.Y)) / rr.Height)); }
+        // a dot that wasn't there before comes in; one that goes is gone
+        float NavDot(string id, int lv)
+        {
+            KeyValuePair<int, Ease> d; bool had = navDot.TryGetValue(id, out d); if (!had) { navDot[id] = new KeyValuePair<int, Ease>(lv, null); return 1; }
+            if (d.Key == lv) return d.Value == null || !d.Value.Moving ? 1 : d.Value.V;
+            var e = d.Value ?? new Ease(sideNav, "dot" + id, delegate { RectangleF r; if (navR.TryGetValue(id, out r)) NavPaintPart(r.Y, r.Bottom); }); bool comes = d.Key != 1 && d.Key != 2; e.Set(comes ? 0 : 1); navDot[id] = new KeyValuePair<int, Ease>(lv, e); if (comes) e.Go(1, 2 * Motion.Fade); return e.V;
         }
         void PaintSideNav(Graphics g, Rectangle r)
         {
@@ -224,7 +256,7 @@ namespace AdeeboMeter
             if (!hc && sideNav.BackColor != bg) sideNav.BackColor = bg;
             using (var b = new SolidBrush(bg)) g.FillRectangle(b, r);
             float x = 10 * S, y = (14 + NavBrand) * S, w = r.Width - 20 * S; string cur = NavOf(tab);
-            PaintBrand(g, 16 * S, 29 * S);
+            if (g.IsVisible(new RectangleF(0, 0, r.Width, 52 * S))) PaintBrand(g, 16 * S, 29 * S); if (NavSlides) Theme.Fill(g, NavMark, 9 * S, Theme.Blue); navR.Clear();
             // 23 Nov: no search box here - the top bar's search (Ctrl K) is the one way to search everything
             // too many tabs for the height (short screen, 150-200 % scaling): rows get compact, and what still doesn't fit
             // goes behind a "More..." row that opens the same menu as the top bar's More - nothing is ever cut off unreachable
@@ -247,32 +279,34 @@ namespace AdeeboMeter
                     if (cap == "") y += 9 * S;
                     else { y += 5 * S; string ct = L.T(cap); float cw = g.MeasureString(ct, Draw.fTiny).Width; using (var cb = new SolidBrush(Kit.Mix(sub, bg, 0.42f))) Draw.Str(g, ct, Draw.fTiny, cb, L.IsRtl ? x + w - 12 * S - cw : x + 12 * S, y); y += 18 * S; }
                 }
-                float h = (small ? smallH : bigH) * S, ind = small ? 14 * S : 0; var rr = new RectangleF(x, y, w, h); bool sel = cur == id;
-                if (sel) { if (hc) Theme.Stroke(g, rr, 9 * S, SystemColors.Highlight, 2 * S); else Theme.Fill(g, rr, 9 * S, Theme.Blue); }   /* the current page: a solid logo-blue row (review 24 Nov: the faint wash was 1.3:1) */
+                float h = (small ? smallH : bigH) * S, ind = small ? 14 * S : 0; var rr = new RectangleF(x, y, w, h); bool sel = cur == id && tab != "settings" && tab != "phone"; float on = NavOn(id, rr, sel), came = small && navMore != null && navMore.Moving ? navMore.V : 1;
+                if (sel && !NavSlides) { if (hc) Theme.Stroke(g, rr, 9 * S, SystemColors.Highlight, 2 * S); else Theme.Fill(g, rr, 9 * S, Theme.Blue); } Areas.Tint(g, rr, 9 * S, sel ? Color.Black : Color.White);   /* the current page: a solid logo-blue row (review 24 Nov: the faint wash was 1.3:1) */
                 bool rtl = L.IsRtl; var nf = Draw.fBtn;   /* design 4: in Arabic the icon sits on the right and the name reads toward it */
-                Kit.Icon(g, NavIcon(id), new RectangleF(rtl ? x + w - 32 * S - ind : x + 14 * S + ind, y + (h - 18 * S) / 2, 18 * S, 18 * S), sel ? (hc ? SystemColors.Highlight : Theme.OnBlue) : sub);
-                using (var b = new SolidBrush(sel ? (hc ? ink : Theme.OnBlue) : sub))
+                NavInk(g, rr, hc ? 0 : on, sub, c => { Color rc = Kit.Mix(bg, c, came);
+                Kit.Icon(g, NavIcon(id), new RectangleF(rtl ? x + w - 32 * S - ind : x + 14 * S + ind, y + (h - 18 * S) / 2, 18 * S, 18 * S), sel && hc ? SystemColors.Highlight : rc);
+                using (var b = new SolidBrush(sel && hc ? ink : rc))
                 using (var tf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap | (rtl ? StringFormatFlags.DirectionRightToLeft : 0), Trimming = StringTrimming.EllipsisCharacter })
-                    Draw.Str(g, L.T(NavName(id)), nf, b, new RectangleF(rtl ? x + 8 * S : x + 42 * S + ind, y + (h - nf.GetHeight(g)) / 2, w - 50 * S - ind, nf.GetHeight(g) + 2), tf);
+                    Draw.Str(g, L.T(NavName(id)), nf, b, new RectangleF(rtl ? x + 8 * S : x + 42 * S + ind, y + (h - nf.GetHeight(g)) / 2, w - 50 * S - ind, nf.GetHeight(g) + 2), tf); });
                 // a dot where something is worth a look: My Internet and My PC (the status strip's chips, on the row they belong to)
                 int nlv = id == "check" ? lvs[1] : id == "pc" ? lvs[0] : id == "machines" ? MyMachine.Level() : 0; string nsay = L.T(NavName(id));
-                if (nlv == 1 || nlv == 2) { float ds = 8 * S; var dr = new RectangleF(rtl ? x + 12 * S : x + w - 20 * S, y + (h - ds) / 2, ds, ds); using (var db = new SolidBrush(Theme.C(nlv == 2 ? "#FF7A6B" : "#FCD34D"))) g.FillEllipse(db, dr); nsay += "  ·  " + L.T(nlv == 2 ? "problem" : "worth a look"); }
+                if (nlv == 1 || nlv == 2) { float ds = 8 * S; var dr = new RectangleF(rtl ? x + 12 * S : x + w - 20 * S, y + (h - ds) / 2, ds, ds); using (var db = new SolidBrush(Color.FromArgb((int)(255 * NavDot(id, nlv) * came), Theme.C(nlv == 2 ? "#FF7A6B" : "#FCD34D")))) g.FillEllipse(db, dr); nsay += "  ·  " + L.T(nlv == 2 ? "problem" : "worth a look"); } else if (navDot.ContainsKey(id)) NavDot(id, nlv); else navDot[id] = new KeyValuePair<int, Ease>(nlv, null);
                 string nid = id; Act(sideNav, rr, delegate { OpenNav(nid); }); Hint(sideNav, rr, "nav." + id); sideNav.Acc.Add(Tuple.Create(nsay, Rectangle.Round(rr), (Action)delegate { OpenNav(nid); }));
                 y += h + 1 * S;
             };
             foreach (var id in bar.Take(fitBar)) row(id, false);
             if (fold)
             {
-                bool inside = !open && more.Contains(cur), mr = L.IsRtl; var rr = new RectangleF(x, y, w, bigH * S); string mt = L.T("More"); Color mc = inside ? (hc ? ink : Theme.OnBlue) : sub;
-                if (inside) { if (hc) Theme.Stroke(g, rr, 9 * S, SystemColors.Highlight, 2 * S); else Theme.Fill(g, rr, 9 * S, Theme.Blue); }   /* closed with the page in it: the row says where you are */
+                bool inside = !open && more.Contains(cur), mr = L.IsRtl; var rr = new RectangleF(x, y, w, bigH * S); string mt = L.T("More"); float mon = NavOn("more", rr, inside); navMoreY = rr.Y;
+                Areas.Tint(g, rr, 9 * S, Color.White); if (inside && !NavSlides) { if (hc) Theme.Stroke(g, rr, 9 * S, SystemColors.Highlight, 2 * S); else Theme.Fill(g, rr, 9 * S, Theme.Blue); }   /* closed with the page in it: the row says where you are */
+                NavInk(g, rr, hc ? 0 : mon, hc && inside ? ink : sub, mc => {
                 Kit.Icon(g, "more", new RectangleF(mr ? x + w - 32 * S : x + 14 * S, y + (rr.Height - 18 * S) / 2, 18 * S, 18 * S), mc);
                 using (var b = new SolidBrush(mc)) using (var tf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap | (mr ? StringFormatFlags.DirectionRightToLeft : 0), Trimming = StringTrimming.EllipsisCharacter }) Draw.Str(g, mt, Draw.fBtn, b, new RectangleF(mr ? x + 30 * S : x + 42 * S, y + (rr.Height - Draw.fBtn.GetHeight(g)) / 2, w - 72 * S, Draw.fBtn.GetHeight(g) + 2), tf);
-                Chevron(g, new PointF(mr ? x + 18 * S : x + w - 18 * S, y + rr.Height / 2), open, mc);
-                bool was = open; ActNamed(sideNav, rr, delegate { Cfg.NavOpen = was ? 2 : 1; Cfg.Save(); sideNav.Invalidate(); }, mt); y += rr.Height + 1 * S;
+                Chevron(g, new PointF(mr ? x + 18 * S : x + w - 18 * S, y + rr.Height / 2), navMore != null && navMore.Moving ? (open ? navMore.V : 1 - navMore.V) : open ? 1f : 0f, mc); });
+                bool was = open; ActNamed(sideNav, rr, delegate { Cfg.NavOpen = was ? 2 : 1; Cfg.Save(); if (navGo != null) navGo.Set(1); sideNav.Invalidate(); NavUnfold(); }, mt); y += rr.Height + 1 * S;
             }
             y += 6 * S;
             if (fitBar < bar.Count) using (var b = new SolidBrush(Kit.Mix(sub, bg, 0.3f))) { string mo = L.T("More"); float mw = g.MeasureString(mo, Draw.fTiny).Width; Draw.Str(g, mo, Draw.fTiny, b, L.IsRtl ? x + w - 14 * S - mw : x + 14 * S, y); } y += (fitBar < bar.Count ? 18 : 0) * S;   /* 25 Dec: a caption over what is simply the rest said nothing */
-            foreach (var id in more.Take(fitMore)) row(id, true);
+            foreach (var id in more.Take(fitMore)) row(id, true); navMoreEnd = y;
             if (!fold && more.Count > 0 || open && fitMore < more.Count || fitBar < bar.Count)
             {
                 var rr = new RectangleF(x, y, w, 36 * S); bool mrtl = L.IsRtl; Kit.Icon(g, "more", new RectangleF(mrtl ? x + w - 32 * S : x + 14 * S, y + 9 * S, 18 * S, 18 * S), sub);   /* 22 Dec (Arabic): mirrored like the rows above it - "(1" and ")" stood apart */
@@ -294,17 +328,19 @@ namespace AdeeboMeter
                     var prr = new RectangleF(x, srr.Y - 40 * S, w, 38 * S); bool psel = tab == "phone"; string plb; string pst = PhoneHub.StateOf(out plb);
                     // 2 Dec (French test): with a state showing, the name kept 78 px and "Votre téléphone" was cut - it takes what it needs, the state the rest
                     float pnw = plb == "" ? prr.Width - 50 * S : Math.Max(78 * S, Math.Min(g.MeasureString(L.T("Your phone"), Draw.fBody).Width + 4 * S, prr.Width - 50 * S - 40 * S)), psx = Math.Max(prr.X + 120 * S, prr.X + 42 * S + pnw + 6 * S);
-                    if (psel) Theme.Fill(g, prr, 9 * S, hc ? SystemColors.Highlight : Theme.Blue);
-                    Color pc = pst == "on" ? Theme.Green : pst == "ask" ? Theme.Amber : pst == "wait" ? Aqua : (psel ? (hc ? SystemColors.Highlight : Theme.OnBlue) : sub);
+                    float pon = NavOn("phone", prr, psel); if (psel && !NavSlides) Theme.Fill(g, prr, 9 * S, hc ? SystemColors.Highlight : Theme.Blue); Areas.Tint(g, prr, 9 * S, psel ? Color.Black : Color.White);
+                    NavInk(g, prr, hc ? 0 : pon, sub, psub => {
+                    Color pc = pst == "on" ? Theme.Green : pst == "ask" ? Theme.Amber : pst == "wait" ? Aqua : (psel && hc ? SystemColors.Highlight : psub);
                     Kit.Icon(g, "link", mir(new RectangleF(x + 14 * S, prr.Y + 10 * S, 18 * S, 18 * S)), pc);
-                    using (var b = new SolidBrush(psel && !hc ? Theme.OnBlue : psel ? ink : sub)) using (var tf = tfmt()) Draw.Str(g, L.T("Your phone"), Draw.fBody, b, mir(new RectangleF(x + 42 * S, prr.Y + (38 * S - Draw.fBody.GetHeight(g)) / 2, pnw, Draw.fBody.GetHeight(g) + 2)), tf);   /* review r3: the whole width when no state shows (French "Votre téléphone" was cut) */
+                    using (var b = new SolidBrush(psel && hc ? ink : psub)) using (var tf = tfmt()) Draw.Str(g, L.T("Your phone"), Draw.fBody, b, mir(new RectangleF(x + 42 * S, prr.Y + (38 * S - Draw.fBody.GetHeight(g)) / 2, pnw, Draw.fBody.GetHeight(g) + 2)), tf);   /* review r3: the whole width when no state shows (French "Votre téléphone" was cut) */
                     if (plb != "") using (var b = new SolidBrush(pc)) using (var nf = new StringFormat { Alignment = brtl ? StringAlignment.Near : StringAlignment.Far, FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter })
-                        Draw.Str(g, plb, Draw.fSmall, b, mir(new RectangleF(psx, prr.Y + (38 * S - Draw.fSmall.GetHeight(g)) / 2, Math.Max(1, prr.Right - 8 * S - psx), 20 * S)), nf);
+                        Draw.Str(g, plb, Draw.fSmall, b, mir(new RectangleF(psx, prr.Y + (38 * S - Draw.fSmall.GetHeight(g)) / 2, Math.Max(1, prr.Right - 8 * S - psx), 20 * S)), nf); });
                     Act(sideNav, prr, LinkClicked); sideNav.Acc.Add(Tuple.Create(L.T("Your phone"), Rectangle.Round(prr), (Action)LinkClicked));
                 }
-                if (ssel) Theme.Fill(g, srr, 9 * S, hc ? SystemColors.Highlight : Theme.Blue);
-                Kit.Icon(g, "settings", mir(new RectangleF(x + 14 * S, srr.Y + 10 * S, 18 * S, 18 * S)), ssel ? (hc ? SystemColors.Highlight : Theme.OnBlue) : sub);
-                using (var b = new SolidBrush(ssel && !hc ? Theme.OnBlue : ssel ? ink : sub)) using (var tf = tfmt()) Draw.Str(g, L.T("Settings"), Draw.fBody, b, mir(new RectangleF(x + 42 * S, srr.Y + (38 * S - Draw.fBody.GetHeight(g)) / 2, w - 100 * S, Draw.fBody.GetHeight(g) + 2)), tf);
+                float son = NavOn("settings", srr, ssel); if (ssel && !NavSlides) Theme.Fill(g, srr, 9 * S, hc ? SystemColors.Highlight : Theme.Blue); Areas.Tint(g, srr, 9 * S, ssel ? Color.Black : Color.White);
+                NavInk(g, srr, hc ? 0 : son, sub, ssub => {
+                Kit.Icon(g, "settings", mir(new RectangleF(x + 14 * S, srr.Y + 10 * S, 18 * S, 18 * S)), ssel && hc ? SystemColors.Highlight : ssub);
+                using (var b = new SolidBrush(ssel && hc ? ink : ssub)) using (var tf = tfmt()) Draw.Str(g, L.T("Settings"), Draw.fBody, b, mir(new RectangleF(x + 42 * S, srr.Y + (38 * S - Draw.fBody.GetHeight(g)) / 2, w - 100 * S, Draw.fBody.GetHeight(g) + 2)), tf); });
                 Act(sideNav, srr, delegate { tab = "settings"; ShowTab(); SyncNav(); }); Hint(sideNav, srr, "nav.settings"); sideNav.Acc.Add(Tuple.Create(L.T("Settings"), Rectangle.Round(srr), (Action)delegate { tab = "settings"; ShowTab(); SyncNav(); }));
             }
             if (meter)
@@ -486,7 +522,8 @@ namespace AdeeboMeter
                 Kit.Tile(g, r, icon, title, null, acc, false, -1); ActNamed(mineCanvas, r, go, title);
                 var xr = new RectangleF(r.Right - 26 * S, r.Y + 8 * S, 18 * S, 18 * S);   /* unpin */
                 using (var m = new SolidBrush(Theme.Muted)) Draw.Str(g, "×", Draw.fHead, m, xr.X + 3 * S, xr.Y - 3 * S);
-                string item = it; ActNamed(mineCanvas, xr, delegate { var l = MyTabs(); var tt = l.FirstOrDefault(z => z.Id == curMine); if (tt != null) { tt.Items.Remove(item); SaveMyTabs(l); } mineCanvas.Invalidate(); }, L.T("Unpin") + " " + title);
+                string item = it; ActNamed(mineCanvas, xr, delegate { var l = MyTabs(); var tt = l.FirstOrDefault(z => z.Id == curMine); if (tt == null) return; int ix = tt.Items.IndexOf(item); if (ix < 0) return; string tid = tt.Id; tt.Items.RemoveAt(ix); SaveMyTabs(l); mineCanvas.Invalidate();
+                    OfferUndo(string.Format(CultureInfo.CurrentCulture, L.T("{0} is unpinned."), title), delegate { var l2 = MyTabs(); var t2 = l2.FirstOrDefault(z => z.Id == tid); if (t2 == null || t2.Items.Contains(item)) return; t2.Items.Insert(Math.Min(ix, t2.Items.Count), item); SaveMyTabs(l2); mineCanvas.Invalidate(); }); }, L.T("Unpin") + " " + title);
                 i++;
             }
             mineCanvas.AutoScrollMinSize = new Size(0, (int)(y + ((i + cols - 1) / cols) * (ch + 12 * S) + 30 * S));

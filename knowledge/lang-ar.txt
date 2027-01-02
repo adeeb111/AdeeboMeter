@@ -10085,3 +10085,7 @@ Reduced: short fades, nothing travels across the screen.	مخفّفة: تلاش�
 Off: every change is instant. Nothing is left out.	متوقف: كل تغيير فوري. لا يُحذف شيء.
 Follow Windows: moves when "Animation effects" is on in Windows. Never in Penny mode, over Remote Desktop or from the keyboard.	اتباع Windows: يتحرك عندما تكون "تأثيرات الحركة" مفعّلة في Windows. لا يتحرك أبدًا في وضع Penny أو عبر سطح المكتب البعيد أو من لوحة المفاتيح.
 a drawing, slowed down	رسم توضيحي بسرعة بطيئة
+{0} is unpinned.	أُلغي تثبيت {0}.
+{0} is removed.	أُزيل {0}.
+{0} is deleted.	حُذف {0}.
+Next time, hold the button down to skip this question.	في المرة القادمة، اضغط على الزر مع الاستمرار لتخطي هذا السؤال.

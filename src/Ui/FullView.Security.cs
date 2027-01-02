@@ -178,7 +178,7 @@ namespace AdeeboMeter
                         {
                             string ct = secCopied > DateTime.Now.AddSeconds(-3) ? L.T("Copied") : L.T("Copy as text"); var cs = g.MeasureString(ct, Draw.fSmall);
                             var cr = new RectangleF(nx - cs.Width, y + (card.Height - cs.Height) / 2, cs.Width, cs.Height); Draw.Str(g, ct, Draw.fSmall, link, cr.X, cr.Y);
-                            ActNamed(secCanvas, cr, delegate { try { Clipboard.SetText(SecurityText()); secCopied = DateTime.Now; } catch (Exception ce) { CopyFailed(ce); } secCanvas.Invalidate(); }, L.T("Copy as text"));
+                            ActNamed(secCanvas, cr, delegate { try { Clip.Text(SecurityText()); secCopied = DateTime.Now; } catch (Exception ce) { CopyFailed(ce); } secCanvas.Invalidate(); }, L.T("Copy as text"));
                             nx = cr.X - 24 * S;
                         }
                         foreach (var it in new[] { Tuple.Create(n[3], L.T("couldn't check"), Theme.Sub), Tuple.Create(n[0], L.T("fine"), Theme.LvText(0)) })   /* what to fix is the headline: one check can find several things, so its number never added up to the checks here */

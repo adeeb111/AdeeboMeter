@@ -27,7 +27,7 @@ namespace AdeeboMeter
             m.Renderer = new Look(); m.Font = Draw.fBody; m.ShowItemToolTips = true;
             m.Padding = new Padding(Sc(6), Sc(6), Sc(6), Sc(6));
             var cm = m as ContextMenuStrip;
-            if (cm != null) { cm.ShowImageMargin = true; cm.ImageScalingSize = new Size(Sc(18), Sc(18)); cm.Opened += delegate { Round(cm); }; }
+            if (cm != null) { cm.ShowImageMargin = true; cm.ImageScalingSize = new Size(Sc(18), Sc(18)); cm.Opened += delegate { bool up = cm.Top + cm.Height / 2 < Cursor.Position.Y; Reveal.Open(cm, up, delegate { Round(cm); }); }; }
         }
         static int Sc(float v) { return (int)Math.Round(v * Draw.S); }
         // a row with a heading and a short line under it (the Hide menu); plain rows stay one line

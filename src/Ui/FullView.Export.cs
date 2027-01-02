@@ -135,6 +135,7 @@ namespace AdeeboMeter
         // keyboard: the links under a picture (Ctrl+Shift+S save, C copy, Q phone)
         protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
         {
+            if (keyData == (Keys.Control | Keys.Z) && undoBar != null && undoBar.Up && !(ActiveControl is TextBoxBase) && tab != "flows") { undoBar.Undo(); return true; }
             if (keyData == (Keys.Control | Keys.Oemtilde)) { OpenNav("shell"); return true; }   /* bug-hunt R2-036: Ctrl+` from anywhere, typing in a box included */
             if (tbCanvas != null && tbCanvas.Visible && !visRect.IsEmpty && !tbBusy)
             {

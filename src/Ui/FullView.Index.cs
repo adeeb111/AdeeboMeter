@@ -177,7 +177,7 @@ namespace AdeeboMeter
                         idxTiles.Add(new KeyValuePair<RectangleF, string>(r, t.Id));
                         if (!Kit.Off(g, r)) ToolTile(g, t, r, t.Id == idxHot);
                         string id = t.Id; ActNamed(tbCanvas, r, delegate { OpenFromIndex(id); }, ToolName(t)); Hint(tbCanvas, new RectangleF(r.X, r.Y, r.Width - 28 * S, r.Height), "tb." + id);   /* the ? clear of the row's › (release check screenshots) */
-                        if (!StarterPins.Contains(id)) ActNamed(tbCanvas, PinStar(r), delegate { SetPin(id, !MyPins().Contains(id)); tbCanvas.Invalidate(); }, L.T("Pin") + " " + ToolName(t));   /* review 1.1.6 U1 #4 */
+                        if (!StarterPins.Contains(id)) ActNamed(tbCanvas, PinStar(r), delegate { bool on = !MyPins().Contains(id); SetPin(id, on); tbCanvas.Invalidate(); StarGo(id, on); }, L.T("Pin") + " " + ToolName(t));   /* review 1.1.6 U1 #4 */
                     }
                     py += ((n + cols - 1) / cols) * th + 4 * S;
                 }
@@ -189,6 +189,9 @@ namespace AdeeboMeter
         // one row of the tool list: a small icon in the question's colour, the name, one line on what it does, and the last
         // result from this session (a dot and the time) with a chevron; a soft fill under the mouse, a line under each row
         RectangleF PinStar(RectangleF r) { return new RectangleF(r.Right - 34 * S - 26 * S, r.Y + (r.Height - 24 * S) / 2, 24 * S, 24 * S); }
+        // the star fills (or empties) where it was pressed
+        Ease star; string starId; RectangleF starAt;
+        void StarGo(string id, bool on) { if (star == null) star = new Ease(tbCanvas, "star", delegate { tbCanvas.Invalidate(Rectangle.Round(RectangleF.Inflate(starAt, 3, 3))); }); star.Set(1); starId = id; foreach (var kv in idxTiles) if (kv.Value == id) { starAt = PinStar(kv.Key); var sp = tbCanvas.AutoScrollPosition; starAt.Offset(sp.X, sp.Y); } star.Set(0); star.Go(1, Motion.Menu, true); if (!star.Moving) star.Set(1); }
         void ToolTile(Graphics g, Tool t, RectangleF r, bool hot)
         {
             string q = QuestionOf(t), acc = QAccent(q), gk; Color c = Kit.Accent(acc);
@@ -203,7 +206,8 @@ namespace AdeeboMeter
             right -= 22 * S;
             /* review 1.1.6 U1 #4: the ☆ that pins a tool to Toolbox › Pinned (its click is registered after the row's, so it wins) */
             /* a ready-made one is always in Pinned: its star is lit like a pinned tool's, and nothing to click */
-            { var sr = PinStar(r); Kit.Icon(g, "star", new RectangleF(sr.X + 4 * S, sr.Y + 4 * S, 16 * S, 16 * S), StarterPins.Contains(t.Id) || MyPins().Contains(t.Id) ? Kit.Accent("mine") : (hot ? Theme.Sub : Theme.Line2)); right = sr.X - 6 * S; }
+            { var sr = PinStar(r); bool lit = StarterPins.Contains(t.Id) || MyPins().Contains(t.Id); float st = star != null && star.Moving && starId == t.Id ? star.V : 1, sd = (lit ? 16 * (0.7f + 0.3f * st) : 16) * S; if (star != null && starId == t.Id) { starAt = sr; var ssp = tbCanvas.AutoScrollPosition; starAt.Offset(ssp.X, ssp.Y); }
+              Color rest = hot ? Theme.Sub : Theme.Line2, gold = Kit.Accent("mine"); Kit.Icon(g, "star", new RectangleF(sr.X + (sr.Width - sd) / 2, sr.Y + (sr.Height - sd) / 2, sd, sd), lit ? Kit.Mix(rest, gold, st) : Kit.Mix(gold, rest, st)); right = sr.X - 6 * S; }
             if (tbLast.TryGetValue(t.Id, out last) && last.Rows != null && last.Rows.Count > 0)
             {
                 int lv = ToolMemory.Level(new ToolMemory.Res { Rows = last.Rows });   /* 19 Dec (T15-14): the shared rule - a run that couldn't check anything is grey, not green */
@@ -269,7 +273,7 @@ namespace AdeeboMeter
                     {
                         var t = list[i]; string q = QuestionOf(t), acc = QAccent(q);
                         var r = new RectangleF(x + (i % cols) * (bw + gap), y + (i / cols) * (bh + gap), bw, bh);
-                        Theme.Fill(g, r, 12 * S, Kit.Soft(acc)); Theme.Stroke(g, r, 12 * S, Kit.Accent(acc), 1.5f);
+                        Theme.Fill(g, r, 12 * S, Kit.Soft(acc)); Areas.Tint(g, r, 12 * S, Theme.Ink); Theme.Stroke(g, r, 12 * S, Kit.Accent(acc), 1.5f);
                         using (var cb = new SolidBrush(Kit.Accent(acc))) g.FillEllipse(cb, r.X + 12 * S, r.Y + 15 * S, 28 * S, 28 * S);
                         Kit.Icon(g, QIcon(q), new RectangleF(r.X + 19 * S, r.Y + 22 * S, 14 * S, 14 * S), Color.White);
                         using (var tb = new SolidBrush(Kit.Ink(acc))) using (var nf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter })
@@ -283,7 +287,7 @@ namespace AdeeboMeter
                         {
                             var xr = new RectangleF(r.Right - 26 * S, r.Y + 6 * S, 20 * S, 20 * S);
                             using (var xp = new Pen(Theme.Muted, 1.8f * S)) { g.DrawLine(xp, xr.X + 6 * S, xr.Y + 6 * S, xr.Right - 6 * S, xr.Bottom - 6 * S); g.DrawLine(xp, xr.Right - 6 * S, xr.Y + 6 * S, xr.X + 6 * S, xr.Bottom - 6 * S); }
-                            Act(tbCanvas, xr, delegate { SetPin(id, false); tbCanvas.Invalidate(); });
+                            string nm = ToolName(t); Act(tbCanvas, xr, delegate { string pinned = Cfg.TbPins; SetPin(id, false); tbCanvas.Invalidate(); OfferUndo(string.Format(CultureInfo.CurrentCulture, L.T("{0} is unpinned."), nm), delegate { Cfg.TbPins = pinned; Cfg.Save(); tbCanvas.Invalidate(); }); });
                         }
                     }
                     y += ((list.Count + cols - 1) / cols) * (bh + gap) + 14 * S;

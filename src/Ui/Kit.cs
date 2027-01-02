@@ -77,11 +77,17 @@ namespace AdeeboMeter
                 if (c.HasChildren && !(c is PillButton)) PolishAll(c, f);
             }
         }
-        public static void BarFrame(Graphics g, Control c, Color rest, bool hot, bool down, bool on, bool focus)
+        // the small arrow of something that opens in place, t of the way from pointing down (closed) to up (open)
+        public static void Turn(Graphics g, float cx, float cy, float a, float t, Color col, float pen)
+        {
+            double r = Math.PI * Math.Max(0, Math.Min(1, t)); float cos = (float)Math.Cos(r), sin = (float)Math.Sin(r); Func<float, float, PointF> at = (x, y) => new PointF(cx + x * cos - y * sin, cy + x * sin + y * cos);
+            using (var p = new Pen(col, pen) { StartCap = System.Drawing.Drawing2D.LineCap.Round, EndCap = System.Drawing.Drawing2D.LineCap.Round, LineJoin = System.Drawing.Drawing2D.LineJoin.Round }) g.DrawLines(p, new[] { at(-a, -a / 2), at(0, a / 2), at(a, -a / 2) });
+        }
+        public static void BarFrame(Graphics g, Control c, Color rest, float hot, float down, bool on, bool focus)
         {
             var r = new RectangleF(0.5f, 0.5f, c.Width - 2, c.Height - 2); float rad = RBtn * S;
             bool tint = rest == Theme.BlueSoft; Color step = tint ? Theme.Blue : Theme.Ink;
-            Theme.Fill(g, r, rad, down ? Mix(rest, step, 0.14f) : hot || on ? Mix(rest, step, tint ? 0.08f : 0.05f) : rest);
+            Theme.Fill(g, r, rad, Mix(rest, step, Math.Max(0.14f * down, (tint ? 0.08f : 0.05f) * (on ? 1 : hot))));
             Theme.Stroke(g, r, rad, on || focus ? Theme.BlueLine : tint ? Mix(Theme.BlueSoft, Theme.Blue, 0.25f) : Theme.Line, on || focus ? 2 : 1);
         }
     }

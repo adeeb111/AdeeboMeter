@@ -598,7 +598,7 @@ namespace AdeeboMeter
                     if (rtl) sx -= widths[i];
                     var r = new RectangleF(sx, seg.Y + 2 * S, widths[i], seg.Height - 4 * S);
                     center.FormatFlags = L.RunsRtl(opts[i]) ? StringFormatFlags.DirectionRightToLeft : 0;
-                    if (i == cur) Theme.Fill(g, r, 13 * S, Theme.Blue);
+                    if (i == cur) Theme.Fill(g, r, 13 * S, Theme.Blue); Areas.Tint(g, r, 13 * S, i == cur ? Color.Black : Theme.Ink);
                     using (var b = new SolidBrush(i == cur ? Theme.OnBlue : Theme.Sub)) Draw.Str(g, opts[i], Draw.fSmall, b, r, center);
                     int idx = i; ActNamed(settingsCanvas, r, delegate { set(idx); settingsCanvas.Invalidate(); }, opts[i]);
                     if (!rtl) sx += widths[i];

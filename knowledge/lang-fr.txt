@@ -10092,3 +10092,7 @@ Reduced: short fades, nothing travels across the screen.	Réduites : courts fond
 Off: every change is instant. Nothing is left out.	Désactivé : chaque changement est immédiat. Rien n'est retiré.
 Follow Windows: moves when "Animation effects" is on in Windows. Never in Penny mode, over Remote Desktop or from the keyboard.	Suivre Windows : bouge quand les « Effets d'animation » de Windows sont activés. Jamais en mode Penny, en Bureau à distance ou au clavier.
 a drawing, slowed down	un dessin, ralenti
+{0} is unpinned.	{0} est désépinglé.
+{0} is removed.	{0} est retiré.
+{0} is deleted.	{0} est supprimé.
+Next time, hold the button down to skip this question.	La prochaine fois, maintenez le bouton enfoncé pour éviter cette question.

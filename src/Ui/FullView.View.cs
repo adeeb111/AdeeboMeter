@@ -71,14 +71,18 @@ namespace AdeeboMeter
                 Action<string, string, Action> pill = (t, acc, a) =>
                 {
                     var ts = g.MeasureString(t, Draw.fBodyB); var pr = new RectangleF(bx, y, ts.Width + 32 * S, 38 * S);
-                    Theme.Fill(g, pr, Kit.RBtn * S, acc == null ? Theme.Card : Kit.Soft(acc)); Theme.Stroke(g, pr, Kit.RBtn * S, acc == null ? Theme.Line : Kit.Accent(acc), 1);
+                    Theme.Fill(g, pr, Kit.RBtn * S, acc == null ? Theme.Card : Kit.Soft(acc)); Areas.Tint(g, pr, Kit.RBtn * S, Theme.Ink); Theme.Stroke(g, pr, Kit.RBtn * S, acc == null ? Theme.Line : Kit.Accent(acc), 1);
                     using (var b = new SolidBrush(acc == null ? Theme.Ink : Kit.Ink(acc))) Draw.Str(g, t, Draw.fBodyB, b, pr.X + 16 * S, pr.Y + (38 * S - ts.Height) / 2);
                     ActNamed(viewSheet, pr, a, t); bx = pr.Right + 10 * S;
                 };
                 pill(L.T("+ Make a view from what I have now"), "mine", MakeView);
                 string cur = Cfg.View;
                 if (Views.IsBuiltIn(cur)) pill(L.T("Put ") + Views.NameOf(cur) + L.T(" back as it starts"), null, delegate { RunSwitch(cur, true); });
-                else if (cur != "") pill(L.T("Remove ") + "\"" + Views.NameOf(cur) + "\"", null, delegate { Views.Delete(cur); Cfg.Save(); AfterView(); viewSheet.Invalidate(); });
+                else if (cur != "") pill(L.T("Remove ") + "\"" + Views.NameOf(cur) + "\"", null, delegate
+                {
+                    string kept = Views.Line(), nm = Views.NameOf(cur); Views.Delete(cur); Cfg.Save(); AfterView(); viewSheet.Invalidate();
+                    OfferUndo(string.Format(System.Globalization.CultureInfo.CurrentCulture, L.T("{0} is removed."), nm), delegate { Views.Load(kept); Views.Switch(cur); Cfg.Save(); AfterView(); if (viewSheet != null) viewSheet.Invalidate(); });
+                });
                 pill(L.T("Pages one by one ›"), null, delegate { HideViewSheet(); tab = "settings"; setSec = "Navigation"; ShowTab(); });
                 y += 60 * S;
             }
@@ -232,10 +236,11 @@ namespace AdeeboMeter
     sealed class ViewButton : Control
     {
         protected override AccessibleObject CreateAccessibilityInstance() { return new PressAccess(this, () => OnClick(EventArgs.Empty)); }
-        string name = "", a1 = "home", a2 = "home", icon = "home"; bool hot, sel, down;
-        public bool Selected { get { return sel; } set { if (sel != value) { sel = value; Invalidate(); } } }
+        string name = "", a1 = "home", a2 = "home", icon = "home"; bool sel; readonly Feel feel; readonly Ease turn;
+        public bool Selected { get { return sel; } set { if (sel != value) { sel = value; turn.Go(value ? 1 : 0, Motion.Menu, true); Invalidate(); } } }
         public ViewButton()
         {
+            feel = new Feel(this); turn = new Ease(this, "turn", Invalidate);
             SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.ResizeRedraw | ControlStyles.SupportsTransparentBackColor, true);
             Cursor = Cursors.Hand; TabStop = true; AccessibleRole = AccessibleRole.ButtonDropDown;
         }
@@ -250,11 +255,11 @@ namespace AdeeboMeter
         internal static int WidthFor(string n, Font fallback) { return (int)(Draw.Measure(n, Draw.fBtn ?? fallback, 0).Width + Draw.Measure(Kit.Sent("VIEW"), Draw.fBtn ?? fallback, 0).Width + 66 * Draw.S); }
         internal int NameWidth { get { return NaturalWidth - (int)Math.Ceiling(Draw.Measure(Kit.Sent("VIEW"), Draw.fBtn ?? Font, 0).Width); } }   /* without the word "View" */
         internal static int MinWidth() { return (int)(150 * Draw.S); }
-        protected override void OnMouseDown(MouseEventArgs e) { down = true; Invalidate(); base.OnMouseDown(e); }
-        protected override void OnMouseUp(MouseEventArgs e) { down = false; Invalidate(); base.OnMouseUp(e); }
-        protected override void OnMouseEnter(EventArgs e) { hot = true; Invalidate(); base.OnMouseEnter(e); }
-        protected override void OnMouseLeave(EventArgs e) { hot = down = false; Invalidate(); base.OnMouseLeave(e); }
-        protected override void OnKeyDown(KeyEventArgs e) { if (e.KeyCode == Keys.Enter || e.KeyCode == Keys.Space || e.KeyCode == Keys.Down) { OnClick(EventArgs.Empty); e.Handled = true; } base.OnKeyDown(e); }
+        protected override void OnMouseDown(MouseEventArgs e) { feel.Press(); base.OnMouseDown(e); }
+        protected override void OnMouseUp(MouseEventArgs e) { feel.Lift(); base.OnMouseUp(e); }
+        protected override void OnMouseEnter(EventArgs e) { feel.Enter(); base.OnMouseEnter(e); }
+        protected override void OnMouseLeave(EventArgs e) { feel.Leave(); base.OnMouseLeave(e); }
+        protected override void OnKeyDown(KeyEventArgs e) { if (e.KeyCode == Keys.Enter || e.KeyCode == Keys.Space || e.KeyCode == Keys.Down) { Motion.Key(() => OnClick(EventArgs.Empty)); e.Handled = true; } base.OnKeyDown(e); }
         protected override void OnPaint(PaintEventArgs e)
         {
             var g = e.Graphics; g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias; g.TextRenderingHint = Draw.WindowText; g.TextContrast = Draw.Contrast;
@@ -264,7 +269,7 @@ namespace AdeeboMeter
             // not the current view's section colour
             // 21 Dec (Adeeb: Ask and View didn't match): the bar's one frame, height and text size - the icon plain, as the language's
             // globe, and "View  My setup" on one line. Too narrow for both: the name alone (the word is in its accessible name)
-            Kit.BarFrame(g, this, Theme.BlueSoft, hot, down, sel, false);
+            Kit.BarFrame(g, this, Theme.BlueSoft, feel.Hot, feel.Down, sel, false);
             Kit.Icon(g, icon, new RectangleF(12 * S, (Height - 16 * S) / 2, 16 * S, 16 * S), Theme.BlueText);
             float tx = 34 * S, end = Width - 28 * S; string vw = Kit.Sent("VIEW"); float ww = Draw.Measure(vw, Draw.fBtn, 0).Width, nw = Draw.Measure(name, Draw.fBtn, 0).Width;
             using (var sf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter, LineAlignment = StringAlignment.Center })
@@ -274,9 +279,7 @@ namespace AdeeboMeter
             }
             // the chevron, drawn (no font glyph needed)
             if (Width >= 56 * S) {   /* down to its icon: no chevron over it */
-            float cx = Width - 18 * S, cy = Height / 2f + (sel ? -1 : 1) * 1.5f * S, d = 4 * S;
-            using (var p = new Pen(Theme.Sub, 1.6f * S) { StartCap = System.Drawing.Drawing2D.LineCap.Round, EndCap = System.Drawing.Drawing2D.LineCap.Round, LineJoin = System.Drawing.Drawing2D.LineJoin.Round })
-                g.DrawLines(p, sel ? new[] { new PointF(cx - d, cy + d / 2), new PointF(cx, cy - d / 2), new PointF(cx + d, cy + d / 2) } : new[] { new PointF(cx - d, cy - d / 2), new PointF(cx, cy + d / 2), new PointF(cx + d, cy - d / 2) });
+            Kit.Turn(g, Width - 18 * S, Height / 2f, 4 * S, turn.V, Theme.Sub, 1.6f * S);
             }
             if (Focused && ShowFocusCues) Theme.Stroke(g, new RectangleF(1.5f, 1.5f, Width - 4, Height - 4), 9 * S, Theme.BlueDark, 2);
         }

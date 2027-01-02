@@ -78,7 +78,7 @@ namespace AdeeboMeter
         RectangleF AiButton(Graphics g, string text, float right, float y, Action a, string name)
         {
             float bw = g.MeasureString(text, Draw.fSmall).Width + 22 * S; var r = new RectangleF(right - bw, y, bw, 26 * S);
-            Theme.Fill(g, r, Kit.RBtn * S, AiSoft); using (var b = new SolidBrush(AiText)) Txt(g, text, Draw.fSmall, b, r.X + 11 * S, r.Y + 5 * S);
+            Theme.Fill(g, r, Kit.RBtn * S, AiSoft); Areas.Tint(g, r, Kit.RBtn * S, AiText); using (var b = new SolidBrush(AiText)) Txt(g, text, Draw.fSmall, b, r.X + 11 * S, r.Y + 5 * S);
             Act(aiCanvas, r, a, name); return r;
         }
 

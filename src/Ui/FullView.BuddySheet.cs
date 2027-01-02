@@ -31,7 +31,7 @@ namespace AdeeboMeter
             }
             buddyMore = false; buddyHover = "";
             SizeBuddySheet();
-            buddySheet.BackColor = header.BackColor; buddySheet.Visible = true; buddySheet.BringToFront(); buddySheet.Focus(); buddySheet.Invalidate();   /* hunters10 M-3: the keyboard goes where the sheet is */
+            buddySheet.BackColor = header.BackColor; buddySheet.Visible = true; Reveal.Open(buddySheet, false); buddySheet.BringToFront(); buddySheet.Focus(); buddySheet.Invalidate();   /* hunters10 M-3: the keyboard goes where the sheet is */
             if (buddyFilter == null) buddyFilter = new PopFilter(this, () => buddySheet, () => RectangleToScreen(new Rectangle(dotsBtn.Left - Sc(52), header.Top, Sc(48), header.Height)), HideBuddySheet);
             Application.AddMessageFilter(buddyFilter);
         }

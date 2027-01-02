@@ -1275,7 +1275,7 @@ namespace AdeeboMeter
                         ActNamed(tbCanvas, pr, delegate { var rn = Remote.Now; if (rn != null && rn.St == Remote.State.Paired) { rn.SendText(ResultText()); tbSentPhone = DateTime.Now; } tbCanvas.Invalidate(); }, pt);
                     }
                     using (var lb = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) Draw.Str(g, tbCopied > DateTime.Now.AddSeconds(-3) ? "Copied ✓" : "Copy as text", Draw.fSmall, lb, cr.X, cr.Y);
-                    ActNamed(tbCanvas, cr, delegate { try { Clipboard.SetText(ResultText()); tbCopied = DateTime.Now; } catch (Exception ce) { CopyFailed(ce); } tbCanvas.Invalidate(); }, "Copy as text");
+                    ActNamed(tbCanvas, cr, delegate { try { Clip.Text(ResultText()); tbCopied = DateTime.Now; } catch (Exception ce) { CopyFailed(ce); } tbCanvas.Invalidate(); }, "Copy as text");
                 }
                 if (prev != null)
                 {

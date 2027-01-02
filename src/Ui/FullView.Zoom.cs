@@ -115,7 +115,7 @@ namespace AdeeboMeter
             int w = Sc(270), h = Sc(16); foreach (var it in pageItems) h += it[0] == "-" ? Sc(11) : Sc(34);
             var p = PointToClient(on.PointToScreen(at));
             pageMenu.Bounds = new Rectangle(Math.Max(0, Math.Min(p.X, ClientSize.Width - w - Sc(6))), Math.Max(0, Math.Min(p.Y, ClientSize.Height - h - Sc(6))), w, h);
-            pageMenu.BackColor = header.BackColor; pageMenu.Visible = true; pageMenu.BringToFront(); pageMenu.Focus(); pageMenu.Invalidate();   /* hunters10 M-3 */
+            pageMenu.BackColor = header.BackColor; pageMenu.Visible = true; Reveal.Open(pageMenu, false); pageMenu.BringToFront(); pageMenu.Focus(); pageMenu.Invalidate();   /* hunters10 M-3 */
             if (pageFilter == null) pageFilter = new PopFilter(this, () => pageMenu, () => Rectangle.Empty, HidePageMenu);
             Application.RemoveMessageFilter(pageFilter); Application.AddMessageFilter(pageFilter);   /* 19 Dec (T76-4): a second right-click doesn't stack a second filter */
         }

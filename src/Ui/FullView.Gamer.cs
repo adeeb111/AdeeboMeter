@@ -291,7 +291,7 @@ namespace AdeeboMeter
                 Draw.Str(g, (DateTime.Now - gzCopied).TotalSeconds < 3 ? L.T("Copied - internal addresses removed") : L.T("Copy match report (internal addresses removed)"), Draw.fBodyB, blue, cp.X, cp.Y);
                 var ss2 = ss; ActNamed(gamerCanvas, cp, delegate
                 {
-                    try { string ssid; lock (M.L) ssid = M.Ssid; Clipboard.SetText(ss2.Report(sp, ssid)); gzCopied = DateTime.Now; } catch (Exception e) { CopyFailed(e); }
+                    try { string ssid; lock (M.L) ssid = M.Ssid; Clip.Text(ss2.Report(sp, ssid)); gzCopied = DateTime.Now; } catch (Exception e) { CopyFailed(e); }
                     gamerCanvas.Invalidate();
                 }, L.T("Copy match report (internal addresses removed)"));
                 y += 34 * S;

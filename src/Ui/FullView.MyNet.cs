@@ -356,7 +356,7 @@ namespace AdeeboMeter
                     var ir = new RectangleF(px + 14 * S, py + 1 * S, pw - 20 * S - ms.Width, 20 * S);
                     Draw.Str(g, r.Ip, Draw.fMonoS, ink, ir, nf);
                     string ip = r.Ip, who = AppLabel(r.App);
-                    Act(mynetCanvas, new RectangleF(px - 4 * S, py - 2 * S, pw + 8 * S, 22 * S), delegate { try { Clipboard.SetText(ip); } catch (Exception ce) { CopyFailed(ce); } }, who + " · " + ip + " - " + L.T("Copy"));
+                    Act(mynetCanvas, new RectangleF(px - 4 * S, py - 2 * S, pw + 8 * S, 22 * S), delegate { try { Clip.Text(ip); } catch (Exception ce) { CopyFailed(ce); } }, who + " · " + ip + " - " + L.T("Copy"));
                     py += 24 * S;
                 }
             }

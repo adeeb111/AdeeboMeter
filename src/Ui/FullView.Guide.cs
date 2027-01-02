@@ -311,7 +311,7 @@ namespace AdeeboMeter
                                 else if (a.StartsWith("Still", StringComparison.Ordinal)) Act(guideCanvas, ar, delegate { if (!guideBusy) StartGuide(r2.Id, false); });
                                 else if (a == "Open as script") Act(guideCanvas, ar, delegate { ShellPrefill(GuideScript(r2)); });   /* Monitor -> Shell (FullView.Linked.cs) */
                                 else if (a == "Open in Network Lab") Act(guideCanvas, ar, delegate { OpenLab(null, false, GuideLabView(r2.Id), false); });   /* Monitor -> Lab */
-                                else Act(guideCanvas, ar, delegate { try { string ssid; lock (M.L) ssid = M.Ssid; Clipboard.SetText(GameSession.Redact(GuideText(r2), ssid)); guideCopied = DateTime.Now; } catch (Exception ce) { CopyFailed(ce); } guideCanvas.Invalidate(); });
+                                else Act(guideCanvas, ar, delegate { try { string ssid; lock (M.L) ssid = M.Ssid; Clip.Text(GameSession.Redact(GuideText(r2), ssid)); guideCopied = DateTime.Now; } catch (Exception ce) { CopyFailed(ce); } guideCanvas.Invalidate(); });
                                 lx += ar.Width + 10 * S;
                             }
                         y += 48 * S;

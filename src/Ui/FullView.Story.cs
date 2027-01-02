@@ -162,7 +162,7 @@ namespace AdeeboMeter
                 {
                     string cp = L.T("Copy"); var cz = g.MeasureString(cp, Draw.fTiny); var cr = new RectangleF(br.Right - cz.Width - 14 * S, br.Y + 6 * S, cz.Width + 8 * S, 18 * S);
                     using (var lb = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) Draw.Str(g, cp, Draw.fTiny, lb, cr.X + 4 * S, cr.Y + 2 * S);
-                    ActNamed(travelCanvas, cr, delegate { try { System.Windows.Forms.Clipboard.SetText(full); storyNote = L.T("Copied") + " " + full; } catch (System.Runtime.InteropServices.ExternalException) { } travelCanvas.Invalidate(); }, cp + " " + full);
+                    ActNamed(travelCanvas, cr, delegate { try { Clip.Text(full); storyNote = L.T("Copied") + " " + full; } catch (System.Runtime.InteropServices.ExternalException) { } travelCanvas.Invalidate(); }, cp + " " + full);
                 }
             }
             y += bh + 12 * S + (per < 7 ? bh + 14 * S : 0);

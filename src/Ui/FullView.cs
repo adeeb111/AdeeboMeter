@@ -180,7 +180,7 @@ namespace AdeeboMeter
             tabs = new FlowLayoutPanel { Dock = DockStyle.Top, Height = Sc(48), BackColor = Theme.Page, Padding = new Padding(Sc(10), Sc(4), 0, 0), WrapContents = false };
             // six sections, each with its own pages underneath (room to grow without the tab row falling off the edge)
             // the bar (five sections + More, the user's order) is built by BuildNavBar (FullView.Nav) once the pages exist
-            subTabs = new FlowLayoutPanel { Dock = DockStyle.Top, Height = Sc(48), BackColor = Theme.Page, Padding = new Padding(Sc(14), Sc(5), AgainRoom(), 0), WrapContents = true, Visible = false }; AgainBuild(subTabs);
+            subTabs = new TabRow { Dock = DockStyle.Top, Height = Sc(48), BackColor = Theme.Page, Padding = new Padding(Sc(14), Sc(5), AgainRoom(), 0), WrapContents = true, Visible = false }; AgainBuild(subTabs);
             tabLine = new Panel { Dock = DockStyle.Top, Height = 1, BackColor = Theme.Track, Tag = "line" };
             // Small screens / high scaling: switch to short tab names instead of letting tabs fall off the edge.
             subTabs.Resize += delegate { FitTabs(); SizeSubTabs(); };   /* 2 Dec: as tall as the rows it uses (SizeSubTabs) */
@@ -636,14 +636,14 @@ namespace AdeeboMeter
             DropEarlyTip();   /* the welcome turned back on (Settings) or setup reopened: the Esc tip waits again */
             SyncPointsBtn(); WatchUse(tab);
             string sec = SecOf(tab); if (sec != "") lastIn[sec] = tab == "guide" ? "overview" : TabOf(tab);   /* 26 Dec: after one look at a problem, Home opened on that old case every time */
-            if (sec != curSec) { curSec = sec; BuildSubTabs(sec); }
+            bool sameSec = sec == curSec; if (!sameSec) { curSec = sec; BuildSubTabs(sec); }
             if (tab == "windows" && treeRows == null) LoadInside();
             if (tab == "changes") { changesSeen = DateTime.Now; Ledger.Seen(); }   /* 20 Dec: History opened - the tray mark and the Home line clear */
             if (tab == "procs") RefreshProcs();
             SetTipKey(null); ThemeScrollbars(leftPane ?? (Control)this);
             if (tab != "live" && live.Running && !liveByShell) { LiveOff(false); liveView = null; }   /* started from the Terminal (capture start): it keeps running until capture stop or its limit */   /* hunt 19 H6-1: the button says Stopping... and waits until it has */
             if (minePage != null) minePage.Visible = tab == "mine";
-            foreach (Control c in subTabs.Controls) ((PillButton)c).Selected = (string)c.Tag == TabOf(tab); BackShow(); if (tab == "overview") HomeRun(); AgainShow();
+            PillButton tabWas = null, tabIs = null; foreach (Control c in subTabs.Controls) { var tb = (PillButton)c; bool on = (string)c.Tag == TabOf(tab); if (tb.Selected) tabWas = tb; if (on) tabIs = tb; tb.Selected = on; } ((TabRow)subTabs).Slide(sameSec ? tabWas : null, tabIs); BackShow(); if (tab == "overview") HomeRun(); AgainShow();
         }
         // 25 Dec (Adeeb: "the first tab called summary"): the sections with several pages open on their Summary (FullView.Plain.cs)
         // sections: id, name, then its pages in order (the first is where the section opens the first time)
@@ -1244,6 +1244,7 @@ namespace AdeeboMeter
             { List<Tuple<string, Rectangle, Action>> mine; var db = c as DB; if (!spotOnly && db != null) { db.Acc.Clear(); if (actAcc.TryGetValue(c, out mine)) mine.Clear(); } }
             // and its live spots: a paint that no longer draws one (Streaming showing a record, a card gone) must not leave its painter
             // behind to draw the old card over the new page (perf hunt M1 - more spots paint themselves now)
+            Areas.Begin(c, !spotOnly); if (!spotOnly) { List<KeyValuePair<RectangleF, Action>> hl; if (holds.TryGetValue(c, out hl)) hl.Clear(); }   /* 2 Jan 2027: where its buttons are, for hover and press */
             if (!spotOnly) { Dictionary<string, RectangleF> ls; if (liveSpots.TryGetValue(c, out ls)) ls.Clear(); Dictionary<string, KeyValuePair<Color, Action<Graphics>>> lp; if (spotPainters.TryGetValue(c, out lp)) lp.Clear(); }
         }
         // Live spots (21 Nov, "narrow the redraw everywhere"): a painter marks where a live number is drawn; when only that
@@ -1299,7 +1300,7 @@ namespace AdeeboMeter
                     // of Home's readings and along their top, the same thing the problem tiles once had)
                     var g = buf.Graphics; g.Clear(bg); Prep(g); g.SetClip(area);
                     var sp = ScrollOf(c); g.TranslateTransform(sp.X, sp.Y);
-                    spotOnly = true; try { paint(g); } finally { spotOnly = false; }
+                    spotOnly = true; Areas.Begin(c, false); try { paint(g); } finally { spotOnly = false; Areas.End(); }
                     buf.Render();
                 }
                 var db = c as DB; if (db != null) { db.Paints++; db.PaintArea += (long)area.Width * area.Height; }   /* the sitting test counts these too */
@@ -1416,7 +1417,7 @@ namespace AdeeboMeter
                     spotOnly = true; try { Act(c, new RectangleF(0, 0, 50, 20), none, "One"); ActNamed(c, new RectangleF(0, 30, 50, 20), none, "Two"); } finally { spotOnly = false; }
                 }
                 if (string.Join(",", c.Acc.Select(a => a.Item1)) != "One,Two,Three") bad.Add("after 100 paints: " + c.Acc.Count + " named buttons, want 3");
-                acts.Remove(c); hints.Remove(c); actAcc.Remove(c);
+                acts.Remove(c); hints.Remove(c); actAcc.Remove(c); Areas.Forget(c);
             }
             string diskWas = homeDisk;
             using (var bmp = new Bitmap(900, 700)) using (var g = Graphics.FromImage(bmp))
@@ -1507,11 +1508,11 @@ namespace AdeeboMeter
         }
         void Wire(Control c)
         {
-            var dbc = c as DB; if (dbc != null) WireKeys(dbc);
+            var dbc = c as DB; if (dbc != null) WireKeys(dbc); if (Kit.Touch == null) Kit.Touch = Areas.Tint;
             c.MouseMove += delegate(object s, MouseEventArgs e)
             {
                 tipPoint = null;
-                List<KeyValuePair<RectangleF, Action>> l; bool click = acts.TryGetValue(c, out l) && l.Any(kv => kv.Key.Contains(e.Location));
+                List<KeyValuePair<RectangleF, Action>> l; RectangleF over = RectangleF.Empty; if (acts.TryGetValue(c, out l)) for (int i = l.Count - 1; i >= 0; i--) if (l[i].Key.Contains(e.Location)) { over = l[i].Key; break; } bool click = over.Width > 0; Areas.Over(c, over); if (holdIn.Width > 0 && !holdIn.Contains(e.Location)) { holdIn = RectangleF.Empty; Areas.HoldEnd(true); }
                 // 24 Nov (Adeeb: "the suggestions are distracting"): hovering an item only shows a small ? at its corner; the card
                 // opens when the pointer rests on that ?, and has its own close button
                 List<KeyValuePair<RectangleF, string>> h; string key = null; RectangleF badge = RectangleF.Empty;
@@ -1525,16 +1526,24 @@ namespace AdeeboMeter
                 c.Cursor = onBadge ? Cursors.Help : click ? Cursors.Hand : Cursors.Default;
                 SetTipKey(onBadge && key != null && !tipClosed.Contains(key) ? key : null);
             };
-            c.MouseLeave += delegate { if (!tip.Visible) SetTipKey(null); if (!tip.Visible) SetBadge(c, RectangleF.Empty); };
+            c.MouseDown += delegate(object s, MouseEventArgs e)
+            {
+                Areas.Held = false; if (e.Button != MouseButtons.Left) return; List<KeyValuePair<RectangleF, Action>> l; if (!acts.TryGetValue(c, out l)) return;
+                RectangleF r = RectangleF.Empty; for (int i = l.Count - 1; i >= 0; i--) if (l[i].Key.Contains(e.Location)) { r = l[i].Key; break; } if (r.Width <= 0) return; Areas.Press(c, r);
+                List<KeyValuePair<RectangleF, Action>> hl; if (TouchPan.Finger() || !holds.TryGetValue(c, out hl)) return; foreach (var kv in hl) if (kv.Key.Contains(e.Location)) { holdIn = kv.Key; Areas.Hold(c, kv.Key, kv.Value); break; }
+            };
+            c.MouseUp += delegate { Areas.Lift(); if (holdIn.Width > 0) { holdIn = RectangleF.Empty; Areas.HoldEnd(true); } };
+            c.MouseLeave += delegate { Areas.Over(c, RectangleF.Empty); if (!tip.Visible) SetTipKey(null); if (!tip.Visible) SetBadge(c, RectangleF.Empty); };
             c.Paint += delegate(object s, PaintEventArgs pe) { if (badgeOn == c && badgeAt.Width > 0) { pe.Graphics.ResetTransform(); DrawBadge(pe.Graphics, badgeAt); } };   /* an open card stays while the pointer moves onto it (the watch below closes it) */
             c.MouseClick += delegate(object s, MouseEventArgs e)
             {
-                if (e.Button != MouseButtons.Left) return;
+                if (e.Button != MouseButtons.Left) return; Areas.Lift(); if (Areas.Held) { Areas.Held = false; return; }   /* held: it is done, or you changed your mind */
                 // review 24 Nov (ML-9): a click on the ? is for the explanation - it opens the card (a closed one again) and
                 // doesn't also press the tile or row underneath
                 if (badgeOn == c && badgeKey != null && RectangleF.Inflate(badgeAt, 3 * S, 3 * S).Contains(e.Location)) { tipClosed.Remove(badgeKey); SetTipKey(null); SetTipKey(badgeKey); return; }
                 List<KeyValuePair<RectangleF, Action>> l; if (!acts.TryGetValue(c, out l)) return;
-                for (int i = l.Count - 1; i >= 0; i--) if (l[i].Key.Contains(e.Location)) { SetTipKey(null); UiActivity.Doing = "click on " + c.Name + " (" + tab + ")"; string usedTab = tab; l[i].Value(); PageUsed(usedTab); return; }   /* points: a page counts as used when something on it was really clicked */
+                for (int i = l.Count - 1; i >= 0; i--) if (l[i].Key.Contains(e.Location)) { SetTipKey(null); UiActivity.Doing = "click on " + c.Name + " (" + tab + ")"; string usedTab = tab; Clip.Done = false; l[i].Value(); if (Clip.Done) Areas.Done(c, e.Location); PageUsed(usedTab); return; }   /* points: a page counts as used when something on it was really clicked */
+                if (TouchPan.Finger()) TapHint(c, e.Location);   /* a tap on a graph's mark: the exact reading the mouse gets by pointing */
             };
             c.MouseWheel += delegate(object s, MouseEventArgs e) { SetTipKey(null); if (ModifierKeys == Keys.Control && e.Delta != 0) ZoomBy(e.Delta > 0 ? 1 : -1); };   /* Ctrl + wheel zooms */
             c.MouseClick += delegate(object s, MouseEventArgs e)
@@ -1543,13 +1552,28 @@ namespace AdeeboMeter
                 // hunters10 touch ML-1: a finger can't hover for the ?, so press-and-hold on a spot opens its explanation (the page menu stays on a mouse's right-click)
                 if (TouchPan.Finger())
                 {
-                    List<KeyValuePair<RectangleF, string>> h; string hk = null;
-                    if (hints.TryGetValue(c, out h)) for (int i = h.Count - 1; i >= 0; i--) if (h[i].Key.Contains(e.Location)) { hk = h[i].Value; break; }
-                    var en = hk != null ? TipEntry(hk) : null;
-                    if (en != null) { tipTimer.Stop(); tipKey = hk; tip.ShowAt(en, c.PointToScreen(e.Location), this); tipOver = WindowFromPoint(Cursor.Position); tipPoint = null; tipArea = c.RectangleToScreen(Rectangle.Round(h.First(x => x.Value == hk).Key)); tipWatch = true; tipAway = 0; tipTimer.Interval = 400; tipTimer.Start(); return; }
+                    if (TapHint(c, e.Location)) return;
                 }
                 PageMenu(c, e.Location);
             };
+        }
+        readonly Dictionary<Control, List<KeyValuePair<RectangleF, Action>>> holds = new Dictionary<Control, List<KeyValuePair<RectangleF, Action>>>(); RectangleF holdIn;
+        // a button that can also be held: all the way does it without the question a click asks
+        void HoldAct(Control c, RectangleF r, Action a) { if (spotOnly) return; r = MirRect(c, r); var sp = ScrollOf(c); r.Offset(sp.X, sp.Y); List<KeyValuePair<RectangleF, Action>> l; if (!holds.TryGetValue(c, out l)) holds[c] = l = new List<KeyValuePair<RectangleF, Action>>(); l.Add(new KeyValuePair<RectangleF, Action>(r, a)); }
+        // the explanation (or a graph's reading) of what a finger is on
+        bool TapHint(Control c, Point at)
+        {
+            List<KeyValuePair<RectangleF, string>> h; string hk = null;
+            if (hints.TryGetValue(c, out h)) for (int i = h.Count - 1; i >= 0; i--) if (h[i].Key.Contains(at)) { hk = h[i].Value; break; }
+            var en = hk != null ? TipEntry(hk) : null;
+            if (en != null) { tipTimer.Stop(); tipKey = hk; tip.ShowAt(en, c.PointToScreen(at), this); tipOver = WindowFromPoint(Cursor.Position); tipPoint = null; tipArea = c.RectangleToScreen(Rectangle.Round(h.First(x => x.Value == hk).Key)); tipWatch = true; tipAway = 0; tipTimer.Interval = 400; tipTimer.Start(); return true; }
+            return false;
+        }
+        UndoBar undoBar;
+        void OfferUndo(string text, Action undo)
+        {
+            if (IsDisposed || !IsHandleCreated) return; if (undoBar == null) { undoBar = new UndoBar(); Controls.Add(undoBar); }
+            var box = leftPane != null ? RectangleToClient(leftPane.RectangleToScreen(leftPane.ClientRectangle)) : ClientRectangle; undoBar.Say(text, undo, box.X + box.Width / 2, box.Bottom - Sc(18));
         }
         // the small ? that says "there's an explanation here": top-right corner of the hovered item, drawn after the page
         Control badgeOn; RectangleF badgeAt; string badgeKey; readonly HashSet<string> tipClosed = new HashSet<string>();
@@ -1708,6 +1732,7 @@ namespace AdeeboMeter
             if (destRunning) return;
             string input = destBox.Box.Text; destKept = null;
             string rk = (input ?? "").Trim(); if (rk.Length > 0 && rk.Length < 120) { destRecent.Remove(rk); destRecent.Insert(0, rk); if (destRecent.Count > 6) destRecent.RemoveAt(6); }   /* this session only, never saved */
+            string ph, perr; int pp; bool pt; if (!DestCheck.Parse(input, out ph, out pp, out pt, out perr)) destBox.Wrong();
             dest = new DestResult(); pinResults = null; realPkts = null; realDecode = null; realErr = ""; destRunning = true; checkBtn.Enabled = false; destCanvas.Invalidate();
             var r = dest;
             Task.Factory.StartNew(() =>

@@ -118,7 +118,7 @@ namespace AdeeboMeter
             pal.Size = new Size(Math.Min(pal.Width, wa.Width - Sc(16)), Math.Min(pal.Height, wa.Height - Sc(16)));   /* 19 Dec (H6-5): smaller on a small screen - its foot is never below the taskbar */
             pal.Location = new Point(Math.Max(wa.Left, Math.Min(Left + (Width - pal.Width) / 2, wa.Right - pal.Width)), Math.Max(wa.Top, Math.Min(Top + Sc(90), wa.Bottom - pal.Height)));
             pal.FormClosed += delegate { openPal = null; var go = pal.Chosen; try { if (IsDisposed || Disposing || !IsHandleCreated) { pal.Dispose(); return; } BeginInvoke((Action)delegate { pal.Dispose(); if (go != null && !IsDisposed) go(); }); } catch (Exception e) { if (!(e is InvalidOperationException || e is ObjectDisposedException)) throw; pal.Dispose(); } };   /* R2-054: closing with the app */
-            pal.Show(this);
+            if (pal.Handle != IntPtr.Zero) Reveal.Open(pal, false); pal.Show(this);
         }
         Palette openPal;
         // Rosa 4: "the internet is broken", "no internet" went to "The internet is slow" on the word internet alone

@@ -68,9 +68,10 @@ namespace AdeeboMeter
                     bool asking = (DateTime.UtcNow - noteClearAsk).TotalSeconds < 5;
                     string ct = asking ? L.T("Clear all?") : L.T("Clear");
                     var cr = Pill(g, ct, x + w - pad, y + 14 * S, asking);
+                    Action wipe = delegate { noteClearAsk = DateTime.MinValue; noteOpen.Clear(); Notes.Clear(); Ledger.Clear(); Daily.Forget(); changesCanvas.Invalidate(); }; HoldAct(changesCanvas, cr, wipe);
                     Act(changesCanvas, cr, delegate
                     {
-                        if ((DateTime.UtcNow - noteClearAsk).TotalSeconds < 5) { noteClearAsk = DateTime.MinValue; noteOpen.Clear(); Notes.Clear(); Ledger.Clear(); Daily.Forget(); }   /* 20 Dec: the year's log and summaries go too */
+                        if ((DateTime.UtcNow - noteClearAsk).TotalSeconds < 5) wipe();   /* 20 Dec: the year's log and summaries go too */
                         else noteClearAsk = DateTime.UtcNow;   /* a second press within 5 s clears: one stray click never empties 7 days */
                         changesCanvas.Invalidate();
                     }, ct);

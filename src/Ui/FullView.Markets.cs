@@ -213,7 +213,7 @@ namespace AdeeboMeter
         {
             bool chev = t.EndsWith(" ▾", StringComparison.Ordinal); if (chev) t = t.Substring(0, t.Length - 2);   /* the fonts have no ▾: it's drawn */
             var s = g.MeasureString(t, Draw.fBtn); var r = new RectangleF(x, y, s.Width + 28 * S + (chev ? 16 * S : 0), 36 * S);
-            if (primary) Theme.Fill(g, r, Kit.RBtn * S, Paper.Navy); else { Theme.Fill(g, r, Kit.RBtn * S, Paper.DeskBg); Theme.Stroke(g, r, Kit.RBtn * S, Paper.Line, 1); }
+            if (primary) Theme.Fill(g, r, Kit.RBtn * S, Paper.Navy); else { Theme.Fill(g, r, Kit.RBtn * S, Paper.DeskBg); Theme.Stroke(g, r, Kit.RBtn * S, Paper.Line, 1); } Areas.Tint(g, r, Kit.RBtn * S, primary ? Color.White : Paper.Ink);
             MkText(g, t, Draw.fBtn, primary ? Color.White : Paper.Ink, r.X + 14 * S, r.Y + (r.Height - s.Height) / 2);
             if (chev) using (var cb = new SolidBrush(primary ? Color.White : Paper.Ink)) { float cx = r.Right - 20 * S, cy = r.Y + r.Height / 2; g.FillPolygon(cb, new[] { new PointF(cx - 5 * S, cy - 3 * S), new PointF(cx + 5 * S, cy - 3 * S), new PointF(cx, cy + 3 * S) }); }
             return r;

@@ -106,7 +106,7 @@ namespace AdeeboMeter
             for (int i = 0; i < 2; i++)
             {
                 bool on = trekOn == (i == 1), to = i == 1; var r = new RectangleF(x + i * (bw + gap), y, bw, h); Color bg = on ? Theme.Blue : Theme.Card, ink = on ? Color.White : Theme.Ink; if (Theme.HighContrast) { bg = Theme.Card; ink = on ? Theme.Blue : Theme.Ink; }
-                Theme.Fill(g, r, 12 * S, bg); if (!on || Theme.HighContrast) Theme.Stroke(g, r, 12 * S, on ? Theme.Blue : Theme.Line, on ? 2 : 1);
+                Theme.Fill(g, r, 12 * S, bg); Areas.Tint(g, r, 12 * S, on ? Color.Black : Theme.Ink); if (!on || Theme.HighContrast) Theme.Stroke(g, r, 12 * S, on ? Theme.Blue : Theme.Line, on ? 2 : 1);
                 float tw = Math.Min(bw - 48 * S, g.MeasureString(names[i], Draw.fBtn).Width + 2 * S), ix = r.X + (bw - tw - 28 * S) / 2; Kit.Icon(g, icons[i], new RectangleF(ix, r.Y + 12 * S, 20 * S, 20 * S), ink);
                 using (var b = new SolidBrush(ink)) using (var f = new StringFormat { LineAlignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap }) Draw.Str(g, names[i], Draw.fBtn, b, new RectangleF(ix + 28 * S, r.Y, tw + 4 * S, h), f);
                 Act(at, r, delegate { if (trekOn == to) return; StepStopPlay(); TrekLeave(); trekOn = to; if (to && destMapBmp != null) { destMapBmp.Dispose(); destMapBmp = null; destMapKey = ""; } destCanvas.AutoScrollPosition = Point.Empty; destCanvas.Invalidate(); at.Invalidate(); }, names[i]);

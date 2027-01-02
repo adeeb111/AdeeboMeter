@@ -159,7 +159,7 @@ namespace AdeeboMeter
         void HomeButton(Graphics g, RectangleF r, string text, string icon, bool dark, int arrow, Action go)
         {
             bool hc = Theme.HighContrast, rtl = L.IsRtl; Color bg = dark ? (Theme.Dark ? Theme.BlueSoft : Theme.Ink) : Theme.Card, ink = dark ? (Theme.Dark ? Theme.Ink : Theme.Card) : Theme.BlueText; if (hc) { bg = Theme.Card; ink = Theme.Ink; }
-            Theme.Fill(g, r, Kit.CardRad, bg); if (hc) Theme.Stroke(g, r, Kit.CardRad, Theme.Line, 1);
+            Theme.Fill(g, r, Kit.CardRad, bg); Areas.Tint(g, r, Kit.CardRad, dark ? Color.White : Theme.Ink); if (hc) Theme.Stroke(g, r, Kit.CardRad, Theme.Line, 1);
             var f = dark ? Draw.fHead : Draw.fBtn; float ic = icon == "" ? 0 : 30 * S, ar = arrow == 0 ? 0 : 26 * S, tw = Math.Min(g.MeasureString(text, f).Width + 2, r.Width - ic - ar - 20 * S), x0 = r.X + (r.Width - ic - tw - ar) / 2; Func<float, float, float> at = (off, wd) => rtl ? 2 * r.X + r.Width - (x0 + off) - wd : x0 + off;
             if (icon != "") Glyphs.Draw(g, icon, new RectangleF(at(0, 22 * S), r.Y + (r.Height - 22 * S) / 2, 22 * S, 22 * S), ink);
             using (var b = new SolidBrush(ink)) using (var nf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap | (rtl ? StringFormatFlags.DirectionRightToLeft : 0), Trimming = StringTrimming.EllipsisCharacter }) Draw.Str(g, text, f, b, new RectangleF(at(ic, tw), r.Y + (r.Height - f.GetHeight(g)) / 2, tw, f.GetHeight(g) + 2), nf);
@@ -190,7 +190,7 @@ namespace AdeeboMeter
         // live numbers, the speed test, the week, today, the outlook and the other doors: closed until asked for, and then as it was left
         float PaintMoreToggle(Graphics g, float x, float y, float w)
         {
-            string t = L.T(Cfg.HomeMore ? "Fewer details" : "More details"); float tw = g.MeasureString(t, Draw.fBtn).Width, bw = tw + 38 * S, h = 34 * S; bool rtl = L.IsRtl; var r = new RectangleF(rtl ? x + w - bw : x, y, bw, h);
+            string t = L.T(Cfg.HomeMore ? "Fewer details" : "More details"); float tw = g.MeasureString(t, Draw.fBtn).Width, bw = tw + 38 * S, h = 34 * S; bool rtl = L.IsRtl; var r = new RectangleF(rtl ? x + w - bw : x, y, bw, h); Areas.Tint(g, r, Kit.RBtn * S, Theme.Blue);
             using (var b = new SolidBrush(Theme.BlueText)) Draw.Str(g, t, Draw.fBtn, b, rtl ? r.Right - 6 * S - tw : r.X + 6 * S, y + (h - Draw.fBtn.GetHeight(g)) / 2);
             Chevron(g, new PointF(rtl ? r.X + 16 * S : r.Right - 16 * S, y + h / 2), Cfg.HomeMore, Theme.BlueText);
             ActNamed(overviewCanvas, r, delegate { Cfg.HomeMore = !Cfg.HomeMore; Cfg.Save(); overviewCanvas.Invalidate(); }, t);

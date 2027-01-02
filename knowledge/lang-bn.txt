@@ -10085,3 +10085,7 @@ Reduced: short fades, nothing travels across the screen.	কম: ছোট ফ�
 Off: every change is instant. Nothing is left out.	বন্ধ: সব বদল সঙ্গে সঙ্গে হয়। কিছুই বাদ যায় না।
 Follow Windows: moves when "Animation effects" is on in Windows. Never in Penny mode, over Remote Desktop or from the keyboard.	Windows অনুসরণ: Windows-এ "Animation effects" চালু থাকলে নড়ে। Penny মোডে, Remote Desktop-এ বা কীবোর্ড থেকে কখনও নয়।
 a drawing, slowed down	একটি ছবি, ধীর গতিতে
+{0} is unpinned.	{0} আনপিন করা হয়েছে।
+{0} is removed.	{0} সরানো হয়েছে।
+{0} is deleted.	{0} মুছে ফেলা হয়েছে।
+Next time, hold the button down to skip this question.	পরের বার এই প্রশ্ন এড়াতে বোতামটি চেপে ধরে রাখুন।

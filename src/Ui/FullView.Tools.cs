@@ -63,7 +63,7 @@ namespace AdeeboMeter
                 string ct = toolCopied > DateTime.Now.AddSeconds(-3) ? "Copied ✓" : "Copy as text", st = "Save..."; var cs = g.MeasureString(ct, Draw.fSmall); var ss = g.MeasureString(st, Draw.fSmall);
                 var cr = new RectangleF(x + w - cs.Width, y - 26 * S, cs.Width, cs.Height); var sr = new RectangleF(cr.X - 14 * S - ss.Width, cr.Y, ss.Width, ss.Height);
                 using (var lb = new SolidBrush(Theme.Dark ? Theme.BlueDark : Theme.Blue)) { Draw.Str(g, ct, Draw.fSmall, lb, cr.X, cr.Y); Draw.Str(g, st, Draw.fSmall, lb, sr.X, sr.Y); }
-                Act(healthCanvas, cr, delegate { try { Clipboard.SetText(ToolText()); toolCopied = DateTime.Now; } catch (Exception ce) { CopyFailed(ce); } healthCanvas.Invalidate(); });
+                Act(healthCanvas, cr, delegate { try { Clip.Text(ToolText()); toolCopied = DateTime.Now; } catch (Exception ce) { CopyFailed(ce); } healthCanvas.Invalidate(); });
                 Act(healthCanvas, sr, delegate { SaveText("AdeeboMeter-" + toolWhich.Replace("tb:", "").Replace(':', '-'), ToolText()); });
             }
             float nameW = 250 * S;

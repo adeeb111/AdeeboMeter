@@ -277,7 +277,7 @@ namespace AdeeboMeter
                 string bt = L.T((DateTime.Now - streamCopied).TotalSeconds < 3 ? "Copied" : "Copy report"); var bs = g.MeasureString(bt, Draw.fBodyB);
                 var br = new RectangleF(bx, by, bs.Width + 30 * S, 34 * S); Kit.Btn(g, br, true);
                 using (var wb = new SolidBrush(Theme.OnBlue)) Draw.Str(g, bt, Draw.fBodyB, wb, br.X + 15 * S, br.Y + (34 * S - bs.Height) / 2);
-                Act(streamCanvas, br, delegate { try { Clipboard.SetText(WatchKit.MonthReport(all, month, "Streaming")); streamCopied = DateTime.Now; } catch (Exception e) { if (!(e is System.Runtime.InteropServices.ExternalException || e is System.Threading.ThreadStateException)) throw; } streamCanvas.Invalidate(); }, bt);
+                Act(streamCanvas, br, delegate { try { Clip.Text(WatchKit.MonthReport(all, month, "Streaming")); streamCopied = DateTime.Now; } catch (Exception e) { if (!(e is System.Runtime.InteropServices.ExternalException || e is System.Threading.ThreadStateException)) throw; } streamCanvas.Invalidate(); }, bt);
                 return a.Bottom + 20 * S;
             }
         }
@@ -357,7 +357,7 @@ namespace AdeeboMeter
                 y = or.Bottom + 14 * S;
                 string ct = L.T((DateTime.Now - streamCopied).TotalSeconds < 3 ? "Copied" : L.T("Copy for my provider")); var cs = g.MeasureString(ct, Draw.fBodyB);
                 var cr = new RectangleF(x, y, cs.Width + 30 * S, 34 * S); Kit.Btn(g, cr, false); Draw.Str(g, ct, Draw.fBodyB, ink, cr.X + 15 * S, cr.Y + (34 * S - cs.Height) / 2);
-                var rec = s; Act(streamCanvas, cr, delegate { try { Clipboard.SetText(RecordText(rec)); streamCopied = DateTime.Now; } catch (Exception e) { if (!(e is System.Runtime.InteropServices.ExternalException || e is System.Threading.ThreadStateException)) throw; } streamCanvas.Invalidate(); }, ct);
+                var rec = s; Act(streamCanvas, cr, delegate { try { Clip.Text(RecordText(rec)); streamCopied = DateTime.Now; } catch (Exception e) { if (!(e is System.Runtime.InteropServices.ExternalException || e is System.Threading.ThreadStateException)) throw; } streamCanvas.Invalidate(); }, ct);
                 // the lesson that fits what went wrong most, right where it's needed
                 // 1.1.6: this PC to the stream's server in the Network Lab (the CDN server it played from)
                 if (s.Far != "") { var pr = LabPill(g, streamCanvas, "Show my path", cr.Right + 10 * S, cr.Y, false, delegate { OpenLab(LabLink.PathJson(M, "view", rec.Far, (rec.What == "" ? "Stream" : rec.What) + " server", rec.FarNormal, MinOf(M.GwPing), MinOf(M.NetPing)), false); }); cr = new RectangleF(cr.X, cr.Y, pr.Right - cr.X, cr.Height); }

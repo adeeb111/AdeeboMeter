@@ -21,11 +21,11 @@ namespace AdeeboMeter
             float rw = Math.Min(w, 560 * S), rh = 44 * S;
             Action<List<string>> save = l => { Cfg.Nav = Cfg.NavClean(string.Join(",", l)); Cfg.Save(); ApplyLayout(); settingsCanvas.Invalidate(); };
             // a small button on a row; returns its left edge
-            Func<float, float, string, string, bool, Action, float> btn = (right, top, icon, text, on, go) =>
+            RectangleF btnAt = RectangleF.Empty; Func<float, float, string, string, bool, Action, float> btn = (right, top, icon, text, on, go) =>
             {
                 string t = L.T(text); var ts = g.MeasureString(t, Draw.fSmall);
                 var r = new RectangleF(right - ts.Width - (icon != null ? 34 : 18) * S, top + 8 * S, ts.Width + (icon != null ? 34 : 18) * S, 28 * S);
-                Theme.Fill(g, r, 8 * S, on ? Theme.Soft : Theme.Card); Theme.Stroke(g, r, 8 * S, Theme.Line, 1);
+                Theme.Fill(g, r, 8 * S, on ? Theme.Soft : Theme.Card); if (on) Areas.Tint(g, r, 8 * S, Theme.Ink); Theme.Stroke(g, r, 8 * S, Theme.Line, 1); btnAt = r;
                 if (icon != null) Kit.Icon(g, icon, new RectangleF(r.X + 9 * S, r.Y + 7 * S, 14 * S, 14 * S), on ? Theme.Sub : Theme.Line);
                 using (var b = new SolidBrush(on ? Theme.Ink : Theme.Muted)) Draw.Str(g, t, Draw.fSmall, b, r.X + (icon != null ? 27 : 9) * S, r.Y + (r.Height - ts.Height) / 2);
                 if (on) Act(settingsCanvas, r, go);
@@ -69,12 +69,19 @@ namespace AdeeboMeter
                     var t = t0; rowFace(t.Id, y);
                     string cnt = t.Items.Count + " " + L.T(t.Items.Count == 1 ? "item" : "items"); var cs = g.MeasureString(cnt, Draw.fSmall);
                     float right = x + rw - 8 * S;
+                    // a click asks, held down it goes at once; both leave an Undo at the foot of the window
+                    Action gone = delegate
+                    {
+                        var before = MyTabs(); string nav = Cfg.Nav; SaveMyTabs(before.Where(z => z.Id != t.Id).ToList());
+                        Cfg.Nav = NavAfterDelete(Cfg.Nav, t.Id); Cfg.Save(); ApplyLayout(); settingsCanvas.Invalidate();
+                        OfferUndo(string.Format(System.Globalization.CultureInfo.CurrentCulture, L.T("{0} is deleted."), t.Name), delegate { SaveMyTabs(before); Cfg.Nav = nav; Cfg.Save(); ApplyLayout(); settingsCanvas.Invalidate(); });
+                    };
                     right = btn(right, y - 4 * S, null, "Delete", true, delegate
                     {
-                        if (t.Items.Count > 0 && AskCard.Show(this, L.T("Delete this tab and its pins?") + "\n\n" + t.Name, "AdeeboMeter", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
-                        var l = MyTabs().Where(z => z.Id != t.Id).ToList(); SaveMyTabs(l);
-                        Cfg.Nav = NavAfterDelete(Cfg.Nav, t.Id); Cfg.Save(); ApplyLayout(); settingsCanvas.Invalidate();
+                        if (t.Items.Count > 0 && AskCard.Show(this, L.T("Delete this tab and its pins?") + "\n\n" + t.Name + "\n\n" + L.T("Next time, hold the button down to skip this question."), "AdeeboMeter", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
+                        gone();
                     });
+                    HoldAct(settingsCanvas, btnAt, gone);
                     right = btn(right, y - 4 * S, null, "Rename", true, delegate
                     {
                         string nm = Ask(L.T("Rename tab"), t.Name); if (nm == null) return;

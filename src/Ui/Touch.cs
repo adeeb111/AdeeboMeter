@@ -35,6 +35,7 @@ namespace AdeeboMeter
 
         public bool PreFilterMessage(ref Message m)
         {
+            if (m.Msg == 0x100 || m.Msg == 0x104) Motion.Input(true); else if (m.Msg == 0x201 || m.Msg == 0x204) Motion.Input(false);   /* a key, a button: only which of the two came last, for Motion.ByKey */
             if (m.Msg != WM_GESTURE) return false;
             var gi = new GESTUREINFO { cbSize = Marshal.SizeOf(typeof(GESTUREINFO)) };
             try

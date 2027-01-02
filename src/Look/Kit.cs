@@ -141,16 +141,17 @@ namespace AdeeboMeter
         // corner, edge, and the same hover, pressed, open and keyboard-focus look. rest: its colour (View pale blue, search grey, the others the card)
         // a page's own button: blue for the main action, outlined for the others; a small one (28 px or less) has the small corner.
         // Returns the colour its words are written in
+        internal static Action<Graphics, RectangleF, float, Color> Touch;   /* the window's hover and press (Areas.Tint): null where there is no window */
         public static Color Btn(Graphics g, RectangleF r, bool main)
         {
             float rad = (r.Height <= 28.5f * S ? RSm : RBtn) * S;
-            Theme.Fill(g, r, rad, main ? Theme.Blue : Theme.Card); if (!main) Theme.Stroke(g, r, rad, Theme.Line, 1);
+            Theme.Fill(g, r, rad, main ? Theme.Blue : Theme.Card); if (Touch != null) Touch(g, r, rad, main ? Color.Black : Theme.Ink); if (!main) Theme.Stroke(g, r, rad, Theme.Line, 1);
             return main ? Theme.OnBlue : Theme.Ink;
         }
         // one of a set of choices (a filter, a day, a view): a pill, pale blue with a blue edge when it's the one shown
         public static Color Pick(Graphics g, RectangleF r, bool on)
         {
-            Theme.Fill(g, r, r.Height / 2, on ? Theme.BlueSoft : Theme.Card); Theme.Stroke(g, r, r.Height / 2, on ? Theme.BlueLine : Theme.Line, on ? 1.5f * S : 1);
+            Theme.Fill(g, r, r.Height / 2, on ? Theme.BlueSoft : Theme.Card); if (Touch != null) Touch(g, r, r.Height / 2, Theme.Ink); Theme.Stroke(g, r, r.Height / 2, on ? Theme.BlueLine : Theme.Line, on ? 1.5f * S : 1);
             return on ? Theme.BlueText : Theme.Ink;
         }
         // how far down a smaller text starts so it stands on the same line as the bigger one beside it
@@ -217,7 +218,7 @@ namespace AdeeboMeter
             var f = Draw.fPill; var sz = g.MeasureString(text, f);
             float ih = icon != null ? 16 * S : 0, h = 28 * S, w = sz.Width + 22 * S + ih;
             var r = new RectangleF(x, y, w, h);
-            Theme.Fill(g, r, h / 2, on ? Soft(accent) : Theme.Card);
+            Theme.Fill(g, r, h / 2, on ? Soft(accent) : Theme.Card); if (Touch != null) Touch(g, r, h / 2, Theme.Ink);
             Theme.Stroke(g, r, h / 2, on ? Accent(accent) : Theme.Line, on ? 1.5f * S : 1);
             Color fg = on ? Ink(accent) : Theme.Sub;
             if (icon != null) Icon(g, icon, new RectangleF(x + 10 * S, y + (h - 14 * S) / 2, 14 * S, 14 * S), on ? Accent(accent) : Theme.Muted);
@@ -232,7 +233,7 @@ namespace AdeeboMeter
         public static void Tile(Graphics g, RectangleF r, string icon, string title, string hint, string accent, bool hot, int level, float reserve)
         {
             if (Off(g, r)) return;
-            Card(g, r, null, hot);
+            Card(g, r, null, hot); if (!hot && Touch != null) Touch(g, Crisp(r), CardRad, Theme.Ink);
             if (hot) Theme.Stroke(g, Edge(r), CardRad, Accent(accent), 1.5f * S);
             float d = Math.Min(38 * S, r.Height - 20 * S), cx = L.IsRtl ? r.Right - 14 * S - d : r.X + 14 * S, cy = r.Y + (r.Height - d) / 2;
             Color ring = level >= 0 && level <= 2 ? Theme.LvSoft(level) : Soft(accent), ic = level >= 0 && level <= 2 ? Theme.Lv(level) : Accent(accent);

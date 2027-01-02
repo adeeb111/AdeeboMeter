@@ -134,7 +134,7 @@ namespace AdeeboMeter
         {
             var ts = g.MeasureString(t, Draw.fBodyB); var r = new RectangleF(x, y, ts.Width + 32 * S, 40 * S);
             Color bg = kind == 1 ? Theme.Blue : kind == 2 ? Theme.Red : kind == 3 ? Theme.Green : Theme.Card;
-            Theme.Fill(g, r, Kit.RBtn * S, bg); if (kind == 0) Theme.Stroke(g, r, Kit.RBtn * S, Theme.Line, 1);
+            Theme.Fill(g, r, Kit.RBtn * S, bg); Areas.Tint(g, r, Kit.RBtn * S, kind == 0 ? Theme.Ink : Color.Black); if (kind == 0) Theme.Stroke(g, r, Kit.RBtn * S, Theme.Line, 1);
             using (var b = new SolidBrush(kind == 0 ? Theme.Ink : Theme.OnColor(bg))) Draw.Str(g, t, Draw.fBodyB, b, r.X + 16 * S, r.Y + (40 * S - ts.Height) / 2);
             Act(phoneCanvas, r, a); return r;
         }
@@ -342,7 +342,7 @@ namespace AdeeboMeter
                 if (file) lnk(L.T("Show in folder"), delegate { try { if (File.Exists(item.File)) Program.Explorer("/select,\"" + item.File + "\""); else Program.Explorer("\"" + Remote.DropDir.TrimEnd('\\') + "\""); } catch (Exception e) { if (e is OutOfMemoryException) throw; } });
                 else
                 {
-                    lnk(L.T("Copy"), delegate { try { Clipboard.SetText(item.Text); } catch (System.Runtime.InteropServices.ExternalException) { } });
+                    lnk(L.T("Copy"), delegate { try { Clip.Text(item.Text); } catch (System.Runtime.InteropServices.ExternalException) { } });
                     string u = item.Text.Trim(); if (Regex.IsMatch(u, @"^https?://\S+$")) { Uri pu; if (Uri.TryCreate(u, UriKind.Absolute, out pu) && (pu.Scheme == "https" || pu.Scheme == "http") && pu.UserInfo == "") { string safe = pu.AbsoluteUri;   /* security recheck SECN-4: only a real http(s) address, re-written by Uri, goes to the browser - never handed to the shell as typed */
                         lnk(L.T("Open link"), delegate { try { using (System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(safe) { UseShellExecute = true })) { } } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("open link: " + e.Message); } }); } }
                 }

@@ -431,7 +431,7 @@ namespace AdeeboMeter
                 {
                     string ssid; lock (M.L) ssid = M.Ssid;
                     string text = "Packet journey - " + Journey.KindName(jKind) + Environment.NewLine + string.Join(Environment.NewLine, jNotes.Select(n => "- " + n.Title + ": " + n.Text + (double.IsNaN(n.At) ? "" : " (at " + n.At.ToString("0.0", CultureInfo.InvariantCulture) + " s)"))) + Environment.NewLine + "Read from packet headers by AdeeboMeter's rules; nothing was sent anywhere.";
-                    Clipboard.SetText(GameSession.Redact(text, ssid)); jCopied = DateTime.Now;
+                    Clip.Text(GameSession.Redact(text, ssid)); jCopied = DateTime.Now;
                 }
                 catch (Exception ce) { CopyFailed(ce); }
                 travelCanvas.Invalidate();
