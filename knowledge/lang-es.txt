@@ -10079,3 +10079,9 @@ Nothing newer from {0}, so the rest isn't known.	Nada más reciente de {0}, así
 No machine that is always on reports here.	Ningún equipo siempre encendido informa aquí.
 Nothing went wrong. {0} watched all of it.	Nada salió mal. {0} lo vigiló todo.
 No trouble in the part that was watched.	Ningún problema en la parte vigilada.
+Motion	Animaciones
+Reduced	Reducidas
+Reduced: short fades, nothing travels across the screen.	Reducidas: fundidos cortos, nada cruza la pantalla.
+Off: every change is instant. Nothing is left out.	Desactivado: cada cambio es inmediato. No falta nada.
+Follow Windows: moves when "Animation effects" is on in Windows. Never in Penny mode, over Remote Desktop or from the keyboard.	Seguir a Windows: se mueve cuando los "Efectos de animación" de Windows están activados. Nunca en modo Penny, por Escritorio remoto ni con el teclado.
+a drawing, slowed down	un dibujo, a cámara lenta

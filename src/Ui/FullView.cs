@@ -1227,7 +1227,7 @@ namespace AdeeboMeter
             return n;
         }
 
-        public void StopCaptures() { live.Stop(); if (jSess != null) jSess.Stop(); if (jTimer != null) jTimer.Enabled = false; }
+        public void StopCaptures() { live.Stop(); if (jSess != null) jSess.Stop(); JTimer(false); }
         TextBox ActiveTextBox()
         {
             Control c = ActiveControl; var cc = c as ContainerControl;
@@ -1503,7 +1503,7 @@ namespace AdeeboMeter
                 db.Invalidate(); return true;
             };
             db.MouseDown += delegate { tipPoint = null; if (actFocus.Remove(db)) db.Invalidate(); };   /* the mouse takes over from the keyboard */
-            db.Press = () => { var r = mark(); if (r.Width <= 0) return; var l = ActsInOrder(db); int i; if (actFocus.TryGetValue(db, out i) && i < l.Count) { UiActivity.Doing = "key on " + db.Name + " (" + tab + ")"; string usedKeyTab = tab; l[i].Value(); PageUsed(usedKeyTab); } };
+            db.Press = () => { var r = mark(); if (r.Width <= 0) return; var l = ActsInOrder(db); int i; if (actFocus.TryGetValue(db, out i) && i < l.Count) { UiActivity.Doing = "key on " + db.Name + " (" + tab + ")"; string usedKeyTab = tab; Motion.Key(l[i].Value); PageUsed(usedKeyTab); } };
         }
         void Wire(Control c)
         {

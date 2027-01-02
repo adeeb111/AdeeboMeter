@@ -62,22 +62,20 @@ namespace AdeeboMeter
         }
         // the moving dot is a real check: when the internet has just answered a new ping, one dot runs along the way once. No loop -
         // between checks nothing moves and nothing is redrawn. Off with Windows' animations off, in Penny mode and while a game is played
-        float ovDot = -1; DateTime ovDotAt; Timer ovDotTimer; string ovPings = "";
+        float ovDot = -1; DateTime ovDotAt; string ovPings = "";
         void OvDotTick()
         {
             var v = M.NetPing.Values(6); string k = string.Join(",", v.Select(z => z.ToString("0.00", CultureInfo.InvariantCulture)));
             if (k == ovPings) return; bool first = ovPings == ""; ovPings = k;
             if (first || v.Length == 0 || double.IsNaN(v[v.Length - 1]) || Cfg.NetSec == 0 || !Motion.On || GamePing.Me.Playing != null || (DateTime.UtcNow - ovDotAt).TotalSeconds < 5 || !Visible || WindowState == FormWindowState.Minimized) return;
             ovDotAt = DateTime.UtcNow;
-            if (ovDotTimer == null) { ovDotTimer = new Timer { Interval = 33 }; ovDotTimer.Tick += delegate { OvDotMove(); }; Disposed += delegate { ovDotTimer.Dispose(); }; }
-            ovDotTimer.Start();
+            Motion.Run(overviewCanvas, "ovdot", OvDotMove, delegate { ovDot = -1; }, 30);
         }
-        void OvDotMove()
+        bool OvDotMove()
         {
             float was = ovDot, now = (float)((DateTime.UtcNow - ovDotAt).TotalMilliseconds / 1500 * ovLinks.Length);
-            bool end = now >= ovLinks.Length || tab != "overview" || !Visible; ovDot = end ? -1 : now; if (end) ovDotTimer.Stop();
-            if (tab != "overview") return;
-            foreach (var i in new[] { (int)Math.Floor(was), (int)Math.Floor(ovDot) }.Distinct()) if (i >= 0 && i < ovLinks.Length) RedrawSpots(overviewCanvas, "ov.link" + i.ToString(CultureInfo.InvariantCulture));
+            bool end = now >= ovLinks.Length || tab != "overview" || !Visible; ovDot = end ? -1 : now; if (tab != "overview") return false;
+            foreach (var i in new[] { (int)Math.Floor(was), (int)Math.Floor(ovDot) }.Distinct()) if (i >= 0 && i < ovLinks.Length) RedrawSpots(overviewCanvas, "ov.link" + i.ToString(CultureInfo.InvariantCulture)); return !end;
         }
 
         // ---------- the three tiles

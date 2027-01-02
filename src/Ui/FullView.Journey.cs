@@ -21,7 +21,7 @@ namespace AdeeboMeter
     sealed partial class FullView
     {
         Journey.Flow jFlow; Journey.Session jSess; bool jQuick; List<Journey.Note> jNotes; string jKind = "";
-        double jPlay; bool jPlaying; int jSlow = 10; DateTime jTick; System.Windows.Forms.Timer jTimer; RectangleF jLane = RectangleF.Empty;
+        double jPlay; bool jPlaying; int jSlow = 10; DateTime jTick; RectangleF jLane = RectangleF.Empty;
         double[] jPing; bool jPinging; DateTime jCopied = DateTime.MinValue;
         const double JTravel = 1.6;   /* seconds on screen for one trip along the path */
 
@@ -241,7 +241,12 @@ namespace AdeeboMeter
             if (jSess == null) return Lead(g, AdeeboMeter.L.T("Records only this conversation, headers only, and stops by itself. Then it replays the packets along the path, with resends and stalls marked. Start the call, match or download first."), x, y, w, true);
             string status = rec ? "Recording... " + recs.Count + " packets" + (jSess.Before > 0 ? " (" + jSess.Before + " from just before you clicked)" : "") + " · stops by itself at " + jSess.Cap.ToString("N0", CultureInfo.CurrentCulture) + " packets or " + jSess.Secs + " s"
                           : jSess.Error != "" ? jSess.Error : recs.Count + " packets recorded" + (jSess.Before > 0 ? ", " + jSess.Before + " of them from the rewind buffer" : "") + " · nothing runs now";
-            y = Lead(g, status, x, y, w, jSess.Error == "");
+            if (rec)   /* the dot answers the packets: it changes when new ones came in, with the repaint they cause anyway, and rests when none do */
+            {
+                if (recs.Count != jDotAt) { jDotAt = recs.Count; jDotBig = !jDotBig; } float dr = (jDotBig || !Motion.On ? 5f : 3.5f) * S, dy = y + 9 * S; using (var db = new SolidBrush(Theme.Red)) g.FillEllipse(db, x + 6 * S - dr, dy - dr, 2 * dr, 2 * dr);
+                y = Lead(g, status, x + 18 * S, y, w - 18 * S, true);
+            }
+            else y = Lead(g, status, x, y, w, jSess.Error == "");
             if (recs.Count == 0) return y;
             if (jKind == "" || rec) { jKind = Journey.Kind(jSess.F, recs); }
             Journey.Translate(recs, jKind);
@@ -288,8 +293,7 @@ namespace AdeeboMeter
         // only while a replay plays and the journey is on screen
         void JTimer(bool on)
         {
-            if (jTimer == null) { jTimer = new System.Windows.Forms.Timer { Interval = 33 }; jTimer.Tick += delegate { JStep(); }; }
-            jTimer.Enabled = on; if (on) jTick = DateTime.UtcNow;
+            if (!on) { Motion.Stop(travelCanvas, "replay"); return; } jTick = DateTime.UtcNow; Motion.Run(travelCanvas, "replay", delegate { JStep(); return jPlaying; }, delegate { jPlaying = false; });   /* the person pressed Play, so it runs with Motion off too */
         }
         void JStep()
         {
@@ -304,7 +308,7 @@ namespace AdeeboMeter
             if ((now - jFullAt).TotalMilliseconds >= 1000) { jFullAt = now; travelCanvas.Invalidate(); }   /* 23 Nov: the whole page once a second, not four times */
             else if (jLane.Width > 0) { var r = jLane; r.Offset(travelCanvas.AutoScrollPosition.X, travelCanvas.AutoScrollPosition.Y); travelCanvas.Invalidate(Rectangle.Ceiling(r)); }
         }
-        DateTime jFullAt;
+        DateTime jFullAt; int jDotAt; bool jDotBig;
         // capture-seconds one trip along the path takes on screen (real speed: a short streak - a real trip is too quick to see)
         double JTrip() { return jSlow == 1 ? 0.25 : JTravel / jSlow; }
         // the play head moved: repaint only the strip, not the whole page

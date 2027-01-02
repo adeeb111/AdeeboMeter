@@ -10079,3 +10079,9 @@ Nothing newer from {0}, so the rest isn't known.	لا جديد من {0}، لذا
 No machine that is always on reports here.	لا يوجد جهاز يعمل دائمًا يرسل تقاريره إلى هنا.
 Nothing went wrong. {0} watched all of it.	لم يحدث أي خلل. راقب {0} الوقت كله.
 No trouble in the part that was watched.	لا مشكلة في الجزء الذي تمت مراقبته.
+Motion	الحركة
+Reduced	مخفّفة
+Reduced: short fades, nothing travels across the screen.	مخفّفة: تلاشٍ قصير، ولا شيء ينتقل عبر الشاشة.
+Off: every change is instant. Nothing is left out.	متوقف: كل تغيير فوري. لا يُحذف شيء.
+Follow Windows: moves when "Animation effects" is on in Windows. Never in Penny mode, over Remote Desktop or from the keyboard.	اتباع Windows: يتحرك عندما تكون "تأثيرات الحركة" مفعّلة في Windows. لا يتحرك أبدًا في وضع Penny أو عبر سطح المكتب البعيد أو من لوحة المفاتيح.
+a drawing, slowed down	رسم توضيحي بسرعة بطيئة

@@ -10,7 +10,7 @@ namespace AdeeboMeter
     // The buddy types its line (Adeeb, 16 Nov: "buddy and the fun line should look like typing and take 2 seconds at most").
     // A new line for a slot starts typing; the same line again stays whole. 28 ms a letter, never longer than 2 s in all.
     // Off when Windows' "Show animations" is off. Layout always measures the whole line - only the drawing types - so
-    // nothing around it moves while it types. One shared 33 ms timer repaints what's typing, and stops when nothing is.
+    // nothing around it moves while it types. The shared timer (Motion) repaints what's typing, and stops when nothing is.
     static class Typing
     {
         const double PerChar = 28, MaxMs = 2000;
@@ -18,7 +18,6 @@ namespace AdeeboMeter
         static readonly Dictionary<Control, Rectangle> wake = new Dictionary<Control, Rectangle>();   /* the control, and the part of it the typing is in (Empty: the whole control) */
         static readonly Dictionary<string, DateTime> changed = new Dictionary<string, DateTime>(StringComparer.Ordinal);
         const double Calm = 15;   /* seconds a slot must stay unchanged before its next new line types again */
-        static Timer t;
         public static bool Hold;   /* screen peek: draw every line whole, so a still picture never shows half a sentence */
         public static bool On { get { return Motion.On; } }
         // what to draw now for this slot's text (UI thread only)
@@ -44,17 +43,16 @@ namespace AdeeboMeter
             if (n > 0 && n < text.Length && char.IsHighSurrogate(text[n - 1])) n--;   /* 19 Dec: never half an emoji (a pair of UTF-16 halves) */
             return text.Substring(0, n) + "|";
         }
+        static bool ticking;
         static void Tick()
         {
-            if (t != null) return;
-            t = new Timer { Interval = 33 };
-            t.Tick += delegate
+            if (ticking) return; ticking = true;
+            Motion.Run(null, "typing", delegate
             {
                 var l = wake.ToList(); wake.Clear();
                 foreach (var kv in l) if (!kv.Key.IsDisposed && kv.Key.Visible) { if (kv.Value == Rectangle.Empty) kv.Key.Invalidate(); else kv.Key.Invalidate(Rectangle.Inflate(kv.Value, 4, 4)); }
-                if (wake.Count == 0 && l.Count == 0) { t.Stop(); t.Dispose(); t = null; }
-            };
-            t.Start();
+                return wake.Count > 0 || l.Count > 0;
+            }, delegate { ticking = false; }, 30);
         }
     }
 }

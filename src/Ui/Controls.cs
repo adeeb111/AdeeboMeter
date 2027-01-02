@@ -127,11 +127,12 @@ namespace AdeeboMeter
             GC.Collect(); GC.WaitForPendingFinalizers(); GC.Collect(); try { Native.TrimHeaps(); } catch (EntryPointNotFoundException) { } System.Threading.Interlocked.Increment(ref Done);
         }
     }
-    sealed class DB : Panel, ITouchDrag
+    sealed class DB : Panel, ITouchDrag, ITouchEnd
     {
         public DB() { DoubleBuffered = true; ResizeRedraw = true; }
         // touch (Touch.cs): a page that has something to drag says where - the rest of the page scrolls with the finger
         public Func<Point, bool> TouchGrab; public Action<Point> TouchDrag; public Func<Point, int, bool> WheelGrab;   /* a list inside the page takes the wheel while it can still move */
+        public Action TouchUp; void ITouchEnd.TouchEnd(Point screen) { if (TouchUp != null) TouchUp(); }   /* the finger lifted */
         bool ITouchDrag.Grab(Point screen) { return TouchGrab != null && TouchGrab(PointToClient(screen)); }
         void ITouchDrag.DragTo(Point screen) { if (TouchDrag != null) TouchDrag(PointToClient(screen)); }
         // the self-test's paint counter (21 Nov sitting test): how often and how much of this canvas was redrawn
@@ -892,24 +893,29 @@ namespace AdeeboMeter
     sealed class SlideSwitch : Control
     {
         protected override AccessibleObject CreateAccessibilityInstance() { return new SwitchAccess(this, () => on, () => OnClick(EventArgs.Empty)); }
-        bool on; float knob; readonly System.Windows.Forms.Timer anim = new System.Windows.Forms.Timer { Interval = 15 };
-        public bool On { get { return on; } set { if (on != value) { on = value; if (Motion.On) anim.Start(); else knob = on ? 1 : 0; Invalidate(); AccessibilityNotifyClients(AccessibleEvents.StateChange, -1); } } }
+        bool on; float knob, knobFrom; DateTime knobAt;
+        public bool On { get { return on; } set { if (on != value) { on = value; if (Motion.On && !Motion.ByKey && IsHandleCreated) Slide(); else { Motion.Stop(this, "knob"); knob = on ? 1 : 0; } Invalidate(); AccessibilityNotifyClients(AccessibleEvents.StateChange, -1); } } }
         public SlideSwitch(string label, bool start)
         {
             SetStyle(ControlStyles.OptimizedDoubleBuffer | ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.ResizeRedraw | ControlStyles.SupportsTransparentBackColor, true);
             Text = label; on = start; knob = start ? 1 : 0; Cursor = Cursors.Hand; TabStop = true; AccessibleName = label; AccessibleRole = AccessibleRole.CheckButton;
-            anim.Tick += delegate { float to = on ? 1 : 0; knob += (to - knob) * 0.45f; if (Math.Abs(to - knob) < 0.02f) { knob = to; anim.Stop(); } Invalidate(); };
             FitSize();
+        }
+        // from where the knob is now, so a second press half way turns it round
+        void Slide()
+        {
+            knobFrom = knob; knobAt = DateTime.UtcNow;
+            Motion.Run(this, "knob", delegate { double p = (DateTime.UtcNow - knobAt).TotalMilliseconds / Motion.Menu; knob = knobFrom + ((on ? 1 : 0) - knobFrom) * Motion.Out(p); float S = Draw.S; Invalidate(new Rectangle((int)(Width - 42 * S), 0, (int)(42 * S) + 1, Height)); return p < 1; }, delegate { knob = on ? 1 : 0; if (!IsDisposed) Invalidate(); });
         }
         void FitSize() { float S = Draw.S; Size = new Size((int)(TextRenderer.MeasureText(L.T(Text), Draw.fBody).Width + 52 * S), (int)(32 * S)); }
         protected override void OnTextChanged(EventArgs e) { base.OnTextChanged(e); FitSize(); }
         protected override void OnClick(EventArgs e) { On = !On; base.OnClick(e); }
         bool held;
-        protected override void OnKeyDown(KeyEventArgs e) { if ((e.KeyCode == Keys.Space || e.KeyCode == Keys.Enter) && !held) { held = true; OnClick(e); } base.OnKeyDown(e); }
+        protected override void OnKeyDown(KeyEventArgs e) { if ((e.KeyCode == Keys.Space || e.KeyCode == Keys.Enter) && !held) { held = true; Motion.Key(() => OnClick(e)); } base.OnKeyDown(e); }
         protected override void OnKeyUp(KeyEventArgs e) { held = false; base.OnKeyUp(e); }
         protected override void OnGotFocus(EventArgs e) { Invalidate(); base.OnGotFocus(e); }
         protected override void OnLostFocus(EventArgs e) { held = false; Invalidate(); base.OnLostFocus(e); }
-        protected override void Dispose(bool disposing) { if (disposing) anim.Dispose(); base.Dispose(disposing); }
+        protected override void Dispose(bool disposing) { if (disposing) Motion.Stop(this, "knob"); base.Dispose(disposing); }
         protected override void OnPaint(PaintEventArgs pe)
         {
             var g = pe.Graphics; g.SmoothingMode = SmoothingMode.AntiAlias; g.TextRenderingHint = Draw.WindowText; g.TextContrast = Draw.Contrast; float S = Draw.S;
