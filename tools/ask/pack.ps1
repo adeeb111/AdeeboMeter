@@ -6,6 +6,14 @@
 param([string]$Src = 'ask', [string]$Out = 'obj\ask.sum', [string]$Stage = '')
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path $Src).Path.TrimEnd('\')
+# Journey is the package's (ask\mindbot\journey.js): an older one, a changed file, or one built into app.js stops every build
+$pkg = Get-Content "$root\mindbot\package.json" -Raw | ConvertFrom-Json
+if (-not $pkg.journey -or $pkg.journey.version -lt 2) { throw 'Ask needs Journey 2 or newer: ask\mindbot is from an older MindBot' }
+foreach ($j in $pkg.journey.files.PSObject.Properties) {
+  $p = Join-Path $root "mindbot\$($j.Name)"
+  if (-not (Test-Path $p) -or (Get-FileHash $p -Algorithm SHA256).Hash -ne $j.Value) { throw "Journey: ask\mindbot\$($j.Name) is missing or changed" }
+}
+if (Select-String -Path "$root\app.js" -SimpleMatch 'j-replay' -Quiet) { throw 'ask\app.js has an old Journey built in: run tools/ask/build.mjs' }
 $files = Get-ChildItem $root -Recurse -File | Where-Object { $_.Name -notlike '*.d.ts' -and $_.FullName -notlike "$root\mindbot\types\*" -and $_.FullName -ne "$root\mindbot\ui.js" } | Sort-Object FullName
 $lines = foreach ($f in $files) {
   $name = $f.FullName.Substring($root.Length + 1)

@@ -13,10 +13,7 @@ import { askBot } from '../../ask/adeeboask.js';
 import { chatView, shown, type Turn } from 'mindbot-site/chat-view';
 import { mindShell, chatHooks, type Shell } from 'mindbot-site/mind-view';
 import { askedTwice } from 'mindbot-site/ask-twice';
-import { journeyOf } from 'mindbot-journey/mindbot';
-import { journeyPane, type JourneyPane } from 'mindbot-journey/ui/journey';
-import { showJourney } from 'mindbot-journey/ui/button';
-import type { To } from 'mindbot-journey/ui/parts';
+import { journeyOf, journeyPane, showJourney } from './mindbot/journey.js';
 
 type Msg = Record<string, any>;
 const wv = (window as any).chrome && (window as any).chrome.webview;
@@ -112,8 +109,8 @@ const ready = (async () => {
   const q = $<HTMLTextAreaElement>('q');
   /* Journey writes each answer down as it is made, and draws nothing until it is opened */
   const journey = journeyOf({ bot: Promise.resolve(ab.bot as any), docs: async () => [], key: JOURNEY }), answering = journey.wrap(ab.bot as any);
-  let pane: JourneyPane | undefined, next: To | undefined;
-  const journeyTo = (t?: To) => { next = t; shell?.open('mind'); };
+  let pane: ReturnType<typeof journeyPane> | undefined, next: Msg | undefined;
+  const journeyTo = (t?: Msg) => { next = t; shell?.open('mind'); };
   const hooks = chatHooks(() => shell && { ...shell, open: (p: any) => (p === 'mind' ? journeyTo({ tab: 'memory' }) : shell?.open(p)) }, q);
   const greet = document.createElement('div'); greet.className = 'empty';
   greet.innerHTML = '<p><b></b></p><p></p>';
@@ -163,7 +160,7 @@ const ready = (async () => {
     bot: Promise.resolve(ab.bot as any), q, bar: $('bar'), chat,
     onOpen: p => {
       if (p !== 'mind') { pane?.close(); return; }   /* closed: nothing of it is kept or moves */
-      pane ??= journeyPane({ el: $('mind'), source: journey.source });
+      pane ??= journeyPane({ el: $('mind'), source: journey.source, called: { app: 'AdeeboMeter', has: 'this PC and its network, as read now', ask: 'Ask', files: false, places: ['memory', 'app', 'knowledge', 'together'] } });
       const t = next; next = undefined; void pane.open(t);
     },
   });

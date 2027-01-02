@@ -48,4 +48,12 @@ a = await ask('yes'); is('... and a yes brings it up, nothing run', a.by.by === 
 a = await ask('do not run a speed test'); is('... and "do not" doesn\'t', !a.by.offer && !/press Run/.test(a.text), a.text);
 /* forgotten while an answer is being made */
 const slow = ask('how much memory is free'); await bot.forget(); await slow; await ask('hello'); is('an answer made during a forget is not kept', !seen.at(-1), seen.at(-1));
+/* Journey is the package's own, number 2 or newer, and each step of an answer has its time and what it loaded */
+const { execFileSync } = await import('node:child_process'), { fileURLToPath } = await import('node:url'), at = f => fileURLToPath(new URL('../../ask/' + f, import.meta.url));
+let old = ''; try { execFileSync(process.execPath, [at('mindbot/check-journey.mjs'), '--journey', '2', '--page', at('app.js')], { stdio: 'pipe' }); } catch (e) { old = String(e.stderr || e.message); }
+is('the newest Journey is in the package, and none is built into app.js', !old, old);
+const { journeyOf } = await import('../../ask/mindbot/journey.js'), J = journeyOf({ bot: Promise.resolve(bot), docs: async () => [], key: 'test.journey', store }), r = await J.wrap(bot).respond('what is latency', { docs: async () => [], attached: [], model: false, why: [], now: new Date() });
+await J.settled(); const rec = (await J.source.answers()).find(x => x.id === J.of(r)) || { steps: [] };
+is('each place that was asked has its time', rec.ms > 0 && rec.steps.some(s => s.k === 'handed') && rec.steps.every(s => s.k !== 'handed' || s.ms >= 0), JSON.stringify(rec.steps.map(s => [s.k, s.ms])));
+is('... and the answer has its memory, against the limit', !!rec.memory && rec.memory.limit > 0 && rec.memory.after > 0, JSON.stringify(rec.memory));
 console.log(bad.length ? bad.length + ' FAILED' : 'ALL PASSED'); process.exit(bad.length ? 1 : 0);
