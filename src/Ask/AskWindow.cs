@@ -511,7 +511,7 @@ namespace AdeeboMeter
             var moods = Lines.Moods.Select((x, i) => (object)new Dictionary<string, object> { { "id", x }, { "name", Lines.MoodNames[i] } }).ToList();
             Func<Color, string> hex = c => "#" + c.R.ToString("X2") + c.G.ToString("X2") + c.B.ToString("X2");
             return new Dictionary<string, object> {
-                { "about", "Ask: the chat inside AdeeboMeter. It reads your network and PC numbers and runs AdeeboMeter's checks when you say so." },
+                { "about", "Ask: the chat inside AdeeboMeter. It reads the numbers of your PC, your network and your internet line and runs AdeeboMeter's checks when you say so." },
                 { "help", "Ask what's wrong (slow internet, Wi-Fi drops, a slow PC, game lag, call quality), ask what a page or check does, or say \"run a speed test\". I only understand English." },
                 { "pages", pages }, { "checks", checks ?? new List<object>() }, { "problems", AdeeboMeter.Ask.Problems().Select(p => (object)new Dictionary<string, object> { { "id", p.Key }, { "examples", p.Value.Select(x => (object)x).ToList() } }).ToList() }, { "calls", calls }, { "personas", personas }, { "moods", moods },
                 { "greeting", Lines.Line("app.open", null) }, { "persona", Lines.Who() }, { "bench", Bench },

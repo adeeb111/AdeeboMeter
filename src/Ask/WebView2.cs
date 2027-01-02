@@ -246,7 +246,10 @@ namespace AdeeboMeter
 
         // one small page needs one browser process: no separate renderer, GPU, network or storage process, software drawing,
         // and a small JS engine (12 Dec bench, peak while answering: 196 MB in 6 processes -> about 85 MB in 2)
-        public const string LeanArgs = "--single-process --in-process-gpu --disable-gpu --disable-gpu-compositing --disable-software-rasterizer --renderer-process-limit=1 --enable-features=NetworkServiceInProcess2 --disable-features=msSmartScreenProtection,SpareRendererForSitePerProcess,BackForwardCache,StorageServiceOutOfProcess \"--js-flags=--lite-mode --optimize-for-size --max-semi-space-size=1\"";
+        // 1 Jan 2027: V8's lite mode has no WebAssembly, and the reading model of mindbot-plus runs in that. So lite mode is on with MindBot's small package and off with
+        // the one that has the model: which of them is in ask\ is chosen when Ask's page is built (tools/ask/build.mjs, with or without --plus)
+        internal static string LeanArgs(string folder) { return System.IO.File.Exists(System.IO.Path.Combine(folder, "mindbot", "c", "mindbot-model.bin")) ? Lean.Replace("--lite-mode ", "") : Lean; }
+        const string Lean = "--single-process --in-process-gpu --disable-gpu --disable-gpu-compositing --disable-software-rasterizer --renderer-process-limit=1 --enable-features=NetworkServiceInProcess2 --disable-features=msSmartScreenProtection,SpareRendererForSitePerProcess,BackForwardCache,StorageServiceOutOfProcess \"--js-flags=--lite-mode --optimize-for-size --max-semi-space-size=1\"";
         // starts the runtime on this thread; Failed is called if it can't (the page itself says when it is ready)
         readonly System.Diagnostics.Stopwatch since = System.Diagnostics.Stopwatch.StartNew();
         void Took(string what, System.Diagnostics.Stopwatch sw) { Program.Log("ask open: " + what + " " + sw.ElapsedMilliseconds + " ms (at " + since.ElapsedMilliseconds + " ms)"); }   /* where the window thread spends its time while opening */
@@ -282,7 +285,7 @@ namespace AdeeboMeter
             /* fewer, smaller browser processes: the runtime reads its extra arguments from this variable when it starts the
                browser; set only until the environment exists, then the old value is back */
             const string ArgsVar = "WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS";
-            string oldArgs = Environment.GetEnvironmentVariable(ArgsVar), args = LeanArgs;
+            string oldArgs = Environment.GetEnvironmentVariable(ArgsVar), args = LeanArgs(folder);
             Environment.SetEnvironmentVariable(ArgsVar, args); Program.Log("ask open: browser arguments " + args);
             Action restore = () => Environment.SetEnvironmentVariable(ArgsVar, oldArgs);
             sink.Restore = restore; var sw1 = System.Diagnostics.Stopwatch.StartNew(); int r;

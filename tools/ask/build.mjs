@@ -1,6 +1,9 @@
 /* Builds Ask's page from a MindBot checkout, and pins it.
-     node tools/ask/build.mjs <MindBot checkout>          the whole thing, moving the pin to that commit
+     node tools/ask/build.mjs <MindBot checkout>          the whole thing, moving the pin to that commit, with MindBot's small package (mindbot)
+     node tools/ask/build.mjs --plus <MindBot checkout>   the same with the package that has the 27 MB reading model (mindbot-plus)
      node tools/ask/build.mjs --page <MindBot checkout>   app.js and mindbot.css only, from the pinned commit; package and pin stay
+   Adeeb, 1 Jan 2027: "I think I will let it try both the sdks". --plus is the one switch: nothing else of AdeeboMeter differs. What the model needs follows
+   the package: the page may compile WebAssembly only with it (ask/index.html), and V8's lite mode is off only with it (WebView2Host.LeanArgs).
    The checkout must be clean (what is built is exactly a commit). It writes, next to AdeeboMeter.exe's ask/ folder:
      ask/mindbot/     MindBot's package (its own `npm run build:lib`), unchanged
      ask/app.js       tools/ask/main.ts with MindBot's screens (site/chat-view, mind-view, journey/), bundled
@@ -35,8 +38,10 @@ if (process.argv[2] === '--check') {
   console.log(tree === want ? `ask/mindbot matches the pin (${count} files, ${tree})` : `ask/mindbot does NOT match the pin: ${tree}, pinned ${want}`);
   process.exit(tree === want ? 0 : 1);
 }
-const pageOnly = process.argv[2] === '--page';
-const mb = resolve(process.argv[pageOnly ? 3 : 2] || join(repo, '..', 'MindBot'));
+const flags = process.argv.slice(2).filter(a => a.startsWith('--')), odd = flags.filter(f => f !== '--page' && f !== '--plus');
+if (odd.length || flags.length > 1) throw new Error('One of --plus, --page or --check, or none: ' + flags.join(' '));
+const pageOnly = flags[0] === '--page', plus = pageOnly ? existsSync(join(ask, 'mindbot', 'c', 'mindbot-model.bin')) : flags[0] === '--plus', pack = plus ? 'mindbot-plus' : 'mindbot';
+const mb = resolve(process.argv.slice(2).find(a => !a.startsWith('--')) || join(repo, '..', 'MindBot'));
 const git = (...a) => execFileSync('git', ['-C', mb, ...a], { encoding: 'utf8' }).trim();
 
 if (!existsSync(join(mb, 'site', 'chat-view.ts'))) throw new Error('Not a MindBot checkout: ' + mb);
@@ -50,12 +55,21 @@ if (pageOnly) {
   const pinned = (/^commit ([0-9a-f]{40})$/m.exec(readFileSync(join(ask, 'MINDBOT-PIN.txt'), 'utf8')) || [])[1];
   if (commit !== pinned) throw new Error(`--page needs the pinned commit ${pinned}; the checkout is at ${commit}.`);
 } else {
-  /* 1. MindBot's package, as MindBot builds it: the small one (dist/mindbot), without the 27 MB reading model that
-     mindbot-plus has, and without the 4 MB voice worker, which Ask has no use for */
-  execFileSync(process.execPath, [join(mb, 'scripts', 'build-lib.mjs')], { cwd: mb, stdio: 'inherit', env: { ...process.env, MINDBOT_MODEL: '0', MINDBOT_VOICE: '0', MINDBOT_TYPES: '0' /* Ask is plain JavaScript and never ships MindBot's type files */ } });
-  if (readdirSync(join(mb, 'dist', 'mindbot', 'c')).includes('mindbot-model.bin')) throw new Error('dist/mindbot has the reading model in it: Ask takes the small package');
+  /* 1. MindBot's package, as MindBot builds it: the small one (dist/mindbot), or with --plus the one that has the
+     27 MB reading model (dist/mindbot-plus), and without the 4 MB voice worker, which Ask has no use for */
+  execFileSync(process.execPath, [join(mb, 'scripts', 'build-lib.mjs')], { cwd: mb, stdio: 'inherit', env: { ...process.env, ...(plus ? {} : { MINDBOT_MODEL: '0' }), MINDBOT_VOICE: '0', MINDBOT_TYPES: '0' /* Ask is plain JavaScript and never ships MindBot's type files */ } });
+  const has = readdirSync(join(mb, 'dist', pack, 'c'));
+  if (!plus && has.includes('mindbot-model.bin')) throw new Error('dist/mindbot has the reading model in it: without --plus Ask takes the small package');
+  if (plus && !['mindbot-model.bin', 'reader.wasm'].every(f => has.includes(f))) throw new Error('dist/mindbot-plus lacks the reading model (mindbot-model.bin and reader.wasm): is models/mindbot-model.bin in the checkout?');
   rmSync(join(ask, 'mindbot'), { recursive: true, force: true });
-  cpSync(join(mb, 'dist', 'mindbot'), join(ask, 'mindbot'), { recursive: true });
+  cpSync(join(mb, 'dist', pack), join(ask, 'mindbot'), { recursive: true });
+}
+
+/* the reading model runs in WebAssembly: the page may compile it only where the model is there */
+{
+  const page = join(ask, 'index.html'), was = readFileSync(page, 'utf8'), now = was.replace(/script-src 'self'(?: 'wasm-unsafe-eval')?;/, () => `script-src 'self'${plus ? " 'wasm-unsafe-eval'" : ''};`);
+  if (!now.includes(`script-src 'self'${plus ? " 'wasm-unsafe-eval'" : ''};`)) throw new Error('ask/index.html no longer says which scripts may run');
+  if (now !== was) writeFileSync(page, now);
 }
 
 /* Ask has no Academy and reads no files: the Academy's screen is swapped for nothing, Journey (MindBot's journey/) stands where
@@ -153,8 +167,8 @@ writeFileSync(join(ask, 'MINDBOT-PIN.txt'), [
   `commit ${commit}`,
   `MindBot pinned for Ask (branch ${branch} when built).`,
   `repo     github.com/adeeb111/MindBot`,
-  `version  ${version}, the small package: dist/mindbot, no reading model (MINDBOT_MODEL=0)`,
-  `built    node tools/ask/build.mjs <checkout>: npm run build:lib -> ask/mindbot (${count} files); site/chat-view, mind-view,`,
+  `version  ${version}, ${plus ? 'dist/mindbot-plus, with the reading model' : 'the small package: dist/mindbot, no reading model (MINDBOT_MODEL=0)'}`,
+  `built    node tools/ask/build.mjs ${plus ? '--plus ' : ''}<checkout>: npm run build:lib -> ask/mindbot (${count} files); site/chat-view, mind-view,`,
   `         journey/ + tools/ask/main.ts -> ask/app.js; site/style.css + the screens' styles -> ask/mindbot.css`,
   `tree     sha256 of every file's sha256, sorted by path: ${tree}`,
   `         check: node tools/ask/build.mjs --check  (the same on Windows and Linux; files are kept byte for byte, .gitattributes)`,
@@ -163,4 +177,4 @@ writeFileSync(join(ask, 'MINDBOT-PIN.txt'), [
   `page     no Academy and no files; MindBot's Journey (journey/) in place of its Memory screen (asAsk in tools/ask/build.mjs)`,
   `Never edit files under ask/mindbot, ask/app.js or ask/mindbot.css. To move the pin: check out the new commit, run this again.`,
   ''].join('\n'));
-console.log(`Ask built from MindBot ${commit.slice(0, 7)}: ${count} package files, tree ${tree}`);
+console.log(`Ask built from MindBot ${commit.slice(0, 7)} (${pack}): ${count} package files, tree ${tree}`);
