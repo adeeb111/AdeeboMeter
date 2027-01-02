@@ -40,9 +40,7 @@ namespace AdeeboMeter
                 {
                     var t = stops[i]; int lv = int.Parse(t[3], CultureInfo.InvariantCulture); float c = cx(i);
                     var br = new RectangleF(c - box / 2, y, box, box); rects[i] = new RectangleF(c - slot / 2 + 3 * S, y, slot - 6 * S, h);
-                    Theme.Fill(g, br, 17 * S, Kit.Mix(OvPlate, OvInk, 0.14f));
-                    Theme.Stroke(g, RectangleF.Inflate(br, -1 * S, -1 * S), 16 * S, lv >= 0 && lv <= 2 ? OvLv(lv) : Kit.Mix(OvPlate, OvInk, 0.4f), 2.2f * S);
-                    Glyphs.Draw(g, t[5], new RectangleF(c - 13 * S, y + box / 2 - 13 * S, 26 * S, 26 * S), OvInk);
+                    PaintStop(g, i, br, lv, t[5]);   /* its ring shows a change once (FeelHome.cs) */
                     float ly = y + box + 7 * S, lh = Draw.fBodyB.GetHeight(g);
                     Draw.Str(g, L.T(t[0]), Draw.fSmall, soft, new RectangleF(c - slot / 2, ly, slot, lh + 2), mid);
                     Draw.Str(g, t[1], Draw.fTitle, ink, new RectangleF(c - slot / 2, ly + 16 * S, slot, Draw.fTitle.GetHeight(g) + 2), mid);

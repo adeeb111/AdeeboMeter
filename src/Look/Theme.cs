@@ -181,9 +181,9 @@ namespace AdeeboMeter
             }
         }
         // Home's gauge (24 Nov mockup): the logo's three arcs without the blue plate, an ink needle that points at the level
-        // (0 = the green side, 1 = straight up, 2 = the red side). Drawn still - nothing animates it.
+        // (0 = the green side, 1 = straight up, 2 = the red side). deg: where the needle is on its way there (Home), else at the level.
         public static void Gauge(Graphics g, RectangleF r, int level) { Gauge(g, r, level, Ink); }
-        public static void Gauge(Graphics g, RectangleF r, int level, Color ink)
+        public static void Gauge(Graphics g, RectangleF r, int level, Color ink, double deg = double.NaN)
         {
             var sm = g.SmoothingMode; g.SmoothingMode = SmoothingMode.AntiAlias;
             float d = Math.Min(r.Width, r.Height * 1.55f), w = d * 0.085f;
@@ -193,7 +193,7 @@ namespace AdeeboMeter
             foreach (var seg in new[] { new { a = 184f, c = "#5EF2B0" }, new { a = 248f, c = "#FCD34D" }, new { a = 312f, c = "#FF7A6B" } })
                 using (var p = new Pen(unknown ? Color.FromArgb(70, C(seg.c)) : C(seg.c), w)) { p.StartCap = LineCap.Round; p.EndCap = LineCap.Round; g.DrawArc(p, arc, seg.a, 44); }
             if (unknown) { g.SmoothingMode = sm; return; }
-            double a = (level == 2 ? 48 : level == 1 ? 0 : -48) * Math.PI / 180;
+            double a = (!double.IsNaN(deg) ? deg : level == 2 ? 48 : level == 1 ? 0 : -48) * Math.PI / 180;
             using (var pn = new Pen(ink, Math.Max(1.5f, d * (ink == Ink ? 0.035f : 0.045f)))) { pn.StartCap = LineCap.Round; pn.EndCap = LineCap.Round; g.DrawLine(pn, cx, cy, cx + (float)(rad * 0.78 * Math.Sin(a)), cy - (float)(rad * 0.78 * Math.Cos(a))); }
             using (var hb = new SolidBrush(ink)) { float h = d * (ink == Ink ? 0.05f : 0.065f); g.FillEllipse(hb, cx - h, cy - h, 2 * h, 2 * h); }
             g.SmoothingMode = sm;

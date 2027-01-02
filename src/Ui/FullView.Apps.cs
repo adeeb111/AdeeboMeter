@@ -457,7 +457,8 @@ namespace AdeeboMeter
             using (var rf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap | dir, Trimming = StringTrimming.EllipsisCharacter, Alignment = StringAlignment.Far })
             using (var cf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center, FormatFlags = StringFormatFlags.NoWrap | dir, Trimming = StringTrimming.EllipsisCharacter })
             {
-                if (list == null) { if (appsFindBox != null) appsFindBox.Visible = false; Draw.Str(g, L.T("Reading the list of installed apps..."), Draw.fSmall, sub, new RectangleF(x, y, w, 20 * S), nf); return y + 34 * S; }
+                if (list == null) { if (appsFindBox != null) appsFindBox.Visible = false; Draw.Str(g, L.T("Reading the list of installed apps..."), Draw.fSmall, sub, new RectangleF(x, y, w, 20 * S), nf); return Skel.Rows(g, appsCanvas, "apps", x, y + 30 * S, w, 6, 54 * S) + 10 * S; }
+                Skel.End(appsCanvas, "apps");
 
                 // ---- the summary, and where the sizes come from
                 var shown = list.Where(a => a.Known > 0 || a.Install != "").ToList();

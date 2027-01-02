@@ -485,7 +485,7 @@ namespace AdeeboMeter
                     float wh = wx != "" ? Draw.Measure(wx, Draw.fBody, (int)hw0).Height + 4 * S : 0, th = (Cfg.Details || OvTrouble() ? 134 : 104) * S, nl = (Cfg.Details || OvNote() ? 28 : 0) * S;
                     var vr = new RectangleF(x, y, w, 18 * S + hh + 4 * S + wh + 18 * S + th + nl + 14 * S);
                     Color plate = OvPlate, on = OvInk; Theme.Fill(g, vr, 20 * S, plate); if (Theme.HighContrast) Theme.Stroke(g, vr, 20 * S, Theme.Line, 1);
-                    if (gaugeW > 0) Theme.Gauge(g, new RectangleF(x + 26 * S, y + (vr.Height - gaugeW * 0.55f) / 2, gaugeW - 32 * S, gaugeW * 0.55f), s.Shown, on);   /* 17 Dec: grey while checking; a hidden problem still points where it is */
+                    if (gaugeW > 0) PaintHomeGauge(g, new RectangleF(x + 26 * S, y + (vr.Height - gaugeW * 0.55f) / 2, gaugeW - 32 * S, gaugeW * 0.55f), s.Shown);   /* 17 Dec: grey while checking; a hidden problem still points where it is */
                     PaintVerdictActs(g, x + w - 22 * S, y + 20 * S, false);
                     using (var hb = new SolidBrush(on)) using (var hf = Reads(head)) Draw.Str(g, head, hfn, hb, new RectangleF(ix - (hfn == Draw.fHero ? 4 : 2) * S, y + 18 * S, hw0 + 4 * S, hh + 6), hf);
                     if (wx != "") { using (var wb = new SolidBrush(OvSoftInk)) using (var wf = Reads(wx)) Draw.Str(g, wx, Draw.fBody, wb, new RectangleF(ix, y + 22 * S + hh, hw0, wh), wf); Hint(overviewCanvas, new RectangleF(ix, y + 22 * S + hh, hw0, wh), "ov.WEATHER"); }

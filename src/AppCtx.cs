@@ -848,7 +848,7 @@ namespace AdeeboMeter
         void BalloonIs(string crash, string tool) { crashNote = crash; balloonTool = tool; balloonPage = null; }
         // a takeover arrives with one short fade (150 ms, three steps) - nothing else on the widget animates
         string lastEff, sinceLine = ""; bool wasHovered; DateTime fadeAt = DateTime.MinValue, presentAt = DateTime.MinValue, stillSince = DateTime.MinValue; Point stillAt;   /* where the mouse last moved, and when (the corner poll rests with it) */
-        bool Fading { get { return (Clock.Mono - fadeAt).TotalMilliseconds < 160; } }
+        bool Fading { get { return (Clock.Mono - fadeAt).TotalMilliseconds < 160 && Motion.Level > 0; } }   /* Settings > Motion counts here too */
         int FadeStep { get { return Fading ? (int)((Clock.Mono - fadeAt).TotalMilliseconds / 50) : 9; } }
         float FadeK { get { return Fading ? (float)Math.Min(1, 0.25 + (Clock.Mono - fadeAt).TotalMilliseconds / 160 * 0.75) : 1f; } }
         // the data a tile preset shows changed (quotes, scores, the forecast, the minute for the clock and the data counters)
@@ -1374,7 +1374,21 @@ namespace AdeeboMeter
             float keep = Draw.S; Draw.Use(Draw.Base);   /* the corner widget is drawn at the screen's own scale - the window's zoom isn't for it */
             var cm = Cost.Start(); try { RenderAt(s, compact); } finally { Draw.Use(keep); Cost.Stop("widget.draw", cm); }
         }
-        string traceKey = "";
+        string traceKey = ""; bool cardUp; Bitmap cardPic;
+        // the card under your mouse opens out of its corner (0.18 s): one picture, shown further each frame, never drawn again for it. Not while it
+        // is being moved or a game is played; anything new to show ends it at once
+        bool CardOpens(Bitmap bmp, bool compact, byte alpha, Rectangle whole, bool up)
+        {
+            Motion.Stop(null, "wcard"); bool was = cardUp; cardUp = !compact && hovered; if (was || !cardUp || !Motion.On || moveOn || alpha == 0 || GamePing.Me.Playing != null || SelfTest.Running) return false;
+            cardPic = (Bitmap)bmp.Clone(); double gone = 16; int last = Environment.TickCount, h = bmp.Height;
+            Action show = delegate { int k = Math.Max(1, (int)(h * (0.3f + 0.7f * Motion.Out(gone / Motion.Menu)))), y = up ? h - k : 0; using (var part = cardPic.Clone(new Rectangle(0, y, cardPic.Width, k), cardPic.PixelFormat)) widget.PresentPart(part, alpha, whole, whole.Y + y); };
+            show(); Motion.Run(null, "wcard", delegate
+            {
+                if (!hovered || !cardUp || widget.Placed != whole) return false; int n = Environment.TickCount; gone += Math.Min(40, Math.Max(1, unchecked(n - last))); last = n; if (gone < Motion.Menu) { show(); return true; }
+                widget.Present(cardPic, alpha, whole.X, whole.Y); return false;
+            }, delegate { if (cardPic != null) { cardPic.Dispose(); cardPic = null; } });
+            return true;
+        }
         void RenderAt(Snap s, bool compact)
         {
             var ws0 = WidgetScreen(); if (ws0 == null) return;   /* L-49 */
@@ -1384,7 +1398,7 @@ namespace AdeeboMeter
                 if (compact) hits.Clear();
                 if (moveOn) Outline(bmp);
                 var at = WidgetPos.At(wa, bmp.Width, bmp.Height, Draw.S);   /* AM-CG-201: inside the work area */
-                byte a0 = ghost ? (byte)0 : hovered ? (byte)255 : FADE; widget.Present(bmp, (byte)(a0 * FadeK), at.X, at.Y);
+                byte a0 = ghost ? (byte)0 : hovered ? (byte)255 : FADE; if (!CardOpens(bmp, compact, a0, new Rectangle(at.X, at.Y, bmp.Width, bmp.Height), WidgetPos.Bottom)) widget.Present(bmp, (byte)(a0 * FadeK), at.X, at.Y);
                 if (Program.WidgetTrace) { string tk = widget.Placed + "|" + compact + "|" + hovered + "|" + moveOn + "|" + covered + "|" + Corner.Effective; if (tk != traceKey) { traceKey = tk; var p = widget.Placed; Trace("rect " + p.X + " " + p.Y + " " + p.Width + " " + p.Height + " folded=" + compact + " open=" + hovered + " unlocked=" + moveOn + " covered=" + covered + " style=" + Corner.Effective + " alpha=" + a0 + " clickthrough=" + !widget.TakesClicks); } }
             }
             lastChip = Draw.ChipKey(s); lastLevel = s.Level;

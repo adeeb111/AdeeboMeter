@@ -26,6 +26,7 @@ namespace AdeeboMeter
             mynetPage = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Page, Visible = false };
             mynetCanvas = new DB { Name = "mynetCanvas", Dock = DockStyle.Fill, BackColor = Theme.Page, AutoScroll = true };
             mynetCanvas.Paint += delegate(object s, PaintEventArgs e) { Prep(e.Graphics); PaintMyNet(e.Graphics); }; Wire(mynetCanvas);
+            mynetCanvas.MouseMove += delegate(object s, MouseEventArgs e) { MnPoint(e.Location, false); }; mynetCanvas.MouseLeave += delegate { if (!TouchPan.Finger()) MnPoint(new Point(-9999, -9999), false); }; mynetCanvas.MouseClick += delegate(object s, MouseEventArgs e) { MnPoint(e.Location, true); };
             mynetPage.Controls.Add(mynetCanvas);
             return mynetPage;
         }
@@ -82,7 +83,7 @@ namespace AdeeboMeter
 
         void PaintMyNet(Graphics g)
         {
-            var sp = mynetCanvas.AutoScrollPosition; g.TranslateTransform(sp.X, sp.Y); Begin(mynetCanvas);
+            var sp = mynetCanvas.AutoScrollPosition; g.TranslateTransform(sp.X, sp.Y); Begin(mynetCanvas); mnRows.Clear();
             float x = 24 * S, y = 16 * S, w = mynetCanvas.ClientSize.Width - 48 * S;
             var v = MyNet.Current; var ranks = AppRanks(v);
             y = Kit.Header(g, x, y, w, "world", "Internet traffic", MyNetStatus(v), "dest");
@@ -144,7 +145,7 @@ namespace AdeeboMeter
                 WorldMap.Paint(mnMapBmp, c => { int n; return shade.TryGetValue(c.Cc, out n) ? Kit.Mix(Theme.Track, Theme.Blue, 0.2f + 0.4f * (float)(Math.Log(1 + n) / Math.Log(1 + topN))) : Theme.Track; });
             }
             g.DrawImageUnscaled(mnMapBmp, (int)mr.X, (int)mr.Y);
-            MyNetArcs(g, mr, v, 50, 0f, ranks);
+            MyNetArcs(g, mr, v, 50, 0f, ranks, true); LiveSpot(mynetCanvas, "mn.map", new RectangleF(mr.X - 7 * S, mr.Y - 8 * S, mr.Width + 14 * S, mr.Height + 9 * S), Theme.Card, gg => { if (mnMapBmp != null) gg.DrawImageUnscaled(mnMapBmp, (int)mr.X, (int)mr.Y); MyNetArcs(gg, mr, v, 50, 0f, ranks, true); });
             PaintMyNetKey(g, x + 16 * S, box.Bottom - 54 * S, mapW - 32 * S, MyNetWas(v));
 
             // ---- under the map: what kind of traffic, and the busiest addresses
@@ -208,24 +209,25 @@ namespace AdeeboMeter
 
         // the lines from you to each country, in the colour of the app that goes there most: thicker for more connections,
         // solid while some are open now, dashed when they were all earlier
-        internal void MyNetArcs(Graphics g, RectangleF mr, MyNet.View v, int max, float glow, Dictionary<string, int> ranks)
+        internal void MyNetArcs(Graphics g, RectangleF mr, MyNet.View v, int max, float glow, Dictionary<string, int> ranks, bool point = false)
         {
             var me = WorldMap.Find(WorldOutages.MyCountry(M));   /* no country for this PC (Windows' region unset): the dots without the lines */
             var a = me == null ? PointF.Empty : WorldMap.Proj(me.Lon, me.Lat, mr); int topN = v.Places.Count > 0 ? Math.Max(1, v.Places.Max(p => p.Flows)) : 1;
             foreach (var p in v.Places.Take(max).Reverse())   /* the biggest drawn last, on top */
             {
+                bool lit = false; float keep = point ? MnKeep(p, out lit) : 1;   /* the one pointed at in the list stays, the rest step back */
                 var c = WorldMap.Find(p.Cc); if (c == null) continue;
                 var b = WorldMap.Proj(c.Lon, c.Lat, mr); float share = (float)(Math.Log(1 + p.Flows) / Math.Log(1 + topN));
                 var col = AppColor(ranks, p.Apps.Count > 0 ? p.Apps[0].Key : null);
-                if (me == null || c == me) {   /* 19 Dec (H5-25): your own country gets its dot too - no line to itself */ using (var db0 = new SolidBrush(Color.FromArgb(p.Active > 0 ? 230 : 150, col))) g.FillEllipse(db0, b.X - (3 + 3 * share) * S, b.Y - (3 + 3 * share) * S, (6 + 6 * share) * S, (6 + 6 * share) * S); continue; }
+                if (me == null || c == me) {   /* 19 Dec (H5-25): your own country gets its dot too - no line to itself */ using (var db0 = new SolidBrush(Color.FromArgb((int)((p.Active > 0 ? 230 : 150) * keep), col))) g.FillEllipse(db0, b.X - (3 + 3 * share) * S, b.Y - (3 + 3 * share) * S, (6 + 6 * share) * S, (6 + 6 * share) * S); continue; }
                 var mid = new PointF((a.X + b.X) / 2, Math.Min(a.Y, b.Y) - Math.Abs(b.X - a.X) * 0.18f - 6 * S);
-                int alpha = (int)(110 + 100 * share + (p.Active > 0 ? 40 * glow : 0)); alpha = Math.Max(60, Math.Min(245, alpha));
-                using (var pen = new Pen(Color.FromArgb(alpha, col), (1.2f + 2f * share) * S))
+                int alpha = (int)(110 + 100 * share + (p.Active > 0 ? 40 * glow : 0)); alpha = lit ? 255 : (int)(Math.Max(60, Math.Min(245, alpha)) * keep);
+                using (var pen = new Pen(Color.FromArgb(alpha, col), (1.2f + 2f * share + (lit ? 0.8f : 0)) * S))
                 {
                     pen.StartCap = LineCap.Round; pen.EndCap = LineCap.Round; if (p.Active == 0) pen.DashStyle = DashStyle.Dash;
                     g.DrawBezier(pen, a, mid, mid, b);
                 }
-                using (var db = new SolidBrush(Color.FromArgb(p.Active > 0 ? 235 : 160, col))) g.FillEllipse(db, b.X - 3.5f * S, b.Y - 3.5f * S, 7 * S, 7 * S);
+                using (var db = new SolidBrush(Color.FromArgb((int)((p.Active > 0 ? 235 : 160) * keep), col))) g.FillEllipse(db, b.X - 3.5f * S, b.Y - 3.5f * S, 7 * S, 7 * S);
             }
             if (me == null) return;
             using (var wb = new SolidBrush(Theme.Card)) g.FillEllipse(wb, a.X - 6 * S, a.Y - 6 * S, 12 * S, 12 * S);
@@ -267,7 +269,7 @@ namespace AdeeboMeter
                 int topA = Math.Max(1, v.Apps.Count > 0 ? v.Apps[0].Flows : 1);
                 foreach (var ap in v.Apps.Take(6))
                 {
-                    var col = AppColor(ranks, ap.Name);
+                    var col = AppColor(ranks, ap.Name); MnRow(new RectangleF(px, py - 3 * S, pw, 29 * S), "a:" + ap.Name);
                     using (var db = new SolidBrush(col)) g.FillEllipse(db, px, py + 5 * S, 9 * S, 9 * S);
                     string meta = ap.Flows.ToString("N0", CultureInfo.CurrentCulture) + (ap.Countries == 1 ? " · " + L.T("1 country") : ap.Countries > 1 ? " · " + string.Format(L.T("{0} countries"), ap.Countries) : "");
                     var ms = g.MeasureString(meta, Draw.fSmall);
@@ -285,7 +287,7 @@ namespace AdeeboMeter
                 int topC = Math.Max(1, v.Places.Count > 0 ? v.Places[0].Flows : 1); float lw = Math.Min(118 * S, pw * 0.42f), nw = 36 * S, bw = pw - lw - nw;
                 foreach (var pl in v.Places.Take(6))
                 {
-                    Draw.Str(g, CountryName(pl.Cc), Draw.fSmall, ink, new RectangleF(px, py, lw - 6 * S, 20 * S), nf);
+                    MnRow(new RectangleF(px, py - 2 * S, pw, 23 * S), "c:" + pl.Cc); Draw.Str(g, CountryName(pl.Cc), Draw.fSmall, ink, new RectangleF(px, py, lw - 6 * S, 20 * S), nf);
                     var br = new RectangleF(px + lw, py + 6 * S, bw, 6 * S); Theme.Fill(g, br, 3 * S, Theme.Track);
                     float full = Math.Max(3 * S, bw * pl.Flows / (float)topC), bx = br.X; int left = pl.Flows;
                     var gs = g.Save(); using (var gp = Theme.Round(new RectangleF(br.X, br.Y, full, br.Height), 3 * S)) g.SetClip(gp, CombineMode.Intersect);

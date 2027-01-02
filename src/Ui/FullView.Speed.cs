@@ -15,7 +15,7 @@ namespace AdeeboMeter
     // "find the closest", then each provider's cities as chips. Still only when the button is pressed - never by itself.
     sealed partial class FullView
     {
-        RectangleF gaugeRect; float gaugeShown; Timer gaugeAnim;   /* gaugeShown: where the needle is, 0..1 of the scale */
+        RectangleF gaugeRect; float gaugeShown; bool gaugeRuns;   /* gaugeShown: where the needle is, 0..1 of the scale */
         static readonly double[] GaugeMarks = { 0, 5, 10, 25, 50, 100, 250, 500, 1000 };
 
         // a speed to a point on the scale: equal steps between the marks, so 20 Mb/s and 900 Mb/s both read well
@@ -53,7 +53,7 @@ namespace AdeeboMeter
             // the gauge
             gaugeRect = narrow ? new RectangleF(x + (w - gw) / 2, y + 16 * S, gw, gh) : new RectangleF(x + 18 * S, y + 16 * S, gw, gh);
             string lab; double v = GaugeValue(out lab); float want = GaugeFrac(v);
-            if (!busy && gaugeAnim == null) gaugeShown = want;   /* nothing moving: straight to it */
+            if (!busy && !gaugeRuns && !spBusy) gaugeShown = want;   /* nothing moving: straight to it */
             DrawGauge(g, gaugeRect, gaugeShown, v, lab, busy);
             Hint(overviewCanvas, gaugeRect, "tb.speedtest");
             if (busy || Math.Abs(gaugeShown - want) > 0.002f) GaugeAnimate();
@@ -75,17 +75,11 @@ namespace AdeeboMeter
                     new[] { "Upload", cur == null ? "-" : cur.NoUpload ? L.T("n/a") : mb(cur.Up), cur != null && cur.NoUpload ? L.T("this server: download only") : "Mb/s", busy && SpeedTest.Stage == 3 ? "1" : "" },
                     new[] { "Ping", cur == null || double.IsNaN(cur.Idle) ? "-" : Math.Round(cur.Idle).ToString(CultureInfo.CurrentCulture), "ms", busy && SpeedTest.Stage == 1 ? "1" : "" },
                     new[] { "When busy", cur != null && cur.Grade != "" ? cur.Grade : "-", cur != null && cur.Grade != "" ? L.T("lag under load") : L.T("run a test to see"), "" } };   /* hunters10 L-5: before a test the dash says why */
-                float sw = (rw - 3 * 8 * S) / 4, sh = 66 * S;
+                float sw = (rw - 3 * 8 * S) / 4, sh = 66 * S; var nums = new[] { cur == null ? double.NaN : cur.Down, cur == null || cur.NoUpload ? double.NaN : cur.Up, cur == null ? double.NaN : cur.Idle };
                 for (int i = 0; i < 4; i++)
                 {
-                    var sr = new RectangleF(rx + i * (sw + 8 * S), ry, sw, sh);
-                    bool live = stats[i][3] == "1";
-                    Theme.Fill(g, sr, 12 * S, live ? Theme.BlueSoft : Theme.Soft);
-                    if (live) Theme.Stroke(g, Kit.Edge(sr), 12 * S, Theme.Blue, 1);
-                    Draw.Str(g, L.T(stats[i][0]), Draw.fTiny, mut, new RectangleF(sr.X + 12 * S, sr.Y + 9 * S, sr.Width - 16 * S, 16 * S), nf);
-                    var vs = g.MeasureString(stats[i][1], Draw.fName);
-                    Draw.Str(g, stats[i][1], Draw.fName, ink, sr.X + 12 * S, sr.Y + 25 * S);
-                    Draw.Str(g, L.T(stats[i][2]), Draw.fSmall, mut, new RectangleF(sr.X + 12 * S + (stats[i][2].Length <= 4 ? vs.Width : 0), stats[i][2].Length <= 4 ? sr.Y + 25 * S + (vs.Height - Draw.fSmall.GetHeight(g)) - 2 * S : sr.Y + 46 * S, sr.Width - 16 * S - (stats[i][2].Length <= 4 ? vs.Width : 0), 18 * S), nf);
+                    var sr = new RectangleF(rx + i * (sw + 8 * S), ry, sw, sh); int k = i; var st0 = stats[i]; double to = i < 3 ? nums[i] : double.NaN; if (i < 3) SpeedUp(i, to); PaintSpeedStat(g, sr, st0, k, to);
+                    if (i < 3) LiveSpot(overviewCanvas, "ov.sp" + i.ToString(CultureInfo.InvariantCulture), sr, Theme.Card, gg => PaintSpeedStat(gg, sr, st0, k, to));   /* while it counts up */
                 }
                 if (cur != null && cur.Grade != "") Hint(overviewCanvas, new RectangleF(rx + 3 * (sw + 8 * S), ry, sw, sh), "tb.speedtest");
                 ry += sh + 16 * S;
@@ -93,9 +87,7 @@ namespace AdeeboMeter
                 // the button, then the server chip
                 string bt = L.T(busy ? "Stop" : "Test my speed"); var bsz = g.MeasureString(bt, Draw.fBtn);
                 var br = new RectangleF(rx, ry, Math.Max(150 * S, bsz.Width + 44 * S), 40 * S);
-                Theme.Fill(g, br, 20 * S, busy ? Theme.Soft : Theme.Blue);
-                if (!busy) Kit.Icon(g, "speed", new RectangleF(br.X + 16 * S, br.Y + 11 * S, 18 * S, 18 * S), Theme.OnBlue);
-                using (var tb = new SolidBrush(busy ? Theme.Ink : Theme.OnBlue)) Draw.Str(g, bt, Draw.fBtn, tb, busy ? br.X + (br.Width - bsz.Width) / 2 : br.X + 40 * S, br.Y + (br.Height - bsz.Height) / 2);
+                PaintSpeedGo(g, br, bt); LiveSpot(overviewCanvas, "ov.spgo", br, Theme.Card, gg => PaintSpeedGo(gg, br, bt));
                 ActNamed(overviewCanvas, br, delegate { if (SpeedTest.Busy) speedRun.Stop = true; else StartSpeed(); }, bt);
 
                 var sv = SpeedTest.Pick(Cfg.SpeedServer) ?? SpeedTest.Pick("auto");
@@ -118,6 +110,18 @@ namespace AdeeboMeter
                 using (var stb = new SolidBrush(speedErr != "" && !busy ? Theme.LvText(1) : Theme.Muted)) Draw.Str(g, st, Draw.fSmall, stb, new RectangleF(rx, ry, rw, 20 * S), nf);
             }
             return cr.Bottom + 18 * S;
+        }
+
+        // one result: its name, the number, its unit. The unit stands where the whole number puts it, so nothing moves while it counts
+        void PaintSpeedStat(Graphics g, RectangleF sr, string[] t, int i, double to)
+        {
+            bool live = t[3] == "1", beside = t[2].Length <= 4; double v = i < 3 && !double.IsNaN(to) ? SpeedUp(i, to) : double.NaN; string num = i >= 3 || double.IsNaN(v) || v == to ? t[1] : i == 2 ? Math.Round(v).ToString(CultureInfo.CurrentCulture) : SpeedTest.Mbps(v);
+            Theme.Fill(g, sr, 12 * S, live ? Theme.BlueSoft : Theme.Soft); if (live) Theme.Stroke(g, Kit.Edge(sr), 12 * S, Theme.Blue, 1);
+            using (var ink = new SolidBrush(Theme.Ink)) using (var mut = new SolidBrush(Theme.Muted)) using (var nf = new StringFormat { FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter })
+            {
+                Draw.Str(g, L.T(t[0]), Draw.fTiny, mut, new RectangleF(sr.X + 12 * S, sr.Y + 9 * S, sr.Width - 16 * S, 16 * S), nf); var vs = g.MeasureString(t[1], Draw.fName); Draw.Str(g, num, Draw.fName, ink, sr.X + 12 * S, sr.Y + 25 * S);
+                Draw.Str(g, L.T(t[2]), Draw.fSmall, mut, new RectangleF(sr.X + 12 * S + (beside ? vs.Width : 0), beside ? sr.Y + 25 * S + (vs.Height - Draw.fSmall.GetHeight(g)) - 2 * S : sr.Y + 46 * S, sr.Width - 16 * S - (beside ? vs.Width : 0), 18 * S), nf);
+            }
         }
 
         // the gauge itself: a 240-degree track, the coloured part up to the needle, the marks, the needle and the number
@@ -164,19 +168,19 @@ namespace AdeeboMeter
         // the needle moves on its own clock while a test runs (or settles after one) - only the gauge is redrawn, straight onto the window
         void GaugeAnimate()
         {
-            if (gaugeAnim == null) { gaugeAnim = new Timer { Interval = 40 }; gaugeAnim.Tick += delegate { GaugeStep(); }; }
-            if (!gaugeAnim.Enabled) gaugeAnim.Start();
+            if (gaugeRuns) return; gaugeRuns = true; Motion.Run(overviewCanvas, "gauge", GaugeStep, delegate { gaugeRuns = false; }, Motion.On ? 40 : 250);   /* Motion off: where it points, four times a second */
         }
-        void GaugeStep()
+        bool GaugeStep()
         {
-            if (overviewCanvas == null || overviewCanvas.IsDisposed || !overviewCanvas.Visible || tab != "overview") { gaugeAnim.Stop(); return; }
-            string lab; double v = GaugeValue(out lab); float want = GaugeFrac(v);
-            float was = gaugeShown; gaugeShown = !Typing.On ? want : was + (want - was) * 0.18f;
+            if (overviewCanvas == null || overviewCanvas.IsDisposed || !overviewCanvas.Visible || tab != "overview") return false;
+            SpeedMoved(); string lab; double v = GaugeValue(out lab); float want = GaugeFrac(v); bool glide = Motion.On;
+            float was = gaugeShown; gaugeShown = !glide ? want : was + (want - was) * 0.18f;
             if (Math.Abs(gaugeShown - want) < 0.002f) gaugeShown = want;
-            if (!SpeedTest.Busy && gaugeShown == want) gaugeAnim.Stop();
+            if (SpeedTest.Busy) { float p = SpeedTest.Progress, now = !glide || p < spProg ? p : spProg + (p - spProg) * 0.2f; if (Math.Abs(now - spProg) > 0.004f) { spProg = now; RedrawSpots(overviewCanvas, "ov.spgo"); } }
+            bool more = SpeedTest.Busy || gaugeShown != want; if (gaugeShown == was && !SpeedTest.Busy) return more;
             var sp = overviewCanvas.AutoScrollPosition;
             var area = Rectangle.Round(new RectangleF(gaugeRect.X + sp.X, gaugeRect.Y + sp.Y, gaugeRect.Width, gaugeRect.Height));
-            area.Intersect(overviewCanvas.ClientRectangle); if (area.Width <= 0 || area.Height <= 0) return;
+            area.Intersect(overviewCanvas.ClientRectangle); if (area.Width <= 0 || area.Height <= 0) return more;
             using (var cg = overviewCanvas.CreateGraphics())
             using (var buf = BufferedGraphicsManager.Current.Allocate(cg, area))
             {
@@ -184,6 +188,7 @@ namespace AdeeboMeter
                 g.TranslateTransform(sp.X, sp.Y); DrawGauge(g, gaugeRect, gaugeShown, v, lab, SpeedTest.Busy);
                 buf.Render(cg);
             }
+            return more;
         }
 
         // the server picker, under the chip

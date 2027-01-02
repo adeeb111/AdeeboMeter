@@ -132,8 +132,8 @@ namespace AdeeboMeter
         float PaintHomeSums(Graphics g, float x, float y, float w)
         {
             var rows = HomeSums(); htSum = SumKeyOf(new SayRow(), rows); float rh = 54 * S, h = rows.Count * rh + 12 * S;
-            MirPaint(g, overviewCanvas, () => PaintSayRows(g, overviewCanvas, L.IsRtl ? overviewCanvas.ClientSize.Width - x - w : x, y, w, rows, rh));
-            if (!L.IsRtl) LiveSpot(overviewCanvas, "ov.sums", new RectangleF(x, y, w, h), overviewCanvas.BackColor, gg => PaintSayRows(gg, overviewCanvas, x, y, w, HomeSums(), rh));
+            MirPaint(g, overviewCanvas, () => PaintSayRows(g, overviewCanvas, L.IsRtl ? overviewCanvas.ClientSize.Width - x - w : x, y, w, rows, rh)); HomeVeil(g, x, y, w, rows.Count, rh);
+            if (!L.IsRtl) LiveSpot(overviewCanvas, "ov.sums", new RectangleF(x, y, w, h), overviewCanvas.BackColor, gg => { PaintSayRows(gg, overviewCanvas, x, y, w, HomeSums(), rh); HomeVeil(gg, x, y, w, rows.Count, rh); });
             return y + h + 14 * S;
         }
         void HomeSumsTick() { AppsSumSoon(); string k = SumKeyOf(new SayRow(), HomeSums()); if (k == htSum) return; htSum = k; if (!homeWrong && !RedrawSpots(overviewCanvas, "ov.sums")) overviewCanvas.Invalidate(); }

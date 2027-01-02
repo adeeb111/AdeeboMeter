@@ -41,6 +41,7 @@ namespace AdeeboMeter
         // what the home page's gauge shows while a test runs: the stage (1 ping, 2 download, 3 upload; 0 none), the rate over the
         // last second, and the result so far (its download once that part is done)
         public static volatile int Stage; public static volatile Result Now;
+        static volatile float pLo, pHi, pIn; public static float Progress { get { return pLo + (pHi - pLo) * pIn; } }   /* how much of the whole test is behind it, 0..1: by its own clock, or its data limit when that comes first */
         static long liveBits = BitConverter.DoubleToInt64Bits(double.NaN);
         public static double LiveMbps { get { return BitConverter.Int64BitsToDouble(Interlocked.Read(ref liveBits)); } }
         static void SetLive(double v) { Interlocked.Exchange(ref liveBits, BitConverter.DoubleToInt64Bits(v)); }
@@ -210,7 +211,7 @@ IPAddress[] found;
                 var badV4 = found.FirstOrDefault(a => a.AddressFamily == AddressFamily.InterNetwork && !Reachable(a)); if (badV4 != null) ip = badV4;
                 if (!Reachable(ip)) { res.Error = srv.Host + " points to a private address (" + ip + ") - a speed test only goes to a server on the internet"; return res; }
                 if (run != null) run.Status = string.Format(L.T("Ping to {0}..."), srv.Label);
-                Now = res; Stage = 1;
+                Now = res; Stage = 1; pIn = 0; pLo = 0; pHi = 0.05f;
                 res.Idle = Ping(ip, 10, () => run != null && run.Expired);
                 // some providers' test-file servers have no HTTPS: then the file comes over plain HTTP (it's only test data, and
                 // nothing is sent) - the result says so
@@ -219,7 +220,7 @@ IPAddress[] found;
                 if (downUrl.StartsWith("https://", StringComparison.OrdinalIgnoreCase) && !Head(downUrl, out hw) && hw == WebExceptionStatus.ConnectFailure && Head("http://" + downUrl.Substring(8))) { downUrl = "http://" + downUrl.Substring(8); res.Where = "over plain HTTP - HTTPS couldn't connect (the server may have none, or something on the way blocks it)"; }   /* 19 Dec (T1-9): not asserted as the server's fault */
                 long down = 0, up = 0; var pd = new List<double>(); string colo = "";
                 if (run != null) run.Status = string.Format(L.T("Downloading from {0} for {1} s..."), srv.Label, Seconds);
-                Stage = 2; SetLive(double.NaN);
+                pIn = 0; pLo = 0.05f; pHi = srv.Up != "" ? 0.52f : 1; Stage = 2; SetLive(double.NaN);
                 res.Down = Phase(downUrl, true, ip, run, pd, ref down, ref colo); res.LoadDown = Median(pd);
                 if (srv.Provider == "Cloudflare" && colo != "") res.Where = "data centre " + colo + Colo(colo) + (downUrl.StartsWith("http://", StringComparison.OrdinalIgnoreCase) ? " · over plain HTTP" : "");   /* the plain-HTTP note isn't erased */
                 if (run != null && run.Expired) { res.Error = "stopped"; return res; }
@@ -234,7 +235,7 @@ IPAddress[] found;
                     else
                     {
                         if (run != null) run.Status = string.Format(L.T("Uploading to {0} for {1} s..."), srv.Label, Seconds);
-                        Stage = 3; SetLive(double.NaN);
+                        pIn = 0; pLo = 0.52f; pHi = 1; Stage = 3; SetLive(double.NaN);
                         var pu = new List<double>(); string c2 = "";
                         res.Up = Phase(srv.Up, false, up4[0], run, pu, ref up, ref c2);   /* 1.1.7 data ML-12: "ping while uploading" goes to the upload host, not the download one */ res.LoadUp = Median(pu);
                         if (run != null && run.Expired) { res.Error = "stopped during the upload - nothing saved (about " + Math.Round(up / 1e6).ToString(CultureInfo.CurrentCulture) + " MB had been sent)"; return res; }
@@ -249,7 +250,7 @@ IPAddress[] found;
                 Program.Log("speed test " + srv.Id + " " + Mbps(res.Down) + "/" + Mbps(res.Up) + " Mbps, " + Math.Round(res.MB) + " MB");
                 return res;
             }
-            finally { Busy = false; Stage = 0; Now = null; SetLive(double.NaN); System.Threading.Interlocked.Exchange(ref busyN, 0); }
+            finally { Busy = false; Stage = 0; pIn = pLo = pHi = 0; Now = null; SetLive(double.NaN); System.Threading.Interlocked.Exchange(ref busyN, 0); }
         }
         static int busyN;
         // a few Cloudflare data-centre codes people would recognise; others show the code alone
@@ -326,7 +327,7 @@ IPAddress[] found;
                 double v = One(ip); if (sw.Elapsed.TotalSeconds >= 1) lock (pings) pings.Add(double.IsNaN(v) ? 1000 : v);
                 Thread.Sleep(250);
                 // the gauge: the rate since the last look, smoothed a little so the needle doesn't jitter
-                long nb = Interlocked.Read(ref bytes); double nt = sw.Elapsed.TotalSeconds;
+                long nb = Interlocked.Read(ref bytes); double nt = sw.Elapsed.TotalSeconds; pIn = (float)Math.Min(1, Math.Max(nt / Seconds, Math.Max((double)Interlocked.Read(ref counted) / cap, nb / (2.0 * cap))));
                 if (nt - lastT > 0.1) { double r = (nb - lastB) * 8 / 1e6 / (nt - lastT); shown = double.IsNaN(shown) ? r : shown * 0.6 + r * 0.4; SetLive(shown); lastB = nb; lastT = nt; }
             }
             double el = sw.Elapsed.TotalSeconds, secs = el - 1;   /* hunt-5: the real window - no 0.5 s floor skewing a short fast one */   /* the measured window ends here, not after waiting for the threads */

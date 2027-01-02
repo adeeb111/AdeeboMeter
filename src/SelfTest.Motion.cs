@@ -29,6 +29,7 @@ namespace AdeeboMeter
                 if (bad.Count > 0) throw new Exception(string.Join("; ", bad));
             });
             T("motion, Packet Journey: every step half way, the keyboard instant, sliding, letting go, the bits, Reduced, Off", () => { using (var icon = Theme.MakeIcon(32)) using (var v = new FullView(icon, M)) { string s = v.WalkMotionCheck(); if (s != "") throw new Exception(s); } });
+            T("motion, Home: a ring, the needle, a count, waiting shapes and the map lines start, rest, and rest where Motion off does", () => { var v = new FullView(null, M); try { v.WindowState = FormWindowState.Normal; v.Opacity = 0; v.ShowInTaskbar = false; v.Size = new System.Drawing.Size(1180, 800); v.Show(); Application.DoEvents(); string s = v.HomeMotionCheck(); if (s != "") throw new Exception(s); } finally { v.Close(); v.Dispose(); } });
             T("motion, everyday: the side bar, tabs, hover, press, done, hold, Undo; keyboard instant, Off the same picture", () => { var v = new FullView(null, M); try { v.WindowState = FormWindowState.Normal; v.Opacity = 0; v.ShowInTaskbar = false; v.Show(); Application.DoEvents(); string s = v.EverydayCheck(); if (s != "") throw new Exception(s); } finally { v.Close(); v.Dispose(); } });
         }
     }

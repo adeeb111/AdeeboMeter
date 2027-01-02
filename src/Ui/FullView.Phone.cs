@@ -197,9 +197,10 @@ namespace AdeeboMeter
             // the link
             var st = r == null ? Remote.State.Ended : r.St;
             PhBack(g, "lc", x, y, w); var lc = new RectangleF(x, y, w, 10); float ly = y + 20 * S, ix = x + 22 * S, iw = w - 44 * S;
+            if (st != Remote.State.Paired) phWas = false;
             if (st == Remote.State.Paired)
             {
-                using (var d = new SolidBrush(Theme.Green)) g.FillEllipse(d, ix, ly + 7 * S, 10 * S, 10 * S);
+                PaintLinkDot(g, new RectangleF(ix, ly + 7 * S, 10 * S, 10 * S));
                 using (var b = new SolidBrush(Theme.Ink)) Draw.Str(g, L.T("Linked to") + " " + (r.PhoneName != "" ? r.PhoneName : L.T("your phone")), Draw.fHead, b, new RectangleF(ix + 18 * S, ly, iw - 18 * S, 28 * S)); ly += 32 * S;
                 float ly0 = ly; ly = PhText(g, Mmss(r.Left) + " " + L.T("left") + " · " + (r.Known != null ? L.T("a remembered phone - it proved its key") : L.T("linked with the code")) + ". " + L.T("It can watch this PC and start checks - never change Windows settings."), Draw.fBody, Theme.Sub, ix, ly, iw);
                 PhLive(g, new RectangleF(ix, ly0, iw, ly - ly0)); ly += 6 * S; var end = PhBtn(g, ix, ly, L.T("End now"), 2, delegate { var rr = Remote.Now; if (rr != null) rr.End("you ended it on this PC"); PhoneHub.Fire(); }); ly = end.Bottom;
@@ -233,7 +234,7 @@ namespace AdeeboMeter
                 if (lastWhy != "" && lastWhy != "you ended it on this PC") ly = PhText(g, L.T("Last session ended") + ": " + L.T(lastWhy), Draw.fSmall, lastWhy.StartsWith("couldn't", StringComparison.Ordinal) || lastWhy.StartsWith("Your IT", StringComparison.Ordinal) ? Theme.LvText(1) : Theme.Muted, ix, ly, iw);
                 ly += 4 * S; var sb = PhBtn(g, ix, ly, L.T("Show the QR code"), 1, delegate { if (PhoneHub.Start != null) PhoneHub.Start(); }); ly = sb.Bottom;
             }
-            lc.Height = ly + 20 * S - y; PhTall("lc", lc.Height);
+            phSeen = true; lc.Height = ly + 20 * S - y; PhTall("lc", lc.Height);
             // the frame goes on once the height is known (a frame only, so it never covers the content)
             PhCard(g, lc, st == Remote.State.Paired ? Theme.Green : st == Remote.State.Asking ? Theme.Amber : Theme.Line);
             y = lc.Bottom + 16 * S;

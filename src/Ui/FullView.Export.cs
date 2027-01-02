@@ -27,8 +27,8 @@ namespace AdeeboMeter
         // its Tick handler, the whole closed view alive - the QA's "+71 USER, +360 GDI, 128 MB over 30 opens" on real Windows
         void ReleaseExtras()
         {
-            foreach (var t in new[] { animTimer, calcTimer, labTimer, sparkT, switchTimer, symAnim, gaugeAnim }) if (t != null) { t.Stop(); t.Dispose(); }   /* perf hunt L1: the tiles' and the needle's too */
-            animTimer = calcTimer = null; labTimer = sparkT = switchTimer = symAnim = gaugeAnim = null;
+            foreach (var t in new[] { animTimer, calcTimer, labTimer, sparkT, switchTimer, symAnim }) if (t != null) { t.Stop(); t.Dispose(); }   /* perf hunt L1: the tiles' and the needle's too */
+            animTimer = calcTimer = null; labTimer = sparkT = switchTimer = symAnim = null;
             if (qrBmp != null) { qrBmp.Dispose(); qrBmp = null; }
             TrekLeave(); OutagesHidden();   /* review: the outage map's bitmap goes with the window */
             { var ic = appsIcons; appsIcons = null; if (ic != null) foreach (var b in ic.Values) if (b != null) b.Dispose(); }   /* 20 Dec: My apps' icons too (up to 400) */

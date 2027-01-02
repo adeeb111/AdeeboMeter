@@ -150,7 +150,8 @@ namespace AdeeboMeter
                     Txt(g, t.Item4, Draw.fSmall, muted, new RectangleF(r.X + 14 * S, r.Y + 68 * S, r.Width - 28 * S, 18 * S), nowrap);
                 }
                 y += (tiles.Length / cols) * (th + tg) + 2 * S;
-                if (p == null) { Txt(g, failed ? L.T("Couldn't put this passport together just now. Check again tries once more.") : L.T("Reading..."), Draw.fSmall, muted, x, y); Need(passportCanvas, y + 40 * S); return; }
+                if (p == null) { Txt(g, failed ? L.T("Couldn't put this passport together just now. Check again tries once more.") : L.T("Reading..."), Draw.fSmall, muted, x, y); if (!failed) y = Skel.Rows(g, passportCanvas, "pass", x, y + 30 * S, w, 5, 54 * S); Need(passportCanvas, y + 40 * S); return; }
+                Skel.End(passportCanvas, "pass");
 
                 // ---- two columns
                 bool wide = w >= 860 * S; float lw = wide ? (w - 14 * S) * 0.52f : w, rx = wide ? x + lw + 14 * S : x, rw = wide ? w - lw - 14 * S : w;

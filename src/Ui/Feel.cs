@@ -64,7 +64,7 @@ namespace AdeeboMeter
         internal static float HotNow { get { return on == null ? 0 : on.Hot.V; } } internal static RectangleF HotAt { get { return on == null ? RectangleF.Empty : on.R; } }
         static bool Same(RectangleF a, RectangleF b) { return Math.Abs(a.X - b.X) < 3 && Math.Abs(a.Y - b.Y) < 3 && Math.Abs(a.Right - b.Right) < 3 && Math.Abs(a.Bottom - b.Bottom) < 3; }
         // where r is on the page's control (the page scrolls, and in Arabic it is mirrored)
-        static RectangleF Client(Graphics g, RectangleF r)
+        internal static RectangleF Client(Graphics g, RectangleF r)
         {
             using (var m = g.Transform) { if (m.IsIdentity) return r; var p = new[] { r.Location, new PointF(r.Right, r.Bottom) }; m.TransformPoints(p); return RectangleF.FromLTRB(Math.Min(p[0].X, p[1].X), Math.Min(p[0].Y, p[1].Y), Math.Max(p[0].X, p[1].X), Math.Max(p[0].Y, p[1].Y)); }
         }

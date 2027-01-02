@@ -48,6 +48,8 @@ namespace AdeeboMeter
         // never in a screen share or recording: the hover card lists your apps by name (Windows 10 2004+; older ignore it)
         protected override void OnHandleCreated(EventArgs e) { base.OnHandleCreated(e); try { if (!Native.SetWindowDisplayAffinity(Handle, 0x11 /*WDA_EXCLUDEFROMCAPTURE*/)) Program.Log("widget: capture exclusion not available"); } catch (EntryPointNotFoundException) { } }
         public Rectangle Placed { get; private set; }
+        // a part of a picture while it opens: where the whole of it stands is what counts for the mouse
+        public void PresentPart(Bitmap bmp, byte alpha, Rectangle whole, int y) { Present(bmp, alpha, whole.X, y); if (!Placed.IsEmpty) Placed = whole; }
         public static volatile bool HoldTop;   /* the tray menu is open: don't climb over it */
         DateTime failLogged, lastTop;
         public void Present(Bitmap bmp, byte alpha, int x, int y)
