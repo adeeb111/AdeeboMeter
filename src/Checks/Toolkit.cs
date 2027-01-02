@@ -490,6 +490,17 @@ namespace AdeeboMeter
                 if (++cur > n && i < at.Count) { n = cur; secs = (i + 1 < at.Count ? at[i + 1] : end) - at[i - cur + 1]; }
             }
         }
+        // is it there although it answers no ping? At home: it has a hardware address (Windows asks for it). Anywhere: a connection to 443, 80 or 53
+        // is taken or refused - both come from a machine that is on. "" = nothing at all
+        internal static string Alive(IPAddress a)
+        {
+            if (HomeNet.Here(a)) try { var mac = new byte[6]; int len = 6; if (Native.SendARP(BitConverter.ToInt32(a.GetAddressBytes(), 0), 0, mac, ref len) == 0 && len > 0 && mac.Any(b => b != 0)) return "it answers on your own network"; } catch (EntryPointNotFoundException) { } catch (DllNotFoundException) { }
+            int[] ports = { 443, 80, 53 }; var said = new string[ports.Length]; var go = ports.Select((port, i) => new Thread(() =>
+            {
+                using (var c = new TcpClient(a.AddressFamily)) try { var w = c.BeginConnect(a, port, null, null); if (!w.AsyncWaitHandle.WaitOne(3000)) return; c.EndConnect(w); said[i] = "a connection on port " + port + " works"; } catch (SocketException e) { if (e.SocketErrorCode == SocketError.ConnectionRefused) said[i] = "it refused a connection on port " + port; }   /* Windows takes two seconds to say "refused" */
+            }) { IsBackground = true }).ToList(); foreach (var t in go) t.Start(); foreach (var t in go) t.Join(4000); var first = said.FirstOrDefault(z => z != null); if (first != null) return first;
+            return "";
+        }
         public static List<string[]> Sustained(string target, string countIn, string ivIn, Run run)
         {
             var rows = new List<string[]>(); var a = Icmp.Resolve4(target);
@@ -510,7 +521,12 @@ namespace AdeeboMeter
             if (s.Count == 0) { rows.Add(R(1, "Stopped", "stopped by you before the first ping - nothing was measured", "", "m")); return rows; }
             if (s.Count < n) rows.Add(R(1, "Stopped", "stopped by you after " + s.Count + " of " + n + " pings - the figures below cover only those", "", "m"));
             double loss = 100.0 * lostN / s.Count;
-            rows.Add(R(loss > 2 ? 2 : loss > 0 ? 1 : 0, "Lost", lostN + " of " + s.Count + " (" + loss.ToString("0.#", CultureInfo.CurrentCulture) + "%)" + (burst > 1 ? " · longest gap " + burst + " in a row (" + burstS.ToString("0.#", CultureInfo.CurrentCulture) + " s)" : ""), ok.Count == 0 && s.Count > 0 ? "Nothing answered at all - the address may be wrong or switched off, or it doesn't answer ping (many servers and firewalls don't). Try your router or 1.1.1.1 to see if the line itself is fine." : burst > 3 ? "Losses come in bursts - typical of Wi-Fi roaming, interference or a link flapping, not of a busy line." : "", "m"));
+            if (ok.Count == 0 && s.Count >= 3)
+            {
+                run.Status = L.T("No ping came back. Trying a connection..."); string how = Alive(a);
+                if (how != "") { rows.Add(R(3, "Lost", "can't be measured: " + target + " is there (" + how + "), it just doesn't answer ping", "Many servers, firewalls and some routers ignore ping. That's a setting, not a fault.", "u")); return rows; }
+            }
+            rows.Add(R(loss > 2 ? 2 : loss > 0 ? 1 : 0, "Lost", lostN + " of " + s.Count + " (" + loss.ToString("0.#", CultureInfo.CurrentCulture) + "%)" + (burst > 1 ? " · longest gap " + burst + " in a row (" + burstS.ToString("0.#", CultureInfo.CurrentCulture) + " s)" : ""), ok.Count == 0 && s.Count > 0 ? "Nothing answered: no ping" + (s.Count >= 3 ? ", and no connection on the usual ports" : "") + ". The address may be wrong or switched off, or the line is down. Try your router or 1.1.1.1 to see if the line itself is fine." : burst > 3 ? "Losses come in bursts - typical of Wi-Fi roaming, interference or a link flapping, not of a busy line." : "", "m"));
             if (ok.Count > 0)
             {
                 rows.Add(R(0, "Delay", "min " + ok[0].ToString("0", CultureInfo.CurrentCulture) + " · median " + ok[ok.Count / 2].ToString("0", CultureInfo.CurrentCulture) + " · 95% under " + ok[(int)(ok.Count * 0.95) < ok.Count ? (int)(ok.Count * 0.95) : ok.Count - 1].ToString("0", CultureInfo.CurrentCulture) + " · max " + ok.Last().ToString("0", CultureInfo.CurrentCulture) + " ms", "", "m"));

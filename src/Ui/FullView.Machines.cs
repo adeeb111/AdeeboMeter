@@ -41,6 +41,22 @@ namespace AdeeboMeter
             setCache = null; if (OnMachines(tab)) machinesCanvas.Invalidate(); if (tab == "settings") settingsCanvas.Invalidate();
         }
 
+        // Home, after hours away: what the Pi at home saw meanwhile. Only with a paired collector, and gone with Dismiss or after 12 hours
+        float PaintHomeAway(Graphics g, float x, float y, float w) { float end = y; MirPaint(g, overviewCanvas, () => end = PaintAwayCard(g, L.IsRtl ? overviewCanvas.ClientSize.Width - x - w : x, y, w)); return end; }
+        float PaintAwayCard(Graphics g, float x, float y, float w)
+        {
+            var l = NightNow.Lines(); var aw = Away.Last; if (l == null || l.Count == 0 || aw == null) return y; const int most = 4; int n = l.Count > most ? most - 1 : l.Count; var rows = l.Take(n).ToList(); if (l.Count > n) rows.Add(new[] { "3", "", AdeeboMeter.L.F("and {0} more", l.Count - n) });
+            float pad = 16 * S, tx = x + 42 * S, ww = rows.Max(r => r[1] == "" ? 0 : g.MeasureString(r[1], Draw.fSmall).Width + 8 * S), lw = w - 42 * S - ww - pad - 18 * S; var hs = rows.Select(r => Math.Max(22 * S, Draw.Measure(r[2], Draw.fBody, (int)lw).Height + 4 * S)).ToList(); var card = new RectangleF(x, y, w, 46 * S + hs.Sum() + 10 * S);
+            Theme.Fill(g, card, 14 * S, Theme.Card); if (Theme.HighContrast) Theme.Stroke(g, card, 14 * S, Theme.Line, 1); Gly(g, "clock", new RectangleF(x + pad, y + 15 * S, 18 * S, 18 * S), Theme.BlueText); string t = string.Format(AdeeboMeter.L.T("While you were away: {0}"), Overnight.Len(aw.Minutes)), bye = AdeeboMeter.L.T("Dismiss");
+            ActNamed(overviewCanvas, card, delegate { GoTab("machines"); }, t + ". " + string.Join(" ", rows.Select(r => r[1] + " " + r[2])));
+            using (var ink = new SolidBrush(Theme.Ink)) using (var sub = new SolidBrush(Theme.Sub))
+            {
+                Txt(g, t, Draw.fBodyB, ink, tx, y + 13 * S); float ry = y + 42 * S;
+                for (int i = 0; i < rows.Count; i++) { Draw.LvDot(g, int.Parse(rows[i][0], CultureInfo.InvariantCulture), tx, ry + 4 * S, 10 * S, 10 * S); if (rows[i][1] != "") Txt(g, rows[i][1], Draw.fSmall, sub, tx + 18 * S, ry + 1 * S); Txt(g, rows[i][2], Draw.fBody, ink, new RectangleF(tx + 18 * S + ww, ry, lw, hs[i] + 4)); ry += hs[i]; }
+            }
+            MsLink(g, overviewCanvas, bye, card.Right - pad - g.MeasureString(bye, Draw.fSmall).Width, y + 14 * S, delegate { Away.Dismiss(); overviewCanvas.Invalidate(); }); return card.Bottom + 14 * S;
+        }
+
         // ---------- Settings
         static readonly string[] SetEvery = { "Once a day", "Every 12 hours", "Every 6 hours", "Every hour" }, SetCode = { "Show a code" }, SetPair = { "Type the code" }, SetDrop = { "Always on", "Remove" }, SetUnpair = { "Always on", "Unpair" };
         void SetMachines(bool on) { if (on && !Mate.Joined && !PairForm()) return; Cfg.Machines = on; Cfg.Save(); mateCode = ""; machinesAsked = DateTime.MinValue; setCache = null; BuildNavBar(); Invalidate(true); if (on) MateDo(() => { Mate.Fresh(() => MyMachine.Report(M)); return ""; }); }

@@ -10058,3 +10058,24 @@ Couldn't read enough to say what holds this PC back	No se pudo leer lo suficient
 Disk controller resets	Reinicios del controlador de disco
 On this PC ({0}) - check its version	En este PC ({0}) - comprueba su versión
 Paused or buffered: {0}. That isn't counted as a dip.	En pausa o cargando: {0}. No se cuenta como una caída.
+No ping came back. Trying a connection...	No volvió ningún ping. Probando una conexión...
+{0} can't be reached, so what it saw isn't known.	No se puede contactar con {0}, así que no se sabe lo que vio.
+It was at home: the router or the way to it.	Fue en casa: el router o el camino hasta él.
+The router was fine: it was the line or the provider.	El router estaba bien: fue la línea o el proveedor.
+The router was fine: it may have been the VPN.	El router estaba bien: quizá fue la VPN.
+The router answered, but nothing online did.	El router respondía, pero nada en internet.
+The network wanted a sign-in first.	La red pedía iniciar sesión primero.
+The cause isn't known.	No se conoce la causa.
+The internet was out {0} times, {1} in all.	Internet se cortó {0} veces, {1} en total.
+The internet is out, {0} so far.	Internet está cortado, {0} hasta ahora.
+The internet was out for {0}.	Internet estuvo cortado {0}.
+The internet went out. When it came back wasn't seen.	Internet se cortó. No se vio cuándo volvió.
+The sensor {0} didn't answer for {1}.	El sensor {0} no respondió durante {1}.
+The sensor {0} stopped answering.	El sensor {0} dejó de responder.
+{0} didn't watch for {1}.	{0} no vigiló durante {1}.
+{0} hasn't said anything yet.	{0} aún no ha enviado nada.
+{0} can't tell: AdeeboMeter there needs its update.	{0} no puede decirlo: allí hay que actualizar AdeeboMeter.
+Nothing newer from {0}, so the rest isn't known.	Nada más reciente de {0}, así que el resto no se sabe.
+No machine that is always on reports here.	Ningún equipo siempre encendido informa aquí.
+Nothing went wrong. {0} watched all of it.	Nada salió mal. {0} lo vigiló todo.
+No trouble in the part that was watched.	Ningún problema en la parte vigilada.

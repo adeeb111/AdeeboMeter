@@ -10065,3 +10065,24 @@ Couldn't read enough to say what holds this PC back	Pas assez de données lues p
 Disk controller resets	Réinitialisations du contrôleur de disque
 On this PC ({0}) - check its version	Sur ce PC ({0}) - vérifiez sa version
 Paused or buffered: {0}. That isn't counted as a dip.	En pause ou en mise en mémoire tampon : {0}. Ce n'est pas compté comme une baisse.
+No ping came back. Trying a connection...	Aucun ping n'est revenu. Essai d'une connexion...
+{0} can't be reached, so what it saw isn't known.	{0} est injoignable : ce qu'il a vu n'est pas connu.
+It was at home: the router or the way to it.	C'était chez vous : le routeur ou le chemin jusqu'à lui.
+The router was fine: it was the line or the provider.	Le routeur allait bien : c'était la ligne ou le fournisseur.
+The router was fine: it may have been the VPN.	Le routeur allait bien : c'était peut-être le VPN.
+The router answered, but nothing online did.	Le routeur répondait, mais rien en ligne.
+The network wanted a sign-in first.	Le réseau demandait d'abord une connexion.
+The cause isn't known.	La cause n'est pas connue.
+The internet was out {0} times, {1} in all.	Internet a été coupé {0} fois, {1} en tout.
+The internet is out, {0} so far.	Internet est coupé, depuis {0}.
+The internet was out for {0}.	Internet a été coupé pendant {0}.
+The internet went out. When it came back wasn't seen.	Internet s'est coupé. Son retour n'a pas été vu.
+The sensor {0} didn't answer for {1}.	Le capteur {0} n'a pas répondu pendant {1}.
+The sensor {0} stopped answering.	Le capteur {0} ne répond plus.
+{0} didn't watch for {1}.	{0} n'a pas surveillé pendant {1}.
+{0} hasn't said anything yet.	{0} n'a encore rien envoyé.
+{0} can't tell: AdeeboMeter there needs its update.	{0} ne peut pas le dire : AdeeboMeter doit y être mis à jour.
+Nothing newer from {0}, so the rest isn't known.	Rien de plus récent de {0} : le reste n'est pas connu.
+No machine that is always on reports here.	Aucune machine toujours allumée n'envoie de rapport ici.
+Nothing went wrong. {0} watched all of it.	Aucun problème. {0} a tout surveillé.
+No trouble in the part that was watched.	Aucun problème dans la partie surveillée.

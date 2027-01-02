@@ -69,7 +69,7 @@ namespace AdeeboMeter
             int sig; lock (M.L) sig = M.WifiSignal;
             // what moves every second (the four numbers, the path) redraws only its own spots; anything else redraws the page
             string lsp; lock (M.L) lsp = M.LinkSpeed; string fast = r(M.GwPing.Avg(6)) + "|" + r(M.NetPing.Avg(6)) + "|" + r(M.NamesMs(6)) + "|" + sig + "|" + lsp + "|" + r(s.Cpu / 10) + "|" + (CpuWindow(s.Cpu, c10) == "" ? "" : "~" + r(c10 / 10));   /* QA-006: the 10 s average shows when the two disagree */
-            string k = s.Headline + "|" + s.Level + "|" + weather + "|" + (DateTime.Now.Minute / 10) + "|" + M.Events.Recent(1).Select(e => e.T.Ticks).FirstOrDefault() + "|" + Cfg.Details + "|" + OvTrouble() + "|" + OvNote() + "|" + speedRun.Status + "|" + speedFinding + "|" + Cfg.SpeedServer + "|" + (SpeedTest.Last != null ? SpeedTest.Last.T.Ticks : 0);
+            string k = NightNow.Ver + "|" + Away.Ver + "|" + s.Headline + "|" + s.Level + "|" + weather + "|" + (DateTime.Now.Minute / 10) + "|" + M.Events.Recent(1).Select(e => e.T.Ticks).FirstOrDefault() + "|" + Cfg.Details + "|" + OvTrouble() + "|" + OvNote() + "|" + speedRun.Status + "|" + speedFinding + "|" + Cfg.SpeedServer + "|" + (SpeedTest.Last != null ? SpeedTest.Last.T.Ticks : 0);
             if (k != ovKey) { ovKey = k; ovFast = fast; overviewCanvas.Invalidate(); }
             else if (fast != ovFast) { ovFast = fast; if (!RedrawSpots(overviewCanvas, "ov.now")) overviewCanvas.Invalidate(); }
             HomeTilesTick(); HomeRun();
@@ -498,7 +498,7 @@ namespace AdeeboMeter
                 }
                 // 25 Dec (2.0, the approved mockup): one button for "something's wrong" and one for the checkup; under them the sections'
                 // own sentences ("main home page is summary of summary"), or the twelve problems while that button is open
-                y = PaintHomeAsk(g, x, y, w);
+                y = PaintHomeAsk(g, x, y, w); y = PaintHomeAway(g, x, y, w);   /* once after an absence, so it stands before what is always there */
                 if (homeWrong) { y = PaintFrontDoor(g, x, y, w); OvLap("front"); }   /* the problem tiles (FullView.Case.cs) */
                 else { y = PaintHomeSums(g, x, y, w); OvLap("sums"); }
                 y = PaintHomeDisk(g, x, y + 8 * S, w) - 8 * S; y = PaintFinding(g, x, y, w); OvLap("pc");   /* only when there is one: a drive filling up, a finding */

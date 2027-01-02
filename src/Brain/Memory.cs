@@ -83,7 +83,7 @@ namespace AdeeboMeter
             { "privacy_log", "days,uses,watching,note" },
             { "privacy", "camera_now,microphone_now,last_24_hours,learning,unusual_7_days,apps_online,dns_filter,site,note" },
             { "app_passport", "app,publisher,version,program,signed_by,worth_a_look,pc_30_days,disk,network,privacy_7_days,online,history,note" },
-            { "away_summary", "from,to,minutes_away,minutes_watched,downloaded_mb,uploaded_mb,updates,apps_online_first_time,new_startup_items,dropouts,security_lines,note" },
+            { "away_summary", "from,to,minutes_away,minutes_watched,downloaded_mb,uploaded_mb,updates,apps_online_first_time,new_startup_items,dropouts,security_lines,at_home,note" },
             { "world_snapshot", "taken,period,aimed_at,comes_from,your_country,flaws_this_week,note" },
             { "readiness", "verdict,user_busy,cpu_pct,memory_pct,gpu_memory_free_mb,agents_running,open_incident,advice,cursor,changed_since_cursor" },
             { "agents", "read_at,agents,agents_cpu_pct,agents_memory_mb,agents_gpu_memory_mb,power_watts_estimated,gpu_temperature_c,watching" },

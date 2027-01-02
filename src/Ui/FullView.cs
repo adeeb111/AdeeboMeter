@@ -242,14 +242,15 @@ namespace AdeeboMeter
             var destBar = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, MinimumSize = new Size(0, Sc(64)), BackColor = Theme.Page, Padding = new Padding(Sc(21), Sc(14), Sc(8), Sc(6)), WrapContents = true };   /* the chips wrap onto a second line instead of running off the side */
             destBox = new RoundBox(Sc(340), Draw.fInput, "host, IP or URL - e.g. cloudflare.com:443");
             destBox.Box.KeyDown += delegate(object s, KeyEventArgs e) { if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; StartDest(); } };
-            checkBtn = new PillButton("Check", PillButton.K.Primary); checkBtn.Click += delegate { StartDest(); };
-            pinBtn = new PillButton("Pin", PillButton.K.Chip) { Action = true, Margin = new Padding(Sc(8), Sc(3), 0, 0) };
+            checkBtn = new PillButton("Check", PillButton.K.Primary); checkBtn.Size = new Size(Math.Max(Sc(132), checkBtn.Width), Sc(44)); checkBtn.Click += delegate { StartDest(); };   /* 1 Jan 2027 (Adeeb): bigger, it was hard to find among the results */
+            destBox.Margin = new Padding(Sc(3), Sc(4), Sc(6), 0);
+            pinBtn = new PillButton("Pin", PillButton.K.Chip) { Action = true, Margin = new Padding(Sc(8), Sc(7), 0, 0) };
             pinBtn.Click += delegate { TogglePin(); };
             destBox.Box.TextChanged += delegate { SyncPinBtn(); };
             destBar.Controls.Add(destBox); destBar.Controls.Add(checkBtn); destBar.Controls.Add(pinBtn);
             foreach (var t in new[] { "mtu|Largest packet", "mtr|Watch each step", "ret|The way back", "owners|Who carries it" })
             {
-                var p = t.Split('|'); var b = new PillButton(L.T(p[1]), PillButton.K.Chip) { Action = true, Tag = p[0], Margin = new Padding(Sc(8), Sc(3), 0, 0) };
+                var p = t.Split('|'); var b = new PillButton(L.T(p[1]), PillButton.K.Chip) { Action = true, Tag = p[0], Margin = new Padding(Sc(8), Sc(7), 0, 0) };
                 b.Click += delegate(object s, EventArgs e) { string id = (string)((Control)s).Tag; tab = "toolbox"; ShowTab(); SelectTool(id); };
                 b.Visible = false; destMore.Add(b); destBar.Controls.Add(b);   /* 26 Dec: they go deeper into a result, so they come with one */
             }
@@ -257,7 +258,10 @@ namespace AdeeboMeter
             destCanvas = new DB { Name = "destCanvas", Dock = DockStyle.Fill, BackColor = Theme.Page, AutoScroll = true };
             destCanvas.Paint += delegate(object s, PaintEventArgs e) { Prep(e.Graphics); if (!TrekOnlyStage(e.Graphics, e.ClipRectangle)) PaintDest(e.Graphics); }; TrekWire();
             Wire(destCanvas);
-            destPage.Controls.Add(destCanvas); destPage.Controls.Add(pinBar); destPage.Controls.Add(destBar);
+            // the check or the whole journey: a row of its own above the results, so it stays where it is however far you scroll
+            destSwitch = new DB { Name = "destSwitch", Dock = DockStyle.Top, Height = Sc(60), BackColor = Theme.Page, Visible = false }; Wire(destSwitch);
+            destSwitch.Paint += delegate(object s, PaintEventArgs e) { Prep(e.Graphics); PaintDestSwitch(e.Graphics); };
+            destPage.Controls.Add(destCanvas); destPage.Controls.Add(destSwitch); destPage.Controls.Add(pinBar); destPage.Controls.Add(destBar);
             BuildPinBar();
 
             // Health page

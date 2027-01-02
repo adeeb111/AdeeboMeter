@@ -10058,3 +10058,24 @@ Couldn't read enough to say what holds this PC back	এই পিসিকে �
 Disk controller resets	ডিস্ক কন্ট্রোলার রিসেট
 On this PC ({0}) - check its version	এই পিসিতে আছে ({0}) - এর সংস্করণ দেখুন
 Paused or buffered: {0}. That isn't counted as a dip.	থামানো বা বাফার হচ্ছিল: {0}। এটিকে কমতি হিসেবে ধরা হয় না।
+No ping came back. Trying a connection...	কোনো পিং ফেরেনি। একটি সংযোগ চেষ্টা করা হচ্ছে...
+{0} can't be reached, so what it saw isn't known.	{0}-এ পৌঁছানো যাচ্ছে না, তাই এটি কী দেখেছে জানা নেই।
+It was at home: the router or the way to it.	সমস্যা বাড়িতেই ছিল: রাউটার বা সেখানে যাওয়ার পথ।
+The router was fine: it was the line or the provider.	রাউটার ঠিক ছিল: সমস্যা লাইনে বা প্রদানকারীর।
+The router was fine: it may have been the VPN.	রাউটার ঠিক ছিল: হয়তো VPN-এর কারণে।
+The router answered, but nothing online did.	রাউটার সাড়া দিয়েছে, কিন্তু অনলাইনে কিছুই দেয়নি।
+The network wanted a sign-in first.	নেটওয়ার্ক আগে সাইন-ইন চেয়েছিল।
+The cause isn't known.	কারণ জানা নেই।
+The internet was out {0} times, {1} in all.	ইন্টারনেট {0} বার বন্ধ ছিল, মোট {1}।
+The internet is out, {0} so far.	ইন্টারনেট বন্ধ, এখন পর্যন্ত {0}।
+The internet was out for {0}.	ইন্টারনেট {0} বন্ধ ছিল।
+The internet went out. When it came back wasn't seen.	ইন্টারনেট বন্ধ হয়েছিল। কখন ফিরেছে দেখা যায়নি।
+The sensor {0} didn't answer for {1}.	সেন্সর {0} {1} সাড়া দেয়নি।
+The sensor {0} stopped answering.	সেন্সর {0} সাড়া দেওয়া বন্ধ করেছে।
+{0} didn't watch for {1}.	{0} {1} নজর রাখেনি।
+{0} hasn't said anything yet.	{0} এখনও কিছু জানায়নি।
+{0} can't tell: AdeeboMeter there needs its update.	{0} বলতে পারছে না: সেখানে AdeeboMeter আপডেট করা দরকার।
+Nothing newer from {0}, so the rest isn't known.	{0} থেকে নতুন কিছু নেই, তাই বাকিটা জানা নেই।
+No machine that is always on reports here.	সবসময় চালু এমন কোনো মেশিন এখানে রিপোর্ট করে না।
+Nothing went wrong. {0} watched all of it.	কোনো সমস্যা হয়নি। {0} পুরো সময় নজর রেখেছে।
+No trouble in the part that was watched.	যতটুকু নজরে ছিল, তাতে কোনো সমস্যা নেই।

@@ -134,13 +134,17 @@ namespace AdeeboMeter
                     int wait = 1000 - (int)(DateTime.UtcNow - t0).TotalMilliseconds; if (wait > 0) Thread.Sleep(wait);
                 }
             bool reached = n.Count > 0 && n.All(double.IsNaN) && TcpReached(tgt);   /* no ping came back at all: is it the line, or only ping that isn't answered here? */
-            return CallRows(gw, tgt, g, n, up.Where(v => !double.IsNaN(v)).DefaultIfEmpty(0).Average(), reached, Bloat.Story());
+            var sp = SpeedTest.LastHere; double can = sp != null && Clock.Age(sp.T).TotalDays < 30 ? sp.Up : double.NaN;
+            return CallRows(gw, tgt, g, n, up.Where(v => !double.IsNaN(v)).DefaultIfEmpty(0).Average(), reached, Bloat.Story(), can);
         }
         static bool TcpReached(string tgt) { IPAddress ip; if (!IPAddress.TryParse(tgt, out ip)) ip = IPAddress.Parse("1.1.1.1"); return !double.IsNaN(GamePing.TcpMs(ip, 443, 2000)); }
         // the rows from the numbers alone. 22 Dec (truth test): a network that answers no ping, while connections go through, loses nothing that was
         // measured; and one lost of twenty happens on a good line (one time in five), so it is shown and not judged
-        internal static List<string[]> CallRows(string gw, string tgt, List<double> g, List<double> n, double ua, bool reached, string underLoad)
+        // 3 Mb/s is a lot on a 10 Mb/s upload and nothing on a gigabit: with the line's own speed known, a call needs 5 Mb/s free and a third of the line; not known: 3 Mb/s is the limit
+        internal static bool UploadRisk(double used, double can) { return used > 3 && (double.IsNaN(can) || can <= 0 || can - used < 5 || used > can * 2 / 3); }
+        internal static List<string[]> CallRows(string gw, string tgt, List<double> g, List<double> n, double ua, bool reached, string underLoad, double canSend = double.NaN)
         {
+            bool full = UploadRisk(ua, canSend);
             if (reached) n = new List<double>(); int lostN = n.Count(double.IsNaN), lostG = g.Count(double.IsNaN);
             Func<List<double>, double> loss = l => l.Count == 0 ? double.NaN : 100.0 * l.Count(double.IsNaN) / l.Count;   /* 19 Dec (T18-3): nothing asked is not 0% loss */
             Func<List<double>, double> avg = l => { var o = l.Where(v => !double.IsNaN(v)).ToList(); return o.Count == 0 ? double.NaN : o.Average(); };
@@ -148,13 +152,13 @@ namespace AdeeboMeter
             double nl = loss(n), na = avg(n), nj = jit(n), gl = loss(g), ga = avg(g);
             var r = new List<string[]>();
             bool gwBad = lostG >= 2 && !double.IsNaN(ga) && (n.Count == 0 || lostN > 0);   /* leaf net: a router that skips some pings while everything through it arrives loses nothing */
-            int lv = lostN >= 3 || nj > 30 || na > 250 ? 2 : lostN == 2 || nj > 15 || na > 150 || ua > 3 || gwBad ? 1 : reached ? 3 : 0;   /* T18-3: a router that answers but loses some is the room's Wi-Fi - a risk for the call */
+            int lv = lostN >= 3 || nj > 30 || na > 250 ? 2 : lostN == 2 || nj > 15 || na > 150 || full || gwBad ? 1 : reached ? 3 : 0;   /* T18-3: a router that answers but loses some is the room's Wi-Fi - a risk for the call */
             bool far = na > 150, swing = nj > 15;
             string verdict = lv == 3 ? "Can't tell: ping isn't answered on this network, so delay and loss weren't measured. Connections do go through." : lv == 0 ? "Good for a video call." : lv == 1 ? "OK for a call, with risks - see below." : "Not great for a call right now.";
-            r.Add(new[] { lv.ToString(CultureInfo.InvariantCulture), "Verdict", verdict, ua > 3 ? "Something is uploading " + ua.ToString("0.#", CultureInfo.CurrentCulture) + " Mb/s - pause OneDrive / backups before the call." : gwBad ? "The hop to your router drops packets - on Wi-Fi move closer or use a cable; on a cable try another one." : lostN >= 2 ? (lostN == n.Count ? "Nothing past your router answers." : "Packets get lost past your router - your provider or VPN. Audio may clip.") : far ? "The internet answers late (" + na.ToString("0", CultureInfo.CurrentCulture) + " ms) - people will talk over each other. A VPN, a satellite line or a busy provider can do that." : swing ? "The delay jumps around (jitter " + nj.ToString("0", CultureInfo.CurrentCulture) + " ms) - voices freeze and catch up. On Wi-Fi, try a cable." : "" });
+            r.Add(new[] { lv.ToString(CultureInfo.InvariantCulture), "Verdict", verdict, full ? "Something is uploading " + ua.ToString("0.#", CultureInfo.CurrentCulture) + " Mb/s - pause OneDrive / backups before the call." : gwBad ? "The hop to your router drops packets - on Wi-Fi move closer or use a cable; on a cable try another one." : lostN >= 2 ? (lostN == n.Count ? "Nothing past your router answers." : "Packets get lost past your router - your provider or VPN. Audio may clip.") : far ? "The internet answers late (" + na.ToString("0", CultureInfo.CurrentCulture) + " ms) - people will talk over each other. A VPN, a satellite line or a busy provider can do that." : swing ? "The delay jumps around (jitter " + nj.ToString("0", CultureInfo.CurrentCulture) + " ms) - voices freeze and catch up. On Wi-Fi, try a cable." : "" });
             r.Add(new[] { gw == "" ? "3" : double.IsNaN(ga) ? "3" : gwBad ? "1" : "0", "Your router"   /* 20 Dec: a router that never answers ping isn't losing packets */, gw == "" ? "no router to ask" : double.IsNaN(ga) ? "no answer (many routers ignore ping)" : ga.ToString("0", CultureInfo.CurrentCulture) + " ms · loss " + gl.ToString("0", CultureInfo.CurrentCulture) + "%" + (lostG >= 2 && !gwBad ? " of its own pings, none of what passes through it" : ""), "" });
             r.Add(new[] { reached ? "3" : lostN >= 3 || nj > 30 || na > 250 ? "2" : lostN == 2 || far || swing ? "1" : "0", "The internet (" + tgt + ")", reached ? "ping isn't answered here, but a connection goes through - loss can't be measured this way" : double.IsNaN(na) ? "no answer" : na.ToString("0", CultureInfo.CurrentCulture) + " ms · jitter " + (double.IsNaN(nj) ? "-" : nj.ToString("0", CultureInfo.CurrentCulture)) + " ms · loss " + nl.ToString("0", CultureInfo.CurrentCulture) + "%", "Calls want under 150 ms, jitter under 30 ms and no loss." });
-            r.Add(new[] { ua > 3 ? "1" : "0", "Your upload in use", ua.ToString("0.0", CultureInfo.CurrentCulture) + " Mb/s", "A video call needs about 1.5-4 Mb/s of upload to itself." });
+            r.Add(new[] { full ? "1" : "0", "Your upload in use", ua.ToString("0.0", CultureInfo.CurrentCulture) + " Mb/s", (double.IsNaN(canSend) ? "" : "Your line sent " + canSend.ToString("0", CultureInfo.CurrentCulture) + " Mb/s in the last speed test. ") + "A video call needs about 1.5-4 Mb/s of upload to itself." });
             r.Add(new[] { "3", "Latency under load", underLoad, "" });
             return r;
         }

@@ -11,7 +11,7 @@ namespace AdeeboMeter
     {
         static readonly CultureInfo C = CultureInfo.InvariantCulture; static readonly Book book = new Book("sensors", () => Path.Combine(Cfg.DataDir, "history"), 2016, false); static readonly object k = new object();
         sealed class Live { public Felt F; public double At, Sum, Odd, Air; public int N; }   /* Odd, Air: for how many looks in a row */ static readonly Dictionary<string, Live> live = new Dictionary<string, Live>(StringComparer.Ordinal); static long slot = -1; static double lookedAt = double.NaN; static long begun; static readonly Dictionary<string, double> told = new Dictionary<string, double>(StringComparer.Ordinal);
-        sealed class Known { public long Seen; public string What = ""; } static readonly Dictionary<string, Known> known = new Dictionary<string, Known>(StringComparer.Ordinal); static bool loaded; static double saved = double.NaN; const string List = "sensors.txt"; const double Silent = 1800;
+        sealed class Known { public long Seen; public string What = ""; } static readonly Dictionary<string, Known> known = new Dictionary<string, Known>(StringComparer.Ordinal); static bool loaded; static double saved = double.NaN; const string List = "sensors.txt"; internal const double Silent = 1800;
         static Dictionary<string, Habits.Normal[]> usual; static double usualAt;
         internal static void ResetForTest() { lock (k) { book.Forget(); live.Clear(); known.Clear(); told.Clear(); slot = -1; lookedAt = saved = double.NaN; loaded = false; usual = null; } }
         static long Unix { get { return (long)Clocks.Seconds(Clocks.Utc()); } }

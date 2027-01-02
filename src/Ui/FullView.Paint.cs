@@ -260,7 +260,7 @@ namespace AdeeboMeter
         static readonly string[] DestIcons = { "search", "route", "speed", "join", "lock", "dest", "traffic", "go" };   /* DNS, Route, Ping, TCP, TLS, HTTP, Path MTU, Path */
         static readonly string[] DestWhat = { "name to address", "which way out", "reach and delay", "port opens", "certificate", "site answers", "biggest packet", "the hops" };   /* the ready page: what each step looks at */
         // the deeper checks stand beside the box only while there is a finished result
-        void DestMoreShow(bool on) { if (destMore.Count > 0 && destMore[0].Tag != null && destMoreOn != on && destCanvas.IsHandleCreated) { destMoreOn = on; destCanvas.BeginInvoke((Action)delegate { foreach (var b in destMore) if (!b.IsDisposed) b.Visible = destMoreOn; }); } }
+        void DestMoreShow(bool on) { if (destMore.Count > 0 && destMore[0].Tag != null && destMoreOn != on && destCanvas.IsHandleCreated) { destMoreOn = on; destCanvas.BeginInvoke((Action)delegate { foreach (var b in destMore) if (!b.IsDisposed) b.Visible = destMoreOn; if (!destSwitch.IsDisposed) destSwitch.Visible = destMoreOn; }); } }
         readonly List<PillButton> destMore = new List<PillButton>(); bool destMoreOn;   /* MTU per hop, MTR, the way back, who carries it */
         readonly List<string> destRecent = new List<string>();
         void PaintDest(Graphics g)
@@ -324,7 +324,7 @@ namespace AdeeboMeter
                 var dd = d; ActNamed(destCanvas, cr, delegate { try { Clipboard.SetText(dd.Text()); destCopied = DateTime.Now; } catch (Exception ce) { CopyFailed(ce); } destCanvas.Invalidate(); }, ct);
                 ActNamed(destCanvas, sr, delegate { SaveText("AdeeboMeter-check-" + Draw.Trunc(dd.Target, 40).Replace(':', '-'), dd.Text()); }, st);
             }
-            int n = DestResult.Steps.Length, shown = d == null ? -1 : StepShown(d); stepTop = y; if (done) y = PaintDestSwitch(g, x, y); bool whole = done && trekOn; float slot = w / n, dot = 30 * S;
+            int n = DestResult.Steps.Length, shown = d == null ? -1 : StepShown(d); stepTop = y; bool whole = done && trekOn; float slot = w / n, dot = 30 * S;
             if (!whole) using (var line = new Pen(Theme.Rail, 2 * S)) for (int i = 0; i < n - 1; i++) g.DrawLine(line, x + slot * i + slot / 2 + dot / 2 + 2 * S, y + dot / 2, x + slot * (i + 1) + slot / 2 - dot / 2 - 2 * S, y + dot / 2);
             using (var center = new StringFormat { Alignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
                 for (int i = 0; i < n && !whole; i++)

@@ -290,12 +290,14 @@ namespace AdeeboMeter
             live.Cur = -1;
         }
         // after every tool: $LEVEL, and the open step's worst level and line
+        internal static bool CouldntCheck(List<string[]> res) { return res != null && res.Any(r => r != null && r.Length > 4 && r[4] == "u") && !res.Any(r => r != null && r.Length > 2 && (r[0] == "0" || r[0] == "1" || r[0] == "2")); }
         void ToolLevel(Tool t, List<string[]> res, int forced)
         {
             int lv = forced >= 0 ? forced : 0; string sum = "";
             if (res != null)
             {
                 var rows = res.Where(r => r != null && r.Length > 2 && (r[0] == "0" || r[0] == "1" || r[0] == "2") && !IsSecretRow(r)).ToList();
+                if (rows.Count == 0 && forced < 0 && CouldntCheck(res)) lv = -1;   /* nothing judged and a part that couldn't be read: not "fine" */
                 if (rows.Count > 0) { lv = rows.Max(r => r[0][0] - '0'); var w = lv > 0 ? rows.First(r => r[0][0] - '0' == lv) : rows[0]; sum = ((w[1] ?? "") + ((w[2] ?? "") != "" ? ": " + Draw.Trunc(w[2], 60) : "")).Trim(); }   /* a finding: the worst row; all fine: the first (the headline) */
             }
             lock (Env.Vars) Env.Vars["LEVEL"] = lv.ToString(CultureInfo.InvariantCulture);

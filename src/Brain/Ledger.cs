@@ -408,18 +408,27 @@ namespace AdeeboMeter
         internal static bool SlowDay(double times, double moreMs) { return times >= 1.5 && moreMs >= 15; }   /* 1 Jan 2027: 5 ms that became 8 is half as much again, and nobody feels it */
         // Slower than usual for 7 days in a row: each of the last 7 days against the same hours of the week, days 8-35 back
         // (the 168-slot normal for this PC). Said once; again only after it got better.
-        static void SlowWeek()
+        // how many of the last 7 days were slow; -1: can't be told. Hours on one network are only held against that network's own (lines from
+        // before the mark was kept have none: they count for the network you are on most, as they always did)
+        internal static int SlowDays(List<Hourly.H> all, DateTime today, out double worst)
         {
-            var norm = Hourly.Normal(DateTime.Today.AddDays(-35), DateTime.Today.AddDays(-7));
-            if (norm.Count < 24) return;   /* not a week of normal yet */
-            int slowDays = 0; double worst = 0;
+            worst = 0; var week = all.Where(h => h.T >= today.AddDays(-7) && h.T < today && !double.IsNaN(h.Net)).ToList();
+            string most = week.Where(h => h.On != "").GroupBy(h => h.On).OrderByDescending(g => g.Count()).Select(g => g.Key).FirstOrDefault() ?? ""; Func<Hourly.H, bool> here = h => most == "" || h.On == "" || h.On == most;
+            var norm = all.Where(h => h.T < today.AddDays(-7) && !double.IsNaN(h.Net) && here(h)).GroupBy(h => Hourly.Slot(h.T)).ToDictionary(g => g.Key, g => Ring.Middle(g.Select(h => h.Net).ToArray()));
+            if (norm.Count < 24) return -1;   /* not a week of normal yet */
+            int slow = 0;
             for (int d = 1; d <= 7; d++)
             {
-                var day = DateTime.Today.AddDays(-d); var hours = Hourly.Day(day); var ratios = new List<double>(); var more = new List<double>();
-                foreach (var h in hours) { double n; if (!double.IsNaN(h.Value) && norm.TryGetValue(Hourly.Slot(day.AddHours(h.Key)), out n) && n > 0) { ratios.Add(h.Value / n); more.Add(h.Value - n); } }
-                if (ratios.Count < 4) return;   /* a day with too little measured: not a week in a row */
-                double mid = Ring.Middle(ratios.ToArray()); if (SlowDay(mid, Ring.Middle(more.ToArray()))) { slowDays++; worst = Math.Max(worst, mid); }
+                var day = today.AddDays(-d); var ratios = new List<double>(); var more = new List<double>();
+                foreach (var h in week.Where(z => z.T.Date == day && here(z))) { double n; if (norm.TryGetValue(Hourly.Slot(h.T), out n) && n > 0) { ratios.Add(h.Net / n); more.Add(h.Net - n); } }
+                if (ratios.Count < 4) return -1;   /* a day with too little measured here: not a week in a row */
+                double mid = Ring.Middle(ratios.ToArray()); if (SlowDay(mid, Ring.Middle(more.ToArray()))) { slow++; worst = Math.Max(worst, mid); }
             }
+            return slow;
+        }
+        static void SlowWeek()
+        {
+            var all = Hourly.Read(DateTime.Today.AddDays(-35), DateTime.Today); double worst; int slowDays = SlowDays(all, DateTime.Today, out worst); if (slowDays < 0) return;
             string flag = Store.Read("ledger-state.txt").Where(r => r.Length > 1 && r[0] == "slow").Select(r => r[1]).FirstOrDefault() ?? "";
             if (slowDays == 7 && flag != "1") { Major("slow", 1, "slow", "The internet has been slower than your usual for 7 days in a row (about " + worst.ToString("0.0", CultureInfo.InvariantCulture) + "x on the same hours)", "guide:whats"); Store.Write("ledger-state.txt", new[] { new[] { "slow", "1" } }); }
             else if (slowDays < 4 && flag == "1") Store.Write("ledger-state.txt", new[] { new[] { "slow", "0" } });
@@ -483,7 +492,7 @@ namespace AdeeboMeter
                 sb.Append(day.AddHours(h).ToString("yyyy-MM-ddTHH", CultureInfo.InvariantCulture)).Append(',').Append(N(worst)).Append(',').Append(N(Mid(col(5)))).Append(',').Append(N(Mid(col(6))))
                   .Append(',').Append(N(col(11).Where(x => !double.IsNaN(x)).DefaultIfEmpty(double.NaN).Average())).Append(',').Append(N(Mid(col(2)))).Append(',').Append(N(Mid(col(3))))
                   .Append(',').Append(N(col(13).Where(x => !double.IsNaN(x)).Sum())).Append(',').Append(N(col(14).Where(x => !double.IsNaN(x)).Sum()))
-                  .Append(',').Append(rows.Count.ToString(CultureInfo.InvariantCulture)).Append("\r\n");
+                  .Append(',').Append(rows.Count.ToString(CultureInfo.InvariantCulture)).Append(',').Append(NetOf(d, h)).Append("\r\n");
             }
             Directory.CreateDirectory(Ledger.Dir); string f = FileOf(day.Year);
             if (File.Exists(f) && File.ReadLines(f).Any(s => s.StartsWith(prefix, StringComparison.Ordinal)))
@@ -495,9 +504,16 @@ namespace AdeeboMeter
             }
             else File.AppendAllText(f, sb.ToString());
         }
+        // column 11 (1 Jan 2027): a short mark of the network most of that hour was on, so home is never held against the office. The mark says
+        // nothing by itself: it is not the network's name
+        static string NetOf(History.Day d, int h)
+        {
+            var k = Enumerable.Range(0, Math.Min(d.M.Count, d.Net.Count)).Where(i => (int)(d.M[i][0] / 3600) == h && !string.IsNullOrEmpty(d.Net[i])).GroupBy(i => d.Net[i]).OrderByDescending(g => g.Count()).FirstOrDefault(); return k == null ? "" : Mark(k.Key);
+        }
+        internal static string Mark(string net) { uint x = 2166136261; foreach (char c in net) x = unchecked((x ^ c) * 16777619); return x.ToString("x8", CultureInfo.InvariantCulture); }
         public static void Prune() { if (!ClockGuard.Good) return; try { foreach (var f in Directory.Exists(Ledger.Dir) ? Directory.GetFiles(Ledger.Dir, "hourly-????.csv") : new string[0]) { int y; if (int.TryParse(Path.GetFileName(f).Substring(7, 4), out y) && y < DateTime.Today.Year - 1) File.Delete(f); } } catch (IOException) { } catch (UnauthorizedAccessException) { } }
         // rows: hour, worst level, router ms, internet ms, loss %, cpu %, memory %, MB down, MB up, minutes measured (NaN in lines before 21 Dec)
-        public sealed class H { public DateTime T; public double Lv, Gw, Net, Loss, Cpu, Mem, Down, Up, Min; }
+        public sealed class H { public DateTime T; public double Lv, Gw, Net, Loss, Cpu, Mem, Down, Up, Min; public string On = ""; }
         public static List<H> Read(DateTime from, DateTime to)
         {
             var r = new Dictionary<DateTime, H>();   /* QA 21 Dec (BUG-19): an hour written twice by an old cut-off roll-up counts once (the last line) */
@@ -511,7 +527,7 @@ namespace AdeeboMeter
                         var c = s.Split(','); if (c.Length < 9) continue; DateTime t;
                         if (!DateTime.TryParseExact(c[0], "yyyy-MM-ddTHH", CultureInfo.InvariantCulture, DateTimeStyles.None, out t) || t < from || t >= to) continue;
                         Func<int, double> P = i => { double v; return double.TryParse(c[i], NumberStyles.Float, CultureInfo.InvariantCulture, out v) ? v : double.NaN; };
-                        r[t] = new H { T = t, Lv = P(1), Gw = P(2), Net = P(3), Loss = P(4), Cpu = P(5), Mem = P(6), Down = P(7), Up = P(8), Min = c.Length > 9 ? P(9) : double.NaN };
+                        r[t] = new H { T = t, Lv = P(1), Gw = P(2), Net = P(3), Loss = P(4), Cpu = P(5), Mem = P(6), Down = P(7), Up = P(8), Min = c.Length > 9 ? P(9) : double.NaN, On = c.Length > 10 ? c[10].Trim() : "" };
                     }
                 }
                 catch (IOException e) { Program.Log("hourly read: " + e.Message); }

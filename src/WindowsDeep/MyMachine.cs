@@ -9,13 +9,38 @@ using System.Security.Cryptography;
 
 namespace AdeeboMeter
 {
+    // back after hours away: the collector (a Pi) is asked once what it saw in that time. Nobody there yet (the Wi-Fi is still joining): again in a
+    // minute, ten times at most, then it is said that it isn't known. Away (SecWatch.cs) knows when you were gone; nothing else is measured
+    static class NightNow
+    {
+        static readonly object k = new object(); static DateTime of = DateTime.MinValue; static int tries, busy; static Overnight.Sum got; static string said = ""; public static volatile int Ver;
+        public static void Tick(DateTime now)
+        {
+            var s = Away.Last; if (s == null) return; lock (k) { if (of != s.To) { of = s.To; tries = 0; got = null; said = ""; } if (got != null || tries >= 10) return; } if (System.Threading.Interlocked.CompareExchange(ref busy, 1, 0) != 0) return;
+            new System.Threading.Thread(() => { try { if (Mate.View()) Take(s); else lock (k) tries++; } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("while you were away: " + e.Message); lock (k) tries++; } finally { System.Threading.Volatile.Write(ref busy, 0); Ver++; } }) { IsBackground = true, Name = "away", Priority = System.Threading.ThreadPriority.BelowNormal }.Start();
+        }
+        internal static void Take(Away.Sum s) { DateTime at; var r = Overnight.Read(Report1.L(Mate.Last(out at), "machines"), s.From.ToUniversalTime(), s.To.ToUniversalTime(), Mate.Id); lock (k) { of = s.To; got = r; said = ""; } Ver++; }
+        // for Home: the lines in the window's language. Null: nothing to show (not away, no collector, or it is still being asked)
+        public static List<string[]> Lines()
+        {
+            if (!MyMachine.On || Away.Last == null) return null; lock (k) { if (of != Away.Last.To) return null; if (got == null) return tries < 3 ? null : new List<string[]> { new[] { "3", "", L.F("{0} can't be reached, so what it saw isn't known.", Mate.HubName) } }; if (said != L.Code) { Overnight.Say(got, L.T); said = L.Code; } return got.Lines; }
+        }
+        // for the Terminal and the assistants: the time away, or the last 12 hours; from what the collector said last, with how old that is
+        public static Dictionary<string, object> Tell(DateTime now)
+        {
+            if (!MyMachine.On) return null; var s = Away.Last; DateTime at; var all = Mate.Last(out at); if (all == null) return null;
+            return Overnight.Tell(Overnight.Read(Report1.L(all, "machines"), s == null ? now.AddHours(-12) : s.From.ToUniversalTime(), s == null ? now : s.To.ToUniversalTime(), Mate.Id), now);
+        }
+        internal static void ResetForTest() { lock (k) { of = DateTime.MinValue; tries = 0; got = null; said = ""; } Ver++; }
+    }
+
     static class MyMachine
     {
         static readonly CultureInfo C = CultureInfo.InvariantCulture; static DateTime looked = DateTime.MinValue; static bool wired;
         static void Wire() { if (wired) return; wired = true; Mate.Hide = b => Convert.ToBase64String(ProtectedData.Protect(b, null, DataProtectionScope.CurrentUser)); Mate.Show = s => ProtectedData.Unprotect(Convert.FromBase64String(s), null, DataProtectionScope.CurrentUser); }
         public static bool On { get { Wire(); return Cfg.Machines && Mate.Joined; } }
         // looks once a minute whether it's time; the sending itself is Mate's, off this thread
-        public static void Tick(Monitor m) { if (!Cfg.Machines || (DateTime.UtcNow - looked).TotalSeconds < 60 && looked <= DateTime.UtcNow) return; looked = DateTime.UtcNow; if (On && !Cfg.Paused) Mate.Tick(() => Report(m)); }
+        public static void Tick(Monitor m) { if (!Cfg.Machines || (DateTime.UtcNow - looked).TotalSeconds < 60 && looked <= DateTime.UtcNow) return; looked = DateTime.UtcNow; if (On && !Cfg.Paused) { Mate.Tick(() => Report(m)); NightNow.Tick(DateTime.UtcNow); } }
         // the side bar's mark: the worst of the others, from the last list
         internal static int Level() { if (!On) return 3; DateTime at; var l = Report1.L(Mate.Last(out at), "machines").Where(x => Report1.Get(x, "late") as bool? != true || Together.Silent(x)).Select(x => Together.Silent(x) ? 2 : Report1.N(x, "lv")).Where(v => v < 3).ToList(); return l.Count == 0 ? 3 : (int)l.Max(); }
 

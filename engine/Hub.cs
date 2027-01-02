@@ -131,6 +131,7 @@ namespace AdeeboMeter
                 return Report1.Map("collector", Report1.Word(Environment.MachineName, 40), "every", (double)every, "now", Report1.At(DateTime.UtcNow), "machines", l);
             }
         }
+        internal static List<object> Others() { lock (k) { Load(); return all.OrderBy(z => z.Added).Select(f => (object)Report1.Map("id", f.Id, "name", f.Name, "always", f.Always, "at", Report1.S(f.Report, "at"), "night", Report1.Get(f.Report, "night"))).ToList(); } }
         static List<object> Month(Far f) { var days = Enumerable.Range(0, 30).Select(i => DateTime.Today.AddDays(i - 29).ToString("yyyy-MM-dd", C)).ToList(); int first = days.FindIndex(z => f.Days.ContainsKey(z)); return days.Skip(first < 0 ? 23 : Math.Min(first, 23)).Select(z => { int lv; return (object)Report1.Map("d", z, "l", f.Days.TryGetValue(z, out lv) ? (double)lv : 3.0); }).ToList(); }
         static object One(Far f, Dictionary<string, object> r, DateTime seen, bool late, List<object> days) { string id1 = f == self ? "" : f.Id; var m = new Dictionary<string, object>(r); Past(m, f); m["always"] = f.Always || f == self; m["id"] = id1; m["seen"] = seen == DateTime.MinValue ? "" : Report1.At(seen); m["late"] = late; m["collects"] = id1 == ""; m["days"] = days; return m; }
 

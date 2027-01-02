@@ -13,7 +13,7 @@ namespace AdeeboMeter
         internal const string Instructions =
             "AdeeboMeter watches this device and its network all day and keeps a year of what happened. status: how the network is now and why. " +
             "outages: when the internet was out, from when to when, and whether it was the router or the line (last_night, today, yesterday, week, a date). " +
-            "events_since: everything new after an event number. health: this device's own heat, power, memory and disk. " +
+            "away_summary: what happened while nobody looked, in one short answer. events_since: everything new after an event number. health: this device's own heat, power, memory and disk. " +
             "device: what this machine needs from someone - failed services, drives filling up or failing, waiting updates, why it last started. " +
             "These five only read what is known. ping, trace, lookup, port, website, journey, speed_test, wifi_nearby, addresses, neighbours measure something now: one at a time, a few seconds to 45, only when someone wants it; speed_test uses up to 500 MB. " +
             "When an answer says something isn't known or wasn't watched, say so - never fill it in. " +
@@ -22,6 +22,7 @@ namespace AdeeboMeter
         internal static readonly string[][] Tools = {
             new[] { "status", "How the network is right now: state (ok, slow, no_internet, no_router, no_names, sign_in, unsure, checking), since when, how sure, the verdict in words, the path router > provider > names > internet with a level each (0 fine, 1 worth a look, 2 problem, 3 not measured), router and internet delay, loss and traffic. Instant, measures nothing new.", "", "1" },
             new[] { "outages", "When the internet was out: each outage's start, end and cause (router, line, vpn, blocked, sign_in or cant_tell), one plain sentence, and which parts of that time weren't watched. For 'what happened last night'. Input: when = last_night (default, 21:00 to 08:00), today, yesterday, week or yyyy-mm-dd; or hours = the last so many hours.", "when", "1" },
+            new[] { "away_summary", "What happened while nobody looked, in one short answer: internet outages with their cause, sensors that fell silent, this device's own troubles and the time that wasn't watched, from this device and the other always-on machines of My Machines (as they said last). happened: each thing once. heard_from: until when each machine told something; after that nothing is known. Input: when = last_night (default), today, yesterday; or hours (up to 72).", "away", "1" },
             new[] { "events_since", "Everything AdeeboMeter recorded after an event id, oldest first: id, time (time_known false = the clock wasn't set then), level (0 fine, 1 worth a look, 2 problem, 3 information), major or minor, kind, incident id, what. Ask with ask_next_with_after next time - nothing is missed or repeated. Kept a year. Input: after (0 = from the start), severity (all, major, minor), limit (1-100, default 100).", "since", "1" },
             new[] { "health", "How this device itself feels: heat, processor, memory, disk and (on a Raspberry Pi) its power supply, with one plain sentence and what is wrong. measured_seconds_ago: how old that is. null = can't be read here.", "", "1" },
             new[] { "device", "What this machine needs from someone: system services that failed or keep starting again (a user's own services aren't seen), every drive with its room and in how many days it is full, updates that wait (security ones apart) and whether a restart is needed, when it last started and why. Read once a minute from what the system already knows (updates: twice a day, or when something was installed); nothing is fetched or changed. known false or null = can't be read here, never \"none\".", "", "1" },
@@ -67,6 +68,7 @@ namespace AdeeboMeter
         {
             var props = new Dictionary<string, object>(); Action<string, string, string> P = (n, ty, d) => props[n] = new Dictionary<string, object> { { "type", ty }, { "description", d } };
             if (t[2] == "when") { P("when", "string", "last_night (default), today, yesterday, week or yyyy-mm-dd"); P("hours", "number", "Instead of when: the last so many hours"); }
+            if (t[2] == "away") { P("when", "string", "last_night (default), today or yesterday"); P("hours", "number", "Instead of when: the last so many hours, up to 72"); }
             if (t[2] == "trend") { P("what", "string", string.Join(", ", Vital.All.Select(v => v.Key)) + "; or a sensor: temperature, humidity, pressure, light, co2 ..., or its name from the question sensors"); P("when", "string", "today (default), yesterday, last_night, week, month, year or yyyy-mm-dd"); P("hours", "number", "Instead of when: the last so many hours"); }
             if (t[2] == "moment") P("time", "string", "HH:MM or yyyy-mm-dd HH:MM");
             if (t[2] == "since") { P("after", "number", "Event id to read after (0 = from the start)"); P("severity", "string", "all, major or minor"); P("limit", "number", "1-100, default 100"); }
@@ -94,6 +96,7 @@ namespace AdeeboMeter
                     case "outages": case "events_since":   /* one at a time: a long history is a lot of reading for a Pi, and eight callers at once would pin it */
                         if (!Monitor.TryEnter(reading, 10000)) return No("Someone else is reading the history right now. Try again in a moment.");
                         try { r = tool == "outages" ? Out(m, args, out bad) : EventsSince(args, out bad); } finally { Monitor.Exit(reading); } break;
+                    case "away_summary": r = WhileAway(m, args, out bad); break;
                     case "device": r = Needs(Host.Now); bad = ""; break; case "vitals": r = Inside.Now(); bad = ""; break; case "programs": r = Inside.Who(); bad = ""; break; case "around": r = Home.Tell(); bad = ""; break;
                     case "sensors": case "trend": case "moment": if (!Monitor.TryEnter(reading, 10000)) return No("Someone else is reading the history right now. Try again in a moment."); try { bad = ""; r = tool == "sensors" ? Senses.Tell() : tool == "trend" ? Trend(args, out bad) : Moment(args, out bad); } finally { Monitor.Exit(reading); } break;
                     default: r = Feels(m.Body ?? new Body()); bad = ""; break;

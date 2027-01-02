@@ -11,6 +11,33 @@ namespace AdeeboMeter
     static partial class Mcp
     {
         static List<object> Rs(object d, string k) { return Report1.L(d, k); }
+        // the last three days as Overnight tells them: from the history only. A time nobody can place is said as a line, never put somewhere
+        const string Quiet = "The sensor ", Quiet1 = ") doesn't answer any more.", Quiet2 = " answers again.";
+        internal static List<object> Night(Engine m)
+        {
+            if (!Cfg.History || !Monitor.TryEnter(reading, 10000)) return null; try
+            {
+                DateTime b = Clocks.Utc(), a = b.AddHours(-Overnight.Hours); int errs = Book.ReadErrors; var l = new List<Dictionary<string, object>>(); var quiet = new Dictionary<string, DateTime>(StringComparer.Ordinal); Action<string, DateTime, DateTime, bool, int, string, string, string> add = (k, f, t, on, lv, c, n, s) => { if ((t == DateTime.MinValue || on ? b : t) >= a && f <= b) l.Add(Overnight.Item(k, f, t, on, lv, c, n, s)); };
+                Find(Ledger.After(Ledger.Before(a)).Select(e =>
+                {
+                    if (!e.Sure || e.Kind != "hardware" && e.Kind != "power" && e.Kind != "service" && e.Kind != "storage") return e; bool sensor = e.Kind == "hardware" && e.Text.StartsWith(Quiet, StringComparison.Ordinal); DateTime was;
+                    if (sensor && e.Lv == 1 && e.Text.Contains(Quiet1)) { int i = e.Text.LastIndexOf(" (", e.Text.IndexOf(Quiet1, StringComparison.Ordinal), StringComparison.Ordinal); if (i > Quiet.Length) { string n = e.Text.Substring(Quiet.Length, i - Quiet.Length); if (!quiet.ContainsKey(n)) quiet[n] = e.Utc.AddSeconds(-Senses.Silent); return e; } }   /* it is written half an hour after the last answer */
+                    if (sensor && e.Lv == 0 && e.Text.EndsWith(Quiet2, StringComparison.Ordinal)) { string n = e.Text.Substring(Quiet.Length, e.Text.Length - Quiet.Length - Quiet2.Length); if (quiet.TryGetValue(n, out was)) { add("quiet", was, e.Utc < was ? was : e.Utc, false, 1, "", n, ""); quiet.Remove(n); } return e; }
+                    if ((e.Lv == 1 || e.Lv == 2) && e.Utc >= a) add("note", e.Utc, DateTime.MinValue, false, e.Lv, "", "", e.Text); return e;
+                }), m != null && m.DownSince != DateTime.MinValue, g => { if (g.Sure) add("out", g.From, g.Known || g.Ongoing ? g.To : DateTime.MinValue, g.Ongoing, 2, g.Cause, "", ""); else if (g.Hi > a) add("note", g.Lo > a ? g.Lo : a, DateTime.MinValue, false, 2, "", "", "The internet was out at a time this device doesn't know: its clock wasn't set then."); });
+                foreach (var q in quiet) add("quiet", q.Value, DateTime.MinValue, true, 1, "", q.Key, ""); var at = a; foreach (var w in Runs.Watched(a, b)) { if ((w.Key - at).TotalMinutes >= 2) add("gap", at, w.Key, false, 3, "", "", ""); at = w.Value; } if ((b - at).TotalMinutes >= 3) add("gap", at, b, false, 3, "", "", "");
+                return Book.ReadErrors != errs ? null : l.OrderBy(x => Report1.S(x, "f"), StringComparer.Ordinal).Select(x => (object)x).ToList();
+            }
+            finally { Monitor.Exit(reading); }
+        }
+        // for the question away_summary: this device, and the others that are always on, as they said last. Nobody is asked now
+        static Dictionary<string, object> WhileAway(Engine m, Dictionary<string, object> args, out string bad)
+        {
+            string when, words; double hours; DateTime a, b, seen, now = Clocks.Utc().ToLocalTime(); bad = ""; if (!Word(args, "when", out when)) { bad = "\"when\" has to be text: last_night, today or yesterday."; return null; } if (!Num(args, "hours", 0, out hours) || Has(args, "hours") && !(hours > 0 && hours <= Overnight.Hours)) { bad = "\"hours\" has to be a number above 0 and at most " + Overnight.Hours + "."; return null; }
+            if (when != "" && hours > 0) { bad = "Give \"when\" or \"hours\", not both."; return null; } bad = Window(when == "" && hours == 0 ? "" : when, hours, now, out a, out b, out words); if (bad != "") return null; if (a < now.AddHours(-Overnight.Hours)) { bad = "This looks back three days. outages and events_since know what was before."; return null; }
+            var l = new List<object> { Report1.Map("id", "", "name", Report1.Word(Environment.MachineName, 40), "always", true, "at", Report1.At(Clocks.Utc()), "night", Night(m)) }; l.AddRange(Hub.On ? Hub.Others() : Mate.Joined ? Report1.L(Mate.Last(out seen), "machines").Where(z => Report1.S(z, "id") != Mate.Id) : new List<object>());
+            return Overnight.Tell(Overnight.Read(l, Utc(a), Utc(b), ""), Clocks.Utc());
+        }
         internal static Dictionary<string, object> MyReport(Engine m)
         {
             var host = Host.Now; var b = m.Body ?? new Body(); var feel = Feels(b); var need = Needs(host); var vit = Inside.Now(); var net = m.Latest; Func<object, string, double> N0 = Report1.N; Func<object, string, string> S = Report1.S;
@@ -42,7 +69,7 @@ namespace AdeeboMeter
             var days = Report1.Week(today, d => { DateTime a = d.ToUniversalTime(), z = d.AddDays(1).ToUniversalTime(); return ev.Where(e => e.T.Date == d && (e.Lv == 1 || e.Lv == 2)).Select(e => e.Lv).DefaultIfEmpty(seen.Any(w => w.Key < z && w.Value > a) ? 0 : 3).Max(); });
             var log = ev.Where(e => e.Lv == 1 || e.Lv == 2).OrderByDescending(e => e.Id).Take(6).Select(e => (object)Report1.Map("t", Report1.At(e.Utc), "s", e.Text, "l", (double)e.Lv)).ToList();
             return Report1.Map("name", Report1.Word(Environment.MachineName, 40), "system", Sys.Name(), "kind", (b.Model ?? "").StartsWith("Raspberry Pi", StringComparison.Ordinal) ? "pi" : "linux", "app", "AdeeboMeter " + Program.Version, "at", Report1.At(DateTime.UtcNow), "lv", (double)lv, "head", head, "line", line, "bars", bars, "days", days, "log", log, "more", more,
-                "strip", Together.Strip(mins, Clocks.Utc()), "nums", Together.Days(mins, today, root == null || !(root.Gb > 0) ? double.NaN : 100 * (1 - root.FreeGb / root.Gb), root == null ? double.NaN : root.FreeGb, d => { double h; return hot.TryGetValue(d, out h) ? h : double.NaN; }),
+                "night", Night(m), "strip", Together.Strip(mins, Clocks.Utc()), "nums", Together.Days(mins, today, root == null || !(root.Gb > 0) ? double.NaN : 100 * (1 - root.FreeGb / root.Gb), root == null ? double.NaN : root.FreeGb, d => { double h; return hot.TryGetValue(d, out h) ? h : double.NaN; }),
                 "facts", Report1.Map("cpu", Report1.Num(b.Cpu), "mem", Report1.Num(b.MemPct), "ram", Report1.Num(b.MemMb / 1024), "disk", root == null || !(root.Gb > 0) ? null : Report1.Num(100 * (1 - root.FreeGb / root.Gb)), "free", root == null ? null : Report1.Num(root.FreeGb), "heat", Report1.Num(b.Heat), "net", Report1.Num(double.IsNaN(usual) && !tun ? ms : usual), "gw", Report1.Num(gwMs), "loss", Report1.Num(tun ? double.NaN : lossNow), "wifi", sig >= 0 ? (object)(double)sig : null, "updates", host.Waiting >= 0 ? (object)(double)host.Waiting : null, "restart", host.Restart == null ? null : (object)(host.Restart == true ? 1.0 : 0.0), "up", Report1.Num(b.UpHours, 0)));
         }
         static string Up1(string s) { return s == "" ? s : char.ToUpperInvariant(s[0]) + s.Substring(1); }

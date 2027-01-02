@@ -637,6 +637,7 @@ namespace AdeeboMeter
                         break;
                     }
                 case "away_summary":
+                    { object ho; var hm = d.TryGetValue("at_home", out ho) ? ho as Dictionary<string, object> : null; if (hm != null && S(hm, "summary") != "") r.Say((S(d, "from") == "" ? "The last 12 hours at home: " : "At home meanwhile: ") + S(hm, "summary")); }
                     if (S(d, "from") == "") { r.Say("I have no time away on record in the last 12 hours (2 hours or more without the keyboard or mouse, or asleep).").Say("Ask \"what happened last night\" for a set time."); break; }
                     r.Say("You were away " + Dur(D(d, "minutes_away")) + ", from " + At(S(d, "from")) + " to " + At(S(d, "to")) + ". Watched: " + Dur(D(d, "minutes_watched")) + ".");
                     r.Say("Data: " + Mb(D(d, "downloaded_mb")) + " down, " + Mb(D(d, "uploaded_mb")) + " up. Dropouts: " + S(d, "dropouts") + ". Updates: " + S(d, "updates") + ". Apps online for the first time: " + S(d, "apps_online_first_time") + ". New at start-up: " + S(d, "new_startup_items") + ".").Say(note); r.Chips.Add(Open("changes")); break;

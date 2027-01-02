@@ -44,6 +44,7 @@ namespace AdeeboMeter
         internal override bool SnapOffline { get { var s = Latest; return s != null && s.Offline; } }
         public Ring CpuUtil = new Ring(120);   /* % Processor Utility (Task Manager's CPU), NaN when Windows doesn't give it - shown only, never judged */
         public Ring Retx = new Ring(120), Rst = new Ring(120), Fail = new Ring(120), Unreach = new Ring(120), UdpDrop = new Ring(120);
+        public Ring SegOut = new Ring(120), Opens = new Ring(120), UdpIn = new Ring(120);   /* how much traffic there was: the counts above are judged against it */
 
         public int Cores = Environment.ProcessorCount;
         public double TotalGB, UsedGB, CommitLimitGB, CommitUsedGB;
@@ -104,7 +105,7 @@ namespace AdeeboMeter
 
         long pIdle, pKern, pUser; bool cpuInit;
         long pRx = -1, pTx = -1; DateTime pNetT;
-        long pRetx = -1, pRst, pFail, pUnr, pUdp;
+        long pSeg, pOpen, pUin, pRetx = -1, pRst, pFail, pUnr, pUdp;
         volatile PerformanceCounter pcIdle, pcRead, pcWrite;
         volatile DiskPdh pdh;   /* Hunt4: the disk numbers through PDH (one collect a second); the counters above are the fallback */
         volatile Pdh cpuPdh; readonly double[] cpuV = new double[1];   /* 21 Dec (Adeeb: "processor utility"): CPU busy as Task Manager - one number on every page */
@@ -274,12 +275,12 @@ namespace AdeeboMeter
             {
                 var gp = IPGlobalProperties.GetIPGlobalProperties();
                 var t4 = gp.GetTcpIPv4Statistics();
-                long retx = t4.SegmentsResent, rst = t4.ResetsSent, fail = t4.FailedConnectionAttempts;
-                try { var t6 = gp.GetTcpIPv6Statistics(); retx += t6.SegmentsResent; rst += t6.ResetsSent; fail += t6.FailedConnectionAttempts; } catch { }
+                long retx = t4.SegmentsResent, rst = t4.ResetsSent, fail = t4.FailedConnectionAttempts, seg = t4.SegmentsSent, opn = t4.ConnectionsInitiated;
+                try { var t6 = gp.GetTcpIPv6Statistics(); retx += t6.SegmentsResent; rst += t6.ResetsSent; fail += t6.FailedConnectionAttempts; seg += t6.SegmentsSent; opn += t6.ConnectionsInitiated; } catch { }
                 long unr = gp.GetIcmpV4Statistics().DestinationUnreachableMessagesReceived;
-                long udp = gp.GetUdpIPv4Statistics().IncomingDatagramsDiscarded;
-                if (pRetx >= 0) { Retx.Add(Math.Max(0, retx - pRetx)); Rst.Add(Math.Max(0, rst - pRst)); Fail.Add(Math.Max(0, fail - pFail)); Unreach.Add(Math.Max(0, unr - pUnr)); UdpDrop.Add(Math.Max(0, udp - pUdp)); }
-                pRetx = retx; pRst = rst; pFail = fail; pUnr = unr; pUdp = udp;
+                var u4 = gp.GetUdpIPv4Statistics(); long udp = u4.IncomingDatagramsDiscarded, uin = u4.DatagramsReceived;
+                if (pRetx >= 0) { Retx.Add(Math.Max(0, retx - pRetx)); Rst.Add(Math.Max(0, rst - pRst)); Fail.Add(Math.Max(0, fail - pFail)); Unreach.Add(Math.Max(0, unr - pUnr)); UdpDrop.Add(Math.Max(0, udp - pUdp)); SegOut.Add(Math.Max(0, seg - pSeg)); Opens.Add(Math.Max(0, opn - pOpen)); UdpIn.Add(Math.Max(0, uin - pUin)); }
+                pRetx = retx; pRst = rst; pFail = fail; pUnr = unr; pUdp = udp; pSeg = seg; pOpen = opn; pUin = uin;
             }
             catch { }
         }
@@ -1234,16 +1235,24 @@ namespace AdeeboMeter
         }
         void AddAllHealth(Snap s)
         {
-            AddHealth(s, "TCP retransmits", Retx, true, " /s", 2, 8);
-            AddHealth(s, "TCP resets sent", Rst, true, " /s", 1, 3);
-            AddHealth(s, "Failed connection attempts", Fail, false, " /min", 5, 20);
-            AddHealth(s, "ICMP unreachable received", Unreach, false, " /min", 5, 20);
-            AddHealth(s, "UDP datagrams dropped", UdpDrop, false, " /min", 10, 50);
+            AddHealth(s, "TCP retransmits", Retx, true, " /s", 2, 8, SegOut, 0.01);
+            AddHealth(s, "TCP resets sent", Rst, true, " /s", 1, 3, SegOut, 0.02);
+            AddHealth(s, "Failed connection attempts", Fail, false, " /min", 5, 20, Opens, 0.1);
+            AddHealth(s, "ICMP unreachable received", Unreach, false, " /min", 5, 20, null, 0);
+            AddHealth(s, "UDP datagrams dropped", UdpDrop, false, " /min", 10, 50, UdpIn, 0.001);
         }
-        static void AddHealth(Snap s, string label, Ring r, bool perSec, string unit, double yl, double rl)
+        // a count is worth a look when it is high AND more than its share of the traffic: 8 packets sent again of 10,000 is a fine line.
+        // all: NaN = the traffic wasn't counted (or there is nothing to hold it against), then the count alone is judged
+        internal static int HealthLv(double v, double yl, double rl, double all, double share)
+        {
+            if (double.IsNaN(v)) return 3; if (v < yl) return 0;
+            if (!double.IsNaN(all) && all > 0 && v < all * share) return 0;
+            return v >= rl && (double.IsNaN(all) || all <= 0 || v >= all * share * 3) ? 2 : 1;
+        }
+        static void AddHealth(Snap s, string label, Ring r, bool perSec, string unit, double yl, double rl, Ring of, double share)
         {
             double v = perSec ? r.Avg(5) : r.Values(60).All(double.IsNaN) ? double.NaN : r.Sum(60);   /* nothing read is not "0" */
-            int lv = double.IsNaN(v) ? 3 : v >= rl ? 2 : v >= yl ? 1 : 0;
+            double all = of == null ? double.NaN : perSec ? of.Avg(5) : of.Values(60).All(double.IsNaN) ? double.NaN : of.Sum(60); int lv = HealthLv(v, yl, rl, all, share);
             s.Health.Add(new[] { label, Draw.Fmt(v, perSec ? "0.0" : "0", unit), lv.ToString(CultureInfo.CurrentCulture) });
             s.HealthHist.Add(r.Values(60));
         }

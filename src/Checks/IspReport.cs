@@ -100,6 +100,8 @@ namespace AdeeboMeter
             Func<PathTools.Hop, bool> notHome = h => { IPAddress a; if (!IPAddress.TryParse(h.Ip, out a)) return false; var b = a.GetAddressBytes(); return !(b.Length == 4 && b[0] == 192 && b[1] == 168) && !IPAddress.IsLoopback(a) && !(a.IsIPv6LinkLocal); };
             bool vpnOn; lock (m.L) vpnOn = m.VpnUp;
             int firstIsp = main.Hops.FindIndex(Math.Max(0, gwIdx + 1), h => notHome(h));
+            // a modem of your own in front of your router often is 10.0.0.1: as near as the router, and it has a settings page - a provider's router shows neither to its customers
+            if (firstIsp >= 0 && firstIsp <= gwIdx + 1 && !vpnOn && ModemLike(main.Hops[firstIsp].Ip, Avg(main.Hops[firstIsp]), gwIdx >= 0 ? Avg(main.Hops[gwIdx]) : double.NaN)) { IPAddress ma = IPAddress.Parse(main.Hops[firstIsp].Ip); if (!double.IsNaN(GamePing.TcpMs(ma, 80, 800)) || !double.IsNaN(GamePing.TcpMs(ma, 443, 800))) firstIsp = main.Hops.FindIndex(firstIsp + 1, h => notHome(h)); }
             string verdict = PathTools.MtrVerdict(main.Hops);
             int start = StartOfLoss(main.Hops);
             // carry-over (hunters15): the home router is the gateway when it's on the path, else the first answering hop BEFORE the
@@ -350,6 +352,20 @@ namespace AdeeboMeter
             return sum.ToDictionary(kv => kv.Key, kv => kv.Value.Average());
         }
         // cable modems (DOCSIS) often show their signal page at 192.168.100.1 without a password; read it once, 3 s each, never log in
+        internal static bool ModemLike(string ip, double ms, double routerMs)
+        {
+            IPAddress a; if (!IPAddress.TryParse(ip, out a) || !Private(a) || double.IsNaN(ms)) return false; var b = a.GetAddressBytes(); if (b.Length != 4 || b[0] == 100) return false;
+            return (b[3] == 1 || b[3] == 254 || b[3] == 138) && ms <= (double.IsNaN(routerMs) ? 2 : routerMs + 2);
+        }
+        // the modem counts since it started. Two readings say how fast it grows: errors an hour, or NaN (the first reading, a restart, or too soon to say)
+        internal static double ErrRate(double was, DateTime wasAt, double now, DateTime at) { double h = (at - wasAt).TotalHours; return double.IsNaN(was) || now < was || h < 0.25 || h > 24 * 30 ? double.NaN : (now - was) / h; }
+        static double Errs(double now)
+        {
+            var r = Store.Read("modem-errors.txt").FirstOrDefault(z => z.Length > 1); double was = double.NaN, rate = double.NaN; DateTime at = DateTime.MinValue; var C = CultureInfo.InvariantCulture;
+            if (r != null && double.TryParse(r[0], NumberStyles.Float, C, out was) && DateTime.TryParseExact(r[1], "o", C, DateTimeStyles.RoundtripKind, out at)) rate = ErrRate(was, at, now, DateTime.UtcNow);
+            if (r == null || double.IsNaN(was) || now < was || !double.IsNaN(rate) || (DateTime.UtcNow - at).TotalDays > 30) Store.Write("modem-errors.txt", new[] { new[] { now.ToString("0", C), DateTime.UtcNow.ToString("o", C) } });
+            return rate;
+        }
         internal static int ModemLv(bool levels, bool fewErrors) { return !levels ? 1 : fewErrors ? 0 : 3; }
         static List<string[]> Modem()
         {
@@ -365,7 +381,8 @@ namespace AdeeboMeter
                 var down = pwr.Where(v => v < 20).ToList(); var upP = pwr.Where(v => v >= 20).ToList(); pwr = down.Count > 0 ? down : pwr;
                 // ISP-L4: the published acceptable ranges (DOCSIS 3.0): downstream -15 to +15 dBmV, upstream 35 to 52 dBmV, SNR 30 dB or more
                 bool okSnr = snr.Count == 0 || snr.Min() >= 30, okPwr = (down.Count == 0 || (down.Min() >= -15 && down.Max() <= 15)) && (upP.Count == 0 || (upP.Min() >= 35 && upP.Max() <= 52)), okUnc = unc.Count == 0 || unc.Sum() < 10000;   /* counted since the modem started, a day or a year ago: said, never a fault by itself */
-                r.Add(R(ModemLv(okSnr && okPwr, okUnc), "Cable modem (192.168.100.1)", "SNR " + (snr.Count > 0 ? snr.Min().ToString("0.#", CultureInfo.InvariantCulture) + " dB (lowest)" : "-") + " · power " + (pwr.Count > 0 ? pwr.Min().ToString("0.#", CultureInfo.InvariantCulture) + " to " + pwr.Max().ToString("0.#", CultureInfo.InvariantCulture) + " dBmV" : "-") + (down.Count > 0 && upP.Count > 0 ? " · upstream " + upP.Min().ToString("0.#", CultureInfo.InvariantCulture) + " to " + upP.Max().ToString("0.#", CultureInfo.InvariantCulture) + " dBmV" : "") /* QA data L-2: the upstream number too, so it can be quoted */ + " · uncorrectable " + (unc.Count > 0 ? unc.Sum().ToString("0", CultureInfo.InvariantCulture) : "-"), !okSnr || !okPwr ? "Signal levels are outside the usual range - worth telling the provider (they can see the same numbers)." : !okUnc ? "The signal levels are fine. The uncorrectable errors are counted since the modem last started, so the number alone doesn't say when they happened. Run this again in an hour: if it grows by thousands, tell the provider." : "The line's signal is in the normal range.", "m"));
+                double rate = unc.Count == 0 ? double.NaN : Errs(unc.Sum()); bool grows = rate >= 1000; if (!double.IsNaN(rate)) okUnc = !grows;   /* two readings: how fast it grows is what counts, not how old the modem is */
+                r.Add(R(grows ? Math.Max(1, ModemLv(okSnr && okPwr, true)) : ModemLv(okSnr && okPwr, okUnc), "Cable modem (192.168.100.1)", "SNR " + (snr.Count > 0 ? snr.Min().ToString("0.#", CultureInfo.InvariantCulture) + " dB (lowest)" : "-") + " · power " + (pwr.Count > 0 ? pwr.Min().ToString("0.#", CultureInfo.InvariantCulture) + " to " + pwr.Max().ToString("0.#", CultureInfo.InvariantCulture) + " dBmV" : "-") + (down.Count > 0 && upP.Count > 0 ? " · upstream " + upP.Min().ToString("0.#", CultureInfo.InvariantCulture) + " to " + upP.Max().ToString("0.#", CultureInfo.InvariantCulture) + " dBmV" : "") /* QA data L-2: the upstream number too, so it can be quoted */ + " · uncorrectable " + (unc.Count > 0 ? unc.Sum().ToString("0", CultureInfo.InvariantCulture) : "-"), !okSnr || !okPwr ? "Signal levels are outside the usual range - worth telling the provider (they can see the same numbers)." : grows ? "The signal levels are fine, but data is being lost: about " + rate.ToString("0", CultureInfo.CurrentCulture) + " errors an hour since the last reading. Worth telling the provider." : !okUnc ? "The signal levels are fine. The uncorrectable errors are counted since the modem last started, so the number alone doesn't say when they happened. Run this again in an hour: if it grows by thousands, tell the provider." : "The line's signal is in the normal range.", "m"));
                 return r;
             }
             r.Add(R(3, "Cable modem", "not readable - fibre / DSL, a locked modem, or no modem page at 192.168.100.1", "", "m"));

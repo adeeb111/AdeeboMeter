@@ -10058,3 +10058,24 @@ Couldn't read enough to say what holds this PC back	تعذّرت قراءة ما
 Disk controller resets	مرات إعادة ضبط وحدة تحكم القرص
 On this PC ({0}) - check its version	على هذا الكمبيوتر ({0}) - تحقّق من إصداره
 Paused or buffered: {0}. That isn't counted as a dip.	إيقاف مؤقت أو تخزين مؤقت: {0}. لا يُحسب ذلك انخفاضًا.
+No ping came back. Trying a connection...	لم يعد أي ping. جارٍ تجربة اتصال...
+{0} can't be reached, so what it saw isn't known.	تعذّر الوصول إلى {0}، لذا لا يُعرف ما رآه.
+It was at home: the router or the way to it.	كان السبب في المنزل: الراوتر أو الطريق إليه.
+The router was fine: it was the line or the provider.	كان الراوتر سليمًا: السبب الخط أو مزوّد الخدمة.
+The router was fine: it may have been the VPN.	كان الراوتر سليمًا: ربما كان السبب VPN.
+The router answered, but nothing online did.	كان الراوتر يجيب، لكن لا شيء على الإنترنت أجاب.
+The network wanted a sign-in first.	كانت الشبكة تطلب تسجيل الدخول أولًا.
+The cause isn't known.	السبب غير معروف.
+The internet was out {0} times, {1} in all.	انقطع الإنترنت {0} مرات، {1} إجمالًا.
+The internet is out, {0} so far.	الإنترنت مقطوع، منذ {0} حتى الآن.
+The internet was out for {0}.	انقطع الإنترنت لمدة {0}.
+The internet went out. When it came back wasn't seen.	انقطع الإنترنت. لم يُرصد وقت عودته.
+The sensor {0} didn't answer for {1}.	لم يستجب المستشعر {0} لمدة {1}.
+The sensor {0} stopped answering.	توقف المستشعر {0} عن الاستجابة.
+{0} didn't watch for {1}.	لم يراقب {0} لمدة {1}.
+{0} hasn't said anything yet.	لم يرسل {0} شيئًا بعد.
+{0} can't tell: AdeeboMeter there needs its update.	لا يستطيع {0} أن يخبر: يحتاج AdeeboMeter هناك إلى تحديث.
+Nothing newer from {0}, so the rest isn't known.	لا جديد من {0}، لذا فالباقي غير معروف.
+No machine that is always on reports here.	لا يوجد جهاز يعمل دائمًا يرسل تقاريره إلى هنا.
+Nothing went wrong. {0} watched all of it.	لم يحدث أي خلل. راقب {0} الوقت كله.
+No trouble in the part that was watched.	لا مشكلة في الجزء الذي تمت مراقبته.

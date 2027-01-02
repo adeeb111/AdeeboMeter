@@ -651,12 +651,15 @@ namespace AdeeboMeter
                 var probe = Encoding.ASCII.GetBytes("adeebometer-hairpin"); bool back = false;
                 try { a.Send(probe, probe.Length, mb); var from = Toolkit.AnyEp(b); var got = b.Receive(ref from); back = got.SequenceEqual(probe); } catch (SocketException) { }
                 bool overVpn = false; try { overVpn = AdeeboMeter.Nics.All().Any(n => n.OperationalStatus == System.Net.NetworkInformation.OperationalStatus.Up && Monitor.IsVpn(n)); } catch (System.Net.NetworkInformation.NetworkInformationException) { }
-            rows.Add(R(back ? 0 : overVpn || !AdeeboMeter.Watch.IsPublic(ma.Address.ToString()) ? 3 : 1, "Hairpin (NAT loopback)", back ? "works - a packet sent to your own public address came back in" : "this test's packet didn't come back" + (overVpn ? " - a VPN is on, so this may be the VPN's address, not your router's" : ""), back ? "Devices at home can reach each other (a camera, a NAS, a game server) using the public address or a dynamic-DNS name." : "Your public address or dynamic-DNS name may not work from inside your home. Some routers loop back only the ports you forwarded, so try the real device too. If it fails, use the local address at home, or turn on 'NAT loopback' / 'NAT reflection' in the router.", "m"));
+                string shared = back || overVpn ? "" : SharedHop(PathTools.Trace(IPAddress.Parse("1.1.1.1"), 4, () => false).Select(z => z.Ip));   /* only when it matters: a shared address at the provider's, seen on the path */
+            rows.Add(R(back ? 0 : overVpn || shared != "" || !AdeeboMeter.Watch.IsPublic(ma.Address.ToString()) ? 3 : 1, "Hairpin (NAT loopback)", back ? "works - a packet sent to your own public address came back in" : "this test's packet didn't come back" + (overVpn ? " - a VPN is on, so this may be the VPN's address, not your router's" : shared != "" ? " - your provider shares one public address between homes (" + shared + " is on the path), so this address isn't your router's" : ""), back ? "Devices at home can reach each other (a camera, a NAS, a game server) using the public address or a dynamic-DNS name." : shared != "" ? "Nobody can reach your home by this address, from inside or outside. Port forwarding can't work either: ask the provider for a public address of your own." : "Your public address or dynamic-DNS name may not work from inside your home. Some routers loop back only the ports you forwarded, so try the real device too. If it fails, use the local address at home, or turn on 'NAT loopback' / 'NAT reflection' in the router.", "m"));
                 int inner = ((IPEndPoint)a.Client.LocalEndPoint).Port;
                 rows.Add(R(3, "Port kept?", inner + " inside → " + ma.Port + " outside" + (inner == ma.Port ? " (kept)" : " (changed by the router)"), "", "m"));
             }
             return rows;
         }
+        // the first address of the range only providers use to share one public address between homes (100.64 to 100.127), or "". The router itself is hop 1
+        internal static string SharedHop(IEnumerable<string> hops) { return hops.Skip(1).FirstOrDefault(ip => DestCheck.Kind(ip) == "cgnat") ?? ""; }
         static IPEndPoint Stun(UdpClient u, IPAddress relay)
         {
             var tid = new byte[12]; using (var g = RandomNumberGenerator.Create()) g.GetBytes(tid);

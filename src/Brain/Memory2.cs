@@ -39,7 +39,7 @@ namespace AdeeboMeter
                     }
                 case "away_summary":
                     {
-                        var s = Away.Last; var d = new Dictionary<string, object>();
+                        var s = Away.Last; var d = new Dictionary<string, object>(); var home = NightNow.Tell(DateTime.UtcNow); if (home != null) d["at_home"] = home;   /* what the always-on machines of My Machines saw (1 Jan 2027) */
                         if (s == null) { d["note"] = "No time away in the last 12 hours (2 hours or more without the keyboard or mouse, or asleep)."; return Tuple.Create(true, Json.Write(d)); }
                         d["from"] = s.From.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture); d["to"] = s.To.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
                         d["minutes_away"] = (double)s.Minutes; d["minutes_watched"] = (double)s.Watched; d["downloaded_mb"] = Math.Round(s.DownMb); d["uploaded_mb"] = Math.Round(s.UpMb);

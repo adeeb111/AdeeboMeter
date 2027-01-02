@@ -10057,3 +10057,24 @@ Couldn't read enough to say what holds this PC back	读取到的信息不足，�
 Disk controller resets	磁盘控制器重置
 On this PC ({0}) - check its version	在这台电脑上（{0}）- 请检查其版本
 Paused or buffered: {0}. That isn't counted as a dip.	暂停或缓冲：{0} 次。不计为波动。
+No ping came back. Trying a connection...	没有收到 ping 回应。正在尝试连接...
+{0} can't be reached, so what it saw isn't known.	无法连接 {0},因此不知道它看到了什么。
+It was at home: the router or the way to it.	问题在家里:路由器或到路由器的线路。
+The router was fine: it was the line or the provider.	路由器正常:问题在线路或运营商。
+The router was fine: it may have been the VPN.	路由器正常:可能是 VPN 的问题。
+The router answered, but nothing online did.	路由器有回应,但网上没有任何回应。
+The network wanted a sign-in first.	网络要求先登录。
+The cause isn't known.	原因不明。
+The internet was out {0} times, {1} in all.	断网 {0} 次,共 {1}。
+The internet is out, {0} so far.	正在断网,已持续 {0}。
+The internet was out for {0}.	断网 {0}。
+The internet went out. When it came back wasn't seen.	断网了。没有看到何时恢复。
+The sensor {0} didn't answer for {1}.	传感器 {0} 有 {1} 没有回应。
+The sensor {0} stopped answering.	传感器 {0} 停止回应。
+{0} didn't watch for {1}.	{0} 有 {1} 没有监测。
+{0} hasn't said anything yet.	{0} 还没有发来任何信息。
+{0} can't tell: AdeeboMeter there needs its update.	{0} 无法说明:那里的 AdeeboMeter 需要更新。
+Nothing newer from {0}, so the rest isn't known.	{0} 没有更新的信息,其余情况不明。
+No machine that is always on reports here.	没有常开的设备向这里报告。
+Nothing went wrong. {0} watched all of it.	一切正常。{0} 全程监测。
+No trouble in the part that was watched.	已监测的时段内没有问题。

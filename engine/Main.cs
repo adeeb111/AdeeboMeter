@@ -22,6 +22,7 @@ namespace AdeeboMeter
 
   adeebometer status              how the network is now
   adeebometer outages [when]      when the internet was out: last_night, today, yesterday, week, yyyy-mm-dd
+  adeebometer away [when]         what happened while you were away: last_night, today, yesterday, or hours like 12
   adeebometer events [after]      what happened after that number
   adeebometer health              how this device feels: heat, power, memory, disk
   adeebometer device              what it needs: failed services, drives, updates, why it last started
@@ -61,7 +62,7 @@ To let another user ask: " + Place.LetIn;
                 else if (x == "--data" || x == "--run" || x == "--conf") { if (++i >= argv.Length || argv[i] == "") return Wrong(x + " needs a " + (x == "--conf" ? "file" : "folder") + "."); string v; try { v = Path.GetFullPath(argv[i]); } catch (ArgumentException) { return Wrong(x + ": that is no path."); } if (x == "--data") Cfg.DataDir = v; else if (x == "--run") Cfg.RunDir = v; else conf = v; }
                 else if (x.StartsWith("--", StringComparison.Ordinal)) return Wrong("There is no option " + x + "."); else a.Add(x);
             }
-            string cmd = a.Count > 0 ? a[0] : "help"; var tool = NetTools.Find(cmd); if (tool != null) return NetTools.Cli(tool, a.Skip(1).ToArray(), json, live); int max = cmd == "ask" ? 3 : cmd == "outages" || cmd == "events" ? 2 : cmd == "trend" || cmd == "moment" ? 3 : cmd == "machines" ? 4 : 1; if (a.Count > max && cmd != "help" && cmd != "version") return Wrong("Too much after \"" + cmd + "\": " + a[max]); string arg = a.Count > 1 ? a[1] : "";
+            string cmd = a.Count > 0 ? a[0] : "help"; var tool = NetTools.Find(cmd); if (tool != null) return NetTools.Cli(tool, a.Skip(1).ToArray(), json, live); int max = cmd == "ask" ? 3 : cmd == "outages" || cmd == "events" || cmd == "away" ? 2 : cmd == "trend" || cmd == "moment" ? 3 : cmd == "machines" ? 4 : 1; if (a.Count > max && cmd != "help" && cmd != "version") return Wrong("Too much after \"" + cmd + "\": " + a[max]); string arg = a.Count > 1 ? a[1] : "";
             switch (cmd)
             {
                 case "run": return Engine(conf);
@@ -75,6 +76,7 @@ To let another user ask: " + Place.LetIn;
                 case "trend": { var q = new Dictionary<string, object> { { "what", arg == "" ? "heat" : arg } }; if (a.Count > 2) q["when"] = a[2]; return Show(cmd, q, json, Trend); }
                 case "moment": return arg == "" ? Wrong("moment takes a time: 14:10, or 2026-12-30 14:10.") : Show(cmd, new Dictionary<string, object> { { "time", a.Count > 2 ? arg + " " + a[2] : arg } }, json, Moment);
                 case "outages": { DateTime f, t; string w, bad = Mcp.Window(arg.ToLowerInvariant(), 0, DateTime.Now, out f, out t, out w); return bad != "" ? Wrong(bad) : Show(cmd, arg == "" ? null : new Dictionary<string, object> { { "when", arg } }, json, Outages); }
+                case "away": { double h; return Show("away_summary", arg == "" ? null : double.TryParse(arg, NumberStyles.Float, CultureInfo.InvariantCulture, out h) ? new Dictionary<string, object> { { "hours", h } } : new Dictionary<string, object> { { "when", arg } }, json, Away1); }
                 case "events": { long n = 0; if (arg != "" && (!long.TryParse(arg, NumberStyles.None, CultureInfo.InvariantCulture, out n))) return Wrong("events takes an event number, 0 or more."); return Show("events_since", new Dictionary<string, object> { { "after", (double)n } }, json, Events); }
                 case "ask":
                     {
@@ -127,6 +129,7 @@ To let another user ask: " + Place.LetIn;
         static string S(Dictionary<string, object> d, string k, string none = "") { var v = O(d, k); return v is string ? Plain((string)v) : v is double ? ((double)v).ToString("0.#", CultureInfo.InvariantCulture) : v is bool ? (bool)v ? "yes" : "no" : none; }
         static Dictionary<string, object> D(object v) { return v as Dictionary<string, object> ?? new Dictionary<string, object>(); }
         static List<object> Ls(Dictionary<string, object> d, string k) { return O(d, k) as List<object> ?? new List<object>(); }
+        static void Away1(Dictionary<string, object> d) { Console.WriteLine(S(d, "summary")); foreach (var x in Ls(d, "heard_from").Select(D)) Console.WriteLine("  " + S(x, "machine").PadRight(24) + (S(x, "until") == "" ? "can't tell" : "told until " + S(x, "until"))); }
         static void Status(Dictionary<string, object> d)
         {
             Console.WriteLine(S(d, "state").Replace('_', ' ') + " (" + S(d, "how_sure") + ") since " + S(d, "since", "-")); Console.WriteLine(S(d, "verdict")); var p = D(O(d, "path"));
