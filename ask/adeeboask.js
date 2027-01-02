@@ -3,7 +3,10 @@
    MindBot gets no shell, no files and no network of its own: it is made with model off, autoStudy off and no research
    engine, and the window it runs in blocks every request that isn't this folder.
    English only (MindBot's languages option). A problem ("my internet is slow") goes to AdeeboMeter through MindBot's
-   measure hook: AdeeboMeter's own reading (Ask.Understand) and its live numbers, with the check to offer. */
+   measure hook: AdeeboMeter's own reading (Ask.Understand) and its live numbers, with the check to offer.
+   Everything else AdeeboMeter can say or do is its part in MindBot (Host.hear; Adeeb, 1 Jan 2027): it gets a copy of every
+   message, already put right ("no, I meant last month"), and says what it has; MindBot's judge holds that against what was
+   told and what is known, and says one. Nothing answers in front of MindBot but a yes to what was just offered. */
 
 /* "yes", "run it", "go ahead" right after a reply that offered a check: that check, never anything else */
 const YES = /^\s*(?:yes|yeah|yep|yup|ya|sure|ok(?:ay)?|ok(?:ay)? (?:do (?:it|that)|go)|go ahead|go for it|do it|do that|run it|run that|start it|check it|please do|yes please|let'?s do it|y)\s*(?:please|now|then)?\s*[.!]*\s*$/i;
@@ -18,6 +21,9 @@ const NOT_UNDERSTOOD = 'I didn\'t understand that. I only understand English, an
 /* words people use, for the matching below: lower case, no punctuation, no little words */
 const LITTLE = new Set('a an the my me i is are am be it its this that to of in on at for and or but with do does did can could would should will what why how when where which who whats keep keeps so very really too just'.split(' '));
 const words = s => (s || '').toLowerCase().replace(/[^a-z0-9+.\- ]+/g, ' ').split(/\s+/).filter(w => w && !LITTLE.has(w));
+
+/* what AdeeboMeter did with a sentence (AskDo's ids), and which of them only offer: a check, a change, a page or a setting */
+const didOf = d => (d && Array.isArray(d.did) && d.did[0]) || '', OFFERS = /^(?:check|act|need|page|set):/;
 
 /** The app's map for MindBot (Host.appMap), from AdeeboMeter's own registry: its pages, its checks and the named calls
  *  an assistant may make. Nothing here is written by hand. */
@@ -38,8 +44,8 @@ function bestOf(list, text, wordsOf, most) {
     .filter(s => s.n > 0).sort((a, b) => b.n - a.n).slice(0, most).map(s => s.x);
 }
 
-/** MindBot's host: what only AdeeboMeter has. onMeasured(m) hears each measurement AdeeboMeter gave. */
-export function makeHost(reg, bridge, onMeasured) {
+/** MindBot's host: what only AdeeboMeter has. onMeasured(m) hears each measurement AdeeboMeter gave; hear(m) is its part in every message. */
+export function makeHost(reg, bridge, onMeasured, hear) {
   const persona = text => {
     const t = text.toLowerCase();
     if (!/\b(talk|speak|be|mode|persona|voice|switch|change|set|use)\b/.test(t)) return null;
@@ -64,6 +70,7 @@ export function makeHost(reg, bridge, onMeasured) {
     /* a network app: addresses and names are what it's about, so answers show them (MindBot hides them otherwise) */
     notPrivate: ['IP address', 'MAC address', 'host name'],
     actsOnFiles: false,
+    ...(hear ? { hear } : {}),
     /* MindBot held the page's thread 3 s or more: a line in AdeeboMeter's log */
     onHang: h => { void bridge.call('hang', { ms: String(Math.round(h.lateMs)), doing: String(h.doing || '').slice(0, 120) }); },
     /* a problem or a what's-wrong question: AdeeboMeter reads it and its live numbers; null when it isn't sure */
@@ -145,17 +152,17 @@ const FORGETS = /\b(?:forg[eo]t\w*|erase\w*|delete\w*|remove\w*|wipe\w*|take (?:
 const TOLD_GONE = /\bforget\b|\b(?:erase|wipe|delete|remove)\b.*\b(?:memory|everything|what (?:i|you)|i (?:said|told)|that|my name)\b|\btake (?:it|that|this) back\b/i;
 const takesAway = c => !!c && Object.keys(c).some(k => /^(?:forget|correct|reject|merge|rename|edit)/.test(k));
 /** Who wrote an answer, in one line under "How I got this". by: 'mindbot', 'measure' (MindBot read the sentence, AdeeboMeter's
- *  numbers answered), 'app' (AdeeboMeter) or 'adapter' (a yes to what was offered). mind: what became of MindBot's own answer. */
+ *  numbers answered), 'app' (AdeeboMeter, chosen by MindBot among all that was found) or 'adapter' (a yes to what was offered). */
 export function whoSays(info) {
-  const m = (info && info.mind) || 'not asked';
-  if (info && info.by === 'mindbot') return 'Answered by: MindBot.';
-  if (info && info.by === 'measure') return 'Answered by: AdeeboMeter\'s live numbers, after MindBot read the question.';
-  return 'Answered by: AdeeboMeter. MindBot ' + (m === 'set aside' ? 'was asked too, and its answer was not used.' : 'was not asked.');
+  const by = info && info.by;
+  if (by === 'mindbot') return 'Answered by: MindBot.';
+  if (by === 'measure') return 'Answered by: AdeeboMeter\'s live numbers, after MindBot read the question.';
+  return by === 'app' ? 'Answered by: AdeeboMeter. MindBot compared it with what else it found.' : 'Answered by: AdeeboMeter. MindBot was not asked.';
 }
 
 /* Journey's record of one answer (MindBot's journey/recorder.ts), held until it is known whose answer was given. MindBot writes
    down what it does as it does it; its own "said" waits here. Its three places that only look in files are left out: Ask
-   reads no files. When AdeeboMeter answered, that is what is written: what MindBot said instead is there too, if it was asked. */
+   reads no files. What AdeeboMeter had to say is in it beside the others, as MindBot's judge saw it. */
 const FILE_PLACES = ['files', 'book', 'finder'];
 function journal(R, text) {
   if (!R) return null;
@@ -178,13 +185,12 @@ function journal(R, text) {
 
 /** MindBot for MindBot's own screens (Chat, Memory): the same bot, with respond() going through the routes
  *  below. Every other call (mind, change, curriculum, study, forget...) is MindBot's own, so Memory shows and undoes
- *  what MindBot really keeps. info(reply) says who answered, what MindBot said first, and the check to offer. */
+ *  what MindBot really keeps. info(reply) says who answered, and the check to offer. */
 export function askBot({ mindbot, registry, bridge, store }) {
   let measured = null, lastProblem = '';
-  const host = makeHost(registry, bridge, m => { measured = m; lastProblem = m.intent || ''; });
+  const host = makeHost(registry, bridge, m => { measured = m; lastProblem = m.intent || ''; }, bridge && (m => hears(m)));
   const bot = mindbot.createMindBot({ host, space: 'adeebometer', autoStudy: false, ...(store ? { store } : {}) });
   const knows = { docs: [], code: [], commands: [], packages: [] };
-  const tools = q => bestOf(registry.checks || [], q, x => words(x.title + ' ' + x.id), 6).map(x => ({ id: x.id, label: x.title, about: x.group }));
   const infos = new WeakMap();
   /* ctx: the few words AdeeboMeter gave with its last answer, handed back so "and yesterday?" keeps the subject.
      maybe: the sentence it asked about ("Did you mean ...?") */
@@ -216,90 +222,77 @@ export function askBot({ mindbot, registry, bridge, store }) {
   }
   async function answer(text, s) {
     const J = journal(s && s.record, text), out = await turn(text, s, J), info = infos.get(out) || {};
-    if (J) { if (info.mind === 'answered' || info.mind === 'read it') J.stood(); else J.app((mindbot.replyText ? mindbot.replyText(out) : out.text) || '', whoSays(info).replace(/^Answered by: /, '')); }
+    if (J) { if (info.by !== 'adapter') J.stood(); else J.app((mindbot.replyText ? mindbot.replyText(out) : out.text) || '', whoSays(info).replace(/^Answered by: /, '')); }
     return out;
   }
+  /* AdeeboMeter's part in one message: what it has for it, by a name MindBot hands back when it was the one chosen. It only reads: an offer
+     is made, never begun, and what it says of the chat (ctx, what was offered) is kept once it was said */
+  let heard = new Map();
+  const has = (id, says, d = {}) => { heard.set(id, d); return { ...says, id }; };
+  async function hears(m) {
+    /* (what is not to be done, and a yes or no to MindBot's own question, are not for it) */
+    if (m.kind === 'dont' || m.kind === 'reply') return null;
+    const text = m.text;
+    if (MY_NET.test(text) && !NOT_FACT.test(text)) {
+      const f = await bridge.call('netfacts', { text }), lines = f && f.ok && f.data && f.data.lines;
+      if (Array.isArray(lines) && lines.length) return has('netfacts', { text: lines.join('\n'), covers: text.match(MY_NET)[0], live: true }, { ctx: JSON.stringify({ did: 'netfacts', q: text.slice(0, 200) }), read: true });
+    }
+    /* (a message that was put right stands by itself: the words of the answer before would be added a second time. Asked to dig something up or to show it, AdeeboMeter looks for that thing by itself too: an answer goes before an offer, and the asking words, "find out", are no part of it) */
+    const ask = async (q, c) => { const a = await bridge.call('askapp', { text: q, ctx: c, said: told }); return (a && a.ok && a.data) || {}; };
+    const kind = x => (typeof x.text === 'string' && x.text ? (OFFERS.test(didOf(x)) ? 1 : 2) + (x.strange ? 0 : 0.5) : x.problem ? 0.5 : 0);
+    let d = await ask(text, m.typed.trim() === text.trim() ? ctx : '');
+    if (m.of) { const e = await ask(m.of, ''); if (kind(e) > kind(d) || kind(e) === 2.5) d = e; }
+    /* ("and the day before?", "the hardware one": nothing for it made whole, and AdeeboMeter knows what its own answer before was about) */
+    if (ctx && kind(d) < 2 && m.typed.trim() !== text.trim()) { const e = await ask(m.typed, ctx); if (kind(e) > kind(d) && didOf(e) !== 'cancel') d = { ...e, covers: [...(e.covers || []), text] }; }
+    const did = didOf(d), covers = Array.isArray(d.covers) ? d.covers : [];
+    if (typeof d.text === 'string' && d.text) {
+      /* a check, a change, a page or a setting is something it can do, and no answer; words its examples never had are a guess */
+      const offer = OFFERS.test(did), live = !offer && !/^(?:no|def|about|fact|cancel|undo):?/.test(did);
+      return has('app', { text: d.text, covers, ...(offer ? { is: 'offer' } : {}), ...(d.offer ? { offers: [{ call: d.offer.call, label: d.offer.label }] } : {}), ...(live ? { live } : {}), ...(d.strange ? { unsure: true } : {}) }, d);
+    }
+    /* a problem it knows by its own examples: MindBot's reading of trouble goes first (the measure hook), this where it read none */
+    if (typeof d.problem === 'string' && d.problem) {
+      const r = await bridge.call('diagnose', { text, kind: d.problem, sure: '1' }), x = r && r.ok && r.data;
+      if (x && x.sure && Array.isArray(x.lines) && x.lines.length) return has('problem', { text: [x.lead, ...x.lines].filter(Boolean).join('\n'), covers, live: true, unsure: true }, { offer: x.offer || null, chips: x.next ? [x.next] : [], ctx: JSON.stringify({ did: 'problem:' + (x.intent || d.problem), q: text.slice(0, 200) }) });
+    }
+    if (typeof d.maybe === 'string' && d.maybe) return has('maybe', { text: `Did you mean "${d.maybe}"? Say yes, or ask it that way.`, covers: d.maybe, is: 'offer' }, { maybe: d.maybe });
+    return null;
+  }
+  const byApp = r => (r && r.app && heard.has(r.app) ? r : r && r.kind === 'multi' ? (r.parts || []).map(p => byApp(p.reply)).find(Boolean) : undefined);
   async function turn(text, s, J) {
-    let asked = false; const t0 = performance.now();
+    const t0 = performance.now(), why = s && Array.isArray(s.why) ? s.why : [];
     if (maybe && YES.test(text || '')) text = maybe;
     maybe = '';
-    /* a yes to the check just offered: its Run card comes up (the person still presses Run) */
-    if (lastOffer && YES.test(text || '')) {
-      const offer = lastOffer; lastOffer = null;
-      const out = { kind: 'say', text: offer.label.replace(/\s*\(.*\)\s*$/, '') + ': press Run below to start it.' };
-      infos.set(out, { by: 'adapter', offer, go: true, ms: performance.now() - t0 });
-      if (s && Array.isArray(s.why)) s.why.push('A yes to the check offered just before: its Run card, nothing run yet.');
-      return out;
+    /* a yes to what was just offered: its Run card comes up (the person still presses Run) */
+    const go = (offer, say, line) => {
+      const out = { kind: 'say', text: offer.label.replace(/\s*\(.*\)\s*$/, '') + say }; lastOffer = lastFlow = null;
+      infos.set(out, { by: 'adapter', offer, go: true, ms: performance.now() - t0 }); why.push(line); return out;
+    };
+    if (lastOffer && YES.test(text || '')) return go(lastOffer, ': press Run below to start it.', 'A yes to the check offered just before: its Run card, nothing run yet.');
+    /* "catch it next time", "set that up": the flow offered under the answer before, nothing made yet */
+    if (lastFlow && NEXT_TIME.test(text || '')) return go(lastFlow, ': press Run below to set it up.', 'A yes to the flow offered just before: its Run card, nothing made yet.');
+    measured = null; heard = new Map();
+    const reply = await bot.respond(text, { ...(s || {}), ...(J ? { record: J.forBot } : {}), why, docs: async () => [], attached: [], model: false, app: async () => knows });
+    let out = ownWords(reply); ownWhy(why);
+    const its = byApp(reply), d = its ? heard.get(its.app) : null, info = { by: d ? (d.read ? 'measure' : 'app') : measured ? 'measure' : 'mindbot' };
+    if (d) {
+      const chips = Array.isArray(d.chips) ? d.chips : [];
+      if (Array.isArray(d.did) && d.did[0] === 'cancel' && !(s && s.looks)) {
+        /* a check waiting for Run gets its Not now; one already running is stopped. AdeeboMeter says what happened */
+        const c = await bridge.call('notnow', {}); lastOffer = null;
+        if (c && c.ok && c.data && typeof c.data.say === 'string' && c.data.say && out.kind === 'say') out = { ...out, text: c.data.say };
+      } else { lastFlow = flowIn(chips) || (d.keep ? lastFlow : null); lastOffer = d.offer || (d.keep ? lastOffer : null); if (typeof d.ctx === 'string') ctx = d.ctx; }
+      if (d.maybe) maybe = d.maybe;
+      Object.assign(info, { offer: d.offer || null, chips, go: !!(d.go && d.offer), mixed: out.kind === 'multi' });
+    } else {
+      ctx = measured && lastProblem ? JSON.stringify({ did: 'problem:' + lastProblem, q: String(text || '').slice(0, 200) }) : '';
+      /* (its offer stands under MindBot's own answer: "the printer will not print" is kept, and the check is there to run) */
+      const under = reply.offers && reply.offers[0] && (heard.get('app') || {}).offer; if (under) lastFlow = null;
+      Object.assign(info, { offer: under || reply.offer || (measured && measured.offer) || null, chips: measured && measured.next ? [measured.next] : [] });
+      if (out.kind === 'none' && !(out.text || '').trim()) out = { ...out, text: NOT_UNDERSTOOD };
+      lastOffer = info.offer; lastFlow = flowIn(info.chips);
     }
-    /* "catch it next time", "set that up": the flow offered under the answer before - its Run card, nothing made yet */
-    if (lastFlow && NEXT_TIME.test(text || '')) {
-      const offer = lastFlow; lastFlow = lastOffer = null;
-      const out = { kind: 'say', text: offer.label.replace(/\s*\(.*\)\s*$/, '') + ': press Run below to set it up.' };
-      infos.set(out, { by: 'adapter', offer, go: true, ms: performance.now() - t0 });
-      return out;
-    }
-    if (bridge && MY_NET.test(text || '') && !NOT_FACT.test(text || '')) {
-      const f = await bridge.call('netfacts', { text });
-      if (f && f.ok && f.data && Array.isArray(f.data.lines) && f.data.lines.length) {
-        const out = { kind: 'say', text: f.data.lines.join('\n') };
-        infos.set(out, { by: 'measure', offer: null, ms: performance.now() - t0 });
-        if (s && Array.isArray(s.why)) s.why.push('Read now from this PC\'s network settings; nothing was sent.');
-        lastOffer = null; ctx = JSON.stringify({ did: 'netfacts', q: String(text || '').slice(0, 200) });
-        return out;
-      }
-    }
-    /* everything AdeeboMeter can do itself, first: its readings, checks, pages, settings and what it can't do (AskDo). It
-       answers only when it is sure; a problem ("my internet is slow") is named and goes on to MindBot, as before */
-    let problem = '', near = '', reply = null;
-    const why = s && Array.isArray(s.why) ? s.why : [], ask = () => { measured = null; asked = true; return bot.respond(text, { ...(s || {}), ...(J ? { record: J.forBot } : {}), why, docs: async () => [], attached: [], model: false, app: async () => knows, tools }); };
-    if (bridge) {
-      const a = await bridge.call('askapp', { text, ctx, said: told });
-      let d = (a && a.ok && a.data) || {};
-      /* words AdeeboMeter's examples never had ("my name is Sam", "the capital of Canada"): MindBot reads the sentence first,
-         and what is about the person, the talk or the world stays its answer. So does what AdeeboMeter took for a problem
-         and MindBot didn't ("i feel sad", "my wife left"). No list of such sentences is kept here */
-      if (d.problem || d.strange && (typeof d.text === 'string' && d.text)) {
-        const n = why.length; reply = await ask();
-        if (!measured && isItsOwn(reply, why.slice(n))) d = {}; else if (!d.problem) why.splice(n);
-      }
-      if (typeof d.text === 'string' && d.text) {
-        const chips = Array.isArray(d.chips) ? d.chips : [];
-        let say = d.text;
-        if (Array.isArray(d.did) && d.did[0] === 'cancel' && !(s && s.looks)) {
-          /* a check waiting for Run gets its Not now; one already running is stopped. AdeeboMeter says what happened */
-          const c = await bridge.call('notnow', {}); lastOffer = null;
-          if (c && c.ok && c.data && typeof c.data.say === 'string' && c.data.say) say = c.data.say;
-        } else { lastFlow = flowIn(chips) || (d.keep ? lastFlow : null); lastOffer = d.offer || (d.keep ? lastOffer : null); if (typeof d.ctx === 'string') ctx = d.ctx; }
-        const out = { kind: 'say', text: say };
-        infos.set(out, { by: 'app', mind: asked ? 'set aside' : 'not asked', offer: d.offer || null, chips, go: !!(d.go && d.offer), ms: performance.now() - t0 });
-        if (s && Array.isArray(s.why)) s.why.push('Answered by AdeeboMeter from its own readings, checks, pages and settings on this PC.');
-        return out;
-      }
-      if (typeof d.problem === 'string') problem = d.problem;
-      if (typeof d.maybe === 'string') near = d.maybe;
-    }
-    if (!reply) reply = await ask();
-    let out = ownWords(reply), aside = false;
-    if (s) ownWhy(s.why);
-    if (problem && !measured && out.kind !== 'plan' && out.kind !== 'tools') {
-      /* AdeeboMeter knows this problem, MindBot only had words for it: the live numbers answer */
-      const m = await host.measure(text, { kind: problem, sure: true });
-      if (m) { out = { kind: 'say', ...(m.lead ? { lead: m.lead } : {}), text: m.lines.join('\n') }; aside = true; }
-    }
-    ctx = measured && lastProblem ? JSON.stringify({ did: 'problem:' + lastProblem, q: String(text || '').slice(0, 200) }) : '';
-    /* by: 'measure' when MindBot asked AdeeboMeter for the numbers (its measure hook), else MindBot alone */
-    const info = { by: measured ? 'measure' : 'mindbot', mind: aside ? 'set aside' : measured ? 'read it' : 'answered', offer: reply.offer || (measured && measured.offer) || null, chips: measured && measured.next ? [measured.next] : [] };
-    /* a complaint MindBot only wrote down ("Got it: ...") or took for a question about a kept fact: what AdeeboMeter could do about it is said under it */
-    const kept = near && !measured && out.kind !== 'none' && /^(?:Got it\b|You haven't told me|Okay\. If you want me to keep)/.test(out.text || '');
-    if (kept) { info.mixed = true; out = { ...out, text: out.text + `\nOr did you mean "${near}"? Say yes, or ask it that way.` }; maybe = near; }
-    if (out.kind === 'none') {
-      if (!(out.text || '').trim()) out = { ...out, text: NOT_UNDERSTOOD };
-      if (near && out.text !== ONLY_ENGLISH) { info.mixed = true; out = { ...out, text: out.text + `\nDid you mean "${near}"? Say yes, or ask it that way.` }; maybe = near; }
-    }
-    if (aside) info.by = 'app';
-    info.ms = performance.now() - t0;
-    lastOffer = info.offer || null; lastFlow = flowIn(info.chips);
-    infos.set(out, info);
+    info.ms = performance.now() - t0; infos.set(out, info);
     return out;
   }
   /* every call of MindBot's that takes something away (forget, forgetSource, purge, retract, undo, change ...) empties this page's own
@@ -308,12 +301,6 @@ export function askBot({ mindbot, registry, bridge, store }) {
     : /^(?:forget|purge|retract|undo|change)/.test(String(k)) ? async (...a) => { if (k === 'change' && !takesAway(a[0])) return b[k](...a); const all = k === 'forget' || k === 'purge'; letGo(all); try { return await b[k](...a); } finally { letGo(all); } } : b[k].bind(b)) });
   return { bot: wrapped, info: r => infos.get(r) || null };
 }
-
-/** What MindBot says of its own reading when a sentence is about the person, the talk or the world (its "How I got this"
- *  lines; tools/ask/build.mjs stops when a new pin no longer has them). It kept or recalled something, talked, or found
- *  the answer in what it knows. Anything else ("I don't know that yet") is not its. */
-export const ITS_OWN = ['Read as something you told me', 'Read as small talk', 'From what you told me'];
-export const isItsOwn = (r, why) => !!r && r.kind !== 'none' && (!!r.undo || (r.kind === 'answer' && (r.cites || []).length > 0) || (why || []).some(w => ITS_OWN.some(x => String(w).includes(x))));
 
 /** One conversation. mindbot: the imported package. Returns turn(text) -> { lines, kind, card?, ms, by }. */
 export async function startAsk({ mindbot, registry, bridge, store }) {

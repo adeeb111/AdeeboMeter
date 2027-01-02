@@ -43,9 +43,8 @@ if (!existsSync(join(mb, 'site', 'chat-view.ts'))) throw new Error('Not a MindBo
 if (git('status', '--porcelain')) throw new Error('The MindBot checkout has changes: commit or stash them, so the pin is exactly one commit.');
 const commit = git('rev-parse', 'HEAD'), branch = git('rev-parse', '--abbrev-ref', 'HEAD');
 
-/* the lines Ask knows MindBot's own subjects by (ITS_OWN in ask/adeeboask.js) must still be said by MindBot */
-const its = /ITS_OWN = \[([^\]]*)\]/.exec(readFileSync(join(ask, 'adeeboask.js'), 'utf8')), said = execFileSync('git', ['-C', mb, 'grep', '-hE', 'Read as s|From what you told me', '--', 'src'], { encoding: 'utf8' });
-for (const [, line] of (its ? its[1] : '').matchAll(/'([^']+)'/g)) if (!said.includes(line)) throw new Error('MindBot no longer says "' + line + '": see ITS_OWN in ask/adeeboask.js');
+/* AdeeboMeter answers through its part in MindBot (Host.hear in ask/adeeboask.js): an older MindBot never asks it, and Ask would know nothing of this PC */
+if (!/^\s*hear\?\(/m.test(readFileSync(join(mb, 'src', 'host.ts'), 'utf8'))) throw new Error('This MindBot has no Host.hear: Ask needs one that gives the app a copy of every message');
 
 if (pageOnly) {
   const pinned = (/^commit ([0-9a-f]{40})$/m.exec(readFileSync(join(ask, 'MINDBOT-PIN.txt'), 'utf8')) || [])[1];

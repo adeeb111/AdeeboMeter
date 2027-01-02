@@ -44,7 +44,7 @@ namespace AdeeboMeter
         const string Providers = @"\b(rogers|bell|telus|shaw|videotron|cogeco|fizz|teksavvy|comcast|xfinity|verizon|at&t|spectrum|cox|t-mobile|virgin|vodafone|sky|bt|orange|starlink)\b";
         const string Mon = "(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)";
         const string DateRe = @"\b(?:on )?(?:the )?(?:\d{1,2}(?:st|nd|rd|th)? (?:of )?" + Mon + "|" + Mon + @" \d{1,2}(?:st|nd|rd|th)?)\b(?:,? \d{4}\b)?";
-        const string DayRe = @"\b(?:the )?day before yesterday\b|\byesterday(?: (?:morning|afternoon|evening|night))?\b|\b(?:last|over) ?night\b|\btonight\b|\bthis (?:morning|afternoon|evening|week|month|year)\b|\b(?:(?:over )?(?:the )?)(?:last|past) (?:few |couple of |\d+ )?(?:days?|weeks?|months?|years?|weekend|hours?|minutes?|mins?|mon|tues|wednes|thurs|fri|satur|sun)(?:day)?\b|\b(?:over |on )?the weekend\b|\b(?:on )?(?:mon|tues|wednes|thurs|fri|satur|sun)day(?:'?s)?(?: (?:morning|afternoon|evening|night)(?:'?s)?)?\b|\b\d{4}-\d\d-\d\d\b|\b\d+ (?:minutes?|mins?|hours?|days?|weeks?) ago\b|" + DateRe + @"|\b(?:on )?the \d{1,2}(?:st|nd|rd|th)\b|\btoday\b";
+        const string DayRe = @"\b(?:the )?day before yesterday\b|\byesterday(?: (?:morning|afternoon|evening|night))?\b|\b(?:last|over) ?night\b|\btonight\b|\bthis (?:morning|afternoon|evening|week|month|year)\b|\b(?:(?:over )?(?:the )?)(?:last|past) (?:few |couple of |one |\d+ )?(?:days?|weeks?|months?|years?|weekend|hours?|minutes?|mins?|mon|tues|wednes|thurs|fri|satur|sun)(?:day)?\b|\b(?:over |on )?the weekend\b|\b(?:on )?(?:mon|tues|wednes|thurs|fri|satur|sun)day(?:'?s)?(?: (?:morning|afternoon|evening|night)(?:'?s)?)?\b|\b\d{4}-\d\d-\d\d\b|\b\d+ (?:minutes?|mins?|hours?|days?|weeks?) ago\b|" + DateRe + @"|\b(?:on )?the \d{1,2}(?:st|nd|rd|th)\b|\btoday\b";
         const string ClockRe = @"\b(?:(?:at|around|about|by|since) )?(\d{1,2})(?::(\d\d))? ?(am|pm)\b|\b(?:at|around|about) (\d{1,2})(?::(\d\d))?\b(?! ?(?:%|ms|mb|gb|kb|percent|degrees|times|minutes|hours|days))|\b(\d{1,2}):(\d\d)\b|\b(?:at |around )?(noon|midday|midnight)\b";
         internal static string AppIn(string t, Monitor M)
         {
@@ -209,14 +209,27 @@ namespace AdeeboMeter
         {
             chat = said ?? ""; if (string.IsNullOrWhiteSpace(q) || q.Length > 300 || Is(Tidy(q), ProviderAsk) && (M == null || string.IsNullOrEmpty(M.Isp))) return null;
             Dictionary<string, object> c = null; if (!string.IsNullOrEmpty(ctx) && ctx.Length < 4000) try { c = Json.ParseWhole(ctx) as Dictionary<string, object>; } catch (FormatException) { }
-            var r = Turn(Tidy(q), c ?? new Dictionary<string, object>(), M, checks, lastCall ?? "", 0); if (r != null) { var o = r.Out(); if (Strange(q, M, checks, r.Problem != "" ? "" : r.Did.FirstOrDefault() ?? "")) o["strange"] = true; return o; }
+            var r = Turn(Tidy(q), c ?? new Dictionary<string, object>(), M, checks, lastCall ?? "", 0); if (r != null) { var o = r.Out(); o["covers"] = Took(Tidy(q), r.Problem != "" ? r.Problem : r.Did.FirstOrDefault() ?? "", M, checks); if (Strange(q, M, checks, r.Problem != "" ? "" : r.Did.FirstOrDefault() ?? "")) o["strange"] = true; return o; }
             string near = MoreAsk.IsMatch(Tidy(q)) ? "" : Near(q, M, checks); return near == "" ? null : new Dictionary<string, object> { { "maybe", near } };
         }
         // words its examples never had, or a sentence hardly like any example of what it was taken for: MindBot reads the sentence first, and what is about the person, the talk or the world is its to answer (ask/adeeboask.js)
         static bool Strange(string q, Monitor M, List<object> checks, string id)
         {
-            string t = Tidy(q), f = Regex.Replace(Tokens(t, M, AppIn(t, M), true), @"\s+", " ").Trim(); var m = Model(checks);
+            string t = Tidy(q), f = Regex.Replace(Tokens(t, M, AppIn(t, M), true), @"\s+", " ").Trim(); var m = Model(checks); if (id == "data:apps" && BareData(t)) return false;
             return AdeeboMeter.Ask.Strange(f, m) || said.ContainsKey(id) && Like(f, id) < 0.34;
+        }
+        // what it took the sentence for, in words: the examples most like it, the check's own title, and the day, program and address it read out of it. MindBot counts by these how much of the sentence was taken in, and its judge holds the answer against the others by that (Host.hear): a word that is in none of them wasn't understood here
+        static List<object> Took(string t, string id, Monitor M, List<object> checks)
+        {
+            var l = new List<object>(); if (id == "cancel" || id == "undo" || id == "why") { l.Add(t); return l; } Model(checks); string app = AppIn(t, M), host = HostIn(t), f = Regex.Replace(Tokens(t, M, app, true), @"\s+", " ").Trim(); var w = new HashSet<string>(f.Split(' '));
+            string asks = id.StartsWith("need:", StringComparison.Ordinal) ? "check:" + id.Substring(5) : id;
+            var near = exact.Where(x => x.Value == asks).Select(x => x.Key).OrderByDescending(x => { var e = x.Split(' '); double n = e.Count(w.Contains); return n / (w.Count + e.Length - n); }).ThenBy(x => x, StringComparer.Ordinal).Take(3);
+            foreach (var x in near) l.Add(x.Replace("dayword", "").Replace("appname", app).Replace("hostname", host).Trim());
+            if (asks.StartsWith("check:", StringComparison.Ordinal)) foreach (var c in (checks ?? new List<object>()).OfType<Dictionary<string, object>>()) if (S(c, "id") == asks.Substring(6)) l.Add(S(c, "title"));
+            /* a reading found by its own rule, not by examples: its name, the measures and the times it read; what something is, and what AdeeboMeter is, is the whole sentence */
+            if (l.Count == 0) { int cut = id.IndexOf(':'); string kind = cut > 0 ? id.Substring(0, cut) : ""; if (kind == "def" || kind == "about") l.Add(t); else { l.Add(id.Substring(cut + 1)); foreach (Match x in Regex.Matches(t, @"[a-z][a-z-]+")) if (MetricIn(x.Value) != "") l.Add(x.Value); foreach (Match x in Regex.Matches(t, DayRe + "|" + ClockRe, Ic)) l.Add(x.Value); if (app != "") l.Add(app); } }
+            if (asks.StartsWith("page:", StringComparison.Ordinal)) l.Add("open show " + PageName(asks.Substring(5))); if (TakesTime.Contains(asks)) { foreach (Match m in Regex.Matches(t, DayRe + "|" + ClockRe, Ic)) l.Add(m.Value); }
+            return l;
         }
         // nothing clear: the nearest thing it can do, as a sentence it understands - said only when MindBot has no answer either
         static string Near(string q, Monitor M, List<object> checks)
@@ -276,6 +289,8 @@ namespace AdeeboMeter
             if (depth == 0 && Regex.IsMatch(t, @"^(?:can you |could you )?(?:open|launch|start(?! with)|go to|take me to) \S+(?: \S+){0,2}$", Ic) && HostIn(t) == "") { var r = new R(); r.Did.Add("no:open"); r.Chips.Add(Open("toolbox")); return r.Say("I can't open that: only AdeeboMeter's own pages open from here - Today, Your Wi-Fi, What's running, Internet traffic, Hardware, GPU, My storage, My Security, My Apps, History, Toolbox, Settings..."); }
             return null;
         }
+        // nothing in it but the data this PC used, and when
+        static bool BareData(string t) { return Regex.IsMatch(t, @"\b(?:data|traffic|internet)\b", Ic) && Regex.Replace(Regex.Replace(t, DayRe, " ", Ic), @"\b(?:the|my|of|for|in|from|over|all|total|data|traffic|internet|us(?:e|age|ed)|history|records?|what|is|was|show|me)\b", " ", Ic).Trim() == ""; }
         // what the words themselves settle, whatever the nearest example is
         static string Plain(string t, Monitor M, string near)
         {
@@ -287,6 +302,8 @@ namespace AdeeboMeter
             bool uses = Regex.IsMatch(t, @"\b(?:us(?:e|es|ed|ing|age)|eat\w*|hog\w*|tak(?:e|es|ing)|burn\w*|fill\w*)\b", Ic), who = Regex.IsMatch(t, @"\b(?:what|which|who|how much|biggest|top)\b", Ic), data = Regex.IsMatch(t, @"\b(?:data|bandwidth|gigabytes|internet)\b", Ic); string m = MetricIn(t);
             if (uses && who && Regex.IsMatch(t, @"\b(?:vram|gpu|graphics)\b", Ic) && !near.StartsWith("check:", StringComparison.Ordinal) | near == "check:growth") return "tool:gpu_now";
             if (uses && data && AppIn(t, M) != "" && m != "cpu" && m != "memory") return "data:apps";
+            /* "last month data", "my data history of this week", "how much data did I use last month": more than a day of it is what Windows counted per program, not how it is now and not a calculator of it */
+            if (data && near != "data:apps" && m == "down") { var w = WhenIn(t, DateTime.Now); if (w.Given && !w.Ahead && w.Days > 1 && w.Period != "yesterday" && w.At == DateTime.MinValue && (uses && (near == "" || near == "tool:status" || near.StartsWith("check:", StringComparison.Ordinal)) || BareData(t))) return "data:apps"; }
             if (near == "data:apps" && (m == "cpu" || m == "memory") && !data) return "top:apps";
             if (near == "tool:status" && uses && data && Regex.IsMatch(t, @"^(?:what|which|who)\b", Ic) && !Regex.IsMatch(t, @"\bhow much\b", Ic)) return "data:apps";
             return "";
