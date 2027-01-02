@@ -8288,6 +8288,8 @@ Now: {0}.	এখন: {0}।
 Off: readings that fit your question go along without asking.	বন্ধ: প্রশ্নের সঙ্গে মেলে এমন রিডিং না জিজ্ঞেস করেই চলে যায়।
 On: Ask is in the tray menu, and a problem typed in the search (Ctrl+K) is asked there, in a small window.	চালু: Ask ট্রে মেনুতে আছে, আর সার্চে (Ctrl+K) লেখা সমস্যা সেখানে একটি ছোট উইন্ডোতে জিজ্ঞেস করা হয়।
 On: when this PC's readings would leave it with your question, Ask shows the exact text and waits for Send.	চালু: এই পিসির রিডিং প্রশ্নের সঙ্গে বাইরে গেলে Ask হুবহু লেখাটি দেখায় এবং পাঠান চাপার অপেক্ষা করে।
+Needs your own key first	আগে আপনার নিজের কী দরকার
+Needs a model first	আগে একটি মডেল দরকার
 Online, your own key	অনলাইন, আপনার কী দিয়ে
 Readings from this PC go with your question, to {0}. This is exactly what is sent.	এই পিসির রিডিং আপনার প্রশ্নের সঙ্গে {0}-এ যাবে। ঠিক এটাই পাঠানো হয়।
 Saved for {0}, encrypted for your Windows account. It isn't shown again.	{0}-এর জন্য সংরক্ষিত, আপনার Windows অ্যাকাউন্টের জন্য এনক্রিপ্ট করা। আর দেখানো হয় না।

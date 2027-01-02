@@ -8288,6 +8288,8 @@ Now: {0}.	Ahora: {0}.
 Off: readings that fit your question go along without asking.	Desactivado: las lecturas que encajan con tu pregunta van con ella sin preguntar.
 On: Ask is in the tray menu, and a problem typed in the search (Ctrl+K) is asked there, in a small window.	Activado: Ask está en el menú de la bandeja, y un problema escrito en la búsqueda (Ctrl+K) se pregunta allí, en una ventana pequeña.
 On: when this PC's readings would leave it with your question, Ask shows the exact text and waits for Send.	Activado: cuando las lecturas de este PC saldrían con tu pregunta, Ask muestra el texto exacto y espera a Enviar.
+Needs your own key first	Primero necesita su propia clave
+Needs a model first	Primero necesita un modelo
 Online, your own key	En línea, con tu clave
 Readings from this PC go with your question, to {0}. This is exactly what is sent.	Lecturas de este PC van con tu pregunta a {0}. Esto es exactamente lo que se envía.
 Saved for {0}, encrypted for your Windows account. It isn't shown again.	Guardada para {0}, cifrada para tu cuenta de Windows. No se vuelve a mostrar.

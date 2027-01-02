@@ -44,10 +44,19 @@ const bridge = {
 
 /* ---------------------------------------------------------------- the theme: AdeeboMeter's colours as "System" */
 try { const t = localStorage.getItem('mindbot.theme'); if (t) document.documentElement.dataset.theme = t; } catch { /* the app's */ }
+/* the app's accent, moved towards white or black only as far as it takes to be read on a card (4.5 to 1): buttons, links and lines use it */
+const light = (h: string) => [1, 3, 5].reduce((s, i, k) => { const c = parseInt(h.slice(i, i + 2), 16) / 255; return s + [0.2126, 0.7152, 0.0722][k] * (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4); }, 0);
+const contrast = (a: string, b: string) => { const x = light(a), y = light(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+function readable(accent: string, card: string): string {
+  if (![accent, card].every(x => /^#[0-9a-f]{6}$/i.test(x || ''))) return accent;
+  const to = light(card) < 0.18 ? 255 : 0;
+  for (let k = 0; k <= 20; k++) { const h = '#' + [1, 3, 5].map(i => { const c = parseInt(accent.slice(i, i + 2), 16); return Math.round(c + (to - c) * k / 20).toString(16).padStart(2, '0'); }).join(''); if (contrast(h, card) >= 4.5) return h; }
+  return accent;
+}
 function appColours(c: Record<string, string> | undefined) {
   if (!c) return;
   const sheet = [...document.styleSheets].find(s => /adeeboask\.css/.test(s.href || ''));
-  const v = { ink: c.ink, text: c.ink, muted: c.muted, line: c.line, bg: c.bg, card: c.card, accent: c.blue, soft: c.soft };
+  const v = { ink: c.ink, text: c.ink, muted: c.muted, line: c.line, bg: c.bg, card: c.card, accent: readable(c.blue, c.card), soft: c.soft };
   const body = Object.entries(v).filter(([, x]) => /^#[0-9a-f]{6}$/i.test(x || '')).map(([k, x]) => `--${k}: ${x};`).join(' ');
   /* CSSOM, so the page's Content-Security-Policy needs no inline styles for it */
   /* the browser's own parts (scroll bars, the text box's caret and selection) follow a dark app theme too */
@@ -72,7 +81,9 @@ function summary(text: string): string {
 let registryNow: Msg = {};
 function showBrain(b: Msg | undefined) {
   if (!b) return; registryNow.brain = b;
-  $('brain').querySelector('span')!.textContent = b.id === 'local' && b.model ? b.model : b.name;
+  const who = b.id === 'local' && b.model ? b.model : b.name, at = $('brain');
+  at.querySelector('span')!.textContent = b.ready === false ? `${b.name}: set up` : who; at.classList.toggle('unset', b.ready === false);
+  at.setAttribute('aria-label', `Who answers: ${b.ready === false ? `${b.name}, not set up yet` : who}. Change`); at.title = b.ready === false ? `${b.name} isn't set up yet, so MindBot answers` : `${who} answers. Choose another`;
   document.querySelector('.fine')!.textContent = b.foot; $<HTMLTextAreaElement>('q').placeholder = b.id === 'mindbot' ? 'What\'s wrong? Ask in English' : 'What\'s wrong?';
 }
 let view: ReturnType<typeof chatView> | null = null;
@@ -178,7 +189,7 @@ const ready = (async () => {
   view.draw();
 
   /* AdeeboMeter's own menu, over this page: nothing in the page can choose */
-  $('brain').addEventListener('click', () => { const r = $('brain').getBoundingClientRect(), k = devicePixelRatio; void call('modelmenu', { x: Math.round(r.left * k), y: Math.round(r.top * k) }); });
+  $('brain').addEventListener('click', () => { const r = $('brain').getBoundingClientRect(), k = devicePixelRatio; void call('modelmenu', { x: Math.round(r.right * k), y: Math.round(r.bottom * k) }); });
   $('copy').addEventListener('click', async () => {
     const s = $('copy').querySelector('span')!;
     try { await navigator.clipboard.writeText(`Ask (MindBot ${registry.mindbot || ''})\n\n` + view!.text()); s.textContent = 'Copied'; } catch { s.textContent = 'Copy failed'; }
@@ -222,7 +233,7 @@ async function benchAsk(m: Msg) {
 if (wv) wv.addEventListener('message', (e: MessageEvent) => {
   let m: Msg; try { m = JSON.parse(e.data); } catch { return; }
   if (m.t === 'reply') { const f = waiting.get(m.id); if (f) { waiting.delete(m.id); f(m); } return; }
-  if (m.t === 'brain') showBrain(m.brain);
+  if (m.t === 'brain') { showBrain(m.brain); if (m.brain && m.brain.ready !== false) $<HTMLTextAreaElement>('q').focus(); }   /* chosen: straight back to typing */
   if (m.t === 'ask') void benchAsk(m);
   /* Ctrl+K in AdeeboMeter: a problem typed in its search, asked here as if typed and sent */
   if (m.t === 'type' && typeof m.text === 'string' && m.text.trim()) { const q = $<HTMLTextAreaElement>('q'); q.value = m.text.slice(0, 2000); $<HTMLFormElement>('ask').requestSubmit(); }

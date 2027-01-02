@@ -1,7 +1,18 @@
 /* Ask: only what AdeeboMeter adds to MindBot's own stylesheet (mindbot.css, copied unchanged by
    tools/ask/build.mjs). AdeeboMeter's colours are set as the "System" theme from the app at start (tools/ask/main.ts). */
 .brand small { white-space: nowrap; }
+/* the words on a main button: the card's colour, which the accent is always readable on */
+.chip.offer-primary { color: var(--card); }
 .tool.sure span { color: var(--accent); font-weight: 600; }
+
+/* who answers, at the top: a press opens AdeeboMeter's own menu right under it (AskWindow.Model.cs) */
+.end { min-width: 0; }
+.who { display: inline-flex; align-items: center; gap: 4px; min-width: 0; max-width: 200px; height: 36px; padding: 0 8px 0 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--ink); font-size: 14px; font-weight: 500; cursor: pointer; }
+.who span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.who svg { flex: none; width: 16px; height: 16px; fill: none; stroke: var(--muted); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.who.unset span { color: var(--muted); }
+@media (hover: hover) { .who:hover { border-color: color-mix(in srgb, var(--accent) 50%, var(--line)); } }
+@media (max-width: 420px) { .who { font-size: 13px; padding: 0 4px 0 8px; } }
 /* the scroll bars follow the page's colours (the browser's own are dark grey on a light page) */
 :root { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--muted) 45%, transparent) transparent; }
 

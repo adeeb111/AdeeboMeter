@@ -8288,6 +8288,8 @@ Now: {0}.	الآن: {0}.
 Off: readings that fit your question go along without asking.	متوقف: القراءات المناسبة لسؤالك تُرسل معه دون سؤال.
 On: Ask is in the tray menu, and a problem typed in the search (Ctrl+K) is asked there, in a small window.	مفعّل: Ask في قائمة شريط النظام، والمشكلة المكتوبة في البحث (Ctrl+K) تُسأل هناك في نافذة صغيرة.
 On: when this PC's readings would leave it with your question, Ask shows the exact text and waits for Send.	مفعّل: عندما ستغادر قراءات هذا الكمبيوتر مع سؤالك، يعرض Ask النص بالضبط وينتظر الضغط على إرسال.
+Needs your own key first	يحتاج أولًا إلى مفتاحك الخاص
+Needs a model first	يحتاج أولًا إلى نموذج
 Online, your own key	عبر الإنترنت، بمفتاحك
 Readings from this PC go with your question, to {0}. This is exactly what is sent.	قراءات من هذا الكمبيوتر تُرسل مع سؤالك إلى {0}. هذا ما يُرسل بالضبط.
 Saved for {0}, encrypted for your Windows account. It isn't shown again.	محفوظ لـ {0}، مشفّر لحساب Windows الخاص بك. لا يُعرض مرة أخرى.

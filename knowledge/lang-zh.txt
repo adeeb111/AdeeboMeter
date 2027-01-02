@@ -8288,6 +8288,8 @@ Now: {0}.	当前：{0}。
 Off: readings that fit your question go along without asking.	关闭：与问题相关的读数会直接随问题发送，不再询问。
 On: Ask is in the tray menu, and a problem typed in the search (Ctrl+K) is asked there, in a small window.	开启：Ask 位于托盘菜单中，在搜索（Ctrl+K）里输入的问题会在小窗口中向它提问。
 On: when this PC's readings would leave it with your question, Ask shows the exact text and waits for Send.	开启：此电脑的读数将随问题发出时，Ask 会显示确切文字并等待您按“发送”。
+Needs your own key first	需要先填入您自己的密钥
+Needs a model first	需要先选择模型
 Online, your own key	在线，使用您的密钥
 Readings from this PC go with your question, to {0}. This is exactly what is sent.	此电脑的读数将随问题发送给 {0}。以下就是发送的确切内容。
 Saved for {0}, encrypted for your Windows account. It isn't shown again.	已为 {0} 保存，并针对您的 Windows 账户加密。不会再次显示。

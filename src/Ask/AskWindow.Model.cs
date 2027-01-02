@@ -24,7 +24,7 @@ namespace AdeeboMeter
 
         static Dictionary<string, object> BrainState()
         {
-            var p = AskModel.Now(); return new Dictionary<string, object> { { "id", p.Id }, { "name", p.Name }, { "model", p.Model }, { "leaves", p.Leaves }, { "foot", AskModel.Foot(p) } };
+            var p = AskModel.Now(); return new Dictionary<string, object> { { "id", p.Id }, { "name", p.Name }, { "model", p.Model }, { "leaves", p.Leaves }, { "ready", AskModel.NotReady(p) == "" }, { "foot", AskModel.Foot(p) } };
         }
         static void BrainChanged()
         {
@@ -40,7 +40,8 @@ namespace AdeeboMeter
             string[] sub = { L.T("Built in, on this PC"), "Ollama, LM Studio", L.T("Online, your own key"), L.T("Online, your own key") };
             for (int i = 0; i < AskModel.Ids.Length; i++)
             {
-                string id = AskModel.Ids[i]; var it = Menus.Add(m, L.T(AskModel.Names[i]), sub[i], delegate
+                string id = AskModel.Ids[i]; var pick = AskModel.Of(id); string line = id == "local" && pick.Model != "" ? pick.Model : sub[i]; if (AskModel.NotReady(pick) != "") line = AskModel.IsOnline(id) ? L.T("Needs your own key first") : L.T("Needs a model first");
+                var it = Menus.Add(m, L.T(AskModel.Names[i]), line, delegate
                 {
                     AskModel.Choose(id); var open2 = OpenPage; if (AskModel.NotReady(AskModel.Now()) != "" && open2 != null) open2("settings:intelligence");   /* its key or its model is still missing: where that is set */
                 });
@@ -48,7 +49,7 @@ namespace AdeeboMeter
             }
             m.Items.Add(new ToolStripSeparator()); m.Items.Add(L.T("Settings") + " › " + L.T("Intelligence"), null, delegate { var o = OpenPage; if (o != null) o("settings:intelligence"); });
             Menus.LetGo(m); object x, y; double dx = a.TryGetValue("x", out x) && x is double ? (double)x : 0, dy = a.TryGetValue("y", out y) && y is double ? (double)y : 0;
-            m.Show(this, new Point((int)Math.Max(0, Math.Min(ClientSize.Width, dx)), (int)Math.Max(0, Math.Min(ClientSize.Height, dy))), ToolStripDropDownDirection.AboveRight);
+            m.Show(this, new Point((int)Math.Max(0, Math.Min(ClientSize.Width, dx)), (int)Math.Max(0, Math.Min(ClientSize.Height, dy))), ToolStripDropDownDirection.BelowLeft);
         }
 
         void StripFor(string full)
