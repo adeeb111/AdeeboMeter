@@ -1,2 +1,0 @@
-import{e}from"./chunk-BFKS47OS.js";import"./chunk-HUPG3KXP.js";import"./chunk-HXMYL4OU.js";import"./chunk-YUAF6EF3.js";import"./chunk-FA3U4AA7.js";import"./chunk-UAE4577C.js";import"./chunk-ZZ3AYQHX.js";import"./chunk-PZIIQEWS.js";var i=/\byear\s+is\s+it\s*\??\s*$/i,s=120;async function a(n,r=new Date){let t=n.trim();return!t||t.length>s||t.includes(`
-`)?!1:e(t)?!0:i.test(t)?!1:(await(await import("./exact-UBXWP2DS.js")).workings(t,{now:r})).length?!0:(await import("./talk-OBSHWJUA.js")).onlyThanksOrBye(t)}export{a as exactAlone};

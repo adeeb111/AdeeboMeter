@@ -1,12 +1,12 @@
-commit ef0e8076ef81c900491aa120eceb91b8614aa8dd
+commit d19f2910702df24e366fb41e1ab78aeaf1ec9e30
 MindBot pinned for Ask (branch HEAD when built).
 repo     github.com/adeeb111/MindBot
-version  1.2.0-beta.1, the small package: dist/mindbot, no reading model (MINDBOT_MODEL=0)
-built    node tools/ask/build.mjs <checkout>: npm run build:lib -> ask/mindbot (657 files); site/chat-view, mind-view,
+version  1.2.0-beta.3, the small package: dist/mindbot, no reading model (MINDBOT_MODEL=0)
+built    node tools/ask/build.mjs <checkout>: npm run build:lib -> ask/mindbot (668 files); site/chat-view, mind-view,
          mind-map + tools/ask/main.ts -> ask/app.js; site/style.css + the screens' styles -> ask/mindbot.css
-tree     sha256 of every file's sha256, sorted by path: 72c050e645869fbf
+tree     sha256 of every file's sha256, sorted by path: fc81cc5c5468e8c3
          check: node tools/ask/build.mjs --check  (the same on Windows and Linux; files are kept byte for byte, .gitattributes)
 options  createMindBot({ host, space: 'adeebometer', autoStudy: false }); respond(..., { model: false })
          research is not passed at all, so the research engine and research.conversation are off.
-page     no Academy and no files: that screen, its styles, Memory's lessons and files are left out (asAsk in tools/ask/build.mjs)
+page     no Academy and no files; the package's Journey (ask/mindbot/journey.js, number 2) in place of its Memory screen (asAsk in tools/ask/build.mjs)
 Never edit files under ask/mindbot, ask/app.js or ask/mindbot.css. To move the pin: check out the new commit, run this again.
