@@ -6908,6 +6908,7 @@ Virtual machines	Machines virtuelles
 Code	Code
 This week	Cette semaine
 This year	Cette année
+Newer	Plus récent
 Older	Plus ancien
 Size	Taille
 What each app takes on the disk, and what it's doing. Nothing is changed for you.	Ce que chaque appli occupe sur le disque, et ce qu'elle fait. Rien n'est modifié pour vous.

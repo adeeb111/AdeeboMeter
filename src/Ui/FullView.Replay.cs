@@ -54,6 +54,8 @@ namespace AdeeboMeter
             replayPage = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Page, Visible = false };
             replayCanvas = new DB { Name = "replayCanvas", Dock = DockStyle.Fill, BackColor = Theme.Page, AutoScroll = true };
             replayCanvas.Paint += delegate(object s, PaintEventArgs e) { Prep(e.Graphics); PaintReplay(e.Graphics); }; Wire(replayCanvas);
+            replayCanvas.MouseDown += delegate(object s, MouseEventArgs e) { if (e.Button == MouseButtons.Left && DialHit(e.Location)) DialDown(e.Location); }; replayCanvas.MouseMove += delegate(object s, MouseEventArgs e) { if (e.Button == MouseButtons.Left) DialMove(e.Location); else { DialUp(); DayPoint(1, e.Location, false); } };
+            replayCanvas.MouseUp += delegate { DialUp(); }; replayCanvas.MouseClick += delegate(object s, MouseEventArgs e) { if (e.Button == MouseButtons.Left) DayPoint(1, e.Location, true); }; replayCanvas.MouseLeave += delegate { if (!TouchPan.Finger()) DayPoint(1, new Point(-9999, -9999), false); };
             MouseEventHandler seek = delegate(object s, MouseEventArgs e)
             {
                 if (e.Button != MouseButtons.Left) { replayDrag = false; return; }
@@ -61,20 +63,20 @@ namespace AdeeboMeter
                 var hit = replayTrack; hit.Inflate(0, 10 * S);
                 if (e.Clicks > 0 || replayDrag) { if (!hit.Contains(pt) && !replayDrag) return; replayDrag = true; }
                 else return;
-                if (replayTrack.Width > 0) ReplayAt((pt.X - replayTrack.X) / replayTrack.Width);
+                if (knobGo != null && knobGo.Runs) Motion.Stop(replayCanvas, "knob"); if (replayTrack.Width > 0) ReplayAt((pt.X - replayTrack.X) / replayTrack.Width);
             };
             replayCanvas.MouseDown += seek; replayCanvas.MouseMove += seek;
             replayCanvas.MouseUp += delegate { replayDrag = false; };
             /* a finger on the slider drags it; anywhere else it scrolls the page (Touch.cs) */
-            replayCanvas.TouchGrab = pt => { var sp = replayCanvas.AutoScrollPosition; var hit = replayTrack; hit.Inflate(0, 14 * S); return replayTrack.Width > 0 && hit.Contains(pt.X - sp.X, pt.Y - sp.Y); };
-            replayCanvas.TouchDrag = pt => { var sp = replayCanvas.AutoScrollPosition; if (replayTrack.Width > 0) ReplayAt(Math.Max(0, Math.Min(1, (pt.X - sp.X - replayTrack.X) / replayTrack.Width))); };
+            replayCanvas.TouchGrab = pt => { if (DialHit(pt)) { DialDown(pt); return true; } var sp = replayCanvas.AutoScrollPosition; var hit = replayTrack; hit.Inflate(0, 14 * S); return replayTrack.Width > 0 && hit.Contains(pt.X - sp.X, pt.Y - sp.Y); };
+            replayCanvas.TouchUp = delegate { DialUp(); }; replayCanvas.TouchDrag = pt => { if (dialGrab != int.MinValue) { DialMove(pt); return; } var sp = replayCanvas.AutoScrollPosition; if (replayTrack.Width > 0) ReplayAt(Math.Max(0, Math.Min(1, (pt.X - sp.X - replayTrack.X) / replayTrack.Width))); };
             replayPage.Controls.Add(replayCanvas);
             return replayPage;
         }
 
         int replayGen; DateTime replayLoadedAt; double replayGap = -1;
         // AM-CG-268: deleting history forgets every loaded day here and on the widget; a load still running is ignored
-        internal void ReplayForget() { replayGen++; replayDay = null; replayData = null; replayIdx = -1; replayMed = new double[History.Cols]; replayKey = ""; replayGap = -1; replayLoading = false; pendingAt = -1; rewindIdx = -1; AppCtx.Rewind = null; if (replayCanvas != null) replayCanvas.Invalidate(); }
+        internal void ReplayForget() { replayGen++; replayDay = null; replayData = null; replayIdx = -1; replayMed = new double[History.Cols]; replayKey = ""; replayGap = -1; replayLoading = false; dialPick = null; pendingAt = -1; rewindIdx = -1; AppCtx.Rewind = null; if (replayCanvas != null) replayCanvas.Invalidate(); }
         // a calendar of the days history still keeps (bold), for anything older than the chips
         DateTime? PickHistoryDay(List<DateTime> days)
         {
@@ -91,18 +93,23 @@ namespace AdeeboMeter
             if (replayDay == null) { replayDay = DateTime.Today; replayData = null; }
             // AM-CG-270: today keeps growing - coming back after a minute reads it again, keeping the cursor where it was
             bool refresh = replayData != null && !replayExample && replayDay == DateTime.Today && (DateTime.UtcNow - replayLoadedAt).TotalSeconds > 60;
-            if ((replayData == null || refresh) && !replayLoading)
+            if (replayData == null) dialPick = null;
+            if ((replayData == null || refresh) && !replayLoading && dialPick == null)
             {
                 // read the day's file off the UI thread - a full day is ~1,400 lines
                 replayLoading = true; var day = replayDay.Value; int gen = ++replayGen; double keepSec = refresh && replayIdx >= 0 && replayIdx < replayData.M.Count ? replayData.M[replayIdx][0] : -1; bool atEnd = refresh && replayIdx == replayData.M.Count - 1;
-                System.Threading.Tasks.Task.Factory.StartNew(() =>
-                {
-                    History.Day d = null; var med = new double[History.Cols];
-                    try { d = History.Load(day); for (int c = 0; c < History.Cols; c++) med[c] = Median(d, c); } catch (Exception e) { Program.Log("replay: " + e.Message); d = new History.Day(); }   /* a day that can't be read shows as empty - never "Reading that day..." forever */
-                    try { BeginInvoke((Action)delegate { if (gen != replayGen) return; replayLoading = false; if (replayDay != day || d == null) { if (replayDay != day) ReplayOpen(); return; } replayData = d; replayExample = false; replayMed = med; replayLoadedAt = DateTime.UtcNow; replayIdx = d.M.Count - 1; if (keepSec >= 0 && !atEnd) { int ki = d.M.FindIndex(rw => rw[0] >= keepSec); if (ki >= 0) replayIdx = ki; } if (pendingAt >= 0) { double f = pendingAt; pendingAt = -1; ReplayAt(f); } replayCanvas.Invalidate(); }); } catch { replayLoading = false; }
-                });
+                ReplayRead(day, gen, keepSec, atEnd);
             }
             replayCanvas.Invalidate();
+        }
+        void ReplayRead(DateTime day, int gen, double keepSec, bool atEnd)
+        {
+            System.Threading.Tasks.Task.Factory.StartNew(() =>
+            {
+                History.Day d = null; var med = new double[History.Cols];
+                try { d = History.Load(day); for (int c = 0; c < History.Cols; c++) med[c] = Median(d, c); } catch (Exception e) { Program.Log("replay: " + e.Message); d = new History.Day(); }   /* a day that can't be read shows as empty - never "Reading that day..." forever */
+                try { BeginInvoke((Action)delegate { if (gen != replayGen) return; replayLoading = false; if (dialPick == day) { dialPick = null; replayDay = day; } if (replayDay != day || d == null) { if (replayDay != day) ReplayOpen(); return; } replayData = d; replayExample = false; replayMed = med; replayLoadedAt = DateTime.UtcNow; replayIdx = d.M.Count - 1; if (keepSec >= 0 && !atEnd) { int ki = d.M.FindIndex(rw => rw[0] >= keepSec); if (ki >= 0) replayIdx = ki; } if (pendingAt >= 0) { double f = pendingAt; pendingAt = -1; ReplayAt(f); } replayCanvas.Invalidate(); }); } catch { replayLoading = false; }
+            });
         }
         // f = 0..1 across the day (by time of day, like the chart)
         void ReplayAt(double f)
@@ -112,10 +119,10 @@ namespace AdeeboMeter
             double sec = Math.Max(0, Math.Min(1, f)) * 86400; int best = 0; double bd = double.MaxValue;
             for (int i = 0; i < d.M.Count; i++) { double dd = Math.Abs(d.M[i][0] - sec); if (dd < bd) { bd = dd; best = i; } }
             double gap = bd > 180 ? sec : -1;   /* AM-CG-264: more than 3 minutes from any reading: say so, don't pass the nearest off as that time */
-            if (best != replayIdx || gap != replayGap) { replayIdx = best; replayGap = gap; replayCanvas.Invalidate(); }
+            if (best != replayIdx || gap != replayGap) { replayIdx = best; replayGap = gap; ReplayMoved(); }
         }
-        void ReplayStep(int by) { var d = replayData; if (d == null || d.M.Count == 0) return; double now = replayGap >= 0 ? replayGap : d.M[Math.Max(0, Math.Min(d.M.Count - 1, replayIdx))][0]; ReplayAt(Math.Max(0, Math.Min(86399, now + by * 60.0)) / 86400.0); }   /* T90-2: "+10 min" is ten minutes on the clock - a gap says "No recording at", it isn't skipped */
-        void ReplayNextProblem(int dir) { int i = ProblemFrom(dir); if (i >= 0) { replayIdx = i; replayGap = -1; replayCanvas.Invalidate(); } }
+        void ReplayStep(int by) { var d = replayData; if (d == null || d.M.Count == 0) return; double now = replayGap >= 0 ? replayGap : d.M[Math.Max(0, Math.Min(d.M.Count - 1, replayIdx))][0]; KnobGlide(delegate { ReplayAt(Math.Max(0, Math.Min(86399, now + by * 60.0)) / 86400.0); }); }   /* T90-2: "+10 min" is ten minutes on the clock - a gap says "No recording at", it isn't skipped */
+        void ReplayNextProblem(int dir) { int i = ProblemFrom(dir); if (i >= 0) KnobGlide(delegate { replayIdx = i; replayGap = -1; ReplayMoved(); }); }
         internal static Situation.Kind ReplayWhy(string code, out double pct)
         {
             var p = (code ?? "").Split(':'); Situation.Kind k; if (p.Length < 2 || !double.TryParse(p[1], NumberStyles.Float, CultureInfo.InvariantCulture, out pct)) pct = double.NaN;
@@ -177,21 +184,7 @@ namespace AdeeboMeter
                 }
                 // day chips
                 var days = (HistDays(replayCanvas) ?? new List<DateTime>()).ToList();   /* review (perf): read on a worker, at most once a minute */ if (replayDay != null && !days.Contains(replayDay.Value)) days.Insert(0, replayDay.Value);
-                // AM-CG-267: the newest days as chips (wrapping on a narrow window), and Older... for every other kept day
-                float cx = x; var shown = days.Take(8).ToList(); if (replayDay != null && !shown.Contains(replayDay.Value)) shown.Add(replayDay.Value);
-                var chips = shown.Select(d0 => Tuple.Create(d0, d0 == DateTime.Today ? "Today" : d0 == DateTime.Today.AddDays(-1) ? "Yesterday" : d0.ToString(AdeeboMeter.Draw.Loc("ddd d MMM"), CultureInfo.CurrentCulture))).ToList();
-                if (days.Count > 8) chips.Add(Tuple.Create(DateTime.MinValue, L.T("Older...")));
-                foreach (var ch in chips)
-                {
-                    var dd = ch.Item1; string t = ch.Item2;
-                    var ts = g.MeasureString(t, Draw.fBody); if (cx > x && cx + ts.Width + 22 * S > x + w) { cx = x; y += 36 * S; }
-                    var cr = new RectangleF(cx, y, ts.Width + 22 * S, 28 * S); bool on = replayDay == dd;
-                    using (var tb = new SolidBrush(Kit.Pick(g, cr, on))) Draw.Str(g, t, Draw.fBody, tb, cx + 11 * S, y + (28 * S - ts.Height) / 2);
-                    if (dd == DateTime.MinValue) ActNamed(replayCanvas, cr, delegate { var pick = PickHistoryDay(days); if (pick != null) { replayDay = pick; replayData = null; replayExample = false; ReplayOpen(); } }, t);
-                    else ActNamed(replayCanvas, cr, delegate { replayDay = dd; replayData = null; replayExample = false; ReplayOpen(); }, t);
-                    cx += cr.Width + 8 * S;
-                }
-                y += 42 * S;
+                y = PaintDial(g, days, x, y, w);   /* every kept day in one row (FeelHistory.cs); Older... opens the calendar */
                 var data = replayData;
                 if (replayExample && data != null)
                 {
@@ -204,7 +197,7 @@ namespace AdeeboMeter
                 if (data == null || data.M.Count == 0)
                 {
                     string t = replayLoading || (data == null && Cfg.History) ? L.T("Reading that day...") : Cfg.History ? Voice.P("Nothing recorded for this day yet - history writes one line a minute, so give it a few minutes.", "No history for this day yet (one line is written per minute).") : Voice.P("History is off, so there's nothing to replay. Turn it on in Settings - it stays on this PC and deletes itself after the days you choose.", "History is off. Enable it in Settings to replay past minutes.");
-                    if (replayLoading || (data == null && Cfg.History)) Draw.Str(g, t, Draw.fBody, muted, new RectangleF(x, y, w, 60 * S)); else y = Kit.Empty(g, x, y, w, "time", "mine", Cfg.History ? "Nothing for this day yet" : "History is off", t, null);
+                    if (replayLoading || (data == null && Cfg.History)) { Draw.Str(g, t, Draw.fBody, muted, new RectangleF(x, y, w, 60 * S)); Skel.Rows(g, replayCanvas, "day", x, y + 30 * S, w, 4, 54 * S); } else y = Kit.Empty(g, x, y, w, "time", "mine", Cfg.History ? "Nothing for this day yet" : "History is off", t, null);
                     if (!replayLoading && !(data == null && Cfg.History))
                     {
                         // nothing yet: show what a day looks like - made-up, under a banner
@@ -219,7 +212,7 @@ namespace AdeeboMeter
                     var n0 = new Size(0, (int)(y + 80 * S)); if (replayCanvas.AutoScrollMinSize != n0) replayCanvas.AutoScrollMinSize = n0;
                     return;
                 }
-                if (!replayExample) PageUsed("replay");
+                Skel.End(replayCanvas, "day"); if (!replayExample) PageUsed("replay");
                 if (replayIdx < 0 || replayIdx >= data.M.Count) replayIdx = data.M.Count - 1;
                 var row = data.M[replayIdx]; double sec = row[0];
                 var at = replayDay.Value.Date.AddSeconds(sec);
@@ -231,20 +224,17 @@ namespace AdeeboMeter
                 float chh = 196 * S; string key = replayDay.Value.ToString("yyyyMMdd", CultureInfo.InvariantCulture) + "|" + (int)w + "|" + Theme.Dark + "|" + data.M.Count;
                 if (replayBmp == null || replayKey != key)
                 {
-                    if (replayBmp != null) replayBmp.Dispose();
-                    replayBmp = new Bitmap(Math.Max(1, (int)w), Math.Max(1, (int)chh)); replayKey = key;
-                    using (var bg = Graphics.FromImage(replayBmp)) { Prep(bg); bg.Clear(Theme.Card); PaintDayChart(bg, data, 0, 0, w, true); }   /* 26 Dec: already on a card - a second one left grey corners */
+                    bool had = replayBmp != null; if (replayBmp != null) replayBmp.Dispose();
+                    replayBmp = new Bitmap(Math.Max(1, (int)w), Math.Max(1, (int)chh), System.Drawing.Imaging.PixelFormat.Format32bppPArgb); replayKey = key;
+                    using (var bg = Graphics.FromImage(replayBmp)) { Prep(bg); bg.Clear(Theme.Card); PaintDayChart(bg, data, 0, 0, w, true); } DayTurned(1, data, replayDay.Value.Date, w, had);   /* 26 Dec: already on a card - a second one left grey corners */
                 }
-                g.DrawImageUnscaled(replayBmp, (int)x, (int)y);
-                var plot = DayChart.Plot(x, y, w, S); replayTrack = DayChart.Bar(x, y, w, S);   /* 26 Dec: the day's bar is the slider - one line to read and to drag, not two */
-                float cxr = replayTrack.X + (float)(sec / 86400.0) * replayTrack.Width, knobY = replayTrack.Y + replayTrack.Height / 2;
-                using (var cur = new Pen(Theme.Ink, 1.5f * S)) g.DrawLine(cur, cxr, plot.Y, cxr, knobY);
-                using (var kb = new SolidBrush(Theme.Card)) using (var kp = new Pen(Theme.Blue, 2.5f * S)) { g.FillEllipse(kb, cxr - 9 * S, knobY - 9 * S, 18 * S, 18 * S); g.DrawEllipse(kp, cxr - 9 * S, knobY - 9 * S, 18 * S, 18 * S); }
+                replayTrack = DayChart.Bar(x, y, w, S);   /* 26 Dec: the day's bar is the slider - one line to read and to drag, not two */
+                float cxr = replayTrack.X + (float)(sec / 86400.0) * replayTrack.Width, knobY = replayTrack.Y + replayTrack.Height / 2; float chx = x, chy = y, chw = w; PaintReplayChart(g, data, x, y, w); LiveSpot(replayCanvas, "replay.chart", new RectangleF(x - 10 * S, y, w + 20 * S, chh), Theme.Card, gg => PaintReplayChart(gg, data, chx, chy, chw)); replayUnder = y + chh + 4 * S;
                 knobAt = new PointF(cxr, knobY);   /* review L-9: a new device or a Wi-Fi hop bursts from the minute on the slider */
                 Hint(replayCanvas, new RectangleF(ox, y, ow - 6 * S, 40 * S), "replay.SLIDER");
                 y += chh + 14 * S;
                 // step buttons, and the minute shown at the right
-                cx = x;
+                float cx = x;
                 // review ML-4 / L-10: translated step labels, and short ones when the full row would run into the time
                 string mn = " " + L.T("min"); string hmT = at.ToString(AdeeboMeter.Draw.Loc("HH:mm"), CultureInfo.CurrentCulture); float hmW = g.MeasureString(hmT, Draw.fHead).Width + 16 * S;
                 var steps = new[] { Tuple.Create("‹ " + L.T("Previous problem"), -999), Tuple.Create("−10" + mn, -10), Tuple.Create("−1" + mn, -1), Tuple.Create("+1" + mn, 1), Tuple.Create("+10" + mn, 10), Tuple.Create(L.T("Next problem") + " ›", 999) };

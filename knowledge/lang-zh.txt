@@ -6900,6 +6900,7 @@ Virtual machines	虚拟机
 Code	代码
 This week	本周
 This year	今年
+Newer	较新
 Older	更早
 Size	大小
 What each app takes on the disk, and what it's doing. Nothing is changed for you.	每个应用在磁盘上占多少空间、正在做什么。不会替你更改任何东西。

@@ -6900,6 +6900,7 @@ Virtual machines	ভার্চুয়াল মেশিন
 Code	কোড
 This week	এই সপ্তাহে
 This year	এই বছরে
+Newer	নতুনতর
 Older	আরও পুরোনো
 Size	আকার
 What each app takes on the disk, and what it's doing. Nothing is changed for you.	প্রতিটি অ্যাপ ডিস্কে কতটা নেয় আর কী করছে। আপনার হয়ে কিছুই বদলানো হয় না।

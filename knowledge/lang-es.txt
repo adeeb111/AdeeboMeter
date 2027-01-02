@@ -6900,6 +6900,7 @@ Virtual machines	Máquinas virtuales
 Code	Código
 This week	Esta semana
 This year	Este año
+Newer	Más reciente
 Older	Más antiguos
 Size	Tamaño
 What each app takes on the disk, and what it's doing. Nothing is changed for you.	Lo que ocupa cada app en el disco y lo que está haciendo. No se cambia nada por ti.

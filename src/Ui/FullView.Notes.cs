@@ -114,7 +114,7 @@ namespace AdeeboMeter
                     if (NoteDeep(n) != "" && noteOpen.Contains(n.Of ?? n))
                     {
                         var h3 = Draw.Measure(NoteDeep(n), Draw.fSmall, (int)tw).Height; var mr = new RectangleF(tx - 8 * S, ty + 4 * S, tw + 16 * S, h3 + 6 * S);
-                        Theme.Fill(g, mr, 8 * S, Theme.Soft); Draw.Str(g, NoteDeep(n), Draw.fSmall, sub, new RectangleF(tx, ty + 7 * S, tw, h3 + 2 * S));
+                        PaintNoteDeep(g, n.Of ?? n, NoteDeep(n), mr, tx);
                     }
                     // the buttons, right: Open (where the balloon's click went), Details (the longer how-to)
                     float bx = x + w - pad, by = top - 2 * S;
@@ -127,7 +127,7 @@ namespace AdeeboMeter
                     {
                         var nn = n.Of ?? n; bool open = noteOpen.Contains(nn);   /* 19 Dec PC review: Recent hands out copies - "open" is kept by the live line */
                         var r = Pill(g, open ? L.T("Hide") : L.T("Details"), bx, by, open);
-                        Act(changesCanvas, r, delegate { if (!noteOpen.Remove(nn)) noteOpen.Add(nn); changesCanvas.Invalidate(); }, L.T("Details") + ": " + n.Title);
+                        Act(changesCanvas, r, delegate { if (!noteOpen.Remove(nn)) { noteOpen.Add(nn); NoteOpens(nn); } changesCanvas.Invalidate(); }, L.T("Details") + ": " + n.Title);
                     }
                     ry += hs[i];
                     if (i + 1 < list.Count && !heads[i + 1]) g.DrawLine(line, tx, ry - 4 * S, x + w - pad, ry - 4 * S);

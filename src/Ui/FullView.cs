@@ -302,6 +302,7 @@ namespace AdeeboMeter
             changesPage = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Page, Visible = false };
             changesCanvas = new DB { Name = "changesCanvas", Dock = DockStyle.Fill, BackColor = Theme.Page, AutoScroll = true };
             changesCanvas.Paint += delegate(object s, PaintEventArgs e) { Prep(e.Graphics); PaintChanges(e.Graphics); }; Wire(changesCanvas);
+            changesCanvas.MouseMove += delegate(object s, MouseEventArgs e) { DayPoint(0, e.Location, false); }; changesCanvas.MouseLeave += delegate { if (!TouchPan.Finger()) DayPoint(0, new Point(-9999, -9999), false); }; changesCanvas.MouseClick += delegate(object s, MouseEventArgs e) { if (e.Button == MouseButtons.Left) DayPoint(0, e.Location, true); };
             changesPage.Controls.Add(changesCanvas);
 
             // Your connection page

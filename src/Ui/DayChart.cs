@@ -43,14 +43,42 @@ namespace AdeeboMeter
             if (run.Count > 0) yield return run;
         }
 
-        internal static void Paint(Graphics g, History.Day d, float x, float y, float w, float s)
+        // a day ready to draw: heights from 0 to 1 of their lane, so one day can turn into another (FeelHistory.cs)
+        internal struct Node { public double T; public float Mid, Max; }
+        internal sealed class Look { public double Step, Top; public bool Wifi; public List<Pt> Air; public List<List<Node>> Delay = new List<List<Node>>(), Wave = new List<List<Node>>(); public int[] Lv; public Dictionary<double, Node> DelayAt = new Dictionary<double, Node>(), WaveAt = new Dictionary<double, Node>(); }
+        internal static Look Of(History.Day d, float w, float s)
+        {
+            float pw = Plot(0, 0, w, s).Width; double step = Math.Max(300, Math.Ceiling(86400.0 / (Math.Max(1, pw) / (5 * s)) / 60) * 60); var delay = Steps(d.M, 5, step); var k = new Look { Step = step, Air = Steps(d.M, 7, step), Top = Top(delay), Lv = Blocks(d.M) }; k.Wifi = k.Air.Count > 1;
+            foreach (var r in Runs(delay, step)) k.Delay.Add(Soft(r).Select(p => new Node { T = p.T, Mid = (float)(Math.Min(p.Mid, k.Top) / k.Top), Max = (float)(Math.Min(p.Max, k.Top) / k.Top) }).ToList());
+            if (k.Wifi) foreach (var r in Runs(k.Air, step)) k.Wave.Add(r.Select(p => new Node { T = p.T, Mid = (float)(Math.Min(p.Mid, 100) / 100) }).ToList());
+            foreach (var n in k.Delay.SelectMany(r => r)) k.DelayAt[n.T] = n; foreach (var n in k.Wave.SelectMany(r => r)) k.WaveAt[n.T] = n; return k;
+        }
+        static RectangleF DelayLane(Look k, RectangleF plot, float s) { return new RectangleF(plot.X, plot.Y, plot.Width, k.Wifi ? plot.Height - 34 * s : plot.Height); }
+        static RectangleF AirLane(RectangleF plot, float s) { return new RectangleF(plot.X, plot.Bottom - 22 * s, plot.Width, 22 * s); }
+        internal static float DelayY(Look k, double v, float x, float y, float w, float s) { var l = DelayLane(k, Plot(x, y, w, s), s); return l.Bottom - (float)(Math.Min(v, k.Top) / k.Top) * l.Height; }
+        // the lines and the day's state. was: the day it comes from, t of the way; where that one has nothing to come from, the new day is simply there
+        internal static void Front(Graphics g, Look k, Look was, float t, float x, float y, float w, float s)
+        {
+            var plot = Plot(x, y, w, s); var bar = Bar(x, y, w, s); if (plot.Width < 40 * s) return; var dl = DelayLane(k, plot, s); var al = AirLane(plot, s); if (t >= 1) was = null;
+            Func<double, float> X = sec => plot.X + (float)(Math.Max(0, Math.Min(86400, sec)) / 86400.0) * plot.Width; Func<float, float, float> mix = (a, b) => a + (b - a) * t;
+            var keep = g.Save(); g.SetClip(new RectangleF(dl.X, dl.Y - 2 * s, dl.Width, dl.Height + 4 * s), CombineMode.Intersect);
+            foreach (var r in k.Delay)
+            {
+                var hi = new List<PointF>(r.Count); var mid = new List<PointF>(r.Count); foreach (var n in r) { Node o; bool from = was != null && was.DelayAt.TryGetValue(n.T, out o); if (!from) o = n; else was.DelayAt.TryGetValue(n.T, out o); hi.Add(new PointF(X(n.T), dl.Bottom - mix(o.Max, n.Max) * dl.Height)); mid.Add(new PointF(X(n.T), dl.Bottom - mix(o.Mid, n.Mid) * dl.Height)); }
+                Shape(g, hi, dl.Bottom, Color.FromArgb(Theme.Dark ? 56 : 34, Theme.Blue)); Line(g, mid, Theme.Blue, 2 * s);
+            }
+            g.Restore(keep);
+            foreach (var r in k.Wave) { var pts = new List<PointF>(r.Count); foreach (var n in r) { Node o; if (was == null || !was.WaveAt.TryGetValue(n.T, out o)) o = n; pts.Add(new PointF(X(n.T), al.Bottom - mix(o.Mid, n.Mid) * al.Height)); } Line(g, pts, Theme.Green, 1.5f * s); }
+            // the day's state: 72 blocks of 20 minutes, the hours not recorded left empty
+            Func<int, Color> col = l => l < 0 ? Theme.Track : l == 0 ? Kit.Mix(Theme.Card, Theme.Lv(0), 0.45f) : Theme.Lv(l); var lv = k.Lv; float bw = bar.Width / lv.Length, gap = Math.Min(2 * s, bw * 0.25f);
+            for (int i = 0; i < lv.Length; i++) { var br = new RectangleF(bar.X + i * bw + gap / 2, bar.Y, bw - gap, bar.Height); Theme.Fill(g, br, Math.Min(2.5f * s, br.Width / 2), was == null || was.Lv[i] == lv[i] ? col(lv[i]) : Kit.Mix(col(was.Lv[i]), col(lv[i]), t)); }
+        }
+        internal static void Paint(Graphics g, History.Day d, float x, float y, float w, float s) { var k = Of(d, w, s); Back(g, d, k, x, y, w, s); Front(g, k, null, 1, x, y, w, s); }
+        internal static void Back(Graphics g, History.Day d, Look k, float x, float y, float w, float s)
         {
             var plot = Plot(x, y, w, s); var bar = Bar(x, y, w, s); if (plot.Width < 40 * s) return;
-            Func<double, float> X = sec => plot.X + (float)(Math.Max(0, Math.Min(86400, sec)) / 86400.0) * plot.Width;
-            double step = Math.Max(300, Math.Ceiling(86400.0 / (plot.Width / (5 * s)) / 60) * 60);
-            var delay = Steps(d.M, 5, step); var air = Steps(d.M, 7, step); bool wifi = air.Count > 1;
-            var dl = new RectangleF(plot.X, plot.Y, plot.Width, wifi ? plot.Height - 34 * s : plot.Height); var al = new RectangleF(plot.X, plot.Bottom - 22 * s, plot.Width, 22 * s);
-            double top = Top(delay); float gut = plot.X - 8 * s;
+            Func<double, float> X = sec => plot.X + (float)(Math.Max(0, Math.Min(86400, sec)) / 86400.0) * plot.Width; var air = k.Air; bool wifi = k.Wifi; var dl = DelayLane(k, plot, s); var al = AirLane(plot, s);
+            double top = k.Top; float gut = plot.X - 8 * s;
             using (var muted = new SolidBrush(Theme.Muted)) using (var ink = new SolidBrush(Theme.Ink)) using (var grid = new Pen(Theme.Line2)) using (var far = new StringFormat { Alignment = StringAlignment.Far, LineAlignment = StringAlignment.Center, FormatFlags = StringFormatFlags.NoWrap })
             using (var mid = new StringFormat { Alignment = StringAlignment.Center, FormatFlags = StringFormatFlags.NoWrap }) using (var nw = new StringFormat { FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter })
             {
@@ -70,17 +98,6 @@ namespace AdeeboMeter
                     string t = ampm ? DateTime.Today.AddHours(hr).ToString("h tt", CultureInfo.CurrentCulture) : (hr % 24).ToString("00", CultureInfo.CurrentCulture) + ":00"; float tw = g.MeasureString(t, Draw.fTiny).Width, tx = Math.Max(plot.X - 6 * s, Math.Min(plot.Right + 8 * s - tw, X(hr * 3600) - tw / 2));
                     g.DrawString(t, Draw.fTiny, muted, tx, bar.Bottom + 8 * s);
                 }
-
-                // the delay, then the air
-                Func<double, float> Yd = v => dl.Bottom - (float)(Math.Min(v, top) / top) * dl.Height; Func<double, float> Ya = v => al.Bottom - (float)(Math.Min(v, 100) / 100) * al.Height;
-                var keep = g.Save(); g.SetClip(new RectangleF(dl.X, dl.Y - 2 * s, dl.Width, dl.Height + 4 * s), CombineMode.Intersect);
-                foreach (var r in Runs(delay, step)) { Shape(g, Soft(r).Select(p => new PointF(X(p.T), Yd(p.Max))).ToList(), dl.Bottom, Color.FromArgb(Theme.Dark ? 56 : 34, Theme.Blue)); Line(g, r.Select(p => new PointF(X(p.T), Yd(p.Mid))).ToList(), Theme.Blue, 2 * s); }
-                g.Restore(keep);
-                if (wifi) foreach (var r in Runs(air, step)) { var pts = r.Select(p => new PointF(X(p.T), Ya(p.Mid))).ToList(); Line(g, pts, Theme.Green, 1.5f * s); }
-
-                // the day's state: 72 blocks of 20 minutes, the hours not recorded left empty
-                var lv = Blocks(d.M); float bw = bar.Width / lv.Length, gap = Math.Min(2 * s, bw * 0.25f);
-                for (int i = 0; i < lv.Length; i++) { var br = new RectangleF(bar.X + i * bw + gap / 2, bar.Y, bw - gap, bar.Height); Theme.Fill(g, br, Math.Min(2.5f * s, br.Width / 2), lv[i] < 0 ? Theme.Track : lv[i] == 0 ? Kit.Mix(Theme.Card, Theme.Lv(0), 0.45f) : Theme.Lv(lv[i])); }
             }
         }
         // the peaks behind the line as one soft shape: each step's highest shared with the steps beside it

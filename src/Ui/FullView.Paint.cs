@@ -462,12 +462,13 @@ namespace AdeeboMeter
                 float ch = 196 * S; string key = histDay.Value.ToString("yyyyMMdd", CultureInfo.InvariantCulture) + "|" + (int)w + "|" + Theme.Dark + "|" + System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(histData) + "|" + histData.M.Count;   /* a reload of the same day (Today again) is new data */
                 if (histBmp == null || histKey != key)
                 {
-                    if (histBmp != null) histBmp.Dispose();
-                    histBmp = new Bitmap(Math.Max(1, (int)w), Math.Max(1, (int)ch)); histKey = key;
+                    bool had = histBmp != null; if (histBmp != null) histBmp.Dispose();
+                    histBmp = new Bitmap(Math.Max(1, (int)w), Math.Max(1, (int)ch), System.Drawing.Imaging.PixelFormat.Format32bppPArgb); histKey = key;
                     using (var bg = Graphics.FromImage(histBmp)) { Prep(bg); bg.Clear(Theme.Page); PaintDayChart(bg, histData, 0, 0, w); }
+                    DayTurned(0, histData, histDay.Value, w, had);
                 }
-                g.DrawImageUnscaled(histBmp, (int)x, (int)y);
-                Hint(changesCanvas, new RectangleF(x, y, w, ch), "hist.CHART");
+                float hx = x, hy = y; PaintDay(g, 0, histBmp, x, y, w); PaintDayRead(g, 0, histData, x, y, w); LiveSpot(changesCanvas, "hist.chart", new RectangleF(x, y, w, ch), Theme.Page, gg => { PaintDay(gg, 0, histBmp, hx, hy, w); PaintDayRead(gg, 0, histData, hx, hy, w); });
+                Hint(changesCanvas, new RectangleF(x, y, w, 40 * S), "hist.CHART");   /* its heading: over the lines the pointer reads them */
                 y += ch + 14 * S;
                 var evs = histData.E ?? new List<Timeline.Ev>();
                 using (var muted = new SolidBrush(Theme.Muted)) using (var line = new Pen(Theme.Line2))

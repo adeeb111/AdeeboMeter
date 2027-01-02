@@ -6900,6 +6900,7 @@ Virtual machines	الأجهزة الافتراضية
 Code	الشيفرة
 This week	هذا الأسبوع
 This year	هذا العام
+Newer	الأحدث
 Older	أقدم
 Size	الحجم
 What each app takes on the disk, and what it's doing. Nothing is changed for you.	ما يشغله كل تطبيق على القرص وما يفعله. لا يُغيَّر شيء نيابةً عنك.
