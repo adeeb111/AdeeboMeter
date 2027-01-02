@@ -188,6 +188,8 @@ namespace AdeeboMeter
             string t = S(m, "t");
             if (t == "ready" && pendingAsk != null) { string q0 = pendingAsk; pendingAsk = null; BeginInvoke((Action)delegate { Post(new Dictionary<string, object> { { "t", "type" }, { "text", q0 } }); }); }   /* Ctrl+K: the question waiting for the page */
             if (t == "ready") { object ms; ReadyMs = Since.Elapsed.TotalMilliseconds; if (m.TryGetValue("ms", out ms) && ms is double) Program.Log("ask: page ready in " + ((double)ms).ToString("0", CultureInfo.InvariantCulture) + " ms"); }
+            /* its first answer reads the word lists and the checks, over a second on a slow PC: done now, so the first question doesn't wait for it and lose the answer (MindBot waits 1.5 s, HEARS_WITHIN) */
+            if (t == "ready") Task.Factory.StartNew(() => { var w0 = System.Diagnostics.Stopwatch.StartNew(); try { AskApp("what is my ping", ""); Program.Log("ask: ready to answer after " + w0.ElapsedMilliseconds.ToString(CultureInfo.InvariantCulture) + " ms"); } catch (Exception e) { if (e is OutOfMemoryException) throw; Program.Log("ask: getting ready: " + e.Message); } }, TaskCreationOptions.LongRunning);
             if (t == "turn") { trim.Stop(); trim.Start(); object tm; Program.Log("ask: answered by " + AskFiles.Plain(S(m, "by")) + ", MindBot " + AskFiles.Plain(S(m, "mind")) + (m.TryGetValue("ms", out tm) && tm is double ? ", " + ((double)tm).ToString("0", CultureInfo.InvariantCulture) + " ms" : "")); }   /* 4 s after the last answer, the browser drops what it cached for it */
             var fp = FromPage; if (fp != null && t != "call") fp(m);
             if (t != "call") return;

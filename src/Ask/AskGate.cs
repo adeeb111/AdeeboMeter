@@ -171,7 +171,7 @@ namespace AdeeboMeter
             if (id == "" && ms.Count == 0 && !bad && Regex.IsMatch(t, @"\b(?:chang\w*|new|different|installed|updated)\b", Ic) && !w.Span) return ChangesAt(w, t);
             if (id == "tool:incidents" && !w.Span || id == "tool:differences" && !w.Span && w.Period != "yesterday") return id == "tool:differences" && Regex.IsMatch(t, @"\b(?:chang\w*|new|differ\w*|install\w*|update\w*)\b", Ic) ? ChangesAt(w, t) : Then("", w, t, M, false);
             if (id == "tool:coverage" || Regex.IsMatch(t, @"\badeebometer\b.*\b(?:run\w*|on|open|watch\w*|record\w*)\b", Ic)) return Watched(w, t);
-            if ((id == "data:apps" || (id == "tool:status" || id == "") && Regex.IsMatch(t, @"\b(?:data|gigabytes|gigs)\b", Ic)) && !w.Span) { var d = new R(); var rows0 = Minutes(w); if (rows0.Count == 0) return NotKept(w, t, "how much data was used"); d = Data(t, w, New("data:apps", w, t), M); d.Text.Insert(0, "This PC " + On(w) + ", while AdeeboMeter ran: " + Mb(rows0.Sum(x => Zero(x.V[13]))) + " down, " + Mb(rows0.Sum(x => Zero(x.V[14]))) + " up. Which program used it isn't kept day by day, so here is the nearest:"); return d; }
+            if ((id == "data:apps" || (id == "tool:status" || id == "") && Regex.IsMatch(t, @"\b(?:data|gigabytes|gigs)\b", Ic)) && !w.Span) { var d = new R(); var rows0 = Minutes(w); if (rows0.Count == 0) return NotKept(w, t, "how much data was used"); int way = OneWay(t, M); if (way != 0) { d = New("data:apps", w, t); d.Chips.Add(Open("mynet")); return d.Say("This PC " + (way > 0 ? "sent " : "received ") + Mb(rows0.Sum(x => Zero(x.V[way > 0 ? 14 : 13]))) + " " + On(w) + ", while AdeeboMeter ran.").Say(Seen(Cov(w))); } d = Data(t, w, New("data:apps", w, t), M); d.Text.Insert(0, "This PC " + On(w) + ", while AdeeboMeter ran: " + Mb(rows0.Sum(x => Zero(x.V[13]))) + " down, " + Mb(rows0.Sum(x => Zero(x.V[14]))) + " up. Which program used it isn't kept day by day, so here is the nearest:"); return d; }
             if (id == "top:apps" || Regex.IsMatch(t, @"\b(?:which|what) (?:apps?|programs?|was (?:using|hogging|eating|busy|slowing))\b", Ic) && !w.Span) return Busiest(w, ms.Contains("memory") ? "memory" : "cpu", t);
             bool open = id == "" || id == "tool:status" || id == "tool:compare" || id == "tool:what_happened" || id == "tool:differences" || id == "tool:incidents" || id == "tool:seen_before" || id == "tool:anomalies" || problem || id.StartsWith("check:", StringComparison.Ordinal);
             if (!open) return null; bool net = ms.Any(m => m != "cpu" && m != "memory" && m != "disk") || Regex.IsMatch(t, @"\b(?:online|outages?|game|gaming|line|provider)\b", Ic), pc = Regex.IsMatch(t, @"\b(?:pc|computer|laptop|machine|windows)\b", Ic) || ms.Contains("cpu") || ms.Contains("memory") || ms.Contains("disk");
@@ -197,6 +197,12 @@ namespace AdeeboMeter
             r.Text.Insert(0, "This is how it is now. It isn't one of the things kept over time, so I can't say how it was " + On(w) + "."); return r;
         }
         static readonly HashSet<string> TimeChecks = new HashSet<string> { "crash", "bsod", "changed", "ispreport", "letter", "mysites", "wifidrop", "drivers", "updates", "growth", "pcsecure" };
+        // how much was sent (1) or received (-1), when one of the two is asked and no program is; "not counting downloads" asks nothing of them
+        static int OneWay(string t, Monitor M)
+        {
+            string q = Regex.Replace(t, @"\b(?:excluding|without|not|not counting|except|ignoring|leaving out) (?:counting |any |the |my )*\w+", " ", Ic); bool up = Regex.IsMatch(q, @"\b(?:send|sent|upload\w*)\b", Ic), down = Regex.IsMatch(q, @"\b(?:receiv\w*|download\w*)\b", Ic);
+            return up == down || Regex.IsMatch(t, @"\b(?:apps?|programs?|which|who)\b", Ic) || AppIn(t, M) != "" ? 0 : up ? 1 : -1;
+        }
         // the half of a sentence that got no answer is named, not dropped
         static void Left(R one, string t, Monitor M, List<object> checks)
         {

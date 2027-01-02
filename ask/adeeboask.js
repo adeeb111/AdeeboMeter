@@ -241,7 +241,7 @@ export function askBot({ mindbot, registry, bridge, store }) {
     let d = await ask(text, m.typed.trim() === text.trim() ? ctx : '');
     if (m.of) { const e = await ask(m.of, ''); if (kind(e) > kind(d) || kind(e) === 2.5) d = e; }
     /* ("and the day before?", "the hardware one": nothing for it made whole, and AdeeboMeter knows what its own answer before was about) */
-    if (ctx && kind(d) < 2 && m.typed.trim() !== text.trim()) { const e = await ask(m.typed, ctx); if (kind(e) > kind(d) && didOf(e) !== 'cancel') d = { ...e, covers: [...(e.covers || []), text] }; }
+    if (ctx && kind(d) < 2 && m.typed.trim() !== text.trim()) { const e = await ask(m.typed, ctx); if (kind(e) > kind(d) && e.keep && didOf(e) !== 'cancel') d = { ...e, covers: [...(e.covers || []), text] }; }
     const did = didOf(d), covers = Array.isArray(d.covers) ? d.covers : [];
     if (typeof d.text === 'string' && d.text) {
       /* a check, a change, a page or a setting is something it can do, and no answer; words its examples never had are a guess */

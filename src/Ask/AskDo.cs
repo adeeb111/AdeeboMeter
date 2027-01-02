@@ -209,7 +209,7 @@ namespace AdeeboMeter
         {
             chat = said ?? ""; if (string.IsNullOrWhiteSpace(q) || q.Length > 300 || Is(Tidy(q), ProviderAsk) && (M == null || string.IsNullOrEmpty(M.Isp))) return null;
             Dictionary<string, object> c = null; if (!string.IsNullOrEmpty(ctx) && ctx.Length < 4000) try { c = Json.ParseWhole(ctx) as Dictionary<string, object>; } catch (FormatException) { }
-            var r = Turn(Tidy(q), c ?? new Dictionary<string, object>(), M, checks, lastCall ?? "", 0); if (r != null) { var o = r.Out(); o["covers"] = Took(Tidy(q), r.Problem != "" ? r.Problem : r.Did.FirstOrDefault() ?? "", M, checks); if (Strange(q, M, checks, r.Problem != "" ? "" : r.Did.FirstOrDefault() ?? "")) o["strange"] = true; return o; }
+            var r = Turn(Tidy(q), c ?? new Dictionary<string, object>(), M, checks, lastCall ?? "", 0); if (r != null) { var o = r.Out(); o["covers"] = (r.Problem != "" || r.Did.Count == 0 ? new List<string> { r.Problem ?? "" } : r.Did.Where((x, i) => i == 0 || !x.StartsWith("no:", StringComparison.Ordinal))).SelectMany(x => Took(Tidy(q), x, M, checks)).Distinct().ToList();   /* (an answer to two things at once took in both; "I can't read that" took in nothing) */ if (Strange(q, M, checks, r.Problem != "" ? "" : r.Did.FirstOrDefault() ?? "")) o["strange"] = true; return o; }
             return null;
         }
         // one check by its id, whatever Ask itself made of the sentence: MindBot found it by what the Toolbox says of it (FullView.AskAbout). A calculator works it out at once where the sentence has all it takes; any other check is offered. null: it isn't one of them
@@ -278,7 +278,7 @@ namespace AdeeboMeter
             R one = Known(t, id0, c, was, M, checks, depth) ?? Gate(id0, t, M, checks) ?? Cover(id0 != "" ? Act(id0, t, c, M, checks) : null, t, M);
             // two things at once: each half must stand on its own, and the whole must not be the better reading
             if (depth == 0 && words >= 5)
-                foreach (Match j in Regex.Matches(t, @",? (?:and then|and also|and|then|also|plus)\b |, |; ", Ic))
+                foreach (Match j in Regex.Matches(t, @",? (?:and then|and also|and|then|also|plus)\b |,? or (?=(?:is|are|was|were|does|do|did|has|have) )|, |; ", Ic))
                 {
                     string a = t.Substring(0, j.Index).Trim(), b = t.Substring(j.Index + j.Length).Trim(); if (a.Split(' ').Length < 2 || b.Split(' ').Length < 2) continue;
                     var ra = Turn(a, new Dictionary<string, object>(), M, checks, "", 2); if (ra == null || ra.Problem != "" || ra.Did.Contains("cancel") || ra.Did[0].StartsWith("need:", StringComparison.Ordinal)) continue;
@@ -573,6 +573,7 @@ namespace AdeeboMeter
                 return r.Say(one == null ? "Windows counted no data for " + app + " " + span + " on " + v.Net + "." : one.Name + " used " + Storage.Size(one.All) + " " + span + " (" + Storage.Size(one.Down) + " down, " + Storage.Size(one.Up) + " up).");
             }
             if (l.Count == 0) return r.Say("Windows counted no data " + span + " on " + v.Net + ".");
+            int way = OneWay(t, M); if (way != 0) return r.Say("This PC " + (way > 0 ? "sent " : "received ") + Storage.Size(l.Sum(x => way > 0 ? x.Up : x.Down)) + " " + span + " on " + v.Net + ", as Windows counts it.");
             r.Ctx["app"] = l[0].Name; r.Say("Data " + span + " on " + v.Net + ", as Windows counts it - " + Storage.Size(all) + " in all:");
             foreach (var x in l.Take(5)) r.Say("• " + (x.Name == "" ? "Windows doesn't say which app" : x.Name) + ": " + Storage.Size(x.All) + (x.New ? " (new this week)" : "")); return r;
         }
@@ -787,7 +788,7 @@ namespace AdeeboMeter
                         r.Say("Now: processor " + Pc(cpu) + ", free memory " + S(ms, "memory_free_gb") + " GB, free disk " + S(ms, "disk_free_gb") + " GB, ping " + S(ms, "internet_ms") + " ms."); break;
                     }
                 case "parts":
-                    { var l = Rows(d, "parts"); r.Chips.Add(Chip("Run Battery health", "run_check", Args("id", "battery", "inputs", new List<object>()))); if (l.Count == 0) { r.Say("The parts aren't on record yet: they are read once a day. The battery check reads it now."); break; } r.Say("Parts, and since when I know them:"); foreach (var x in l.Take(8)) r.Say("• " + S(x, "part") + ": " + S(x, "name") + ", since " + S(x, "since")); var rd = Lst(d, "readings").OfType<string>().ToList(); if (rd.Count > 0) r.Say("Latest readings: " + string.Join("; ", rd.Skip(Math.Max(0, rd.Count - 3)))); break; }
+                    { var l = Rows(d, "parts"); r.Chips.Add(Chip("Run Battery health", "run_check", Args("id", "battery", "inputs", new List<object>()))); if (l.Count == 0) { /* nothing is known yet: what it says is what can be run */ r.Did[0] = "need:battery"; r.Ctx["did"] = "need:battery"; r.Say("The parts aren't on record yet: they are read once a day. The battery check reads it now."); break; } r.Say("Parts, and since when I know them:"); foreach (var x in l.Take(8)) r.Say("• " + S(x, "part") + ": " + S(x, "name") + ", since " + S(x, "since")); var rd = Lst(d, "readings").OfType<string>().ToList(); if (rd.Count > 0) r.Say("Latest readings: " + string.Join("; ", rd.Skip(Math.Max(0, rd.Count - 3)))); break; }
                 case "gpu_now":
                     {
                         r.Chips.Add(Open("gpu")); r.Say(S(d, "verdict")); double tot = D(d, "memory_total_mb"), used = D(d, "memory_used_mb"), sh = D(d, "shared_used_mb"); r.Say(S(d, "card") + ": " + Pc(D(d, "busy_pct")) + " busy, " + (S(d, "integrated") == "yes" ? "it shares the PC's memory (" + Mb(sh) + " in use)" : Mb(used) + " of " + Mb(tot) + " of its memory in use") + ".");
