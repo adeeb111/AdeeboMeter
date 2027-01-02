@@ -261,6 +261,8 @@ namespace AdeeboMeter
         static readonly string[] DestWhat = { "name to address", "which way out", "reach and delay", "port opens", "certificate", "site answers", "biggest packet", "the hops" };   /* the ready page: what each step looks at */
         // the deeper checks stand beside the box only while there is a finished result
         void DestMoreShow(bool on) { if (destMore.Count > 0 && destMore[0].Tag != null && destMoreOn != on && destCanvas.IsHandleCreated) { destMoreOn = on; destCanvas.BeginInvoke((Action)delegate { foreach (var b in destMore) if (!b.IsDisposed) b.Visible = destMoreOn; if (!destSwitch.IsDisposed) destSwitch.Visible = destMoreOn; }); } }
+        DB destSwitch; void PaintSwitchRow(Graphics g) { Begin(destSwitch); PaintDestSwitch(g, destSwitch, 24 * S, 6 * S, destSwitch.ClientSize.Width - 48 * S); }
+        List<Tuple<string, Rectangle, Action>> SwitchHits(Graphics g) { if (g != null) { g.ResetTransform(); destSwitch.Width = destCanvas.Width; PaintSwitchRow(g); } return destSwitch.Acc; }   /* for the self-test; the Linux window has the two on the page itself */
         readonly List<PillButton> destMore = new List<PillButton>(); bool destMoreOn;   /* MTU per hop, MTR, the way back, who carries it */
         readonly List<string> destRecent = new List<string>();
         void PaintDest(Graphics g)

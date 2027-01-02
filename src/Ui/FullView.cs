@@ -260,7 +260,7 @@ namespace AdeeboMeter
             Wire(destCanvas);
             // the check or the whole journey: a row of its own above the results, so it stays where it is however far you scroll
             destSwitch = new DB { Name = "destSwitch", Dock = DockStyle.Top, Height = Sc(60), BackColor = Theme.Page, Visible = false }; Wire(destSwitch);
-            destSwitch.Paint += delegate(object s, PaintEventArgs e) { Prep(e.Graphics); PaintDestSwitch(e.Graphics); };
+            destSwitch.Paint += delegate(object s, PaintEventArgs e) { Prep(e.Graphics); PaintSwitchRow(e.Graphics); };
             destPage.Controls.Add(destCanvas); destPage.Controls.Add(destSwitch); destPage.Controls.Add(pinBar); destPage.Controls.Add(destBar);
             BuildPinBar();
 

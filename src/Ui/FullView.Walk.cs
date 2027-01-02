@@ -42,8 +42,8 @@ namespace AdeeboMeter
                 tab = "dest"; dest = d; destCanvas.Dock = DockStyle.None; trekOn = false;
                 foreach (int width in new[] { 1100, 560 })
                 {
-                    destCanvas.Size = new Size((int)(width * S), (int)(900 * S)); trekOf = null; trekBits = false; Action draw = delegate { using (var b = new Bitmap(destCanvas.Width, destCanvas.Height)) using (var g = Graphics.FromImage(b)) { Prep(g); PaintDest(g); g.ResetTransform(); destSwitch.Width = destCanvas.Width; PaintDestSwitch(g); if (destSwitch.Acc.Count != 2 || destSwitch.Acc.Any(z => z.Item2.Height < 40 * S || z.Item2.Right > destCanvas.Width)) bad.Add("the two big buttons"); } };
-                    Func<string, bool> press = n => { draw(); var hit = ((DB)destCanvas).Acc.Concat(destSwitch.Acc).FirstOrDefault(z => z.Item1 == n); if (hit == null) return false; hit.Item3(); return true; };
+                    destCanvas.Size = new Size((int)(width * S), (int)(900 * S)); trekOf = null; trekBits = false; Action draw = delegate { using (var b = new Bitmap(destCanvas.Width, destCanvas.Height)) using (var g = Graphics.FromImage(b)) { Prep(g); PaintDest(g); if (SwitchHits(g).Count(z => (z.Item1 == L.T("The check") || z.Item1 == L.T("The whole journey")) && z.Item2.Height >= 40 * S && z.Item2.Right <= destCanvas.Width) != 2) bad.Add("the two big buttons"); } };
+                    Func<string, bool> press = n => { draw(); var hit = ((DB)destCanvas).Acc.Concat(SwitchHits(null)).FirstOrDefault(z => z.Item1 == n); if (hit == null) return false; hit.Item3(); return true; };
                     if (!press(L.T("The whole journey")) || !trekOn) { bad.Add("the switch"); continue; } draw(); int n0 = trek.Count; if (trekAt != 0 || press(L.T("Back"))) bad.Add("doesn't open on the first step");
                     for (int i = 1; i < n0; i++) { if (!press(L.T("Next")) || trekAt != i) { bad.Add("Next stopped at " + trekAt); break; } draw(); foreach (var z in ((DB)destCanvas).Acc) if (z.Item2.Right > destCanvas.Width + 1) bad.Add("step " + i + ": " + z.Item1 + " runs out at the right"); }
                     if (press(L.T("Next"))) bad.Add("Next after the last step"); for (int i = 0; i < n0; i += 5) { TrekTo(new Point((int)(trekBar.X + trekBar.Width * i / (n0 - 1)), 0)); if (trekAt != i) bad.Add("the slider at " + i + " went to " + trekAt); } TrekTo(new Point(-500, 0)); if (trekAt != 0 || !TrekHit(Point.Round(new PointF(trekBar.X + 4, trekBar.Y + 2)))) bad.Add("the slider's left end"); TrekTo(new Point(9999, 0)); if (trekAt != n0 - 1) bad.Add("the slider's right end"); for (int i = 0; i < trekLayers.Length; i++) { trekAt = 12; var at = new Point((int)trekRail.X + 4, (int)(trekRail.Y + trekRail.Height * (i + 0.5f) / trekLayers.Length)); if (!TrekRailHit(at)) bad.Add("the layers can't be pressed"); TrekLayer(at, false); if (trek[trekAt].On != trekLayers[i]) bad.Add("L" + trekLayers[i] + " opened L" + trek[trekAt].On); int was1 = trekAt; TrekLayer(at, false); if (trekAt != was1) bad.Add("sliding inside a layer moves"); TrekLayer(at, true); if (trek[trekAt].On != trekLayers[i] || trekAt == was1 && trek.Count(z => z.On == trekLayers[i]) > 1) bad.Add("the next step on L" + trekLayers[i]); }
@@ -64,18 +64,18 @@ namespace AdeeboMeter
         internal static int WalkPause(PacketWalk.Step s) { int words = (s.Title + " " + s.Why + " " + string.Join(" ", s.Does) + " " + string.Join(" ", s.Seen)).Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries).Length; return Math.Max(4000, Math.Min(14000, words * 300)); }
 
         // the two ways to look at the same check: two big buttons, the one in use filled
-        DB destSwitch;
-        void PaintDestSwitch(Graphics g)
+        float PaintDestSwitch(Graphics g, DB at, float x, float y, float full)
         {
-            Begin(destSwitch); string[] names = { L.T("The check"), L.T("The whole journey") }, icons = { "search", "route" }; float gap = 10 * S, h = 44 * S, full = destSwitch.ClientSize.Width - 48 * S, bw = Math.Min(260 * S, (full - gap) / 2);
+            string[] names = { L.T("The check"), L.T("The whole journey") }, icons = { "search", "route" }; float gap = 10 * S, h = 44 * S, bw = Math.Min(260 * S, (full - gap) / 2);
             for (int i = 0; i < 2; i++)
             {
-                bool on = trekOn == (i == 1), to = i == 1; var r = new RectangleF(24 * S + i * (bw + gap), 6 * S, bw, h); Color bg = on ? Theme.Blue : Theme.Card, ink = on ? Color.White : Theme.Ink; if (Theme.HighContrast) { bg = Theme.Card; ink = on ? Theme.Blue : Theme.Ink; }
+                bool on = trekOn == (i == 1), to = i == 1; var r = new RectangleF(x + i * (bw + gap), y, bw, h); Color bg = on ? Theme.Blue : Theme.Card, ink = on ? Color.White : Theme.Ink; if (Theme.HighContrast) { bg = Theme.Card; ink = on ? Theme.Blue : Theme.Ink; }
                 Theme.Fill(g, r, 12 * S, bg); if (!on || Theme.HighContrast) Theme.Stroke(g, r, 12 * S, on ? Theme.Blue : Theme.Line, on ? 2 : 1);
                 float tw = Math.Min(bw - 48 * S, g.MeasureString(names[i], Draw.fBtn).Width + 2 * S), ix = r.X + (bw - tw - 28 * S) / 2; Kit.Icon(g, icons[i], new RectangleF(ix, r.Y + 12 * S, 20 * S, 20 * S), ink);
                 using (var b = new SolidBrush(ink)) using (var f = new StringFormat { LineAlignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap }) Draw.Str(g, names[i], Draw.fBtn, b, new RectangleF(ix + 28 * S, r.Y, tw + 4 * S, h), f);
-                Act(destSwitch, r, delegate { if (trekOn == to) return; StepStopPlay(); TrekLeave(); trekOn = to; if (to && destMapBmp != null) { destMapBmp.Dispose(); destMapBmp = null; destMapKey = ""; } destCanvas.AutoScrollPosition = Point.Empty; destCanvas.Invalidate(); destSwitch.Invalidate(); }, names[i]);
+                Act(at, r, delegate { if (trekOn == to) return; StepStopPlay(); TrekLeave(); trekOn = to; if (to && destMapBmp != null) { destMapBmp.Dispose(); destMapBmp = null; destMapKey = ""; } destCanvas.AutoScrollPosition = Point.Empty; destCanvas.Invalidate(); at.Invalidate(); }, names[i]);
             }
+            return y + h + 14 * S;
         }
 
         float PaintWalk(Graphics g, DestResult d, float x, float y, float w)

@@ -39,7 +39,7 @@ namespace AdeeboMeter
         void StepDraw() { destCanvas.Invalidate(); }
         static void Prep(Graphics g) { }
         static void Act(DB on, RectangleF r, Action go, string name) { on.Acc.Add(Tuple.Create(name, r, go)); if (on.On != null) Win.Press(on.On, r, name, go); }
-        void PaintDest(Graphics g) { destCanvas.Acc.Clear(); float x = 24 * S, w = destCanvas.Width - 48 * S, y = PaintDestSwitch(g, x, 8 * S); if (trekOn) PaintWalk(g, dest, x, y, w); }
+        void PaintDest(Graphics g) { destCanvas.Acc.Clear(); float x = 24 * S, w = destCanvas.Width - 48 * S, y = PaintDestSwitch(g, destCanvas, x, 8 * S, w); if (trekOn) PaintWalk(g, dest, x, y, w); }
 
         // ---------- what the page needs of it
         volatile DestResult next;
@@ -48,7 +48,8 @@ namespace AdeeboMeter
         internal bool Has { get { var n = next; if (n != null) { Clear(); dest = n; } return dest != null; } }
         internal bool Follows { get { return trekOn; } }
         internal void Leave() { TrekLeave(); }
-        internal float Top(Graphics g, float x, float y, PointF at, SizeF view) { destCanvas.Acc.Clear(); destCanvas.On = g; destCanvas.AutoScrollPosition = new Point((int)at.X, (int)at.Y); destCanvas.Size = new Size((int)view.Width, (int)view.Height); return PaintDestSwitch(g, x, y); }
+        internal float Top(Graphics g, float x, float y, float w, PointF at, SizeF view) { destCanvas.Acc.Clear(); destCanvas.On = g; destCanvas.AutoScrollPosition = new Point((int)at.X, (int)at.Y); destCanvas.Size = new Size((int)view.Width, (int)view.Height); return PaintDestSwitch(g, destCanvas, x, y, w); }
+        List<Tuple<string, RectangleF, Action>> SwitchHits(Graphics g) { return destCanvas.Acc; }
         internal float Steps(Graphics g, float x, float y, float w) { try { return PaintWalk(g, dest, x, y, w); } finally { destCanvas.On = null; } }
         internal int At { get { return trekAt; } } internal int Last { get { return trek.Count - 1; } } internal PointF Handle { get { return new PointF(trekBar.X + destCanvas.AutoScrollPosition.X + 2, trekBar.Y + destCanvas.AutoScrollPosition.Y + 3); } }   /* for the self-test */
         internal bool Live { get { return TrekLive; } }
@@ -78,6 +79,6 @@ namespace AdeeboMeter
         internal static void Press(Graphics g, RectangleF r, string name, Action go) { Act(r, name, go); Ring(g, r, name, 6 * S); }
         static bool OnWalk { get { return Tab == "dest" && !finding && view.Contains(mouse) && walk.Live; } }
         // the check and the journey through it: the same answers, looked at in two ways
-        static float Walked(Graphics g, Job j, float x, float y, float w) { if (j.On || !walk.Has) return Results(g, x, y, w, j); y = walk.Top(g, x, y, new PointF(ox, oy), view.Size); return walk.Follows ? walk.Steps(g, x, y, w) : Results(g, x, y, w, j); }
+        static float Walked(Graphics g, Job j, float x, float y, float w) { if (j.On || !walk.Has) return Results(g, x, y, w, j); y = walk.Top(g, x, y, w, new PointF(ox, oy), view.Size); return walk.Follows ? walk.Steps(g, x, y, w) : Results(g, x, y, w, j); }
     }
 }
