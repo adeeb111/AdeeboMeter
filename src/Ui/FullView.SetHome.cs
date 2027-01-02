@@ -15,6 +15,7 @@ namespace AdeeboMeter
         {
             { "General", new[] { "settings", "home", "How should the app look and start?" } },
             { "Widget", new[] { "app", "dest", "How should the corner widget look?" } },
+            { "Intelligence", new[] { "ai", "learn", "Who should answer in Ask?" } },
             { "Weather", new[] { "outlook", "home", "Weather on the buddy and the widget?" } },
             { "Companion", new[] { "mood", "mine", "How should the buddy talk?" } },
             { "Navigation", new[] { "layout", "learn", "How do you want to get around?" } },
@@ -34,6 +35,7 @@ namespace AdeeboMeter
             switch (sec)
             {
                 case "General": return new[] { "View", "Theme" };
+                case "Intelligence": return new[] { "Ask answers with" };
                 case "Weather": return new[] { "Weather" };
                 case "My Machines": return new[] { "My Machines" };
                 case "Companion": return new[] { "Mood" };

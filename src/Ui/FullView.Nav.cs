@@ -423,7 +423,7 @@ namespace AdeeboMeter
             if (!SideLook) PaintVerdict(g, pathPanel, x + 10 * S, r.Height / 2f, r.Width - (onlineChip.Visible ? onlineChip.Width + 40 * S : 20 * S));
         }
         static int PathHeight { get { return SideLook && !Online.On ? 0 : Sc(58); } }   /* 24 Nov (Adeeb: "details feel spamming"): the big path strip repeated Home's card - the status strip only, always */
-        void OpenSettingsAt(string sec)
+        internal void OpenSettingsAt(string sec)
         {
             tab = "settings"; ShowTab(); SyncNav();
             if (SetSections.Contains(sec)) { setSec = sec; if (settingsSearch != null) settingsSearch.Box.Text = ""; settingsCanvas.AutoScrollPosition = Point.Empty; settingsCanvas.Invalidate(); }

@@ -18,7 +18,8 @@ namespace AdeeboMeter
         public bool Stopped { get { return stopped; } }
         // true: stop now (Ask turned off while it ran counts too; the bench runs with Ask off from the start)
         public bool Off() { if (!stopped && wasOn && !Cfg.AskOn) Stop(); return stopped; }
-        public void Stop() { lock (runs) { stopped = true; foreach (var r in runs) r.Stop = true; } }
+        public void Stop() { lock (runs) { stopped = true; foreach (var r in runs) r.Stop = true; } var h = Halt; if (h != null) h(); }
+        public Action Halt; public bool Quiet;   /* a model's answer (AskModel): what ends its request; Quiet: the strip with Stop waits 4 s, so a quick answer doesn't move the page */
         public void Add(Toolkit.Run r) { lock (runs) { runs.Add(r); if (stopped) r.Stop = true; } }
         public static bool Can(string call) { return call == "run_check" || Mcp.Measures(call); }
         internal static readonly Tuple<bool, string> Told = Tuple.Create(false, "Stopped.");
@@ -26,7 +27,7 @@ namespace AdeeboMeter
         static string Str(Dictionary<string, object> a, string k) { object v; return a != null && a.TryGetValue(k, out v) ? v as string ?? "" : ""; }
         static string NameOf(string call, Dictionary<string, object> a)
         {
-            if (call == "whats_wrong") return "What's wrong?"; if (call == "where_is_the_break") return "Where's the break?"; if (call == "diagnose") return "the diagnosis"; if (call == "pc_report") return "the check of this PC";
+            if (call == "model") return Str(a, "who"); if (call == "whats_wrong") return "What's wrong?"; if (call == "where_is_the_break") return "Where's the break?"; if (call == "diagnose") return "the diagnosis"; if (call == "pc_report") return "the check of this PC";
             if (call == "check_destination") return "the check of " + Draw.Trunc(Program.Plain(Str(a, "target")), 60); if (Str(a, "id") == "speedtest") return "the speed test"; return "the " + Draw.Trunc(Program.Plain(Str(a, "id")), 40) + " check";
         }
         // what a stopped check had measured: figures only. Its verdict, score and advice are left out - they were for a whole check

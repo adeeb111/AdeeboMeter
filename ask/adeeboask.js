@@ -150,6 +150,7 @@ export function whoSays(info) {
   const m = (info && info.mind) || 'not asked';
   if (info && info.by === 'mindbot') return 'Answered by: MindBot.';
   if (info && info.by === 'measure') return 'Answered by: AdeeboMeter\'s live numbers, after MindBot read the question.';
+  if (info && info.by === 'model') return `Answered by: ${info.model}, ${info.where}.${info.facts ? ' AdeeboMeter\'s readings went along.' : ' It got only what you typed, and this chat so far.'}`;
   return 'Answered by: AdeeboMeter. MindBot ' + (m === 'set aside' ? 'was asked too, and its answer was not used.' : 'was not asked.');
 }
 
@@ -167,10 +168,10 @@ function journal(R, text) {
   return {
     forBot,
     stood: () => { if (held) R.said({ ...held, text: own(held.text) }); },
-    app: (said, why) => {
+    app: (said, why, by) => {
       if (!said) return;
       if (!read) { R.read({ text, kind: 'ask', whose: 'unsure' }); R.asked({ round: 1, to: ['app'], skipped: [], sure: true, why }); }
-      const [f] = R.place('app')([{ by: 'read on this PC', answer: said }]);
+      const [f] = R.place('app')([{ by: by || 'read on this PC', answer: said }]);
       R.judged({ pick: f.id, rule: 'now', why }); R.said({ text: said, state: 'sure' });
     },
   };
@@ -210,13 +211,33 @@ export function askBot({ mindbot, registry, bridge, store }) {
     const at = life, out = await answer(text, s), info = infos.get(out) || {};
     if (forgets && TOLD_GONE.test(text || '')) letGo(/\b(?:everything|all)\b/i.test(text));
     if (at !== life) { told = ctx = maybe = ''; lastOffer = lastFlow = null; }   /* forgotten while this was being answered */
+    else if (info.by === 'model') told = (told + (info.facts ? '\n' + info.facts : '')).slice(-4000);   /* AdeeboMeter's own words, never the model's */
     else if (info.by !== 'mindbot' && !info.mixed) told = (told + '\n' + ((out && (mindbot.replyText ? mindbot.replyText(out) : out.text)) || '')).slice(-4000);
     if (s && Array.isArray(s.why)) s.why.push(whoSays(info));
     return out;
   }
   async function answer(text, s) {
-    const J = journal(s && s.record, text), out = await turn(text, s, J), info = infos.get(out) || {};
-    if (J) { if (info.mind === 'answered' || info.mind === 'read it') J.stood(); else J.app((mindbot.replyText ? mindbot.replyText(out) : out.text) || '', whoSays(info).replace(/^Answered by: /, '')); }
+    const J = journal(s && s.record, text), here = await turn(text, s, J), out = await inModelsWords(text, s, here), info = infos.get(out) || {};
+    if (J) { if (info.by !== 'model' && (info.mind === 'answered' || info.mind === 'read it')) J.stood(); else J.app((mindbot.replyText ? mindbot.replyText(out) : out.text) || '', whoSays(info).replace(/^Answered by: /, ''), info.by === 'model' ? info.model : ''); }
+    return out;
+  }
+  /* the person chose a model to word the answers (Settings > Intelligence): the answer made here goes to it as readings, when it is
+     one, and it answers. What was done, kept or recalled here, an address read from this PC and a sum stay as they are, and never go.
+     AdeeboMeter asks the person before readings leave (its strip, outside this page); no model, no key, "Not now" or an error: the
+     answer made here stands, and says why */
+  async function inModelsWords(text, s, here) {
+    const brain = registry.brain, info = infos.get(here) || {};
+    if (!brain || brain.id === 'mindbot' || !bridge || s && s.looks || !mayGo(here, info, s && s.why)) return here;
+    const reading = info.by === 'app' || info.by === 'measure', facts = reading ? (mindbot.replyText ? mindbot.replyText(here) : here.text) || '' : '', at = life, t0 = performance.now();
+    const r = await bridge.call('model', { q: String(text || ''), facts, offer: (info.offer && info.offer.label) || '' }), d = (r && r.ok && r.data) || {};
+    if (d.off) return here;
+    if (typeof d.text !== 'string' || !d.text || at !== life) {
+      const out = { ...here, unsure: { why: 'Not from ' + brain.name, files: [{ name: String(d.why || (d.stopped || d.done ? 'stopped' : 'no answer')).replace(/\.$/, '') }] } };
+      infos.set(out, info); return out;
+    }
+    const out = { kind: 'say', text: d.text, ...(here.offer ? { offer: here.offer } : {}), unsure: { why: 'Answered by', files: [{ name: d.who }] } };
+    maybe = '';
+    infos.set(out, { ...info, by: 'model', model: d.who, where: d.where, facts, mixed: false, ms: (info.ms || 0) + performance.now() - t0 });
     return out;
   }
   async function turn(text, s, J) {
@@ -242,7 +263,7 @@ export function askBot({ mindbot, registry, bridge, store }) {
       const f = await bridge.call('netfacts', { text });
       if (f && f.ok && f.data && Array.isArray(f.data.lines) && f.data.lines.length) {
         const out = { kind: 'say', text: f.data.lines.join('\n') };
-        infos.set(out, { by: 'measure', offer: null, ms: performance.now() - t0 });
+        infos.set(out, { by: 'measure', here: true, offer: null, ms: performance.now() - t0 });
         if (s && Array.isArray(s.why)) s.why.push('Read now from this PC\'s network settings; nothing was sent.');
         lastOffer = null; ctx = JSON.stringify({ did: 'netfacts', q: String(text || '').slice(0, 200) });
         return out;
@@ -271,7 +292,7 @@ export function askBot({ mindbot, registry, bridge, store }) {
           if (c && c.ok && c.data && typeof c.data.say === 'string' && c.data.say) say = c.data.say;
         } else { lastFlow = flowIn(chips) || (d.keep ? lastFlow : null); lastOffer = d.offer || (d.keep ? lastOffer : null); if (typeof d.ctx === 'string') ctx = d.ctx; }
         const out = { kind: 'say', text: say };
-        infos.set(out, { by: 'app', mind: asked ? 'set aside' : 'not asked', offer: d.offer || null, chips, go: !!(d.go && d.offer), ms: performance.now() - t0 });
+        infos.set(out, { by: 'app', here: Array.isArray(d.did) && /^(?:cancel|undo|need:|page:|about:)/.test(d.did[0] || ''), mind: asked ? 'set aside' : 'not asked', offer: d.offer || null, chips, go: !!(d.go && d.offer), ms: performance.now() - t0 });
         if (s && Array.isArray(s.why)) s.why.push('Answered by AdeeboMeter from its own readings, checks, pages and settings on this PC.');
         return out;
       }
@@ -308,6 +329,11 @@ export function askBot({ mindbot, registry, bridge, store }) {
     : /^(?:forget|purge|retract|undo|change)/.test(String(k)) ? async (...a) => { if (k === 'change' && !takesAway(a[0])) return b[k](...a); const all = k === 'forget' || k === 'purge'; letGo(all); try { return await b[k](...a); } finally { letGo(all); } } : b[k].bind(b)) });
   return { bot: wrapped, info: r => infos.get(r) || null };
 }
+
+/* what a model may word: an answer that only says something. Not one that did or offers to do a thing now, was told or recalled, or is exact */
+const KEPT_HERE = ['Read as something you told me', 'From what you told me'];
+const mayGo = (r, info, why) => !!r && !info.here && !info.go && info.by !== 'adapter' && !r.undo && ['say', 'none', 'answer', 'steps'].includes(r.kind)
+  && !(info.by === 'mindbot' && (why || []).some(w => KEPT_HERE.some(x => String(w).includes(x))));
 
 /** What MindBot says of its own reading when a sentence is about the person, the talk or the world (its "How I got this"
  *  lines; tools/ask/build.mjs stops when a new pin no longer has them). It kept or recalled something, talked, or found

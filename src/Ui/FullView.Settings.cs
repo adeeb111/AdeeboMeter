@@ -107,8 +107,8 @@ namespace AdeeboMeter
         {
             public string Sec, Label, Tag, Keys = ""; public Func<string> Help; public string[] Opts; public Func<int> Cur; public Action<int> Set; public Func<bool> Show;
         }
-        internal static readonly string[] SetSections = { "General", "Widget", "Weather", "Companion", "Navigation", "Background checks", "Gaming", "Streaming & trading", "Alerts", "History & data", "Privacy & online lookups", "My Machines", "Capture & advanced" };
-        const string TagGame = "BACKGROUND · GAME SERVERS", TagPc = "ON THIS PC", TagLan = "BACKGROUND · YOUR NETWORK", TagNet = "BACKGROUND · INTERNET", TagOnline = "ONLINE LOOKUP", TagWin = "ONLY WHILE THIS WINDOW IS OPEN";
+        internal static readonly string[] SetSections = { "General", "Widget", "Intelligence", "Weather", "Companion", "Navigation", "Background checks", "Gaming", "Streaming & trading", "Alerts", "History & data", "Privacy & online lookups", "My Machines", "Capture & advanced" };
+        const string TagGame = "BACKGROUND · GAME SERVERS", TagPc = "ON THIS PC", TagLan = "BACKGROUND · YOUR NETWORK", TagNet = "BACKGROUND · INTERNET", TagOnline = "ONLINE LOOKUP", TagModel = "MODEL", TagWin = "ONLY WHILE THIS WINDOW IS OPEN";
         string setSec = "";   /* "" = the question cards (Adeeb, 14 Nov): General first, then the widget, then the rest */
         RoundBox settingsSearch;
         static string Every(int sec) { return sec <= 0 ? AdeeboMeter.L.T("off") : sec >= 60 ? string.Format(AdeeboMeter.L.T("every {0} min"), (sec / 60.0).ToString("0.#", CultureInfo.CurrentCulture)) : string.Format(AdeeboMeter.L.T("every {0} s"), sec); }   /* bug-hunt L-159: 90 s is 1.5 min */
@@ -187,7 +187,7 @@ namespace AdeeboMeter
             add("General", "AI assistants", TagPc, () => McpHelp(), SetMcpOpts, () => Cfg.McpLevel, i => SetMcp(i), null, "ai assistant mcp claude agent chatgpt copilot");
             /* 21 Dec (Adeeb): an on/off switch for Ask, on by default. Off, there is no Ask window, browser or tray item, and a problem
                typed in the search gets the quick answer; turned off while open, Ask closes */
-            add("General", "Ask (pilot)", TagPc, () => Cfg.AskOn ? AdeeboMeter.L.T("On: Ask is in the tray menu, and a problem typed in the search (Ctrl+K) is asked there. It runs MindBot in a small window on this PC; nothing is sent.") : AdeeboMeter.L.T("Off: no Ask window, nothing extra running. The search (Ctrl+K) finds pages, settings and checks, and answers nothing."), SetOnOff, () => Cfg.AskOn ? 0 : 1, i2 => { Cfg.AskOn = i2 == 0; Cfg.Save(); PlaceTop(); if (!Cfg.AskOn) { var w = AskWindow.Current; if (w != null) w.Close(); } }, null, "ask mindbot chat assistant pilot");
+            IntelRows(add);
             add("General", "Ask before acting", TagPc, () => Cfg.McpAsk == "none" ? AdeeboMeter.L.T("Warning: the assistant changes things without asking. It reads text from websites and apps, and that text can try to steer it - choose this only for an assistant you watch.") : Cfg.McpAsk == "popup" ? AdeeboMeter.L.T("A card pops up on top of everything, even with this window closed. No answer in 60 s means no.") : AdeeboMeter.L.T("A card over this window. With the window closed the assistant is told to wait. No answer in 60 s means no."), SetMcpAskOpts, () => Cfg.McpAsk == "popup" ? 1 : Cfg.McpAsk == "none" ? 2 : 0, i => SetMcpAsk(i == 1 ? "popup" : i == 2 ? "none" : "window"), () => Cfg.McpLevel == 3, "ai assistant ask approve pop-up popup full control");
             // 13 Dec (Adeeb: "yes blocked"): checks an assistant starts can't reach this PC or the home network unless this is on
             add("General", "Home network for assistants", TagPc, () => Cfg.McpHome ? AdeeboMeter.L.T("Allowed: an assistant can point checks at your router and other devices at home.") : AdeeboMeter.L.T("Blocked: an assistant can't point a check at this PC or at devices at home, and checks that look for them are refused. Only the question whether your router answers, and the name lookups that go through it, stay."), SetHomeOpts, () => Cfg.McpHome ? 1 : 0, i => { Cfg.McpHome = i == 1; Cfg.Save(); if (settingsCanvas != null) settingsCanvas.Invalidate(); }, () => Cfg.McpLevel >= 2, "ai assistant home network local lan router private");
@@ -383,7 +383,7 @@ namespace AdeeboMeter
                     foreach (var it in hits)
                     {
                         if (it.Sec != last) { y = SetHead(g, AdeeboMeter.L.T(it.Sec), x, y, w); last = it.Sec; }
-                        y = SetRow(g, x, y, w, AdeeboMeter.L.T(it.Label), AdeeboMeter.L.T(it.Help()), it.Opts.Select(L.T).ToArray(), it.Cur(), it.Set, it.Tag);
+                        y = SetRow(g, x, y, w, AdeeboMeter.L.T(it.Label), AdeeboMeter.L.T(it.Help()), it.Opts.Select(L.T).ToArray(), it.Cur(), it.Set, it.Tag == TagModel ? ModelTag() : it.Tag);
                     }
                 }
                 else if (setSec == "") y = PaintSettingsHome(g, x, y, w, items);
@@ -420,7 +420,7 @@ namespace AdeeboMeter
                     var fine = items.Where(i2 => i2.Sec == setSec && i2.Label != "Widget style" && !BigOnes(setSec).Contains(i2.Label)).ToList();   /* the big ones are above (all still turn up in a search) */
                     if (fine.Count > 0 && (BigOnes(setSec).Length > 0 || setSec == "Widget" || setSec == "Background checks")) y = SetHead(g, Kit.Sent(AdeeboMeter.L.T("FINE-TUNE")), x, y + 6 * S, w);
                     foreach (var it in fine)
-                        y = SetRow(g, x, y, w, AdeeboMeter.L.T(it.Label), AdeeboMeter.L.T(it.Help()), it.Opts.Select(L.T).ToArray(), it.Cur(), it.Set, it.Tag);
+                        y = SetRow(g, x, y, w, AdeeboMeter.L.T(it.Label), AdeeboMeter.L.T(it.Help()), it.Opts.Select(L.T).ToArray(), it.Cur(), it.Set, it.Tag == TagModel ? ModelTag() : it.Tag);
                     if (setSec == "Navigation") y = PaintNavSettings(g, x, y + 6 * S, w);
                     if (setSec == "Companion") y = PaintCompanion(g, x, y + 6 * S, w);
                     if (setSec == "History & data")   /* 19 Dec (T10-7): always - what was learned from history (usage, normal, devices) stays even when no day files are left */
@@ -752,6 +752,8 @@ namespace AdeeboMeter
                     new[] { "Security checkup", Online.On ? AdeeboMeter.L.T("With online lookups on, when you run it: one encrypted-DNS question for www.microsoft.com to cloudflare-dns.com, and one TLS handshake with www.microsoft.com (to see whether something on the way reads encrypted traffic).") : AdeeboMeter.L.T("Nothing leaves - its two online checks wait for online lookups."), Online.On ? "1" : "-1" },
                     /* 22 Dec: said here too - what an assistant reads leaves with the assistant */
                     new[] { AdeeboMeter.L.T("AI assistants"), Cfg.McpLevel > 0 ? AdeeboMeter.L.T("What an assistant reads from AdeeboMeter goes to that assistant, and an online assistant sends it on to its provider. AdeeboMeter itself sends it nowhere else.") : AdeeboMeter.L.T("Off - until you turn AI assistants on in Settings."), Cfg.McpLevel > 0 ? "1" : "-1" },
+                    /* who words Ask's answers (AskModel.cs) */
+                    new[] { AdeeboMeter.L.T("Ask's answers"), !Cfg.AskOn ? "Off." : !AskModel.Now().Leaves ? AdeeboMeter.L.T("Made on this PC. Nothing you type in Ask leaves it.") : string.Format(Cfg.AskAiShow ? AdeeboMeter.L.T("What you type in Ask goes to {0}. This PC's readings go only when you press Send.") : AdeeboMeter.L.T("What you type in Ask goes to {0}, with this PC's readings that fit the question."), AskModel.Now().Online ? AskModel.Now().Company : AskModel.Host(AskModel.Now().At)), Cfg.AskOn && AskModel.Now().Leaves ? "1" : Cfg.AskOn ? "0" : "-1" },
                     LeaveIsp,
                     Row("Toolbox", AdeeboMeter.L.T("Only when you press Run: MTU per hop and MTR (pings with a rising TTL), port and Teams UDP tests, dig and TLS checks, iperf3 to your own server, ping sweep of your own network, nearest-cloud timing, the clock check (one request to msftconnecttest.com)."), "1"),
                     new[] { AdeeboMeter.L.T("Sign-in page check"), Cfg.Portal ? AdeeboMeter.L.T("One request to the same test page Windows itself uses (msftconnecttest.com): in a check you start, in the quiet daily check, and every few minutes on a network where nothing answers a ping.") : "Off.", Cfg.Portal ? "1" : "-1" },

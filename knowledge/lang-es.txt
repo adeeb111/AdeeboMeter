@@ -8269,7 +8269,52 @@ Lag spike	Pico de lag
 Right after a lag spike: the path, the delay and what else is busy.	Justo tras un pico de lag: la ruta, el retraso y qué más está ocupado.
 Right after a call stutters: Teams' path, the delay and the headset.	Justo tras un corte en la llamada: la ruta de Teams, el retraso y los auriculares.
 Ask (pilot)	Ask (piloto)
-On: Ask is in the tray menu, and a problem typed in the search (Ctrl+K) is asked there. It runs MindBot in a small window on this PC; nothing is sent.	Activado: Ask está en el menú de la bandeja, y un problema escrito en la búsqueda (Ctrl+K) se pregunta ahí. Ejecuta MindBot en una ventana pequeña en este PC; no se envía nada.
+A model in Ollama or LM Studio on this PC. What you type stays here.	Un modelo en Ollama o LM Studio en este PC. Lo que escribes se queda aquí.
+AdeeboMeter still does the measuring, and answers itself when the model can't.	AdeeboMeter sigue haciendo las mediciones y responde él mismo cuando el modelo no puede.
+Answering	Respondiendo
+Ask's answers	Las respuestas de Ask
+Asked at {0}. Only this PC or an address on your own network.	Se pregunta en {0}. Solo este PC o una dirección de tu propia red.
+Built in, on this PC	Integrado, en este PC
+Exactly what will be sent	Exactamente lo que se enviará
+Intelligence	Inteligencia
+It answered in {0} s: {1}	Respondió en {0} s: {1}
+It didn't answer: {0}.	No respondió: {0}.
+Made on this PC. Nothing you type in Ask leaves it.	Se hacen en este PC. Nada de lo que escribes en Ask sale de él.
+MindBot: built in, on this PC. It sends nothing and understands English.	MindBot: integrado, en este PC. No envía nada y entiende inglés.
+No list: {0}.	Sin lista: {0}.
+None chosen yet.	Aún no se ha elegido ninguno.
+None yet. Make one on {0}; using it is billed to your account there.	Aún ninguna. Crea una en {0}; su uso se cobra en tu cuenta de allí.
+Now: {0}.	Ahora: {0}.
+Off: readings that fit your question go along without asking.	Desactivado: las lecturas que encajan con tu pregunta van con ella sin preguntar.
+On: Ask is in the tray menu, and a problem typed in the search (Ctrl+K) is asked there, in a small window.	Activado: Ask está en el menú de la bandeja, y un problema escrito en la búsqueda (Ctrl+K) se pregunta allí, en una ventana pequeña.
+On: when this PC's readings would leave it with your question, Ask shows the exact text and waits for Send.	Activado: cuando las lecturas de este PC saldrían con tu pregunta, Ask muestra el texto exacto y espera a Enviar.
+Online, your own key	En línea, con tu clave
+Readings from this PC go with your question, to {0}. This is exactly what is sent.	Lecturas de este PC van con tu pregunta a {0}. Esto es exactamente lo que se envía.
+Saved for {0}, encrypted for your Windows account. It isn't shown again.	Guardada para {0}, cifrada para tu cuenta de Windows. No se vuelve a mostrar.
+Send this to {0}?	¿Enviar esto a {0}?
+Sends one short line, "Reply with the single word OK.", and shows what comes back.	Envía una línea corta, "Reply with the single word OK.", y muestra lo que vuelve.
+That isn't a model's name.	Eso no es un nombre de modelo.
+That isn't an address on this PC or your own network, so it wasn't saved.	Esa no es una dirección de este PC ni de tu red, así que no se guardó.
+The key couldn't be saved.	No se pudo guardar la clave.
+The local model's address, such as 192.168.1.20:11434	La dirección del modelo local, como 192.168.1.20:11434
+The model's name, as its maker writes it	El nombre del modelo, como lo escribe su fabricante
+What you type in Ask goes to {0} on your network.	Lo que escribes en Ask va a {0} en tu red.
+What you type in Ask goes to {0}, with this PC's readings that fit the question.	Lo que escribes en Ask va a {0}, con las lecturas de este PC que encajan con la pregunta.
+What you type in Ask goes to {0}, with your own key.	Lo que escribes en Ask va a {0}, con tu propia clave.
+What you type in Ask goes to {0}. This PC's readings go only when you press Send.	Lo que escribes en Ask va a {0}. Las lecturas de este PC solo van cuando pulsas Enviar.
+Your {0} key. It is kept encrypted on this PC and sent only to {1}.	Tu clave de {0}. Se guarda cifrada en este PC y se envía solo a {1}.
+Who should answer in Ask?	¿Quién debe responder en Ask?
+Ask answers with	Ask responde con
+Where the local model runs	Dónde se ejecuta el modelo local
+Saved key	Clave guardada
+Show what is sent first	Mostrar antes lo que se envía
+Local model	Modelo local
+Another address	Otra dirección
+Find models	Buscar modelos
+Type a name	Escribir un nombre
+Enter key	Introducir clave
+Change key	Cambiar clave
+Remove key	Quitar clave
 Off: no Ask window, nothing extra running. The search (Ctrl+K) finds pages, settings and checks, and answers nothing.	Desactivado: sin ventana de Ask, nada más en marcha. La búsqueda (Ctrl+K) encuentra páginas, ajustes y comprobaciones, sin dar respuestas.
 Empty Windows' name cache (flush DNS)	Vaciar la caché de nombres de Windows (DNS)
 Check this PC	Comprobar este PC

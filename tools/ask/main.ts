@@ -37,7 +37,7 @@ const tell = (m: Msg) => { if (wv) wv.postMessage(JSON.stringify(m)); };
 const JOURNEY = 'adeeboask.journey';
 const clearJourney = (all: boolean) => { try { for (const k of all ? ['records', 'told'] : ['records']) localStorage.removeItem(`${JOURNEY}.${k}`); } catch { /* nothing kept */ } };
 const bridge = {
-  call: (name: string, args: Msg) => call(name, args, name === 'run' ? 400000 : 60000),
+  call: (name: string, args: Msg) => call(name, args, name === 'run' || name === 'model' ? 400000 : 60000),
   /* something was forgotten: the copy of MindBot's memory made before an update goes, and after "forget everything" Journey's records too */
   forgot: (all: boolean) => { void call('forgot', {}); if (all) clearJourney(true); },
 };
@@ -67,6 +67,13 @@ function summary(text: string): string {
   for (const s of o.steps || []) if (s && s.step) out.push(`${s.step}: ${s.seen || ''}`.trim());
   for (const r of (o.rows || []).slice(0, 8)) if (r && r.name) out.push(`${r.name}: ${r.value}`);
   return (out.length ? out : [String(text).slice(0, 400)]).join('\n');
+}
+/* who words the answers (AdeeboMeter's AskModel): its name on the button, and what leaves this PC under the question box */
+let registryNow: Msg = {};
+function showBrain(b: Msg | undefined) {
+  if (!b) return; registryNow.brain = b;
+  $('brain').querySelector('span')!.textContent = b.id === 'local' && b.model ? b.model : b.name;
+  document.querySelector('.fine')!.textContent = b.foot; $<HTMLTextAreaElement>('q').placeholder = b.id === 'mindbot' ? 'What\'s wrong? Ask in English' : 'What\'s wrong?';
 }
 let view: ReturnType<typeof chatView> | null = null;
 async function run(name: string, args: Msg, label: string): Promise<Msg | null> {
@@ -107,7 +114,7 @@ let onTurn: ((t: Turn) => void) | null = null;
 const ready = (async () => {
   const reg = await call('registry', {}, 30000);
   const registry: Msg = reg.ok ? reg.data : { pages: [], checks: [], calls: [], personas: [], moods: [] };
-  appColours(registry.colors);
+  appColours(registry.colors); registryNow = registry; showBrain(registry.brain);
   const ab = askBot({ mindbot, registry, bridge });
   const q = $<HTMLTextAreaElement>('q');
   /* Journey writes each answer down as it is made, and draws nothing until it is opened */
@@ -170,6 +177,8 @@ const ready = (async () => {
   chat.addEventListener('click', e => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-journey]'); if (b) journeyTo({ tab: 'execution', record: b.dataset.journey! }); });
   view.draw();
 
+  /* AdeeboMeter's own menu, over this page: nothing in the page can choose */
+  $('brain').addEventListener('click', () => { const r = $('brain').getBoundingClientRect(), k = devicePixelRatio; void call('modelmenu', { x: Math.round(r.left * k), y: Math.round(r.top * k) }); });
   $('copy').addEventListener('click', async () => {
     const s = $('copy').querySelector('span')!;
     try { await navigator.clipboard.writeText(`Ask (MindBot ${registry.mindbot || ''})\n\n` + view!.text()); s.textContent = 'Copied'; } catch { s.textContent = 'Copy failed'; }
@@ -213,6 +222,7 @@ async function benchAsk(m: Msg) {
 if (wv) wv.addEventListener('message', (e: MessageEvent) => {
   let m: Msg; try { m = JSON.parse(e.data); } catch { return; }
   if (m.t === 'reply') { const f = waiting.get(m.id); if (f) { waiting.delete(m.id); f(m); } return; }
+  if (m.t === 'brain') showBrain(m.brain);
   if (m.t === 'ask') void benchAsk(m);
   /* Ctrl+K in AdeeboMeter: a problem typed in its search, asked here as if typed and sent */
   if (m.t === 'type' && typeof m.text === 'string' && m.text.trim()) { const q = $<HTMLTextAreaElement>('q'); q.value = m.text.slice(0, 2000); $<HTMLFormElement>('ask').requestSubmit(); }

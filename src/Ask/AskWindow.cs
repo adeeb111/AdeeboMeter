@@ -17,7 +17,7 @@ using System.Windows.Forms;
 
 namespace AdeeboMeter
 {
-    sealed class AskWindow : Form
+    sealed partial class AskWindow : Form
     {
         readonly Monitor M; WebView2Host view; string fail;
         public readonly Stopwatch Since = Stopwatch.StartNew();
@@ -196,8 +196,10 @@ namespace AdeeboMeter
             string name = S(m, "name"); object ao; var args = m.TryGetValue("args", out ao) ? ao as Dictionary<string, object> : null; if (args == null) args = new Dictionary<string, object>();
             switch (name)
             {
-                case "forgot": Off(id, () => { AskFiles.DropKept(Path.Combine(Program.DataDir, "ask-webview")); return new Dictionary<string, object>(); }); return;   /* nothing forgotten lives on in the copy made before an update */
+                case "forgot": talk.Clear(); talkLife++; Off(id, () => { AskFiles.DropKept(Path.Combine(Program.DataDir, "ask-webview")); return new Dictionary<string, object>(); }); return;   /* nothing forgotten lives on in the copy made before an update */
                 case "registry": Off(id, () => Registry()); return;
+                case "model": ModelAsk(id, args); return;   /* the answer in the chosen model's words (AskModel) */
+                case "modelmenu": Reply(id, true, ""); ModelMenu(args); return;
                 case "checks": Off(id, () => Checks()); return;   /* off this thread: the checks list asks the window thread itself */
                 case "environment": Off(id, () => Machine(M)); return;
                 case "diagnose": Reply(id, true, Diagnose(S(args, "text"), S(args, "kind"), S(args, "sure") == "1")); return;
@@ -279,7 +281,7 @@ namespace AdeeboMeter
 
         // ---------- the approval strip: one call at a time, Run held for a second (a click already on its way can't land on
         // it), Esc or 60 s is Not now. The page can't reach it: it's AdeeboMeter's own controls, outside the view.
-        sealed class Waiting { public object Id; public string Call; public Dictionary<string, object> Args; }
+        sealed class Waiting { public object Id; public string Call; public Dictionary<string, object> Args; public string Head, Line, Full; public Action Yes, No; }   /* Full: the text that goes, shown whole (a model gets readings) */
         readonly Queue<Waiting> waitingOk = new Queue<Waiting>(); Waiting showing; DateTime showingAt;
         Panel strip; Label stripHead, stripText; Button stripRun, stripNo; readonly System.Windows.Forms.Timer stripTick = new System.Windows.Forms.Timer { Interval = 200 };
         void AskFirst(object id, string call, Dictionary<string, object> cargs)
@@ -294,11 +296,11 @@ namespace AdeeboMeter
             if (waitingOk.Count == 0) { showing = null; if (ShowJob()) return; stripTick.Stop(); if (strip != null) strip.Visible = false; if (view != null) { view.BottomInset = 0; view.Resize(); } return; }
             showing = waitingOk.Dequeue(); showingAt = DateTime.UtcNow;
             if (strip == null) MakeStrip();
-            stripHead.Text = L.T("Ask wants to:"); stripRun.Visible = true; stripNo.Text = L.T("Not now"); jobShown = null;
-            stripText.Text = What(showing.Call, showing.Args) + (waitingOk.Count > 0 ? "  (" + waitingOk.Count + " more after this)" : "");
+            stripHead.Text = showing.Head ?? L.T("Ask wants to:"); stripRun.Text = showing.Full != null ? L.T("Send") : L.T("Run"); stripRun.Visible = true; StripFor(showing.Full); stripNo.Text = L.T("Not now"); jobShown = null;
+            stripText.Text = (showing.Line ?? What(showing.Call, showing.Args)) + (waitingOk.Count > 0 ? "  (" + waitingOk.Count + " more after this)" : "");
             stripRun.Enabled = false; strip.Visible = true; strip.BringToFront();
             if (view != null) { view.BottomInset = strip.Height; view.Resize(); }
-            stripNo.Focus(); stripTick.Start();
+            if (showing.Full != null) stripFull.Focus(); else stripNo.Focus(); stripTick.Start();
             Program.Log("ask: asking before " + showing.Call);
         }
         // 22 Dec (window test): a speed test ran 20 s and nothing said so, and only a typed "stop" ended it. While a check of this
@@ -310,12 +312,13 @@ namespace AdeeboMeter
         bool ShowJob()
         {
             var j = Bench || IsDisposed || showing != null ? null : jobs.LastOrDefault(); if (j == null) { jobShown = null; return false; }
+            if (j.Quiet && (DateTime.UtcNow - j.At).TotalSeconds < 4) { jobShown = null; if (strip == null) MakeStrip(); if (strip.Visible) { strip.Visible = false; if (view != null) { view.BottomInset = 0; view.Resize(); } } stripTick.Start(); return true; }
             if (strip == null) MakeStrip();
             bool first = jobShown != j || !strip.Visible; jobShown = j;
             string s = char.ToUpperInvariant(j.Name[0]) + j.Name.Substring(1) + " - " + ((int)(DateTime.UtcNow - j.At).TotalSeconds).ToString(CultureInfo.InvariantCulture) + " s"; if (stripText.Text != s) stripText.Text = s;
             if (first)
             {
-                stripHead.Text = L.T("Running"); stripRun.Visible = false; stripNo.Text = L.T("Stop"); strip.Visible = true; strip.BringToFront();
+                stripHead.Text = j.Quiet ? L.T("Answering") : L.T("Running"); StripFor(null); stripRun.Visible = false; stripNo.Text = L.T("Stop"); strip.Visible = true; strip.BringToFront();
                 if (view != null) { view.BottomInset = strip.Height; view.Resize(); }
             }
             stripTick.Start(); return true;
@@ -332,7 +335,7 @@ namespace AdeeboMeter
             showing = null; stripTick.Stop(); asking--;
             Program.Log("ask: " + w.Call + (yes ? " allowed" : " not now"));
             bool bench = w.Id is double && (double)w.Id == -1;   /* the bench's picture of the strip: nothing waits */
-            if (bench) { } else if (yes) Go(w.Id, w.Call, w.Args); else Reply(w.Id, false, "Okay, not now.");
+            if (bench) { } else if (yes && w.Yes != null) w.Yes(); else if (!yes && w.No != null) w.No(); else if (yes) Go(w.Id, w.Call, w.Args); else Reply(w.Id, false, "Okay, not now.");
             NextApproval();
         }
         void MakeStrip()
@@ -350,21 +353,23 @@ namespace AdeeboMeter
             stripRun.Paint += (o, e) => Kit.PaintPill(stripRun, e.Graphics, true); stripNo.Paint += (o, e) => Kit.PaintPill(stripNo, e.Graphics, false);
             foreach (var b in new[] { stripRun, stripNo }) { var bb = b; bb.MouseEnter += delegate { bb.Invalidate(); }; bb.MouseLeave += delegate { bb.Invalidate(); }; bb.EnabledChanged += delegate { bb.Invalidate(); }; }
             stripRun.Click += (o, e) => Answer(true); stripNo.Click += (o, e) => { if (showing != null) Answer(false); else StopShown(); };
-            strip.Controls.AddRange(new Control[] { head, stripText, stripRun, stripNo });
-            Action lay = () =>
+            stripFull = new TextBox { Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical, BorderStyle = BorderStyle.FixedSingle, BackColor = Theme.Bg, ForeColor = Theme.Ink, Font = Draw.fSmall, Visible = false, AccessibleName = L.T("Exactly what will be sent") };
+            strip.Controls.AddRange(new Control[] { head, stripText, stripFull, stripRun, stripNo });
+            LayStrip = () =>
             {
                 int bw = stripRun.Width, by = strip.Height - stripRun.Height - (int)(12 * sc);
                 stripNo.Location = new Point(strip.Width - pad - bw, by); stripRun.Location = new Point(stripNo.Left - (int)(8 * sc) - bw, by);
-                stripText.Size = new Size(Math.Max(40, strip.Width - 2 * pad), Math.Max(20, by - stripText.Top - (int)(4 * sc)));
+                int tw = Math.Max(40, strip.Width - 2 * pad); stripText.Size = new Size(tw, stripLong ? (int)(40 * sc) : Math.Max(20, by - stripText.Top - (int)(4 * sc)));
+                if (stripLong) stripFull.Bounds = new Rectangle(pad, stripText.Bottom + (int)(4 * sc), tw, Math.Max(40, by - stripText.Bottom - (int)(14 * sc)));
             };
-            strip.Resize += (o, e) => lay();
-            Controls.Add(strip); lay();
+            strip.Resize += (o, e) => LayStrip();
+            Controls.Add(strip); LayStrip();
             stripTick.Tick += (o, e) =>
             {
                 if (showing == null) { NextApproval(); return; }   /* a check is running: its seconds, or the strip away once it ended */
                 double s2 = (DateTime.UtcNow - showingAt).TotalSeconds;
                 if (!stripRun.Enabled && s2 >= 1) stripRun.Enabled = true;
-                if (s2 >= 60) Answer(false);   /* nobody answered: no */
+                if (s2 >= (showing.Full != null ? 180 : 60)) Answer(false);   /* nobody answered: no */
             };
         }
         protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
@@ -514,7 +519,7 @@ namespace AdeeboMeter
                 { "about", "Ask: the chat inside AdeeboMeter. It reads your network and PC numbers and runs AdeeboMeter's checks when you say so." },
                 { "help", "Ask what's wrong (slow internet, Wi-Fi drops, a slow PC, game lag, call quality), ask what a page or check does, or say \"run a speed test\". I only understand English." },
                 { "pages", pages }, { "checks", checks ?? new List<object>() }, { "problems", AdeeboMeter.Ask.Problems().Select(p => (object)new Dictionary<string, object> { { "id", p.Key }, { "examples", p.Value.Select(x => (object)x).ToList() } }).ToList() }, { "calls", calls }, { "personas", personas }, { "moods", moods },
-                { "greeting", Lines.Line("app.open", null) }, { "persona", Lines.Who() }, { "bench", Bench },
+                { "brain", BrainState() }, { "greeting", Lines.Line("app.open", null) }, { "persona", Lines.Who() }, { "bench", Bench },
                 { "colors", new Dictionary<string, object> { { "bg", hex(Theme.Bg) }, { "card", hex(Theme.Card) }, { "ink", hex(Theme.Ink) }, { "muted", hex(Theme.Muted) }, { "line", hex(Theme.Line) }, { "blue", hex(Theme.Blue) }, { "soft", hex(Theme.Soft) } } } };
         }
 

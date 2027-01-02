@@ -8269,7 +8269,52 @@ Lag spike	ল্যাগ স্পাইক
 Right after a lag spike: the path, the delay and what else is busy.	ল্যাগ স্পাইকের ঠিক পরে: পথ, দেরি আর আর কী ব্যস্ত।
 Right after a call stutters: Teams' path, the delay and the headset.	কল আটকে গেলে ঠিক পরে: Teams-এর পথ, দেরি ও হেডসেট।
 Ask (pilot)	Ask (পাইলট)
-On: Ask is in the tray menu, and a problem typed in the search (Ctrl+K) is asked there. It runs MindBot in a small window on this PC; nothing is sent.	চালু: Ask ট্রে মেনুতে থাকে, আর সার্চে (Ctrl+K) লেখা সমস্যা সেখানে জিজ্ঞেস করা হয়। এটি এই পিসিতে একটি ছোট উইন্ডোতে MindBot চালায়; কিছুই পাঠানো হয় না।
+A model in Ollama or LM Studio on this PC. What you type stays here.	এই পিসিতে Ollama বা LM Studio-র একটি মডেল। আপনি যা লেখেন তা এখানেই থাকে।
+AdeeboMeter still does the measuring, and answers itself when the model can't.	মাপজোখ AdeeboMeter-ই করে, আর মডেল না পারলে নিজেই উত্তর দেয়।
+Answering	উত্তর দিচ্ছে
+Ask's answers	Ask-এর উত্তর
+Asked at {0}. Only this PC or an address on your own network.	{0}-এ জিজ্ঞেস করা হয়। শুধু এই পিসি বা আপনার নিজের নেটওয়ার্কের ঠিকানা।
+Built in, on this PC	অ্যাপের ভেতরেই, এই পিসিতে
+Exactly what will be sent	ঠিক যা পাঠানো হবে
+Intelligence	বুদ্ধিমত্তা
+It answered in {0} s: {1}	{0} সেকেন্ডে উত্তর দিয়েছে: {1}
+It didn't answer: {0}.	উত্তর দেয়নি: {0}।
+Made on this PC. Nothing you type in Ask leaves it.	এই পিসিতেই তৈরি। Ask-এ লেখা কিছুই এর বাইরে যায় না।
+MindBot: built in, on this PC. It sends nothing and understands English.	MindBot: অ্যাপের ভেতরেই, এই পিসিতে। কিছু পাঠায় না, ইংরেজি বোঝে।
+No list: {0}.	তালিকা নেই: {0}।
+None chosen yet.	এখনও কোনোটি বাছা হয়নি।
+None yet. Make one on {0}; using it is billed to your account there.	এখনও নেই। {0}-এ একটি তৈরি করুন; ব্যবহারের খরচ সেখানকার অ্যাকাউন্টে ধরা হয়।
+Now: {0}.	এখন: {0}।
+Off: readings that fit your question go along without asking.	বন্ধ: প্রশ্নের সঙ্গে মেলে এমন রিডিং না জিজ্ঞেস করেই চলে যায়।
+On: Ask is in the tray menu, and a problem typed in the search (Ctrl+K) is asked there, in a small window.	চালু: Ask ট্রে মেনুতে আছে, আর সার্চে (Ctrl+K) লেখা সমস্যা সেখানে একটি ছোট উইন্ডোতে জিজ্ঞেস করা হয়।
+On: when this PC's readings would leave it with your question, Ask shows the exact text and waits for Send.	চালু: এই পিসির রিডিং প্রশ্নের সঙ্গে বাইরে গেলে Ask হুবহু লেখাটি দেখায় এবং পাঠান চাপার অপেক্ষা করে।
+Online, your own key	অনলাইন, আপনার কী দিয়ে
+Readings from this PC go with your question, to {0}. This is exactly what is sent.	এই পিসির রিডিং আপনার প্রশ্নের সঙ্গে {0}-এ যাবে। ঠিক এটাই পাঠানো হয়।
+Saved for {0}, encrypted for your Windows account. It isn't shown again.	{0}-এর জন্য সংরক্ষিত, আপনার Windows অ্যাকাউন্টের জন্য এনক্রিপ্ট করা। আর দেখানো হয় না।
+Send this to {0}?	এটি {0}-এ পাঠাবেন?
+Sends one short line, "Reply with the single word OK.", and shows what comes back.	একটি ছোট লাইন পাঠায়, "Reply with the single word OK.", আর যা ফেরে তা দেখায়।
+That isn't a model's name.	এটি কোনো মডেলের নাম নয়।
+That isn't an address on this PC or your own network, so it wasn't saved.	এটি এই পিসি বা আপনার নেটওয়ার্কের ঠিকানা নয়, তাই সংরক্ষণ হয়নি।
+The key couldn't be saved.	কী সংরক্ষণ করা যায়নি।
+The local model's address, such as 192.168.1.20:11434	লোকাল মডেলের ঠিকানা, যেমন 192.168.1.20:11434
+The model's name, as its maker writes it	মডেলের নাম, নির্মাতা যেভাবে লেখে
+What you type in Ask goes to {0} on your network.	Ask-এ যা লেখেন তা আপনার নেটওয়ার্কের {0}-এ যায়।
+What you type in Ask goes to {0}, with this PC's readings that fit the question.	Ask-এ যা লেখেন তা {0}-এ যায়, প্রশ্নের সঙ্গে মেলে এমন এই পিসির রিডিংসহ।
+What you type in Ask goes to {0}, with your own key.	Ask-এ যা লেখেন তা আপনার নিজের কী দিয়ে {0}-এ যায়।
+What you type in Ask goes to {0}. This PC's readings go only when you press Send.	Ask-এ যা লেখেন তা {0}-এ যায়। এই পিসির রিডিং যায় শুধু পাঠান চাপলে।
+Your {0} key. It is kept encrypted on this PC and sent only to {1}.	আপনার {0} কী। এই পিসিতে এনক্রিপ্ট করে রাখা হয় এবং শুধু {1}-এ পাঠানো হয়।
+Who should answer in Ask?	Ask-এ কে উত্তর দেবে?
+Ask answers with	Ask যা দিয়ে উত্তর দেয়
+Where the local model runs	লোকাল মডেল যেখানে চলে
+Saved key	সংরক্ষিত কী
+Show what is sent first	কী পাঠানো হবে আগে দেখান
+Local model	লোকাল মডেল
+Another address	অন্য ঠিকানা
+Find models	মডেল খুঁজুন
+Type a name	নাম লিখুন
+Enter key	কী লিখুন
+Change key	কী বদলান
+Remove key	কী সরান
 Off: no Ask window, nothing extra running. The search (Ctrl+K) finds pages, settings and checks, and answers nothing.	বন্ধ: কোনো Ask উইন্ডো নেই, বাড়তি কিছু চলে না। সার্চ (Ctrl+K) পেজ, সেটিংস আর চেক খুঁজে দেয়, কোনো উত্তর দেয় না।
 Empty Windows' name cache (flush DNS)	Windows-এর নামের ক্যাশ খালি করুন (DNS)
 Check this PC	এই পিসি পরীক্ষা করুন

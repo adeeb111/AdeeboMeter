@@ -8269,7 +8269,52 @@ Lag spike	卡顿尖峰
 Right after a lag spike: the path, the delay and what else is busy.	卡顿尖峰后立刻查：路径、延迟和还有什么在忙。
 Right after a call stutters: Teams' path, the delay and the headset.	通话卡顿后立刻查：Teams 路径、延迟和耳机。
 Ask (pilot)	Ask（试用）
-On: Ask is in the tray menu, and a problem typed in the search (Ctrl+K) is asked there. It runs MindBot in a small window on this PC; nothing is sent.	开启:Ask 出现在托盘菜单中,在搜索(Ctrl+K)中输入的问题会在那里提问。它在本机的小窗口中运行 MindBot;不发送任何内容。
+A model in Ollama or LM Studio on this PC. What you type stays here.	此电脑上 Ollama 或 LM Studio 中的模型。您输入的内容留在这里。
+AdeeboMeter still does the measuring, and answers itself when the model can't.	测量仍由 AdeeboMeter 完成；模型无法回答时由它自己回答。
+Answering	正在回答
+Ask's answers	Ask 的回答
+Asked at {0}. Only this PC or an address on your own network.	在 {0} 询问。仅限此电脑或您自己网络中的地址。
+Built in, on this PC	内置于此电脑
+Exactly what will be sent	将要发送的确切内容
+Intelligence	智能
+It answered in {0} s: {1}	{0} 秒内回答：{1}
+It didn't answer: {0}.	没有回答：{0}。
+Made on this PC. Nothing you type in Ask leaves it.	在此电脑上生成。您在 Ask 中输入的内容不会离开它。
+MindBot: built in, on this PC. It sends nothing and understands English.	MindBot：内置于此电脑。不发送任何内容，只懂英语。
+No list: {0}.	没有列表：{0}。
+None chosen yet.	尚未选择。
+None yet. Make one on {0}; using it is billed to your account there.	还没有。请在 {0} 创建；使用费计入您在那里的账户。
+Now: {0}.	当前：{0}。
+Off: readings that fit your question go along without asking.	关闭：与问题相关的读数会直接随问题发送，不再询问。
+On: Ask is in the tray menu, and a problem typed in the search (Ctrl+K) is asked there, in a small window.	开启：Ask 位于托盘菜单中，在搜索（Ctrl+K）里输入的问题会在小窗口中向它提问。
+On: when this PC's readings would leave it with your question, Ask shows the exact text and waits for Send.	开启：此电脑的读数将随问题发出时，Ask 会显示确切文字并等待您按“发送”。
+Online, your own key	在线，使用您的密钥
+Readings from this PC go with your question, to {0}. This is exactly what is sent.	此电脑的读数将随问题发送给 {0}。以下就是发送的确切内容。
+Saved for {0}, encrypted for your Windows account. It isn't shown again.	已为 {0} 保存，并针对您的 Windows 账户加密。不会再次显示。
+Send this to {0}?	将此发送给 {0}？
+Sends one short line, "Reply with the single word OK.", and shows what comes back.	发送一行短句“Reply with the single word OK.”，并显示返回的内容。
+That isn't a model's name.	这不是模型名称。
+That isn't an address on this PC or your own network, so it wasn't saved.	这不是此电脑或您网络中的地址，因此未保存。
+The key couldn't be saved.	无法保存密钥。
+The local model's address, such as 192.168.1.20:11434	本地模型的地址，例如 192.168.1.20:11434
+The model's name, as its maker writes it	模型名称，按其开发者的写法
+What you type in Ask goes to {0} on your network.	您在 Ask 中输入的内容会发送到您网络中的 {0}。
+What you type in Ask goes to {0}, with this PC's readings that fit the question.	您在 Ask 中输入的内容会发送给 {0}，并附上此电脑与问题相关的读数。
+What you type in Ask goes to {0}, with your own key.	您在 Ask 中输入的内容会使用您自己的密钥发送给 {0}。
+What you type in Ask goes to {0}. This PC's readings go only when you press Send.	您在 Ask 中输入的内容会发送给 {0}。此电脑的读数只有在您按“发送”后才会发出。
+Your {0} key. It is kept encrypted on this PC and sent only to {1}.	您的 {0} 密钥。它加密保存在此电脑上，只发送给 {1}。
+Who should answer in Ask?	Ask 中由谁回答？
+Ask answers with	Ask 的回答来自
+Where the local model runs	本地模型的运行位置
+Saved key	已保存的密钥
+Show what is sent first	发送前先显示内容
+Local model	本地模型
+Another address	其他地址
+Find models	查找模型
+Type a name	输入名称
+Enter key	输入密钥
+Change key	更改密钥
+Remove key	移除密钥
 Off: no Ask window, nothing extra running. The search (Ctrl+K) finds pages, settings and checks, and answers nothing.	关闭：没有 Ask 窗口，不额外运行任何东西。搜索（Ctrl+K）只查找页面、设置和检查，不给出回答。
 Empty Windows' name cache (flush DNS)	清空 Windows 的名称缓存（DNS）
 Check this PC	检查这台电脑

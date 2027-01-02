@@ -8269,7 +8269,52 @@ Lag spike	ارتفاع التأخير
 Right after a lag spike: the path, the delay and what else is busy.	مباشرة بعد ارتفاع التأخير: المسار والتأخير وما الذي يشغل الجهاز أيضًا.
 Right after a call stutters: Teams' path, the delay and the headset.	مباشرة بعد تقطّع المكالمة: مسار Teams والتأخير والسماعة.
 Ask (pilot)	Ask (تجريبي)
-On: Ask is in the tray menu, and a problem typed in the search (Ctrl+K) is asked there. It runs MindBot in a small window on this PC; nothing is sent.	مُفعّل: يظهر Ask في قائمة منطقة الإشعارات، وتُطرح فيه المشكلة التي تكتبها في البحث (Ctrl+K). يشغّل MindBot في نافذة صغيرة على هذا الحاسوب؛ ولا يُرسل شيء.
+A model in Ollama or LM Studio on this PC. What you type stays here.	نموذج في Ollama أو LM Studio على هذا الكمبيوتر. ما تكتبه يبقى هنا.
+AdeeboMeter still does the measuring, and answers itself when the model can't.	يبقى AdeeboMeter هو من يقيس، ويجيب بنفسه عندما لا يستطيع النموذج.
+Answering	جارٍ الرد
+Ask's answers	إجابات Ask
+Asked at {0}. Only this PC or an address on your own network.	يُسأل على {0}. هذا الكمبيوتر أو عنوان على شبكتك فقط.
+Built in, on this PC	مدمج، على هذا الكمبيوتر
+Exactly what will be sent	ما سيُرسل بالضبط
+Intelligence	الذكاء
+It answered in {0} s: {1}	أجاب خلال {0} ث: {1}
+It didn't answer: {0}.	لم يُجب: {0}.
+Made on this PC. Nothing you type in Ask leaves it.	تُعَدّ على هذا الكمبيوتر. لا يغادره شيء مما تكتبه في Ask.
+MindBot: built in, on this PC. It sends nothing and understands English.	MindBot: مدمج، على هذا الكمبيوتر. لا يرسل شيئًا ويفهم الإنجليزية.
+No list: {0}.	لا توجد قائمة: {0}.
+None chosen yet.	لم يُختر أي نموذج بعد.
+None yet. Make one on {0}; using it is billed to your account there.	لا يوجد بعد. أنشئ مفتاحًا على {0}؛ ويُحتسب استخدامه على حسابك هناك.
+Now: {0}.	الآن: {0}.
+Off: readings that fit your question go along without asking.	متوقف: القراءات المناسبة لسؤالك تُرسل معه دون سؤال.
+On: Ask is in the tray menu, and a problem typed in the search (Ctrl+K) is asked there, in a small window.	مفعّل: Ask في قائمة شريط النظام، والمشكلة المكتوبة في البحث (Ctrl+K) تُسأل هناك في نافذة صغيرة.
+On: when this PC's readings would leave it with your question, Ask shows the exact text and waits for Send.	مفعّل: عندما ستغادر قراءات هذا الكمبيوتر مع سؤالك، يعرض Ask النص بالضبط وينتظر الضغط على إرسال.
+Online, your own key	عبر الإنترنت، بمفتاحك
+Readings from this PC go with your question, to {0}. This is exactly what is sent.	قراءات من هذا الكمبيوتر تُرسل مع سؤالك إلى {0}. هذا ما يُرسل بالضبط.
+Saved for {0}, encrypted for your Windows account. It isn't shown again.	محفوظ لـ {0}، مشفّر لحساب Windows الخاص بك. لا يُعرض مرة أخرى.
+Send this to {0}?	إرسال هذا إلى {0}؟
+Sends one short line, "Reply with the single word OK.", and shows what comes back.	يرسل سطرًا قصيرًا واحدًا، "Reply with the single word OK."، ويعرض ما يعود.
+That isn't a model's name.	هذا ليس اسم نموذج.
+That isn't an address on this PC or your own network, so it wasn't saved.	هذا ليس عنوانًا على هذا الكمبيوتر أو شبكتك، لذلك لم يُحفظ.
+The key couldn't be saved.	تعذّر حفظ المفتاح.
+The local model's address, such as 192.168.1.20:11434	عنوان النموذج المحلي، مثل 192.168.1.20:11434
+The model's name, as its maker writes it	اسم النموذج كما يكتبه صانعه
+What you type in Ask goes to {0} on your network.	ما تكتبه في Ask يذهب إلى {0} على شبكتك.
+What you type in Ask goes to {0}, with this PC's readings that fit the question.	ما تكتبه في Ask يذهب إلى {0} مع قراءات هذا الكمبيوتر المناسبة للسؤال.
+What you type in Ask goes to {0}, with your own key.	ما تكتبه في Ask يذهب إلى {0} بمفتاحك الخاص.
+What you type in Ask goes to {0}. This PC's readings go only when you press Send.	ما تكتبه في Ask يذهب إلى {0}. قراءات هذا الكمبيوتر لا تُرسل إلا عند الضغط على إرسال.
+Your {0} key. It is kept encrypted on this PC and sent only to {1}.	مفتاح {0} الخاص بك. يُحفظ مشفّرًا على هذا الكمبيوتر ويُرسل إلى {1} فقط.
+Who should answer in Ask?	من يجيب في Ask؟
+Ask answers with	يجيب Ask باستخدام
+Where the local model runs	أين يعمل النموذج المحلي
+Saved key	المفتاح المحفوظ
+Show what is sent first	عرض ما سيُرسل أولًا
+Local model	نموذج محلي
+Another address	عنوان آخر
+Find models	البحث عن النماذج
+Type a name	كتابة اسم
+Enter key	إدخال المفتاح
+Change key	تغيير المفتاح
+Remove key	إزالة المفتاح
 Off: no Ask window, nothing extra running. The search (Ctrl+K) finds pages, settings and checks, and answers nothing.	متوقف: لا نافذة Ask ولا شيء إضافي يعمل. البحث (Ctrl+K) يجد الصفحات والإعدادات والفحوصات، ولا يقدّم إجابات.
 Empty Windows' name cache (flush DNS)	إفراغ ذاكرة الأسماء في Windows (DNS)
 Check this PC	فحص هذا الكمبيوتر
